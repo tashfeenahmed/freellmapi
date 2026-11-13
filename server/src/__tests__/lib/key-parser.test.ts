@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AUTH_JSON_PROVIDER_MAP,
   detectPlatform,
+  detectPlatformFromValue,
   looksLikeApiKey,
   parseAuthJson,
   parseCsv,
@@ -30,6 +31,27 @@ describe('key parser', () => {
     expect(AUTH_JSON_PROVIDER_MAP.agnes).toBe('agnes');
     expect(AUTH_JSON_PROVIDER_MAP.routeway).toBe('routeway');
     expect(AUTH_JSON_PROVIDER_MAP.bazaarlink).toBe('bazaarlink');
+  });
+  it('maps kilo, zhipu and cohere auth.json providers and detects bare nvapi-/rc- keys by value', () => {
+    expect(AUTH_JSON_PROVIDER_MAP.kilo).toBe('kilo');
+    expect(AUTH_JSON_PROVIDER_MAP['kilo-code']).toBe('kilo');
+    expect(AUTH_JSON_PROVIDER_MAP.zhipu).toBe('zhipu');
+    expect(AUTH_JSON_PROVIDER_MAP['z-ai']).toBe('zhipu');
+    expect(AUTH_JSON_PROVIDER_MAP.cohere).toBe('cohere');
+    expect(detectPlatformFromValue('nvapi-abcdefgh1234')).toBe('nvidia');
+    expect(detectPlatformFromValue('rc-' + 'a'.repeat(48))).toBe('radeon');
+    expect(detectPlatformFromValue('rc-short')).toBeNull();
+    expect(detectPlatformFromValue('sk-some-other-key')).toBeNull();
+    const result = parseKeysFromFile('SOME_KEY=nvapi-abcdefgh1234\nOTHER_KEY=rc-' + 'b'.repeat(48), 'keys.env');
+    expect(result.keys.map(k => k.platform)).toEqual(['nvidia', 'radeon']);
+    const auth = parseAuthJson(JSON.stringify({
+      credential_pool: {
+        kilo: [{ id: '1', label: 'Kilo', auth_type: 'api_key', access_token: 'kilo-test' }],
+        cohere: [{ id: '2', label: 'Cohere', auth_type: 'api_key', access_token: 'cohere-test' }],
+        unknownname: [{ id: '3', label: 'Nvidia', auth_type: 'api_key', access_token: 'nvapi-abcdefgh1234' }],
+      },
+    }));
+    expect(auth.keys.map(k => k.platform)).toEqual(['kilo', 'cohere', 'nvidia']);
   });
 
   it('parses dotenv key/value files', () => {

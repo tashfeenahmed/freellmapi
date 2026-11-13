@@ -319,10 +319,24 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   agnes: 'agnes',
   routeway: 'routeway',
   bazaarlink: 'bazaarlink',
+  kilo: 'kilo',
+  'kilo-code': 'kilo',
+  zhipu: 'zhipu',
+  'z-ai': 'zhipu',
+  cohere: 'cohere',
 };
 
 export function detectPlatform(prefix: string): string | null {
   return PREFIX_MAP[prefix] ?? null;
+}
+
+/** NVIDIA keys are minted as `nvapi-…` and AMD Radeon (TokenFactory) keys as
+ * `rc-` + 48 hex chars; neither carries an env-name prefix to detect from,
+ * so a bare pasted value would otherwise import with no platform. */
+export function detectPlatformFromValue(value: string): string | null {
+  if (/^nvapi-[A-Za-z0-9_-]{8,}/.test(value)) return 'nvidia';
+  if (/^rc-[0-9a-f]{48}$/i.test(value)) return 'radeon';
+  return null;
 }
 
 export function parseDotEnv(content: string): Array<{ key: string; value: string }> {
@@ -663,7 +677,7 @@ export function parseAuthJson(content: string): ParseResult {
         continue;
       }
 
-      const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? null;
+      const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? detectPlatformFromValue(row.access_token.trim());
       if (!platform) {
         skipped.push(`${providerName}/${label}: no platform mapping`);
         continue;
@@ -843,7 +857,7 @@ function toParsedKeys(pairs: KeyPair[]): ParseResult {
       : watsonxProject && /^WATSONX_(APIKEY|API_KEY|KEY)$/i.test(key) && !rawValue.includes(':')
         ? `${watsonxProject}:${rawValue.trim()}` : rawValue;
     const prefix = extractPrefix(key);
-    const platform = statedPlatform ?? detectPlatform(prefix);
+    const platform = statedPlatform ?? detectPlatform(prefix) ?? detectPlatformFromValue(value);
     // The name before `=` becomes the stored label (splitRawKey in the import
     // route). Formats that carry a display name — export JSON and CSV column 3
     // — use it here, exactly as parseExportJson does, so an export/import
