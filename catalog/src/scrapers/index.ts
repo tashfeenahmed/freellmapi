@@ -120,8 +120,8 @@ const KIOSAPI_FREE_ROUTES: ReadonlySet<string> = new Set([
   'aisingapore/sea-lion-27b',
 ]);
 const ZRO_FREE: ReadonlySet<string> = new Set(['deepseek-v4.1-flash', 'glm-5.3-flash']);
-/** NaraRouter Free plan, from the public /api/plans endpoint (live 2026-11-09). */
-const NARA_FREE: ReadonlySet<string> = new Set(['laguna-s-2.1']);
+/** NaraRouter Free plan, from the public /api/plans endpoint (live 2026-11-16). */
+const NARA_FREE: ReadonlySet<string> = new Set(['agnes-2.5-flash']);
 /** Experiential Labs Free core models (pricing page 2026-11-09). */
 const EXPERIENTIAL_FREE: ReadonlySet<string> = new Set(['gpt-6-luna', 'deepseek-v4.1-flash']);
 /** AnyAPI free models (model pages' "model ID" fields, all ₳0/₳0, 2026-11-09). */
@@ -434,9 +434,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
     ['free rule UNVERIFIED in the adapter — additions from this entry need operator review before --apply; seed rows here are media (flux/seedance), not chat ids',
      'gen.pollinations.ai/robots.txt disallows /v1/ (found in the 2026-11-08 smoke run) — polls skip by default']),
   nara: generic('nara', 'https://router.bynara.id/v1', (e) => NARA_FREE.has(e.id), DAY,
-    ['frozen Free-plan set from the public /api/plans endpoint (live 2026-11-09: Free = 7M tokens/day, no card, exactly [laguna-s-2.1])',
-     'GET /v1/models requires a key (401 without one, verified live 2026-11-09) — this entry reports errors until a list key exists',
-     'aggregator: Laguna is another provider\'s lane re-served; Nara\'s 210M/month is counted once in the token floor — never add an upstream cap for it']),
+    ['frozen Free-plan set from the public /api/plans endpoint (live 2026-11-16: Free = 7M tokens/day, no card, exactly [agnes-2.5-flash]; was [laguna-s-2.1] until 2026-11-15)',
+     'GET /v1/models returned 200 keyless on 2026-11-16 (was 401 without a key, 2026-11-09–15)',
+     'aggregator: Nara re-serves upstream lanes; its 210M/month is counted once in the token floor — never add an upstream cap for it']),
   xkiro: generic('xkiro', 'https://api.xkiro.com/v1', (e) => e.access_tier === 'free', SIX_HOURS,
     ['access_tier == "free" (live /v1/models 2026-11-09: 26 free of 69, all $0, all chat); paid models 403 on free accounts',
      'free ids re-serve Mistral/Cohere/SenseNova lanes; the 5M/day pool is shared — budget 150M is the pool, not per-model',

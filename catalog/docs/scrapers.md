@@ -259,7 +259,7 @@ Notes from the probes:
 | typhoon | generic | `/v1/models`, seeded-only (removal detection; no free-id rule for the wider roster) |
 | openrouter | generic | `/v1/models`, `:free` suffix |
 | pollinations | generic | `/v1/models`, all ids — free rule **unverified**; additions need operator review |
-| nara | generic | `/v1/models`, frozen `{laguna-s-2.1}` (from public `/api/plans`) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
+| nara | generic | `/v1/models`, frozen `{agnes-2.5-flash}` (from public `/api/plans`, live 2026-11-16: Free = 7M tokens/day, no card; was `{laguna-s-2.1}` until 2026-11-15) |
 | xkiro | generic | `/v1/models`, `access_tier: "free"` (26 of 69 live, all $0) |
 | experiential | generic | `/v1/models`, frozen `{gpt-6-luna, deepseek-v4.1-flash}` — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | llm7 | generic | `/v1/models`, `tier: "turbo"` + `model_type: "chat"`, not `usage_based_only` (6 live; `gpt-oss:20b` returned to the free `turbo` tier 2026-11-13 after a paid-`pro` move 2026-11-11) |
