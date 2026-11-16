@@ -267,7 +267,7 @@ Notes from the probes:
 | aion | generic | `/v1/models`, all ids (whole 6-model roster is free-tier) |
 | anyapi | generic | `/v1/models`, frozen `:free` set (4 ids) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | radeon | generic | `/v1/models`, frozen chat set (11 ids, official model catalog) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
-| nvidia | generic | `/v1/models`, frozen chat set (19 of 39 live as of 2026-11-15; 42 older ids retired from the hosted catalog that day and removed from the seed, kept in the frozen set so the scraper re-reports them if they return; 20 non-chat excluded by name) — the list carries no free marker, the whole hosted catalog is the free trial tier |
+| nvidia | generic | `/v1/models`, frozen chat set (18 of 33 live as of 2026-11-16; 43 older ids retired — 42 on 2026-11-15 and meta/llama-3.2-90b-vision-instruct on 2026-11-16 — and removed from the seed, kept in the frozen set so the scraper re-reports them if they return; 15 non-chat excluded by name) — the list carries no free marker, the whole hosted catalog is the free trial tier |
 | cohere | generic | `/v1/models`, frozen chat set (9 Command/North ids, official rate-limits page) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | zhipu | generic | `/v1/models`, frozen `$0` set (3 Flash ids, official pricing page) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | kilo | generic | `/api/gateway/models` (not `/v1/models`, which only takes POST), `isFree === true` (13 of 472 live) |
