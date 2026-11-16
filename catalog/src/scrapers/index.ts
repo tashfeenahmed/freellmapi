@@ -471,7 +471,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
      'Token Factory is free with a daily points cap (points are not money or credits); China site only; "free trial and development service, not for production" — no resale',
      'no robots.txt on the host (404, checked 2026-11-09) — polls run']),
   nvidia: generic('nvidia', 'https://integrate.api.nvidia.com/v1', (e) => NVIDIA_CHAT_FREE.has(e.id), SIX_HOURS,
-    ['frozen chat set (live /v1/models 2026-11-09: 84 ids, 61 chat; 23 non-chat excluded by name — embeddings, guards, reward, image/video, parse, translation, CLIP, calibration)',
+    ['frozen chat set (live /v1/models 2026-11-15: 39 ids, 19 chat; 20 non-chat excluded by name — embeddings, guards, reward, image/video, parse, translation, CLIP, calibration; 42 older chat ids retired from the hosted catalog that day and removed from the seed, kept in the frozen set so the scraper re-reports them if they return)',
      'the list carries no free marker — the whole hosted catalog is the free trial tier (no card, ~40 RPM); the frozen set is the filter, additions need operator review',
      'trial ToS: internal testing/evaluation only, not production; prompts may be used to improve NVIDIA models; models vanish without notice — 6h churn check',
      'no robots.txt on the host (404, checked 2026-11-09) — polls run']),
