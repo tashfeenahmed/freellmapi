@@ -259,7 +259,7 @@ Notes from the probes:
 | typhoon | generic | `/v1/models`, seeded-only (removal detection; no free-id rule for the wider roster) |
 | openrouter | generic | `/v1/models`, `:free` suffix |
 | pollinations | generic | `/v1/models`, all ids — free rule **unverified**; additions need operator review |
-| nara | generic | `/v1/models`, frozen `{agnes-2.5-flash}` (from public `/api/plans`, live 2026-11-16: Free = 7M tokens/day, no card; was `{laguna-s-2.1}` until 2026-11-15) |
+| nara | generic | `/v1/models`, frozen `{agnes-2.5-flash}` (from public `/api/plans`, live 2026-11-16: Free = 7M tokens/day, no card; was `{laguna-s-2.1}` until 2026-11-15; 2026-11-17: agnes-2.5-flash gone from both the live list and the Free plan — first absence, held, remove if still absent 2026-11-18) |
 | xkiro | generic | `/v1/models`, `access_tier: "free"` (26 of 69 live, all $0) |
 | experiential | generic | `/v1/models`, frozen `{gpt-6-luna, deepseek-v4.1-flash}` — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | llm7 | generic | `/v1/models`, `tier: "turbo"` + `model_type: "chat"`, not `usage_based_only` (6 live; `gpt-oss:20b` returned to the free `turbo` tier 2026-11-13 after a paid-`pro` move 2026-11-11) |
@@ -270,7 +270,7 @@ Notes from the probes:
 | nvidia | generic | `/v1/models`, frozen chat set (18 of 33 live as of 2026-11-16; 43 older ids retired — 42 on 2026-11-15 and meta/llama-3.2-90b-vision-instruct on 2026-11-16 — and removed from the seed, kept in the frozen set so the scraper re-reports them if they return; 15 non-chat excluded by name) — the list carries no free marker, the whole hosted catalog is the free trial tier |
 | cohere | generic | `/v1/models`, frozen chat set (9 Command/North ids, official rate-limits page) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | zhipu | generic | `/v1/models`, frozen `$0` set (3 Flash ids, official pricing page) — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
-| kilo | generic | `/api/gateway/models` (not `/v1/models`, which only takes POST), `isFree === true` (13 of 472 live) |
+| kilo | generic | `/api/gateway/models` (not `/v1/models`, which only takes POST), `isFree === true` (13 of 469 live, 2026-11-17; inclusionai/ling-3.2-flash:free removed from the seed 2026-11-17 after a second consecutive daily absence) |
 | ovh | generic | `/v1/models`, frozen chat set (9 of 21 live; anonymous tier, price is NOT the signal) |
 | agnes | generic | `/v1/models`, frozen `$0` Flash set (2 ids, official pricing page) — but the list endpoint 401s keyless as of 2026-11-09, so this entry reports errors until a list key exists or keyless access stabilizes |
 | routeway | generic | `/v1/models`, `:free` suffix (9 of 287 live, all $0) |
@@ -282,7 +282,7 @@ Notes from the probes:
 | modelscope | generic | `/v1/models`, frozen chat set (36 of 38 live; the 2 Qwen-Image-Edit ids are image editing, not chat) |
 | qianfan | generic | `/v2/models`, frozen free set (5 ERNIE Speed/Lite/Tiny ids, official 2024-05-21 announcement) — but the list endpoint 429s keyless, so this entry reports errors until a list key exists; a conflicting retirement claim (single secondary source, no official notice found) is flagged in the registry entry |
 | xfyun | generic | `/v1/models`, frozen `{lite}` (official docs: Lite "can be used for free") — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
-| aihorde | generic | `/v1/models`, frozen set of models with ≥1 worker online (7 seeded; live /v1/models 2026-11-14: 22 ids — koboldcpp/Orion-26B-A4B-v1.1 added 2026-11-14, list-verified with 1 worker online; Gemma-4-E4B, L3-8B-Stheno, mini-magnum back online after one absent run; Llama-3.2-1B-Instruct removed 2026-11-13 after a second consecutive daily absence, kept in the frozen set so the scraper re-reports it if workers return; the 2 `debug-` ids are test deployments) — the volunteer roster rotates hourly, so this entry is deliberately NOT on the 6h churn check |
+| aihorde | generic | `/v1/models`, frozen set of models with ≥1 worker online (7 seeded; live /v1/models 2026-11-17: 24 ids — koboldcpp/Llama-3.2-1B-Instruct re-added 2026-11-17 after workers returned; koboldcpp/Orion-26B-A4B-v1.1 removed from the seed 2026-11-17 after a second consecutive daily absence, kept in the frozen set; koboldcpp/Qwen3-1.7B first absence 2026-11-17, held; mini-magnum back online 2026-11-16 after one absent run; the 2 `debug-` ids are test deployments) — the volunteer roster rotates hourly, so this entry is deliberately NOT on the 6h churn check |
 | groq | stub | List endpoint requires a provider key; the service holds none |
 | mistral | stub | List endpoint requires a provider key; the service holds none |
 | cloudflare | stub | Bespoke Workers AI API, no `/v1/models` |
