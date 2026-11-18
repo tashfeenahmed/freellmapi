@@ -236,7 +236,7 @@ Notes from the probes:
   both rosters churn (AIHubMix had 42 free on 2026-11-08; Nous 4, down
   from 7 on 2026-10-15).
 
-## Registry coverage (50 seed platforms)
+## Registry coverage (49 seed platforms)
 
 | Platform | Kind | List / filter |
 |---|---|---|
@@ -259,7 +259,6 @@ Notes from the probes:
 | typhoon | generic | `/v1/models`, seeded-only (removal detection; no free-id rule for the wider roster) |
 | openrouter | generic | `/v1/models`, `:free` suffix |
 | pollinations | generic | `/v1/models`, all ids — free rule **unverified**; additions need operator review |
-| nara | generic | `/v1/models`, frozen `{agnes-2.5-flash}` (from public `/api/plans`, live 2026-11-16: Free = 7M tokens/day, no card; was `{laguna-s-2.1}` until 2026-11-15; 2026-11-17: agnes-2.5-flash gone from both the live list and the Free plan — first absence, held, remove if still absent 2026-11-18) |
 | xkiro | generic | `/v1/models`, `access_tier: "free"` (26 of 69 live, all $0) |
 | experiential | generic | `/v1/models`, frozen `{gpt-6-luna, deepseek-v4.1-flash}` — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | llm7 | generic | `/v1/models`, `tier: "turbo"` + `model_type: "chat"`, not `usage_based_only` (6 live; `gpt-oss:20b` returned to the free `turbo` tier 2026-11-13 after a paid-`pro` move 2026-11-11) |
@@ -293,6 +292,16 @@ Notes from the probes:
 
 The test suite asserts this table against the seed: adding a seed
 platform without a registry entry fails the build.
+
+**Removed from the registry:** `nara` (2026-11-18) — its Free plan
+emptied: `agnes-2.5-flash` left both the live `/v1/models` list
+(44 ids) and the Free plan (`models: []`) on 2026-11-17 and was still
+absent 2026-11-18 (2nd consecutive daily absence), so its last seed
+row was removed with the registry entry. The Free plan had rotated
+`laguna-s-2.1` → `agnes-2.5-flash` on 2026-11-16, one day before
+emptying. Re-add the entry if the Free plan repopulates; Nara's
+210M/month cap was the largest single contributor to the published
+token floor, so the floor figure needs revisiting while it is gone.
 
 ## ToS notes (from the router adapters, where known)
 
