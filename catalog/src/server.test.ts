@@ -17,11 +17,16 @@ import type { LicenseActivation, LicenseStatus, LicenseStatusValue, SeedCatalog 
 const LIMITS = { rpm: null, rpd: null, tpm: null, tpd: null };
 
 function seed(): SeedCatalog {
+  // 'new-chat' must stay inside the 15-day free lag so the monthly snapshot
+  // still excludes it: a fixed premiumSince date flips the test once it ages
+  // past 15 days (hit 2026-11-20, when 2026-11-05 crossed the lag).
+  const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+  fiveDaysAgo.setUTCHours(0, 0, 0, 0);
   return {
     version: '2026.11.06',
     models: [
       { platform: 'groq', modelId: 'old-chat', displayName: 'Old', intelligenceRank: 100, speedRank: 1, sizeLabel: 'Small', limits: LIMITS, monthlyTokenBudget: null, contextWindow: null, enabled: true, supportsVision: false, supportsTools: true, premiumSince: '2026-09-01T00:00:00.000Z' },
-      { platform: 'groq', modelId: 'new-chat', displayName: 'New', intelligenceRank: 100, speedRank: 1, sizeLabel: 'Small', limits: LIMITS, monthlyTokenBudget: null, contextWindow: null, enabled: true, supportsVision: false, supportsTools: true, premiumSince: '2026-11-05T00:00:00.000Z' },
+      { platform: 'groq', modelId: 'new-chat', displayName: 'New', intelligenceRank: 100, speedRank: 1, sizeLabel: 'Small', limits: LIMITS, monthlyTokenBudget: null, contextWindow: null, enabled: true, supportsVision: false, supportsTools: true, premiumSince: fiveDaysAgo.toISOString() },
     ],
     searchEngines: [
       { platform: 'tavily', engineId: 'old-search', displayName: 'Old', priority: 1, enabled: true, premiumSince: '2026-09-01T00:00:00.000Z' },
