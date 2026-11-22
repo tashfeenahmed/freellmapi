@@ -102,6 +102,18 @@ export interface FileDiff {
   binary: boolean
 }
 
+export interface CommitFile {
+  path: string
+  /** Null for a binary file. */
+  additions: number | null
+  deletions: number | null
+}
+
+export interface CommitDetails {
+  files: CommitFile[]
+  diff: string
+}
+
 const base = (id: string) => `/api/agent/sessions/${encodeURIComponent(id)}`
 
 function post<T>(path: string, body?: unknown): Promise<T> {
@@ -144,6 +156,9 @@ export const undoAllChanges = (id: string) => post<ChangeSet>(`${base(id)}/chang
 
 export const commitKept = (id: string, message: string) =>
   post<{ sha: string; changes: ChangeSet }>(`${base(id)}/commit`, { message })
+
+export const getCommitDetails = (id: string, sha: string) =>
+  apiFetch<CommitDetails>(`${base(id)}/commits/${encodeURIComponent(sha)}`)
 
 export const draftCommitMessage = (id: string) =>
   post<{ message: string }>(`${base(id)}/commit-draft`)

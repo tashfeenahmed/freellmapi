@@ -23,7 +23,9 @@ import { isLoopbackRequest } from '../lib/loopback.js';
 import { WorkspaceEscapeError } from '../agent/index.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
 import {
+  CommitNotFoundError,
   NothingKeptError,
+  commitDetails,
   commitKept,
   fileDiff,
   keepFile,
@@ -95,6 +97,7 @@ async function reviewing(res: Response, work: () => Promise<unknown>): Promise<v
   } catch (err) {
     if (err instanceof WorkspaceEscapeError) return fail(res, 400, 'invalid_request_error', err.message);
     if (err instanceof NothingKeptError) return fail(res, 409, 'nothing_kept', err.message);
+    if (err instanceof CommitNotFoundError) return fail(res, 404, 'not_found_error', err.message);
     throw err;
   }
 }
@@ -244,6 +247,7 @@ agentRouter.get('/sessions/:id/events', (req: Request, res: Response) => {
 
 const pathSchema = z.object({ path: z.string().min(1).max(4096) });
 const commitSchema = z.object({ message: z.string().trim().min(1).max(10_000) });
+const shaSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/, 'expected a commit id') });
 
 agentRouter.get('/sessions/:id/changes', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
@@ -289,6 +293,14 @@ agentRouter.post('/sessions/:id/commit', async (req: Request, res: Response) => 
     const { sha } = await commitKept(session.worktreePath, parsed.data.message);
     return { sha, changes: await listChanges(session.worktreePath, session.baseCommit) };
   });
+});
+
+agentRouter.get('/sessions/:id/commits/:sha', async (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = shaSchema.safeParse({ sha: req.params.sha });
+  if (!parsed.success) return invalid(res, parsed.error);
+  await reviewing(res, () => commitDetails(session.worktreePath, session.baseCommit, parsed.data.sha));
 });
 
 agentRouter.post('/sessions/:id/commit-draft', async (req: Request, res: Response) => {

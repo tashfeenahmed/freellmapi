@@ -32,10 +32,29 @@ export interface ChangeSet {
   commits: BranchCommit[];
 }
 
+export interface CommitFile {
+  path: string;
+  /** Null for a binary file. */
+  additions: number | null;
+  deletions: number | null;
+}
+
+export interface CommitDetails {
+  files: CommitFile[];
+  diff: string;
+}
+
 export class NothingKeptError extends Error {
   constructor() {
     super('No kept changes to commit.');
     this.name = 'NothingKeptError';
+  }
+}
+
+export class CommitNotFoundError extends Error {
+  constructor() {
+    super('No commit with that id on this session branch.');
+    this.name = 'CommitNotFoundError';
   }
 }
 
@@ -236,4 +255,34 @@ export async function commitKept(wt: string, message: string): Promise<{ sha: st
   if (staged.code === 0) throw new NothingKeptError();
   await run(wt, ['commit', '-q', '-m', message]);
   return { sha: (await run(wt, ['rev-parse', 'HEAD'])).stdout.trim() };
+}
+
+async function isAncestor(wt: string, ancestor: string, commit: string): Promise<boolean> {
+  return (await run(wt, ['merge-base', '--is-ancestor', ancestor, commit], { allowCodes: [1] })).code === 0;
+}
+
+/**
+ * The files and diff of `sha`, one of the commits the session branch made
+ * after `baseCommit` (the base itself and anything not on the branch is refused).
+ * `sha` must already be a validated hex id.
+ */
+export async function commitDetails(wt: string, baseCommit: string, sha: string): Promise<CommitDetails> {
+  const resolved = await run(wt, ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`], { allowCodes: [1, 128] });
+  const full = resolved.stdout.trim();
+  if (resolved.code !== 0 || !full) throw new CommitNotFoundError();
+  const onBranch = (await isAncestor(wt, full, 'HEAD'))
+    && (await isAncestor(wt, baseCommit, full))
+    && !(await isAncestor(wt, full, baseCommit));
+  if (!onBranch) throw new CommitNotFoundError();
+
+  const [numstat, diff] = await Promise.all([
+    run(wt, ['show', '--format=', '--numstat', '-z', '-M', full]),
+    run(wt, ['show', '--format=', '--no-color', '--no-ext-diff', '-M', full]),
+  ]);
+  const files = [...parseNumstat(numstat.stdout)].map(([file, stat]) => ({
+    path: file,
+    additions: stat.additions,
+    deletions: stat.deletions,
+  }));
+  return { files, diff: diff.stdout };
 }

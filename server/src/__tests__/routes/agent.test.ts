@@ -515,6 +515,50 @@ describe('agent changes', () => {
     expect(all.body.uncommitted).toEqual([]);
   }, GIT_TIMEOUT);
 
+  it('shows the files and diff of a commit on the session branch, and nothing else', async () => {
+    const { session } = await createSession();
+    const id = session.id;
+    fs.writeFileSync(path.join(session.worktreePath, 'notes.txt'), 'hello\nworld\n');
+    fs.writeFileSync(path.join(session.worktreePath, 'README.md'), 'rewritten\n');
+    await api('POST', `/api/agent/sessions/${id}/changes/keep`, { path: 'notes.txt' });
+    await api('POST', `/api/agent/sessions/${id}/changes/keep`, { path: 'README.md' });
+    const committed = await api('POST', `/api/agent/sessions/${id}/commit`, { message: 'Add notes' });
+    expect(committed.status).toBe(200);
+    const sha: string = committed.body.sha;
+
+    for (const ref of [sha, sha.slice(0, 7)]) {
+      const shown = await api('GET', `/api/agent/sessions/${id}/commits/${ref}`);
+      expect(shown.status).toBe(200);
+      expect([...shown.body.files].sort((a: any, b: any) => (a.path < b.path ? -1 : 1))).toEqual([
+        { path: 'README.md', additions: 1, deletions: 1 },
+        { path: 'notes.txt', additions: 2, deletions: 0 },
+      ]);
+      expect(shown.body.diff).toContain('diff --git a/notes.txt b/notes.txt');
+      expect(shown.body.diff).toContain('+world');
+      expect(shown.body.diff).toContain('-# temp repo');
+      // The diff only: no commit header.
+      expect(shown.body.diff).not.toContain('Add notes');
+    }
+
+    // The commit the session started from is not one of its own.
+    const base = await api('GET', `/api/agent/sessions/${id}/commits/${session.baseCommit}`);
+    expect(base.status).toBe(404);
+    expect(base.body.error.type).toBe('not_found_error');
+
+    // A commit that is not on this branch, nor any ancestor of the base.
+    const other = await createSession();
+    fs.writeFileSync(path.join(other.session.worktreePath, 'other.txt'), 'x\n');
+    await api('POST', `/api/agent/sessions/${other.session.id}/changes/keep`, { path: 'other.txt' });
+    const elsewhere = await api('POST', `/api/agent/sessions/${other.session.id}/commit`, { message: 'Other' });
+    expect((await api('GET', `/api/agent/sessions/${id}/commits/${elsewhere.body.sha}`)).status).toBe(404);
+    expect((await api('GET', `/api/agent/sessions/${id}/commits/${'f'.repeat(40)}`)).status).toBe(404);
+
+    for (const bad of ['HEAD', 'abc', 'HEAD~1', `${sha.slice(0, 7)}..HEAD`]) {
+      const res = await api('GET', `/api/agent/sessions/${id}/commits/${encodeURIComponent(bad)}`);
+      expect(res.status, bad).toBe(400);
+    }
+  }, GIT_TIMEOUT);
+
   it('falls back to a fixed commit message when the gateway fails', async () => {
     const { session } = await createSession();
     stubGateway(['fail']);
