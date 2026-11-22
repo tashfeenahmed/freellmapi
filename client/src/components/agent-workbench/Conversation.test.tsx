@@ -128,6 +128,21 @@ describe('Conversation', () => {
     expect(container.querySelectorAll('[aria-label="Command approval"]')).toHaveLength(1)
   })
 
+  it('shows a long cwd in full, never truncated', async () => {
+    const cwd = 'D:/code/.freellmapi-worktrees/some-long-repository-name/split-rate-limit-helpers/packages/server/src/lib'
+    await mount()
+    emit({ ...approval, cwd })
+    const row = container.querySelector('[aria-label="Command approval"]')!
+    const holder = [...row.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === cwd)
+    expect(holder).toBeDefined()
+    // Neither the element nor any ancestor in the row clips the text.
+    for (let el: HTMLElement | null = holder!; el && el !== row; el = el.parentElement) {
+      expect(el.className).not.toMatch(/\b(truncate|text-ellipsis|line-clamp-\d+)\b/)
+    }
+    expect(holder!.className).toMatch(/\bbreak-all\b/)
+    expect(holder!.hasAttribute('title')).toBe(false)
+  })
+
   it('clicking Allow POSTs {callId, approved:true}, and Deny posts approved:false', async () => {
     await mount()
     emit({ type: 'status', status: 'waiting_approval' })

@@ -43,7 +43,7 @@ export function ApprovalRow({
       <pre className="overflow-x-auto rounded-lg bg-muted/40 px-2.5 py-2 font-mono text-xs whitespace-pre-wrap break-all">{command}</pre>
       <p className="flex min-w-0 gap-1.5 text-xs text-muted-foreground">
         <span className="shrink-0">{t('workbench.approvalCwd')}</span>
-        <span className="min-w-0 truncate font-mono" title={cwd}>{cwd}</span>
+        <span className="min-w-0 font-mono whitespace-pre-wrap break-all">{cwd}</span>
       </p>
       {approved === undefined ? (
         <div className="flex items-center justify-end gap-2">
