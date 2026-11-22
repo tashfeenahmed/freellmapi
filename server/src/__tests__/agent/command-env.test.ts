@@ -13,15 +13,15 @@ describe('buildCommandEnv', () => {
       HOST: '0.0.0.0',
       GROQ_API_KEY: 'gsk',
       NODE_ENV: 'production',
-      Path: 'C:\bin',
+      Path: 'C:\\bin',
       LC_ALL: 'C',
     });
-    expect(out).toEqual({ Path: 'C:\bin', LC_ALL: 'C' });
+    expect(out).toEqual({ Path: 'C:\\bin', LC_ALL: 'C' });
   });
 
   it('matches parenthesised keys literally', () => {
-    expect(buildCommandEnv({ 'ProgramFiles(x86)': 'C:\pf', PROGRAMFILES: 'C:\p' }))
-      .toEqual({ 'ProgramFiles(x86)': 'C:\pf', PROGRAMFILES: 'C:\p' });
+    expect(buildCommandEnv({ 'ProgramFiles(x86)': 'C:\\pf', PROGRAMFILES: 'C:\\p' }))
+      .toEqual({ 'ProgramFiles(x86)': 'C:\\pf', PROGRAMFILES: 'C:\\p' });
   });
 });
 
