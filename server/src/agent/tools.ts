@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { exec } from 'node:child_process';
 import type { ToolDefinition, ToolResult, ToolContext } from './types.js';
 import { resolveInWorkspace } from './workspace.js';
+import { buildCommandEnv } from './command-env.js';
 
 type Located =
   | { ok: true; path: string; root: string }
@@ -83,6 +84,7 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
           timeout: timeoutMs,
           maxBuffer: 10 * 1024 * 1024, // 10MB
           windowsHide: true,
+          env: buildCommandEnv(process.env),
         },
         (error, stdout, stderr) => {
           const rawStdout = stdout || '';
