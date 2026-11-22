@@ -1,0 +1,467 @@
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { Server } from 'node:http';
+import type { Express } from 'express';
+import { createApp } from '../../app.js';
+import { initDb, createAgentSession, updateAgentSession } from '../../db/index.js';
+import { mintDashboardToken } from '../helpers/auth.js';
+import { makeTempRepo, type TempRepo } from '../helpers/temp-repo.js';
+
+// Every session create, delete and change call spawns real git processes.
+const GIT_TIMEOUT = 30_000;
+
+const realFetch = globalThis.fetch;
+
+let app: Express;
+let server: Server;
+let base: string;
+let token: string;
+const repos: TempRepo[] = [];
+
+function listen(target: Express): Promise<{ server: Server; base: string }> {
+  return new Promise((resolve) => {
+    const s = target.listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number };
+      resolve({ server: s, base: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+async function api(method: string, urlPath: string, body?: unknown, opts: { token?: string | null; headers?: Record<string, string>; base?: string } = {}) {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...opts.headers };
+  const auth = opts.token === undefined ? token : opts.token;
+  if (auth) headers.Authorization = `Bearer ${auth}`;
+  const res = await realFetch(`${opts.base ?? base}${urlPath}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const raw = await res.text();
+  let json: any = null;
+  try { json = JSON.parse(raw); } catch {}
+  return { status: res.status, body: json };
+}
+
+function newRepo(): TempRepo {
+  const repo = makeTempRepo('repo');
+  repos.push(repo);
+  return repo;
+}
+
+async function createSession(extra: Record<string, unknown> = {}) {
+  const repo = newRepo();
+  const res = await api('POST', '/api/agent/sessions', { repoPath: repo.dir, title: 'Test session', ...extra });
+  expect(res.status).toBe(200);
+  return { repo, session: res.body };
+}
+
+interface EventStream {
+  frames: any[];
+  waitFor: (pred: (f: any, i: number) => boolean, timeoutMs?: number) => Promise<any>;
+  /** The first `status` frame with `status` that arrives after a frame of type `after`. */
+  waitForStatusAfter: (after: string, status: string) => Promise<any>;
+  close: () => void;
+}
+
+async function openEvents(id: string): Promise<EventStream> {
+  const controller = new AbortController();
+  const res = await realFetch(`${base}/api/agent/sessions/${id}/events`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: controller.signal,
+  });
+  expect(res.status).toBe(200);
+  expect(res.headers.get('content-type')).toContain('text/event-stream');
+  const frames: any[] = [];
+  const waiters: Array<() => void> = [];
+  void (async () => {
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let cut: number;
+        while ((cut = buffer.indexOf('\n\n')) !== -1) {
+          const chunk = buffer.slice(0, cut);
+          buffer = buffer.slice(cut + 2);
+          for (const line of chunk.split('\n')) {
+            if (line.startsWith('data: ')) frames.push(JSON.parse(line.slice(6)));
+          }
+          waiters.splice(0).forEach((w) => w());
+        }
+      }
+    } catch {
+      // aborted by close()
+    }
+  })();
+  const waitFor = (pred: (f: any, i: number) => boolean, timeoutMs = 20_000) =>
+    new Promise<any>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`timed out; frames: ${JSON.stringify(frames)}`)), timeoutMs);
+      const check = () => {
+        const hit = frames.find(pred);
+        if (hit) {
+          clearTimeout(timer);
+          resolve(hit);
+        } else {
+          waiters.push(check);
+        }
+      };
+      check();
+    });
+  const waitForStatusAfter = (after: string, status: string) =>
+    waitFor((f, i) => {
+      const at = frames.findIndex((g) => g.type === after);
+      return at !== -1 && i > at && f.type === 'status' && f.status === status;
+    });
+  return { frames, waitFor, waitForStatusAfter, close: () => controller.abort() };
+}
+
+/** Stubs global fetch: gateway chat completions get the scripted replies, everything else goes to the real fetch. */
+function stubGateway(replies: Array<Record<string, unknown> | 'fail'>) {
+  const bodies: any[] = [];
+  let i = 0;
+  vi.stubGlobal('fetch', vi.fn(async (input: any, init?: any) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.includes('/v1/chat/completions')) return realFetch(input, init);
+    bodies.push(JSON.parse(init.body));
+    const reply = replies[Math.min(i++, replies.length - 1)];
+    if (reply === 'fail') return new Response('upstream down', { status: 502 });
+    return new Response(JSON.stringify({ choices: [{ message: reply }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }));
+  return { bodies };
+}
+
+const MAKE_FILE = `node -e "require('fs').writeFileSync('made.txt','1')"`;
+const runCommandReply = {
+  content: '',
+  tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'run_command', arguments: JSON.stringify({ command: MAKE_FILE }) } }],
+};
+
+beforeAll(async () => {
+  process.env.ENCRYPTION_KEY = '0'.repeat(64);
+  initDb(':memory:');
+  app = createApp();
+  token = mintDashboardToken();
+  ({ server, base } = await listen(app));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+afterAll(async () => {
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+  for (const repo of repos) await repo.cleanup().catch(() => {});
+});
+
+describe('agent API guards', () => {
+  it('GET /status answers before the setting is on', async () => {
+    const res = await api('GET', '/api/agent/status');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ enabled: false, local: true, gitAvailable: true });
+  });
+
+  it('refuses everything else until enabled in Settings', async () => {
+    const res = await api('GET', '/api/agent/sessions');
+    expect(res.status).toBe(403);
+    expect(res.body.error.type).toBe('agent_disabled');
+
+    const put = await api('PUT', '/api/settings/enable-agent', { enabled: true });
+    expect(put.status).toBe(200);
+
+    const after = await api('GET', '/api/agent/sessions');
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual([]);
+    expect((await api('GET', '/api/agent/status')).body.enabled).toBe(true);
+  });
+
+  it('refuses a request forwarded from another machine', async () => {
+    const res = await api('GET', '/api/agent/sessions', undefined, { headers: { 'X-Forwarded-For': '10.0.0.5' } });
+    expect(res.status).toBe(403);
+    expect(res.body.error.type).toBe('agent_local_only');
+    const status = await api('GET', '/api/agent/status', undefined, { headers: { 'X-Forwarded-For': '10.0.0.5' } });
+    expect(status.body.local).toBe(false);
+  });
+
+  it('needs a dashboard session, and never takes one from the query string', async () => {
+    expect((await api('GET', '/api/agent/sessions', undefined, { token: null })).status).toBe(401);
+    expect((await api('GET', '/api/agent/status', undefined, { token: null })).status).toBe(401);
+    expect((await api('GET', `/api/agent/sessions?token=${token}`, undefined, { token: null })).status).toBe(401);
+  });
+});
+
+describe('agent sessions', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('creates a session on a git repo, with a worktree on disk', async () => {
+    const { repo, session } = await createSession();
+    expect(fs.existsSync(session.worktreePath)).toBe(true);
+    expect(fs.existsSync(path.join(session.worktreePath, 'README.md'))).toBe(true);
+    expect(session).toMatchObject({
+      title: 'Test session',
+      status: 'idle',
+      model: 'auto',
+      branch: 'agent/test-session',
+      allowCommands: false,
+      hasNodeModules: false,
+    });
+    expect(fs.realpathSync.native(session.repoPath)).toBe(fs.realpathSync.native(repo.dir));
+    expect(session.messages).toBeUndefined();
+
+    const list = await api('GET', '/api/agent/sessions');
+    expect(list.body.map((s: any) => s.id)).toContain(session.id);
+    const one = await api('GET', `/api/agent/sessions/${session.id}`);
+    expect(one.body.messages).toEqual([]);
+  }, GIT_TIMEOUT);
+
+  it('rejects a folder that is not a git repo', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-norepo-'));
+    try {
+      const res = await api('POST', '/api/agent/sessions', { repoPath: dir });
+      expect(res.status).toBe(400);
+      expect(res.body.error.type).toBe('not_a_git_repo');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, GIT_TIMEOUT);
+
+  it('rejects a body without repoPath', async () => {
+    const res = await api('POST', '/api/agent/sessions', { title: 'x' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.type).toBe('invalid_request_error');
+  });
+
+  it('answers 404 for an unknown session', async () => {
+    const res = await api('GET', '/api/agent/sessions/nope');
+    expect(res.status).toBe(404);
+  });
+
+  it('PATCH updates title, model and allowCommands', async () => {
+    const { session } = await createSession();
+    const res = await api('PATCH', `/api/agent/sessions/${session.id}`, { title: 'Renamed', model: 'some-model', allowCommands: true });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ title: 'Renamed', model: 'some-model', allowCommands: true });
+    expect((await api('PATCH', `/api/agent/sessions/${session.id}`, { allowCommands: 'yes' })).status).toBe(400);
+  }, GIT_TIMEOUT);
+
+  it('DELETE removes the worktree, the branch when asked, and the row', async () => {
+    const { session } = await createSession();
+    const res = await api('DELETE', `/api/agent/sessions/${session.id}?deleteBranch=1`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ branchDeleted: true });
+    expect(fs.existsSync(session.worktreePath)).toBe(false);
+    expect((await api('GET', `/api/agent/sessions/${session.id}`)).status).toBe(404);
+  }, GIT_TIMEOUT);
+
+  it('marks a session left running by a previous process as interrupted on restart', async () => {
+    const seeded = createAgentSession({
+      id: 'seeded-running',
+      title: 'Seeded',
+      model: 'auto',
+      repoPath: os.tmpdir(),
+      worktreePath: os.tmpdir(),
+      branch: 'agent/seeded',
+      baseCommit: '0'.repeat(40),
+      allowCommands: false,
+    });
+    updateAgentSession(seeded.id, { status: 'running' });
+
+    const restarted = await listen(createApp());
+    try {
+      const res = await api('GET', `/api/agent/sessions/${seeded.id}`, undefined, { base: restarted.base });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('interrupted');
+    } finally {
+      restarted.server.closeAllConnections();
+      await new Promise((resolve) => restarted.server.close(resolve));
+    }
+  });
+});
+
+describe('agent turns', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('asks before running a command, runs it in the worktree once approved, then reports changes', async () => {
+    const { repo, session } = await createSession();
+    const { bodies } = stubGateway([runCommandReply, { content: 'Made the file.' }]);
+    const events = await openEvents(session.id);
+    try {
+      const prompt = await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Make a file' });
+      expect(prompt.status).toBe(202);
+
+      const ask = await events.waitFor((f) => f.type === 'approval_required');
+      expect(ask).toEqual({ type: 'approval_required', callId: 'call_1', command: MAKE_FILE, cwd: session.worktreePath });
+      expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('waiting_approval');
+
+      const busy = await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Another' });
+      expect(busy.status).toBe(409);
+
+      const wrong = await api('POST', `/api/agent/sessions/${session.id}/approval`, { callId: 'call_x', approved: true });
+      expect(wrong.status).toBe(404);
+
+      const ok = await api('POST', `/api/agent/sessions/${session.id}/approval`, { callId: 'call_1', approved: true });
+      expect(ok.status).toBe(200);
+
+      await events.waitForStatusAfter('tool_result', 'idle');
+      const types = events.frames.map((f) => (f.type === 'status' ? `status:${f.status}` : f.type));
+      const resultAt = events.frames.findIndex((f) => f.type === 'tool_result');
+      const changesAt = events.frames.findIndex((f) => f.type === 'changes');
+      const idleAt = types.lastIndexOf('status:idle');
+      expect(events.frames[resultAt]).toMatchObject({ id: 'call_1', name: 'run_command', ok: true });
+      expect(events.frames[changesAt]).toEqual({ type: 'changes', count: 1 });
+      expect(resultAt).toBeLessThan(changesAt);
+      expect(changesAt).toBeLessThan(idleAt);
+      expect(events.frames.find((f) => f.type === 'approval_resolved')).toEqual({ type: 'approval_resolved', callId: 'call_1', approved: true });
+      expect(events.frames.some((f) => f.type === 'message' && f.role === 'assistant' && f.content === 'Made the file.')).toBe(true);
+
+      expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(true);
+      expect(fs.existsSync(path.join(repo.dir, 'made.txt'))).toBe(false);
+
+      // The model was asked through the gateway with the unified key and the session's model.
+      expect(bodies[0].model).toBe('auto');
+
+      const saved = (await api('GET', `/api/agent/sessions/${session.id}`)).body;
+      expect(saved.status).toBe('idle');
+      expect(saved.messages[0]).toMatchObject({ role: 'user', content: 'Make a file' });
+      expect(saved.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'Made the file.' });
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('does not run a denied command', async () => {
+    const { session } = await createSession();
+    stubGateway([runCommandReply, { content: 'Understood.' }]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Make a file' });
+      await events.waitFor((f) => f.type === 'approval_required');
+      const res = await api('POST', `/api/agent/sessions/${session.id}/approval`, { callId: 'call_1', approved: false });
+      expect(res.status).toBe(200);
+      await events.waitForStatusAfter('tool_result', 'idle');
+      expect(events.frames.find((f) => f.type === 'tool_result')).toMatchObject({ ok: false });
+      expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(false);
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('cancel answers an open approval as denied and returns the session to idle', async () => {
+    const { session } = await createSession();
+    stubGateway([runCommandReply, { content: 'never reached' }]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Make a file' });
+      await events.waitFor((f) => f.type === 'approval_required');
+      const res = await api('POST', `/api/agent/sessions/${session.id}/cancel`);
+      expect(res.status).toBe(200);
+      expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('idle');
+      expect(events.frames.find((f) => f.type === 'approval_resolved')).toEqual({ type: 'approval_resolved', callId: 'call_1', approved: false });
+      expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(false);
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('runs commands without asking when the session allows them', async () => {
+    const { session } = await createSession({});
+    await api('PATCH', `/api/agent/sessions/${session.id}`, { allowCommands: true });
+    stubGateway([runCommandReply, { content: 'Done.' }]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Make a file' });
+      await events.waitForStatusAfter('changes', 'idle');
+      expect(events.frames.some((f) => f.type === 'approval_required')).toBe(false);
+      expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(true);
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('ends a failed turn in error with an error frame', async () => {
+    const { session } = await createSession();
+    stubGateway(['fail']);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Hello' });
+      await events.waitFor((f) => f.type === 'status' && f.status === 'error');
+      expect(events.frames.find((f) => f.type === 'error').message).toContain('502');
+      expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('error');
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+});
+
+describe('agent changes', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('lists, diffs, keeps, undoes and commits a session worktree', async () => {
+    const { session } = await createSession();
+    const id = session.id;
+    fs.writeFileSync(path.join(session.worktreePath, 'notes.txt'), 'hello\n');
+    fs.writeFileSync(path.join(session.worktreePath, 'scratch.txt'), 'tmp\n');
+
+    const listed = await api('GET', `/api/agent/sessions/${id}/changes`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.uncommitted.map((c: any) => c.path).sort()).toEqual(['notes.txt', 'scratch.txt']);
+
+    const diff = await api('GET', `/api/agent/sessions/${id}/changes/diff?path=notes.txt`);
+    expect(diff.status).toBe(200);
+    expect(diff.body.binary).toBe(false);
+    expect(diff.body.diff).toContain('+hello');
+
+    const nothing = await api('POST', `/api/agent/sessions/${id}/commit`, { message: 'Add notes' });
+    expect(nothing.status).toBe(409);
+    expect(nothing.body.error.type).toBe('nothing_kept');
+
+    const escape = await api('POST', `/api/agent/sessions/${id}/changes/keep`, { path: '../outside.txt' });
+    expect(escape.status).toBe(400);
+
+    const kept = await api('POST', `/api/agent/sessions/${id}/changes/keep`, { path: 'notes.txt' });
+    expect(kept.status).toBe(200);
+    expect(kept.body.uncommitted.find((c: any) => c.path === 'notes.txt').kept).toBe(true);
+
+    const undone = await api('POST', `/api/agent/sessions/${id}/changes/undo`, { path: 'scratch.txt' });
+    expect(undone.body.uncommitted.map((c: any) => c.path)).toEqual(['notes.txt']);
+    expect(fs.existsSync(path.join(session.worktreePath, 'scratch.txt'))).toBe(false);
+
+    stubGateway([{ content: '"Add a notes file with a greeting"\nLonger body text.' }]);
+    const draft = await api('POST', `/api/agent/sessions/${id}/commit-draft`);
+    expect(draft.status).toBe(200);
+    expect(draft.body).toEqual({ message: 'Add a notes file with a greeting' });
+
+    const committed = await api('POST', `/api/agent/sessions/${id}/commit`, { message: 'Add notes' });
+    expect(committed.status).toBe(200);
+    expect(committed.body.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(committed.body.changes.uncommitted).toEqual([]);
+    expect(committed.body.changes.commits.map((c: any) => c.subject)).toEqual(['Add notes']);
+
+    fs.writeFileSync(path.join(session.worktreePath, 'README.md'), 'changed\n');
+    const all = await api('POST', `/api/agent/sessions/${id}/changes/undo-all`);
+    expect(all.status).toBe(200);
+    expect(all.body.uncommitted).toEqual([]);
+  }, GIT_TIMEOUT);
+
+  it('falls back to a fixed commit message when the gateway fails', async () => {
+    const { session } = await createSession();
+    stubGateway(['fail']);
+    const draft = await api('POST', `/api/agent/sessions/${session.id}/commit-draft`);
+    expect(draft.status).toBe(200);
+    expect(draft.body).toEqual({ message: 'Agent changes' });
+  }, GIT_TIMEOUT);
+});

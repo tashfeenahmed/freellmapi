@@ -35,6 +35,8 @@ import { ollamaRouter } from './routes/ollama.js';
 import { urlTokenRouter } from './routes/url-tokens.js';
 import { updateRouter } from './routes/update.js';
 import { moderationRouter } from './routes/moderation.js';
+import { agentRouter } from './routes/agent.js';
+import { markInterruptedSessions } from './db/index.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { createHostGuard } from './middleware/allowed-hosts.js';
 import { createProxyRateLimiter, createAdminRateLimiter } from './middleware/rateLimit.js';
@@ -304,6 +306,12 @@ export function createApp(config?: Config) {
   app.use('/api/cache', requireAuth, cacheRouter);
   app.use('/api/compression', requireAuth, compressionRouter);
   app.use('/api/update', requireAuth, updateRouter);
+  // Agent Workbench. The router itself refuses non-local requests and stays
+  // off until enabled in Settings (only GET /status answers before that).
+  // Turns live in this process, so any session a previous process left
+  // running or waiting for approval is marked interrupted now.
+  markInterruptedSessions();
+  app.use('/api/agent', requireAuth, agentRouter);
 
   // Health check — no auth required.
   app.get('/api/ping', (_req, res) => {

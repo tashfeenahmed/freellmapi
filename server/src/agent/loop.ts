@@ -75,10 +75,13 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     context.addUserMessage(prompt);
 
     const toolContext: ToolContext = { workspaceDir: this.workspaceDir };
+    // Everything but the system prompt, so the caller can pass it back as `history`.
+    const messages = () => context.getMessages().filter((m, i) => !(i === 0 && m.role === 'system'));
     const aborted = (iterations: number): AgentRunResult => ({
       ok: false,
       error: 'Agent run was aborted.',
       iterations,
+      messages: messages(),
     });
 
     let iteration = 0;
@@ -98,6 +101,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
           ok: false,
           error: `Failed to communicate with LLM gateway: ${error.message}`,
           iterations: iteration,
+          messages: messages(),
         };
       }
 
@@ -118,7 +122,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
       if (parsed.toolCalls.length === 0) {
         const output = parsed.thought || completion.content || '(Completed)';
         this.emit('finish', { result: output, iterations: iteration });
-        return { ok: true, output, iterations: iteration };
+        return { ok: true, output, iterations: iteration, messages: messages() };
       }
 
       const textResults: Array<{ id: string; name: string; output: string }> = [];
@@ -147,6 +151,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
       ok: false,
       error: `Reached maximum iterations limit (${this.maxIterations}) without finalizing.`,
       iterations: iteration,
+      messages: messages(),
     };
   }
 

@@ -108,6 +108,8 @@ export interface AgentRunResult {
   output?: string;
   error?: string;
   iterations: number;
+  /** The conversation after this run (history, prompt and every turn), without the system prompt. */
+  messages: AgentMessage[];
 }
 
 export interface AgentToolCallEvent {
