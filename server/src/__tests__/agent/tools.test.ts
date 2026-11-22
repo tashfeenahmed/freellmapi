@@ -150,10 +150,10 @@ describe('read_file edge cases', () => {
     expect(result.error).toContain('is beyond total line count');
   });
 
-  it('reads an absolute file path', async () => {
+  it('reads an absolute file path inside the workspace', async () => {
     const absPath = path.join(tempDir, 'absolute.txt');
     await fs.writeFile(absPath, 'absolute content');
-    const result = await readFileTool.execute({ path: absPath });
+    const result = await readFileTool.execute({ path: absPath }, { workspaceDir: tempDir });
     expect(result.success).toBe(true);
     expect(result.output).toContain('1: absolute content');
   });

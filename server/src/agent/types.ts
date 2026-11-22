@@ -32,7 +32,7 @@ export interface ToolDefinition<TArgs = any, TResult = any> {
   name: string;
   description: string;
   parameters: ToolParameterSchema;
-  execute: (args: TArgs, context?: ToolContext) => Promise<ToolResult<TResult>> | ToolResult<TResult>;
+  execute: (args: TArgs, context: ToolContext) => Promise<ToolResult<TResult>> | ToolResult<TResult>;
 }
 
 export interface ParsedToolCall {

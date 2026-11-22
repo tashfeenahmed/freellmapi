@@ -1,17 +1,37 @@
 // The agent's built-in tools and the registry the loop dispatches through.
-// Relative paths resolve against `context.workspaceDir`.
+// Every path resolves inside `context.workspaceDir`; anything outside is refused.
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { exec } from 'node:child_process';
 import type { ToolDefinition, ToolResult, ToolContext } from './types.js';
+import { resolveInWorkspace } from './workspace.js';
 
-function resolvePath(filePath: string, context?: ToolContext): string {
-  const baseDir = context?.workspaceDir || process.cwd();
-  if (path.isAbsolute(filePath)) {
-    return filePath;
+type Located =
+  | { ok: true; path: string; root: string }
+  | { ok: false; result: ToolResult };
+
+/** Resolves `target` (default: the workspace root) inside the tool's workspace. */
+function locate(context: ToolContext | undefined, target = '.'): Located {
+  const workspaceDir = context?.workspaceDir;
+  if (!workspaceDir) {
+    return { ok: false, result: { success: false, error: 'No workspace' } };
   }
-  return path.resolve(baseDir, filePath);
+  try {
+    return {
+      ok: true,
+      path: resolveInWorkspace(workspaceDir, target),
+      root: resolveInWorkspace(workspaceDir, '.'),
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, result: { success: false, error: message } };
+  }
+}
+
+/** A worktree-relative, forward-slashed path for tool output. */
+function toWorkspaceRelative(root: string, fullPath: string): string {
+  return path.relative(root, fullPath).replace(/\\/g, '/') || '.';
 }
 
 // ---------------------------------------------------------------------------
@@ -51,7 +71,9 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
       return { success: false, error: 'Parameter "command" is required and must be a string.' };
     }
 
-    const workingDir = cwd ? resolvePath(cwd, context) : (context?.workspaceDir || process.cwd());
+    const located = locate(context, cwd || '.');
+    if (!located.ok) return located.result;
+    const workingDir = located.path;
 
     return new Promise((resolve) => {
       const child = exec(
@@ -153,7 +175,9 @@ export const readFileTool: ToolDefinition<ReadFileArgs> = {
       return { success: false, error: 'Parameter "path" is required and must be a string.' };
     }
 
-    const fullPath = resolvePath(filePath, context);
+    const located = locate(context, filePath);
+    if (!located.ok) return located.result;
+    const fullPath = located.path;
 
     try {
       const content = await fs.readFile(fullPath, 'utf8');
@@ -238,7 +262,9 @@ export const writeFileTool: ToolDefinition<WriteFileArgs> = {
       return { success: false, error: 'Parameter "content" is required and must be a string.' };
     }
 
-    const fullPath = resolvePath(filePath, context);
+    const located = locate(context, filePath);
+    if (!located.ok) return located.result;
+    const fullPath = located.path;
 
     try {
       if (!overwrite) {
@@ -327,7 +353,9 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
       return { success: false, error: 'Parameter "path" is required.' };
     }
 
-    const fullPath = resolvePath(filePath, context);
+    const located = locate(context, filePath);
+    if (!located.ok) return located.result;
+    const fullPath = located.path;
 
     let originalContent: string;
     try {
@@ -670,7 +698,10 @@ export const globSearchTool: ToolDefinition<GlobSearchArgs> = {
       return { success: false, error: 'Parameter "pattern" is required and must be a string.' };
     }
 
-    const rootDir = searchPath ? resolvePath(searchPath, context) : (context?.workspaceDir || process.cwd());
+    const located = locate(context, searchPath || '.');
+    if (!located.ok) return located.result;
+    const rootDir = located.path;
+    const workspaceRoot = located.root;
     const defaultIgnore = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
     const ignoreList = ignore ? [...defaultIgnore, ...ignore] : defaultIgnore;
 
@@ -698,7 +729,7 @@ export const globSearchTool: ToolDefinition<GlobSearchArgs> = {
           await walk(fullEntryPath);
         } else if (entry.isFile()) {
           if (regex.test(relPath) || regex.test(entry.name)) {
-            results.push(relPath);
+            results.push(toWorkspaceRelative(workspaceRoot, fullEntryPath));
           }
         }
       }
@@ -827,7 +858,10 @@ export const grepSearchTool: ToolDefinition<GrepSearchArgs> = {
       return { success: false, error: 'Parameter "query" is required and must be a string.' };
     }
 
-    const rootDir = searchPath ? resolvePath(searchPath, context) : (context?.workspaceDir || process.cwd());
+    const located = locate(context, searchPath || '.');
+    if (!located.ok) return located.result;
+    const rootDir = located.path;
+    const workspaceRoot = located.root;
     const ignoreList = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
     const fileRegex = filePattern ? globToRegex(filePattern) : null;
 
@@ -885,7 +919,7 @@ export const grepSearchTool: ToolDefinition<GrepSearchArgs> = {
           if (fileRegex && !fileRegex.test(relPath) && !fileRegex.test(entry.name)) {
             continue;
           }
-          await searchInFile(fullEntryPath, relPath);
+          await searchInFile(fullEntryPath, toWorkspaceRelative(workspaceRoot, fullEntryPath));
         }
       }
     }
@@ -893,7 +927,7 @@ export const grepSearchTool: ToolDefinition<GrepSearchArgs> = {
     try {
       const stat = await fs.stat(rootDir);
       if (stat.isFile()) {
-        await searchInFile(rootDir, path.basename(rootDir));
+        await searchInFile(rootDir, toWorkspaceRelative(workspaceRoot, rootDir));
       } else {
         await walk(rootDir);
       }
@@ -959,7 +993,9 @@ export const listDirectoryTool: ToolDefinition<ListDirectoryArgs> = {
   },
   execute: async (args, context): Promise<ToolResult> => {
     const { path: dirPath, maxDepth = 3, ignore } = args;
-    const rootDir = dirPath ? resolvePath(dirPath, context) : (context?.workspaceDir || process.cwd());
+    const located = locate(context, dirPath || '.');
+    if (!located.ok) return located.result;
+    const rootDir = located.path;
     const defaultIgnore = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
     const ignoreList = ignore ? [...defaultIgnore, ...ignore] : defaultIgnore;
 
@@ -1049,7 +1085,7 @@ export class ToolRegistry {
     return Array.from(this.tools.values());
   }
 
-  async execute(name: string, args: Record<string, unknown>, context?: ToolContext): Promise<ToolResult> {
+  async execute(name: string, args: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
     const tool = this.tools.get(name);
     if (!tool) {
       return {
