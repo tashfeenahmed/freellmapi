@@ -1,0 +1,1029 @@
+// The agent's built-in tools and the registry the loop dispatches through.
+// Relative paths resolve against `context.workspaceDir`.
+
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { exec } from 'node:child_process';
+import type { ToolDefinition, ToolResult, ToolContext } from './types.js';
+
+function resolvePath(filePath: string, context?: ToolContext): string {
+  const baseDir = context?.workspaceDir || process.cwd();
+  if (path.isAbsolute(filePath)) {
+    return filePath;
+  }
+  return path.resolve(baseDir, filePath);
+}
+
+// ---------------------------------------------------------------------------
+// 1. run_command
+// ---------------------------------------------------------------------------
+export interface RunCommandArgs {
+  command: string;
+  timeoutMs?: number;
+  cwd?: string;
+}
+
+export const runCommandTool: ToolDefinition<RunCommandArgs> = {
+  name: 'run_command',
+  description:
+    'Executes a shell command in the workspace directory with timeout and 100-line output truncation.',
+  parameters: {
+    type: 'object',
+    properties: {
+      command: {
+        type: 'string',
+        description: 'The shell command to execute.',
+      },
+      timeoutMs: {
+        type: 'number',
+        description: 'Timeout in milliseconds before terminating the command (default: 30000).',
+      },
+      cwd: {
+        type: 'string',
+        description: 'Optional working directory to run the command in.',
+      },
+    },
+    required: ['command'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { command, timeoutMs = 30000, cwd } = args;
+    if (!command || typeof command !== 'string') {
+      return { success: false, error: 'Parameter "command" is required and must be a string.' };
+    }
+
+    const workingDir = cwd ? resolvePath(cwd, context) : (context?.workspaceDir || process.cwd());
+
+    return new Promise((resolve) => {
+      const child = exec(
+        command,
+        {
+          cwd: workingDir,
+          timeout: timeoutMs,
+          maxBuffer: 10 * 1024 * 1024, // 10MB
+          windowsHide: true,
+        },
+        (error, stdout, stderr) => {
+          const rawStdout = stdout || '';
+          const rawStderr = stderr || '';
+          const fullOutput = rawStdout + (rawStderr ? (rawStdout ? '\n' : '') + rawStderr : '');
+
+          const trimmedOutput = fullOutput.trimEnd();
+          const lines = trimmedOutput ? trimmedOutput.split(/\r?\n/) : [];
+          let truncated = false;
+          let outputText = fullOutput;
+
+          if (lines.length > 100) {
+            truncated = true;
+            const keptLines = lines.slice(0, 100);
+            outputText = `${keptLines.join('\n')}\n\n[Output truncated: ${lines.length} lines total, showing first 100 lines]`;
+          }
+
+          if (error && (error as unknown as { killed?: boolean }).killed) {
+            resolve({
+              success: false,
+              output: outputText,
+              error: `Command timed out after ${timeoutMs}ms`,
+              data: { exitCode: null, timedOut: true, truncated },
+            });
+            return;
+          }
+
+          const exitCode = error?.code !== undefined ? (typeof error.code === 'number' ? error.code : 1) : 0;
+          const success = exitCode === 0;
+
+          resolve({
+            success,
+            output: outputText || (success ? '(Command executed with no output)' : `(Command exited with code ${exitCode})`),
+            error: success ? undefined : error?.message || `Process exited with code ${exitCode}`,
+            data: {
+              exitCode,
+              stdout: rawStdout,
+              stderr: rawStderr,
+              truncated,
+              timedOut: false,
+            },
+          });
+        }
+      );
+
+      child.on('error', (err) => {
+        resolve({
+          success: false,
+          error: `Failed to spawn command: ${err.message}`,
+        });
+      });
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 2. read_file
+// ---------------------------------------------------------------------------
+export interface ReadFileArgs {
+  path: string;
+  offset?: number; // 1-based start line
+  limit?: number;  // max lines to read
+}
+
+export const readFileTool: ToolDefinition<ReadFileArgs> = {
+  name: 'read_file',
+  description:
+    'Reads the contents of a file with line numbers, supporting line slicing (offset & limit).',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'The path of the file to read (relative to workspace or absolute).',
+      },
+      offset: {
+        type: 'number',
+        description: '1-based line number to start reading from (default: 1).',
+      },
+      limit: {
+        type: 'number',
+        description: 'Maximum number of lines to read (default: 500).',
+      },
+    },
+    required: ['path'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { path: filePath, offset = 1, limit = 500 } = args;
+    if (!filePath || typeof filePath !== 'string') {
+      return { success: false, error: 'Parameter "path" is required and must be a string.' };
+    }
+
+    const fullPath = resolvePath(filePath, context);
+
+    try {
+      const content = await fs.readFile(fullPath, 'utf8');
+      const allLines = content.split(/\r?\n/);
+      const totalLines = allLines.length;
+
+      const startLine = Math.max(1, offset);
+      const endLine = Math.min(totalLines, startLine + limit - 1);
+
+      if (startLine > totalLines && totalLines > 0) {
+        return {
+          success: false,
+          error: `Offset ${offset} is beyond total line count of ${totalLines}.`,
+        };
+      }
+
+      const slicedLines = allLines.slice(startLine - 1, endLine);
+      const numberedLines = slicedLines.map((line, idx) => `${startLine + idx}: ${line}`);
+
+      let output = numberedLines.join('\n');
+      if (startLine > 1 || endLine < totalLines) {
+        output = `[Showing lines ${startLine}-${endLine} of ${totalLines}]\n${output}`;
+      }
+
+      return {
+        success: true,
+        output,
+        data: {
+          totalLines,
+          startLine,
+          endLine,
+          lineCount: slicedLines.length,
+        },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        success: false,
+        error: `Could not read file at "${filePath}": ${message}`,
+      };
+    }
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 3. write_file
+// ---------------------------------------------------------------------------
+export interface WriteFileArgs {
+  path: string;
+  content: string;
+  overwrite?: boolean;
+}
+
+export const writeFileTool: ToolDefinition<WriteFileArgs> = {
+  name: 'write_file',
+  description:
+    'Writes content safely to a file, automatically creating any missing parent directories.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'The destination file path.',
+      },
+      content: {
+        type: 'string',
+        description: 'The text content to write to the file.',
+      },
+      overwrite: {
+        type: 'boolean',
+        description: 'Whether to overwrite existing file (default: true).',
+      },
+    },
+    required: ['path', 'content'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { path: filePath, content, overwrite = true } = args;
+    if (!filePath || typeof filePath !== 'string') {
+      return { success: false, error: 'Parameter "path" is required and must be a string.' };
+    }
+    if (content === undefined || content === null || typeof content !== 'string') {
+      return { success: false, error: 'Parameter "content" is required and must be a string.' };
+    }
+
+    const fullPath = resolvePath(filePath, context);
+
+    try {
+      if (!overwrite) {
+        try {
+          await fs.access(fullPath);
+          return {
+            success: false,
+            error: `File already exists at "${filePath}" and overwrite is false.`,
+          };
+        } catch {
+          // File does not exist, proceed
+        }
+      }
+
+      await fs.mkdir(path.dirname(fullPath), { recursive: true });
+      await fs.writeFile(fullPath, content, 'utf8');
+
+      const byteLength = Buffer.byteLength(content, 'utf8');
+      return {
+        success: true,
+        output: `Successfully wrote ${byteLength} bytes to ${filePath}`,
+        data: { path: filePath, bytesWritten: byteLength },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        success: false,
+        error: `Failed to write file at "${filePath}": ${message}`,
+      };
+    }
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 4. edit_file
+// ---------------------------------------------------------------------------
+export interface EditFileArgs {
+  path: string;
+  target?: string;
+  replacement?: string;
+  patch?: string;
+  edits?: Array<{ target: string; replacement: string }>;
+}
+
+export const editFileTool: ToolDefinition<EditFileArgs> = {
+  name: 'edit_file',
+  description:
+    'Performs find-and-replace or diff-patch edits on an existing file.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'The path of the file to edit.',
+      },
+      target: {
+        type: 'string',
+        description: 'Exact text segment to find and replace.',
+      },
+      replacement: {
+        type: 'string',
+        description: 'The new text to replace the target segment with.',
+      },
+      patch: {
+        type: 'string',
+        description: 'Optional unified diff patch content to apply.',
+      },
+      edits: {
+        type: 'array',
+        description: 'Optional list of multiple target-replacement pairs to apply in sequence.',
+        items: {
+          type: 'object',
+          properties: {
+            target: { type: 'string' },
+            replacement: { type: 'string' },
+          },
+          required: ['target', 'replacement'],
+        },
+      },
+    },
+    required: ['path'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { path: filePath, target, replacement, patch, edits } = args;
+    if (!filePath || typeof filePath !== 'string') {
+      return { success: false, error: 'Parameter "path" is required.' };
+    }
+
+    const fullPath = resolvePath(filePath, context);
+
+    let originalContent: string;
+    try {
+      originalContent = await fs.readFile(fullPath, 'utf8');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Could not read file for editing at "${filePath}": ${message}` };
+    }
+
+    let modifiedContent = originalContent;
+    let replacementsMade = 0;
+
+    // Apply batch edits if provided
+    if (Array.isArray(edits) && edits.length > 0) {
+      for (const edit of edits) {
+        if (!edit.target) continue;
+        if (!modifiedContent.includes(edit.target)) {
+          return {
+            success: false,
+            error: `Target text not found in "${filePath}":\n"""\n${edit.target}\n"""`,
+          };
+        }
+        modifiedContent = modifiedContent.replace(edit.target, edit.replacement ?? '');
+        replacementsMade++;
+      }
+    }
+    // Apply single target/replacement
+    else if (target !== undefined && replacement !== undefined) {
+      if (!modifiedContent.includes(target)) {
+        return {
+          success: false,
+          error: `Target text not found in "${filePath}". Ensure exact whitespace and newline matches.\nTarget snippet:\n"""\n${target}\n"""`,
+        };
+      }
+      modifiedContent = modifiedContent.replace(target, replacement);
+      replacementsMade = 1;
+    }
+    // Apply unified diff patch
+    else if (patch) {
+      try {
+        modifiedContent = applyUnifiedPatch(modifiedContent, patch);
+        replacementsMade = 1;
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        return { success: false, error: `Failed to apply diff patch: ${message}` };
+      }
+    } else {
+      return {
+        success: false,
+        error: 'Either ("target" and "replacement"), "patch", or "edits" must be provided.',
+      };
+    }
+
+    try {
+      await fs.writeFile(fullPath, modifiedContent, 'utf8');
+      const diff = computeUnifiedDiff(filePath, originalContent, modifiedContent);
+      return {
+        success: true,
+        output: `Successfully applied ${replacementsMade} edit(s) to "${filePath}".`,
+        data: {
+          path: filePath,
+          replacementsMade,
+          originalContent,
+          modifiedContent,
+          diff,
+        },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Failed to save edited file at "${filePath}": ${message}` };
+    }
+  },
+};
+
+/**
+ * Basic unified diff patch applier
+ */
+function applyUnifiedPatch(originalText: string, patch: string): string {
+  const patchLines = patch.split(/\r?\n/);
+  const origLines = originalText.split(/\r?\n/);
+
+  // Look for hunk headers: @@ -l,s +l,s @@
+  let i = 0;
+  while (i < patchLines.length) {
+    const line = patchLines[i];
+    if (line.startsWith('@@')) {
+      const match = line.match(/@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/);
+      if (match) {
+        const hunkLines: string[] = [];
+        i++;
+        while (i < patchLines.length && !patchLines[i].startsWith('@@')) {
+          hunkLines.push(patchLines[i]);
+          i++;
+        }
+
+        const toRemove: string[] = [];
+        const toAdd: string[] = [];
+        for (const hLine of hunkLines) {
+          if (hLine.startsWith('-')) {
+            toRemove.push(hLine.slice(1));
+          } else if (hLine.startsWith('+')) {
+            toAdd.push(hLine.slice(1));
+          } else if (hLine.startsWith(' ')) {
+            // context
+          }
+        }
+
+        if (toRemove.length > 0) {
+          const targetStr = toRemove.join('\n');
+          const replStr = toAdd.join('\n');
+          const fullOrig = origLines.join('\n');
+          if (fullOrig.includes(targetStr)) {
+            return fullOrig.replace(targetStr, replStr);
+          }
+        }
+        continue;
+      }
+    }
+    i++;
+  }
+
+  return originalText;
+}
+
+/**
+ * Computes a standard unified diff between oldContent and newContent.
+ */
+export function computeUnifiedDiff(
+  filePath: string,
+  oldContent: string,
+  newContent: string,
+  contextLines: number = 3
+): string {
+  if (oldContent === newContent) {
+    return '';
+  }
+
+  const oldLines = oldContent.length === 0 ? [] : oldContent.split(/\r?\n/);
+  const newLines = newContent.length === 0 ? [] : newContent.split(/\r?\n/);
+
+  // Trim common prefix
+  let start = 0;
+  while (
+    start < oldLines.length &&
+    start < newLines.length &&
+    oldLines[start] === newLines[start]
+  ) {
+    start++;
+  }
+
+  // Trim common suffix
+  let oldEnd = oldLines.length - 1;
+  let newEnd = newLines.length - 1;
+  while (
+    oldEnd >= start &&
+    newEnd >= start &&
+    oldLines[oldEnd] === newLines[newEnd]
+  ) {
+    oldEnd--;
+    newEnd--;
+  }
+
+  const trimmedOld = oldLines.slice(start, oldEnd + 1);
+  const trimmedNew = newLines.slice(start, newEnd + 1);
+
+  type DiffOp = { type: 'keep' | 'del' | 'add'; line: string };
+  const diffOps: DiffOp[] = [];
+
+  const m = trimmedOld.length;
+  const n = trimmedNew.length;
+
+  if (m * n > 1000000) {
+    for (const l of trimmedOld) diffOps.push({ type: 'del', line: l });
+    for (const l of trimmedNew) diffOps.push({ type: 'add', line: l });
+  } else {
+    const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        if (trimmedOld[i - 1] === trimmedNew[j - 1]) {
+          dp[i][j] = dp[i - 1][j - 1] + 1;
+        } else {
+          dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        }
+      }
+    }
+
+    let i = m;
+    let j = n;
+    const revOps: DiffOp[] = [];
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && trimmedOld[i - 1] === trimmedNew[j - 1]) {
+        revOps.push({ type: 'keep', line: trimmedOld[i - 1] });
+        i--;
+        j--;
+      } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+        revOps.push({ type: 'add', line: trimmedNew[j - 1] });
+        j--;
+      } else if (i > 0 && (j === 0 || dp[i][j - 1] < dp[i - 1][j])) {
+        revOps.push({ type: 'del', line: trimmedOld[i - 1] });
+        i--;
+      }
+    }
+    revOps.reverse();
+    diffOps.push(...revOps);
+  }
+
+  // Include context lines before and after the change
+  const prefixContextStart = Math.max(0, start - contextLines);
+  const prefixContext = oldLines.slice(prefixContextStart, start).map((l) => ({ type: 'keep' as const, line: l }));
+
+  const suffixContextEnd = Math.min(oldLines.length, oldEnd + 1 + contextLines);
+  const suffixContext = oldLines.slice(oldEnd + 1, suffixContextEnd).map((l) => ({ type: 'keep' as const, line: l }));
+
+  const allOps: DiffOp[] = [...prefixContext, ...diffOps, ...suffixContext];
+
+  let oldHunkCount = 0;
+  let newHunkCount = 0;
+
+  const hunkLines: string[] = [];
+  for (const op of allOps) {
+    if (op.type === 'keep') {
+      hunkLines.push(` ${op.line}`);
+      oldHunkCount++;
+      newHunkCount++;
+    } else if (op.type === 'del') {
+      hunkLines.push(`-${op.line}`);
+      oldHunkCount++;
+    } else if (op.type === 'add') {
+      hunkLines.push(`+${op.line}`);
+      newHunkCount++;
+    }
+  }
+
+  const oldHunkStart = oldLines.length === 0 ? 0 : prefixContextStart + 1;
+  const newHunkStart = newLines.length === 0 ? 0 : prefixContextStart + 1;
+  const cleanPath = filePath.replace(/\\/g, '/');
+  const header = `--- a/${cleanPath}\n+++ b/${cleanPath}`;
+  const hunkHeader = `@@ -${oldHunkStart},${oldHunkCount} +${newHunkStart},${newHunkCount} @@`;
+
+  return `${header}\n${hunkHeader}\n${hunkLines.join('\n')}`;
+}
+
+// ---------------------------------------------------------------------------
+// 5. glob_search
+// ---------------------------------------------------------------------------
+export interface GlobSearchArgs {
+  pattern: string;
+  path?: string;
+  ignore?: string[];
+  maxResults?: number;
+}
+
+export const globSearchTool: ToolDefinition<GlobSearchArgs> = {
+  name: 'glob_search',
+  description:
+    'Searches for files matching a glob pattern (e.g. "**/*.ts", "*.json") within a directory.',
+  parameters: {
+    type: 'object',
+    properties: {
+      pattern: {
+        type: 'string',
+        description: 'Glob pattern to match (e.g. "**/*.ts", "src/**/*.tsx").',
+      },
+      path: {
+        type: 'string',
+        description: 'Directory path to search in (default: workspace directory).',
+      },
+      ignore: {
+        type: 'array',
+        description: 'Directories or patterns to ignore (default: ["node_modules", ".git", "dist", "build"]).',
+        items: { type: 'string' },
+      },
+      maxResults: {
+        type: 'number',
+        description: 'Maximum number of results to return (default: 100).',
+      },
+    },
+    required: ['pattern'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { pattern, path: searchPath, ignore, maxResults = 100 } = args;
+    if (!pattern || typeof pattern !== 'string') {
+      return { success: false, error: 'Parameter "pattern" is required and must be a string.' };
+    }
+
+    const rootDir = searchPath ? resolvePath(searchPath, context) : (context?.workspaceDir || process.cwd());
+    const defaultIgnore = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
+    const ignoreList = ignore ? [...defaultIgnore, ...ignore] : defaultIgnore;
+
+    const regex = globToRegex(pattern);
+    const results: string[] = [];
+
+    async function walk(dir: string) {
+      if (results.length >= maxResults) return;
+
+      let entries;
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+
+      for (const entry of entries) {
+        if (results.length >= maxResults) break;
+        if (ignoreList.includes(entry.name)) continue;
+
+        const fullEntryPath = path.join(dir, entry.name);
+        const relPath = path.relative(rootDir, fullEntryPath).replace(/\\/g, '/');
+
+        if (entry.isDirectory()) {
+          await walk(fullEntryPath);
+        } else if (entry.isFile()) {
+          if (regex.test(relPath) || regex.test(entry.name)) {
+            results.push(relPath);
+          }
+        }
+      }
+    }
+
+    try {
+      await walk(rootDir);
+      if (results.length === 0) {
+        return {
+          success: true,
+          output: `No files matched pattern "${pattern}" in ${rootDir}`,
+          data: { files: [], count: 0 },
+        };
+      }
+
+      const output = results.slice(0, maxResults).join('\n');
+      return {
+        success: true,
+        output: `Found ${results.length} file(s) matching "${pattern}":\n${output}`,
+        data: { files: results, count: results.length },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Error during glob search: ${message}` };
+    }
+  },
+};
+
+function globToRegex(glob: string): RegExp {
+  const normalized = glob.replace(/\\/g, '/');
+  let regexStr = '^';
+  let i = 0;
+  while (i < normalized.length) {
+    const char = normalized[i];
+    if (char === '*') {
+      if (normalized[i + 1] === '*') {
+        if (normalized[i + 2] === '/') {
+          regexStr += '(?:.+/)?';
+          i += 3;
+        } else {
+          regexStr += '.*';
+          i += 2;
+        }
+      } else {
+        regexStr += '[^/]*';
+        i++;
+      }
+    } else if (char === '?') {
+      regexStr += '[^/]';
+      i++;
+    } else if (['.', '+', '^', '$', '(', ')', '[', ']', '{', '}', '|', '\\'].includes(char)) {
+      regexStr += `\\${char}`;
+      i++;
+    } else {
+      regexStr += char;
+      i++;
+    }
+  }
+  regexStr += '$';
+  return new RegExp(regexStr);
+}
+
+// ---------------------------------------------------------------------------
+// 6. grep_search
+// ---------------------------------------------------------------------------
+export interface GrepSearchArgs {
+  query: string;
+  path?: string;
+  isRegex?: boolean;
+  caseSensitive?: boolean;
+  filePattern?: string;
+  maxResults?: number;
+}
+
+export interface GrepMatch {
+  file: string;
+  line: number;
+  content: string;
+}
+
+export const grepSearchTool: ToolDefinition<GrepSearchArgs> = {
+  name: 'grep_search',
+  description:
+    'Searches for a text pattern or regular expression across files in a directory.',
+  parameters: {
+    type: 'object',
+    properties: {
+      query: {
+        type: 'string',
+        description: 'The search string or regex pattern.',
+      },
+      path: {
+        type: 'string',
+        description: 'Directory or file path to search in (default: workspace directory).',
+      },
+      isRegex: {
+        type: 'boolean',
+        description: 'Whether query should be treated as a regular expression (default: false).',
+      },
+      caseSensitive: {
+        type: 'boolean',
+        description: 'Whether the search is case-sensitive (default: false).',
+      },
+      filePattern: {
+        type: 'string',
+        description: 'Optional glob pattern to restrict searched files (e.g. "*.ts").',
+      },
+      maxResults: {
+        type: 'number',
+        description: 'Maximum number of matching lines to return (default: 100).',
+      },
+    },
+    required: ['query'],
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const {
+      query,
+      path: searchPath,
+      isRegex = false,
+      caseSensitive = false,
+      filePattern,
+      maxResults = 100,
+    } = args;
+
+    if (!query || typeof query !== 'string') {
+      return { success: false, error: 'Parameter "query" is required and must be a string.' };
+    }
+
+    const rootDir = searchPath ? resolvePath(searchPath, context) : (context?.workspaceDir || process.cwd());
+    const ignoreList = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
+    const fileRegex = filePattern ? globToRegex(filePattern) : null;
+
+    let searchRegex: RegExp;
+    try {
+      const flags = caseSensitive ? '' : 'i';
+      searchRegex = isRegex ? new RegExp(query, flags) : new RegExp(escapeRegex(query), flags);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Invalid regular expression "${query}": ${message}` };
+    }
+
+    const matches: GrepMatch[] = [];
+
+    async function searchInFile(filePath: string, relPath: string) {
+      try {
+        const content = await fs.readFile(filePath, 'utf8');
+        const lines = content.split(/\r?\n/);
+        for (let idx = 0; idx < lines.length; idx++) {
+          if (matches.length >= maxResults) break;
+          const line = lines[idx];
+          if (searchRegex.test(line)) {
+            matches.push({
+              file: relPath,
+              line: idx + 1,
+              content: line.trimEnd(),
+            });
+          }
+        }
+      } catch {
+        // Skip binary or unreadable files
+      }
+    }
+
+    async function walk(dir: string) {
+      if (matches.length >= maxResults) return;
+
+      let entries;
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+
+      for (const entry of entries) {
+        if (matches.length >= maxResults) break;
+        if (ignoreList.includes(entry.name)) continue;
+
+        const fullEntryPath = path.join(dir, entry.name);
+        const relPath = path.relative(rootDir, fullEntryPath).replace(/\\/g, '/');
+
+        if (entry.isDirectory()) {
+          await walk(fullEntryPath);
+        } else if (entry.isFile()) {
+          if (fileRegex && !fileRegex.test(relPath) && !fileRegex.test(entry.name)) {
+            continue;
+          }
+          await searchInFile(fullEntryPath, relPath);
+        }
+      }
+    }
+
+    try {
+      const stat = await fs.stat(rootDir);
+      if (stat.isFile()) {
+        await searchInFile(rootDir, path.basename(rootDir));
+      } else {
+        await walk(rootDir);
+      }
+
+      if (matches.length === 0) {
+        return {
+          success: true,
+          output: `No matches found for "${query}" in ${rootDir}`,
+          data: { matches: [], count: 0 },
+        };
+      }
+
+      const formatted = matches
+        .map((m) => `${m.file}:${m.line}: ${m.content}`)
+        .join('\n');
+
+      return {
+        success: true,
+        output: `Found ${matches.length} match(es) for "${query}":\n${formatted}`,
+        data: { matches, count: matches.length },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Error during grep search: ${message}` };
+    }
+  },
+};
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ---------------------------------------------------------------------------
+// 7. list_directory
+// ---------------------------------------------------------------------------
+export interface ListDirectoryArgs {
+  path?: string;
+  maxDepth?: number;
+  ignore?: string[];
+}
+
+export const listDirectoryTool: ToolDefinition<ListDirectoryArgs> = {
+  name: 'list_directory',
+  description:
+    'Lists contents of a directory in hierarchical tree format showing file types, subdirectories, and counts.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'Directory path to list (default: workspace root).',
+      },
+      maxDepth: {
+        type: 'number',
+        description: 'Maximum recursion depth (default: 3).',
+      },
+      ignore: {
+        type: 'array',
+        description: 'Folder or file names to ignore (default: node_modules, .git, dist, build).',
+        items: { type: 'string' },
+      },
+    },
+  },
+  execute: async (args, context): Promise<ToolResult> => {
+    const { path: dirPath, maxDepth = 3, ignore } = args;
+    const rootDir = dirPath ? resolvePath(dirPath, context) : (context?.workspaceDir || process.cwd());
+    const defaultIgnore = ['node_modules', '.git', 'dist', 'build', '.next', '.cache', 'coverage'];
+    const ignoreList = ignore ? [...defaultIgnore, ...ignore] : defaultIgnore;
+
+    const lines: string[] = [];
+    let fileCount = 0;
+    let dirCount = 0;
+
+    async function buildTree(currentDir: string, prefix: string, depth: number) {
+      if (depth > maxDepth) return;
+
+      let entries;
+      try {
+        entries = await fs.readdir(currentDir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+
+      // Sort directories first, then alphabetical
+      entries.sort((a, b) => {
+        if (a.isDirectory() && !b.isDirectory()) return -1;
+        if (!a.isDirectory() && b.isDirectory()) return 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      const filtered = entries.filter((e) => !ignoreList.includes(e.name));
+
+      for (let i = 0; i < filtered.length; i++) {
+        const entry = filtered[i];
+        const isLast = i === filtered.length - 1;
+        const pointer = isLast ? '└── ' : '├── ';
+        const childPrefix = prefix + (isLast ? '    ' : '│   ');
+
+        if (entry.isDirectory()) {
+          dirCount++;
+          lines.push(`${prefix}${pointer}${entry.name}/`);
+          await buildTree(path.join(currentDir, entry.name), childPrefix, depth + 1);
+        } else {
+          fileCount++;
+          lines.push(`${prefix}${pointer}${entry.name}`);
+        }
+      }
+    }
+
+    try {
+      const baseName = path.basename(rootDir) || rootDir;
+      lines.push(`${baseName}/`);
+      await buildTree(rootDir, '', 1);
+
+      const treeOutput = lines.join('\n');
+      return {
+        success: true,
+        output: `${treeOutput}\n\n${dirCount} directories, ${fileCount} files`,
+        data: { rootDir, dirCount, fileCount, tree: treeOutput },
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: `Failed to list directory: ${message}` };
+    }
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Tool Suite Registry & Factory
+// ---------------------------------------------------------------------------
+export class ToolRegistry {
+  private tools = new Map<string, ToolDefinition>();
+
+  constructor(initialTools: ToolDefinition[] = []) {
+    for (const tool of initialTools) {
+      this.register(tool);
+    }
+  }
+
+  register(tool: ToolDefinition): void {
+    this.tools.set(tool.name, tool);
+  }
+
+  get(name: string): ToolDefinition | undefined {
+    return this.tools.get(name);
+  }
+
+  has(name: string): boolean {
+    return this.tools.has(name);
+  }
+
+  getAll(): ToolDefinition[] {
+    return Array.from(this.tools.values());
+  }
+
+  async execute(name: string, args: Record<string, unknown>, context?: ToolContext): Promise<ToolResult> {
+    const tool = this.tools.get(name);
+    if (!tool) {
+      return {
+        success: false,
+        error: `Tool "${name}" is not registered. Available tools: ${Array.from(this.tools.keys()).join(', ')}`,
+      };
+    }
+    try {
+      return await tool.execute(args, context);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        success: false,
+        error: `Tool "${name}" encountered an unhandled error: ${message}`,
+      };
+    }
+  }
+}
+
+/**
+ * Returns default suite of 7 agent core tools.
+ */
+export function createDefaultTools(): ToolDefinition[] {
+  return [
+    runCommandTool,
+    readFileTool,
+    writeFileTool,
+    editFileTool,
+    globSearchTool,
+    grepSearchTool,
+    listDirectoryTool,
+  ];
+}
