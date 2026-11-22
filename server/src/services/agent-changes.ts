@@ -192,10 +192,19 @@ async function inHead(wt: string, rel: string): Promise<boolean> {
 
 export async function fileDiff(wt: string, target: string): Promise<{ diff: string; binary: boolean }> {
   const rel = gitPath(wt, target);
-  const result = (await inIndex(wt, rel))
-    ? await run(wt, ['diff', '--no-color', '--no-ext-diff', 'HEAD', '--', rel])
-    // Untracked: diff against nothing. Exit 1 just means "files differ".
-    : await run(wt, ['diff', '--no-color', '--no-ext-diff', '--no-index', '--', '/dev/null', rel], { allowCodes: [1] });
+  // In HEAD or the index (a kept deletion is only in HEAD): git knows the file.
+  const tracked = (await inHead(wt, rel)) || (await inIndex(wt, rel));
+  let result;
+  if (tracked) {
+    result = await run(wt, ['diff', '--no-color', '--no-ext-diff', 'HEAD', '--', rel]);
+  } else {
+    // Untracked: diff against nothing. Exit 1 normally means "files differ", but
+    // it is also how --no-index reports a file it could not read.
+    result = await run(wt, ['diff', '--no-color', '--no-ext-diff', '--no-index', '--', '/dev/null', rel], { allowCodes: [1] });
+    if (result.code === 1 && result.stdout === '' && result.stderr.trim() !== '') {
+      throw new Error(`git diff --no-index ${rel} failed: ${result.stderr.trim()}`);
+    }
+  }
   if (BINARY_DIFF.test(result.stdout)) return { diff: '', binary: true };
   return { diff: result.stdout, binary: false };
 }

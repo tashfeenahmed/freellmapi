@@ -130,6 +130,14 @@ describe('fileDiff', () => {
     expect(diff).toContain('+# changed');
   }, GIT_TIMEOUT);
 
+  it('diffs a kept deletion against HEAD', async () => {
+    fs.unlinkSync(path.join(wt, 'b.txt'));
+    await keepFile(wt, 'b.txt');
+    const { diff, binary } = await fileDiff(wt, 'b.txt');
+    expect(binary).toBe(false);
+    expect(diff).toContain('-bee');
+  }, GIT_TIMEOUT);
+
   it('diffs an untracked file as all additions', async () => {
     write('src/new.ts', 'one\ntwo\n');
     const { diff, binary } = await fileDiff(wt, 'src/new.ts');
