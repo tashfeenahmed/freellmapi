@@ -18,6 +18,7 @@ import { formatOpenAITools, formatSystemPromptWithTools, parseToolCalls } from '
 import { ContextManager } from './context.js';
 
 export const DENIED_RESULT = 'The user denied this command.';
+export const CANCELLED_RESULT = 'Cancelled by the user.';
 
 interface Completion {
   content: string;
@@ -74,7 +75,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     for (const message of history) context.addMessage({ ...message });
     context.addUserMessage(prompt);
 
-    const toolContext: ToolContext = { workspaceDir: this.workspaceDir };
+    const toolContext: ToolContext = { workspaceDir: this.workspaceDir, signal };
     // Everything but the system prompt, so the caller can pass it back as `history`.
     const messages = () => context.getMessages().filter((m, i) => !(i === 0 && m.role === 'system'));
     const aborted = (iterations: number): AgentRunResult => ({
@@ -127,7 +128,13 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
 
       const textResults: Array<{ id: string; name: string; output: string }> = [];
       for (const call of parsed.toolCalls) {
-        if (signal?.aborted) break;
+        if (signal?.aborted) {
+          // Answer every call the cancel left unrun: a saved conversation whose
+          // assistant tool_calls lack their results is refused by providers.
+          if (native) context.addToolResult(call.id, call.name, CANCELLED_RESULT);
+          else textResults.push({ id: call.id, name: call.name, output: CANCELLED_RESULT });
+          continue;
+        }
 
         this.emit('tool_call', { id: call.id, name: call.name, args: call.arguments });
 

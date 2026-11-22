@@ -331,4 +331,51 @@ describe('AgentLoop', () => {
     await loop.run('probe', []);
     expect(seen).toEqual([tempDir]);
   });
+
+  it('answers every native call left unrun by a cancel, so the saved history stays valid', async () => {
+    const controller = new AbortController();
+    const signals: Array<AbortSignal | undefined> = [];
+    let secondRan = false;
+    const { fetchImpl } = scriptedFetch([
+      { content: '', tool_calls: [toolCall('call_a', 'first', {}), toolCall('call_b', 'second', {})] },
+      { content: 'never reached' },
+    ]);
+    const loop = new AgentLoop(baseOptions({
+      fetchImpl,
+      tools: [
+        {
+          name: 'first',
+          description: 'cancels the run while it works',
+          parameters: { type: 'object', properties: {} },
+          execute: (_args, ctx) => {
+            signals.push(ctx?.signal);
+            controller.abort();
+            return { success: true, output: 'first done' };
+          },
+        },
+        {
+          name: 'second',
+          description: 'must not run',
+          parameters: { type: 'object', properties: {} },
+          execute: () => {
+            secondRan = true;
+            return { success: true, output: 'second done' };
+          },
+        },
+      ],
+    }));
+    const result = await loop.run('two calls', [], controller.signal);
+
+    expect(result.ok).toBe(false);
+    expect(secondRan).toBe(false);
+    expect(signals).toEqual([controller.signal]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const tail = result.messages.slice(1).map((m) => ({ role: m.role, id: m.tool_call_id, content: m.content }));
+    expect(result.messages[1].tool_calls?.map((c) => c.id)).toEqual(['call_a', 'call_b']);
+    expect(tail).toEqual([
+      { role: 'assistant', id: undefined, content: '' },
+      { role: 'tool', id: 'call_a', content: 'first done' },
+      { role: 'tool', id: 'call_b', content: 'Cancelled by the user.' },
+    ]);
+  });
 });

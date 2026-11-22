@@ -3,7 +3,7 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { exec } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import type { ToolDefinition, ToolResult, ToolContext } from './types.js';
 import { resolveInWorkspace } from './workspace.js';
 import { buildCommandEnv } from './command-env.js';
@@ -44,6 +44,51 @@ export interface RunCommandArgs {
   cwd?: string;
 }
 
+export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000;
+/** The longest a command may run, whatever timeout the model asks for. */
+export const MAX_COMMAND_TIMEOUT_MS = 10 * 60_000;
+const MAX_COMMAND_OUTPUT_BYTES = 10 * 1024 * 1024;
+// Once the process tree is killed, how long to wait for its pipes to close
+// before reporting anyway.
+const KILL_GRACE_MS = 2_000;
+const COMMAND_CANCELLED = 'Command cancelled by the user.';
+
+/** The model's `timeoutMs`, or the default when it is missing or not a positive number, capped at the maximum. */
+export function commandTimeoutMs(value: unknown): number {
+  if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) return DEFAULT_COMMAND_TIMEOUT_MS;
+  return Math.min(value, MAX_COMMAND_TIMEOUT_MS);
+}
+
+/**
+ * Kills the shell and everything it started. Killing only the shell would
+ * leave a grandchild (a dev server, a watcher) running with the output pipes
+ * still open, so the command would never report back.
+ */
+function killTree(child: ChildProcess): void {
+  if (child.pid === undefined) return;
+  if (process.platform === 'win32') {
+    execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    return;
+  }
+  try {
+    process.kill(-child.pid, 'SIGKILL'); // the shell leads its own process group (detached)
+  } catch {
+    child.kill('SIGKILL');
+  }
+}
+
+function formatOutput(stdout: string, stderr: string): { text: string; truncated: boolean } {
+  const fullOutput = stdout + (stderr ? (stdout ? '\n' : '') + stderr : '');
+  const trimmedOutput = fullOutput.trimEnd();
+  const lines = trimmedOutput ? trimmedOutput.split(/\r?\n/) : [];
+  if (lines.length <= 100) return { text: fullOutput, truncated: false };
+  const keptLines = lines.slice(0, 100);
+  return {
+    text: `${keptLines.join('\n')}\n\n[Output truncated: ${lines.length} lines total, showing first 100 lines]`,
+    truncated: true,
+  };
+}
+
 export const runCommandTool: ToolDefinition<RunCommandArgs> = {
   name: 'run_command',
   description:
@@ -57,7 +102,7 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
       },
       timeoutMs: {
         type: 'number',
-        description: 'Timeout in milliseconds before terminating the command (default: 30000).',
+        description: `Timeout in milliseconds before terminating the command (default: ${DEFAULT_COMMAND_TIMEOUT_MS}, at most ${MAX_COMMAND_TIMEOUT_MS}).`,
       },
       cwd: {
         type: 'string',
@@ -67,7 +112,8 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
     required: ['command'],
   },
   execute: async (args, context): Promise<ToolResult> => {
-    const { command, timeoutMs = 30000, cwd } = args;
+    const { command, cwd } = args;
+    const timeoutMs = commandTimeoutMs(args.timeoutMs);
     if (!command || typeof command !== 'string') {
       return { success: false, error: 'Parameter "command" is required and must be a string.' };
     }
@@ -76,66 +122,81 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
     if (!located.ok) return located.result;
     const workingDir = located.path;
 
+    const signal = context?.signal;
+    if (signal?.aborted) return { success: false, error: COMMAND_CANCELLED };
+
     return new Promise((resolve) => {
-      const child = exec(
-        command,
-        {
-          cwd: workingDir,
-          timeout: timeoutMs,
-          maxBuffer: 10 * 1024 * 1024, // 10MB
-          windowsHide: true,
-          env: buildCommandEnv(process.env),
-        },
-        (error, stdout, stderr) => {
-          const rawStdout = stdout || '';
-          const rawStderr = stderr || '';
-          const fullOutput = rawStdout + (rawStderr ? (rawStdout ? '\n' : '') + rawStderr : '');
+      const stdout: Buffer[] = [];
+      const stderr: Buffer[] = [];
+      let bytes = 0;
+      let stopped: 'timeout' | 'cancelled' | 'overflow' | undefined;
+      let settled = false;
+      let grace: NodeJS.Timeout | undefined;
 
-          const trimmedOutput = fullOutput.trimEnd();
-          const lines = trimmedOutput ? trimmedOutput.split(/\r?\n/) : [];
-          let truncated = false;
-          let outputText = fullOutput;
-
-          if (lines.length > 100) {
-            truncated = true;
-            const keptLines = lines.slice(0, 100);
-            outputText = `${keptLines.join('\n')}\n\n[Output truncated: ${lines.length} lines total, showing first 100 lines]`;
-          }
-
-          if (error && (error as unknown as { killed?: boolean }).killed) {
-            resolve({
-              success: false,
-              output: outputText,
-              error: `Command timed out after ${timeoutMs}ms`,
-              data: { exitCode: null, timedOut: true, truncated },
-            });
-            return;
-          }
-
-          const exitCode = error?.code !== undefined ? (typeof error.code === 'number' ? error.code : 1) : 0;
-          const success = exitCode === 0;
-
-          resolve({
-            success,
-            output: outputText || (success ? '(Command executed with no output)' : `(Command exited with code ${exitCode})`),
-            error: success ? undefined : error?.message || `Process exited with code ${exitCode}`,
-            data: {
-              exitCode,
-              stdout: rawStdout,
-              stderr: rawStderr,
-              truncated,
-              timedOut: false,
-            },
-          });
-        }
-      );
-
-      child.on('error', (err) => {
-        resolve({
-          success: false,
-          error: `Failed to spawn command: ${err.message}`,
-        });
+      const child = spawn(command, {
+        cwd: workingDir,
+        env: buildCommandEnv(process.env),
+        shell: true,
+        windowsHide: true,
+        // Its own process group, so the whole tree can be killed (POSIX).
+        detached: process.platform !== 'win32',
       });
+
+      const report = (code: number | null): ToolResult => {
+        const rawStdout = Buffer.concat(stdout).toString('utf8');
+        const rawStderr = Buffer.concat(stderr).toString('utf8');
+        const { text, truncated } = formatOutput(rawStdout, rawStderr);
+        if (stopped) {
+          const error = stopped === 'timeout'
+            ? `Command timed out after ${timeoutMs}ms`
+            : stopped === 'cancelled'
+              ? COMMAND_CANCELLED
+              : `Command output exceeded ${MAX_COMMAND_OUTPUT_BYTES} bytes; the command was stopped.`;
+          return { success: false, output: text, error, data: { exitCode: null, timedOut: stopped === 'timeout', truncated } };
+        }
+        const exitCode = code ?? 1;
+        const success = exitCode === 0;
+        return {
+          success,
+          output: text || (success ? '(Command executed with no output)' : `(Command exited with code ${exitCode})`),
+          error: success ? undefined : `Process exited with code ${exitCode}`,
+          data: { exitCode, stdout: rawStdout, stderr: rawStderr, truncated, timedOut: false },
+        };
+      };
+
+      const finish = (result: ToolResult) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (grace) clearTimeout(grace);
+        signal?.removeEventListener('abort', onAbort);
+        resolve(result);
+      };
+
+      const stop = (reason: NonNullable<typeof stopped>) => {
+        if (stopped || settled) return;
+        stopped = reason;
+        killTree(child);
+        grace = setTimeout(() => finish(report(null)), KILL_GRACE_MS);
+      };
+
+      const timer = setTimeout(() => stop('timeout'), timeoutMs);
+      const onAbort = () => stop('cancelled');
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      const collect = (chunks: Buffer[]) => (chunk: Buffer) => {
+        bytes += chunk.length;
+        if (bytes > MAX_COMMAND_OUTPUT_BYTES) {
+          stop('overflow');
+          return;
+        }
+        chunks.push(chunk);
+      };
+      child.stdout?.on('data', collect(stdout));
+      child.stderr?.on('data', collect(stderr));
+
+      child.on('error', (err) => finish({ success: false, error: `Failed to spawn command: ${err.message}` }));
+      child.on('close', (code) => finish(report(code)));
     });
   },
 };

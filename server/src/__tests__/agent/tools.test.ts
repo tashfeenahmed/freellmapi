@@ -13,6 +13,8 @@ import {
   globSearchTool,
   grepSearchTool,
   computeUnifiedDiff,
+  commandTimeoutMs,
+  MAX_COMMAND_TIMEOUT_MS,
 } from '../../agent/index.js';
 
 let tempDir: string;
@@ -374,6 +376,92 @@ describe('run_command edge cases', () => {
     expect(res.success).toBe(false);
     expect(res.output).toContain('custom stderr error');
   }, 15000);
+});
+
+// A command whose child starts a grandchild that shares its stdio pipes; both
+// sleep for a minute. Killing only the shell (or only the child) leaves the
+// pipes open, so the command would never report back.
+const TREE_SCRIPT = [
+  "const { spawn } = require('child_process');",
+  "const gc = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' });",
+  "require('fs').writeFileSync('gc.pid', String(gc.pid));",
+  'setTimeout(() => {}, 60000);',
+].join('\n');
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function grandchildGone(dir: string): Promise<boolean> {
+  const pid = Number(await fs.readFile(path.join(dir, 'gc.pid'), 'utf8'));
+  for (let i = 0; i < 30 && isAlive(pid); i++) await new Promise((r) => setTimeout(r, 100));
+  return !isAlive(pid);
+}
+
+async function waitForFile(file: string): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    try {
+      await fs.access(file);
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  throw new Error(`${file} never appeared`);
+}
+
+describe('run_command limits', () => {
+  it('kills the whole process tree when the command times out', async () => {
+    await fs.writeFile(path.join(tempDir, 'tree.js'), TREE_SCRIPT);
+    const started = Date.now();
+    const res = await runCommandTool.execute({ command: 'node tree.js', timeoutMs: 1500 }, { workspaceDir: tempDir });
+    expect(Date.now() - started).toBeLessThan(15_000);
+    expect(res.success).toBe(false);
+    expect(res.data?.timedOut).toBe(true);
+    expect(res.error).toContain('timed out after 1500ms');
+    expect(await grandchildGone(tempDir)).toBe(true);
+  }, 30_000);
+
+  it('kills the whole process tree when the run is cancelled', async () => {
+    await fs.writeFile(path.join(tempDir, 'tree.js'), TREE_SCRIPT);
+    const controller = new AbortController();
+    const pending = runCommandTool.execute({ command: 'node tree.js' }, { workspaceDir: tempDir, signal: controller.signal });
+    await waitForFile(path.join(tempDir, 'gc.pid'));
+    const started = Date.now();
+    controller.abort();
+    const res = await pending;
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('cancelled');
+    expect(await grandchildGone(tempDir)).toBe(true);
+  }, 30_000);
+
+  it('does not start a command when the run is already cancelled', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const res = await runCommandTool.execute(
+      { command: `node -e "require('fs').writeFileSync('ran.txt','1')"` },
+      { workspaceDir: tempDir, signal: controller.signal },
+    );
+    expect(res.success).toBe(false);
+    await expect(fs.access(path.join(tempDir, 'ran.txt'))).rejects.toThrow();
+  });
+
+  it('clamps the timeout the model asks for', () => {
+    expect(MAX_COMMAND_TIMEOUT_MS).toBe(600_000);
+    expect(commandTimeoutMs(undefined)).toBe(30_000);
+    expect(commandTimeoutMs(5_000)).toBe(5_000);
+    expect(commandTimeoutMs(1e12)).toBe(600_000);
+    expect(commandTimeoutMs(Number.POSITIVE_INFINITY)).toBe(600_000);
+    expect(commandTimeoutMs(-1)).toBe(30_000);
+    expect(commandTimeoutMs(Number.NaN)).toBe(30_000);
+    expect(commandTimeoutMs('9000')).toBe(30_000);
+  });
 });
 
 describe('glob_search and grep_search edge cases', () => {

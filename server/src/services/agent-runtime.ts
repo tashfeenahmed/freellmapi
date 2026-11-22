@@ -223,29 +223,52 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   setStatus(id, failure ? 'error' : 'idle');
 }
 
+/** Tunables, exported so tests can shorten them. */
+export const runtimeLimits = {
+  /**
+   * How long cancel and delete wait for a turn to stop. Aborting kills the
+   * model call and any running command's process tree, so a turn normally
+   * stops at once; this only bounds a turn that does not.
+   */
+  cancelWaitMs: 35_000,
+};
+
 /**
- * Stops the session's turn: aborts the model call, answers any open approval
- * as denied (the loop's approve callback does not see the abort signal), and
- * waits for the turn to save its messages. Leaves the session idle.
+ * Stops the session's turn: aborts the model call and any running command,
+ * answers an open approval as denied (the loop's approve callback does not
+ * see the abort signal), and waits up to `runtimeLimits.cancelWaitMs` for the
+ * turn to save its messages. Returns whether the turn has ended. If it has not,
+ * the session stays busy (a new prompt gets 409) until it does.
  */
-export async function cancelTurn(id: string): Promise<void> {
+export async function cancelTurn(id: string): Promise<boolean> {
   const entry = runtimes.get(id);
   if (entry?.abort) {
     entry.abort.abort();
     entry.pending?.resolve(false);
-    await entry.done;
+    let timer: NodeJS.Timeout | undefined;
+    const bound = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, runtimeLimits.cancelWaitMs);
+    });
+    await Promise.race([entry.done, bound]);
+    clearTimeout(timer);
+    if (entry.abort) return false;
   }
   const session = getAgentSession(id);
   if (session && session.status !== 'idle') setStatus(id, 'idle');
+  return true;
 }
 
-/** Cancels any turn, closes the session's event streams and forgets it. */
-export async function disposeSession(id: string): Promise<void> {
-  await cancelTurn(id);
+/**
+ * Cancels any turn, closes the session's event streams and forgets it.
+ * Returns false, and changes nothing else, when the turn did not stop in time.
+ */
+export async function disposeSession(id: string): Promise<boolean> {
+  if (!(await cancelTurn(id))) return false;
   const entry = runtimes.get(id);
-  if (!entry) return;
+  if (!entry) return true;
   for (const res of entry.subscribers) res.end();
   runtimes.delete(id);
+  return true;
 }
 
 function firstLine(text: string): string {

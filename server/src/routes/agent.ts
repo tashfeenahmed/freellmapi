@@ -173,7 +173,10 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
 agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
-  await disposeSession(session.id);
+  // Never remove a worktree a command may still be running in.
+  if (!(await disposeSession(session.id))) {
+    return fail(res, 409, 'session_busy', 'The agent turn is still stopping. Try again in a moment.');
+  }
   const result = await removeWorktree({
     repoPath: session.repoPath,
     worktreePath: session.worktreePath,

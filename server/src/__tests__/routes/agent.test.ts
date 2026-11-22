@@ -5,7 +5,9 @@ import * as path from 'node:path';
 import type { Server } from 'node:http';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
-import { initDb, createAgentSession, updateAgentSession } from '../../db/index.js';
+import { initDb, createAgentSession, updateAgentSession, getUnifiedApiKey } from '../../db/index.js';
+import { loadConfig } from '../../lib/config.js';
+import { runtimeLimits } from '../../services/agent-runtime.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 import { makeTempRepo, type TempRepo } from '../helpers/temp-repo.js';
 
@@ -120,22 +122,35 @@ async function openEvents(id: string): Promise<EventStream> {
   return { frames, waitFor, waitForStatusAfter, close: () => controller.abort() };
 }
 
-/** Stubs global fetch: gateway chat completions get the scripted replies, everything else goes to the real fetch. */
-function stubGateway(replies: Array<Record<string, unknown> | 'fail'>) {
+/**
+ * Stubs global fetch: chat completions on this server's own gateway get the
+ * scripted replies (a reply may be a promise the test settles later), any other
+ * /v1/ URL throws, and everything else (the test's own API calls) goes to the
+ * real fetch.
+ */
+function stubGateway(replies: Array<Record<string, unknown> | 'fail' | Promise<Record<string, unknown>>>) {
+  const gateway = `http://127.0.0.1:${loadConfig().port}/v1/chat/completions`;
   const bodies: any[] = [];
+  const urls: string[] = [];
+  const auth: string[] = [];
   let i = 0;
   vi.stubGlobal('fetch', vi.fn(async (input: any, init?: any) => {
     const url = String(input instanceof Request ? input.url : input);
-    if (!url.includes('/v1/chat/completions')) return realFetch(input, init);
+    if (url !== gateway) {
+      if (url.includes('/v1/')) throw new Error(`unexpected gateway URL: ${url}`);
+      return realFetch(input, init);
+    }
+    urls.push(url);
+    auth.push(new Headers(init?.headers).get('authorization') ?? '');
     bodies.push(JSON.parse(init.body));
-    const reply = replies[Math.min(i++, replies.length - 1)];
+    const reply = await replies[Math.min(i++, replies.length - 1)];
     if (reply === 'fail') return new Response('upstream down', { status: 502 });
     return new Response(JSON.stringify({ choices: [{ message: reply }] }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
   }));
-  return { bodies };
+  return { bodies, urls, auth, gateway };
 }
 
 const MAKE_FILE = `node -e "require('fs').writeFileSync('made.txt','1')"`;
@@ -295,7 +310,7 @@ describe('agent turns', () => {
 
   it('asks before running a command, runs it in the worktree once approved, then reports changes', async () => {
     const { repo, session } = await createSession();
-    const { bodies } = stubGateway([runCommandReply, { content: 'Made the file.' }]);
+    const { bodies, urls, auth, gateway } = stubGateway([runCommandReply, { content: 'Made the file.' }]);
     const events = await openEvents(session.id);
     try {
       const prompt = await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Make a file' });
@@ -329,7 +344,10 @@ describe('agent turns', () => {
       expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(true);
       expect(fs.existsSync(path.join(repo.dir, 'made.txt'))).toBe(false);
 
-      // The model was asked through the gateway with the unified key and the session's model.
+      // The model was asked through this server's own gateway with the unified key and the session's model.
+      expect(urls).toEqual([gateway, gateway]);
+      expect(gateway).toBe(`http://127.0.0.1:${loadConfig().port}/v1/chat/completions`);
+      expect(auth).toEqual([`Bearer ${getUnifiedApiKey()}`, `Bearer ${getUnifiedApiKey()}`]);
       expect(bodies[0].model).toBe('auto');
 
       const saved = (await api('GET', `/api/agent/sessions/${session.id}`)).body;
@@ -371,6 +389,46 @@ describe('agent turns', () => {
       expect(events.frames.find((f) => f.type === 'approval_resolved')).toEqual({ type: 'approval_resolved', callId: 'call_1', approved: false });
       expect(fs.existsSync(path.join(session.worktreePath, 'made.txt'))).toBe(false);
     } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('cancel and DELETE stop waiting for a turn that will not end, and DELETE refuses while it runs', async () => {
+    const { session } = await createSession();
+    let release!: (reply: Record<string, unknown>) => void;
+    // A gateway call that ignores the abort signal.
+    const stuck = new Promise<Record<string, unknown>>((resolve) => { release = resolve; });
+    const { bodies } = stubGateway([stuck]);
+    const events = await openEvents(session.id);
+    const limit = runtimeLimits.cancelWaitMs;
+    runtimeLimits.cancelWaitMs = 300;
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Hang' });
+      for (let i = 0; i < 100 && bodies.length === 0; i++) await new Promise((r) => setTimeout(r, 50));
+      expect(bodies).toHaveLength(1);
+
+      const started = Date.now();
+      const cancel = await api('POST', `/api/agent/sessions/${session.id}/cancel`);
+      expect(cancel.status).toBe(200);
+      expect(Date.now() - started).toBeLessThan(5_000);
+      expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('running');
+      expect((await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Again' })).status).toBe(409);
+
+      const refused = await api('DELETE', `/api/agent/sessions/${session.id}`);
+      expect(refused.status).toBe(409);
+      expect(refused.body.error.type).toBe('session_busy');
+      expect(fs.existsSync(session.worktreePath)).toBe(true);
+
+      release({ content: 'Late answer.' });
+      await events.waitFor((f, i) => {
+        const running = events.frames.findIndex((g) => g.type === 'status' && g.status === 'running');
+        return running !== -1 && i > running && f.type === 'status' && f.status === 'idle';
+      });
+      const removed = await api('DELETE', `/api/agent/sessions/${session.id}`);
+      expect(removed.status).toBe(200);
+      expect(fs.existsSync(session.worktreePath)).toBe(false);
+    } finally {
+      runtimeLimits.cancelWaitMs = limit;
       events.close();
     }
   }, GIT_TIMEOUT);

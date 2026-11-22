@@ -19,6 +19,8 @@ export interface ToolParameterSchema {
 /** What the loop hands every tool call. */
 export interface ToolContext {
   workspaceDir: string;
+  /** Fires when the run is cancelled; long-running tools stop early on it. */
+  signal?: AbortSignal;
 }
 
 export interface ToolResult<T = unknown> {
