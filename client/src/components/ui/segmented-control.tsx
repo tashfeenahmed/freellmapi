@@ -15,12 +15,15 @@ export function SegmentedControl<T extends string>({
   options,
   ariaLabel,
   className,
+  disabled,
 }: {
   value: T
   onValueChange: (value: T) => void
   options: SegmentOption<T>[]
   ariaLabel?: string
   className?: string
+  /** Shows the current value but takes no input (e.g. a layout a narrow screen forces). */
+  disabled?: boolean
 }) {
   return (
     <div role="tablist" aria-label={ariaLabel} className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border p-1 [&>button]:shrink-0', className)}>
@@ -30,8 +33,9 @@ export function SegmentedControl<T extends string>({
           type="button"
           role="tab"
           aria-selected={value === o.value}
+          disabled={disabled}
           onClick={() => onValueChange(o.value)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors disabled:pointer-events-none disabled:opacity-50 ${
             value === o.value
               ? 'bg-foreground text-background font-medium'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
