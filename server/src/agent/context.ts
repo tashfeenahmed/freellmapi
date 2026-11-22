@@ -89,16 +89,35 @@ export class ContextManager {
     });
   }
 
+  /** A native tool result: `role: 'tool'`, paired with the assistant's `tool_calls` by id. */
   addToolResult(toolCallId: string, toolName: string, output: string): void {
-    const { text, truncated } = truncateText(output, this.config.maxOutputChars);
-    if (truncated) this.truncatedCount++;
     this.addMessage({
       role: 'tool',
       name: toolName,
       tool_call_id: toolCallId,
-      content: text,
+      content: this.truncateOutput(output),
       timestamp: Date.now(),
     });
+  }
+
+  /**
+   * Results of calls made in the `<tool_call>` text dialect. They go back as
+   * one `user` message, because the assistant turn carries no `tool_calls` to
+   * pair `role: 'tool'` messages with, and models without function calling are
+   * often served by upstreams that refuse `role: 'tool'` outright.
+   */
+  addTextToolResults(results: Array<{ id: string; name: string; output: string }>): void {
+    if (results.length === 0) return;
+    const content = results
+      .map((r) => `[tool_result name=${r.name} id=${r.id}]\n${this.truncateOutput(r.output)}`)
+      .join('\n\n');
+    this.addMessage({ role: 'user', content, timestamp: Date.now() });
+  }
+
+  private truncateOutput(output: string): string {
+    const { text, truncated } = truncateText(output, this.config.maxOutputChars);
+    if (truncated) this.truncatedCount++;
+    return text;
   }
 
   addMessage(message: AgentMessage): void {
@@ -126,8 +145,12 @@ export class ContextManager {
   }
 
   /**
-   * Drops the oldest messages after the protected prefix (system prompt and
-   * first user message) until the window fits, then marks the gap once.
+   * Drops the oldest turns after the protected prefix (system prompt and first
+   * user message) until the window fits. An assistant message is dropped
+   * together with the `tool` results that answer it, so no tool result is left
+   * without its `tool_calls`, and the newest turn is never dropped. The gap is
+   * noted once, in the leading system message: some providers refuse a
+   * `system` message in the middle of a conversation.
    */
   private pruneIfNeeded(): void {
     const { maxTokens, slidingWindowSize: maxCount } = this.config;
@@ -150,21 +173,23 @@ export class ContextManager {
 
     const protectedCount = initialPromptIndex !== -1 ? initialPromptIndex + 1 : preserveStartIndex;
 
+    let pruned = false;
     while (
       (this.estimateTotalTokens() > maxTokens || this.messages.length > maxCount) &&
       this.messages.length > protectedCount + 2
     ) {
-      const removed = this.messages.splice(protectedCount, 1)[0];
-      if (removed) this.truncatedCount++;
+      // One unit: the message plus any `tool` results that directly follow it.
+      let end = protectedCount + 1;
+      while (end < this.messages.length && this.messages[end].role === 'tool') end++;
+      if (end >= this.messages.length) break; // that would drop the newest turn
+      this.truncatedCount += end - protectedCount;
+      this.messages.splice(protectedCount, end - protectedCount);
+      pruned = true;
     }
 
-    const hasNotice = this.messages.some((m) => m.content && m.content.includes(PRUNE_NOTICE));
-    if (!hasNotice && this.messages.length > protectedCount) {
-      this.messages.splice(protectedCount, 0, {
-        role: 'system',
-        content: PRUNE_NOTICE,
-        timestamp: Date.now(),
-      });
+    const head = this.messages[0];
+    if (pruned && head?.role === 'system' && !head.content.includes(PRUNE_NOTICE)) {
+      head.content = `${head.content}\n\n${PRUNE_NOTICE}`;
     }
   }
 

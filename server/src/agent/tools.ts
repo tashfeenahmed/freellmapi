@@ -350,7 +350,9 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
             error: `Target text not found in "${filePath}":\n"""\n${edit.target}\n"""`,
           };
         }
-        modifiedContent = modifiedContent.replace(edit.target, edit.replacement ?? '');
+        // A replacer function keeps `$&`, `$$` and friends in the replacement literal.
+        const editReplacement = edit.replacement ?? '';
+        modifiedContent = modifiedContent.replace(edit.target, () => editReplacement);
         replacementsMade++;
       }
     }
@@ -362,14 +364,15 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
           error: `Target text not found in "${filePath}". Ensure exact whitespace and newline matches.\nTarget snippet:\n"""\n${target}\n"""`,
         };
       }
-      modifiedContent = modifiedContent.replace(target, replacement);
+      modifiedContent = modifiedContent.replace(target, () => replacement);
       replacementsMade = 1;
     }
     // Apply unified diff patch
     else if (patch) {
       try {
-        modifiedContent = applyUnifiedPatch(modifiedContent, patch);
-        replacementsMade = 1;
+        const applied = applyUnifiedPatch(modifiedContent, patch);
+        modifiedContent = applied.text;
+        replacementsMade = applied.hunks;
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         return { success: false, error: `Failed to apply diff patch: ${message}` };
@@ -402,54 +405,107 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
   },
 };
 
-/**
- * Basic unified diff patch applier
- */
-function applyUnifiedPatch(originalText: string, patch: string): string {
-  const patchLines = patch.split(/\r?\n/);
-  const origLines = originalText.split(/\r?\n/);
+interface PatchHunk {
+  /** 1-based start line from the `@@ -start,count` header. */
+  oldStart: number;
+  /** Context and removed lines, in order: what must be found in the file. */
+  oldLines: string[];
+  /** Context and added lines, in order: what replaces `oldLines`. */
+  newLines: string[];
+}
 
-  // Look for hunk headers: @@ -l,s +l,s @@
+function parseHunks(patch: string): PatchHunk[] {
+  const patchLines = patch.split(/\r?\n/);
+  const hunks: PatchHunk[] = [];
   let i = 0;
   while (i < patchLines.length) {
-    const line = patchLines[i];
-    if (line.startsWith('@@')) {
-      const match = line.match(/@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/);
-      if (match) {
-        const hunkLines: string[] = [];
-        i++;
-        while (i < patchLines.length && !patchLines[i].startsWith('@@')) {
-          hunkLines.push(patchLines[i]);
-          i++;
-        }
+    const header = patchLines[i].match(/^@@\s+-(\d+)(?:,\d+)?\s+\+\d+(?:,\d+)?\s+@@/);
+    i++;
+    if (!header) continue;
 
-        const toRemove: string[] = [];
-        const toAdd: string[] = [];
-        for (const hLine of hunkLines) {
-          if (hLine.startsWith('-')) {
-            toRemove.push(hLine.slice(1));
-          } else if (hLine.startsWith('+')) {
-            toAdd.push(hLine.slice(1));
-          } else if (hLine.startsWith(' ')) {
-            // context
-          }
-        }
+    const body: string[] = [];
+    while (i < patchLines.length) {
+      const line = patchLines[i];
+      if (line.startsWith('@@')) break;
+      // A `--- a/x` line followed by `+++ b/x` starts the next file's header.
+      if (line.startsWith('--- ') && patchLines[i + 1]?.startsWith('+++ ')) break;
+      body.push(line);
+      i++;
+    }
+    // Trailing blank lines are the patch's own final newline, not context.
+    while (body.length > 0 && body[body.length - 1] === '') body.pop();
 
-        if (toRemove.length > 0) {
-          const targetStr = toRemove.join('\n');
-          const replStr = toAdd.join('\n');
-          const fullOrig = origLines.join('\n');
-          if (fullOrig.includes(targetStr)) {
-            return fullOrig.replace(targetStr, replStr);
-          }
-        }
-        continue;
+    const hunk: PatchHunk = { oldStart: parseInt(header[1], 10), oldLines: [], newLines: [] };
+    for (const line of body) {
+      if (line.startsWith('\\')) continue; // "\ No newline at end of file"
+      const kind = line[0];
+      const text = line.slice(1);
+      if (kind === '-') hunk.oldLines.push(text);
+      else if (kind === '+') hunk.newLines.push(text);
+      else {
+        // ' ' context, or an empty context line whose leading space was stripped.
+        hunk.oldLines.push(text);
+        hunk.newLines.push(text);
       }
     }
-    i++;
+    hunks.push(hunk);
+  }
+  return hunks;
+}
+
+function indexOfLines(haystack: string[], needle: string[], from: number): number {
+  for (let start = from; start + needle.length <= haystack.length; start++) {
+    let ok = true;
+    for (let k = 0; k < needle.length; k++) {
+      if (haystack[start + k] !== needle[k]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return start;
+  }
+  return -1;
+}
+
+/**
+ * Applies every hunk of a unified diff in order. A hunk applies where its
+ * context and removed lines appear (searching forward from the previous hunk),
+ * so slightly wrong line numbers are tolerated but missing text is not: any
+ * hunk that cannot be placed throws. The file's line ending is preserved.
+ */
+function applyUnifiedPatch(originalText: string, patch: string): { text: string; hunks: number } {
+  const hunks = parseHunks(patch);
+  if (hunks.length === 0) {
+    throw new Error('No "@@ -a,b +c,d @@" hunk headers found in the patch.');
   }
 
-  return originalText;
+  const eol = originalText.includes('\r\n') ? '\r\n' : '\n';
+  const lines = originalText === '' ? [] : originalText.split(/\r?\n/);
+
+  let cursor = 0; // hunks apply in order; never search before the previous one
+  let delta = 0; // line shift caused by earlier hunks
+  hunks.forEach((hunk, n) => {
+    let at: number;
+    if (hunk.oldLines.length === 0) {
+      // Pure insertion: `@@ -k,0` inserts after line k.
+      at = Math.min(Math.max(hunk.oldStart + delta, cursor), lines.length);
+    } else {
+      at = indexOfLines(lines, hunk.oldLines, cursor);
+      if (at === -1) {
+        const preview = hunk.oldLines.slice(0, 5).join('\n');
+        throw new Error(`Hunk ${n + 1} of ${hunks.length} did not apply: these lines were not found in order:\n"""\n${preview}\n"""`);
+      }
+    }
+    lines.splice(at, hunk.oldLines.length, ...hunk.newLines);
+    cursor = at + hunk.newLines.length;
+    delta += hunk.newLines.length - hunk.oldLines.length;
+  });
+
+  const text = lines.join(eol);
+  if (text === originalText) {
+    throw new Error('The patch applied but changed nothing.');
+  }
+  return { text, hunks: hunks.length };
 }
 
 /**

@@ -24,6 +24,14 @@ interface Completion {
   tool_calls?: OpenAIToolCall[];
 }
 
+function toOpenAIToolCall(call: ParsedToolCall): OpenAIToolCall {
+  return {
+    id: call.id,
+    type: 'function',
+    function: { name: call.name, arguments: call.raw || JSON.stringify(call.arguments) },
+  };
+}
+
 export class AgentLoop extends EventEmitter<AgentLoopEvents> {
   readonly toolRegistry: ToolRegistry;
 
@@ -97,7 +105,15 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
       if (parsed.thought) {
         this.emit('message', { role: 'assistant', content: parsed.thought });
       }
-      context.addAssistantMessage(completion.content, completion.tool_calls);
+      // Native calls go back as `tool_calls` + `role: 'tool'` results paired by id.
+      // The ids come from the parsed calls, which fill in any id the gateway left
+      // out. Text-dialect calls stay in the assistant text and their results go
+      // back as one `user` message (see ContextManager.addTextToolResults).
+      const native = Array.isArray(completion.tool_calls) && completion.tool_calls.length > 0;
+      context.addAssistantMessage(
+        completion.content,
+        native ? parsed.toolCalls.map(toOpenAIToolCall) : undefined,
+      );
 
       if (parsed.toolCalls.length === 0) {
         const output = parsed.thought || completion.content || '(Completed)';
@@ -105,6 +121,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
         return { ok: true, output, iterations: iteration };
       }
 
+      const textResults: Array<{ id: string; name: string; output: string }> = [];
       for (const call of parsed.toolCalls) {
         if (signal?.aborted) break;
 
@@ -118,9 +135,11 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
         }
 
         const output = result.output || result.error || (result.success ? 'Success' : 'Failed');
-        context.addToolResult(call.id, call.name, output);
+        if (native) context.addToolResult(call.id, call.name, output);
+        else textResults.push({ id: call.id, name: call.name, output });
         this.emit('tool_result', { id: call.id, name: call.name, result });
       }
+      context.addTextToolResults(textResults);
     }
 
     if (signal?.aborted) return aborted(iteration);

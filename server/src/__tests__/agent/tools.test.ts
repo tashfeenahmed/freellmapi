@@ -235,6 +235,109 @@ describe('edit_file edge cases', () => {
     expect(patched).not.toContain('line 2 - old');
   });
 
+  it('writes $-patterns in a replacement byte-for-byte', async () => {
+    const replacement = "a $$ b $& c $` d $' e $1";
+    await fs.writeFile(path.join(tempDir, 'single.txt'), 'before TARGET after');
+    await fs.writeFile(path.join(tempDir, 'batch.txt'), 'before TARGET after');
+
+    const single = await editFileTool.execute(
+      { path: 'single.txt', target: 'TARGET', replacement },
+      { workspaceDir: tempDir },
+    );
+    const batch = await editFileTool.execute(
+      { path: 'batch.txt', edits: [{ target: 'TARGET', replacement }] },
+      { workspaceDir: tempDir },
+    );
+
+    expect(single.success).toBe(true);
+    expect(batch.success).toBe(true);
+    const expected = `before ${replacement} after`;
+    expect(await fs.readFile(path.join(tempDir, 'single.txt'), 'utf8')).toBe(expected);
+    expect(await fs.readFile(path.join(tempDir, 'batch.txt'), 'utf8')).toBe(expected);
+  });
+
+  it('applies every hunk of a multi-hunk patch, including a pure insertion', async () => {
+    const initial = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', ''].join('\n');
+    await fs.writeFile(path.join(tempDir, 'multi.txt'), initial);
+
+    const diffPatch = `--- a/multi.txt
++++ b/multi.txt
+@@ -1,3 +1,3 @@
+ one
+-two
++TWO $& kept
+ three
+@@ -5,0 +6,1 @@
++inserted after five
+@@ -8,3 +9,3 @@
+ eight
+-nine
++NINE
+ ten
+`;
+
+    const result = await editFileTool.execute({ path: 'multi.txt', patch: diffPatch }, { workspaceDir: tempDir });
+
+    expect(result.success).toBe(true);
+    expect(result.output).toContain('Successfully applied 3 edit(s)');
+    expect(await fs.readFile(path.join(tempDir, 'multi.txt'), 'utf8')).toBe(
+      ['one', 'TWO $& kept', 'three', 'four', 'five', 'inserted after five', 'six', 'seven', 'eight', 'NINE', 'ten', ''].join('\n'),
+    );
+  });
+
+  it('fails without writing when any hunk does not apply', async () => {
+    const initial = 'alpha\nbeta\ngamma\n';
+    await fs.writeFile(path.join(tempDir, 'nf.txt'), initial);
+
+    const diffPatch = `@@ -1,2 +1,2 @@
+ alpha
+-beta
++BETA
+@@ -3,1 +3,1 @@
+-not in the file
++whatever`;
+
+    const result = await editFileTool.execute({ path: 'nf.txt', patch: diffPatch }, { workspaceDir: tempDir });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('Hunk 2 of 2 did not apply');
+    expect(result.error).toContain('not in the file');
+    expect(await fs.readFile(path.join(tempDir, 'nf.txt'), 'utf8')).toBe(initial);
+  });
+
+  it('fails when the context lines do not match, even if the removed line exists', async () => {
+    await fs.writeFile(path.join(tempDir, 'ctx.txt'), 'x\nbeta\ny\n');
+    const diffPatch = `@@ -1,3 +1,3 @@
+ alpha
+-beta
++BETA
+ gamma`;
+    const result = await editFileTool.execute({ path: 'ctx.txt', patch: diffPatch }, { workspaceDir: tempDir });
+    expect(result.success).toBe(false);
+    expect(await fs.readFile(path.join(tempDir, 'ctx.txt'), 'utf8')).toBe('x\nbeta\ny\n');
+  });
+
+  it('fails on a patch with no hunk headers', async () => {
+    await fs.writeFile(path.join(tempDir, 'nohunk.txt'), 'a\n');
+    const result = await editFileTool.execute(
+      { path: 'nohunk.txt', patch: '-a\n+b' },
+      { workspaceDir: tempDir },
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('No "@@ -a,b +c,d @@" hunk headers');
+    expect(await fs.readFile(path.join(tempDir, 'nohunk.txt'), 'utf8')).toBe('a\n');
+  });
+
+  it('keeps CRLF line endings when patching', async () => {
+    await fs.writeFile(path.join(tempDir, 'crlf.txt'), 'line 1\r\nline 2\r\nline 3\r\n');
+    const diffPatch = '@@ -1,3 +1,3 @@\n line 1\n-line 2\n+line two\n line 3\n';
+
+    const result = await editFileTool.execute({ path: 'crlf.txt', patch: diffPatch }, { workspaceDir: tempDir });
+
+    expect(result.success).toBe(true);
+    expect(await fs.readFile(path.join(tempDir, 'crlf.txt'), 'utf8')).toBe('line 1\r\nline two\r\nline 3\r\n');
+  });
+
   it('fails when no edit form is given', async () => {
     const filePath = 'empty-edit.txt';
     await fs.writeFile(path.join(tempDir, filePath), 'content');

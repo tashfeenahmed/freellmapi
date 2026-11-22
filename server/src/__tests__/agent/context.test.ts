@@ -8,6 +8,21 @@ import {
   estimateTokens,
   truncateText,
 } from '../../agent/index.js';
+import type { OpenAIChatMessage, OpenAIToolCall } from '../../agent/index.js';
+
+function call(id: string): OpenAIToolCall {
+  return { id, type: 'function', function: { name: 'read_file', arguments: '{}' } };
+}
+
+/** Every `tool` message must answer a `tool_calls` entry of the nearest preceding assistant message. */
+function assertToolResultsPaired(messages: OpenAIChatMessage[]): void {
+  let open = new Set<string>();
+  for (const m of messages) {
+    if (m.role === 'assistant') open = new Set((m.tool_calls ?? []).map((tc) => tc.id));
+    else if (m.role === 'tool') expect(open.has(m.tool_call_id ?? '')).toBe(true);
+    else open = new Set();
+  }
+}
 
 describe('ContextManager', () => {
   it('has the documented default limits', () => {
@@ -23,13 +38,13 @@ describe('ContextManager', () => {
     cm.addUserMessage('Initial user task: build agent core');
 
     for (let i = 1; i <= 10; i++) {
-      cm.addAssistantMessage(`Assistant response step ${i}`);
+      cm.addAssistantMessage(`Assistant response step ${i}`, [call(`call_${i}`)]);
       cm.addToolResult(`call_${i}`, 'run_command', `Output of step ${i}`);
     }
 
     const messages = cm.getMessages();
     expect(messages[0].role).toBe('system');
-    expect(messages[0].content).toBe('You are a helpful coding assistant.');
+    expect(messages[0].content.startsWith('You are a helpful coding assistant.')).toBe(true);
 
     const userMsg = messages.find((m) => m.role === 'user');
     expect(userMsg?.content).toBe('Initial user task: build agent core');
@@ -37,9 +52,39 @@ describe('ContextManager', () => {
     // The newest turn survives, the oldest is pruned.
     expect(messages[messages.length - 1].content).toBe('Output of step 10');
     expect(messages.some((m) => m.content === 'Assistant response step 1')).toBe(false);
-    expect(messages.some((m) => m.content.includes('Earlier conversation steps were pruned'))).toBe(true);
+    expect(messages.length).toBeLessThanOrEqual(6);
+
+    // The gap is noted inside the leading system message, never as a mid-conversation system message.
+    expect(messages[0].content).toContain('Earlier conversation steps were pruned');
+    expect(messages.slice(1).some((m) => m.role === 'system')).toBe(false);
 
     expect(cm.getStats().estimatedTokens).toBeLessThan(600);
+  });
+
+  it('never leaves a tool result without the assistant tool_calls it answers', () => {
+    const cm = new ContextManager({ slidingWindowSize: 7 });
+    cm.setSystemPrompt('sys');
+    cm.addUserMessage('task');
+
+    // Each turn: one assistant message calling three tools, then three results.
+    for (let turn = 1; turn <= 6; turn++) {
+      const ids = [`t${turn}a`, `t${turn}b`, `t${turn}c`];
+      cm.addAssistantMessage(`turn ${turn}`, ids.map(call));
+      for (const id of ids) {
+        cm.addToolResult(id, 'read_file', `result ${id}`);
+        assertToolResultsPaired(cm.getOpenAIMessages());
+      }
+    }
+
+    const messages = cm.getOpenAIMessages();
+    expect(messages.map((m) => m.content)).toEqual([
+      expect.stringContaining('sys'),
+      'task',
+      'turn 6',
+      'result t6a',
+      'result t6b',
+      'result t6c',
+    ]);
   });
 
   it('truncates an oversized tool result before storing it', () => {

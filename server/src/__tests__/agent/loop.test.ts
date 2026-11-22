@@ -141,16 +141,60 @@ describe('AgentLoop', () => {
     ]);
   });
 
-  it('runs text-dialect tool calls from the model content', async () => {
-    const { fetchImpl } = scriptedFetch([
-      { content: '<tool_call name="write_file">{"path": "approved.txt", "content": "approved content"}</tool_call>' },
-      { content: 'File created.' },
-    ]);
+  it('sends text-dialect results back as one user message, with no role:tool anywhere', async () => {
+    const firstReply =
+      'Writing two files.\n' +
+      '<tool_call name="write_file">{"path": "one.txt", "content": "first"}</tool_call>\n' +
+      '<tool_call name="write_file">{"path": "two.txt", "content": "second"}</tool_call>';
+    const { fetchImpl, bodies } = scriptedFetch([{ content: firstReply }, { content: 'Files created.' }]);
+    const ids: string[] = [];
     const loop = new AgentLoop(baseOptions({ fetchImpl }));
-    const result = await loop.run('Write approved file', []);
+    loop.on('tool_call', (c) => ids.push(c.id));
+    const result = await loop.run('Write the files', []);
 
     expect(result.ok).toBe(true);
-    expect(await fs.readFile(path.join(tempDir, 'approved.txt'), 'utf8')).toBe('approved content');
+    expect(await fs.readFile(path.join(tempDir, 'one.txt'), 'utf8')).toBe('first');
+    expect(await fs.readFile(path.join(tempDir, 'two.txt'), 'utf8')).toBe('second');
+
+    const msgs = bodies[1].messages;
+    expect(msgs.map((m: any) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(msgs[2]).toEqual({ role: 'assistant', content: firstReply });
+    expect(msgs[3]).toEqual({
+      role: 'user',
+      content:
+        `[tool_result name=write_file id=${ids[0]}]\nSuccessfully wrote 5 bytes to one.txt\n\n` +
+        `[tool_result name=write_file id=${ids[1]}]\nSuccessfully wrote 6 bytes to two.txt`,
+    });
+  });
+
+  it('sends native results as role:tool messages paired with the assistant tool_calls', async () => {
+    await fs.writeFile(path.join(tempDir, 'data.txt'), 'hello');
+    const { fetchImpl, bodies } = scriptedFetch([
+      {
+        content: 'Reading.',
+        tool_calls: [
+          toolCall('c1', 'read_file', { path: 'data.txt' }),
+          // The gateway left the id out: the loop must invent one and use it on both sides.
+          { type: 'function', function: { name: 'list_directory', arguments: '{}' } } as OpenAIToolCall,
+        ],
+      },
+      { content: 'Done.' },
+    ]);
+    await new AgentLoop(baseOptions({ fetchImpl })).run('Read it', []);
+
+    const msgs = bodies[1].messages;
+    expect(msgs.map((m: any) => m.role)).toEqual(['system', 'user', 'assistant', 'tool', 'tool']);
+    const assistant = msgs[2];
+    expect(assistant.content).toBe('Reading.');
+    expect(assistant.tool_calls).toHaveLength(2);
+    expect(assistant.tool_calls[0]).toEqual(toolCall('c1', 'read_file', { path: 'data.txt' }));
+    const generatedId = assistant.tool_calls[1].id;
+    expect(generatedId).toMatch(/^call_/);
+    expect(assistant.tool_calls[1].function).toEqual({ name: 'list_directory', arguments: '{}' });
+
+    expect(msgs[3]).toEqual({ role: 'tool', name: 'read_file', tool_call_id: 'c1', content: '1: hello' });
+    expect(msgs[4].tool_call_id).toBe(generatedId);
+    expect(msgs[4].name).toBe('list_directory');
   });
 
   it('posts to <gatewayUrl>/chat/completions with the key, model, tools and max_tokens', async () => {
