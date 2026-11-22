@@ -5,12 +5,13 @@ import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nProvider } from '@/i18n'
 import type { AgentEvent, AgentSession, AgentStatus, ChangeSet } from '@/lib/agent-api'
-import { createAgentSession, getAgentStatus, getChanges, listAgentSessions } from '@/lib/agent-api'
+import { createAgentSession, getAgentStatus, getChanges, listAgentSessions, updateAgentSession } from '@/lib/agent-api'
 import AgentWorkbenchPage from './AgentWorkbenchPage'
 
 const events = vi.hoisted(() => ({
   emit: null as ((e: AgentEvent) => void) | null,
   sessionId: null as string | null,
+  conversationMounts: 0,
 }))
 
 vi.mock('@/lib/agent-api', () => ({
@@ -18,6 +19,7 @@ vi.mock('@/lib/agent-api', () => ({
   listAgentSessions: vi.fn(),
   getChanges: vi.fn(),
   createAgentSession: vi.fn(),
+  updateAgentSession: vi.fn(),
 }))
 vi.mock('@/hooks/use-agent-events', () => ({
   useAgentEvents: (sessionId: string | null, onEvent: (e: AgentEvent) => void) => {
@@ -27,9 +29,15 @@ vi.mock('@/hooks/use-agent-events', () => ({
   },
 }))
 // The slots are filled by later work; the page only decides where they go.
-vi.mock('@/components/agent-workbench/Conversation', () => ({
-  Conversation: ({ sessionId }: { sessionId: string }) => <div data-stub="conversation">{sessionId}</div>,
-}))
+vi.mock('@/components/agent-workbench/Conversation', async () => {
+  const { useEffect } = await import('react')
+  return {
+    Conversation: ({ sessionId }: { sessionId: string }) => {
+      useEffect(() => { events.conversationMounts++ }, [])
+      return <div data-stub="conversation">{sessionId}</div>
+    },
+  }
+})
 vi.mock('@/components/agent-workbench/ChangesPanel', () => ({
   ChangesPanel: ({ sessionId }: { sessionId: string }) => <div data-stub="changes">{sessionId}</div>,
 }))
@@ -76,8 +84,10 @@ beforeEach(() => {
   vi.mocked(listAgentSessions).mockReset().mockResolvedValue([session])
   vi.mocked(getChanges).mockReset().mockResolvedValue(emptyChanges)
   vi.mocked(createAgentSession).mockReset()
+  vi.mocked(updateAgentSession).mockReset()
   events.emit = null
   events.sessionId = null
+  events.conversationMounts = 0
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -164,8 +174,45 @@ describe('AgentWorkbenchPage', () => {
     expect(changesToggle()).toBeNull()
     expect(container.querySelector('[data-stub="conversation"]')).not.toBeNull()
     click(panelTabs()[1])
-    expect(container.querySelector('[data-stub="conversation"]')).toBeNull()
-    expect(container.querySelector('[role="tabpanel"] [data-stub="changes"]')?.textContent).toBe('s1')
+    // The inactive tab is hidden, not unmounted.
+    expect(container.querySelector('[data-stub="conversation"]')!.closest('[role="tabpanel"]')!.hasAttribute('hidden')).toBe(true)
+    expect(container.querySelector('[role="tabpanel"]:not([hidden]) [data-stub="changes"]')?.textContent).toBe('s1')
+  })
+
+  it('keeps the one Conversation mounted across tab and view switches', async () => {
+    await mount()
+    expect(events.conversationMounts).toBe(1)
+    click(buttonByText('Tabs'))
+    click(panelTabs()[1])
+    click(panelTabs()[0])
+    expect(container.querySelector('[data-stub="conversation"]')!.closest('[role="tabpanel"]')!.hasAttribute('hidden')).toBe(false)
+    click(buttonByText('Side by side'))
+    expect(container.querySelectorAll('[data-stub="conversation"]')).toHaveLength(1)
+    expect(events.conversationMounts).toBe(1)
+  })
+
+  it('turning the switch on PATCHes {allowCommands:true} and shows the warning text', async () => {
+    vi.mocked(updateAgentSession).mockResolvedValue({ ...session, allowCommands: true })
+    await mount()
+    const warning = 'Shell commands run in this worktree without asking first'
+    expect(container.textContent).not.toContain(warning)
+    const toggle = container.querySelector<HTMLElement>('[role="switch"]')!
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    await act(async () => { toggle.click() })
+    await flush()
+    expect(updateAgentSession).toHaveBeenCalledWith('s1', { allowCommands: true })
+    expect(container.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true')
+    expect(container.textContent).toContain(warning)
+  })
+
+  it('turns the switch back off when the PATCH fails', async () => {
+    vi.mocked(updateAgentSession).mockRejectedValue(new Error('nope'))
+    await mount()
+    await act(async () => { container.querySelector<HTMLElement>('[role="switch"]')!.click() })
+    await flush()
+    expect(container.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('false')
+    expect(container.textContent).toContain('Could not change this setting.')
+    expect(container.textContent).not.toContain('Shell commands run in this worktree without asking first')
   })
 
   it('keeps the Tabs view across a remount, read from localStorage', async () => {
