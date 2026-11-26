@@ -1418,7 +1418,7 @@
     "toolNoOutput": "No output",
     "approvalLabel": "Command approval",
     "approvalPrompt": "Run this command?",
-    "approvalCwd": "in",
+    "approvalCwd": "Working directory",
     "allow": "Allow",
     "deny": "Deny",
     "allowed": "Allowed",
@@ -1447,6 +1447,10 @@
     "commitDraftLoading": "Drafting a message…",
     "commit": "Commit",
     "committing": "Committing…",
-    "nothingKept": "Keep at least one file to commit."
+    "nothingKept": "Keep at least one file to commit.",
+    "navLabel": "Agent workbench",
+    "agentsMenu": "Agents pages",
+    "settingsLabel": "Agent workbench",
+    "settingsHelp": "Lets a coding agent edit local git repos in separate worktrees. Only works from this computer."
   }
 }

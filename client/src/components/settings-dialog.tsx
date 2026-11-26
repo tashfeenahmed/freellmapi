@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Check,
   ChevronsUpDown,
@@ -26,6 +27,7 @@ import { Tooltip } from '@/components/tooltip'
 import { SUPPORTED_LOCALES, type Locale, useI18n } from '@/i18n'
 import { type Theme, useTheme } from '@/theme-context'
 import { apiFetch } from '@/lib/api'
+import { getAgentEnabled, setAgentEnabled } from '@/lib/agent-api'
 import { useDesktopLoginItem } from '@/lib/desktop-login-item'
 
 // Small info affordance used next to labels a first-time user can't be expected
@@ -550,6 +552,16 @@ function GeneralSection() {
   const { t } = useI18n()
   const { theme, setTheme } = useTheme()
   const loginItem = useDesktopLoginItem()
+  const queryClient = useQueryClient()
+  const { data: agent } = useQuery({ queryKey: ['enable-agent'], queryFn: getAgentEnabled })
+  const saveAgent = useMutation({
+    mutationFn: setAgentEnabled,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['enable-agent'] })
+      // An open Workbench page reads its on/off state from the status query.
+      void queryClient.invalidateQueries({ queryKey: ['agent', 'status'] })
+    },
+  })
 
   return (
     <>
@@ -574,6 +586,20 @@ function GeneralSection() {
           />
         )}
       />
+      {agent && (
+        <Row
+          label={t('workbench.settingsLabel')}
+          hint={t('workbench.settingsHelp')}
+          control={(
+            <Switch
+              aria-label={t('workbench.settingsLabel')}
+              checked={agent.enabled}
+              disabled={saveAgent.isPending}
+              onCheckedChange={checked => saveAgent.mutate(checked)}
+            />
+          )}
+        />
+      )}
       {loginItem.enabled !== null && (
         <Row
           label={t('settings.startAtLogin')}
