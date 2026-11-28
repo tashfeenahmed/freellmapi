@@ -20,7 +20,6 @@
     "Llama 3.1 8B Instruct": [
       "groq:llama-3.1-8b-instant",
       "aihubmix:meta-llama/llama-3.1-8b-instruct:free",
-      "kiosapi:meta/llama-3.1-8b",
       "simplellm:free-Llama-3.1-8B-Instruct"
     ],
     "Llama 3.3 70B Instruct": [
@@ -29,9 +28,6 @@
     ],
     "Mistral Small 3.1 24B Instruct": [
       "mistral:mistral-small-3.1-24b-instruct-2503"
-    ],
-    "Qwen3 30B": [
-      "kiosapi:qwen/qwen3-30b"
     ]
   },
   "benchlm": {
@@ -46,7 +42,6 @@
     "Llama 3.1 8B Instruct": [
       "groq:llama-3.1-8b-instant",
       "aihubmix:meta-llama/llama-3.1-8b-instruct:free",
-      "kiosapi:meta/llama-3.1-8b",
       "simplellm:free-Llama-3.1-8B-Instruct"
     ],
     "Llama 3.3 70B Instruct": [
@@ -67,9 +62,6 @@
       "llmkiwi:nemotron-3-ultra",
       "llmtr:nvidia/nemotron-3-ultra-550b-a55b",
       "aihubmix:nemotron-3-ultra-550b-a55b-free"
-    ],
-    "Qwen3 30B": [
-      "kiosapi:qwen/qwen3-30b"
     ]
   },
   "livebench": {
