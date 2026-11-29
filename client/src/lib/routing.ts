@@ -439,6 +439,7 @@ export const platformColors: Record<string, string> = {
   nabh:        '#0ea5e9',
   zro:         '#4f46e5',
   novai:       '#8b5cf6',
+  apify:       '#e45f2b',
   varosity:    '#a855f7',
   speechflow:  '#2563eb',
   meldport:    '#256381',
