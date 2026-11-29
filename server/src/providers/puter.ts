@@ -4,6 +4,14 @@ import { BaseProvider, providerHttpError, type CompletionOptions } from './base.
 
 // Wire IDs only. No route is discovered or enabled without the signed catalog.
 const pinned: Record<string,string> = {
+  "glm-5-3-flash-260828": "byteplus:byteplus/glm-5-3-flash-260828",
+  "deepseek-v4-1-flash-261017": "byteplus:byteplus/deepseek-v4-1-flash-261017",
+  "deepseek-v4-1-flash-economy-261017": "byteplus:byteplus/deepseek-v4-1-flash-economy-261017",
+  "deepseek-v4-1-flash-260910": "byteplus:byteplus/deepseek-v4-1-flash-260910",
+  "deepseek-v4-pro-ga-260813": "byteplus:byteplus/deepseek-v4-pro-ga-260813",
+  "seed-2-0-mini-260428": "byteplus:byteplus/seed-2-0-mini-260428",
+  "dola-seed-2-1-turbo-260628": "byteplus:byteplus/dola-seed-2-1-turbo-260628",
+  "kimi-k2.7-code-highspeed": "moonshotai:moonshotai/kimi-k2.7-code-highspeed",
   "seed-2-0-code-preview-260328": "byteplus:byteplus/seed-2-0-code-preview-260328",
   "seed-2-0-pro-260328": "byteplus:byteplus/seed-2-0-pro-260328",
   "glm-5-2-260617": "byteplus:byteplus/glm-5-2-260617",

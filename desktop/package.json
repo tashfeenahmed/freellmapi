@@ -1,6 +1,6 @@
 {
   "name": "freellmapi-desktop",
-  "version": "0.16.53",
+  "version": "0.16.54",
   "description": "FreeLLMAPI menu-bar app — local OpenAI-compatible LLM router",
   "author": {
     "name": "tashfeenahmed",
