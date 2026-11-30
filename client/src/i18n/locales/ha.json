@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Za ka iya haɗa har fayiloli {count} a kowane saƙo.",
     "attachTooLarge": "{name} ya yi girma sosai. Iyakar ita ce {max}.",
+    "attachTextTooLarge": "Girman {name} shine {size}. Fayilolin rubutu suna shiga cikin umarni, don haka saƙo ɗaya zai iya ɗaukar rubutu har {max}.",
     "attachUnsupported": "Ba a goyi bayan {name} ba. Haɗa hotuna (PNG, JPEG, WebP, GIF) ko fayilolin rubutu (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Ba a iya karanta {name} ba.",
     "noVisionBadge": "Babu hotuna",

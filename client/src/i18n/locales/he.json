@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "אפשר לצרף עד {count} קבצים בכל הודעה.",
     "attachTooLarge": "{name} גדול מדי. המגבלה היא {max}.",
+    "attachTextTooLarge": "הגודל של {name} הוא {size}. קובצי טקסט נכנסים להנחיה, ולכן הודעה אחת יכולה להכיל עד {max} של טקסט.",
     "attachUnsupported": "{name} אינו נתמך. צרף תמונות (PNG, JPEG, WebP, GIF) או קובצי טקסט (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "לא ניתן לקרוא את {name}.",
     "noVisionBadge": "ללא תמונות",

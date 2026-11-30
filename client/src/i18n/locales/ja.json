@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",
     "attachTooLarge": "{name} は大きすぎます。上限は {max} です。",
+    "attachTextTooLarge": "{name} のサイズは {size} です。テキストファイルはプロンプトに入るため、1 件のメッセージに含められるテキストは最大 {max} です。",
     "attachUnsupported": "{name} はサポートされていません。画像 (PNG、JPEG、WebP、GIF) またはテキスト ファイル (TXT、MD、CSV、JSON、LOG) を添付してください。",
     "attachFailed": "{name} を読み取れませんでした。",
     "noVisionBadge": "画像不可",

@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Bạn có thể đính kèm tối đa {count} tệp cho mỗi tin nhắn.",
     "attachTooLarge": "{name} quá lớn. Giới hạn là {max}.",
+    "attachTextTooLarge": "{name} có dung lượng {size}. Tệp văn bản được đưa vào lời nhắc, nên mỗi tin nhắn chứa tối đa {max} văn bản.",
     "attachUnsupported": "{name} không được hỗ trợ. Hãy đính kèm hình ảnh (PNG, JPEG, WebP, GIF) hoặc tệp văn bản (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Không thể đọc {name}.",
     "noVisionBadge": "Không hình ảnh",

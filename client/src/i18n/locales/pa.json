@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ਤੁਸੀਂ ਪ੍ਰਤੀ ਸੁਨੇਹਾ ਵੱਧ ਤੋਂ ਵੱਧ {count} ਫਾਈਲਾਂ ਨੱਥੀ ਕਰ ਸਕਦੇ ਹੋ।",
     "attachTooLarge": "{name} ਬਹੁਤ ਵੱਡੀ ਹੈ। ਸੀਮਾ {max} ਹੈ।",
+    "attachTextTooLarge": "{name} ਦਾ ਆਕਾਰ {size} ਹੈ। ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਪ੍ਰੌਂਪਟ ਵਿੱਚ ਜਾਂਦੀਆਂ ਹਨ, ਇਸ ਲਈ ਇੱਕ ਸੁਨੇਹੇ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {max} ਟੈਕਸਟ ਹੋ ਸਕਦਾ ਹੈ।",
     "attachUnsupported": "{name} ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ। ਚਿੱਤਰ (PNG, JPEG, WebP, GIF) ਜਾਂ ਟੈਕਸਟ ਫਾਈਲਾਂ (TXT, MD, CSV, JSON, LOG) ਨੱਥੀ ਕਰੋ।",
     "attachFailed": "{name} ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ।",
     "noVisionBadge": "ਚਿੱਤਰ ਨਹੀਂ",

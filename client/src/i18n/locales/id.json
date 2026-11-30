@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda dapat melampirkan hingga {count} file per pesan.",
     "attachTooLarge": "{name} terlalu besar. Batasnya adalah {max}.",
+    "attachTextTooLarge": "{name} berukuran {size}. File teks dimasukkan ke prompt, jadi satu pesan dapat memuat hingga {max} teks.",
     "attachUnsupported": "{name} tidak didukung. Lampirkan gambar (PNG, JPEG, WebP, GIF) atau file teks (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tanpa gambar",

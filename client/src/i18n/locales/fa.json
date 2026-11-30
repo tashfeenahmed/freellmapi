@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "در هر پیام حداکثر می‌توانید {count} فایل پیوست کنید.",
     "attachTooLarge": "{name} خیلی بزرگ است. محدودیت {max} است.",
+    "attachTextTooLarge": "حجم {name} برابر {size} است. فایل‌های متنی به پرامپت افزوده می‌شوند، پس هر پیام حداکثر {max} متن می‌تواند داشته باشد.",
     "attachUnsupported": "{name} پشتیبانی نمی‌شود. تصویر (PNG، JPEG، WebP، GIF) یا فایل متنی (TXT، MD، CSV، JSON، LOG) پیوست کنید.",
     "attachFailed": "{name} خوانده نشد.",
     "noVisionBadge": "بدون تصویر",

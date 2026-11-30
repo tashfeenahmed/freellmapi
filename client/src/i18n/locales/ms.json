@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda boleh melampirkan sehingga {count} fail bagi setiap mesej.",
     "attachTooLarge": "{name} terlalu besar. Hadnya ialah {max}.",
+    "attachTextTooLarge": "{name} bersaiz {size}. Fail teks dimasukkan ke dalam prompt, jadi satu mesej boleh memuatkan sehingga {max} teks.",
     "attachUnsupported": "{name} tidak disokong. Lampirkan imej (PNG, JPEG, WebP, GIF) atau fail teks (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tiada imej",

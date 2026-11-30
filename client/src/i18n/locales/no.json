@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan legge ved opptil {count} filer per melding.",
     "attachTooLarge": "{name} er for stor. Grensen er {max}.",
+    "attachTextTooLarge": "{name} er på {size}. Tekstfiler legges inn i prompten, så en melding kan inneholde opptil {max} tekst.",
     "attachUnsupported": "{name} støttes ikke. Legg ved bilder (PNG, JPEG, WebP, GIF) eller tekstfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunne ikke lese {name}.",
     "noVisionBadge": "Ingen bilder",

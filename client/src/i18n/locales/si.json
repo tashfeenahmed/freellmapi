@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "එක් පණිවිඩයකට ගොනු {count}ක් දක්වා අමුණා ගත හැක.",
     "attachTooLarge": "{name} ඉතා විශාලයි. සීමාව {max} වේ.",
+    "attachTextTooLarge": "{name} හි ප්‍රමාණය {size} වේ. පෙළ ගොනු ප්‍රොම්ප්ට් එකට එක් වන නිසා, එක් පණිවිඩයකට උපරිම {max} පෙළ දැරිය හැක.",
     "attachUnsupported": "{name} සඳහා සහාය නොදක්වයි. රූප (PNG, JPEG, WebP, GIF) හෝ පෙළ ගොනු (TXT, MD, CSV, JSON, LOG) අමුණන්න.",
     "attachFailed": "{name} කියවිය නොහැකි විය.",
     "noVisionBadge": "රූප නැත",

@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ഓരോ സന്ദേശത്തിലും പരമാവധി {count} ഫയലുകൾ വരെ അറ്റാച്ചുചെയ്യാം.",
     "attachTooLarge": "{name} വളരെ വലുതാണ്. പരിധി {max} ആണ്.",
+    "attachTextTooLarge": "{name}-ന്റെ വലുപ്പം {size} ആണ്. ടെക്സ്റ്റ് ഫയലുകൾ പ്രോംപ്റ്റിലേക്ക് ചേർക്കും, അതിനാൽ ഒരു സന്ദേശത്തിൽ പരമാവധി {max} ടെക്സ്റ്റ് ഉൾക്കൊള്ളാം.",
     "attachUnsupported": "{name} പിന്തുണയ്ക്കുന്നില്ല. ചിത്രങ്ങൾ (PNG, JPEG, WebP, GIF) അല്ലെങ്കിൽ ടെക്സ്റ്റ് ഫയലുകൾ (TXT, MD, CSV, JSON, LOG) അറ്റാച്ചുചെയ്യുക.",
     "attachFailed": "{name} വായിക്കാൻ കഴിഞ്ഞില്ല.",
     "noVisionBadge": "ചിത്രങ്ങളില്ല",

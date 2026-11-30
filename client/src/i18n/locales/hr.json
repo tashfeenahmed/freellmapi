@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Po poruci možete priložiti najviše {count} datoteka.",
     "attachTooLarge": "Datoteka {name} je prevelika. Ograničenje je {max}.",
+    "attachTextTooLarge": "{name} ima {size}. Tekstne datoteke idu u prompt, pa poruka može sadržavati najviše {max} teksta.",
     "attachUnsupported": "Datoteka {name} nije podržana. Priložite slike (PNG, JPEG, WebP, GIF) ili tekstualne datoteke (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nije moguće pročitati datoteku {name}.",
     "noVisionBadge": "Bez slika",

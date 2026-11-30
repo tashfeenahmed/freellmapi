@@ -1017,6 +1017,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",
     "attachTooLarge": "{name} is too large. The limit is {max}.",
+    "attachTextTooLarge": "{name} is {size}. Text files go into the prompt, so a message can hold up to {max} of text.",
     "attachUnsupported": "{name} is not supported. Attach images (PNG, JPEG, WebP, GIF) or text files (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Could not read {name}.",
     "noVisionBadge": "No images",

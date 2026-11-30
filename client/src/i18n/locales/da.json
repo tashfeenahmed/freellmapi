@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan vedhæfte op til {count} filer pr. besked.",
     "attachTooLarge": "{name} er for stor. Grænsen er {max}.",
+    "attachTextTooLarge": "{name} fylder {size}. Tekstfiler indsættes i prompten, så en besked kan rumme højst {max} tekst.",
     "attachUnsupported": "{name} understøttes ikke. Vedhæft billeder (PNG, JPEG, WebP, GIF) eller tekstfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunne ikke læse {name}.",
     "noVisionBadge": "Ingen billeder",

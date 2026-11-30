@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ერთ შეტყობინებაზე შეგიძლიათ მაქსიმუმ {count} ფაილის მიმაგრება.",
     "attachTooLarge": "{name} ძალიან დიდია. ლიმიტია {max}.",
+    "attachTextTooLarge": "{name}-ის ზომაა {size}. ტექსტური ფაილები პრომპტში ემატება, ამიტომ ერთ შეტყობინებაში მაქსიმუმ {max} ტექსტი ეტევა.",
     "attachUnsupported": "{name} არ არის მხარდაჭერილი. მიამაგრეთ სურათები (PNG, JPEG, WebP, GIF) ან ტექსტური ფაილები (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "{name} ვერ წაიკითხა.",
     "noVisionBadge": "სურათების გარეშე",

@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "คุณแนบไฟล์ได้สูงสุด {count} ไฟล์ต่อหนึ่งข้อความ",
     "attachTooLarge": "{name} มีขนาดใหญ่เกินไป ขีดจำกัดคือ {max}",
+    "attachTextTooLarge": "{name} มีขนาด {size} ไฟล์ข้อความจะถูกใส่ลงในพรอมต์ ดังนั้นข้อความหนึ่งรายการมีข้อความได้สูงสุด {max}",
     "attachUnsupported": "{name} ไม่รองรับ กรุณาแนบรูปภาพ (PNG, JPEG, WebP, GIF) หรือไฟล์ข้อความ (TXT, MD, CSV, JSON, LOG)",
     "attachFailed": "ไม่สามารถอ่าน {name} ได้",
     "noVisionBadge": "ไม่รับรูปภาพ",

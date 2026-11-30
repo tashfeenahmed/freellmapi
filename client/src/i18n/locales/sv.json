@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan bifoga upp till {count} filer per meddelande.",
     "attachTooLarge": "{name} är för stor. Gränsen är {max}.",
+    "attachTextTooLarge": "{name} är {size}. Textfiler läggs in i prompten, så ett meddelande kan rymma högst {max} text.",
     "attachUnsupported": "{name} stöds inte. Bifoga bilder (PNG, JPEG, WebP, GIF) eller textfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunde inte läsa {name}.",
     "noVisionBadge": "Inga bilder",

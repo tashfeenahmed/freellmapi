@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Vous pouvez joindre jusqu'à {count} fichiers par message.",
     "attachTooLarge": "{name} est trop volumineux. La limite est de {max}.",
+    "attachTextTooLarge": "{name} fait {size}. Les fichiers texte sont ajoutés au prompt, donc un message peut contenir jusqu'à {max} de texte.",
     "attachUnsupported": "{name} n'est pas pris en charge. Joignez des images (PNG, JPEG, WebP, GIF) ou des fichiers texte (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Impossible de lire {name}.",
     "noVisionBadge": "Sans images",

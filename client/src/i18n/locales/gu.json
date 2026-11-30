@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "તમે સંદેશ દીઠ વધુમાં વધુ {count} ફાઇલો જોડી શકો છો.",
     "attachTooLarge": "{name} ખૂબ મોટી છે. મર્યાદા {max} છે.",
+    "attachTextTooLarge": "{name}નું કદ {size} છે. ટેક્સ્ટ ફાઇલો પ્રોમ્પ્ટમાં જાય છે, તેથી એક સંદેશમાં વધુમાં વધુ {max} ટેક્સ્ટ હોઈ શકે છે.",
     "attachUnsupported": "{name} સમર્થિત નથી. છબીઓ (PNG, JPEG, WebP, GIF) અથવા ટેક્સ્ટ ફાઇલો (TXT, MD, CSV, JSON, LOG) જોડો.",
     "attachFailed": "{name} વાંચી શકાયું નથી.",
     "noVisionBadge": "છબીઓ નહીં",

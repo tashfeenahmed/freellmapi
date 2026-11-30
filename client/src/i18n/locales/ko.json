@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "메시지당 최대 {count}개의 파일을 첨부할 수 있습니다.",
     "attachTooLarge": "{name}이(가) 너무 큽니다. 제한은 {max}입니다.",
+    "attachTextTooLarge": "{name}의 크기는 {size}입니다. 텍스트 파일은 프롬프트에 들어가므로 메시지 하나에 최대 {max}의 텍스트를 담을 수 있습니다.",
     "attachUnsupported": "{name}은(는) 지원되지 않습니다. 이미지(PNG, JPEG, WebP, GIF) 또는 텍스트 파일(TXT, MD, CSV, JSON, LOG)을 첨부하세요.",
     "attachFailed": "{name}을(를) 읽을 수 없습니다.",
     "noVisionBadge": "이미지 불가",

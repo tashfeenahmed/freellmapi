@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "До одного повідомлення можна прикріпити не більше {count} файлів.",
     "attachTooLarge": "Файл {name} завеликий. Обмеження — {max}.",
+    "attachTextTooLarge": "Розмір {name}: {size}. Текстові файли потрапляють у промпт, тому повідомлення може містити не більше {max} тексту.",
     "attachUnsupported": "{name} не підтримується. Прикріпіть зображення (PNG, JPEG, WebP, GIF) або текстові файли (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Не вдалося прочитати {name}.",
     "noVisionBadge": "Без зображень",

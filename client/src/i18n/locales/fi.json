@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Voit liittää enintään {count} tiedostoa viestiä kohden.",
     "attachTooLarge": "{name} on liian suuri. Raja on {max}.",
+    "attachTextTooLarge": "{name} on kooltaan {size}. Tekstitiedostot lisätään kehotteeseen, joten viestissä voi olla enintään {max} tekstiä.",
     "attachUnsupported": "{name} ei ole tuettu. Liitä kuvia (PNG, JPEG, WebP, GIF) tai tekstitiedostoja (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tiedostoa {name} ei voitu lukea.",
     "noVisionBadge": "Ei kuvia",

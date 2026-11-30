@@ -959,6 +959,7 @@
     "addMenu": "添加文件和工具",
     "attachTooMany": "每条消息最多可附加 {count} 个文件。",
     "attachTooLarge": "{name} 太大了。上限为 {max}。",
+    "attachTextTooLarge": "{name} 大小为 {size}。文本文件会放入提示词，因此每条消息最多可含 {max} 的文本。",
     "attachUnsupported": "不支持 {name}。请附加图像（PNG、JPEG、WebP、GIF）或文本文件（TXT、MD、CSV、JSON、LOG）。",
     "attachFailed": "无法读取 {name}。",
     "noVisionBadge": "不支持图像",

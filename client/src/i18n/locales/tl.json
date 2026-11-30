@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",
     "attachTooLarge": "Masyadong malaki ang {name}. Ang limitasyon ay {max}.",
+    "attachTextTooLarge": "Ang {name} ay {size}. Napupunta sa prompt ang mga text file, kaya hanggang {max} na text lang ang kaya ng isang mensahe.",
     "attachUnsupported": "Hindi suportado ang {name}. Maglakip ng mga larawan (PNG, JPEG, WebP, GIF) o mga text file (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Hindi mabasa ang {name}.",
     "noVisionBadge": "Walang larawan",

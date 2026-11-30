@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "每則訊息最多可附加 {count} 個檔案。",
     "attachTooLarge": "{name} 太大了。上限為 {max}。",
+    "attachTextTooLarge": "{name} 大小為 {size}。文字檔會放入提示詞，因此每則訊息最多可包含 {max} 的文字。",
     "attachUnsupported": "不支援 {name}。請附加圖像（PNG、JPEG、WebP、GIF）或文字檔案（TXT、MD、CSV、JSON、LOG）。",
     "attachFailed": "無法讀取 {name}。",
     "noVisionBadge": "無圖像",

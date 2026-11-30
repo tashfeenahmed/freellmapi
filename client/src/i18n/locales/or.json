@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ପ୍ରତି ସନ୍ଦେଶରେ ଆପଣ ସର୍ବାଧିକ {count} ଫାଇଲ୍ ସଂଲଗ୍ନ କରିପାରିବେ।",
     "attachTooLarge": "{name} ବହୁତ ବଡ଼। ସୀମା ହେଉଛି {max}।",
+    "attachTextTooLarge": "{name}ର ଆକାର {size}। ଟେକ୍ସଟ ଫାଇଲ ପ୍ରମ୍ପ୍ଟରେ ଯାଏ, ତେଣୁ ଗୋଟିଏ ବାର୍ତ୍ତାରେ ସର୍ବାଧିକ {max} ଟେକ୍ସଟ ରହିପାରିବ।",
     "attachUnsupported": "{name} ସମର୍ଥିତ ନୁହେଁ। ଚିତ୍ର (PNG, JPEG, WebP, GIF) କିମ୍ୱା ଟେକ୍ସଟ୍ ଫାଇଲ (TXT, MD, CSV, JSON, LOG) ସଂଲଗ୍ନ କରନ୍ତୁ।",
     "attachFailed": "{name} ପଢ଼ି ହେଲା ନାହିଁ।",
     "noVisionBadge": "ଚିତ୍ର ନାହିଁ",

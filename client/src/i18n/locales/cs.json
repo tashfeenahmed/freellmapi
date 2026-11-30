@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Ke zprávě můžete připojit až {count} souborů.",
     "attachTooLarge": "{name} je příliš velký. Limit je {max}.",
+    "attachTextTooLarge": "{name} má {size}. Textové soubory se vkládají do promptu, takže zpráva může obsahovat nejvýše {max} textu.",
     "attachUnsupported": "{name} není podporován. Připojte obrázky (PNG, JPEG, WebP, GIF) nebo textové soubory (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Soubor {name} se nepodařilo přečíst.",
     "noVisionBadge": "Bez obrázků",

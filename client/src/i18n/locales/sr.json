@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "По поруци можете приложити највише {count} датотека.",
     "attachTooLarge": "Датотека {name} је превелика. Ограничење је {max}.",
+    "attachTextTooLarge": "{name} има {size}. Текстуалне датотеке иду у промпт, па порука може да садржи највише {max} текста.",
     "attachUnsupported": "Датотека {name} није подржана. Приложите слике (PNG, JPEG, WebP, GIF) или текстуалне датотеке (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Није могуће прочитати датотеку {name}.",
     "noVisionBadge": "Без слика",
