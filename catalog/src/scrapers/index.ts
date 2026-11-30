@@ -349,9 +349,13 @@ const QIANFAN_FREE: ReadonlySet<string> = new Set([
  *  re-check confirms); kept in the set so the scraper re-reports it if
  *  workers return. Qwen3-0.6B lost all workers 2026-11-11 — first
  *  absence, still seeded pending a second consecutive daily run; absent
- *  again 2026-11-29 (first absence of this round), still seeded.
- *  L3-8B-Stheno-v3.2 first absence 2026-11-29, still seeded pending a
- *  second consecutive daily run. (Note: L3-8B-Stheno-v3.2-Q5_K_M is a
+ *  again 2026-11-29 (first absence of this round), still absent
+ *  2026-11-30 (second consecutive daily absence, live re-check
+ *  confirms) and removed from the seed 2026-11-30; kept in the set.
+ *  L3-8B-Stheno-v3.2 first absence 2026-11-29, still absent
+ *  2026-11-30 (second consecutive daily absence, live re-check
+ *  confirms) and removed from the seed 2026-11-30; kept in the set.
+ *  (Note: L3-8B-Stheno-v3.2-Q5_K_M is a
  *  different quant variant and is still online.)
  *  A newcomer, koboldcpp/gemma-4-E4B-it, appeared 2026-11-09, is not
  *  on the live list 2026-11-11, and is not yet in the set — operator
@@ -569,7 +573,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
      'Lite does NOT support tool calling (Max/Ultra only) — the seed row carries supportsTools false; real-name verification required on the account',
      'robots.txt fetch 401s (checked 2026-11-09) — a non-2xx robots fetch means "no restriction", so polls run']),
   aihorde: generic('aihorde', 'https://oai.aihorde.net/v1', (e) => AIHORDE_FREE.has(e.id), DAY,
-    ['frozen set of models with ≥1 worker online (live keyless /v1/models 2026-11-17: 24 ids, 7 seeded; koboldcpp/Llama-3.2-1B-Instruct re-added 2026-11-17 after workers returned — removed 2026-11-13 after a second consecutive daily absence but kept in the frozen set; koboldcpp/Orion-26B-A4B-v1.1 removed from the seed 2026-11-17 after a second consecutive daily absence, kept in the frozen set so the scraper re-reports it if workers return; koboldcpp/Qwen3-1.7B re-entered the seed 2026-11-12, lost all workers again, and was removed from the seed 2026-11-29 after a second consecutive daily absence (live re-check confirms), kept in the frozen set; koboldcpp/L3-8B-Stheno-v3.2 + Qwen3-0.6B first absence 2026-11-29, held; mini-magnum-12b-v1.1 back online 2026-11-16 after one absent run; Qwen3-4B + zerofata/G4-MeroMero-26B-A4B still out — kept in the frozen set for the same reason)',
+    ['frozen set of models with ≥1 worker online (live keyless /v1/models 2026-11-17: 24 ids, 7 seeded; koboldcpp/Llama-3.2-1B-Instruct re-added 2026-11-17 after workers returned — removed 2026-11-13 after a second consecutive daily absence but kept in the frozen set; koboldcpp/Orion-26B-A4B-v1.1 removed from the seed 2026-11-17 after a second consecutive daily absence, kept in the frozen set so the scraper re-reports it if workers return; koboldcpp/Qwen3-1.7B re-entered the seed 2026-11-12, lost all workers again, and was removed from the seed 2026-11-29 after a second consecutive daily absence (live re-check confirms), kept in the frozen set; koboldcpp/L3-8B-Stheno-v3.2 + Qwen3-0.6B first absence 2026-11-29, still absent 2026-11-30 (second consecutive daily absence, live re-check confirms) and removed from the seed 2026-11-30, kept in the frozen set; mini-magnum-12b-v1.1 back online 2026-11-16 after one absent run; Qwen3-4B + zerofata/G4-MeroMero-26B-A4B still out — kept in the frozen set for the same reason)',
      'volunteer kudos queue: anonymous key 0000000000 works at lowest priority, a registered key raises priority; no monthly cap, no key in the usual sense — the adapter is keyless',
      'the worker roster rotates by the hour — the frozen set is the filter so the scraper watches for seeded models losing all workers without flooding on every ephemeral worker; NOT a 6h churn candidate',
      'queue-based: calls can take tens of seconds, no upstream streaming, max_tokens >= 16, usage reported as kudos (synthesized into token counts)',
