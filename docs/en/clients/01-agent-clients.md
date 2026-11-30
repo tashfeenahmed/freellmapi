@@ -75,7 +75,7 @@ model has replied.
 - Open the dashboard's **Logs** page and find the request to `claude-haiku-4-5`.
   It shows which model answered and how long it took.
 - If the first model is slow, map **Haiku** to a fast model in the Claude model
-  mapping on the Keys page, then click **Check again**.
+  mapping on the Keys page, then run the test again.
 - Opening `http://127.0.0.1:31415/v1/messages` in a browser does not test
   anything: the endpoint takes POST requests only, so a browser always gets an
   error there.
