@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "მხოლოდ ახლა ხელმისაწვდომი მოდელების ჩვენება",
+    "readyOnlyModelsHelp": "აპები, რომლებიც მოდელების სიას ტვირთავენ, მაგალითად Open WebUI, დაინახავენ მხოლოდ იმ მოდელებს, რომლებსაც ახლა შეუძლიათ მოთხოვნის მიღება. მოდელი ხელახლა გამოჩნდება, როგორც კი შეძლებს. აპს მაინც შეუძლია სრული სიის მოთხოვნა."
   },
   "models": {
     "title": "მოდელები",

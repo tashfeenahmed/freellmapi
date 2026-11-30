@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
+    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún."
   },
   "models": {
     "title": "Awọn awoṣe",

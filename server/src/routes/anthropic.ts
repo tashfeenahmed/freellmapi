@@ -32,7 +32,7 @@ import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries } from '../services/anthropic-map.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
 import type { ReasoningEffort } from '../lib/sampling-params.js';
-import { buildModelListing } from '../services/model-listing.js';
+import { buildModelListing, readyNowFilter, wantsReadyOnlyListing } from '../services/model-listing.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { maybeServeAnthropicWebSearch, serverToolUseToText, webSearchResultToText } from '../lib/anthropic-web-search.js';
@@ -1498,8 +1498,25 @@ anthropicRouter.get('/models', (req: Request, res: Response, next: NextFunction)
   const { models } = buildModelListing();
   const available = models.filter(m => m.available === 1);
   const aliasesEnabled = getSetting('expose_cc_discovery_aliases') === '1';
+  // #2051: the ready-only default narrows the catalog rows (and their
+  // `claude/<id>` aliases) to what can take a request now, and lists `auto`
+  // only while its chain has such a model, exactly as the OpenAI-shaped list
+  // does. The Claude-family entries keep the rule below: Claude Code and
+  // Claude Desktop discover the gateway through them.
+  const readyNow = wantsReadyOnlyListing(req.query) ? readyNowFilter() : null;
+  const listed = readyNow ? available.filter(readyNow.isReady) : available;
+  let autoListed = true;
+  if (readyNow) {
+    try {
+      autoListed = readyNow.chainReady(resolveRoutingChain('auto').chain);
+    } catch {
+      autoListed = false; // the active chain has no enabled models
+    }
+  }
   const data = [
-    { type: 'model' as const, id: 'auto', display_name: 'Auto (router picks the best available model)', created_at: MODEL_CREATED_AT },
+    ...(autoListed
+      ? [{ type: 'model' as const, id: 'auto', display_name: 'Auto (router picks the best available model)', created_at: MODEL_CREATED_AT }]
+      : []),
     // Only when something can actually serve them: advertising a Sonnet slot
     // backed by an empty pool would trade "0 models" for a model that 503s.
     ...(available.length > 0
@@ -1510,9 +1527,9 @@ anthropicRouter.get('/models', (req: Request, res: Response, next: NextFunction)
         created_at: MODEL_CREATED_AT,
       }))
       : []),
-    ...available.map(m => ({ type: 'model' as const, id: m.id, display_name: m.name, created_at: MODEL_CREATED_AT })),
+    ...listed.map(m => ({ type: 'model' as const, id: m.id, display_name: m.name, created_at: MODEL_CREATED_AT })),
     ...(aliasesEnabled
-      ? available.map(m => ({
+      ? listed.map(m => ({
         type: 'model' as const,
         id: `claude/${m.id}`,
         display_name: `${m.name} (Claude Code)`,

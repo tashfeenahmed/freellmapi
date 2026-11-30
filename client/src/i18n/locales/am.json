@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
+    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።"
   },
   "models": {
     "title": "ሞዴሎች",

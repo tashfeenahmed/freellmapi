@@ -111,6 +111,18 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
   -H "Authorization: Bearer freellmapi-your-unified-key"
 ```
 
+### Listing only ready models by default
+
+Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, so they cannot ask for `ready` themselves. Turn on **Settings > General > Only list models that can run now** to make that the default for every listing request that names no filter (`execution_status`, `available`, `connected` or `ready`). It is off on new installations. With it on:
+
+- Catalog rows are the `ready` ones, minus any model retired upstream whose switch is still off. A model comes back on the next refresh after its cooldown ends; there is no cache.
+- `auto` and `fusion` are listed only while the active chain has a ready model, and each `auto:<profile>` only while that chain has one.
+- The Claude-family aliases (`claude-sonnet-4-5`, `claude-haiku-4-5`, ...) keep their usual rule and stay listed while any model has a key, because Claude Desktop and Claude Code discover the gateway through them. They route like `auto`.
+- When no model has a key at all, the list is empty.
+- The Anthropic-shaped list (requests with an `anthropic-version` header) follows the same rules. `GET /v1/models/{id}`, `/v1/codex/models`, the Ollama and Gemini lists and the dashboard are not affected.
+
+A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on.
+
 ## Streaming
 
 ```python

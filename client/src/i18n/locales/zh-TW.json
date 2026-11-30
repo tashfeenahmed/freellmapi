@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "在系統提示詞前加入目前 UTC 日期（YYYY-MM-DD），協助模型搭配網路搜尋取得最新資訊。若呼叫端已包含日期則自動略過。建議選擇「關閉」或「網路搜尋」以維持提示詞快取。",
     "injectSystemDateOff": "關閉",
     "injectSystemDateWebSearch": "網路搜尋",
-    "injectSystemDateAlways": "始終"
+    "injectSystemDateAlways": "始終",
+    "readyOnlyModels": "只列出目前可用的模型",
+    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。"
   },
   "models": {
     "title": "模型",

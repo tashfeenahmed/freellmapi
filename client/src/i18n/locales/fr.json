@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Ajoute la date UTC du jour (YYYY-MM-DD) au début du prompt système pour aider les modèles avec la recherche web. Ignoré si l’appelant fournit déjà une date.",
     "injectSystemDateOff": "Désactivé",
     "injectSystemDateWebSearch": "Recherche web",
-    "injectSystemDateAlways": "Toujours"
+    "injectSystemDateAlways": "Toujours",
+    "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
+    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète."
   },
   "models": {
     "title": "Modèles",

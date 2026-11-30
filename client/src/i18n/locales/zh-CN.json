@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "在系统提示词前添加当前 UTC 日期（YYYY-MM-DD），便于模型结合联网搜索获取最新信息。若调用方已包含日期则自动跳过。建议选择“关闭”或“仅联网搜索”以保持提示词缓存命中。",
     "injectSystemDateOff": "关闭",
     "injectSystemDateWebSearch": "联网搜索",
-    "injectSystemDateAlways": "始终"
+    "injectSystemDateAlways": "始终",
+    "readyOnlyModels": "仅列出当前可用的模型",
+    "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。"
   },
   "models": {
     "title": "模型",
