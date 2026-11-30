@@ -6,6 +6,7 @@ import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { clearAllCooldowns } from '../../services/ratelimit.js';
 import { checkKeyHealth } from '../../services/health.js';
+import { clearVerifiedDecisionProbes } from '../../services/decision.js';
 import { up as formatUp, down as formatDown } from '../../db/migrations/20261130_000001_custom_decision_format.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 
@@ -114,6 +115,7 @@ describe('custom decision endpoints: System One format (#2148)', () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
     initDb(':memory:');
     clearAllCooldowns(Number.MAX_SAFE_INTEGER);
+    clearVerifiedDecisionProbes();
     app = createApp();
     dashToken = mintDashboardToken();
   });
@@ -226,6 +228,55 @@ describe('custom decision endpoints: System One format (#2148)', () => {
       expect(test.body.error.message).not.toMatch(/Cloudflare or OpenRouter/);
     });
   }
+
+  // The probe is real inference on the user's server, so a configuration that
+  // answered once is not probed again; only failing ones are.
+  const decisionCalls = (u: Upstream) => u.calls.filter(c => c.path === '/v1/systemone' || c.path === '/v1/decide').length;
+
+  it('probe budget: a healthy endpoint is probed once across three health checks', async () => {
+    const up = await start(({ path, body }) => path === '/v1/systemone' ? { status: 200, body: systemOneAnswers(body) } : MODELS_OK);
+    const keyId = (await register(app, up.url, 'laya', 'systemone')).body.keyId as number;
+    for (let i = 0; i < 3; i++) expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(decisionCalls(up)).toBe(1);
+    expect(up.calls.filter(c => c.path === '/v1/models')).toHaveLength(3);
+  });
+
+  it('probe budget: a served decision verifies the configuration, so the health check sends no probe', async () => {
+    const up = await start(({ path, body }) => path === '/v1/systemone' ? { status: 200, body: systemOneAnswers(body) } : MODELS_OK);
+    const keyId = (await register(app, up.url, 'laya', 'systemone')).body.keyId as number;
+    expect((await call(app, 'POST', '/v1/decisions', ONE_CHOICE)).status).toBe(200);
+    expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(decisionCalls(up)).toBe(1);
+  });
+
+  it('probe budget: a failing endpoint is probed on every check and recovers after the format is switched', async () => {
+    const up = await start(({ path, body }) => path === '/v1/models' ? MODELS_OK
+      : path === '/v1/systemone' ? { status: 200, body: systemOneAnswers(body) }
+        : lmStudioUnknownRoute(path));
+    const keyId = (await register(app, up.url, 'laya', 'decide')).body.keyId as number;
+    for (let i = 1; i <= 3; i++) {
+      expect(await checkKeyHealth(keyId)).toBe('error');
+      expect(decisionCalls(up)).toBe(i);
+    }
+    await register(app, up.url, 'laya', 'systemone');
+    expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(up.calls.filter(c => c.path === '/v1/decide')).toHaveLength(3);
+    expect(up.calls.filter(c => c.path === '/v1/systemone')).toHaveLength(1);
+  });
+
+  it('probe budget: switching a verified endpoint to the other format probes it again', async () => {
+    const up = await start(({ path, body }) => path === '/v1/models' ? MODELS_OK
+      : path === '/v1/systemone' ? { status: 200, body: systemOneAnswers(body) }
+        : lmStudioUnknownRoute(path));
+    const keyId = (await register(app, up.url, 'laya', 'systemone')).body.keyId as number;
+    expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(await checkKeyHealth(keyId)).toBe('healthy');
+    expect(decisionCalls(up)).toBe(1);
+    await register(app, up.url, 'laya', 'decide');
+    expect(await checkKeyHealth(keyId)).toBe('error');
+    expect(up.calls.filter(c => c.path === '/v1/decide')).toHaveLength(1);
+  });
 
   it('health: the same endpoint in the right format is healthy, and switching the format recovers it', async () => {
     const lm = await start(({ path, body }) => path === '/v1/models' ? MODELS_OK

@@ -520,7 +520,7 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
-    "customDecisionHintSystemOne": "System One endpoints must accept POST <base URL>/systemone, as llama.cpp, Ollama and LM Studio do.",
+    "customDecisionHintSystemOne": "System One-endepunkter må godta POST <base URL>/systemone, slik llama.cpp, Ollama og LM Studio gjør.",
     "customDecisionFormat": "Format",
     "addingCustom": "Legger til...",
     "discoverModels": "Hent modeller",

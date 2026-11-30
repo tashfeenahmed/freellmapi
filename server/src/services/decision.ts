@@ -827,14 +827,31 @@ export function decisionsAvailable(): boolean {
 // in the row's format, and only an answer that parses as a decision in that
 // format counts. Not logged to decision_requests and not budgeted: it is a
 // health check, like the /models probe it follows.
+//
+// The probe is real inference, and the health pass runs every ~5 minutes: on
+// a local LM Studio or llama.cpp box that keeps a model loaded and busy, and a
+// remote endpoint may charge for it. So a configuration (key, base URL, model,
+// format) that answered correctly once is remembered as verified and not
+// probed again in this process. A decision served in that configuration
+// verifies it too. A configuration that FAILED is probed on every pass: those
+// calls fail fast, and they are how a fix is noticed. Changing the base URL,
+// model or format is a new configuration, so it gets a fresh probe. The memory
+// is per process; a restart costs one probe per configuration.
 const HEALTH_PROBE: DecisionRequest = {
   state: 'The sky is blue.',
   questions: { probe: { type: 'noul', instructions: 'Is this sentence about the sky?' } },
 };
 
-/** A real decision served on the endpoint this recently is proof enough; the
- *  probe is skipped so a paid custom endpoint is not charged every pass. */
-const PROBE_SKIP_AFTER_SERVED_MS = 15 * 60_000;
+const verifiedDecisionConfigs = new Set<string>();
+
+function decisionConfigKey(keyId: number, baseUrl: string, modelId: string, format: string | null): string {
+  return JSON.stringify([keyId, baseUrl.trim().replace(/\/+$/, ''), modelId, customDecisionFormatOf(format)]);
+}
+
+/** Test seam: forget every verified configuration, as a restart would. */
+export function clearVerifiedDecisionProbes(): void {
+  verifiedDecisionConfigs.clear();
+}
 
 export type CustomDecisionProbe =
   | { checked: false }
@@ -843,7 +860,8 @@ export type CustomDecisionProbe =
 /**
  * Probe the decision route of one custom endpoint key. `checked: false` means
  * there was nothing to probe or the result says nothing about the format
- * (no decision rows, a recent served decision, a transport error, a 429): the
+ * (no decision rows, a configuration already verified, a transport error,
+ * a 429): the
  * caller keeps its /models verdict. `error` is null when the endpoint answered
  * a valid decision. `decisionOnly` says whether the endpoint serves anything
  * but decisions, so the caller can leave a chat endpoint's status alone.
@@ -860,12 +878,8 @@ export async function probeCustomDecisionEndpoint(keyId: number, apiKey: string,
      ORDER BY mm.priority, mm.id LIMIT 1
   `).get(DECISION_MODALITY, keyId, baseUrl) as { model_id: string; decision_format: string | null } | undefined;
   if (!row) return { checked: false };
-  const served = db.prepare(`
-    SELECT 1 FROM decision_requests
-     WHERE key_id = ? AND platform = 'custom' AND status = 'ok' AND created_at >= datetime('now', ?)
-     LIMIT 1
-  `).get(keyId, `-${Math.round(PROBE_SKIP_AFTER_SERVED_MS / 1000)} seconds`);
-  if (served) return { checked: false };
+  const config = decisionConfigKey(keyId, trimmed, row.model_id, row.decision_format);
+  if (verifiedDecisionConfigs.has(config)) return { checked: false };
 
   const others = db.prepare(`
     SELECT (SELECT COUNT(*) FROM models WHERE platform = 'custom' AND key_id = ?)
@@ -877,6 +891,7 @@ export async function probeCustomDecisionEndpoint(keyId: number, apiKey: string,
   try {
     await ADAPTERS.custom!({ id: keyId, key: apiKey, baseUrl: trimmed.replace(/\/+$/, ''), release: () => {} },
       row.model_id, HEALTH_PROBE, undefined, row.decision_format);
+    verifiedDecisionConfigs.add(config);
     return { checked: true, error: null, decisionOnly };
   } catch (e) {
     // Only an answer from the server says something about the format. A
@@ -950,11 +965,21 @@ export async function runDecision(body: DecisionRequest | ExtractionRequest, opt
         // turn, so a decision key that serves fine but once got demoted to
         // 'error' by a blip had no way back into the pool.
         markKeyHealthyFromRequest(credential.id);
+        // #2148: a served custom decision proves its configuration, so the
+        // health pass does not need to spend a probe on it.
+        if (row.platform === 'custom' && credential.baseUrl) {
+          verifiedDecisionConfigs.add(decisionConfigKey(credential.id, credential.baseUrl, row.model_id, row.decision_format));
+        }
         return { model: row.model_id, provider: row.platform, ...out };
       } catch (err: any) {
         const e = err instanceof DecisionError ? err : new DecisionError(String(err?.message ?? err), 502);
         logDecision(row, credential.id, 'error', Date.now() - started, questionCount, 0, clientAgent, e.message.slice(0, 300));
         coolDown(row, credential.id, e);
+        // A verified configuration that now answers in the wrong format (the
+        // server was swapped or reconfigured) goes back to being probed.
+        if (row.platform === 'custom' && credential.baseUrl && e.code === DECISION_FORMAT_MISMATCH) {
+          verifiedDecisionConfigs.delete(decisionConfigKey(credential.id, credential.baseUrl, row.model_id, row.decision_format));
+        }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
         if (opts.signal?.aborted) throw new DecisionError('decision cancelled by the client', 499);
