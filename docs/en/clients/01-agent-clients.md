@@ -85,6 +85,25 @@ models, so Claude Code checks actions with its own classifier requests through
 the gateway and does not show the "isn't eligible" notice. `setup-claude` and
 `launch` set it for you. See the [REST API notes](../api/01-rest-api.md).
 
+### Images in Claude Code
+
+Claude Code sends an image in two ways, and both reach the model through
+FreeLLMAPI:
+
+- **Paste:** `Alt+V` on Windows and WSL, `Ctrl+V` on macOS and Linux. An
+  `[Image #1]` chip shows that the image is attached. See
+  [Claude Code: work with images](https://code.claude.com/docs/en/common-workflows#work-with-images).
+- **File path:** drag the file into the window, or type its path (for example
+  `look at C:\Users\me\Pictures\shot.png`). Claude Code reads the file with its
+  Read tool, and FreeLLMAPI passes the image on to the model.
+
+A request with an image goes only to a model with the **Vision** badge. Enable
+at least one on **Models > Chat** (the **Vision** filter lists them) and add a
+key for its provider on the **Keys** page. With no usable vision model, the
+request fails at once with `422 no_vision_model` and a message that says what
+to enable; a text-only model never answers in its place. PDFs cannot be passed
+to the model; send the text instead.
+
 Use the generator instead of hand-editing a client configuration:
 
 ```bash
