@@ -66,6 +66,20 @@ const MAX_RETRIES = 20;
 const DEFAULT_MAX_TOKENS = 1024;
 const IMAGE_TOKEN_ESTIMATE = 1000;
 
+// A client output budget this small cannot hold an answer from any model: the
+// request is a reachability check. Claude Desktop's gateway "Test connection"
+// and Claude Code's quota probe both send max_tokens: 1 (#2163). A model that
+// stops on that cap before any visible text (hidden reasoning) has answered
+// what was asked, so the clipped reply is returned as-is (stop_reason
+// max_tokens). Failing over would only repeat the same clip on every model in
+// the pool, one full upstream round trip each, until the client gave up.
+const PROBE_MAX_TOKENS = 4;
+
+/** True when an empty, length-stopped attempt is the honest answer to a probe-sized budget. */
+function clippedByProbeBudget(finishReason: string | null | undefined, clientMaxTokens: number | undefined): boolean {
+  return finishReason === 'length' && clientMaxTokens != null && clientMaxTokens <= PROBE_MAX_TOKENS;
+}
+
 // ── Request schema ──────────────────────────────────────────────────────────
 // Permissive on purpose: the Anthropic content-block vocabulary grows over
 // time (thinking, document, server-tool blocks…) and Claude Code sends blocks
@@ -567,6 +581,13 @@ anthropicRouter.post('/messages', async (req: Request, res: Response) => {
   await handleMessages(req, res);
 });
 
+// Opening the endpoint in a browser (a GET) is a common reachability check
+// (#2163). Say what the endpoint is instead of the generic unknown-path 404.
+anthropicRouter.get('/messages', (_req: Request, res: Response) => {
+  res.setHeader('Allow', 'POST');
+  sendError(res, 405, 'invalid_request_error', 'This endpoint takes POST requests only. Clients that speak the Anthropic API use the server address without /v1 as the base URL.');
+});
+
 export async function handleMessages(req: Request, res: Response): Promise<void> {
   const start = Date.now();
   const auth = authenticate(req, res);
@@ -874,7 +895,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
         try {
           await streamCompletion(res, route, messages, routeOptions, {
             start, attempt, attemptLog, clientGone: () => clientGone, requestedModel, estimatedInputTokens, tools, pinnedModelId,
-            sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state,
+            sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state, clientMaxTokens,
           });
           return 'done';
         } catch (err: any) {
@@ -893,7 +914,8 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       // Empty completion → fail over via the shared loop, exactly like the
       // OpenAI route; finish_reason 'length' (whole output budget spent on
       // hidden reasoning) skips the cooldown/penalty.
-      if (!respText && respToolCalls.length === 0) {
+      if (!respText && respToolCalls.length === 0
+        && !clippedByProbeBudget(result.choices?.[0]?.finish_reason, clientMaxTokens)) {
         throw Object.assign(
           new Error(`empty completion from ${route.displayName}`),
           result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
@@ -1022,6 +1044,8 @@ interface StreamCtx {
   disarmHedge: () => void;
   /** The request's failover state, so a served tool request can be learned from (#1230). */
   state: FallbackState;
+  /** max_tokens as the client sent it; undefined when it sent none (#2163). */
+  clientMaxTokens?: number;
 }
 
 // Consume the provider's OpenAI-style stream and re-emit it as the Anthropic
@@ -1333,11 +1357,14 @@ async function streamCompletion(
       }
       // finish_reason 'length' = the model spent the whole output budget on
       // hidden reasoning before any visible text: fail over, but skip the
-      // cooldown/penalty (not a provider-health signal).
-      throw Object.assign(
-        new Error(`empty completion from ${route.displayName} (stream produced no content and no tool calls)`),
-        upstreamFinish === 'length' ? { skipBench: true } : {},
-      );
+      // cooldown/penalty (not a provider-health signal). A probe-sized budget
+      // is the exception: the clip is the answer (#2163).
+      if (!clippedByProbeBudget(upstreamFinish, ctx.clientMaxTokens)) {
+        throw Object.assign(
+          new Error(`empty completion from ${route.displayName} (stream produced no content and no tool calls)`),
+          upstreamFinish === 'length' ? { skipBench: true } : {},
+        );
+      }
     }
 
     ensureMessageStart();
