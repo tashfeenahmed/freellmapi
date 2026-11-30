@@ -68,6 +68,18 @@ function dailyWindowMs(platform: string, now: number): number {
   return platform === 'google' ? now - pacificMidnight(now) : DAY;
 }
 
+/** SQL condition (and its params) for "this rate_limit_usage row is inside its
+ *  platform's current daily window", for grouped scans that read many
+ *  platforms at once. It must match dailyWindowMs: the dashboard badge and the
+ *  routing guardrail read through it, and a sliding day there kept showing a
+ *  Gemini model as spent for hours after Google had reset (#2166). */
+export function dailyWindowSql(now: number): { sql: string; params: number[] } {
+  return {
+    sql: "created_at_ms > CASE WHEN platform = 'google' THEN ? ELSE ? END",
+    params: [now - dailyWindowMs('google', now), now - DAY],
+  };
+}
+
 function withDb<T>(fn: (db: RateLimitDb) => T): T | undefined {
   try {
     return fn(getDb());
@@ -457,18 +469,20 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
   return withDb(db => {
     // One grouped scan replaces four counts per model × key. Same windows the
     // gates above enforce: a sliding minute for rpm/tpm, a sliding day for
-    // rpd/tpd. Rows older than a day are pruned on write, but the WHERE keeps
-    // this correct even when a prune has not run yet.
+    // rpd/tpd (from midnight Pacific for Google, see dailyWindowMs). Rows
+    // older than a day are pruned on write, but the WHERE keeps this correct
+    // even when a prune has not run yet.
+    const day = dailyWindowSql(now);
     const rows = db.prepare(`
       SELECT platform, model_id, key_id,
              SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
-             SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
+             SUM(CASE WHEN kind = 'request' AND ${day.sql} THEN 1 ELSE 0 END) AS rpd_used,
              SUM(CASE WHEN kind = 'tokens' AND created_at_ms > ? THEN tokens ELSE 0 END) AS tpm_used,
-             SUM(CASE WHEN kind = 'tokens' THEN tokens ELSE 0 END) AS tpd_used
+             SUM(CASE WHEN kind = 'tokens' AND ${day.sql} THEN tokens ELSE 0 END) AS tpd_used
         FROM rate_limit_usage
        WHERE created_at_ms > ?
        GROUP BY platform, model_id, key_id
-    `).all(now - MINUTE, now - MINUTE, now - DAY) as Array<{
+    `).all(now - MINUTE, ...day.params, now - MINUTE, ...day.params, now - DAY) as Array<{
       platform: string; model_id: string; key_id: number;
       rpm_used: number; rpd_used: number; tpm_used: number; tpd_used: number;
     }>;
