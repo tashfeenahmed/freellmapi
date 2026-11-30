@@ -41,6 +41,8 @@ import { CustomWeightsPopover } from '@/components/custom-weights-popover'
 import { EmptyState } from '@/components/empty-state'
 import { GettingStarted } from '@/components/getting-started'
 import { GroupHeaderCells, ModelTableHead, SortableGroupRow } from '@/components/model-table'
+import { MODEL_SORT_COLUMNS, modelSortValue } from '@/lib/model-sort'
+import { sortRows, useTableSort } from '@/lib/table-sort'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { TokenUsageBar } from '@/components/token-usage-bar'
 import { PageHeader } from '@/components/page-header'
@@ -295,13 +297,18 @@ export default function FallbackPage() {
     if (query && !groupMatchesQuery(g, query)) return false
     return true
   }), [orderedGroups, filterVision, filterTools, minContext, query])
-  const draggable = isManual && !filtersActive
+  // Sorting by the On column (#2162) only reorders the view: ranks and the
+  // saved chain are untouched. Like filtering, it turns drag-to-reorder off,
+  // since dragging within a re-sorted list would not map onto the chain.
+  const { sort: modelSort, toggle: toggleModelSort } = useTableSort('models.tableSort', MODEL_SORT_COLUMNS)
+  const sortedGroups = useMemo(() => sortRows(visibleGroups, modelSort, modelSortValue), [visibleGroups, modelSort])
+  const draggable = isManual && !filtersActive && !modelSort
 
   // Progressive rendering: grow the row budget whenever the sentinel below the
   // table scrolls near the viewport (drag autoscroll extends it too).
   const [renderLimit, setRenderLimit] = useState(RENDER_CHUNK)
-  const renderedGroups = visibleGroups.slice(0, renderLimit)
-  const hasMoreRows = visibleGroups.length > renderLimit
+  const renderedGroups = sortedGroups.slice(0, renderLimit)
+  const hasMoreRows = sortedGroups.length > renderLimit
   const sentinelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!hasMoreRows) return
@@ -702,7 +709,7 @@ export default function FallbackPage() {
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupedDragEnd}>
                 <div className="rounded-2xl border overflow-x-auto">
                   <table className="w-full text-sm">
-                    <ModelTableHead />
+                    <ModelTableHead sort={modelSort} onToggleSort={toggleModelSort} />
                     <SortableContext items={renderedGroups.map(g => `grp:${g.key}`)} strategy={verticalListSortingStrategy}>
                       <tbody>
                         {renderedGroups.map(g => (
@@ -716,7 +723,7 @@ export default function FallbackPage() {
             ) : (
               <div className="rounded-2xl border overflow-x-auto">
                 <table className="w-full text-sm">
-                  <ModelTableHead />
+                  <ModelTableHead sort={modelSort} onToggleSort={toggleModelSort} />
                   <tbody>
                     {renderedGroups.map(g => (
                       <tr
