@@ -303,7 +303,8 @@ function flattenSystem(system: AnthropicRequest['system']): string {
 }
 
 // An Anthropic tool_result's content is a string or an array of blocks; flatten
-// to text for the internal `tool` message (we don't forward tool images).
+// to text for the internal `tool` message. Image blocks are pulled out by
+// toolResultImages: an OpenAI `tool` message cannot carry them.
 function flattenToolResult(content: unknown): string {
   if (content == null) return '';
   if (typeof content === 'string') return content;
@@ -328,6 +329,21 @@ function imageBlockToUrl(block: any): string | null {
   }
   if (src.type === 'url' && typeof src.url === 'string') return src.url;
   return null;
+}
+
+// Image blocks inside a tool_result (#2177). Claude Code's Read tool returns a
+// screenshot file this way, so it is the usual path an image takes. Dropping
+// them hid the image from routing and a text-only model answered that it saw
+// nothing; they go to the model in the user turn that follows the tool result.
+function toolResultImages(content: unknown): ChatContentBlock[] {
+  if (!Array.isArray(content)) return [];
+  const images: ChatContentBlock[] = [];
+  for (const block of content) {
+    if ((block as any)?.type !== 'image') continue;
+    const url = imageBlockToUrl(block);
+    if (url) images.push({ type: 'image_url', image_url: { url } } as ChatContentBlock);
+  }
+  return images;
 }
 
 function convertToolChoice(choice: AnthropicRequest['tool_choice']): ChatToolChoice | undefined {
@@ -400,11 +416,22 @@ function convertRequest(input: AnthropicRequest): ConvertedRequest {
           ...(typeof thoughtSignature === 'string' && thoughtSignature.length > 0 ? { thought_signature: thoughtSignature } : {}),
         });
       } else if (type === 'tool_result') {
+        const images = toolResultImages((block as any).content);
+        let resultText = flattenToolResult((block as any).content);
+        // A PDF the Read tool returned arrives as a document block here; it
+        // gets the same treatment as a top-level one, never a silent drop.
+        for (const inner of Array.isArray((block as any).content) ? (block as any).content : []) {
+          if ((inner as any)?.type !== 'document') continue;
+          const result = convertDocumentBlock(inner);
+          if (result.ok) resultText = resultText ? `${resultText}\n${result.text}` : result.text;
+          else documentRejections.push(result.reason);
+        }
         toolResults.push({
           role: 'tool',
           tool_call_id: String((block as any).tool_use_id ?? ''),
-          content: flattenToolResult((block as any).content),
+          content: resultText || (images.length > 0 ? 'Image attached in the next message.' : ''),
         });
+        if (images.length > 0) { imageBlocks.push(...images); hasImage = true; }
       } else if (type === 'server_tool_use') {
         // A replayed web search (ours, or real Anthropic's): the routed model
         // has no server tool, so the search and its results come back as text.
