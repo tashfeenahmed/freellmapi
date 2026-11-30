@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "မက်ဆေ့ခ်ျတစ်ခုလျှင် ဖိုင် {count} ခုအထိ ပူးတွဲနိုင်ပါသည်။",
     "attachTooLarge": "{name} သည် အရွယ်အစား ကြီးလွန်းသည်။ ကန့်သတ်ချက်မှာ {max} ဖြစ်သည်။",
+    "attachTextTooLarge": "{name} ၏ အရွယ်အစားမှာ {size} ဖြစ်သည်။ စာသားဖိုင်များသည် prompt ထဲသို့ ဝင်သွားသောကြောင့် မက်ဆေ့ချ်တစ်ခုတွင် စာသား {max} အထိသာ ထည့်နိုင်သည်။",
     "attachUnsupported": "{name} ကို မပံ့ပိုးပါ။ ပုံများ (PNG, JPEG, WebP, GIF) သို့မဟုတ် စာသားဖိုင်များ (TXT, MD, CSV, JSON, LOG) ကို ပူးတွဲပါ။",
     "attachFailed": "{name} ကို ဖတ်၍မရပါ။",
     "noVisionBadge": "ပုံမရ",

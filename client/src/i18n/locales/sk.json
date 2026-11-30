@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "K jednej správe môžete priložiť najviac {count} súborov.",
     "attachTooLarge": "Súbor {name} je príliš veľký. Limit je {max}.",
+    "attachTextTooLarge": "{name} má {size}. Textové súbory sa vkladajú do promptu, takže správa môže obsahovať najviac {max} textu.",
     "attachUnsupported": "Súbor {name} nie je podporovaný. Priložte obrázky (PNG, JPEG, WebP, GIF) alebo textové súbory (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Súbor {name} sa nepodarilo prečítať.",
     "noVisionBadge": "Bez obrázkov",

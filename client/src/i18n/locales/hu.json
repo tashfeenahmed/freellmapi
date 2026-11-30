@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Üzenetenként legfeljebb {count} fájlt csatolhatsz.",
     "attachTooLarge": "A(z) {name} túl nagy. A korlát {max}.",
+    "attachTextTooLarge": "A(z) {name} mérete {size}. A szöveges fájlok a promptba kerülnek, így egy üzenet legfeljebb {max} szöveget tartalmazhat.",
     "attachUnsupported": "A(z) {name} nem támogatott. Csatolj képeket (PNG, JPEG, WebP, GIF) vagy szövegfájlokat (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "A(z) {name} nem olvasható.",
     "noVisionBadge": "Nincs kép",

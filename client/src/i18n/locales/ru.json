@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "К одному сообщению можно прикрепить не более {count} файлов.",
     "attachTooLarge": "Файл {name} слишком большой. Лимит — {max}.",
+    "attachTextTooLarge": "Размер {name}: {size}. Текстовые файлы попадают в промпт, поэтому сообщение может содержать не более {max} текста.",
     "attachUnsupported": "{name} не поддерживается. Прикрепите изображения (PNG, JPEG, WebP, GIF) или текстовые файлы (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Не удалось прочитать {name}.",
     "noVisionBadge": "Без изображений",

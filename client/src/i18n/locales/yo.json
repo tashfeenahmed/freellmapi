@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "O le somọ to awọn faili {count} fun ifiranṣẹ kọọkan.",
     "attachTooLarge": "{name} tobi ju. Ààlà ni {max}.",
+    "attachTextTooLarge": "Ìwọ̀n {name} jẹ́ {size}. Àwọn fáìlì ọ̀rọ̀ máa ń wọ inú ìtọ́sọ́nà, nítorí náà ìfiránṣẹ́ kan lè gba ọ̀rọ̀ tó tó {max} nìkan.",
     "attachUnsupported": "A ko ṣe atilẹyin fun {name}. Somọ awọn aworan (PNG, JPEG, WebP, GIF) tabi awọn faili ọrọ (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "A ko le ka {name}.",
     "noVisionBadge": "Ko si aworan",

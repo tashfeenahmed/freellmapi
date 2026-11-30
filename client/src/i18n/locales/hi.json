@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "आप प्रति संदेश अधिकतम {count} फ़ाइलें संलग्न कर सकते हैं।",
     "attachTooLarge": "{name} बहुत बड़ी है। सीमा {max} है।",
+    "attachTextTooLarge": "{name} का आकार {size} है। टेक्स्ट फ़ाइलें प्रॉम्प्ट में जाती हैं, इसलिए एक संदेश में अधिकतम {max} टेक्स्ट हो सकता है।",
     "attachUnsupported": "{name} समर्थित नहीं है। छवियाँ (PNG, JPEG, WebP, GIF) या टेक्स्ट फ़ाइलें (TXT, MD, CSV, JSON, LOG) संलग्न करें।",
     "attachFailed": "{name} को पढ़ा नहीं जा सका।",
     "noVisionBadge": "छवि नहीं",

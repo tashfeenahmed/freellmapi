@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "អ្នកអាចភ្ជាប់ឯកសារបានរហូតដល់ {count} ក្នុងមួយសារ។",
     "attachTooLarge": "{name} មានទំហំធំពេក។ ដែនកំណត់គឺ {max}។",
+    "attachTextTooLarge": "{name} មានទំហំ {size}។ ឯកសារអត្ថបទត្រូវបានបញ្ចូលទៅក្នុង prompt ដូច្នេះសារមួយអាចផ្ទុកអត្ថបទបានរហូតដល់ {max}។",
     "attachUnsupported": "{name} មិនត្រូវបានគាំទ្រទេ។ ភ្ជាប់រូបភាព (PNG, JPEG, WebP, GIF) ឬឯកសារអត្ថបទ (TXT, MD, CSV, JSON, LOG)។",
     "attachFailed": "មិនអាចអានឯកសារ {name} បានទេ។",
     "noVisionBadge": "គ្មានរូបភាព",

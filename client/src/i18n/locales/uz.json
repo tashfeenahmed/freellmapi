@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Har bir xabarga koʻpi bilan {count} ta fayl biriktirishingiz mumkin.",
     "attachTooLarge": "{name} juda katta. Cheklov: {max}.",
+    "attachTextTooLarge": "{name} hajmi {size}. Matn fayllari promptga qo‘shiladi, shuning uchun bitta xabar ko‘pi bilan {max} matnni sig‘dira oladi.",
     "attachUnsupported": "{name} qoʻllab-quvvatlanmaydi. Rasm (PNG, JPEG, WebP, GIF) yoki matnli fayl (TXT, MD, CSV, JSON, LOG) biriktiring.",
     "attachFailed": "{name} oʻqib boʻlmadi.",
     "noVisionBadge": "Rasmsiz",

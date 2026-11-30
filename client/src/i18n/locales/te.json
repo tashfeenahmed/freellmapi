@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ఒక్కో సందేశానికి మీరు గరిష్టంగా {count} ఫైల్‌లను జోడించవచ్చు.",
     "attachTooLarge": "{name} చాలా పెద్దది. పరిమితి {max}.",
+    "attachTextTooLarge": "{name} పరిమాణం {size}. టెక్స్ట్ ఫైల్‌లు ప్రాంప్ట్‌లోకి వెళ్తాయి, కాబట్టి ఒక సందేశంలో గరిష్ఠంగా {max} టెక్స్ట్ ఉండవచ్చు.",
     "attachUnsupported": "{name} మద్దతు లేదు. చిత్రాలను (PNG, JPEG, WebP, GIF) లేదా టెక్స్ట్ ఫైల్‌లను (TXT, MD, CSV, JSON, LOG) జోడించండి.",
     "attachFailed": "{name} చదవడం సాధ్యం కాలేదు.",
     "noVisionBadge": "చిత్రాలు లేవు",

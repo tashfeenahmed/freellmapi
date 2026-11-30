@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ஒரு செய்திக்கு அதிகபட்சம் {count} கோப்புகளை இணைக்கலாம்.",
     "attachTooLarge": "{name} மிகவும் பெரியது. வரம்பு {max}.",
+    "attachTextTooLarge": "{name} அளவு {size}. உரைக் கோப்புகள் ப்ராம்ப்டில் சேர்க்கப்படும், எனவே ஒரு செய்தியில் அதிகபட்சம் {max} உரை இருக்கலாம்.",
     "attachUnsupported": "{name} ஆதரிக்கப்படவில்லை. படங்களை (PNG, JPEG, WebP, GIF) அல்லது உரைக் கோப்புகளை (TXT, MD, CSV, JSON, LOG) இணைக்கவும்.",
     "attachFailed": "{name} ஐப் படிக்க முடியவில்லை.",
     "noVisionBadge": "படங்கள் இல்லை",

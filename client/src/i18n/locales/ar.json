@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "يمكنك إرفاق ما يصل إلى {count} ملفات لكل رسالة.",
     "attachTooLarge": "حجم {name} كبير جدًا. الحد الأقصى هو {max}.",
+    "attachTextTooLarge": "حجم {name} هو {size}. تُضاف الملفات النصية إلى الموجه، لذا يمكن أن تحمل الرسالة الواحدة حتى {max} من النص.",
     "attachUnsupported": "{name} غير مدعوم. أرفق صورًا (PNG، JPEG، WebP، GIF) أو ملفات نصية (TXT، MD، CSV، JSON، LOG).",
     "attachFailed": "تعذّرت قراءة {name}.",
     "noVisionBadge": "بدون صور",

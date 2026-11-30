@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Μπορείτε να επισυνάψετε έως {count} αρχεία ανά μήνυμα.",
     "attachTooLarge": "Το {name} είναι πολύ μεγάλο. Το όριο είναι {max}.",
+    "attachTextTooLarge": "Το {name} έχει μέγεθος {size}. Τα αρχεία κειμένου μπαίνουν στο prompt, οπότε ένα μήνυμα χωράει έως {max} κειμένου.",
     "attachUnsupported": "Το {name} δεν υποστηρίζεται. Επισυνάψτε εικόνες (PNG, JPEG, WebP, GIF) ή αρχεία κειμένου (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Δεν ήταν δυνατή η ανάγνωση του {name}.",
     "noVisionBadge": "Χωρίς εικόνες",

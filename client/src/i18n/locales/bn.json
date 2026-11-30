@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "আপনি প্রতি বার্তায় সর্বোচ্চ {count}টি ফাইল সংযুক্ত করতে পারেন।",
     "attachTooLarge": "{name} খুব বড়। সীমা হল {max}।",
+    "attachTextTooLarge": "{name}-এর আকার {size}। টেক্সট ফাইল প্রম্পটে যুক্ত হয়, তাই একটি বার্তায় সর্বোচ্চ {max} টেক্সট রাখা যায়।",
     "attachUnsupported": "{name} সমর্থিত নয়। ছবি (PNG, JPEG, WebP, GIF) বা পাঠ্য ফাইল (TXT, MD, CSV, JSON, LOG) সংযুক্ত করুন।",
     "attachFailed": "{name} পড়া যায়নি।",
     "noVisionBadge": "ছবি নেই",

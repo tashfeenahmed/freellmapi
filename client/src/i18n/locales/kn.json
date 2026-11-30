@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ ನೀವು ಗರಿಷ್ಠ {count} ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು.",
     "attachTooLarge": "{name} ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. ಮಿತಿ {max} ಆಗಿದೆ.",
+    "attachTextTooLarge": "{name} ಗಾತ್ರ {size}. ಪಠ್ಯ ಫೈಲ್‌ಗಳು ಪ್ರಾಂಪ್ಟ್‌ಗೆ ಸೇರುತ್ತವೆ, ಆದ್ದರಿಂದ ಒಂದು ಸಂದೇಶದಲ್ಲಿ ಗರಿಷ್ಠ {max} ಪಠ್ಯ ಇರಬಹುದು.",
     "attachUnsupported": "{name} ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ಚಿತ್ರಗಳನ್ನು (PNG, JPEG, WebP, GIF) ಅಥವಾ ಪಠ್ಯ ಫೈಲ್‌ಗಳನ್ನು (TXT, MD, CSV, JSON, LOG) ಲಗತ್ತಿಸಿ.",
     "attachFailed": "{name} ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     "noVisionBadge": "ಚಿತ್ರಗಳಿಲ್ಲ",

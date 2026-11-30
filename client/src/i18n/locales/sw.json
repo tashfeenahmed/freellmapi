@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Unaweza kuambatisha hadi faili {count} kwa kila ujumbe.",
     "attachTooLarge": "{name} ni kubwa mno. Kikomo ni {max}.",
+    "attachTextTooLarge": "{name} ina ukubwa wa {size}. Faili za maandishi huingizwa kwenye kidokezo, kwa hivyo ujumbe mmoja unaweza kubeba hadi {max} ya maandishi.",
     "attachUnsupported": "{name} haitumiki. Ambatisha picha (PNG, JPEG, WebP, GIF) au faili za maandishi (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Imeshindwa kusoma {name}.",
     "noVisionBadge": "Hakuna picha",

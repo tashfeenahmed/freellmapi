@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Sie können bis zu {count} Dateien pro Nachricht anhängen.",
     "attachTooLarge": "{name} ist zu groß. Das Limit beträgt {max}.",
+    "attachTextTooLarge": "{name} ist {size} groß. Textdateien kommen in den Prompt, daher kann eine Nachricht bis zu {max} Text enthalten.",
     "attachUnsupported": "{name} wird nicht unterstützt. Hängen Sie Bilder (PNG, JPEG, WebP, GIF) oder Textdateien (TXT, MD, CSV, JSON, LOG) an.",
     "attachFailed": "{name} konnte nicht gelesen werden.",
     "noVisionBadge": "Keine Bilder",

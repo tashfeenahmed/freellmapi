@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Може да прикачите до {count} файла на съобщение.",
     "attachTooLarge": "{name} е твърде голям. Ограничението е {max}.",
+    "attachTextTooLarge": "Размерът на {name} е {size}. Текстовите файлове влизат в промпта, затова едно съобщение може да съдържа до {max} текст.",
     "attachUnsupported": "{name} не се поддържа. Прикачете изображения (PNG, JPEG, WebP, GIF) или текстови файлове (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "{name} не може да бъде прочетен.",
     "noVisionBadge": "Без изображения",

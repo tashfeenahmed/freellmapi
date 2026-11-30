@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",
     "attachTooLarge": "Plik {name} jest za duży. Limit to {max}.",
+    "attachTextTooLarge": "{name} ma {size}. Pliki tekstowe trafiają do promptu, więc wiadomość może zawierać do {max} tekstu.",
     "attachUnsupported": "{name} nie jest obsługiwany. Załącz obrazy (PNG, JPEG, WebP, GIF) lub pliki tekstowe (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nie udało się odczytać pliku {name}.",
     "noVisionBadge": "Bez obrazów",

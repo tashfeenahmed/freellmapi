@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Poți atașa cel mult {count} fișiere per mesaj.",
     "attachTooLarge": "{name} este prea mare. Limita este {max}.",
+    "attachTextTooLarge": "{name} are {size}. Fișierele text intră în prompt, așa că un mesaj poate conține cel mult {max} de text.",
     "attachUnsupported": "{name} nu este acceptat. Atașează imagini (PNG, JPEG, WebP, GIF) sau fișiere text (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nu s-a putut citi {name}.",
     "noVisionBadge": "Fără imagini",

@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Puoi allegare fino a {count} file per messaggio.",
     "attachTooLarge": "{name} è troppo grande. Il limite è {max}.",
+    "attachTextTooLarge": "{name} è di {size}. I file di testo finiscono nel prompt, quindi un messaggio può contenere fino a {max} di testo.",
     "attachUnsupported": "{name} non è supportato. Allega immagini (PNG, JPEG, WebP, GIF) o file di testo (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Impossibile leggere {name}.",
     "noVisionBadge": "No immagini",

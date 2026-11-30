@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Ị nwere ike itinye ihe ruru faịlụ {count} n'ozi ọ bụla.",
     "attachTooLarge": "{name} buru ibu nke ukwuu. Oke ya bụ {max}.",
+    "attachTextTooLarge": "Nha {name} bụ {size}. Faịlụ ederede na-abanye n'ime ntụziaka, ya mere ozi otu nwere ike ibu ederede ruo {max}.",
     "attachUnsupported": "Anaghị akwado {name}. Tinye onyonyo (PNG, JPEG, WebP, GIF) ma ọ bụ faịlụ ederede (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Enweghị ike ịgụ {name}.",
     "noVisionBadge": "Enweghị onyonyo",

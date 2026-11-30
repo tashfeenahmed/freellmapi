@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "آپ فی پیغام زیادہ سے زیادہ {count} فائلیں منسلک کر سکتے ہیں۔",
     "attachTooLarge": "{name} بہت بڑی ہے۔ حد {max} ہے۔",
+    "attachTextTooLarge": "{name} کا سائز {size} ہے۔ ٹیکسٹ فائلیں پرامپٹ میں جاتی ہیں، اس لیے ایک پیغام میں زیادہ سے زیادہ {max} ٹیکسٹ ہو سکتا ہے۔",
     "attachUnsupported": "{name} سپورٹڈ نہیں ہے۔ تصاویر (PNG، JPEG، WebP، GIF) یا ٹیکسٹ فائلیں (TXT، MD، CSV، JSON، LOG) منسلک کریں۔",
     "attachFailed": "{name} کو پڑھا نہیں جا سکا۔",
     "noVisionBadge": "تصاویر نہیں",

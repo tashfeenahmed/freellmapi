@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Hər mesaja ən çox {count} fayl əlavə edə bilərsiniz.",
     "attachTooLarge": "{name} çox böyükdür. Maksimum həcm: {max}.",
+    "attachTextTooLarge": "{name} ölçüsü {size}. Mətn faylları prompta əlavə olunur, buna görə bir mesaj ən çox {max} mətn daşıya bilər.",
     "attachUnsupported": "{name} dəstəklənmir. Şəkil (PNG, JPEG, WebP, GIF) və ya mətn faylları (TXT, MD, CSV, JSON, LOG) əlavə edin.",
     "attachFailed": "{name} oxunmadı.",
     "noVisionBadge": "Şəkilsiz",

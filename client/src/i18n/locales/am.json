@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",
     "attachTooLarge": "{name} በጣም ትልቅ ነው። ገደቡ {max} ነው።",
+    "attachTextTooLarge": "{name} መጠኑ {size} ነው። የጽሑፍ ፋይሎች ወደ ጥያቄው ስለሚገቡ አንድ መልእክት እስከ {max} ጽሑፍ ብቻ መያዝ ይችላል።",
     "attachUnsupported": "{name} አይደገፍም። ምስሎችን (PNG, JPEG, WebP, GIF) ወይም የጽሑፍ ፋይሎችን (TXT, MD, CSV, JSON, LOG) ያያይዙ።",
     "attachFailed": "{name} ማንበብ አልተቻለም።",
     "noVisionBadge": "ምስል የለም",

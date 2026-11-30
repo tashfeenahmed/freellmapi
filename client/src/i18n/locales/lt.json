@@ -959,6 +959,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Prie vienos žinutės galite pridėti iki {count} failų.",
     "attachTooLarge": "Failas {name} yra per didelis. Riba yra {max}.",
+    "attachTextTooLarge": "{name} dydis yra {size}. Tekstiniai failai įdedami į raginimą, todėl žinutėje gali būti ne daugiau kaip {max} teksto.",
     "attachUnsupported": "Failas {name} nepalaikomas. Pridėkite vaizdų (PNG, JPEG, WebP, GIF) arba tekstinių failų (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nepavyko perskaityti failo {name}.",
     "noVisionBadge": "Be vaizdų",
