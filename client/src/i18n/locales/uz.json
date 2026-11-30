@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Faqat hozir ishlay oladigan modellarni ko'rsatish",
+    "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin."
   },
   "models": {
     "title": "Modellar",

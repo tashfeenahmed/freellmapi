@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ယခု အလုပ်လုပ်နိုင်သော မော်ဒယ်များကိုသာ ပြပါ",
+    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။"
   },
   "models": {
     "title": "မော်ဒယ်များ",

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Csak a most futtatható modellek listázása",
+    "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát."
   },
   "models": {
     "title": "Modellek",

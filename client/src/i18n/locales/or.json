@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "କେବଳ ବର୍ତ୍ତମାନ ଚାଲିପାରୁଥିବା ମଡେଲ ଦେଖାନ୍ତୁ",
+    "readyOnlyModelsHelp": "ମଡେଲ ତାଲିକା ଲୋଡ କରୁଥିବା ଆପ୍, ଯେପରି Open WebUI, କେବଳ ସେହି ମଡେଲ ଦେଖିବେ ଯାହା ବର୍ତ୍ତମାନ ଅନୁରୋଧ ନେଇପାରିବ। ମଡେଲ ପ୍ରସ୍ତୁତ ହେବା ମାତ୍ରେ ପୁଣି ଦେଖାଯିବ। ଆପ୍ ଏବେ ବି ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା ମାଗିପାରିବ।"
   },
   "models": {
     "title": "ମଡେଲଗୁଡିକ",

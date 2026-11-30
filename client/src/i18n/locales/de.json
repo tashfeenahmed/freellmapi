@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Stellt dem System-Prompt das heutige UTC-Datum (YYYY-MM-DD) voran, damit Modelle bei der Websuche aktuelle Ergebnisse abrufen. Wird übersprungen, falls bereits ein Datum enthalten ist.",
     "injectSystemDateOff": "Aus",
     "injectSystemDateWebSearch": "Websuche",
-    "injectSystemDateAlways": "Immer"
+    "injectSystemDateAlways": "Immer",
+    "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
+    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern."
   },
   "models": {
     "title": "Modelle",

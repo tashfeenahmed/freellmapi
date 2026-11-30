@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ఇప్పుడు పనిచేయగల మోడల్‌లను మాత్రమే చూపించు",
+    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు."
   },
   "models": {
     "title": "మోడల్స్",

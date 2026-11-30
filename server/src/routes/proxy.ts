@@ -42,7 +42,7 @@ import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
-import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, servableContextWindow, type NormalizedModel } from '../services/model-listing.js';
+import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, readyNowFilter, servableContextWindow, wantsReadyOnlyListing, type NormalizedModel } from '../services/model-listing.js';
 import { buildCodexCatalog } from '../services/codex-catalog.js';
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -371,7 +371,10 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
 
   res.json({
     object: 'list',
-    data: buildCatalogEntries({ onlyAvailable, executionStatus: es }),
+    // #2051: with the dashboard switch on, a request that names no filter of
+    // its own lists only what can take a request right now. Any filter in the
+    // query (including `?execution_status=all`) keeps the behaviour above.
+    data: buildCatalogEntries({ onlyAvailable, executionStatus: es, readyOnly: wantsReadyOnlyListing(req.query) }),
   });
 });
 
@@ -428,9 +431,21 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
 // The `?available=` / `?execution_status=` filters narrow only the catalog
 // rows — `auto`, `fusion` and the named chains are router entries, not models
 // with keys of their own.
-function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus'] } = {}): Array<Record<string, unknown>> {
+//
+// `readyOnly` is the stored ready-only default (#2051), never a request
+// filter: catalog rows narrow to what the router would dispatch to now, and
+// `auto`, `fusion` and each `auto:<chain>` are listed only when their own
+// chain has such a model. The Claude-family aliases keep their usual rule
+// (listed while any model has a key): Claude Desktop's gateway test and
+// model discovery read this list and must not lose them to a cooldown.
+function buildCatalogEntries(filters: {
+  onlyAvailable?: boolean;
+  executionStatus?: NormalizedModel['executionStatus'];
+  readyOnly?: boolean;
+} = {}): Array<Record<string, unknown>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
   const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
+  const readyNow = filters.readyOnly ? readyNowFilter() : null;
 
   // Named fallback chains (#960/#895): every user-defined profile is exposed
   // as an `auto:<name>` model so a client can pick a specific fallback chain
@@ -498,43 +513,57 @@ function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus
   // `needsKey`/`exhausted` select the rest. Matched case-insensitively because
   // the value itself is camelCase; an unrecognised value filters nothing, the
   // same way an unrecognised `?available=` does.
-  const esFiltered = filters.executionStatus
-    ? listed.filter(m => m.executionStatus === filters.executionStatus)
-    : listed;
+  const esFiltered = readyNow
+    ? listed.filter(readyNow.isReady)
+    : filters.executionStatus
+      ? listed.filter(m => m.executionStatus === filters.executionStatus)
+      : listed;
+
+  const chainReady = (model: string): boolean => {
+    if (!readyNow) return true;
+    try {
+      return readyNow.chainReady(resolveRoutingChain(model).chain);
+    } catch {
+      return false; // no enabled models in that chain
+    }
+  };
+
+  const autoEntry = {
+    id: AUTO_MODEL_ID,
+    object: 'model',
+    created: 0,
+    owned_by: 'freellmapi',
+    name: 'Auto (router picks the best available model)',
+    context_window: autoContextWindow,
+    // `context_length` is OpenRouter's field name and the one most
+    // OpenAI-compatible clients read; emit both so whichever a client
+    // looks for is populated. Additive — clients ignore unknown fields.
+    context_length: autoContextWindow,
+    // The largest prompt auto can still serve for a tool-calling request
+    // (#2122, #2087). Additive and opt-in: clients size to context_window by
+    // default; `freellmapi setup-claude --context-window max` sizes to this.
+    max_context_window: autoMaxContextWindow(),
+    available: true,
+    unavailable_reason: null,
+  };
+  const fusionEntry = {
+    id: FUSION_MODEL_ID,
+    object: 'model',
+    created: 0,
+    owned_by: 'freellmapi',
+    name: 'Fusion (panel of models answer in parallel, a judge synthesizes one answer)',
+    context_window: autoContextWindow,
+    context_length: autoContextWindow,
+    // Available whenever auto is — fusion needs at least one routable model.
+    available: autoContextWindow != null,
+    unavailable_reason: autoContextWindow != null ? null : 'no_models',
+  };
 
   return [
-    {
-      id: AUTO_MODEL_ID,
-      object: 'model',
-      created: 0,
-      owned_by: 'freellmapi',
-      name: 'Auto (router picks the best available model)',
-      context_window: autoContextWindow,
-      // `context_length` is OpenRouter's field name and the one most
-      // OpenAI-compatible clients read; emit both so whichever a client
-      // looks for is populated. Additive — clients ignore unknown fields.
-      context_length: autoContextWindow,
-      // The largest prompt auto can still serve for a tool-calling request
-      // (#2122, #2087). Additive and opt-in: clients size to context_window by
-      // default; `freellmapi setup-claude --context-window max` sizes to this.
-      max_context_window: autoMaxContextWindow(),
-      available: true,
-      unavailable_reason: null,
-    },
-    {
-      id: FUSION_MODEL_ID,
-      object: 'model',
-      created: 0,
-      owned_by: 'freellmapi',
-      name: 'Fusion (panel of models answer in parallel, a judge synthesizes one answer)',
-      context_window: autoContextWindow,
-      context_length: autoContextWindow,
-      // Available whenever auto is — fusion needs at least one routable model.
-      available: autoContextWindow != null,
-      unavailable_reason: autoContextWindow != null ? null : 'no_models',
-    },
+    // `auto` and `fusion` both route over the active chain.
+    ...(chainReady(AUTO_MODEL_ID) ? [autoEntry, fusionEntry] : []),
     ...claudeFamilyEntries,
-    ...profileRows.map(p => {
+    ...profileRows.filter(p => chainReady(`auto:${p.name.toLowerCase()}`)).map(p => {
       const ctx = advertisedContextWindow(servableContextWindow(JSON.parse(p.ctxs ?? '[]') as (number | null)[]));
       return {
         id: `auto:${p.name.toLowerCase()}`,

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "모델이 웹 검색 시 최신 정보를 조회할 수 있도록 시스템 프롬프트 앞에 오늘의 UTC 날짜(YYYY-MM-DD)를 추가합니다. 호출자가 이미 날짜를 포함한 경우 건너뜁니다.",
     "injectSystemDateOff": "끄기",
     "injectSystemDateWebSearch": "웹 검색 시",
-    "injectSystemDateAlways": "항상"
+    "injectSystemDateAlways": "항상",
+    "readyOnlyModels": "지금 실행 가능한 모델만 표시",
+    "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다."
   },
   "models": {
     "title": "모델",

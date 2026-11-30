@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "システムプロンプトの先頭に本日の UTC 日付（YYYY-MM-DD）を追加し、Web 検索で最新情報を取得しやすくします。既に日付が含まれている場合はスキップされます。",
     "injectSystemDateOff": "オフ",
     "injectSystemDateWebSearch": "Web検索時",
-    "injectSystemDateAlways": "常に"
+    "injectSystemDateAlways": "常に",
+    "readyOnlyModels": "今すぐ使えるモデルだけを表示",
+    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。"
   },
   "models": {
     "title": "モデル",
