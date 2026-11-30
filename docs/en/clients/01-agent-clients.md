@@ -49,6 +49,10 @@ Claude Desktop can use FreeLLMAPI as a third-party inference gateway. It speaks
 the Anthropic Messages API, so the base URL is the **bare origin, without
 `/v1`**. Claude Desktop appends `/v1/models` and `/v1/messages` itself.
 
+FreeLLMAPI is not a Claude skill, plugin or extension. You do not upload any
+file into Claude. FreeLLMAPI runs on your computer, and Claude Desktop sends
+its requests there. You only give Claude Desktop two values: a URL and a key.
+
 1. In Claude Desktop, open **Setup** and choose **Gateway**.
 2. Set the **Gateway base URL** to `http://127.0.0.1:31415` for the desktop app,
    or `http://localhost:3001` for a server install.
@@ -79,6 +83,25 @@ model has replied.
 - Opening `http://127.0.0.1:31415/v1/messages` in a browser does not test
   anything: the endpoint takes POST requests only, so a browser always gets an
   error there.
+
+**"Zip file contains path with invalid characters"**: Claude shows this message
+when it rejects a zip on its skill or plugin upload screen (**Upload skill** on
+claude.ai, or **Upload plugin** in Claude Desktop). FreeLLMAPI does not make
+this message, and no FreeLLMAPI file is meant to be uploaded there.
+
+- To use FreeLLMAPI with Claude Desktop, do not upload anything. Follow the
+  steps above: a URL and a key are all that Claude Desktop needs.
+- The FreeLLMAPI downloads (the GitHub source code ZIP, or a release file such
+  as `FreeLLMAPI-<version>-win.zip`) are not skills. Unzip the release and run
+  the app on your computer, as in [Install](../install/01-install.md).
+- If you upload your own skill: Anthropic does not document the exact rule.
+  Reports from other projects link this message to two causes: file or folder
+  names with non-English letters, and zips made on Windows with PowerShell
+  `Compress-Archive`, which can write `\` in paths. Rename the files to plain
+  letters, numbers and dashes. Then make the zip again with 7-Zip, or with
+  `zip -r my-skill.zip my-skill/` on macOS or Linux. Anthropic's help says the
+  zip must hold one skill folder with a `SKILL.md` file:
+  [Use skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
 
 ## Coding agents
 

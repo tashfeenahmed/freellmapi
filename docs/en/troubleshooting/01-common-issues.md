@@ -128,6 +128,14 @@ npx freellmapi launch --context-window max
 
 `max` uses `max_context_window` on the `auto` entry of `GET /v1/models`: the largest window among the active chain's enabled, tool-capable models that have a key, after the 1.25 margin and the model's per-minute token limit. It can be lower than the default when the large models have no tool support or a small per-minute token limit. `setup-claude` prints the window it wrote, and the larger one when there is one. You can also give a number (`--context-window 400k`). Claude Code does not accept values below 100k. Prompts above the median window then go only to the models that can hold them. Run the command again after you add or remove keys for large-window models.
 
+## Claude: "Zip file contains path with invalid characters"
+
+**Symptom:** Claude (claude.ai or Claude Desktop) shows this message after you upload a zip and try to install it. (#2178, #2176)
+
+**Cause:** The message comes from Claude's skill or plugin upload screen, not from FreeLLMAPI. FreeLLMAPI is not a skill, plugin or extension, so none of its files is meant to be uploaded into Claude.
+
+**Fix:** Do not upload FreeLLMAPI into Claude. Connect Claude Desktop to it with a URL and a key, as in [Claude Desktop (third-party gateway)](../clients/01-agent-clients.md#claude-desktop-third-party-gateway). That section also has tips for your own skill zips.
+
 ## Related
 
 - [Desktop](../desktop/OVERVIEW.md) — `freeapi.log` rotation.
