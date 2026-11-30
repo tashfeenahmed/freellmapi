@@ -105,7 +105,10 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       else options.model = value;
       continue;
     }
-    if (arg !== '--help' && arg !== '-h') throw new Error(`Unknown option: ${arg}`);
+    if (arg !== '--help' && arg !== '-h') {
+      options.args.push(arg);
+      continue;
+    }
   }
   return { command, options };
 }
@@ -455,7 +458,7 @@ async function launchClaude(options: CliOptions): Promise<number> {
   const env = claudeLaunchEnv(
     options, apiKey, rosters.available, process.env, os.homedir(), rosters.full,
   );
-  return runChild('claude', [], env);
+  return runChild('claude', options.args, env);
 }
 
 export function codexArgs(url: string, selected: string): string[] {
@@ -478,7 +481,7 @@ async function launchCodex(options: CliOptions): Promise<number> {
     ?? resolveLaunchModel(undefined, rosters.available, rosters.full)
   ).id;
   const env = { ...process.env, FREELLMAPI_API_KEY: apiKey };
-  const args = codexArgs(options.url, selected);
+  const args = [...codexArgs(options.url, selected), ...options.args];
   return runChild('codex', args, env);
 }
 
@@ -522,7 +525,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   // one rejects them here, BEFORE dispatch — checking after the setup-* branch
   // would let `setup-claude typo` run with the stray word silently ignored,
   // where it used to be an error.
-  if (command !== 'doctor' && options.args.length) {
+  if (command !== 'doctor' && command !== 'launch' && command !== 'launch-codex' && options.args.length) {
     throw new Error(`Unknown option: ${options.args[0]}`);
   }
   if (command === 'list') {
