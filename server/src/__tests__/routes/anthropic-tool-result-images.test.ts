@@ -206,16 +206,18 @@ describe('Anthropic tool_result images (#2177)', () => {
     expect(bodies).toHaveLength(0);
   });
 
-  it('refuses a PDF returned by the Read tool instead of dropping it', async () => {
+  it('tells the model about a PDF returned by the Read tool instead of dropping it or failing the session', async () => {
     const bodies = mockGroq();
-    const { status, body } = await request(app, {
+    const { status } = await request(app, {
       model: 'claude-sonnet-4-5', max_tokens: 256, tools: [READ_TOOL],
       messages: readScreenshotTurns([{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0xLjQK' } }]),
     });
 
-    expect(status).toBe(400);
-    expect(body.error.type).toBe('invalid_request_error');
-    expect(bodies).toHaveLength(0);
+    // A 400 would repeat on every later turn, because the tool result stays in
+    // the history.
+    expect(status).toBe(200);
+    const tool = bodies[0].messages.find((m: any) => m.role === 'tool');
+    expect(tool.content).toContain('could not be passed to the model');
   });
 
   it('inlines a text document returned in a tool result', async () => {

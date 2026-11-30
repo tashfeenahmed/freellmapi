@@ -101,8 +101,8 @@ A request with an image goes only to a model with the **Vision** badge. Enable
 at least one on **Models > Chat** (the **Vision** filter lists them) and add a
 key for its provider on the **Keys** page. With no usable vision model, the
 request fails at once with `422 no_vision_model` and a message that says what
-to enable; a text-only model never answers in its place. PDFs are refused with
-a clear `400` error; send the text instead.
+to enable; a text-only model never answers in its place. PDFs cannot be passed
+to the model; send the text instead.
 
 Use the generator instead of hand-editing a client configuration:
 

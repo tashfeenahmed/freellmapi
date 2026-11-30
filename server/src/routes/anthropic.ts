@@ -418,13 +418,17 @@ function convertRequest(input: AnthropicRequest): ConvertedRequest {
       } else if (type === 'tool_result') {
         const images = toolResultImages((block as any).content);
         let resultText = flattenToolResult((block as any).content);
-        // A PDF the Read tool returned arrives as a document block here; it
-        // gets the same treatment as a top-level one, never a silent drop.
+        // A file the Read tool returned as a document block. Text is inlined
+        // like a top-level one. A PDF cannot be passed on, and a 400 here would
+        // fail every later turn too, because the tool result stays in the
+        // history. The model is told instead, so it can say so and carry on.
         for (const inner of Array.isArray((block as any).content) ? (block as any).content : []) {
           if ((inner as any)?.type !== 'document') continue;
           const result = convertDocumentBlock(inner);
-          if (result.ok) resultText = resultText ? `${resultText}\n${result.text}` : result.text;
-          else documentRejections.push(result.reason);
+          const text = result.ok
+            ? result.text
+            : '[This document could not be passed to the model. Only text documents are supported. Ask for the text instead.]';
+          resultText = resultText ? `${resultText}\n${text}` : text;
         }
         toolResults.push({
           role: 'tool',
