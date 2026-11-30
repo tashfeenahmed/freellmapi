@@ -63,6 +63,23 @@ If you paste the OpenAI-style URL (`.../v1`) by mistake, Claude Desktop calls
 `/v1/v1/models`. FreeLLMAPI now collapses the duplicate `/v1`, so this works
 anyway, but older builds answer 404 with "Gateway /v1/models returned HTTP 404".
 
+**Inference check times out** ("Gateway was unreachable: The operation was
+aborted due to timeout"): the connection test sends one small request,
+`max_tokens: 1`, to a discovered model, usually `claude-haiku-4-5`. Claude
+Desktop gives up after a short wait, while FreeLLMAPI answers only once a free
+model has replied.
+
+- Update FreeLLMAPI. Older builds tried model after model when a reasoning model
+  used up that 1-token budget before writing any text, so the test could run
+  past the time limit.
+- Open the dashboard's **Logs** page and find the request to `claude-haiku-4-5`.
+  It shows which model answered and how long it took.
+- If the first model is slow, map **Haiku** to a fast model in the Claude model
+  mapping on the Keys page, then click **Check again**.
+- Opening `http://127.0.0.1:31415/v1/messages` in a browser does not test
+  anything: the endpoint takes POST requests only, so a browser always gets an
+  error there.
+
 ## Coding agents
 
 Install the agent itself first: FreeLLMAPI does not bundle it. For Claude Code, see
