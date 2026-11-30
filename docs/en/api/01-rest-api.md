@@ -184,6 +184,17 @@ print(resp.choices[0].message.content)
 
 **Custom search relays (#1777).** You can point search at your own relay instead of a catalog engine: in the dashboard, open **Keys → Add key → Custom provider** and pick **Web search**, or register it with `POST /api/media/custom` and `modality: "search"`, giving the relay's `baseUrl`, a `model` id, and an optional `apiKey` (omit it for a keyless local relay). The relay speaks the Tavily wire shape — `POST {base_url}/search` with `{ query, max_results }` — and returns `{ results: [{ title, url, content, score? }] }`. Registered relays are tried before every catalog engine, so a working relay always answers first; a down relay fails over to the catalog engines the same way any engine failure does.
 
+## Decisions (`POST /v1/decisions`, `POST /v1/systemone`)
+
+Decision models answer typed questions about a `state` instead of generating text. Send `{ model?, state, questions: { <id>: { type, instructions, criteria? } } }`, where `type` is `choice`, `noul` (yes/no) or `score`. The reply is `{ object: "decision", model, provider, answers: { <id>: … }, usage }`. `/v1/systemone` is the same endpoint under the System One name. `GET /v1/decisions/models` lists the models.
+
+**Custom decision endpoints (#1777, #2148).** You can point decisions at your own server: in the dashboard, open **Keys → Add key → Custom provider**, pick **Decision**, and set **Format**; or register it with `POST /api/media/custom`, `modality: "decision"`, the server's `baseUrl`, a `model` id, an optional `apiKey`, and `decisionFormat`:
+
+- `"decide"` (the default, and what every endpoint added before #2148 uses): `POST {base_url}/decide` with `{ model, prompt, choices, context }`, one call per question, answered with `{ decision, confidence?, reasoning? }`.
+- `"systemone"`: `POST {base_url}/systemone` with `{ model, state, questions }`, every question in one call, answered with `{ model?, answers, usage? }` in the same shape this endpoint returns. Use it for llama.cpp server, Ollama (0.35.0 and later) and LM Studio decision models, or to chain to another FreeLLMAPI. For LM Studio, the base URL is `http://localhost:1234/v1`.
+
+A reply counts only if it parses as a decision in the chosen format. An HTTP 200 with anything else (LM Studio answers a route it does not serve with 200 and an error body) fails over to the next decision model, and the error says to check the base URL or switch the format. The key check sends the same one-question decision: an endpoint that serves only decisions shows as failing with that message; one that also serves chat models keeps its status and shows the message under the key. A form submitted without `decisionFormat` keeps the stored format of a model already on record. See [Keyless decisions and typed extraction](../../decision-extraction.md) for the `/decide` details.
+
 ## Native Gemini API
 
 Gemini SDKs and Gemini CLI can use the native `/v1beta` surface:

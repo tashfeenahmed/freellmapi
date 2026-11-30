@@ -520,6 +520,8 @@
     "addDecisionModel": "Ajouter un modèle de décision",
     "customSearchHint": "Les points de terminaison de recherche doivent accepter POST <URL de base>/search au format de requête de Tavily et renvoyer une liste de résultats.",
     "customDecisionHint": "Les points de terminaison de décision doivent accepter POST <URL de base>/decide et répondre par l'un des choix de la question.",
+    "customDecisionHintSystemOne": "System One endpoints must accept POST <base URL>/systemone, as llama.cpp, Ollama and LM Studio do.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Ajout…",
     "discoverModels": "Récupérer les modèles",
     "probeNow": "Tester l'endpoint",

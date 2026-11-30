@@ -110,6 +110,19 @@ it('does not offer a test for a model with no key', async () => {
   expect(test.disabled).toBe(true)
 })
 
+it('names the wire format of a custom decision endpoint, and none for catalog rows (#2148)', async () => {
+  await mount([
+    model({}),
+    model({ id: 2, platform: 'custom', modelId: 'laya', displayName: 'laya', quotaLabel: 'custom endpoint', decisionFormat: 'systemone' }),
+    model({ id: 3, platform: 'custom', modelId: 'shim', displayName: 'shim', quotaLabel: 'custom endpoint', decisionFormat: 'decide' }),
+  ])
+  const text = container.textContent ?? ''
+  expect(text).toContain('custom · custom endpoint · System One')
+  expect(text).toContain('custom · custom endpoint · /decide')
+  expect(text).toContain('cloudflare · Workers AI free daily neurons')
+  expect(text).not.toContain('Workers AI free daily neurons · ')
+})
+
 it('shows the empty state before the catalog syncs', async () => {
   await mount([])
   expect(container.textContent).toContain('No decision models yet')

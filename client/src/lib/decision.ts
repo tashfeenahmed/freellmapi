@@ -12,6 +12,8 @@ export interface DecisionModel {
   keyCount: number
   healthyKeyCount: number
   decisionsThisMonth: number
+  /** Custom rows: the endpoint's wire format (#2148). Null for catalog rows. */
+  decisionFormat?: 'decide' | 'systemone' | null
 }
 
 export interface DecisionResult {
