@@ -102,7 +102,7 @@ FreeLLMAPI는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습
 
 </div>
 
-**Keys**(한국어 화면에서는 **열쇠**)에서 **사용자 지정 제공자**를 추가할 수 있습니다. llama.cpp, LM Studio, vLLM, 로컬 Ollama, 원격 게이트웨이 등 OpenAI 호환 엔드포인트가 있다면 채팅, 임베딩, 이미지, 오디오 모델을 연결할 수 있습니다.
+**Keys**에서 **사용자 지정 제공자**를 추가할 수 있습니다. llama.cpp, LM Studio, vLLM, 로컬 Ollama, 원격 게이트웨이 등 OpenAI 호환 엔드포인트가 있다면 채팅, 임베딩, 이미지, 오디오 모델을 연결할 수 있습니다.
 
 최신 모델 목록과 모델별 사용 한도, 컨텍스트 창 크기, 무료 토큰 수를 확인할 수 있습니다. **[freellmapi.co/models](https://freellmapi.co/models.html)**
 
@@ -165,7 +165,7 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 - **대화 중 모델 유지 및 컨텍스트 전달.** 한 대화에서는 30분 동안 같은 모델을 씁니다. 대화 중간에 모델을 바꿔야 할 때는 이전 내용을 짧게 정리해 넘길 수 있습니다. [컨텍스트 전달](docs/en/clients/01-agent-clients.md#context-handoff)
 - **프롬프트 압축.** 기능을 켜면 공통 요청 처리 단계에서 캐시 조회와 라우팅에 앞서 중복 프롬프트를 걷어 내고, 도구 출력을 걸러 내고, 반복되는 JSON과 오래된 대화 컨텍스트를 줄입니다. 압축에 실패하면 원래 요청을 그대로 처리합니다. [프롬프트 압축 방식](docs/en/compression/01-compression-pipeline.md)
 - **키 암호화와 통합 토큰.** 제공자 키는 AES-256-GCM으로 암호화해 SQLite에 저장하고 요청을 처리할 때 메모리에서 복호화합니다. 클라이언트 앱에는 통합 Bearer 토큰 `freellmapi-…` 하나만 넣으면 됩니다.
-- **관리 대시보드와 분석.** React 대시보드에 로그인하면 키와 체인 순서를 관리하고 놀이터에서 모델을 시험해 볼 수 있습니다. 분석 페이지에는 24시간부터 90일까지의 p50·p95 응답 시간과 첫 토큰 응답 시간(TTFT)이 표시됩니다. 라이트·다크 테마와 60개 언어를 지원합니다. [지원 언어](#languages)
+- **관리 대시보드와 분석.** React 대시보드에 로그인하면 키와 체인 순서를 관리하고 Playground에서 모델을 시험해 볼 수 있습니다. 분석 페이지에는 24시간부터 90일까지의 p50·p95 응답 시간과 첫 토큰 응답 시간(TTFT)이 표시됩니다. 라이트·다크 테마와 60개 언어를 지원합니다. [지원 언어](#languages)
 - **MCP 서버와 대화형 API 문서.** ChatGPT를 비롯한 MCP 클라이언트는 `/mcp`에서 추론 요청을 보내고, 사용 가능한 모델과 제공자 상태, 사용량, 캐시, 라우팅 정보를 조회하고, 라우팅 전략을 관리할 수 있습니다. `/v1/docs`에는 별도 의존성 없이 열리는 OpenAPI 뷰어가 있습니다. [ChatGPT와 코딩 에이전트 연결](docs/en/clients/01-agent-clients.md#mcp-server)
 - **운영 편의 기능.** 선택적으로 켤 수 있는 응답 캐시, 암호화된 DB 백업, 정기 키 상태 확인, 키 일괄 가져오기·내보내기, 선언형 시작 설정을 제공합니다. [설치 및 배포](docs/en/install/01-install.md)
 - **Node.js 20 이상에서 실행.** Windows, macOS, Linux 서버와 Raspberry Pi 같은 소형 ARM 싱글보드 컴퓨터에서 동작합니다. PM2나 systemd 같은 프로세스 관리 도구로 실행하면 유휴 상태에서 RSS는 약 40MB입니다.
@@ -184,7 +184,7 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 실행 전에 내용을 확인하려면 설치 스크립트를 먼저 열어 보세요. 다시 실행해도 `.env`와 암호화 키는 그대로 두고 컨테이너만 `:latest`로 갱신합니다. [설치 스크립트](https://freellmapi.co/install.sh)
 
-<http://localhost:3001>에 접속해 **열쇠(Keys)** 페이지에 제공자 키를 추가하세요. **폴백 체인**에서 모델 순서를 바꿀 수 있습니다. OpenAI SDK에는 **열쇠** 페이지 상단의 통합 API 키를 복사해 넣으세요.
+<http://localhost:3001>에 접속해 **Keys** 페이지에 제공자 키를 추가하세요. **폴백 체인**에서 모델 순서를 바꿀 수 있습니다. OpenAI SDK에는 **Keys** 페이지 상단의 통합 API 키를 복사해 넣으세요.
 
 Windows에서는 Microsoft Store 앱으로 시작하는 게 가장 쉽습니다. 서명된 앱이라 Smart App Control에 막히지 않고 자동으로 업데이트됩니다. GitHub Releases에 있는 `.exe`는 같은 앱의 서명 없는 설치 파일입니다. Android에서는 실험 단계인 Termux 설치를 써 볼 수 있습니다. **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** · [GitHub Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) · [Termux 설치 안내](docs/en/install/02-android-termux.md)
 
@@ -290,11 +290,11 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 ![키 관리 페이지](repo-assets/keys.png)
 
-### 놀이터
+### Playground
 
 채팅을 보내면 응답한 제공자와 모델 ID, 걸린 시간이 메시지에 표시됩니다. 첨부 버튼을 쓰거나 파일을 끌어다 놓거나 붙여넣을 수 있습니다. 이미지(PNG/JPEG/WebP/GIF)는 브라우저에서 크기를 줄여 이미지 입력을 지원하는 모델로 보냅니다. 텍스트 파일(TXT/MD/CSV/JSON/LOG)은 코드 블록으로 감싸 프롬프트에 넣습니다.
 
-![놀이터 페이지](repo-assets/playground.png)
+![Playground 페이지](repo-assets/playground.png)
 
 ### 분석
 
@@ -334,7 +334,7 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 ## 기여하기
 
-개발 환경을 띄우는 방법, PR 작성 기준, AI·LLM을 활용한 기여 방침은 기여 가이드에 정리되어 있습니다. AI를 활용한 PR도 다른 PR과 같은 기준으로 검토합니다. [기여 가이드](CONTRIBUTING.md)
+개발 환경을 띄우는 방법, PR 작성 기준, AI·LLM을 활용한 기여 방침은 기여 가이드에 정리되어 있습니다. AI를 활용한 PR도 다른 PR과 같은 기준으로 검토됩니다. [기여 가이드](CONTRIBUTING.md)
 
 처음 기여한다면 아래 작업부터 시작해 보세요.
 
@@ -547,7 +547,7 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 ## 면책 조항
 
-**이 프로젝트는 개인 실험과 학습용입니다.** 무료 플랜은 프로토타입을 시험하기 위한 용도입니다. 실제 서비스 운영에 필요한 안정성과 지원은 보장되지 않습니다. FreeLLMAPI로 제품을 만들었다면 출시 전에 유료 API로 바꾸세요. 이 프로젝트를 통해 요청을 보내더라도 각 제공자에 가입할 때 동의한 약관이 그대로 적용됩니다. 약관을 지킬 책임은 사용자에게 있습니다.
+**이 프로젝트는 개인 실험과 학습용이며,** 무료 플랜은 프로토타입을 시험하기 위한 용도입니다. 실제 서비스 운영에 필요한 안정성과 지원은 보장되지 않습니다. FreeLLMAPI로 제품을 만들었다면 출시 전에 유료 API로 바꾸십시오. 이 프로젝트를 통해 요청을 보내더라도 각 제공자에 가입할 때 동의한 약관이 그대로 적용됩니다. 약관을 지킬 책임은 사용자에게 있습니다.
 
 개인용 단일 사용자 프록시에 각 제공자의 이용약관이 어떻게 적용되는지 2026년 5월에 제공자별로 검토했습니다. [이용약관 검토 결과](docs/en/architecture/00-high-level-index.md#terms-of-service-review)
 
