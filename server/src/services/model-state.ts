@@ -196,6 +196,34 @@ export function isCatalogModelTombstoned(
   return getCatalogModelTombstone(db, kind, platform, modelId)?.source === 'user';
 }
 
+/**
+ * SQL condition, true for a `models` row (aliased `alias`) that the provider
+ * retired upstream (#634) and whose routing switch is still off.
+ *
+ * Retirement leaves `models.enabled = 1` so the dashboard keeps listing the row
+ * with its "Retired" badge, and switches off only the chain entries. The switch
+ * is therefore the source of truth: while it is off, no selector may pick the
+ * model (auto, explicit id, unify group, fusion, pin); once the user switches it
+ * back on, every selector honours that until the provider answers 410 again,
+ * which switches it off again (retireCatalogModelUpstream). The switch is the
+ * active chain's own entry (`profile_models` when a chain is active, falling
+ * back to `fallback_config`, as the global-sort chain reads it); a missing
+ * entry counts as off. User-owned rows are never catalog-retired (#2142).
+ */
+export function retiredUpstreamSwitchedOffSql(profileId: number | null, alias = 'm'): string {
+  const chainSwitch = profileId != null && Number.isInteger(profileId)
+    ? `COALESCE(
+        (SELECT rpm.enabled FROM profile_models rpm WHERE rpm.profile_id = ${profileId} AND rpm.model_db_id = ${alias}.id),
+        (SELECT rfc.enabled FROM fallback_config rfc WHERE rfc.model_db_id = ${alias}.id),
+        0)`
+    : `COALESCE((SELECT rfc.enabled FROM fallback_config rfc WHERE rfc.model_db_id = ${alias}.id), 0)`;
+  return `(${alias}.source != 'user' AND EXISTS (
+      SELECT 1 FROM catalog_model_tombstones rts
+      WHERE rts.kind = 'chat' AND rts.platform = ${alias}.platform
+        AND rts.model_id = ${alias}.model_id AND rts.source = 'upstream_eol'
+    ) AND ${chainSwitch} = 0)`;
+}
+
 export function recordCatalogModelTombstone(
   db: Db,
   kind: CatalogModelKind,
@@ -222,9 +250,16 @@ export function recordCatalogModelTombstone(
  * Auto-disable a catalog model the provider reports as permanently retired
  * (issue #634). Deliberately NOT a delete: the row stays visible in the
  * dashboard, tagged with the upstream wording, and the user can flip it back on
- * if they disagree. Turning off the chain entries (and the active profile's
- * copy) is exactly what the dashboard's own switch does, so the router stops
- * picking it while an explicitly-requested model id still resolves.
+ * if they disagree. Turning off the chain entries (and every profile's copy) is
+ * exactly what the dashboard's own switch does; with the tombstone present, that
+ * switch being off keeps the model out of every selector, including explicit
+ * model ids and fusion panels (see retiredUpstreamSwitchedOffSql, #2142).
+ *
+ * When the model is already retired upstream, the switch is turned off again:
+ * the provider still answers 410, so a user re-enable, or the state an older
+ * build left behind (tombstone written, switch still on), must not keep
+ * routing to it. The original tombstone and its reason are kept. A user-delete
+ * tombstone is left alone.
  *
  * Returns true when this call performed the retirement (false when it was
  * already retired, or the user had deleted the model outright).
@@ -236,12 +271,21 @@ export function retireCatalogModelUpstream(
   modelId: string,
   reason: string,
 ): boolean {
-  const existing = getCatalogModelTombstone(db, 'chat', platform, modelId);
-  if (existing) return false;
-  recordCatalogModelTombstone(db, 'chat', platform, modelId, { source: 'upstream_eol', reason });
+  return db.transaction(() => {
+    const existing = getCatalogModelTombstone(db, 'chat', platform, modelId);
+    if (existing) {
+      if (existing.source === 'upstream_eol') switchOffRetiredModel(db, modelDbId);
+      return false;
+    }
+    recordCatalogModelTombstone(db, 'chat', platform, modelId, { source: 'upstream_eol', reason });
+    switchOffRetiredModel(db, modelDbId);
+    return true;
+  })();
+}
+
+function switchOffRetiredModel(db: Db, modelDbId: number): void {
   db.prepare('UPDATE fallback_config SET enabled = 0 WHERE model_db_id = ?').run(modelDbId);
   db.prepare('UPDATE profile_models SET enabled = 0 WHERE model_db_id = ?').run(modelDbId);
-  return true;
 }
 
 /**
@@ -256,8 +300,11 @@ export function reinstateUpstreamRetiredCatalogModel(
 ): boolean {
   if (getCatalogModelTombstone(db, 'chat', platform, modelId)?.source !== 'upstream_eol') return false;
   clearCatalogModelTombstone(db, 'chat', platform, modelId);
+  // Only the catalog's own row: a user-owned row with the same id is the
+  // user's state, and the catalog never re-enables it. `models.enabled` is
+  // never touched here, so a model the user switched off by hand stays off.
   const row = db
-    .prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
+    .prepare("SELECT id FROM models WHERE platform = ? AND model_id = ? AND source != 'user'")
     .get(platform, modelId) as { id: number } | undefined;
   if (row) {
     db.prepare('UPDATE fallback_config SET enabled = 1 WHERE model_db_id = ?').run(row.id);

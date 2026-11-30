@@ -31,7 +31,7 @@ import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure } from '../lib/error-cla
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
 import { applyModelWeightOverride, getModelWeightOverrides } from './model-weight-overrides.js';
-import { modelsWithOverriddenField, getCatalogModelTombstone } from './model-state.js';
+import { modelsWithOverriddenField, retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { parseBudget } from '../lib/budget.js';
 import { platformDropsResponseFormat } from '../lib/sampling-params.js';
 import { passesContextWindowFloor } from '../lib/min-context-window.js';
@@ -2023,7 +2023,9 @@ export function pinnedModelFitsRequestSize(modelDbId: number, estimatedTokens: n
  * is hydrated as a ChainRow carrying its active-profile/manual priority, then
  * ordered by the active strategy via orderChain. Auto-chain enabled/disabled is
  * intentionally ignored here because an explicit model request should still be
- * able to use a direct model that the user removed from auto routing.
+ * able to use a direct model that the user removed from auto routing. The one
+ * exception is a model retired upstream whose switch is still off (#2142): the
+ * provider answers 410 for it, so naming it must not dispatch to it.
  *
  * Pass the result to routeRequest() as `prefetchedChain` and DO NOT pass a
  * `preferredModelDbId` that isn't already one of these rows — otherwise the
@@ -2056,7 +2058,7 @@ export function resolveModelGroupCandidates(
              m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
       FROM models m
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
-      WHERE m.id = ? AND m.enabled = 1
+      WHERE m.id = ? AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(null)}
     `)
     : db.prepare(`
       SELECT m.id as model_db_id, COALESCE(pm.priority, fc.priority, 0) as priority,
@@ -2068,7 +2070,7 @@ export function resolveModelGroupCandidates(
       FROM models m
       LEFT JOIN profile_models pm ON pm.profile_id = ? AND pm.model_db_id = m.id
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
-      WHERE m.id = ? AND m.enabled = 1
+      WHERE m.id = ? AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(activeProfileId)}
     `);
 
   const rows: ChainRow[] = [];
@@ -2192,13 +2194,25 @@ export function getOrderedFusionChain(estimatedTokens: number, exactOutputReserv
  * row; dedupes a model id that exists on multiple platforms by intelligence
  * rank, matching how /v1/models picks a representative row.
  */
-export function resolveFusionCandidate(modelId: string): FusionCandidate | null {
+export function resolveFusionCandidate(
+  modelId: string,
+  /**
+   * Also resolve a model retired upstream whose switch is off. Only for callers
+   * that check whether a saved id still NAMES a model (saved-config pruning): a
+   * retirement is reversible, so it must not silently drop the id from the
+   * user's saved panel. Never for dispatch.
+   */
+  options: { includeRetired?: boolean } = {},
+): FusionCandidate | null {
   const db = getDb();
+  const retiredFilter = options.includeRetired
+    ? ''
+    : `AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}`;
   const rows = db.prepare(`
     SELECT m.id as model_db_id, m.platform, m.model_id, m.display_name,
            m.size_label, m.supports_vision, m.supports_tools
     FROM models m
-    WHERE m.model_id = ? AND m.enabled = 1
+    WHERE m.model_id = ? AND m.enabled = 1 ${retiredFilter}
     ORDER BY m.intelligence_rank ASC, m.id ASC
   `).all(modelId) as {
     model_db_id: number; platform: string; model_id: string; display_name: string;
@@ -2361,20 +2375,18 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
                m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
         FROM models m
         WHERE m.id = ? AND m.enabled = 1
+          AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}
       `).get(preferredModelDbId) as ChainRow | undefined;
 
       // A model retired upstream (#634: 410 end-of-life) must not be re-added
-      // by a client pin — the row stays `models.enabled = 1` by design, but the
-      // chain tables are off and the provider answers 410 on every call. An
-      // explicit pin bypasses both chain tables, so skip the injection and let
-      // the request fall through to the rest of the chain (or the normal
-      // exhaustion error when nothing is left). A user tombstone still pins:
-      // that deletion is dashboard-managed, and the user asking by name is
-      // newer intent than their own earlier delete.
-      const retiredUpstream = pinnedRow
-        && getCatalogModelTombstone(db, 'chat', pinnedRow.platform, pinnedRow.model_id)?.source === 'upstream_eol';
-
-      if (pinnedRow && !retiredUpstream) {
+      // by a client pin while its switch is off — the row stays
+      // `models.enabled = 1` by design, but the provider answers 410 on every
+      // call. The SQL filter above skips the injection, so the request falls
+      // through to the rest of the chain (or the normal exhaustion error when
+      // nothing is left). Same rule as every other selector (#2142). A user
+      // tombstone still pins: that deletion is dashboard-managed, and the user
+      // asking by name is newer intent than their own earlier delete.
+      if (pinnedRow) {
         sortedChain.unshift(pinnedRow);
       }
     }
