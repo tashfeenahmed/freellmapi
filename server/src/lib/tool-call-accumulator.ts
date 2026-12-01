@@ -13,8 +13,9 @@
 //      which is an argument fragment (rule 6).
 //   3. no id, no name, index matches an open call → extend it (the normal
 //      OpenAI-style argument fragment).
-//   4. no id, name, index matches an open call whose name is still empty →
-//      extend it (id-less providers stream the name first).
+//   4. no id, name, index matches an open call whose name is still empty or
+//      whose arguments have not started → extend it (id-less providers stream
+//      the name first; some split a name across fragments).
 //   5. otherwise, an entry with a name starts a NEW call — covers the packed
 //      second complete call (missing index) that used to be merged into call 0.
 //   6. no id, no name, no (or unknown) index → argument fragment; extend the
@@ -63,7 +64,14 @@ export class ToolCallAccumulator {
     };
     let key: number | null = hasId ? this.idKey.get(tc.id!) ?? null : null;
     if (key == null && idx != null && !name && this.accs.has(idx)) key = idx;
-    if (key == null && idx != null && name && this.accs.has(idx) && !this.accs.get(idx)!.name) key = idx;
+    if (key == null && idx != null && name && this.accs.has(idx)) {
+      // Name for an open call at this index: either its first name fragment
+      // (id-less providers stream the name first), or a continuation of a name
+      // split across fragments. A continuation never carries an id and always
+      // comes before the arguments start.
+      const open = this.accs.get(idx)!;
+      if (!open.name || (!hasId && !open.args)) key = idx;
+    }
     // A fresh id with no name AND no index while a call is open is an argument
     // fragment (providers that mint a new id per chunk), not a new call.
     const freshIdStartsCall = hasId && (idx != null || this.lastOpenKey == null);

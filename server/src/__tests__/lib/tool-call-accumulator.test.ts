@@ -113,6 +113,29 @@ describe('ToolCallAccumulator (#2149)', () => {
     expect(calls[0]).toMatchObject({ id: 'r1', name: 'f', args: '{"x":1}' });
   });
 
+  it('joins a function name split across fragments of the same index', () => {
+    // Worked on main. A name fragment with no id, before any arguments, is a
+    // continuation of the open call, not a second call.
+    const acc = new ToolCallAccumulator();
+    acc.add({ index: 0, id: 'a', function: { name: 'get_' } });
+    acc.add({ index: 0, function: { name: 'weather' } });
+    acc.add({ index: 0, function: { arguments: '{"city":"Oslo"}' } });
+
+    const calls = acc.entries();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ id: 'a', name: 'get_weather', args: '{"city":"Oslo"}' });
+  });
+
+  it('still splits a second id-less call at the same index once arguments started', () => {
+    const acc = new ToolCallAccumulator();
+    acc.add({ index: 0, function: { name: 'read', arguments: '{"path":"a"}' } });
+    acc.add({ index: 0, function: { name: 'list', arguments: '{"dir":"b"}' } });
+
+    const calls = acc.entries();
+    expect(calls.map(c => c.name)).toEqual(['read', 'list']);
+    expect(calls.map(c => c.args)).toEqual(['{"path":"a"}', '{"dir":"b"}']);
+  });
+
   it('tracks sawDeltas only after a tool_call frame arrived', () => {
     const acc = new ToolCallAccumulator();
     expect(acc.sawDeltas).toBe(false);
