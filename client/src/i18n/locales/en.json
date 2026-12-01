@@ -868,7 +868,8 @@
       "pi": "A minimal terminal harness you shape with your own extensions, skills and prompt templates.",
       "reasonix": "A DeepSeek-native terminal coding agent, built around prefix caching so long sessions stay cheap.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "A local terminal coding agent with durable sessions, permissions, and any OpenAI-compatible provider."
+      "zero": "A local terminal coding agent with durable sessions, permissions, and any OpenAI-compatible provider.",
+      "dyad": "An open-source desktop app builder; add this gateway as a custom provider with the /v1 URL."
     }
   },
   "analytics": {

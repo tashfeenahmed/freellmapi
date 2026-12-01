@@ -1260,7 +1260,8 @@
       "pi": "Aṣojú terminal kékeré tí o ń ṣe àtúnṣe rẹ̀ pẹ̀lú àwọn àfikún, ọgbọ́n àti àwọn àpẹẹrẹ ìtọ́sọ́nà tìrẹ.",
       "reasonix": "Aṣojú kíkọ kóòdù lórí terminal tí a kọ́ fún DeepSeek, tí a gbé ka prefix caching kí àwọn ìgbà pípẹ́ lè máa jẹ́ olówó pọ́ọ́kú.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Aṣojú kíkọ kóòdù lórí terminal abẹ́lé pẹ̀lú ìgbà pípẹ́, àṣẹ, àti olùpèsè èyíkéyìí tó bá OpenAI mu."
+      "zero": "Aṣojú kíkọ kóòdù lórí terminal abẹ́lé pẹ̀lú ìgbà pípẹ́, àṣẹ, àti olùpèsè èyíkéyìí tó bá OpenAI mu.",
+      "dyad": "Olùkọ́ ohun èlò kọ̀ǹpútà orí tábìlì oníṣe ṣíṣí; fi ẹnu ọ̀nà yìí kún un gẹ́gẹ́ bí olùpèsè àdáni pẹ̀lú URL /v1."
     }
   },
   "update": {

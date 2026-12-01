@@ -1260,7 +1260,8 @@
       "pi": "Minimalista terminálügynök, amelyet saját bővítményekkel, készségekkel és promptsablonokkal alakíthat.",
       "reasonix": "DeepSeekre szabott terminálos kódolóügynök, amely a prefix-gyorsítótárra épül, így a hosszú munkamenetek is olcsók maradnak.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Helyi terminálos kódolóügynök tartós munkamenetekkel, jogosultságokkal és bármely OpenAI-kompatibilis szolgáltató támogatásával."
+      "zero": "Helyi terminálos kódolóügynök tartós munkamenetekkel, jogosultságokkal és bármely OpenAI-kompatibilis szolgáltató támogatásával.",
+      "dyad": "Nyílt forráskódú asztali alkalmazásépítő; add hozzá ezt az átjárót egyéni szolgáltatóként a /v1 URL-lel."
     }
   },
   "update": {

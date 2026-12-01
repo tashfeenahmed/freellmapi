@@ -1260,7 +1260,8 @@
       "pi": "Kendi uzantılarınız, becerileriniz ve istem şablonlarınızla şekillendirdiğiniz minimal bir terminal ajanı.",
       "reasonix": "DeepSeek için geliştirilmiş bir terminal kodlama ajanı; uzun oturumlar ucuz kalsın diye önek önbelleği etrafında kurulmuştur.",
       "zcode": "Z.ai'nin GLM modelleri için kodlama ajanı; sağlayıcı kaydıyla herhangi bir OpenAI uyumlu uç noktaya bağlanır.",
-      "zero": "Kalıcı oturumlar, izinler ve OpenAI uyumlu herhangi bir sağlayıcıyla çalışan yerel bir terminal kodlama ajanı."
+      "zero": "Kalıcı oturumlar, izinler ve OpenAI uyumlu herhangi bir sağlayıcıyla çalışan yerel bir terminal kodlama ajanı.",
+      "dyad": "Açık kaynaklı bir masaüstü uygulama oluşturucu; bu ağ geçidini /v1 URL'siyle özel sağlayıcı olarak ekleyin."
     }
   },
   "update": {

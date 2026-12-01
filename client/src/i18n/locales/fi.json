@@ -1260,7 +1260,8 @@
       "pi": "Minimalistinen terminaaliagentti, jota muokkaat omilla laajennuksilla, taidoilla ja kehotepohjilla.",
       "reasonix": "DeepSeekille rakennettu päätteen koodausagentti, joka nojaa etuliitevälimuistiin, jotta pitkät istunnot pysyvät edullisina.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Paikallinen päätteen koodausagentti pysyvillä istunnoilla, käyttöoikeuksilla ja tuella mille tahansa OpenAI-yhteensopivalle palveluntarjoajalle."
+      "zero": "Paikallinen päätteen koodausagentti pysyvillä istunnoilla, käyttöoikeuksilla ja tuella mille tahansa OpenAI-yhteensopivalle palveluntarjoajalle.",
+      "dyad": "Avoimen lähdekoodin työpöytäsovellusten rakentaja; lisää tämä yhdyskäytävä mukautetuksi palveluntarjoajaksi /v1-osoitteella."
     }
   },
   "update": {

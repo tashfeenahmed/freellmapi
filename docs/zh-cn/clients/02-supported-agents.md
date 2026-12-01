@@ -77,6 +77,7 @@ npx freellmapi setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 | ZCode | `setup-zcode` | `/v1` |
 | Zero | `setup-zero` | `/v1` |
 | Zed, JetBrains AI | [Ollama 模拟](01-agent-clients.md#ollama-客户端) | Ollama `/api` |
+| Dyad | `setup-dyad` 输出自定义提供商配置值 | `/v1` |
 | Cursor | `setup-cursor` 输出配置指南 | 公网 `https://…/v1` |
 | 其他客户端 | `setup-generic` 输出可直接使用的配置 | `/v1` |
 
