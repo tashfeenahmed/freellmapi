@@ -743,7 +743,8 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
            r.input_tokens, r.output_tokens, r.latency_ms, r.error,
            r.client_ip, r.client_user_agent, r.client_agent,
            strftime('%Y-%m-%dT%H:%M:%SZ', r.created_at) as created_at_iso,
-           (SELECT COUNT(*) FROM request_attempts a WHERE a.request_id = r.id) as attempt_count,
+           (SELECT COUNT(*) FROM request_attempts a
+             WHERE a.request_id = COALESCE(r.attempts_request_id, r.id)) as attempt_count,
            k.label as key_label
     FROM requests r
     LEFT JOIN api_keys k ON k.id = r.key_id
@@ -774,8 +775,10 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
       // provider in the recent-calls list. Null when the key was deleted or
       // never labelled.
       keyLabel: r.key_label ?? null,
-      // Failover-ladder length for this row. Attempts hang off the TERMINAL
-      // row of a proxied request; mid-ladder failure rows report 0.
+      // Failover-ladder length for this row. Attempts are stored once, on the
+      // TERMINAL row of a proxied request; mid-ladder failure rows point at it
+      // (attempts_request_id) and report the same count. A pointer whose
+      // terminal row was already pruned reports 0.
       attemptCount: r.attempt_count,
     })),
   });
@@ -785,9 +788,11 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
 // dispatched attempt (including the successful final one), ordinal-ordered,
 // with the failure class and timing of each hop. keyOrdinal is the per-request
 // key ordinal (key1, key2…), same anonymization as X-Fallback-Trail — internal
-// key ids are never exposed. Attempts are keyed to the ladder's terminal row
-// (the success row, or the last failure row when it exhausted), so mid-ladder
-// error rows legitimately return an empty attempts array.
+// key ids are never exposed. Attempts are stored once, keyed to the ladder's
+// terminal row (the success row, or the last failure row when it exhausted);
+// mid-ladder error rows point at it through attempts_request_id, so every row
+// of the ladder returns the same trail. A pointer whose terminal row was
+// already pruned matches nothing and returns an empty attempts array.
 analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
   const id = Number.parseInt(req.params.id as string, 10);
   if (!Number.isInteger(id) || id <= 0) {
@@ -800,7 +805,8 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     SELECT id, platform, model_id, requested_model, served_model, request_type, status,
            input_tokens, output_tokens, latency_ms, ttfb_ms, error,
            client_ip, client_user_agent, client_agent,
-           strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at_iso
+           strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at_iso,
+           COALESCE(attempts_request_id, id) as attempts_parent_id
     FROM requests
     WHERE id = ?
   `).get(id) as any;
@@ -814,7 +820,7 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     FROM request_attempts
     WHERE request_id = ?
     ORDER BY ordinal ASC
-  `).all(id) as any[];
+  `).all(r.attempts_parent_id) as any[];
 
   res.json({
     id: r.id,

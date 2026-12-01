@@ -57,6 +57,7 @@ import * as embeddingSourceProvenance from '../migrations/20261118_000001_embedd
 import * as oidcIdentities from '../migrations/20261124_000001_oidc_identities.js';
 import * as mediaSourceProvenance from '../migrations/20261125_000001_media_source_provenance.js';
 import * as customDecisionFormat from '../migrations/20261130_000001_custom_decision_format.js';
+import * as requestAttemptsPointer from '../migrations/20261201_000001_request_attempts_pointer.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -125,6 +126,7 @@ export const EMBEDDING_SOURCE_PROVENANCE_FILENAME = '20261118_000001_embedding_s
 export const OIDC_IDENTITIES_FILENAME = '20261124_000001_oidc_identities.ts';
 export const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_provenance.ts';
 export const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
+export const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -185,4 +187,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: OIDC_IDENTITIES_FILENAME, module: oidcIdentities },
   { filename: MEDIA_SOURCE_PROVENANCE_FILENAME, module: mediaSourceProvenance },
   { filename: CUSTOM_DECISION_FORMAT_FILENAME, module: customDecisionFormat },
+  { filename: REQUEST_ATTEMPTS_POINTER_FILENAME, module: requestAttemptsPointer },
 ];
