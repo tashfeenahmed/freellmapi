@@ -49,6 +49,8 @@ export interface EndpointRef {
   keyId?: number
   baseUrl?: string
   apiKey?: string
+  /** Custom endpoint label for a newly registered endpoint; blank falls back to host. */
+  label?: string
   /** Group to file a NEW endpoint under on register (#1176); blank leaves it. */
   groupLabel?: string
 }
@@ -100,6 +102,7 @@ export function DiscoverModelsDialog({
         body: JSON.stringify({
           ...(endpoint.keyId === undefined ? { baseUrl: endpoint.baseUrl } : { keyId: endpoint.keyId }),
           ...(endpoint.apiKey ? { apiKey: endpoint.apiKey } : {}),
+          ...(endpoint.label?.trim() ? { label: endpoint.label.trim() } : {}),
           ...(endpoint.groupLabel?.trim() ? { groupLabel: endpoint.groupLabel.trim() } : {}),
           // #1506: forward each picked model's discovered kind so the server
           // registers generic-id media/embedding models in the right table

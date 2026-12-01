@@ -164,10 +164,12 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
       return
     }
     setAttempted(false)
+    const trimmedName = !multiple ? (displayName.trim() || undefined) : undefined
     const common = {
       baseUrl,
       model: models[0],
-      displayName: !multiple ? (displayName || undefined) : undefined,
+      displayName: trimmedName,
+      label: trimmedName,
       apiKey: apiKey || undefined,
     }
     if (customType === 'chat') {
@@ -176,7 +178,8 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
         body: {
           baseUrl,
           models,
-          displayName: !multiple ? (displayName || undefined) : undefined,
+          displayName: trimmedName,
+          label: trimmedName,
           apiKey: apiKey || undefined,
           groupLabel: groupLabel.trim() || undefined,
           monthlyTokenBudget: monthlyTokenBudget.trim() || undefined,
@@ -498,7 +501,7 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
         <DiscoverModelsDialog
           open={discoverOpen}
           onOpenChange={setDiscoverOpen}
-          endpoint={{ baseUrl, apiKey: apiKey || undefined, groupLabel }}
+          endpoint={{ baseUrl, apiKey: apiKey || undefined, label: displayName.trim() || undefined, groupLabel }}
           onRegistered={onAdded}
         />
       )}
