@@ -522,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One galiniai taškai turi priimti POST <base URL>/systemone, kaip llama.cpp, Ollama ir LM Studio.",
+    "customDecisionFormat": "Formatas",
     "addingCustom": "Prideda...",
     "discoverModels": "Gauti modelius",
     "probeNow": "Išbandyti galinį tašką",

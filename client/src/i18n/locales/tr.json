@@ -522,6 +522,8 @@
     "addDecisionModel": "Karar modeli ekle",
     "customSearchHint": "Arama uç noktaları Tavily istek biçiminde POST <temel URL>/search kabul etmeli ve bir sonuç listesi döndürmelidir.",
     "customDecisionHint": "Karar uç noktaları POST <temel URL>/decide kabul etmeli ve sorunun seçeneklerinden biriyle yanıt vermelidir.",
+    "customDecisionHintSystemOne": "System One uç noktaları, llama.cpp, Ollama ve LM Studio gibi POST <temel URL>/systemone isteğini kabul etmelidir.",
+    "customDecisionFormat": "Biçim",
     "addingCustom": "Ekleniyor…",
     "discoverModels": "Modelleri getir",
     "probeNow": "Uç noktayı test et",

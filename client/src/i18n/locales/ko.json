@@ -522,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One 엔드포인트는 llama.cpp, Ollama, LM Studio처럼 POST <base URL>/systemone 요청을 받아야 합니다.",
+    "customDecisionFormat": "형식",
     "addingCustom": "추가 중…",
     "discoverModels": "모델 가져오기",
     "probeNow": "엔드포인트 테스트",

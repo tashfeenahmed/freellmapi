@@ -522,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "A System One végpontoknak el kell fogadniuk a POST <base URL>/systemone kérést, ahogy a llama.cpp, az Ollama és az LM Studio teszi.",
+    "customDecisionFormat": "Formátum",
     "addingCustom": "Hozzátéve...",
     "discoverModels": "Modellek lekérése",
     "probeNow": "Végpont tesztelése",

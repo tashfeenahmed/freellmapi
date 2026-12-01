@@ -522,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One endpoint များသည် llama.cpp၊ Ollama နှင့် LM Studio ကဲ့သို့ POST <base URL>/systemone ကို လက်ခံရမည်။",
+    "customDecisionFormat": "ဖော်မတ်",
     "addingCustom": "ထပ်ထည့်နေသည်...",
     "discoverModels": "မော်ဒယ်များ ရယူရန်",
     "probeNow": "အဆုံးမှတ်ကို စမ်းသပ်ရန်",
