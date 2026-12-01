@@ -16,6 +16,7 @@ import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout
 import { currentUpstreamWatch } from '../lib/upstream-watch.js';
 import { sanitizeForGemini } from '../lib/gemini-wire.js';
 import { resolveMaxTokens } from '../lib/sampling-params.js';
+import { fitGeminiThinkingBudget } from '../lib/gemini-thinking.js';
 
 export { sanitizeForGemini } from '../lib/gemini-wire.js';
 
@@ -252,7 +253,7 @@ const EFFORT_THINKING_BUDGET: Record<'low' | 'medium' | 'high', number> = {
  * logprobs…) are dropped by the platform policy in lib/sampling-params.ts and
  * are ignored here. Exported for tests.
  */
-export function toGeminiExtendedConfig(options?: CompletionOptions): Record<string, unknown> {
+export function toGeminiExtendedConfig(options?: CompletionOptions, modelId?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {
     topK: options?.top_k,
     seed: options?.seed,
@@ -271,16 +272,26 @@ export function toGeminiExtendedConfig(options?: CompletionOptions): Record<stri
     const schema = rf.type === 'json_schema' ? rf.json_schema?.schema : undefined;
     if (schema) out.responseSchema = sanitizeForGemini(schema);
   }
-  // Request-side reasoning control: reasoning_effort → thinkingConfig. Only
-  // set when the client asked — a request without the knob keeps Gemini's
-  // model-default thinking behavior unchanged. includeThoughts surfaces
-  // thought summaries so reasoning_content flows back out (see
-  // extractReasoningContent).
+  // Request-side reasoning control: reasoning_effort and thinking_budget
+  // (`reasoning.max_tokens` on the wire) → thinkingConfig. Only set when the
+  // client asked — a request without either knob keeps Gemini's model-default
+  // thinking behavior unchanged. An explicit 'none'/'minimal' effort always
+  // turns thinking off; otherwise an exact budget beats the effort tier's
+  // default. includeThoughts surfaces thought summaries so reasoning_content
+  // flows back out (see extractReasoningContent).
   const effort = options?.reasoning_effort;
-  if (effort) {
-    out.thinkingConfig = (effort === 'none' || effort === 'minimal')
-      ? { thinkingBudget: 0 }
-      : { thinkingBudget: EFFORT_THINKING_BUDGET[effort], includeThoughts: true };
+  // A client-supplied budget is fitted to the model when the model is known
+  // (see fitGeminiThinkingBudget): an out-of-range value would 400 upstream.
+  const rawBudget = options?.thinking_budget;
+  const budget = rawBudget !== undefined && modelId !== undefined
+    ? fitGeminiThinkingBudget(modelId, rawBudget)
+    : rawBudget;
+  if (effort === 'none' || effort === 'minimal' || budget === 0) {
+    out.thinkingConfig = { thinkingBudget: 0 };
+  } else if (budget !== undefined) {
+    out.thinkingConfig = { thinkingBudget: budget, includeThoughts: true };
+  } else if (effort) {
+    out.thinkingConfig = { thinkingBudget: EFFORT_THINKING_BUDGET[effort], includeThoughts: true };
   }
   return out;
 }
@@ -609,7 +620,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       // functionCallingConfig is only valid when real function tools are present;
@@ -692,7 +703,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       toolConfig: hasFunctionDeclarations(tools) ? toGeminiToolConfig(options?.tool_choice) : undefined,

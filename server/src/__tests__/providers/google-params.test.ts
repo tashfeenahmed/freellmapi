@@ -93,4 +93,36 @@ describe('toGeminiExtendedConfig', () => {
     expect(toGeminiExtendedConfig({ seed: 1 })).not.toHaveProperty('thinkingConfig');
     expect(toGeminiExtendedConfig(undefined)).not.toHaveProperty('thinkingConfig');
   });
+
+  it('thinking_budget sets the exact budget and beats the effort tier (#2028)', () => {
+    expect(toGeminiExtendedConfig({ thinking_budget: 4096 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 4096, includeThoughts: true });
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'low', thinking_budget: 16384 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 16384, includeThoughts: true });
+  });
+
+  it("an explicit 'none' effort or a 0 budget turns thinking off whatever else is set", () => {
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'none', thinking_budget: 16384 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 0 });
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'high', thinking_budget: 0 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 0 });
+  });
+
+  it('fits a client-supplied budget to the model when the model is known (#2028)', () => {
+    const budget = (model: string, n: number, effort?: 'low' | 'high') =>
+      (toGeminiExtendedConfig({ thinking_budget: n, reasoning_effort: effort }, model).thinkingConfig as { thinkingBudget?: number } | undefined)?.thinkingBudget;
+    // Inside the range: sent as is.
+    expect(budget('gemini-2.5-flash', 4096)).toBe(4096);
+    // Out of range: clamped, never a 400 upstream.
+    expect(budget('gemini-2.5-flash', 500000)).toBe(24576);
+    expect(budget('gemini-2.5-flash-lite', 10)).toBe(512);
+    expect(budget('gemini-2.5-pro', 1)).toBe(128);
+    // 0 switches thinking off only where the model allows it.
+    expect(budget('gemini-2.5-flash', 0)).toBe(0);
+    expect(budget('gemini-2.5-pro', 0)).toBe(128);
+    // No known budget range: the budget is ignored and the effort tier stands.
+    expect(toGeminiExtendedConfig({ thinking_budget: 2000 }, 'gemini-3-flash-preview')).not.toHaveProperty('thinkingConfig');
+    expect(budget('gemini-3-flash-preview', 2000, 'low')).toBe(1024);
+    expect(toGeminiExtendedConfig({ thinking_budget: 2000 }, 'gemma-4-26b-it')).not.toHaveProperty('thinkingConfig');
+  });
 });
