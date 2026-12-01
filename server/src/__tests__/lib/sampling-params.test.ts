@@ -169,6 +169,34 @@ describe('reasoning_effort (request-side reasoning control)', () => {
   });
 });
 
+describe('reasoning.max_tokens -> thinking_budget (#2028)', () => {
+  it('resolves the OpenRouter-style budget into thinking_budget', () => {
+    expect(pickSamplingParams({ reasoning: { max_tokens: 4096 } })).toEqual({ thinking_budget: 4096 });
+    expect(pickSamplingParams({ reasoning_effort: 'high', reasoning: { max_tokens: 2048 } }))
+      .toEqual({ reasoning_effort: 'high', thinking_budget: 2048 });
+    expect(pickSamplingParams({ reasoning: { effort: 'low', max_tokens: 0 } }))
+      .toEqual({ reasoning_effort: 'low', thinking_budget: 0 });
+  });
+
+  it('drops anything but a non-negative integer instead of failing the request', () => {
+    for (const bad of [-1, 1.5, '4096', null, Number.NaN, Number.POSITIVE_INFINITY, {}]) {
+      expect(pickSamplingParams({ reasoning: { max_tokens: bad } })).toEqual({});
+    }
+  });
+
+  it('is never put on an OpenAI-compatible wire', () => {
+    for (const platform of ['groq', 'cerebras', 'openrouter', 'custom', 'radeon']) {
+      const wire = extendedBodyParams(platform, { reasoning_effort: 'medium', thinking_budget: 4096 });
+      expect(wire).not.toHaveProperty('thinking_budget');
+      expect(wire).not.toHaveProperty('reasoning');
+    }
+  });
+
+  it('is not advertised as a new top-level parameter', () => {
+    expect(supportedParametersFor('google')).not.toContain('thinking_budget');
+  });
+});
+
 describe('reasoning_effort normalization (#619 — off-scale values must not 400)', () => {
   it('passes supported values through untouched, case/whitespace tolerant', () => {
     for (const effort of REASONING_EFFORTS) {

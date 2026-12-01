@@ -54,6 +54,17 @@ import {
   type SamplingSettings,
 } from '@/lib/playground-sampling'
 import {
+  readReasoningPrefs,
+  reasoningControlFor,
+  reasoningRequestParams,
+  resolveReasoning,
+  setReasoningChoice,
+  writeReasoningPrefs,
+  type ReasoningChoice,
+  type ReasoningControl,
+  type ReasoningPrefs,
+} from '@/lib/playground-reasoning'
+import {
   SIDEBAR_OPEN_KEY,
   autoTitle,
   createConversation,
@@ -82,6 +93,8 @@ interface FallbackEntry {
   sizeLabel: string
   intelligenceRank: number
   supportsVision: boolean
+  /** Reasoning knobs this row is known to honor; absent when none (#2028). */
+  reasoning?: ReasoningControl
   keyCount: number
 }
 
@@ -267,6 +280,9 @@ export default function PlaygroundPage() {
     setSampling(next)
     writeSampling(next)
   }
+  // Reasoning effort and thinking budget, remembered per model (#2028) in
+  // localStorage like the sampling knobs, keyed by the picker value.
+  const [reasoningPrefs, setReasoningPrefs] = useState<ReasoningPrefs>(() => readReasoningPrefs())
   // "Search the web" (#1174): look the question up with POST /v1/search first
   // and hand the model numbered sources to cite. A preference like the
   // sampling knobs, so it is remembered here rather than per conversation.
@@ -447,6 +463,17 @@ export default function PlaygroundPage() {
   // Collapse the same model from multiple providers into one option (value =
   // canonical id, which the proxy resolves to the whole group).
   const modelOptions = buildModelOptions(availableModels, unifyOn)
+
+  // What the picked option is known to honor (null for Auto, Fusion, chains
+  // and every model the server lists without `reasoning`), and the choice the
+  // rail shows and the next request sends.
+  const reasoningControl = reasoningControlFor(selectedModel, availableModels)
+  const reasoningChoice = resolveReasoning(reasoningPrefs, selectedModel, reasoningControl)
+  const updateReasoning = (next: ReasoningChoice) => {
+    const prefs = setReasoningChoice(reasoningPrefs, selectedModel, next)
+    setReasoningPrefs(prefs)
+    writeReasoningPrefs(prefs)
+  }
 
   // Picker values that can accept images. A unified option counts as vision-
   // capable when ANY of its providers is, because routing picks a vision member
@@ -900,6 +927,9 @@ export default function PlaygroundPage() {
         // and max_tokens, spelled as /v1/chat/completions parses them. An
         // untouched rail adds nothing at all, leaving provider defaults alone.
         ...samplingRequestParams(sampling),
+        // reasoning_effort (+ reasoning.max_tokens when a budget is on) only
+        // for a model known to honor them; nothing at all otherwise.
+        ...reasoningRequestParams(reasoningChoice),
       }
       if (selectedModel !== 'auto') body.model = selectedModel
       // Everything streams: fusion so you can watch the panel and the judge
@@ -1350,6 +1380,8 @@ export default function PlaygroundPage() {
         onSystemPromptChange={updateSystemPrompt}
         sampling={sampling}
         onSamplingChange={updateSampling}
+        reasoning={reasoningControl && reasoningChoice ? { control: reasoningControl, choice: reasoningChoice } : null}
+        onReasoningChange={updateReasoning}
         webSearch={webSearch}
         onWebSearchChange={updateWebSearch}
         webSearchAvailable={webSearchAvailable}

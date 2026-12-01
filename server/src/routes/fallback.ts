@@ -19,6 +19,7 @@ import { overriddenFieldNames } from '../services/model-state.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
+import { reasoningControlFor } from '../lib/reasoning-control.js';
 
 export const fallbackRouter = Router();
 
@@ -327,6 +328,9 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       monthlyTokenBudgetDerived: parseBudget(r.monthly_token_budget ?? '') === 0 && effectiveMonthlyBudget(r) > 0,
       supportsVision: r.supports_vision === 1,
       supportsTools: r.supports_tools === 1,
+      // Reasoning knobs this exact model is known to honor (#2028); absent when
+      // none are, so the Playground sends no reasoning fields for it.
+      reasoning: reasoningControlFor(r.platform, r.model_id),
       // 'discovered' (#1348): fetched from a built-in provider's /models because
       // the catalog carries none for it. Routes like a catalog row.
       source: r.platform === 'custom' || r.key_id != null

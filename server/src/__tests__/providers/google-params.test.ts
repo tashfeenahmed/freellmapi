@@ -93,4 +93,18 @@ describe('toGeminiExtendedConfig', () => {
     expect(toGeminiExtendedConfig({ seed: 1 })).not.toHaveProperty('thinkingConfig');
     expect(toGeminiExtendedConfig(undefined)).not.toHaveProperty('thinkingConfig');
   });
+
+  it('thinking_budget sets the exact budget and beats the effort tier (#2028)', () => {
+    expect(toGeminiExtendedConfig({ thinking_budget: 4096 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 4096, includeThoughts: true });
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'low', thinking_budget: 16384 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 16384, includeThoughts: true });
+  });
+
+  it("an explicit 'none' effort or a 0 budget turns thinking off whatever else is set", () => {
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'none', thinking_budget: 16384 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 0 });
+    expect(toGeminiExtendedConfig({ reasoning_effort: 'high', thinking_budget: 0 }).thinkingConfig)
+      .toEqual({ thinkingBudget: 0 });
+  });
 });
