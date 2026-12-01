@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ToolCallAccumulator } from '../../lib/tool-call-accumulator.js';
 
-// #44206: streaming tool_call delta accumulation. Regression case: an upstream
+// #2149: streaming tool_call delta accumulation. Regression case: an upstream
 // (Glm) packed TWO complete tool_calls into ONE delta —
 //   call 1: {id, index: 0, name: "write", arguments: "{}"}
 //   call 2: {id, no index, name: "'\nTC_CLOSE = '", arguments: "{}"}
@@ -11,7 +11,7 @@ import { ToolCallAccumulator } from '../../lib/tool-call-accumulator.js';
 // empty completion ("stream produced no content and no tool calls"),
 // needlessly failing the attempt over.
 
-describe('ToolCallAccumulator (#44206)', () => {
+describe('ToolCallAccumulator (#2149)', () => {
   it('splits two complete tool_calls packed into one delta (regression: empty-completion_Glm-5.2_ecb08ba1)', () => {
     const acc = new ToolCallAccumulator();
     // Verbatim shape from the failure dump, chunk 159.
@@ -98,6 +98,19 @@ describe('ToolCallAccumulator (#44206)', () => {
     expect(calls).toHaveLength(2);
     expect(calls[0].args).toBe('{"path": "a"}');
     expect(calls[1].args).toBe('{"path": "b"}');
+  });
+
+  it('merges indexless fragments that carry a fresh id each but no name into the open call', () => {
+    // Worked on main (everything indexless went to key 0). A fresh id alone,
+    // with no name and no index, is an argument fragment, not a new call.
+    const acc = new ToolCallAccumulator();
+    acc.add({ id: 'r1', function: { name: 'f', arguments: '' } });
+    acc.add({ id: 'r2', function: { name: '', arguments: '{"x":' } });
+    acc.add({ id: 'r3', function: { arguments: '1}' } });
+
+    const calls = acc.entries();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ id: 'r1', name: 'f', args: '{"x":1}' });
   });
 
   it('tracks sawDeltas only after a tool_call frame arrived', () => {

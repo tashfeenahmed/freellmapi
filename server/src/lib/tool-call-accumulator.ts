@@ -1,4 +1,4 @@
-// #44206: streaming tool_call delta accumulator.
+// #2149: streaming tool_call delta accumulator.
 //
 // Some upstreams pack MULTIPLE complete tool_calls into one delta (observed
 // Glm shape: call 1 with id/name/arguments, call 2 with a name but a missing
@@ -8,7 +8,9 @@
 //
 // Routing per entry, in order:
 //   1. id already seen → extend that call (fragment or repeat-id provider).
-//   2. fresh id → new call (its index if unclaimed, else a synthetic key).
+//   2. fresh id → new call (its index if unclaimed, else a synthetic key),
+//      except a fresh id with no name and no index while a call is open,
+//      which is an argument fragment (rule 6).
 //   3. no id, no name, index matches an open call → extend it (the normal
 //      OpenAI-style argument fragment).
 //   4. no id, name, index matches an open call whose name is still empty →
@@ -62,7 +64,10 @@ export class ToolCallAccumulator {
     let key: number | null = hasId ? this.idKey.get(tc.id!) ?? null : null;
     if (key == null && idx != null && !name && this.accs.has(idx)) key = idx;
     if (key == null && idx != null && name && this.accs.has(idx) && !this.accs.get(idx)!.name) key = idx;
-    if (key == null && (hasId || name)) {
+    // A fresh id with no name AND no index while a call is open is an argument
+    // fragment (providers that mint a new id per chunk), not a new call.
+    const freshIdStartsCall = hasId && (idx != null || this.lastOpenKey == null);
+    if (key == null && (name || freshIdStartsCall)) {
       key = idx != null && !this.accs.has(idx) ? idx : this.nextSyntheticKey++;
       if (hasId) this.idKey.set(tc.id!, key);
     }

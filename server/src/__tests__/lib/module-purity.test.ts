@@ -50,7 +50,7 @@ const PURE_MODULES = [
   'stream-keepalive.ts',
   'structured-output.ts',
   'tool-args.ts',
-  // Streaming tool_call delta accumulation (#44206); pure state machine over
+  // Streaming tool_call delta accumulation (#2149); pure state machine over
   // the deltas it is fed.
   'tool-call-accumulator.ts',
   'tool-call-rescue.ts',
