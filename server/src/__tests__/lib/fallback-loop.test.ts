@@ -18,6 +18,7 @@ import {
   runFallbackLoop,
   newFallbackState,
   cooldownForError,
+  cooldownDecisionForError,
   recordRetryableFailure,
   recordUpstreamSuccess,
   resetEmptyCompletionStreaks,
@@ -1029,5 +1030,21 @@ describe('retryable quota errors with token counts', () => {
       expect(state.skipModels.has(route.modelDbId)).toBe(false);
     }
     expect(state.skipPlatforms.has('fake')).toBe(false);
+  });
+
+  it('classifies Groq 429 with Used 4030 as rate_limited and skips only the key, not the model', () => {
+    const state = newFallbackState();
+    const route = fakeRoute({ platform: 'groq', modelId: 'openai/gpt-oss-120b', modelDbId: 42, keyId: 7 });
+    const err = Object.assign(
+      new Error('Groq API error 429: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4030, Requested 4000. Please try again in 15s.'),
+      { status: 429 },
+    );
+
+    expect(classifyAttemptError(err)).toBe('rate_limited');
+    expect(cooldownDecisionForError(route, err).source).not.toBe('tier');
+
+    recordRetryableFailure(route, err, state);
+    expect(state.skipModels.has(route.modelDbId)).toBe(false);
+    expect(state.skipKeys.has(`${route.platform}:${route.modelId}:${route.keyId}`)).toBe(true);
   });
 });

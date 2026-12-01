@@ -732,10 +732,26 @@ export function isAccountSuspendedError(err: any): boolean {
 // rather than trying it again with a sibling key. Distinct from a dead key —
 // validateKey returns false on 401/403, so the health checker disables genuinely
 // forbidden keys; a 403 reaching here is model-not-on-this-tier. See issue #256.
+const STANDALONE_403 = /(?<![\w.])403(?![\w.])/;
+
 export function isModelAccessForbiddenError(err: any): boolean {
-  if (err?.status === 403) return true;
+  let status = typeof err?.status === 'number' ? err.status : 0;
+  if (status === 403) return true;
+  if (status !== 0 && status !== 400 && status !== 401) return false;
+
   const msg = (err?.message ?? '').toLowerCase();
-  if (msg.includes('403') || msg.includes('forbidden')) return true;
+  if (status === 0) {
+    const stated = msg.match(STATED_STATUS);
+    if (stated) {
+      status = Number(stated[1] ?? stated[2]);
+      if (status === 403) return true;
+      if (status !== 400 && status !== 401) return false;
+    } else if (STANDALONE_403.test(msg)) {
+      return true;
+    }
+  }
+
+  if (msg.includes('forbidden')) return true;
   // Not every provider spells "this key may not use this model" as a 403 (issue
   // #618): observed live as a 400 whose body reads "user is not allowed to
   // access model kat-coder-pro-v2.5", and as plan-gate wordings like "action
@@ -746,8 +762,6 @@ export function isModelAccessForbiddenError(err: any): boolean {
   // phrasings that name access/permission to the MODEL. A bare "Bad Request",
   // a generic "Unauthorized" (which isKeyAuthError owns), or a parameter
   // rejection must keep their current classification.
-  const status = typeof err?.status === 'number' ? err.status : 0;
-  if (status !== 0 && status !== 400 && status !== 401) return false;
   return MODEL_ACCESS_DENIED_PHRASES.some(phrase => msg.includes(phrase));
 }
 
