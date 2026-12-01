@@ -21,7 +21,7 @@ if (!globalThis.localStorage) {
 
 import { I18nProvider } from '@/i18n'
 import { ModelTableHead } from './model-table'
-import { modelSortValue } from '@/lib/model-sort'
+import { heldSortValue, modelSortValue, snapshotOnValues } from '@/lib/model-sort'
 import { nextSort, sortRows } from '@/lib/table-sort'
 import type { ModelGroupRow } from '@/lib/routing'
 
@@ -63,6 +63,25 @@ describe('sorting models by the On column (#2162)', () => {
     const copy = chain.slice()
     sortRows(chain, { column: 'on', direction: 'asc' }, modelSortValue)
     expect(chain).toEqual(copy)
+  })
+})
+
+describe('held order while sorted (#2162)', () => {
+  it('keeps a row in place when it is switched off, until the header is clicked again', () => {
+    const chain = [group('a', [true]), group('b', [false]), group('c', [true])]
+    const held = snapshotOnValues(chain)
+    // The user switches "a" off while "enabled first" is showing.
+    const after = [group('a', [false]), chain[1], chain[2]]
+    const sort = { column: 'on', direction: 'asc' } as const
+    expect(sortRows(after, sort, heldSortValue(held)).map(g => g.key)).toEqual(['a', 'c', 'b'])
+    // The next header click takes a new snapshot.
+    expect(sortRows(after, sort, heldSortValue(snapshotOnValues(after))).map(g => g.key)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('uses the live state for a row the snapshot has not seen', () => {
+    const held = snapshotOnValues([group('a', [false])])
+    const rows = [group('a', [false]), group('new', [true])]
+    expect(sortRows(rows, { column: 'on', direction: 'asc' }, heldSortValue(held)).map(g => g.key)).toEqual(['new', 'a'])
   })
 })
 
