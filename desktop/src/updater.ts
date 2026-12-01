@@ -203,7 +203,15 @@ export function checkForUpdates(): Promise<UpdateState> {
   // an unreachable feed used to leave this pending forever (#1666).
   inFlight ??= withCheckTimeout(useAppProxy(), 'applying the update proxy')
     .then(() => withCheckTimeout(autoUpdater.checkForUpdates(), 'checking for updates'))
-    .then(() => state)
+    .then(() => {
+      // Every surface shows 'idle' and 'checking' as a spinner, so a settled
+      // check must not leave the state there (#2168). electron-updater resolves
+      // with null and no event at all when it counts itself inactive.
+      if (state.phase === 'idle' || state.phase === 'checking') {
+        setState({ phase: 'error', during: 'check', message: 'The update check ended without an answer' });
+      }
+      return state;
+    })
     .catch((err) => {
       setState({ phase: 'error', during: 'check', message: message(err) });
       return state;

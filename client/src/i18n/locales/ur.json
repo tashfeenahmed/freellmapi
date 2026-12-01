@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "صرف وہ ماڈلز دکھائیں جو ابھی چل سکتے ہیں",
+    "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔"
   },
   "models": {
     "title": "ماڈلز",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One اینڈ پوائنٹس کو POST <base URL>/systemone قبول کرنا ہوگا، جیسے llama.cpp، Ollama اور LM Studio کرتے ہیں۔",
+    "customDecisionFormat": "فارمیٹ",
     "addingCustom": "شامل کیا جا رہا ہے…",
     "discoverModels": "ماڈلز حاصل کریں",
     "probeNow": "اینڈ پوائنٹ کی جانچ کریں",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "آپ فی پیغام زیادہ سے زیادہ {count} فائلیں منسلک کر سکتے ہیں۔",
     "attachTooLarge": "{name} بہت بڑی ہے۔ حد {max} ہے۔",
+    "attachTextTooLarge": "{name} کا سائز {size} ہے۔ ٹیکسٹ فائلیں پرامپٹ میں جاتی ہیں، اس لیے ایک پیغام میں زیادہ سے زیادہ {max} ٹیکسٹ ہو سکتا ہے۔",
     "attachUnsupported": "{name} سپورٹڈ نہیں ہے۔ تصاویر (PNG، JPEG، WebP، GIF) یا ٹیکسٹ فائلیں (TXT، MD، CSV، JSON، LOG) منسلک کریں۔",
     "attachFailed": "{name} کو پڑھا نہیں جا سکا۔",
     "noVisionBadge": "تصاویر نہیں",

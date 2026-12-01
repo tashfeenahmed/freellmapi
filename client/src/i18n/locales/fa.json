@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "فقط مدل‌هایی که اکنون قابل اجرا هستند نمایش داده شوند",
+    "readyOnlyModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، فقط مدل‌هایی را می‌بینند که همین حالا می‌توانند درخواست بپذیرند. هر مدل به محض آماده شدن دوباره نمایش داده می‌شود. برنامه همچنان می‌تواند فهرست کامل را درخواست کند."
   },
   "models": {
     "title": "مدل ها",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "نقطه‌های پایانی System One باید POST <base URL>/systemone را بپذیرند، مانند llama.cpp، Ollama و LM Studio.",
+    "customDecisionFormat": "قالب",
     "addingCustom": "در حال افزودن…",
     "discoverModels": "دریافت مدل‌ها",
     "probeNow": "آزمایش نقطه پایانی",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "در هر پیام حداکثر می‌توانید {count} فایل پیوست کنید.",
     "attachTooLarge": "{name} خیلی بزرگ است. محدودیت {max} است.",
+    "attachTextTooLarge": "حجم {name} برابر {size} است. فایل‌های متنی به پرامپت افزوده می‌شوند، پس هر پیام حداکثر {max} متن می‌تواند داشته باشد.",
     "attachUnsupported": "{name} پشتیبانی نمی‌شود. تصویر (PNG، JPEG، WebP، GIF) یا فایل متنی (TXT، MD، CSV، JSON، LOG) پیوست کنید.",
     "attachFailed": "{name} خوانده نشد.",
     "noVisionBadge": "بدون تصویر",

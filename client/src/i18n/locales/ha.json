@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
+    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu."
   },
   "models": {
     "title": "Samfura",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Wuraren ƙarshe na System One dole su karɓi POST <base URL>/systemone, kamar yadda llama.cpp, Ollama da LM Studio suke yi.",
+    "customDecisionFormat": "Tsari",
     "addingCustom": "Ana ƙara…",
     "discoverModels": "Ɗauko samfura",
     "probeNow": "Gwada matattarar",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Za ka iya haɗa har fayiloli {count} a kowane saƙo.",
     "attachTooLarge": "{name} ya yi girma sosai. Iyakar ita ce {max}.",
+    "attachTextTooLarge": "Girman {name} shine {size}. Fayilolin rubutu suna shiga cikin umarni, don haka saƙo ɗaya zai iya ɗaukar rubutu har {max}.",
     "attachUnsupported": "Ba a goyi bayan {name} ba. Haɗa hotuna (PNG, JPEG, WebP, GIF) ko fayilolin rubutu (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Ba a iya karanta {name} ba.",
     "noVisionBadge": "Babu hotuna",

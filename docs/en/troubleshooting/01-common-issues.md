@@ -62,6 +62,38 @@ If the Store itself fails to download or install the app (for example "Something
 
 The Store package is built by `npm --prefix desktop run dist:store` on Windows and by the release workflow's "Package Microsoft Store MSIX" step; the `store` job submits it when the `MSSTORE_SUBMIT` repository variable is `draft` or `auto`. Microsoft certifies each Store version, which takes one to three days, so the Store copy can be a release or two behind GitHub. The `store` job does not replace a submission that is still in certification, and the `Microsoft Store catch-up` workflow sends the newest release once the Store is clear (#2103).
 
+## Windows: Microsoft Defender reports `Trojan:Win32/Wacatac.B!ml`
+
+**Symptom:** After you install or open FreeLLMAPI on Windows, Microsoft Defender shows `Trojan:Win32/Wacatac.B!ml` and quarantines `FreeLLMAPI.exe`, the Start menu and desktop shortcuts, and the running FreeLLMAPI processes. The same detection can appear for the Microsoft Store copy, because the Store package contains the same `FreeLLMAPI.exe` (#2179).
+
+**Cause:** The `!ml` suffix means the detection comes from Defender's machine-learning model, not from a signature for a known threat. These models often flag new, unsigned Electron apps. `FreeLLMAPI.exe` is the standard Electron `electron.exe` with our icon and version text added. The GitHub `.exe` is not code-signed, and every release has a new file hash, so each release starts with no reputation.
+
+For v0.16.55 we compared the release files with their sources:
+
+- The installer and the zip on the release page are byte-for-byte the files that the public [GitHub Actions run](https://github.com/tashfeenahmed/freellmapi/actions/runs/46302833938) built from the `v0.16.55` tag.
+- `FreeLLMAPI.exe` has the same code as Electron 38.8.6's `electron.exe` from Electron's own release. Only the resource section (icon, version text, asar checksum) is different. The bundled JavaScript matches a build of the tagged source, and the native modules that the app loads match their upstream releases.
+- `FreeLLMAPI.exe` in the Store package is the same file as in the GitHub zip (SHA-256 `1cc2975f47ae8fd6086bd3ad46e75c67f0a4d4f70a860d8eea37de4a9fa85536` for v0.16.55).
+
+We report the detection to Microsoft as a false positive. Until Microsoft updates its definitions, the detection can come back.
+
+**Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the value that GitHub records for the release:
+
+```powershell
+Get-FileHash .\FreeLLMAPI-Setup-0.16.55.exe -Algorithm SHA256
+```
+
+The `digest` field of each file in `https://api.github.com/repos/tashfeenahmed/freellmapi/releases/tags/v0.16.55` must show the same value (for example `sha256:5ac27d3f98c87aa1fbe4a2b87e52ac9e189664ea9b5d0894c4bbd95618f98867` for `FreeLLMAPI-Setup-0.16.55.exe`). Change the version in the command and the URL for other releases. If the values are different, do not run the file. Download it again from the [releases page](https://github.com/tashfeenahmed/freellmapi/releases) only.
+
+**Restore the app (only after the check above):** You need admin rights on the PC.
+
+1. Open **Windows Security** → **Virus & threat protection** → **Protection history**.
+2. Select the quarantined `FreeLLMAPI.exe` item, then **Actions** → **Restore**.
+3. Defender then shows a new **Threat found - action needed** item for the same file. Select it and choose **Allow on device**.
+
+Restore each quarantined item (the app and the shortcuts). If Defender removed the files instead of quarantining them, install the app again and then allow it. See Microsoft's [Protection history](https://support.microsoft.com/windows/protection-history-f1e5fd95-09b4-46d1-b8c7-1059a1e09708) page for details. Protection history keeps events for two weeks only.
+
+**Help us:** If you see this detection, add the Defender detection name, the Defender definition version and the FreeLLMAPI version to the issue. This helps the report to Microsoft.
+
 ## Update-check shows no update / unsigned build won't auto-update
 
 **Symptom:** Dashboard checker shows `latest > running` but `Squirrel.Mac` refuses, or DMG auto-update fails.
@@ -95,6 +127,14 @@ npx freellmapi launch --context-window max
 ```
 
 `max` uses `max_context_window` on the `auto` entry of `GET /v1/models`: the largest window among the active chain's enabled, tool-capable models that have a key, after the 1.25 margin and the model's per-minute token limit. It can be lower than the default when the large models have no tool support or a small per-minute token limit. `setup-claude` prints the window it wrote, and the larger one when there is one. You can also give a number (`--context-window 400k`). Claude Code does not accept values below 100k. Prompts above the median window then go only to the models that can hold them. Run the command again after you add or remove keys for large-window models.
+
+## Claude: "Zip file contains path with invalid characters"
+
+**Symptom:** Claude (claude.ai or Claude Desktop) shows this message after you upload a zip and try to install it. (#2178, #2176)
+
+**Cause:** The message comes from Claude's skill or plugin upload screen, not from FreeLLMAPI. FreeLLMAPI is not a skill, plugin or extension, so none of its files is meant to be uploaded into Claude.
+
+**Fix:** Do not upload FreeLLMAPI into Claude. Connect Claude Desktop to it with a URL and a key, as in [Claude Desktop (third-party gateway)](../clients/01-agent-clients.md#claude-desktop-third-party-gateway). That section also has tips for your own skill zips.
 
 ## Related
 

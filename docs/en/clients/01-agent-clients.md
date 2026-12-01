@@ -49,6 +49,10 @@ Claude Desktop can use FreeLLMAPI as a third-party inference gateway. It speaks
 the Anthropic Messages API, so the base URL is the **bare origin, without
 `/v1`**. Claude Desktop appends `/v1/models` and `/v1/messages` itself.
 
+FreeLLMAPI is not a Claude skill, plugin or extension. You do not upload any
+file into Claude. FreeLLMAPI runs on your computer, and Claude Desktop sends
+its requests there. You only give Claude Desktop two values: a URL and a key.
+
 1. In Claude Desktop, open **Setup** and choose **Gateway**.
 2. Set the **Gateway base URL** to `http://127.0.0.1:31415` for the desktop app,
    or `http://localhost:3001` for a server install.
@@ -62,6 +66,42 @@ the Anthropic Messages API, so the base URL is the **bare origin, without
 If you paste the OpenAI-style URL (`.../v1`) by mistake, Claude Desktop calls
 `/v1/v1/models`. FreeLLMAPI now collapses the duplicate `/v1`, so this works
 anyway, but older builds answer 404 with "Gateway /v1/models returned HTTP 404".
+
+**Inference check times out** ("Gateway was unreachable: The operation was
+aborted due to timeout"): the connection test sends one small request,
+`max_tokens: 1`, to a discovered model, usually `claude-haiku-4-5`. Claude
+Desktop gives up after a short wait, while FreeLLMAPI answers only once a free
+model has replied.
+
+- Update FreeLLMAPI. Older builds tried model after model when a reasoning model
+  used up that 1-token budget before writing any text, so the test could run
+  past the time limit.
+- Open the dashboard's **Logs** page and find the request to `claude-haiku-4-5`.
+  It shows which model answered and how long it took.
+- If the first model is slow, map **Haiku** to a fast model in the Claude model
+  mapping on the Keys page, then run the test again.
+- Opening `http://127.0.0.1:31415/v1/messages` in a browser does not test
+  anything: the endpoint takes POST requests only, so a browser always gets an
+  error there.
+
+**"Zip file contains path with invalid characters"**: Claude shows this message
+when it rejects a zip on its skill or plugin upload screen (**Upload skill** on
+claude.ai, or **Upload plugin** in Claude Desktop). FreeLLMAPI does not make
+this message, and no FreeLLMAPI file is meant to be uploaded there.
+
+- To use FreeLLMAPI with Claude Desktop, do not upload anything. Follow the
+  steps above: a URL and a key are all that Claude Desktop needs.
+- The FreeLLMAPI downloads (the GitHub source code ZIP, or a release file such
+  as `FreeLLMAPI-<version>-win.zip`) are not skills. Unzip the release and run
+  the app on your computer, as in [Install](../install/01-install.md).
+- If you upload your own skill: Anthropic does not document the exact rule.
+  Reports from other projects link this message to two causes: file or folder
+  names with non-English letters, and zips made on Windows with PowerShell
+  `Compress-Archive`, which can write `\` in paths. Rename the files to plain
+  letters, numbers and dashes. Then make the zip again with 7-Zip, or with
+  `zip -r my-skill.zip my-skill/` on macOS or Linux. Anthropic's help says the
+  zip must hold one skill folder with a `SKILL.md` file:
+  [Use skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
 
 ## Coding agents
 
@@ -84,6 +124,25 @@ FreeLLMAPI: Anthropic's server-side action review cannot run on non-Anthropic
 models, so Claude Code checks actions with its own classifier requests through
 the gateway and does not show the "isn't eligible" notice. `setup-claude` and
 `launch` set it for you. See the [REST API notes](../api/01-rest-api.md).
+
+### Images in Claude Code
+
+Claude Code sends an image in two ways, and both reach the model through
+FreeLLMAPI:
+
+- **Paste:** `Alt+V` on Windows and WSL, `Ctrl+V` on macOS and Linux. An
+  `[Image #1]` chip shows that the image is attached. See
+  [Claude Code: work with images](https://code.claude.com/docs/en/common-workflows#work-with-images).
+- **File path:** drag the file into the window, or type its path (for example
+  `look at C:\Users\me\Pictures\shot.png`). Claude Code reads the file with its
+  Read tool, and FreeLLMAPI passes the image on to the model.
+
+A request with an image goes only to a model with the **Vision** badge. Enable
+at least one on **Models > Chat** (the **Vision** filter lists them) and add a
+key for its provider on the **Keys** page. With no usable vision model, the
+request fails at once with `422 no_vision_model` and a message that says what
+to enable; a text-only model never answers in its place. PDFs cannot be passed
+to the model; send the text instead.
 
 Use the generator instead of hand-editing a client configuration:
 

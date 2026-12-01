@@ -45,6 +45,16 @@ const EMBEDDING_INPUT_TYPE_UNSET = 'unset'
 const EMBEDDING_INPUT_TYPE_NONE = 'none'
 const EMBEDDING_INPUT_TYPES = ['query', 'passage'] as const
 
+// The wire format of a custom decision endpoint (#2148). '/decide' is the
+// original contract and the default; System One is what llama.cpp, Ollama and
+// LM Studio serve for decision models. The labels are route and format names,
+// the same in every language.
+const DECISION_FORMATS = [
+  { value: 'decide', label: '/decide' },
+  { value: 'systemone', label: 'System One' },
+] as const
+type DecisionFormat = (typeof DECISION_FORMATS)[number]['value']
+
 function parseOptionalPositiveInt(raw: string): { valid: boolean; value: number | undefined } {
   const trimmed = raw.trim()
   if (!trimmed) return { valid: true, value: undefined }
@@ -89,6 +99,7 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
   // request that carries no input_type with a 400. Symmetric models (bge-m3,
   // text-embedding-3-*) want no input_type at all.
   const [embeddingInputType, setEmbeddingInputType] = useState<string>(EMBEDDING_INPUT_TYPE_UNSET)
+  const [decisionFormat, setDecisionFormat] = useState<DecisionFormat>('decide')
 
   const models = customType === 'chat' ? parseModelList(model) : [model.trim()].filter(Boolean)
   const multiple = customType === 'chat' && models.length > 1
@@ -135,6 +146,7 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
       setTpmLimit('')
       setTpdLimit('')
       setEmbeddingInputType(EMBEDDING_INPUT_TYPE_UNSET)
+      setDecisionFormat('decide')
       setMonthlyTokenBudget('')
       setSupportsTools(true)
       setSupportsVision(false)
@@ -203,7 +215,13 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
     }
     addCustom.mutate({
       path: '/api/media/custom',
-      body: { ...common, modality: customType },
+      body: {
+        ...common,
+        modality: customType,
+        // Always sent for a decision endpoint: the control shows the format
+        // that will be used, so what is on screen is what gets stored.
+        ...(customType === 'decision' ? { decisionFormat } : {}),
+      },
     })
   }
 
@@ -238,7 +256,7 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
   const contractHint = customType === 'search'
     ? t('keys.customSearchHint')
     : customType === 'decision'
-      ? t('keys.customDecisionHint')
+      ? (decisionFormat === 'systemone' ? t('keys.customDecisionHintSystemOne') : t('keys.customDecisionHint'))
       : null
 
   const form = (
@@ -395,6 +413,29 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
                 className="w-[80px] font-mono text-xs"
               />
             </div>
+          </div>
+        )}
+        {customType === 'decision' && (
+          // Which request the endpoint speaks. A wrong pick answers with
+          // something that is not a decision, and the key check says so.
+          <div className="space-y-1.5">
+            <Label className="text-xs">{t('keys.customDecisionFormat')}</Label>
+            {/* items lets the closed trigger show the label, not the raw value
+                (same as the Try it model picker on the Decision page). */}
+            <Select
+              items={DECISION_FORMATS}
+              value={decisionFormat}
+              onValueChange={(v) => setDecisionFormat((v ?? 'decide') as DecisionFormat)}
+            >
+              <SelectTrigger className="w-[150px]" aria-label={t('keys.customDecisionFormat')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DECISION_FORMATS.map(f => (
+                  <SelectItem key={f.value} value={f.value} label={f.label}>{f.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
         {customType === 'chat' && (

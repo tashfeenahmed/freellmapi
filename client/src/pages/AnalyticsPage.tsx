@@ -279,8 +279,8 @@ interface RecentCallRow {
   // user's key label ("Ollama box") names the real provider. Null when the
   // key was deleted or never labelled.
   keyLabel: string | null
-  // Failover-ladder length: attempts hang off the TERMINAL row of a proxied
-  // request, so mid-ladder failure rows report 0.
+  // Failover-ladder length. Attempts are stored on the TERMINAL row of a
+  // proxied request; mid-ladder failure rows point to it and report the same.
   attemptCount: number
 }
 

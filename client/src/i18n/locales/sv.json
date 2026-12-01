@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Visa bara modeller som kan köras nu",
+    "readyOnlyModelsHelp": "Appar som hämtar modellistan, till exempel Open WebUI, ser bara modeller som kan ta emot en förfrågan just nu. En modell visas igen så snart den kan. En app kan fortfarande be om hela listan."
   },
   "models": {
     "title": "Modeller",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One-slutpunkter måste ta emot POST <base URL>/systemone, som llama.cpp, Ollama och LM Studio gör.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Lägger till...",
     "discoverModels": "Hämta modeller",
     "probeNow": "Testa endpointen",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan bifoga upp till {count} filer per meddelande.",
     "attachTooLarge": "{name} är för stor. Gränsen är {max}.",
+    "attachTextTooLarge": "{name} är {size}. Textfiler läggs in i prompten, så ett meddelande kan rymma högst {max} text.",
     "attachUnsupported": "{name} stöds inte. Bifoga bilder (PNG, JPEG, WebP, GIF) eller textfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunde inte läsa {name}.",
     "noVisionBadge": "Inga bilder",

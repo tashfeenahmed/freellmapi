@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Добавляет текущую дату UTC (YYYY-MM-DD) в начало системного промпта, чтобы модели использовали актуальный год при веб-поиске. Пропускается, если дата уже указана.",
     "injectSystemDateOff": "Выкл",
     "injectSystemDateWebSearch": "Веб-поиск",
-    "injectSystemDateAlways": "Всегда"
+    "injectSystemDateAlways": "Всегда",
+    "readyOnlyModels": "Показывать только модели, доступные сейчас",
+    "readyOnlyModelsHelp": "Приложения, которые загружают список моделей, например Open WebUI, видят только модели, способные принять запрос прямо сейчас. Модель снова появится, как только сможет. Приложение по-прежнему может запросить полный список."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Эндпоинты System One должны принимать POST <base URL>/systemone, как llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Добавление…",
     "discoverModels": "Получить модели",
     "probeNow": "Протестировать конечную точку",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "К одному сообщению можно прикрепить не более {count} файлов.",
     "attachTooLarge": "Файл {name} слишком большой. Лимит — {max}.",
+    "attachTextTooLarge": "Размер {name}: {size}. Текстовые файлы попадают в промпт, поэтому сообщение может содержать не более {max} текста.",
     "attachUnsupported": "{name} не поддерживается. Прикрепите изображения (PNG, JPEG, WebP, GIF) или текстовые файлы (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Не удалось прочитать {name}.",
     "noVisionBadge": "Без изображений",

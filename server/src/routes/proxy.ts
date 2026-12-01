@@ -14,6 +14,8 @@ import { retryAfterSeconds } from '../lib/retry-hint.js';
 import { runImageGeneration, runVideoGeneration, runSpeech, runTranscription, MediaError, MAX_TRANSCRIPTION_BYTES } from '../services/media.js';
 import multer from 'multer';
 import { getDb } from '../db/index.js';
+import { retiredUpstreamSwitchedOffSql } from '../services/model-state.js';
+import { getActiveProfileId } from '../services/profile-models.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage, type ResolvedAuth } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
 import { contentToString, estimateInputTokens, messageHasImage, normalizeOutboundContent, sanitizeResponse } from '../lib/content.js';
@@ -25,6 +27,7 @@ import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
+import { ToolCallAccumulator } from '../lib/tool-call-accumulator.js';
 import { getContextHandoffMode, recordIncomingMessages, maybeInjectContextHandoff, recordSuccessfulModel, hasPriorModel, HANDOFF_MAX_TOKENS } from '../services/context-handoff.js';
 import { isFusionModel, runFusion, fusionConfigSchema, FusionError, FUSION_MODEL_ID } from '../services/fusion.js';
 import { isRetryableError, isPaymentRequiredError, isModelNotFoundError, isModelAccessForbiddenError, isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
@@ -40,7 +43,7 @@ import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
-import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, servableContextWindow, type NormalizedModel } from '../services/model-listing.js';
+import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, readyNowFilter, servableContextWindow, wantsReadyOnlyListing, type NormalizedModel } from '../services/model-listing.js';
 import { buildCodexCatalog } from '../services/codex-catalog.js';
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -369,7 +372,10 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
 
   res.json({
     object: 'list',
-    data: buildCatalogEntries({ onlyAvailable, executionStatus: es }),
+    // #2051: with the dashboard switch on, a request that names no filter of
+    // its own lists only what can take a request right now. Any filter in the
+    // query (including `?execution_status=all`) keeps the behaviour above.
+    data: buildCatalogEntries({ onlyAvailable, executionStatus: es, readyOnly: wantsReadyOnlyListing(req.query) }),
   });
 });
 
@@ -426,9 +432,21 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
 // The `?available=` / `?execution_status=` filters narrow only the catalog
 // rows — `auto`, `fusion` and the named chains are router entries, not models
 // with keys of their own.
-function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus'] } = {}): Array<Record<string, unknown>> {
+//
+// `readyOnly` is the stored ready-only default (#2051), never a request
+// filter: catalog rows narrow to what the router would dispatch to now, and
+// `auto`, `fusion` and each `auto:<chain>` are listed only when their own
+// chain has such a model. The Claude-family aliases keep their usual rule
+// (listed while any model has a key): Claude Desktop's gateway test and
+// model discovery read this list and must not lose them to a cooldown.
+function buildCatalogEntries(filters: {
+  onlyAvailable?: boolean;
+  executionStatus?: NormalizedModel['executionStatus'];
+  readyOnly?: boolean;
+} = {}): Array<Record<string, unknown>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
   const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
+  const readyNow = filters.readyOnly ? readyNowFilter() : null;
 
   // Named fallback chains (#960/#895): every user-defined profile is exposed
   // as an `auto:<name>` model so a client can pick a specific fallback chain
@@ -496,43 +514,57 @@ function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus
   // `needsKey`/`exhausted` select the rest. Matched case-insensitively because
   // the value itself is camelCase; an unrecognised value filters nothing, the
   // same way an unrecognised `?available=` does.
-  const esFiltered = filters.executionStatus
-    ? listed.filter(m => m.executionStatus === filters.executionStatus)
-    : listed;
+  const esFiltered = readyNow
+    ? listed.filter(readyNow.isReady)
+    : filters.executionStatus
+      ? listed.filter(m => m.executionStatus === filters.executionStatus)
+      : listed;
+
+  const chainReady = (model: string): boolean => {
+    if (!readyNow) return true;
+    try {
+      return readyNow.chainReady(resolveRoutingChain(model).chain);
+    } catch {
+      return false; // no enabled models in that chain
+    }
+  };
+
+  const autoEntry = {
+    id: AUTO_MODEL_ID,
+    object: 'model',
+    created: 0,
+    owned_by: 'freellmapi',
+    name: 'Auto (router picks the best available model)',
+    context_window: autoContextWindow,
+    // `context_length` is OpenRouter's field name and the one most
+    // OpenAI-compatible clients read; emit both so whichever a client
+    // looks for is populated. Additive — clients ignore unknown fields.
+    context_length: autoContextWindow,
+    // The largest prompt auto can still serve for a tool-calling request
+    // (#2122, #2087). Additive and opt-in: clients size to context_window by
+    // default; `freellmapi setup-claude --context-window max` sizes to this.
+    max_context_window: autoMaxContextWindow(),
+    available: true,
+    unavailable_reason: null,
+  };
+  const fusionEntry = {
+    id: FUSION_MODEL_ID,
+    object: 'model',
+    created: 0,
+    owned_by: 'freellmapi',
+    name: 'Fusion (panel of models answer in parallel, a judge synthesizes one answer)',
+    context_window: autoContextWindow,
+    context_length: autoContextWindow,
+    // Available whenever auto is — fusion needs at least one routable model.
+    available: autoContextWindow != null,
+    unavailable_reason: autoContextWindow != null ? null : 'no_models',
+  };
 
   return [
-    {
-      id: AUTO_MODEL_ID,
-      object: 'model',
-      created: 0,
-      owned_by: 'freellmapi',
-      name: 'Auto (router picks the best available model)',
-      context_window: autoContextWindow,
-      // `context_length` is OpenRouter's field name and the one most
-      // OpenAI-compatible clients read; emit both so whichever a client
-      // looks for is populated. Additive — clients ignore unknown fields.
-      context_length: autoContextWindow,
-      // The largest prompt auto can still serve for a tool-calling request
-      // (#2122, #2087). Additive and opt-in: clients size to context_window by
-      // default; `freellmapi setup-claude --context-window max` sizes to this.
-      max_context_window: autoMaxContextWindow(),
-      available: true,
-      unavailable_reason: null,
-    },
-    {
-      id: FUSION_MODEL_ID,
-      object: 'model',
-      created: 0,
-      owned_by: 'freellmapi',
-      name: 'Fusion (panel of models answer in parallel, a judge synthesizes one answer)',
-      context_window: autoContextWindow,
-      context_length: autoContextWindow,
-      // Available whenever auto is — fusion needs at least one routable model.
-      available: autoContextWindow != null,
-      unavailable_reason: autoContextWindow != null ? null : 'no_models',
-    },
+    // `auto` and `fusion` both route over the active chain.
+    ...(chainReady(AUTO_MODEL_ID) ? [autoEntry, fusionEntry] : []),
     ...claudeFamilyEntries,
-    ...profileRows.map(p => {
+    ...profileRows.filter(p => chainReady(`auto:${p.name.toLowerCase()}`)).map(p => {
       const ctx = advertisedContextWindow(servableContextWindow(JSON.parse(p.ctxs ?? '[]') as (number | null)[]));
       return {
         id: `auto:${p.name.toLowerCase()}`,
@@ -1516,7 +1548,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       groupChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
       if (groupChain.length === 0) {
         const placeholders = members.map(() => '?').join(',');
-        const anyEnabled = db.prepare(`SELECT 1 FROM models WHERE id IN (${placeholders}) AND enabled = 1 LIMIT 1`).get(...members);
+        const anyEnabled = db.prepare(`SELECT 1 FROM models m WHERE m.id IN (${placeholders}) AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))} LIMIT 1`).get(...members);
         // Honest statuses: a model whose providers exist but have no usable key
         // is a server-side configuration gap (503), not a client mistake; a
         // disabled/unknown model is a 404 model_not_found (OpenAI semantics).
@@ -2516,7 +2548,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         // (chain-disabled / no key) — the latter is a server-side
         // configuration gap, so it renders an honest 503.
         const placeholders = members.map(() => '?').join(',');
-        const anyEnabled = db.prepare(`SELECT 1 FROM models WHERE id IN (${placeholders}) AND enabled = 1 LIMIT 1`).get(...members);
+        const anyEnabled = db.prepare(`SELECT 1 FROM models m WHERE m.id IN (${placeholders}) AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))} LIMIT 1`).get(...members);
         if (anyEnabled) {
           res.status(503).json({
             error: {
@@ -2689,7 +2721,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         let mode: 'undecided' | 'passthrough' | 'dialect' | 'json' = 'undecided';
         let heldText = '';
         const preamble: unknown[] = []; // role-only chunks held until flush
-        const toolCallAcc = new Map<number, { id?: string; name: string; args: string }>();
+        const toolCallAcc = new ToolCallAccumulator();
         let upstreamFinish: string | null = null;
         let usageChunk: unknown = null;
         let lastMeta: { id?: string; model?: string; created?: number } = {};
@@ -2850,13 +2882,12 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             if (reasoning.length > 0) streamReasoning += reasoning;
 
             // Buffer tool_call deltas — emitted complete + repaired at end.
+            // ToolCallAccumulator routes each entry so streamed fragments
+            // keep merging by index while a delta packing several complete
+            // calls splits them into separate calls in array order
+            // (see lib/tool-call-accumulator.ts).
             for (const tc of choice.delta?.tool_calls ?? []) {
-              const idx = tc.index ?? 0;
-              if (!toolCallAcc.has(idx)) toolCallAcc.set(idx, { id: undefined, name: '', args: '' });
-              const acc = toolCallAcc.get(idx)!;
-              if (tc.id && !acc.id) acc.id = tc.id;
-              if (tc.function?.name) acc.name += tc.function.name;
-              if (tc.function?.arguments) acc.args += tc.function.arguments;
+              toolCallAcc.add(tc);
             }
 
             normalizeOutboundContent(anyChunk);
@@ -2933,9 +2964,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // calls whose args still aren't valid JSON.
           const schemas = toolSchemaMap(tools);
           let syntheticStreamIds = 0;
-          const completedCalls = [...toolCallAcc.entries()]
-            .sort((a, b) => a[0] - b[0])
-            .map(([, acc]) => ({
+          const completedCalls = toolCallAcc.entries()
+            .map(acc => ({
               id: acc.id && acc.id.length > 0 ? acc.id : `call_stream_${++syntheticStreamIds}`,
               type: 'function' as const,
               function: { name: acc.name, arguments: repairToolArguments(acc.args || '{}', schemas.get(acc.name)) },

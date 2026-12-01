@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Prikaži samo modele koji sada mogu da rade",
+    "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One крајње тачке морају да прихватају POST <base URL>/systemone, као llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Додавање…",
     "discoverModels": "Преузми моделе",
     "probeNow": "Тестирај крајњу тачку",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "По поруци можете приложити највише {count} датотека.",
     "attachTooLarge": "Датотека {name} је превелика. Ограничење је {max}.",
+    "attachTextTooLarge": "{name} има {size}. Текстуалне датотеке иду у промпт, па порука може да садржи највише {max} текста.",
     "attachUnsupported": "Датотека {name} није подржана. Приложите слике (PNG, JPEG, WebP, GIF) или текстуалне датотеке (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Није могуће прочитати датотеку {name}.",
     "noVisionBadge": "Без слика",

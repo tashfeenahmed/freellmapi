@@ -71,6 +71,15 @@ describe('desktop update checks', () => {
     expect(document.body.textContent).toContain('Up to date')
   })
 
+  it('offers the manual download when the native check fails (#2168)', async () => {
+    await render({ phase: 'error', during: 'check', message: 'The update check ended without an answer' })
+    expect(document.body.textContent).toContain('Could not check for updates.')
+    expect(document.body.textContent).not.toContain('Checking…')
+    const link = document.querySelector('a[href="https://github.com/tashfeenahmed/freellmapi/releases/latest"]')
+    expect(link?.textContent).toContain('Download update')
+    expect([...document.querySelectorAll('button')].some(button => button.textContent === 'Try again')).toBe(true)
+  })
+
   it('uses only the native updater when the package supports it', async () => {
     await render(current)
     expect(document.body.textContent).toContain('Up to date')

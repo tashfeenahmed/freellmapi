@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
+    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan."
   },
   "models": {
     "title": "Mga Modelo",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Dapat tumanggap ang mga System One endpoint ng POST <base URL>/systemone, tulad ng llama.cpp, Ollama at LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Dagdag pa...",
     "discoverModels": "Kunin ang mga modelo",
     "probeNow": "Subukan ang endpoint",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",
     "attachTooLarge": "Masyadong malaki ang {name}. Ang limitasyon ay {max}.",
+    "attachTextTooLarge": "Ang {name} ay {size}. Napupunta sa prompt ang mga text file, kaya hanggang {max} na text lang ang kaya ng isang mensahe.",
     "attachUnsupported": "Hindi suportado ang {name}. Maglakip ng mga larawan (PNG, JPEG, WebP, GIF) o mga text file (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Hindi mabasa ang {name}.",
     "noVisionBadge": "Walang larawan",

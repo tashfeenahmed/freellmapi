@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "システムプロンプトの先頭に本日の UTC 日付（YYYY-MM-DD）を追加し、Web 検索で最新情報を取得しやすくします。既に日付が含まれている場合はスキップされます。",
     "injectSystemDateOff": "オフ",
     "injectSystemDateWebSearch": "Web検索時",
-    "injectSystemDateAlways": "常に"
+    "injectSystemDateAlways": "常に",
+    "readyOnlyModels": "今すぐ使えるモデルだけを表示",
+    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。"
   },
   "models": {
     "title": "モデル",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One エンドポイントは、llama.cpp、Ollama、LM Studio と同じく POST <base URL>/systemone を受け付ける必要があります。",
+    "customDecisionFormat": "形式",
     "addingCustom": "追加中…",
     "discoverModels": "モデルを取得",
     "probeNow": "エンドポイントをテスト",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",
     "attachTooLarge": "{name} は大きすぎます。上限は {max} です。",
+    "attachTextTooLarge": "{name} のサイズは {size} です。テキストファイルはプロンプトに入るため、1 件のメッセージに含められるテキストは最大 {max} です。",
     "attachUnsupported": "{name} はサポートされていません。画像 (PNG、JPEG、WebP、GIF) またはテキスト ファイル (TXT、MD、CSV、JSON、LOG) を添付してください。",
     "attachFailed": "{name} を読み取れませんでした。",
     "noVisionBadge": "画像不可",

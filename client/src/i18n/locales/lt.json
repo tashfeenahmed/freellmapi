@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Rodyti tik modelius, kurie gali veikti dabar",
+    "readyOnlyModelsHelp": "Programos, kurios įkelia modelių sąrašą, pavyzdžiui, Open WebUI, matys tik modelius, galinčius priimti užklausą dabar. Modelis vėl atsiras, kai tik galės. Programa vis tiek gali paprašyti viso sąrašo."
   },
   "models": {
     "title": "Modeliai",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One galiniai taškai turi priimti POST <base URL>/systemone, kaip llama.cpp, Ollama ir LM Studio.",
+    "customDecisionFormat": "Formatas",
     "addingCustom": "Prideda...",
     "discoverModels": "Gauti modelius",
     "probeNow": "Išbandyti galinį tašką",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Prie vienos žinutės galite pridėti iki {count} failų.",
     "attachTooLarge": "Failas {name} yra per didelis. Riba yra {max}.",
+    "attachTextTooLarge": "{name} dydis yra {size}. Tekstiniai failai įdedami į raginimą, todėl žinutėje gali būti ne daugiau kaip {max} teksto.",
     "attachUnsupported": "Failas {name} nepalaikomas. Pridėkite vaizdų (PNG, JPEG, WebP, GIF) arba tekstinių failų (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nepavyko perskaityti failo {name}.",
     "noVisionBadge": "Be vaizdų",

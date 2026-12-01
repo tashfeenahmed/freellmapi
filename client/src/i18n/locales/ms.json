@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Senaraikan hanya model yang boleh berjalan sekarang",
+    "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh."
   },
   "models": {
     "title": "Model",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Titik akhir System One mesti menerima POST <base URL>/systemone, seperti llama.cpp, Ollama dan LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Menambah...",
     "discoverModels": "Dapatkan model",
     "probeNow": "Uji endpoint",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda boleh melampirkan sehingga {count} fail bagi setiap mesej.",
     "attachTooLarge": "{name} terlalu besar. Hadnya ialah {max}.",
+    "attachTextTooLarge": "{name} bersaiz {size}. Fail teks dimasukkan ke dalam prompt, jadi satu mesej boleh memuatkan sehingga {max} teks.",
     "attachUnsupported": "{name} tidak disokong. Lampirkan imej (PNG, JPEG, WebP, GIF) atau fail teks (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tiada imej",

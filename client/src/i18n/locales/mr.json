@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
+    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते."
   },
   "models": {
     "title": "मॉडेल्स",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One एंडपॉइंटने POST <base URL>/systemone स्वीकारले पाहिजे, जसे llama.cpp, Ollama आणि LM Studio करतात.",
+    "customDecisionFormat": "फॉरमॅट",
     "addingCustom": "जोडत आहे...",
     "discoverModels": "मॉडेल आणा",
     "probeNow": "एंडपॉइंटची चाचणी करा",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "तुम्ही प्रति संदेश जास्तीत जास्त {count} फाइल्स संलग्न करू शकता.",
     "attachTooLarge": "{name} खूप मोठी आहे. मर्यादा {max} आहे.",
+    "attachTextTooLarge": "{name} चा आकार {size} आहे. मजकूर फाइल्स प्रॉम्प्टमध्ये जातात, त्यामुळे एका संदेशात जास्तीत जास्त {max} मजकूर असू शकतो.",
     "attachUnsupported": "{name} समर्थित नाही. प्रतिमा (PNG, JPEG, WebP, GIF) किंवा मजकूर फाइल्स (TXT, MD, CSV, JSON, LOG) संलग्न करा.",
     "attachFailed": "{name} वाचता आले नाही.",
     "noVisionBadge": "प्रतिमा नाही",

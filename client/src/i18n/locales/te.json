@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ఇప్పుడు పనిచేయగల మోడల్‌లను మాత్రమే చూపించు",
+    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు."
   },
   "models": {
     "title": "మోడల్స్",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ఎండ్‌పాయింట్‌లు llama.cpp, Ollama, LM Studio లాగా POST <base URL>/systemone ను అంగీకరించాలి.",
+    "customDecisionFormat": "ఫార్మాట్",
     "addingCustom": "జోడిస్తోంది...",
     "discoverModels": "మోడల్‌లను తెచ్చు",
     "probeNow": "ఎండ్‌పాయింట్‌ను పరీక్షించండి",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ఒక్కో సందేశానికి మీరు గరిష్టంగా {count} ఫైల్‌లను జోడించవచ్చు.",
     "attachTooLarge": "{name} చాలా పెద్దది. పరిమితి {max}.",
+    "attachTextTooLarge": "{name} పరిమాణం {size}. టెక్స్ట్ ఫైల్‌లు ప్రాంప్ట్‌లోకి వెళ్తాయి, కాబట్టి ఒక సందేశంలో గరిష్ఠంగా {max} టెక్స్ట్ ఉండవచ్చు.",
     "attachUnsupported": "{name} మద్దతు లేదు. చిత్రాలను (PNG, JPEG, WebP, GIF) లేదా టెక్స్ట్ ఫైల్‌లను (TXT, MD, CSV, JSON, LOG) జోడించండి.",
     "attachFailed": "{name} చదవడం సాధ్యం కాలేదు.",
     "noVisionBadge": "చిత్రాలు లేవు",

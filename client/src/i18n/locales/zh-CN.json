@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "在系统提示词前添加当前 UTC 日期（YYYY-MM-DD），便于模型结合联网搜索获取最新信息。若调用方已包含日期则自动跳过。建议选择“关闭”或“仅联网搜索”以保持提示词缓存命中。",
     "injectSystemDateOff": "关闭",
     "injectSystemDateWebSearch": "联网搜索",
-    "injectSystemDateAlways": "始终"
+    "injectSystemDateAlways": "始终",
+    "readyOnlyModels": "仅列出当前可用的模型",
+    "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。"
   },
   "models": {
     "title": "模型",
@@ -524,6 +526,8 @@
     "addDecisionModel": "添加决策模型",
     "customSearchHint": "搜索端点必须接受 Tavily 请求格式的 POST <基础 URL>/search，并返回结果列表。",
     "customDecisionHint": "决策端点必须接受 POST <基础 URL>/decide，并以问题的某个选项作答。",
+    "customDecisionHintSystemOne": "System One 端点必须接受 POST <基础 URL>/systemone，llama.cpp、Ollama 和 LM Studio 都是如此。",
+    "customDecisionFormat": "格式",
     "addingCustom": "添加中…",
     "discoverModels": "获取模型",
     "probeNow": "立即探测",
@@ -959,6 +963,7 @@
     "addMenu": "添加文件和工具",
     "attachTooMany": "每条消息最多可附加 {count} 个文件。",
     "attachTooLarge": "{name} 太大了。上限为 {max}。",
+    "attachTextTooLarge": "{name} 大小为 {size}。文本文件会放入提示词，因此每条消息最多可含 {max} 的文本。",
     "attachUnsupported": "不支持 {name}。请附加图像（PNG、JPEG、WebP、GIF）或文本文件（TXT、MD、CSV、JSON、LOG）。",
     "attachFailed": "无法读取 {name}。",
     "noVisionBadge": "不支持图像",
