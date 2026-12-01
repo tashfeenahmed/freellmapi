@@ -1269,7 +1269,8 @@
       "pi": "Isang minimal na terminal agent na hinuhubog mo gamit ang sarili mong mga extension, skill at prompt template.",
       "reasonix": "Isang terminal coding agent na ginawa para sa DeepSeek, nakabatay sa prefix caching para manatiling mura ang mahahabang session.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Isang lokal na terminal coding agent na may matibay na session, mga pahintulot, at anumang provider na tugma sa OpenAI."
+      "zero": "Isang lokal na terminal coding agent na may matibay na session, mga pahintulot, at anumang provider na tugma sa OpenAI.",
+      "dyad": "Isang open-source na app builder para sa desktop; idagdag ang gateway na ito bilang custom provider gamit ang /v1 URL."
     }
   },
   "update": {

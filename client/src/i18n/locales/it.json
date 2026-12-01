@@ -1269,7 +1269,8 @@
       "pi": "Un agente da terminale minimale che modelli con le tue estensioni, skill e modelli di prompt.",
       "reasonix": "Un agente di programmazione da terminale nativo per DeepSeek, costruito attorno alla cache dei prefissi perché le sessioni lunghe restino economiche.",
       "zcode": "L'agente di codice di Z.ai per i suoi modelli GLM, compatibile con qualsiasi endpoint OpenAI tramite un registro dei fornitori.",
-      "zero": "Un agente di programmazione locale da terminale con sessioni persistenti, permessi e qualsiasi provider compatibile con OpenAI."
+      "zero": "Un agente di programmazione locale da terminale con sessioni persistenti, permessi e qualsiasi provider compatibile con OpenAI.",
+      "dyad": "Un costruttore di app desktop open source; aggiungi questo gateway come provider personalizzato con l'URL /v1."
     }
   },
   "update": {

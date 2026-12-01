@@ -1269,7 +1269,8 @@
       "pi": "Ejen terminal minimalis yang anda bentuk dengan sambungan, kemahiran dan templat prompt anda sendiri.",
       "reasonix": "Ejen pengekodan terminal yang dibina untuk DeepSeek, berasaskan cache awalan supaya sesi panjang kekal murah.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Ejen pengekodan terminal tempatan dengan sesi kekal, kebenaran, dan mana-mana penyedia yang serasi dengan OpenAI."
+      "zero": "Ejen pengekodan terminal tempatan dengan sesi kekal, kebenaran, dan mana-mana penyedia yang serasi dengan OpenAI.",
+      "dyad": "Pembina aplikasi desktop sumber terbuka; tambah get laluan ini sebagai pembekal tersuai dengan URL /v1."
     }
   },
   "update": {

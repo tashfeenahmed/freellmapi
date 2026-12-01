@@ -1269,7 +1269,8 @@
       "pi": "En minimal terminalagent du former med egne utvidelser, ferdigheter og promptmaler.",
       "reasonix": "En terminalbasert kodeagent laget for DeepSeek rundt prefiks-caching, slik at lange økter forblir billige.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "En lokal terminalbasert kodeagent med varige økter, tillatelser og støtte for enhver OpenAI-kompatibel leverandør."
+      "zero": "En lokal terminalbasert kodeagent med varige økter, tillatelser og støtte for enhver OpenAI-kompatibel leverandør.",
+      "dyad": "En appbygger med åpen kildekode for skrivebordet; legg til denne gatewayen som en egendefinert leverandør med /v1-URL-en."
     }
   },
   "update": {

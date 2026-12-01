@@ -1269,7 +1269,8 @@
       "pi": "Ein minimaler Terminal-Agent, den du mit eigenen Erweiterungen, Skills und Prompt-Vorlagen formst.",
       "reasonix": "Ein für DeepSeek gebauter Coding-Agent fürs Terminal, ausgelegt auf Prefix-Caching, damit lange Sitzungen günstig bleiben.",
       "zcode": "Der Coding-Agent von Z.ai für seine GLM-Modelle, der über ein Provider-Verzeichnis jede OpenAI-kompatible Endstelle anspricht.",
-      "zero": "Ein lokaler Terminal-Coding-Agent mit dauerhaften Sitzungen, Berechtigungen und jedem OpenAI-kompatiblen Anbieter."
+      "zero": "Ein lokaler Terminal-Coding-Agent mit dauerhaften Sitzungen, Berechtigungen und jedem OpenAI-kompatiblen Anbieter.",
+      "dyad": "Ein quelloffener Desktop-App-Builder; füge dieses Gateway als eigenen Anbieter mit der /v1-URL hinzu."
     }
   },
   "update": {

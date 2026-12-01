@@ -1269,7 +1269,8 @@
       "pi": "Un agent de terminal minimalist pe care îl modelezi cu propriile extensii, abilități și șabloane de prompturi.",
       "reasonix": "Un agent de programare pentru terminal, nativ DeepSeek, construit în jurul cache-ului de prefix, ca sesiunile lungi să rămână ieftine.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Un agent local de programare în terminal cu sesiuni persistente, permisiuni și orice furnizor compatibil OpenAI."
+      "zero": "Un agent local de programare în terminal cu sesiuni persistente, permisiuni și orice furnizor compatibil OpenAI.",
+      "dyad": "Un constructor de aplicații desktop open source; adaugă acest gateway ca furnizor personalizat cu URL-ul /v1."
     }
   },
   "update": {
