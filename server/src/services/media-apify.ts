@@ -139,8 +139,8 @@ export async function apifyImage(model: string, key: string | null, p: ImagePara
   const route = routes.get(model);
   if (route?.kind !== 'image') return fail('Unknown free Apify image model', 400);
   if (!key) return fail('Apify token required', 401);
-  // The free plan makes one image at the Actor's default size; no size was validated.
-  if ((p.n !== undefined && p.n !== 1) || p.size !== undefined) return fail('This free Apify image configuration makes one image at its default size', 400);
+  // The free plan makes one 1024x1024 image (measured on the validated run); no other size was validated.
+  if ((p.n !== undefined && p.n !== 1) || (p.size !== undefined && p.size !== '1024x1024')) return fail('This free Apify image configuration makes one 1024x1024 image', 400);
   const image = await run(route, model, key, p.prompt, undefined);
   if (!image.subarray(0, 8).equals(PNG)) return fail('Invalid Apify PNG');
   return [{ b64_json: image.toString('base64') }];

@@ -61,6 +61,11 @@ describe('Apify free image', () => {
     expect(posts()).toHaveLength(0);
   });
 
+  it('accepts the 1024x1024 size that OpenAI clients send by default', async () => {
+    setup();
+    await expect(apifyImage(flux, 'unit-test', { prompt, n: 1, size: '1024x1024' })).resolves.toHaveLength(1);
+  });
+
   it('maps the free-plan allowance row to 429', async () => {
     setup({ row: { status: 'free-plan-limit', freePlan: true, success: false, model: flux } });
     await expect(apifyImage(flux, 'unit-test', { prompt })).rejects.toMatchObject({ status: 429 });
@@ -91,7 +96,7 @@ describe('Apify free image', () => {
     await expect(apifyImage(flux, 'unit-test', { prompt })).rejects.toThrow(/oversized/i);
   });
 
-  it.each([{ n: 2 }, { size: '1024x1024' }, { size: '512x512' }])('rejects options the free configuration cannot honor without network calls (%j)', async p => {
+  it.each([{ n: 2 }, { size: '1024x1792' }, { size: '512x512' }])('rejects options the free configuration cannot honor without network calls (%j)', async p => {
     await expect(apifyImage(flux, 'unit-test', { prompt, ...p })).rejects.toMatchObject({ status: 400 });
     expect(transport).not.toHaveBeenCalled();
   });
