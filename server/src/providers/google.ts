@@ -16,6 +16,7 @@ import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout
 import { currentUpstreamWatch } from '../lib/upstream-watch.js';
 import { sanitizeForGemini } from '../lib/gemini-wire.js';
 import { resolveMaxTokens } from '../lib/sampling-params.js';
+import { fitGeminiThinkingBudget } from '../lib/gemini-thinking.js';
 
 export { sanitizeForGemini } from '../lib/gemini-wire.js';
 
@@ -252,7 +253,7 @@ const EFFORT_THINKING_BUDGET: Record<'low' | 'medium' | 'high', number> = {
  * logprobs…) are dropped by the platform policy in lib/sampling-params.ts and
  * are ignored here. Exported for tests.
  */
-export function toGeminiExtendedConfig(options?: CompletionOptions): Record<string, unknown> {
+export function toGeminiExtendedConfig(options?: CompletionOptions, modelId?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {
     topK: options?.top_k,
     seed: options?.seed,
@@ -279,7 +280,12 @@ export function toGeminiExtendedConfig(options?: CompletionOptions): Record<stri
   // default. includeThoughts surfaces thought summaries so reasoning_content
   // flows back out (see extractReasoningContent).
   const effort = options?.reasoning_effort;
-  const budget = options?.thinking_budget;
+  // A client-supplied budget is fitted to the model when the model is known
+  // (see fitGeminiThinkingBudget): an out-of-range value would 400 upstream.
+  const rawBudget = options?.thinking_budget;
+  const budget = rawBudget !== undefined && modelId !== undefined
+    ? fitGeminiThinkingBudget(modelId, rawBudget)
+    : rawBudget;
   if (effort === 'none' || effort === 'minimal' || budget === 0) {
     out.thinkingConfig = { thinkingBudget: 0 };
   } else if (budget !== undefined) {
@@ -614,7 +620,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       // functionCallingConfig is only valid when real function tools are present;
@@ -697,7 +703,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       toolConfig: hasFunctionDeclarations(tools) ? toGeminiToolConfig(options?.tool_choice) : undefined,

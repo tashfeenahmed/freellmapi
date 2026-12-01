@@ -57,6 +57,9 @@ const PURE_MODULES = [
   // Type-only imports today; listed so they stay that way.
   'client-classifier.ts',
   'content.ts',
+  // Imported by the Google adapter and by reasoning-control.ts; a value
+  // import here would recreate the cycle the module exists to avoid.
+  'gemini-thinking.ts',
   'think-tags.ts',
 ];
 

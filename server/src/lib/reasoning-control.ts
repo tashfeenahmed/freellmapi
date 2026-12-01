@@ -18,38 +18,14 @@
 // control, never a broken request.
 
 import type { Platform } from '@freellmapi/shared/types.js';
-import { PLATFORM_PARAM_POLICIES, type ReasoningEffort } from './sampling-params.js';
+import { PLATFORM_PARAM_POLICIES } from './sampling-params.js';
+import { geminiReasoningControl, type ReasoningControl, type ReasoningControlEffort } from './gemini-thinking.js';
+
+export type { ReasoningControl, ReasoningControlEffort };
+
+const NO_OFF: ReasoningControlEffort[] = ['low', 'medium', 'high'];
 import { getProvider } from '../providers/index.js';
 import { OpenAICompatProvider } from '../providers/openai-compat.js';
-
-/** The effort levels the Playground offers ('minimal' is not one of them). */
-export type ReasoningControlEffort = Extract<ReasoningEffort, 'none' | 'low' | 'medium' | 'high'>;
-
-export interface ReasoningControl {
-  /** Efforts this model accepts, weakest first. 'none' only when thinking
-   *  can really be switched off. */
-  efforts: ReasoningControlEffort[];
-  /** Present when an exact thinking-token budget is honored; the range the
-   *  model accepts for a non-zero budget. */
-  thinkingBudget?: { min: number; max: number };
-}
-
-const ALL: ReasoningControlEffort[] = ['none', 'low', 'medium', 'high'];
-const NO_OFF: ReasoningControlEffort[] = ['low', 'medium', 'high'];
-
-// Gemini (native adapter, reasoning_effort/thinking_budget → thinkingConfig).
-// Budgets and on/off per Google's thinking guide: 2.5 Flash and Flash-Lite can
-// turn thinking off (budget 0); 2.5 Pro cannot (min 128). Gemini 3 models
-// take the effort tiers (the adapter's thinkingBudget is accepted there for
-// backward compatibility) but cannot switch thinking off, and Google steers
-// away from exact budgets on them, so they get no budget control. Gemma rows
-// on the same platform match nothing: they get no thinkingConfig at all.
-const GEMINI_RULES: Array<{ pattern: RegExp; control: ReasoningControl }> = [
-  { pattern: /^(models\/)?gemini-2\.5-flash-lite/, control: { efforts: ALL, thinkingBudget: { min: 512, max: 24576 } } },
-  { pattern: /^(models\/)?gemini-2\.5-flash/, control: { efforts: ALL, thinkingBudget: { min: 1, max: 24576 } } },
-  { pattern: /^(models\/)?gemini-2\.5-pro/, control: { efforts: NO_OFF, thinkingBudget: { min: 128, max: 32768 } } },
-  { pattern: /^(models\/)?gemini-3/, control: { efforts: NO_OFF } },
-];
 
 // gpt-oss takes low/medium/high and rejects 'none'/'minimal' (Groq 400s with
 // "must be one of low, medium, or high"), so it never offers Off.
@@ -79,7 +55,7 @@ export function reasoningControlFor(platform: string, modelId: string): Reasonin
 
   let control: ReasoningControl | undefined;
   if (platform === 'google') {
-    control = GEMINI_RULES.find(rule => rule.pattern.test(modelId))?.control;
+    control = geminiReasoningControl(modelId);
   } else if (GPT_OSS.test(modelId) && (forwardsEffortStock(platform) || DEDICATED_ADAPTER_PLATFORMS.has(platform))) {
     control = { efforts: NO_OFF };
   }

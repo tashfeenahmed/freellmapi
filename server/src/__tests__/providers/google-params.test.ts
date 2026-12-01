@@ -107,4 +107,22 @@ describe('toGeminiExtendedConfig', () => {
     expect(toGeminiExtendedConfig({ reasoning_effort: 'high', thinking_budget: 0 }).thinkingConfig)
       .toEqual({ thinkingBudget: 0 });
   });
+
+  it('fits a client-supplied budget to the model when the model is known (#2028)', () => {
+    const budget = (model: string, n: number, effort?: 'low' | 'high') =>
+      (toGeminiExtendedConfig({ thinking_budget: n, reasoning_effort: effort }, model).thinkingConfig as { thinkingBudget?: number } | undefined)?.thinkingBudget;
+    // Inside the range: sent as is.
+    expect(budget('gemini-2.5-flash', 4096)).toBe(4096);
+    // Out of range: clamped, never a 400 upstream.
+    expect(budget('gemini-2.5-flash', 500000)).toBe(24576);
+    expect(budget('gemini-2.5-flash-lite', 10)).toBe(512);
+    expect(budget('gemini-2.5-pro', 1)).toBe(128);
+    // 0 switches thinking off only where the model allows it.
+    expect(budget('gemini-2.5-flash', 0)).toBe(0);
+    expect(budget('gemini-2.5-pro', 0)).toBe(128);
+    // No known budget range: the budget is ignored and the effort tier stands.
+    expect(toGeminiExtendedConfig({ thinking_budget: 2000 }, 'gemini-3-flash-preview')).not.toHaveProperty('thinkingConfig');
+    expect(budget('gemini-3-flash-preview', 2000, 'low')).toBe(1024);
+    expect(toGeminiExtendedConfig({ thinking_budget: 2000 }, 'gemma-4-26b-it')).not.toHaveProperty('thinkingConfig');
+  });
 });
