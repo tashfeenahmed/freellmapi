@@ -49,6 +49,7 @@ const REVEAL_RATE_LIMIT_RPM = 60;
 const REVEAL_PATH_RE = /^\/[^/]+\/reveal\/?$/;
 import { errorHandler } from './middleware/errorHandler.js';
 import { collapseDoubledV1Prefix } from './middleware/doubled-v1.js';
+import { addMissingV1Prefix } from './middleware/missing-v1.js';
 import { clientContextMiddleware } from './lib/client-context.js';
 import type { Config } from './lib/config.js';
 import { loadConfig } from './lib/config.js';
@@ -213,6 +214,9 @@ export function createApp(config?: Config) {
   // it, so the request gets the same body limits, rate limiting and auth as
   // the canonical path.
   app.use(collapseDoubledV1Prefix);
+  // The opposite slip (#1913): an OpenAI client given the bare origin as its
+  // base URL calls `/models` and `/chat/completions` with no `/v1`.
+  app.use(addMissingV1Prefix);
   app.use(cors({
     origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
       callback(null, !origin || allowedCorsOrigins.has(origin));
