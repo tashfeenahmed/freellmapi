@@ -28,6 +28,7 @@ const analyticsIds: Record<string, string> = {
   reasonix: 'reasonix',
   zcode: 'zcode',
   zero: 'zero',
+  dyad: 'dyad',
   cursor: 'cursor',
 }
 

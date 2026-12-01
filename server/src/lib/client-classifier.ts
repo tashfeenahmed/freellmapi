@@ -21,6 +21,7 @@ export const CLIENT_AGENTS = [
   'reasonix',
   'zero',
   'zcode',
+  'dyad',
   'cursor',
   'gemini-cli',
   'zed',
@@ -55,6 +56,9 @@ export function classifyClientAgent(req: Request): ClientAgent {
   // x-session-id, so this must run before the /v1/messages fallback below
   // that reads that header as Claude Code.
   if (header(req, 'x-zcode-app-version') || header(req, 'x-title').startsWith('z code')) return 'zcode';
+  // Dyad sends the generic AI SDK user agent, but stamps every model call with
+  // its own request id header (src/ipc/utils/provider_options.ts in dyad-sh/dyad).
+  if (header(req, 'x-dyad-internal-request-id')) return 'dyad';
 
   // UA signals must beat wire-format fallbacks: Qwen Code speaks the Gemini
   // wire on /v1beta, and a plain openai SDK can call /v1/responses — neither

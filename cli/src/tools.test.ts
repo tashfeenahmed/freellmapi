@@ -818,6 +818,18 @@ describe('tool generators', () => {
     expect(value.providers[0].description).toBe('FreeLLMAPI (Work Box)');
   });
 
+  it('prints Dyad custom provider values without touching its database (#1913)', () => {
+    const tool = tools.find(entry => entry.id === 'dyad')!;
+    expect(tool.configType).toBe('guide');
+    const generation = tool.generate({ ...context, url: 'http://localhost:3000/' });
+    // Dyad's providers live in its SQLite DB and its keys in the OS keychain.
+    expect(generation.files).toEqual([]);
+    // Dyad appends /models and /chat/completions to the base URL as typed.
+    expect(generation.notes).toContain('API Base URL: http://localhost:3000/v1');
+    expect(generation.notes.join('\n')).toContain('freellmapi-test-key');
+    expect(generation.notes.join('\n')).toContain('Model ID fast-coder');
+  });
+
   it('writes AtomCode account and model tables with a root default_model', () => {
     const [config] = tools.find(tool => tool.id === 'atomcode')!.generate(context).files;
     expect(asPosix(config.path)).toBe('/home/tester/.atomcode/config.toml');

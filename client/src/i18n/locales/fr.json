@@ -1260,7 +1260,8 @@
       "pi": "Un agent de terminal minimaliste que vous façonnez avec vos propres extensions, compétences et modèles de prompts.",
       "reasonix": "Un agent de code pour le terminal pensé pour DeepSeek, bâti autour du cache de préfixe pour que les longues sessions restent bon marché.",
       "zcode": "L'agent de code de Z.ai pour ses modèles GLM, compatible avec tout point de terminaison OpenAI via un registre de fournisseurs.",
-      "zero": "Un agent de code local dans le terminal avec sessions durables, gestion des permissions et tout fournisseur compatible OpenAI."
+      "zero": "Un agent de code local dans le terminal avec sessions durables, gestion des permissions et tout fournisseur compatible OpenAI.",
+      "dyad": "Un créateur d'applications de bureau open source ; ajoutez cette passerelle comme fournisseur personnalisé avec l'URL /v1."
     }
   },
   "update": {

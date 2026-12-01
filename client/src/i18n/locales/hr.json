@@ -1260,7 +1260,8 @@
       "pi": "Minimalistički terminalski agent koji oblikujete vlastitim proširenjima, vještinama i predlošcima upita.",
       "reasonix": "Terminalski agent za programiranje izrađen za DeepSeek, oko predmemoriranja prefiksa, kako bi duge sesije ostale jeftine.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Lokalni terminalski agent za programiranje s trajnim sesijama, dozvolama i podrškom za svakog davatelja kompatibilnog s OpenAI-jem."
+      "zero": "Lokalni terminalski agent za programiranje s trajnim sesijama, dozvolama i podrškom za svakog davatelja kompatibilnog s OpenAI-jem.",
+      "dyad": "Alat otvorenog koda za izradu desktop aplikacija; dodajte ovaj pristupnik kao prilagođenog pružatelja s URL-om /v1."
     }
   },
   "update": {

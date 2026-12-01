@@ -384,6 +384,21 @@ exports[`tool generators > setup-dsh has stable golden output 1`] = `
 }
 `;
 
+exports[`tool generators > setup-dyad has stable golden output 1`] = `
+{
+  "files": [],
+  "notes": [
+    "In Dyad open Settings → AI Providers → Add custom provider and enter:",
+    "Provider ID: freellmapi",
+    "Display Name: FreeLLMAPI",
+    "API Base URL: http://localhost:3000/v1",
+    "Open the FreeLLMAPI provider, choose Setup API Key, and paste: freellmapi-test-key",
+    "Under Models choose Add Custom Model with Model ID fast-coder (or Import Models to pick from the live list).",
+    "Max Output Tokens and Context Window can stay empty. Then pick the model in the chat model picker.",
+  ],
+}
+`;
+
 exports[`tool generators > setup-generic has stable golden output 1`] = `
 {
   "files": [],

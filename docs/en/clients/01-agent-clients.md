@@ -5,6 +5,7 @@
 [← Back to README](../README.md) · [Documentation index](../README.md) · [All supported agents](02-supported-agents.md)
 
 - [OpenAI-compatible clients](#openai-compatible-clients)
+- [Dyad](#dyad)
 - [Claude Desktop (third-party gateway)](#claude-desktop-third-party-gateway)
 - [Coding agents](#coding-agents)
 - [QwenPaw](#qwenpaw)
@@ -42,6 +43,37 @@ FreeLLMAPI serves on that URL. You still need at least one provider key under
 **Keys**; check that requests work in the **Playground** first. If WorkBuddy
 runs on a different machine, turn on **Allow LAN access** in the desktop app's
 tray menu and use that machine's LAN address instead of `127.0.0.1`.
+
+## Dyad
+
+[Dyad](https://www.dyad.sh) is an open-source desktop app builder. It talks to
+FreeLLMAPI as a custom OpenAI-compatible provider over Chat Completions, with
+streaming and tool calls. Dyad stores custom providers in its own database and
+keeps the key in the system keychain, so there is no config file to write;
+`npx freellmapi setup-dyad --url http://localhost:3001` prints the values with
+your key filled in.
+
+1. In Dyad open **Settings**, scroll to **AI Providers** and choose **Add
+   custom provider**.
+2. Fill in the form:
+   - **Provider ID**: `freellmapi` (no spaces)
+   - **Display Name**: `FreeLLMAPI`
+   - **API Base URL**: `http://localhost:3001/v1` for a self-hosted server, or
+     `http://127.0.0.1:31415/v1` for the desktop app. Keep `/v1`: Dyad adds
+     `/models` and `/chat/completions` to this URL as typed.
+   - **Environment Variable**: leave empty.
+3. Open the new **FreeLLMAPI** provider, choose **Setup API Key** and paste
+   the unified key from the dashboard.
+4. Under **Models**, choose **Import Models** to pick from the live model list,
+   or **Add Custom Model** with **Model ID** `auto` (FreeLLMAPI picks the
+   model) or any id from the Models page. **Max Output Tokens** and **Context
+   Window** can stay empty.
+5. Pick the model in Dyad's chat model picker.
+
+If Dyad reports "The provider endpoint did not return valid JSON" when you
+import models, or a `404 Not Found` with an HTML body when you chat, the base
+URL is missing `/v1`. Newer FreeLLMAPI builds also accept the bare origin, but
+`/v1` works with every version.
 
 ## Claude Desktop (third-party gateway)
 
