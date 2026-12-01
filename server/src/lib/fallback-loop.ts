@@ -1622,7 +1622,9 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
   // Durable per-attempt trace (P2 #15): every dispatched attempt — including
   // the successful final one — is recorded with timing and outcome, then
   // persisted as one insert batch into `request_attempts`, keyed to the
-  // terminal `requests` row of this ladder. The trace rides AsyncLocalStorage
+  // terminal `requests` row of this ladder; the ladder's earlier rows point at
+  // that row (requests.attempts_request_id), so each of them shows the same
+  // trail without a copy. The trace rides AsyncLocalStorage
   // so logRequest() (called deep inside the surfaces' dispatch closures) can
   // report back the row ids it writes without any surface changing. The flush
   // runs after the loop returns — i.e. after the response is finished — so it
