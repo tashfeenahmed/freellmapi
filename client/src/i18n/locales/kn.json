@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ಈಗ ಚಲಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ",
+    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು."
   },
   "models": {
     "title": "ಮಾದರಿಗಳು",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳು POST <base URL>/systemone ಅನ್ನು ಸ್ವೀಕರಿಸಬೇಕು, llama.cpp, Ollama ಮತ್ತು LM Studio ಮಾಡುವಂತೆ.",
+    "customDecisionFormat": "ಸ್ವರೂಪ",
     "addingCustom": "ಸೇರಿಸಲಾಗುತ್ತಿದೆ...",
     "discoverModels": "ಮಾದರಿಗಳನ್ನು ತರಿಸಿ",
     "probeNow": "ಎಂಡ್‌ಪಾಯಿಂಟ್ ಪರೀಕ್ಷಿಸಿ",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ ನೀವು ಗರಿಷ್ಠ {count} ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು.",
     "attachTooLarge": "{name} ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. ಮಿತಿ {max} ಆಗಿದೆ.",
+    "attachTextTooLarge": "{name} ಗಾತ್ರ {size}. ಪಠ್ಯ ಫೈಲ್‌ಗಳು ಪ್ರಾಂಪ್ಟ್‌ಗೆ ಸೇರುತ್ತವೆ, ಆದ್ದರಿಂದ ಒಂದು ಸಂದೇಶದಲ್ಲಿ ಗರಿಷ್ಠ {max} ಪಠ್ಯ ಇರಬಹುದು.",
     "attachUnsupported": "{name} ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ಚಿತ್ರಗಳನ್ನು (PNG, JPEG, WebP, GIF) ಅಥವಾ ಪಠ್ಯ ಫೈಲ್‌ಗಳನ್ನು (TXT, MD, CSV, JSON, LOG) ಲಗತ್ತಿಸಿ.",
     "attachFailed": "{name} ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     "noVisionBadge": "ಚಿತ್ರಗಳಿಲ್ಲ",

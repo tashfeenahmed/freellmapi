@@ -11,6 +11,8 @@ import type {
 } from '@freellmapi/shared/types.js';
 import { routeRequest, hasEnabledToolsModel, resolveStickyPreference, routingReserveTokens, resolveModelGroupCandidates, resolveRoutingChain, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
 import { getDb } from '../db/index.js';
+import { retiredUpstreamSwitchedOffSql } from '../services/model-state.js';
+import { getActiveProfileId } from '../services/profile-models.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
@@ -897,7 +899,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       groupChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
       if (groupChain.length === 0) {
         const placeholders = members.map(() => '?').join(',');
-        const anyEnabled = db.prepare(`SELECT 1 FROM models WHERE id IN (${placeholders}) AND enabled = 1 LIMIT 1`).get(...members);
+        const anyEnabled = db.prepare(`SELECT 1 FROM models m WHERE m.id IN (${placeholders}) AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))} LIMIT 1`).get(...members);
         const reason = anyEnabled ? 'has no providers with an enabled key' : 'is disabled';
         res.status(400).json({
           error: {

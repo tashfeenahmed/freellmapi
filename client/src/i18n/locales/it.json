@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Mostra solo i modelli che possono funzionare ora",
+    "readyOnlyModelsHelp": "Le app che caricano l'elenco dei modelli, come Open WebUI, vedono solo i modelli che possono accettare una richiesta in questo momento. Un modello ricompare appena possibile. Un'app può comunque chiedere l'elenco completo."
   },
   "models": {
     "title": "Modelli",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Gli endpoint System One devono accettare POST <base URL>/systemone, come fanno llama.cpp, Ollama e LM Studio.",
+    "customDecisionFormat": "Formato",
     "addingCustom": "Aggiunta…",
     "discoverModels": "Recupera modelli",
     "probeNow": "Testa l'endpoint",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Puoi allegare fino a {count} file per messaggio.",
     "attachTooLarge": "{name} è troppo grande. Il limite è {max}.",
+    "attachTextTooLarge": "{name} è di {size}. I file di testo finiscono nel prompt, quindi un messaggio può contenere fino a {max} di testo.",
     "attachUnsupported": "{name} non è supportato. Allega immagini (PNG, JPEG, WebP, GIF) o file di testo (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Impossibile leggere {name}.",
     "noVisionBadge": "No immagini",

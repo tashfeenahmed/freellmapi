@@ -116,6 +116,9 @@ interface DecisionModelRow {
   /** The endpoint key a custom row is bound to; null for catalog rows, which
    *  draw from any healthy key of their platform. */
   key_id: number | null;
+  /** Custom rows only: the wire format of the endpoint (#2148). NULL means
+   *  'decide', the only format before the column existed. */
+  decision_format: string | null;
 }
 
 interface DecisionModelMeta {
@@ -135,7 +138,7 @@ function parseMeta(raw: string | null): DecisionModelMeta {
 
 function allDecisionRows(): DecisionModelRow[] {
   return getDb()
-    .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, meta_json, key_id
+    .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, meta_json, key_id, decision_format
                 FROM media_models WHERE modality = ? ORDER BY priority, id`)
     .all(DECISION_MODALITY) as DecisionModelRow[];
 }
@@ -149,7 +152,63 @@ interface AdapterResult {
   truncated?: boolean;
 }
 
-type Adapter = (cred: ReservedProviderCredential, modelId: string, body: DecisionRequest, signal?: AbortSignal) => Promise<AdapterResult>;
+/** `decisionFormat` is the row's stored format; only the custom adapter reads it. */
+type Adapter = (cred: ReservedProviderCredential, modelId: string, body: DecisionRequest, signal?: AbortSignal, decisionFormat?: string | null) => Promise<AdapterResult>;
+
+// ── Custom endpoint formats (#2148) ─────────────────────────────────────────
+//
+// 'decide'    - POST {base_url}/decide, { model, prompt, choices, context } in,
+//               { decision, confidence, reasoning } out, one call per question.
+//               The original custom contract (#1777) and the default.
+// 'systemone' - POST {base_url}/systemone, { model, state, questions } in,
+//               { answers: { <id>: typed answer }, usage } out, all questions
+//               in one call. The shape FreeLLMAPI serves on /v1/systemone and
+//               llama.cpp, Ollama and LM Studio document for decision models.
+export const CUSTOM_DECISION_FORMATS = ['decide', 'systemone'] as const;
+export type CustomDecisionFormat = (typeof CUSTOM_DECISION_FORMATS)[number];
+
+/** A stored format; NULL and unknown values read as 'decide'. */
+export function customDecisionFormatOf(raw: string | null | undefined): CustomDecisionFormat {
+  return raw === 'systemone' ? 'systemone' : 'decide';
+}
+
+/** Error code of a custom endpoint that answered, but not in its format. */
+export const DECISION_FORMAT_MISMATCH = 'decision_format_mismatch';
+
+const FORMAT_LABEL: Record<CustomDecisionFormat, string> = { decide: '/decide', systemone: 'System One' };
+
+/** What a user can act on when the endpoint answered something that is not a
+ *  decision in the configured format. Servers that do not know a route can
+ *  still answer HTTP 200 (LM Studio logs "Unexpected endpoint or method ...
+ *  Returning 200 anyway"), so a 200 alone proves nothing. */
+function formatMismatch(format: CustomDecisionFormat, got: unknown): DecisionError {
+  const other: CustomDecisionFormat = format === 'decide' ? 'systemone' : 'decide';
+  let sample = '';
+  try {
+    sample = typeof got === 'string' ? got : JSON.stringify(got) ?? '';
+  } catch { /* leave it empty */ }
+  sample = sample.trim().slice(0, 120);
+  return new DecisionError(
+    `custom decision endpoint did not answer in the ${FORMAT_LABEL[format]} format` +
+      (sample ? ` (got ${sample})` : '') +
+      `. Check the base URL, or set the endpoint's format to ${FORMAT_LABEL[other]}.`,
+    502,
+    DECISION_FORMAT_MISMATCH,
+  );
+}
+
+/** upstream() for a custom endpoint: a 404 or 405 means the route is not
+ *  there, and a body that is not JSON is not a decision either; both have the
+ *  same fix as a wrong body. */
+async function customUpstream(format: CustomDecisionFormat, url: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+  try {
+    return await upstream(url, 'custom', init, signal);
+  } catch (e) {
+    if (e instanceof DecisionError && (e.status === 404 || e.status === 405)) throw formatMismatch(format, e.message);
+    if (e instanceof SyntaxError) throw formatMismatch(format, 'a body that is not JSON');
+    throw e;
+  }
+}
 
 /** A back-off stated inside an error body: JSON first (RetryInfo-shaped), the
  *  raw text as prose otherwise. Mirrors buildUpstreamError in providers/base.ts. */
@@ -487,43 +546,15 @@ const ADAPTERS: Record<string, Adapter> = {
     if (json?.error) throw new DecisionError(`openrouter: ${json.error.message ?? 'error'}`, 502);
     return { answers: answersOf(json?.answers, 'openrouter'), usage: usageOf(json?.usage) };
   },
-  // Custom/local decision endpoint (#1777). Proposed generic contract, not a
-  // maintainer-declared standard: no existing provider shares a wire shape,
-  // so the endpoint speaks POST {base_url}/decide with
-  // { model, prompt, choices, context } and answers
-  // { decision, confidence, reasoning }. One call per question — a single
-  // decision value cannot answer several distinct questions — and each
-  // answer is validated against its question the way the built-in adapters
-  // validate theirs. Auth mirrors the custom search relay (Bearer key; the
-  // stored sentinel for keyless endpoints). SSRF is inherited: upstream()
-  // goes through proxyFetch and the url-guard (#440).
-  custom: async (cred, modelId, body, signal) => {
+  // Custom/local decision endpoint (#1777). Auth mirrors the custom search
+  // relay (Bearer key; the stored sentinel for keyless endpoints). SSRF is
+  // inherited: upstream() goes through proxyFetch and the url-guard (#440).
+  // The row picks the wire format (#2148): /decide (default) or System One.
+  custom: async (cred, modelId, body, signal, decisionFormat) => {
     if (!cred.baseUrl) throw new DecisionError('custom decision endpoint has no base URL', 502);
-    const stateText = typeof body.state === 'string' ? body.state : JSON.stringify(body.state) ?? '';
-    const answers: Record<string, unknown> = {};
-    let inputTokens = 0;
-    let outputTokens = 0;
-    for (const [id, question] of Object.entries(body.questions)) {
-      const choices = customDecisionChoices(id, question);
-      const instructions = typeof question.instructions === 'string'
-        ? question.instructions
-        : JSON.stringify(question.instructions) ?? '';
-      const json = await upstream(`${cred.baseUrl}/decide`, 'custom', {
-        method: 'POST', redirect: 'error',
-        headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: modelId,
-          prompt: stateText ? `${instructions}\n\nState: ${stateText}` : instructions,
-          choices,
-          context: body.state,
-        }),
-      }, signal) as { decision?: unknown; confidence?: unknown; reasoning?: unknown; usage?: unknown; error?: unknown } | null;
-      const usage = usageOf(json?.usage);
-      inputTokens += usage.input_tokens;
-      outputTokens += usage.output_tokens;
-      answers[id] = customDecisionAnswer(id, question, json);
-    }
-    return { answers, usage: { input_tokens: inputTokens, output_tokens: outputTokens } };
+    return customDecisionFormatOf(decisionFormat) === 'systemone'
+      ? customSystemOne(cred, modelId, body, signal)
+      : customDecide(cred, modelId, body, signal);
   },
 };
 
@@ -535,6 +566,77 @@ export const DECISION_PLATFORMS = new Set(Object.keys(ADAPTERS));
  *  catalog rows, so catalog-sync must never insert or prune them — the same
  *  exclusion SEARCH_ENGINE_PLATFORMS applies to custom search relays. */
 export const CATALOG_DECISION_PLATFORMS = new Set([...DECISION_PLATFORMS].filter(p => p !== 'custom'));
+
+// Proposed generic contract (#1777), not a maintainer-declared standard: the
+// endpoint speaks POST {base_url}/decide with { model, prompt, choices,
+// context } and answers { decision, confidence, reasoning }. One call per
+// question: a single decision value cannot answer several distinct questions.
+// Each answer is validated against its question the way the built-in adapters
+// validate theirs.
+async function customDecide(cred: ReservedProviderCredential, modelId: string, body: DecisionRequest, signal?: AbortSignal): Promise<AdapterResult> {
+  const stateText = typeof body.state === 'string' ? body.state : JSON.stringify(body.state) ?? '';
+  const answers: Record<string, unknown> = {};
+  let inputTokens = 0;
+  let outputTokens = 0;
+  for (const [id, question] of Object.entries(body.questions)) {
+    const choices = customDecisionChoices(id, question);
+    const instructions = typeof question.instructions === 'string'
+      ? question.instructions
+      : JSON.stringify(question.instructions) ?? '';
+    const json = await customUpstream('decide', `${cred.baseUrl}/decide`, {
+      method: 'POST', redirect: 'error',
+      headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: modelId,
+        prompt: stateText ? `${instructions}\n\nState: ${stateText}` : instructions,
+        choices,
+        context: body.state,
+      }),
+    }, signal) as { decision?: unknown; confidence?: unknown; reasoning?: unknown; usage?: unknown; error?: unknown } | null;
+    const usage = usageOf(json?.usage);
+    inputTokens += usage.input_tokens;
+    outputTokens += usage.output_tokens;
+    answers[id] = customDecisionAnswer(id, question, json);
+  }
+  return { answers, usage: { input_tokens: inputTokens, output_tokens: outputTokens } };
+}
+
+// System One (#2148): the request FreeLLMAPI itself accepts on /v1/systemone,
+// forwarded as is, every question in one call (the format answers a map of
+// questions; /decide's one-call-per-question limit does not apply). The answer
+// is checked by the rules checkedDecisionResult applies to the built-ins,
+// except the model identity: a local server may report its loaded model under
+// another name (llama.cpp reports its own model name), and the operator chose
+// the server. Only the requested answers are passed on.
+async function customSystemOne(cred: ReservedProviderCredential, modelId: string, body: DecisionRequest, signal?: AbortSignal): Promise<AdapterResult> {
+  const json = await customUpstream('systemone', `${cred.baseUrl}/systemone`, {
+    method: 'POST', redirect: 'error',
+    headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: modelId, state: body.state, questions: body.questions }),
+  }, signal) as { model?: unknown; answers?: unknown; usage?: unknown; error?: unknown; model_version?: unknown } | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json) || json.error !== undefined ||
+      !json.answers || typeof json.answers !== 'object' || Array.isArray(json.answers) ||
+      (json.model !== undefined && typeof json.model !== 'string')) {
+    throw formatMismatch('systemone', json);
+  }
+  const raw = json.answers as Record<string, unknown>;
+  const probability = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+  const answers: Record<string, unknown> = {};
+  for (const [id, question] of Object.entries(body.questions)) {
+    const answer = raw[id] as Record<string, unknown> | undefined;
+    if (!answer || typeof answer !== 'object' || answer.type !== question.type) throw formatMismatch('systemone', json);
+    const valid = question.type === 'choice'
+      ? typeof answer.choice === 'string' && !!question.criteria && typeof question.criteria === 'object' &&
+        Object.hasOwn(question.criteria as object, answer.choice)
+      : question.type === 'noul' ? probability(answer.noul)
+        : typeof answer.score === 'number' && Number.isFinite(answer.score);
+    if (!valid || (answer.confidence !== undefined && !probability(answer.confidence))) {
+      throw new DecisionError(`custom decision endpoint returned an invalid ${question.type} answer for '${id}'`, 502);
+    }
+    answers[id] = answer;
+  }
+  return { answers, usage: usageOf(json.usage), ...(typeof json.model_version === 'string' ? { modelVersion: json.model_version } : {}) };
+}
 
 /** The options a custom decision endpoint chooses from, per question type. */
 function customDecisionChoices(id: string, question: DecisionQuestion): string[] {
@@ -579,8 +681,11 @@ function customDecisionAnswer(
   question: DecisionQuestion,
   json: { decision?: unknown; confidence?: unknown; reasoning?: unknown; error?: unknown } | null,
 ): Record<string, unknown> {
-  if (!json || typeof json !== 'object' || Array.isArray(json) || json.error !== undefined) {
-    throw new DecisionError('custom decision endpoint returned an error or no answer', 502);
+  // No object, an error body, or no `decision` field at all: the endpoint did
+  // not speak /decide (LM Studio answers an unknown route with 200 and an
+  // error body). A decision that is present but wrong is checked below.
+  if (!json || typeof json !== 'object' || Array.isArray(json) || json.error !== undefined || !('decision' in json)) {
+    throw formatMismatch('decide', json);
   }
   const decision = typeof json.decision === 'string' ? json.decision
     : typeof json.decision === 'number' && Number.isFinite(json.decision) ? String(json.decision)
@@ -713,6 +818,90 @@ export function decisionsAvailable(): boolean {
   });
 }
 
+// ── Health of custom decision endpoints (#2148) ─────────────────────────────
+//
+// The key health pass asks GET {base_url}/models, which a server answers
+// whether or not it serves decisions in the configured format, so a custom
+// decision endpoint looked healthy while every decision failed. For a custom
+// key with enabled decision rows, the pass also sends this one-question probe
+// in the row's format, and only an answer that parses as a decision in that
+// format counts. Not logged to decision_requests and not budgeted: it is a
+// health check, like the /models probe it follows.
+//
+// The probe is real inference, and the health pass runs every ~5 minutes: on
+// a local LM Studio or llama.cpp box that keeps a model loaded and busy, and a
+// remote endpoint may charge for it. So a configuration (key, base URL, model,
+// format) that answered correctly once is remembered as verified and not
+// probed again in this process. A decision served in that configuration
+// verifies it too. A configuration that FAILED is probed on every pass: those
+// calls fail fast, and they are how a fix is noticed. Changing the base URL,
+// model or format is a new configuration, so it gets a fresh probe. The memory
+// is per process; a restart costs one probe per configuration.
+const HEALTH_PROBE: DecisionRequest = {
+  state: 'The sky is blue.',
+  questions: { probe: { type: 'noul', instructions: 'Is this sentence about the sky?' } },
+};
+
+const verifiedDecisionConfigs = new Set<string>();
+
+function decisionConfigKey(keyId: number, baseUrl: string, modelId: string, format: string | null): string {
+  return JSON.stringify([keyId, baseUrl.trim().replace(/\/+$/, ''), modelId, customDecisionFormatOf(format)]);
+}
+
+/** Test seam: forget every verified configuration, as a restart would. */
+export function clearVerifiedDecisionProbes(): void {
+  verifiedDecisionConfigs.clear();
+}
+
+export type CustomDecisionProbe =
+  | { checked: false }
+  | { checked: true; error: string | null; decisionOnly: boolean };
+
+/**
+ * Probe the decision route of one custom endpoint key. `checked: false` means
+ * there was nothing to probe or the result says nothing about the format
+ * (no decision rows, a configuration already verified, a transport error,
+ * a 429): the
+ * caller keeps its /models verdict. `error` is null when the endpoint answered
+ * a valid decision. `decisionOnly` says whether the endpoint serves anything
+ * but decisions, so the caller can leave a chat endpoint's status alone.
+ */
+export async function probeCustomDecisionEndpoint(keyId: number, apiKey: string, baseUrl: string | null): Promise<CustomDecisionProbe> {
+  const trimmed = baseUrl?.trim();
+  if (!trimmed) return { checked: false };
+  const db = getDb();
+  const row = db.prepare(`
+    SELECT mm.model_id, mm.decision_format FROM media_models mm
+      JOIN api_keys k ON k.id = mm.key_id
+     WHERE mm.platform = 'custom' AND mm.modality = ? AND mm.enabled = 1
+       AND k.platform = 'custom' AND (k.id = ? OR k.base_url = ?)
+     ORDER BY mm.priority, mm.id LIMIT 1
+  `).get(DECISION_MODALITY, keyId, baseUrl) as { model_id: string; decision_format: string | null } | undefined;
+  if (!row) return { checked: false };
+  const config = decisionConfigKey(keyId, trimmed, row.model_id, row.decision_format);
+  if (verifiedDecisionConfigs.has(config)) return { checked: false };
+
+  const others = db.prepare(`
+    SELECT (SELECT COUNT(*) FROM models WHERE platform = 'custom' AND key_id = ?)
+         + (SELECT COUNT(*) FROM embedding_models WHERE platform = 'custom' AND key_id = ?)
+         + (SELECT COUNT(*) FROM media_models WHERE platform = 'custom' AND key_id = ? AND modality <> ?) AS n
+  `).get(keyId, keyId, keyId, DECISION_MODALITY) as { n: number };
+  const decisionOnly = others.n === 0;
+
+  try {
+    await ADAPTERS.custom!({ id: keyId, key: apiKey, baseUrl: trimmed.replace(/\/+$/, ''), release: () => {} },
+      row.model_id, HEALTH_PROBE, undefined, row.decision_format);
+    verifiedDecisionConfigs.add(config);
+    return { checked: true, error: null, decisionOnly };
+  } catch (e) {
+    // Only an answer from the server says something about the format. A
+    // refused connection or a timeout is the network; a 429 is the server
+    // asking for less traffic. Both leave the /models verdict standing.
+    if (!(e instanceof DecisionError) || e.status === 429) return { checked: false };
+    return { checked: true, error: e.message, decisionOnly };
+  }
+}
+
 function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<string>, rowId?: number, extraction = false): DecisionModelRow[] {
   const enabled = allDecisionRows().filter(r => r.enabled === 1 && ADAPTERS[r.platform] && (isClairic(r.model_id)) === extraction);
   if (rowId !== undefined) {
@@ -769,18 +958,28 @@ export async function runDecision(body: DecisionRequest | ExtractionRequest, opt
       const started = Date.now();
       try {
         const out = extraction ? await extractClairic(credential, row.model_id, body, opts.signal)
-          : await ADAPTERS[row.platform]!(credential, row.model_id, body, opts.signal);
+          : await ADAPTERS[row.platform]!(credential, row.model_id, body, opts.signal, row.decision_format);
         logDecision(row, credential.id, 'ok', Date.now() - started, questionCount, out.usage.input_tokens, clientAgent, null);
         // A served decision is evidence the key works, the same as a served
         // chat request (#1493) or search (#1612). Decision routing fires every
         // turn, so a decision key that serves fine but once got demoted to
         // 'error' by a blip had no way back into the pool.
         markKeyHealthyFromRequest(credential.id);
+        // #2148: a served custom decision proves its configuration, so the
+        // health pass does not need to spend a probe on it.
+        if (row.platform === 'custom' && credential.baseUrl) {
+          verifiedDecisionConfigs.add(decisionConfigKey(credential.id, credential.baseUrl, row.model_id, row.decision_format));
+        }
         return { model: row.model_id, provider: row.platform, ...out };
       } catch (err: any) {
         const e = err instanceof DecisionError ? err : new DecisionError(String(err?.message ?? err), 502);
         logDecision(row, credential.id, 'error', Date.now() - started, questionCount, 0, clientAgent, e.message.slice(0, 300));
         coolDown(row, credential.id, e);
+        // A verified configuration that now answers in the wrong format (the
+        // server was swapped or reconfigured) goes back to being probed.
+        if (row.platform === 'custom' && credential.baseUrl && e.code === DECISION_FORMAT_MISMATCH) {
+          verifiedDecisionConfigs.delete(decisionConfigKey(credential.id, credential.baseUrl, row.model_id, row.decision_format));
+        }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
         if (opts.signal?.aborted) throw new DecisionError('decision cancelled by the client', 499);
@@ -794,6 +993,22 @@ export async function runDecision(body: DecisionRequest | ExtractionRequest, opt
   }
 
   if (attempted === 0 && !lastError) {
+    // #2148: a custom endpoint whose key check failed (for instance it
+    // answered in the wrong decision format) has no usable key. Say why,
+    // instead of suggesting a Cloudflare or OpenRouter key.
+    const failingCustom = chain
+      .filter(row => row.platform === 'custom' && row.key_id != null)
+      .map(row => getDb()
+        .prepare("SELECT last_health_error FROM api_keys WHERE id = ? AND enabled = 1 AND status NOT IN ('healthy', 'unknown')")
+        .get(row.key_id) as { last_health_error: string | null } | undefined)
+      .find(k => k?.last_health_error);
+    if (failingCustom && !chain.some(row => row.platform !== 'custom' && hasUsableKey(row.platform))) {
+      throw new DecisionError(
+        `The custom decision endpoint failed its key check: ${failingCustom.last_health_error!.slice(0, 300)}`,
+        503,
+        'no_decision_keys',
+      );
+    }
     if (chain.some(row => hasUsableKey(row.platform))) {
       throw new DecisionError(
         'Every decision key is cooling down (rate limited or rejected). Try again later.',
@@ -839,6 +1054,8 @@ export interface DecisionModelView {
   keyCount: number;
   healthyKeyCount: number;
   decisionsThisMonth: number;
+  /** Custom rows: the endpoint's wire format (#2148). Null for catalog rows. */
+  decisionFormat: CustomDecisionFormat | null;
 }
 
 export function listDecisionModels(): DecisionModelView[] {
@@ -871,6 +1088,7 @@ export function listDecisionModels(): DecisionModelView[] {
       keyCount: keys.length,
       healthyKeyCount: keys.filter(healthy).length,
       decisionsThisMonth: monthCounts.get(`${row.platform}:${row.model_id}`) ?? 0,
+      decisionFormat: row.platform === 'custom' ? customDecisionFormatOf(row.decision_format) : null,
     };
   });
 }

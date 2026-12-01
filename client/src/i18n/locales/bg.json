@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Показвай само модели, които могат да работят сега",
+    "readyOnlyModelsHelp": "Приложенията, които зареждат списъка с модели, например Open WebUI, виждат само модели, които могат да приемат заявка в момента. Моделът се появява отново веднага щом може. Приложението все още може да поиска пълния списък."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Крайните точки на System One трябва да приемат POST <base URL>/systemone, както llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Добавям...",
     "discoverModels": "Извличане на модели",
     "probeNow": "Тествай крайната точка",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Може да прикачите до {count} файла на съобщение.",
     "attachTooLarge": "{name} е твърде голям. Ограничението е {max}.",
+    "attachTextTooLarge": "Размерът на {name} е {size}. Текстовите файлове влизат в промпта, затова едно съобщение може да съдържа до {max} текст.",
     "attachUnsupported": "{name} не се поддържа. Прикачете изображения (PNG, JPEG, WebP, GIF) или текстови файлове (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "{name} не може да бъде прочетен.",
     "noVisionBadge": "Без изображения",

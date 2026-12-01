@@ -12,7 +12,7 @@ import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../servic
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
-import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS } from '../services/ratelimit.js';
+import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS, dailyWindowSql } from '../services/ratelimit.js';
 import { getActiveProfileId } from '../services/profile-models.js';
 import { endpointScopeForBaseUrl, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { overriddenFieldNames } from '../services/model-state.js';
@@ -731,18 +731,20 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   }
 
   // One grouped scan replaces three counts per model × key. Same windows the
-  // ratelimit service enforces: a sliding minute for RPM/TPM, a sliding day for
-  // RPD. Rows older than a day are pruned on write, but the WHERE keeps this
-  // correct even if a prune has not run yet.
+  // ratelimit service enforces: a sliding minute for RPM/TPM, and for RPD the
+  // provider's day (from midnight Pacific for Google, a sliding day otherwise,
+  // #2166). Rows older than a day are pruned on write, but the WHERE keeps
+  // this correct even if a prune has not run yet.
+  const day = dailyWindowSql(now);
   const usageRows = db.prepare(`
     SELECT platform, model_id, key_id,
            SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
-           SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
+           SUM(CASE WHEN kind = 'request' AND ${day.sql} THEN 1 ELSE 0 END) AS rpd_used,
            SUM(CASE WHEN kind = 'tokens' AND created_at_ms > ? THEN tokens ELSE 0 END) AS tpm_used
       FROM rate_limit_usage
      WHERE created_at_ms > ?
      GROUP BY platform, model_id, key_id
-  `).all(now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
+  `).all(now - RATE_LIMIT_MINUTE_MS, ...day.params, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
     platform: string; model_id: string; key_id: number;
     rpm_used: number; rpd_used: number; tpm_used: number;
   }>;

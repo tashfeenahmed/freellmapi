@@ -29,6 +29,7 @@ import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
+import { apifyVideo, ApifyVideoError } from './media-apify.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
@@ -45,7 +46,7 @@ export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', '
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity']);
+export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify']);
 
 /** Platforms whose free media path needs no API key (anonymous). */
 const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
@@ -101,6 +102,7 @@ export interface ImageResult {
 async function nativeMediaResult<T>(work: Promise<T>): Promise<T> {
   try { return await work; }
   catch (error) {
+    if (error instanceof ApifyVideoError) throw new MediaError(error.message, error.status);
     if (error instanceof VarosityMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof RimeMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof FreeTtsMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
@@ -946,6 +948,8 @@ async function callVideoProvider(
   switch (row.platform) {
     case 'varosity':
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
+    case 'apify':
+      return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
     case 'novai':
       return callNovaiVideo(row, key, p, clientSignal);
     case 'pollinations': {

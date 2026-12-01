@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
+    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે."
   },
   "models": {
     "title": "મોડલ્સ",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One એન્ડપોઇન્ટે POST <base URL>/systemone સ્વીકારવું જોઈએ, જેમ llama.cpp, Ollama અને LM Studio કરે છે.",
+    "customDecisionFormat": "ફોર્મેટ",
     "addingCustom": "ઉમેરી રહ્યું છે...",
     "discoverModels": "મોડેલ મેળવો",
     "probeNow": "એન્ડપોઇન્ટ ચકાસો",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "તમે સંદેશ દીઠ વધુમાં વધુ {count} ફાઇલો જોડી શકો છો.",
     "attachTooLarge": "{name} ખૂબ મોટી છે. મર્યાદા {max} છે.",
+    "attachTextTooLarge": "{name}નું કદ {size} છે. ટેક્સ્ટ ફાઇલો પ્રોમ્પ્ટમાં જાય છે, તેથી એક સંદેશમાં વધુમાં વધુ {max} ટેક્સ્ટ હોઈ શકે છે.",
     "attachUnsupported": "{name} સમર્થિત નથી. છબીઓ (PNG, JPEG, WebP, GIF) અથવા ટેક્સ્ટ ફાઇલો (TXT, MD, CSV, JSON, LOG) જોડો.",
     "attachFailed": "{name} વાંચી શકાયું નથી.",
     "noVisionBadge": "છબીઓ નહીં",

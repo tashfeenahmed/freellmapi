@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "მხოლოდ ახლა ხელმისაწვდომი მოდელების ჩვენება",
+    "readyOnlyModelsHelp": "აპები, რომლებიც მოდელების სიას ტვირთავენ, მაგალითად Open WebUI, დაინახავენ მხოლოდ იმ მოდელებს, რომლებსაც ახლა შეუძლიათ მოთხოვნის მიღება. მოდელი ხელახლა გამოჩნდება, როგორც კი შეძლებს. აპს მაინც შეუძლია სრული სიის მოთხოვნა."
   },
   "models": {
     "title": "მოდელები",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ბოლო წერტილებმა უნდა მიიღონ POST <base URL>/systemone, როგორც llama.cpp, Ollama და LM Studio.",
+    "customDecisionFormat": "ფორმატი",
     "addingCustom": "ემატება…",
     "discoverModels": "მოდელების მიღება",
     "probeNow": "ბოლოწერტილის ტესტირება",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ერთ შეტყობინებაზე შეგიძლიათ მაქსიმუმ {count} ფაილის მიმაგრება.",
     "attachTooLarge": "{name} ძალიან დიდია. ლიმიტია {max}.",
+    "attachTextTooLarge": "{name}-ის ზომაა {size}. ტექსტური ფაილები პრომპტში ემატება, ამიტომ ერთ შეტყობინებაში მაქსიმუმ {max} ტექსტი ეტევა.",
     "attachUnsupported": "{name} არ არის მხარდაჭერილი. მიამაგრეთ სურათები (PNG, JPEG, WebP, GIF) ან ტექსტური ფაილები (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "{name} ვერ წაიკითხა.",
     "noVisionBadge": "სურათების გარეშე",

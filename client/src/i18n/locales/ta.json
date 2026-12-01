@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "இப்போது இயங்கக்கூடிய மாடல்களை மட்டும் காட்டு",
+    "readyOnlyModelsHelp": "மாடல் பட்டியலை ஏற்றும் ஆப்கள், எடுத்துக்காட்டாக Open WebUI, இப்போது கோரிக்கையை ஏற்கக்கூடிய மாடல்களை மட்டுமே பார்க்கும். ஒரு மாடல் தயாரானவுடன் மீண்டும் தோன்றும். ஆப் இன்னும் முழுப் பட்டியலைக் கேட்கலாம்."
   },
   "models": {
     "title": "மாதிரிகள்",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One எண்ட்பாயிண்ட்கள் llama.cpp, Ollama, LM Studio போல POST <base URL>/systemone ஐ ஏற்க வேண்டும்.",
+    "customDecisionFormat": "வடிவம்",
     "addingCustom": "சேர்க்கிறது…",
     "discoverModels": "மாதிரிகளைப் பெறு",
     "probeNow": "எண்ட்பாயிண்டைச் சோதிக்கவும்",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "ஒரு செய்திக்கு அதிகபட்சம் {count} கோப்புகளை இணைக்கலாம்.",
     "attachTooLarge": "{name} மிகவும் பெரியது. வரம்பு {max}.",
+    "attachTextTooLarge": "{name} அளவு {size}. உரைக் கோப்புகள் ப்ராம்ப்டில் சேர்க்கப்படும், எனவே ஒரு செய்தியில் அதிகபட்சம் {max} உரை இருக்கலாம்.",
     "attachUnsupported": "{name} ஆதரிக்கப்படவில்லை. படங்களை (PNG, JPEG, WebP, GIF) அல்லது உரைக் கோப்புகளை (TXT, MD, CSV, JSON, LOG) இணைக்கவும்.",
     "attachFailed": "{name} ஐப் படிக்க முடியவில்லை.",
     "noVisionBadge": "படங்கள் இல்லை",

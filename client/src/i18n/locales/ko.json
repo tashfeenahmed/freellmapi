@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "모델이 웹 검색 시 최신 정보를 조회할 수 있도록 시스템 프롬프트 앞에 오늘의 UTC 날짜(YYYY-MM-DD)를 추가합니다. 호출자가 이미 날짜를 포함한 경우 건너뜁니다.",
     "injectSystemDateOff": "끄기",
     "injectSystemDateWebSearch": "웹 검색 시",
-    "injectSystemDateAlways": "항상"
+    "injectSystemDateAlways": "항상",
+    "readyOnlyModels": "지금 실행 가능한 모델만 표시",
+    "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다."
   },
   "models": {
     "title": "모델",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One 엔드포인트는 llama.cpp, Ollama, LM Studio처럼 POST <base URL>/systemone 요청을 받아야 합니다.",
+    "customDecisionFormat": "형식",
     "addingCustom": "추가 중…",
     "discoverModels": "모델 가져오기",
     "probeNow": "엔드포인트 테스트",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "메시지당 최대 {count}개의 파일을 첨부할 수 있습니다.",
     "attachTooLarge": "{name}이(가) 너무 큽니다. 제한은 {max}입니다.",
+    "attachTextTooLarge": "{name}의 크기는 {size}입니다. 텍스트 파일은 프롬프트에 들어가므로 메시지 하나에 최대 {max}의 텍스트를 담을 수 있습니다.",
     "attachUnsupported": "{name}은(는) 지원되지 않습니다. 이미지(PNG, JPEG, WebP, GIF) 또는 텍스트 파일(TXT, MD, CSV, JSON, LOG)을 첨부하세요.",
     "attachFailed": "{name}을(를) 읽을 수 없습니다.",
     "noVisionBadge": "이미지 불가",

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Csak a most futtatható modellek listázása",
+    "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát."
   },
   "models": {
     "title": "Modellek",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "A System One végpontoknak el kell fogadniuk a POST <base URL>/systemone kérést, ahogy a llama.cpp, az Ollama és az LM Studio teszi.",
+    "customDecisionFormat": "Formátum",
     "addingCustom": "Hozzátéve...",
     "discoverModels": "Modellek lekérése",
     "probeNow": "Végpont tesztelése",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Üzenetenként legfeljebb {count} fájlt csatolhatsz.",
     "attachTooLarge": "A(z) {name} túl nagy. A korlát {max}.",
+    "attachTextTooLarge": "A(z) {name} mérete {size}. A szöveges fájlok a promptba kerülnek, így egy üzenet legfeljebb {max} szöveget tartalmazhat.",
     "attachUnsupported": "A(z) {name} nem támogatott. Csatolj képeket (PNG, JPEG, WebP, GIF) vagy szövegfájlokat (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "A(z) {name} nem olvasható.",
     "noVisionBadge": "Nincs kép",

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Zobrazovat jen modely, které teď mohou běžet",
+    "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam."
   },
   "models": {
     "title": "Modely",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Koncové body System One musí přijímat POST <base URL>/systemone, jako llama.cpp, Ollama a LM Studio.",
+    "customDecisionFormat": "Formát",
     "addingCustom": "Přidávám...",
     "discoverModels": "Načíst modely",
     "probeNow": "Otestovat endpoint",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Ke zprávě můžete připojit až {count} souborů.",
     "attachTooLarge": "{name} je příliš velký. Limit je {max}.",
+    "attachTextTooLarge": "{name} má {size}. Textové soubory se vkládají do promptu, takže zpráva může obsahovat nejvýše {max} textu.",
     "attachUnsupported": "{name} není podporován. Připojte obrázky (PNG, JPEG, WebP, GIF) nebo textové soubory (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Soubor {name} se nepodařilo přečíst.",
     "noVisionBadge": "Bez obrázků",

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
+    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún."
   },
   "models": {
     "title": "Awọn awoṣe",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Àwọn endpoint System One gbọ́dọ̀ gba POST <base URL>/systemone, bí llama.cpp, Ollama àti LM Studio ṣe ń ṣe.",
+    "customDecisionFormat": "Ìlànà",
     "addingCustom": "Nfi…",
     "discoverModels": "Gba àwọn àwòṣe",
     "probeNow": "Dán ibùdó náà wò",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "O le somọ to awọn faili {count} fun ifiranṣẹ kọọkan.",
     "attachTooLarge": "{name} tobi ju. Ààlà ni {max}.",
+    "attachTextTooLarge": "Ìwọ̀n {name} jẹ́ {size}. Àwọn fáìlì ọ̀rọ̀ máa ń wọ inú ìtọ́sọ́nà, nítorí náà ìfiránṣẹ́ kan lè gba ọ̀rọ̀ tó tó {max} nìkan.",
     "attachUnsupported": "A ko ṣe atilẹyin fun {name}. Somọ awọn aworan (PNG, JPEG, WebP, GIF) tabi awọn faili ọrọ (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "A ko le ka {name}.",
     "noVisionBadge": "Ko si aworan",

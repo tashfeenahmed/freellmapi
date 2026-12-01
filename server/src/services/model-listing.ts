@@ -1,7 +1,9 @@
 import type { ModelListRow } from '@freellmapi/shared/types.js';
-import { getDb } from '../db/index.js';
+import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isUnifyEnabled, getModelGroups } from './model-groups.js';
 import { CONTEXT_WINDOW_SAFETY_FACTOR, hasUsableKeyForModel, resolveRoutingChain, routableKeyIdsForModel } from './router.js';
+import { retiredUpstreamSwitchedOffSql } from './model-state.js';
+import { getActiveProfileId } from './profile-models.js';
 import { passesContextWindowFloor } from '../lib/min-context-window.js';
 
 // Shared catalog-listing logic behind both the OpenAI `GET /v1/models` and the
@@ -30,6 +32,10 @@ export interface NormalizedModel {
   // breakdown), or `exhausted` (keys exist but every one is currently blocked,
   // so a request would fail immediately).
   executionStatus: 'ready' | 'needsKey' | 'exhausted';
+  // The `models` rows behind this entry (group members under unify, the one
+  // representative row otherwise). Lets a caller re-check readiness against a
+  // gate the status above does not apply (see readyNowFilter).
+  dbIds: number[];
 }
 
 export interface ModelListing {
@@ -39,6 +45,71 @@ export interface ModelListing {
   // among models that can serve a request right now (null when nothing is
   // connected). Computed over available models regardless of any caller filter.
   autoContextWindow: number | null;
+}
+
+// #2051: a dashboard switch that makes a bare GET /v1/models (no filter in
+// the query) list only what can take a request right now. Clients such as Open
+// WebUI fetch the list with no query parameters and cannot ask for
+// `?execution_status=ready` themselves, so without it their picker keeps
+// offering models whose keys are all on cooldown. Off by default: the full
+// catalog (#289) stays the default for new installations.
+export const MODELS_READY_ONLY_SETTING = 'models_ready_only_default';
+
+export function isModelsReadyOnlyDefault(): boolean {
+  return getSetting(MODELS_READY_ONLY_SETTING) === '1';
+}
+
+export function setModelsReadyOnlyDefault(on: boolean): boolean {
+  setSetting(MODELS_READY_ONLY_SETTING, on ? '1' : '0');
+  return isModelsReadyOnlyDefault();
+}
+
+// Every query parameter GET /v1/models reads as a model filter. When a request
+// names any of them, it chose its own filter and the stored default stays out
+// of the way: `?execution_status=all` (or any value that is not a status) is
+// the explicit way to ask for the full catalog with the switch on.
+const LISTING_FILTER_PARAMS = ['execution_status', 'available', 'connected', 'ready'] as const;
+
+export function wantsReadyOnlyListing(query: Record<string, unknown>): boolean {
+  if (LISTING_FILTER_PARAMS.some(param => query[param] !== undefined)) return false;
+  return isModelsReadyOnlyDefault();
+}
+
+/**
+ * Readiness exactly as the router sees it, for the ready-only default (#2051).
+ * Returns `isReady(entry)` for catalog entries and `chainReady(chain)` for the
+ * router entries (`auto`, `fusion`, `auto:<chain>`), with per-model results
+ * cached for the duration of one listing.
+ *
+ * Beyond `executionStatus === 'ready'`, a catalog entry also needs a member
+ * that is not retired upstream with its switch off: the row stays enabled so
+ * the dashboard can show its "Retired" badge, but no selector will dispatch to
+ * it (retiredUpstreamSwitchedOffSql), so listing it as ready would offer a
+ * model every request to which falls through to something else.
+ */
+export function readyNowFilter(): {
+  isReady: (entry: NormalizedModel) => boolean;
+  chainReady: (chain: ReadonlyArray<{ model_db_id: number; enabled: number | boolean }>) => boolean;
+} {
+  const db = getDb();
+  const retired = new Set((db.prepare(`
+    SELECT m.id FROM models m
+    WHERE m.enabled = 1 AND ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}
+  `).all() as { id: number }[]).map(row => row.id));
+  const cache = new Map<number, boolean>();
+  const modelReady = (id: number): boolean => {
+    let ready = cache.get(id);
+    if (ready === undefined) {
+      ready = !retired.has(id) && hasUsableKeyForModel(id);
+      cache.set(id, ready);
+    }
+    return ready;
+  };
+  return {
+    isReady: entry => entry.executionStatus === 'ready'
+      && (entry.dbIds.every(id => !retired.has(id)) || entry.dbIds.some(modelReady)),
+    chainReady: chain => chain.some(entry => !!entry.enabled && modelReady(entry.model_db_id)),
+  };
 }
 
 // `ready` — at least one key could actually serve a request for this model
@@ -160,6 +231,7 @@ export function buildModelListing(): ModelListing {
         // A group is ready when ANY member can serve it — that is exactly the
         // choice the router has when it dispatches the group.
         executionStatus: executionStatusFor(g.members.map(m => m.model_db_id), available),
+        dbIds: g.members.map(m => m.model_db_id),
       };
     });
   } else {
@@ -187,6 +259,7 @@ export function buildModelListing(): ModelListing {
       supportsTools: m.supports_tools === 1,
       supportsVision: m.supports_vision === 1,
       executionStatus: executionStatusFor([m.id], m.available),
+      dbIds: [m.id],
     }));
   }
 

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
+    "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir."
   },
   "models": {
     "title": "Modeller",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Karar modeli ekle",
     "customSearchHint": "Arama uç noktaları Tavily istek biçiminde POST <temel URL>/search kabul etmeli ve bir sonuç listesi döndürmelidir.",
     "customDecisionHint": "Karar uç noktaları POST <temel URL>/decide kabul etmeli ve sorunun seçeneklerinden biriyle yanıt vermelidir.",
+    "customDecisionHintSystemOne": "System One uç noktaları, llama.cpp, Ollama ve LM Studio gibi POST <temel URL>/systemone isteğini kabul etmelidir.",
+    "customDecisionFormat": "Biçim",
     "addingCustom": "Ekleniyor…",
     "discoverModels": "Modelleri getir",
     "probeNow": "Uç noktayı test et",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Her mesajda en fazla {count} dosya ekleyebilirsiniz.",
     "attachTooLarge": "{name} çok büyük. Sınır {max}.",
+    "attachTextTooLarge": "{name} boyutu {size}. Metin dosyaları isteme eklenir, bu yüzden bir mesaj en fazla {max} metin taşıyabilir.",
     "attachUnsupported": "{name} desteklenmiyor. Görüntü (PNG, JPEG, WebP, GIF) veya metin dosyaları (TXT, MD, CSV, JSON, LOG) ekleyin.",
     "attachFailed": "{name} okunamadı.",
     "noVisionBadge": "Görüntü yok",

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ယခု အလုပ်လုပ်နိုင်သော မော်ဒယ်များကိုသာ ပြပါ",
+    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။"
   },
   "models": {
     "title": "မော်ဒယ်များ",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One endpoint များသည် llama.cpp၊ Ollama နှင့် LM Studio ကဲ့သို့ POST <base URL>/systemone ကို လက်ခံရမည်။",
+    "customDecisionFormat": "ဖော်မတ်",
     "addingCustom": "ထပ်ထည့်နေသည်...",
     "discoverModels": "မော်ဒယ်များ ရယူရန်",
     "probeNow": "အဆုံးမှတ်ကို စမ်းသပ်ရန်",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "မက်ဆေ့ခ်ျတစ်ခုလျှင် ဖိုင် {count} ခုအထိ ပူးတွဲနိုင်ပါသည်။",
     "attachTooLarge": "{name} သည် အရွယ်အစား ကြီးလွန်းသည်။ ကန့်သတ်ချက်မှာ {max} ဖြစ်သည်။",
+    "attachTextTooLarge": "{name} ၏ အရွယ်အစားမှာ {size} ဖြစ်သည်။ စာသားဖိုင်များသည် prompt ထဲသို့ ဝင်သွားသောကြောင့် မက်ဆေ့ချ်တစ်ခုတွင် စာသား {max} အထိသာ ထည့်နိုင်သည်။",
     "attachUnsupported": "{name} ကို မပံ့ပိုးပါ။ ပုံများ (PNG, JPEG, WebP, GIF) သို့မဟုတ် စာသားဖိုင်များ (TXT, MD, CSV, JSON, LOG) ကို ပူးတွဲပါ။",
     "attachFailed": "{name} ကို ဖတ်၍မရပါ။",
     "noVisionBadge": "ပုံမရ",

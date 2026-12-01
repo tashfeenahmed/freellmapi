@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "শুধু এখন চালু হতে পারে এমন মডেল দেখাও",
+    "readyOnlyModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো শুধু সেই মডেলগুলো দেখবে যেগুলো এই মুহূর্তে অনুরোধ নিতে পারে। কোনো মডেল প্রস্তুত হলেই আবার দেখা যাবে। অ্যাপ চাইলে এখনও পুরো তালিকা চাইতে পারে।"
   },
   "models": {
     "title": "মডেল",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One এন্ডপয়েন্টকে POST <base URL>/systemone গ্রহণ করতে হবে, যেমন llama.cpp, Ollama ও LM Studio করে।",
+    "customDecisionFormat": "ফরম্যাট",
     "addingCustom": "যোগ করা হচ্ছে...",
     "discoverModels": "মডেল আনুন",
     "probeNow": "এন্ডপয়েন্ট পরীক্ষা করুন",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "আপনি প্রতি বার্তায় সর্বোচ্চ {count}টি ফাইল সংযুক্ত করতে পারেন।",
     "attachTooLarge": "{name} খুব বড়। সীমা হল {max}।",
+    "attachTextTooLarge": "{name}-এর আকার {size}। টেক্সট ফাইল প্রম্পটে যুক্ত হয়, তাই একটি বার্তায় সর্বোচ্চ {max} টেক্সট রাখা যায়।",
     "attachUnsupported": "{name} সমর্থিত নয়। ছবি (PNG, JPEG, WebP, GIF) বা পাঠ্য ফাইল (TXT, MD, CSV, JSON, LOG) সংযুক্ত করুন।",
     "attachFailed": "{name} পড়া যায়নি।",
     "noVisionBadge": "ছবি নেই",

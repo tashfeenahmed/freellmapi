@@ -18,6 +18,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_TEXT_BYTES,
   MAX_TOTAL_IMAGE_BYTES,
+  attachedTextBytes,
   attachmentImages,
   classifyFile,
   composeText,
@@ -780,6 +781,8 @@ export default function PlaygroundPage() {
     if (files.length === 0) return
     const accepted: Attachment[] = []
     let imageBytes = pendingImages.reduce((sum, url) => sum + dataUrlBytes(url), 0)
+    // Text files share one per-message budget, because they all land in the prompt.
+    let textBytes = attachedTextBytes(attachments)
 
     for (const file of files) {
       if (attachments.length + accepted.length >= MAX_ATTACHMENTS) {
@@ -801,17 +804,21 @@ export default function PlaygroundPage() {
           imageBytes += dataUrlBytes(dataUrl)
           accepted.push({ id: `${Date.now()}-${accepted.length}-${file.name}`, kind, name: file.name, dataUrl })
         } else {
-          const text = await readTextAttachment(file)
+          const text = await readTextAttachment(file, textBytes)
+          textBytes += file.size
           accepted.push({ id: `${Date.now()}-${accepted.length}-${file.name}`, kind, name: file.name, text })
         }
       } catch (err) {
         const reason = err instanceof AttachmentError ? err.reason : 'unreadable'
-        toast.error(reason === 'too-large'
-          ? t('playground.attachTooLarge', {
-              name: file.name,
-              max: formatBytes(kind === 'image' ? MAX_IMAGE_BYTES : MAX_TEXT_BYTES),
-            })
-          : t('playground.attachFailed', { name: file.name }))
+        toast.error(reason !== 'too-large'
+          ? t('playground.attachFailed', { name: file.name })
+          : kind === 'text'
+            ? t('playground.attachTextTooLarge', {
+                name: file.name,
+                size: formatBytes(file.size),
+                max: formatBytes(MAX_TEXT_BYTES),
+              })
+            : t('playground.attachTooLarge', { name: file.name, max: formatBytes(MAX_IMAGE_BYTES) }))
       }
     }
     if (accepted.length > 0) setAttachments(prev => [...prev, ...accepted])

@@ -30,6 +30,7 @@ export class BlazeProvider extends OpenAICompatProvider {
     apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
+    if (modelId === 'free/hunyuan-mt-7b') throw new Error('Use the translation endpoint for this model');
     const response = await super.chatCompletion(apiKey, messages, modelId, options, quotaContext);
     checkModel(modelId, response.model);
     return response;
@@ -39,6 +40,7 @@ export class BlazeProvider extends OpenAICompatProvider {
     apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
+    if (modelId === 'free/hunyuan-mt-7b') throw new Error('Use the translation endpoint for this model');
     for await (const chunk of super.streamChatCompletion(apiKey, messages, modelId, options, quotaContext)) {
       checkModel(modelId, chunk.model);
       yield chunk;

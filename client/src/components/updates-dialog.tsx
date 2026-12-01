@@ -123,13 +123,25 @@ function UpdatesContent() {
       <ArrowUpRight className="size-3" aria-hidden />
     </a>
   )
+  // A failed check or install can always fall back to the installer on the
+  // releases page, so an updater that cannot fix itself is not a dead end.
+  const manualDownload = (
+    <a href={RELEASES_URL} target="_blank" rel="noreferrer noopener" className="mt-1.5 inline-flex items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+      {t('settings.downloadUpdate')}
+      <ArrowUpRight className="size-3" aria-hidden />
+    </a>
+  )
   const retryButton = (
     <Button size="sm" variant="outline" onClick={retry}>{t('updates.tryAgain')}</Button>
   )
 
   function body(): ReactNode {
     if (failed && (!desktop || desktop.state.phase === 'idle' || desktop.state.phase === 'checking')) {
-      return <Status icon="error" title={t('settings.checkFailed')} detail={t('updates.offline')} action={retryButton} />
+      return (
+        <Status icon="error" title={t('settings.checkFailed')} detail={t('updates.offline')} action={retryButton}>
+          {manualDownload}
+        </Status>
+      )
     }
     if (desktop) {
       const state = desktop.state
@@ -172,7 +184,9 @@ function UpdatesContent() {
               title={state.during === 'check' ? t('settings.checkFailed') : t('settings.updateInstallFailed')}
               detail={isNetworkError(state.message) ? t('updates.offline') : state.message}
               action={retryButton}
-            />
+            >
+              {manualDownload}
+            </Status>
           )
         default:
           return null

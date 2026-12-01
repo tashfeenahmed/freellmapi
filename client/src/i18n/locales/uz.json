@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Faqat hozir ishlay oladigan modellarni ko'rsatish",
+    "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin."
   },
   "models": {
     "title": "Modellar",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One endpointlari llama.cpp, Ollama va LM Studio kabi POST <base URL>/systemone so‘rovini qabul qilishi kerak.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Qo‘shilmoqda…",
     "discoverModels": "Modellarni olish",
     "probeNow": "Endpointni sinab ko‘rish",
@@ -959,6 +963,7 @@
     "addMenu": "Add files and tools",
     "attachTooMany": "Har bir xabarga koʻpi bilan {count} ta fayl biriktirishingiz mumkin.",
     "attachTooLarge": "{name} juda katta. Cheklov: {max}.",
+    "attachTextTooLarge": "{name} hajmi {size}. Matn fayllari promptga qo‘shiladi, shuning uchun bitta xabar ko‘pi bilan {max} matnni sig‘dira oladi.",
     "attachUnsupported": "{name} qoʻllab-quvvatlanmaydi. Rasm (PNG, JPEG, WebP, GIF) yoki matnli fayl (TXT, MD, CSV, JSON, LOG) biriktiring.",
     "attachFailed": "{name} oʻqib boʻlmadi.",
     "noVisionBadge": "Rasmsiz",

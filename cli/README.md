@@ -54,6 +54,16 @@ dashboard (or the tray popover in the desktop app).
 
 `FREELLMAPI_URL` and `FREELLMAPI_API_KEY` work in place of `--url` / `--api-key`.
 
+`launch` and `launch-codex` pass every other argument to the agent, in order:
+
+```bash
+npx freellmapi launch-codex --yolo
+npx freellmapi launch -p "fix the failing tests"
+npx freellmapi launch -- --help   # after --, flags this CLI also uses (--help, --model...) go to the agent
+```
+
+Other commands reject options they do not know.
+
 ## Provider keys
 
 The `keys` commands use a **dashboard session token**. Set

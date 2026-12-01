@@ -181,8 +181,10 @@ export function pruneUnavailableSavedFusionConfig(): SavedFusionConfig {
   if (!raw) return getSavedFusionConfig();
 
   const saved = getSavedFusionConfig();
-  const models = saved.models.filter(savedModelId => resolveFusionCandidate(savedModelId) != null);
-  const judge = saved.judge && resolveFusionCandidate(saved.judge) != null ? saved.judge : null;
+  // A retirement upstream is reversible (#634), so it does not prune the id.
+  const stillNamed = (id: string) => resolveFusionCandidate(id, { includeRetired: true }) != null;
+  const models = saved.models.filter(stillNamed);
+  const judge = saved.judge && stillNamed(saved.judge) ? saved.judge : null;
 
   if (models.length === saved.models.length && judge === saved.judge) return saved;
 
