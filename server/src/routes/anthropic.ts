@@ -9,7 +9,7 @@ import type {
   ChatToolChoice,
   ChatContentBlock,
 } from '@freellmapi/shared/types.js';
-import { routeRequest, resolveModelGroupCandidates, resolveRoutingChain, resolveStickyPreference, routingReserveTokens, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
+import { routeRequest, resolveModelGroupCandidates, resolveRoutingChain, namedChainAlias, resolveStickyPreference, routingReserveTokens, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
 import { getDb, getSetting } from '../db/index.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage, type ResolvedAuth } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
@@ -552,7 +552,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   }
 
   const body = parsed.data;
-  const requestedModel = body.model ?? 'auto';
+  const requestedModel = namedChainAlias(body.model) ?? body.model ?? 'auto';
   const routedModel = body.model?.startsWith('claude/')
     ? body.model.slice('claude/'.length)
     : body.model;

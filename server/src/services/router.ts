@@ -1492,6 +1492,18 @@ function activeChainOrThrow(db: Db): ChainRow[] {
   throw err;
 }
 
+/** A custom chain named without the `auto:` prefix (`my-chain`), for clients
+ *  that only send the bare name. Returns `auto:<name>`, or undefined when no
+ *  chain has that name or a real model id of the same name exists (it wins). */
+export function namedChainAlias(model: string | undefined): string | undefined {
+  if (!model || model.includes(':')) return undefined;
+  const lower = model.toLowerCase();
+  const db = getDb();
+  if (!db.prepare("SELECT 1 FROM profiles WHERE type = 'custom' AND LOWER(name) = ?").get(lower)) return undefined;
+  if (db.prepare('SELECT 1 FROM models WHERE LOWER(model_id) = ?').get(lower)) return undefined;
+  return `auto:${lower}`;
+}
+
 export function resolveRoutingChain(modelString: string | undefined): ResolvedChain {
   const db = getDb();
 

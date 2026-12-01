@@ -4,7 +4,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import type { ChatMessage, ChatToolCall, TokenUsage } from '@freellmapi/shared/types.js';
-import { type RouteResult, type ResolvedChain, type ChainRow, routeRequest, resolveRoutingChain, resolveModelGroupCandidates, resolveStickyPreference, hasEnabledToolsModel, routingReserveTokens, failureAttributionFor } from '../services/router.js';
+import { type RouteResult, type ResolvedChain, type ChainRow, routeRequest, resolveRoutingChain, namedChainAlias, resolveModelGroupCandidates, resolveStickyPreference, hasEnabledToolsModel, routingReserveTokens, failureAttributionFor } from '../services/router.js';
 import { secondsUntilNextMonth, nextMonthResetAt } from '../services/key-budget.js';
 import { runEmbeddings, EmbeddingsError } from '../services/embeddings.js';
 import { runRerank, RerankError, rerankRetryAfterSec } from '../services/rerank.js';
@@ -369,7 +369,7 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
 
   res.json({
     object: 'list',
-    data: buildCatalogEntries({ onlyAvailable, executionStatus: es }),
+    data: buildCatalogEntries({ onlyAvailable, executionStatus: es, capped: true }),
   });
 });
 
@@ -426,7 +426,22 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
 // The `?available=` / `?execution_status=` filters narrow only the catalog
 // rows — `auto`, `fusion` and the named chains are router entries, not models
 // with keys of their own.
-function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus'] } = {}): Array<Record<string, unknown>> {
+// GET /v1/models lists at most this many catalog rows: built-in providers
+// first, then custom endpoints. With thousands of discovered custom models a
+// full list swamps client pickers. Unlisted models still route when named.
+// shortcut: fixed caps, make them a setting if someone needs different sizes.
+const LISTED_BUILTIN_MODELS = 300;
+const LISTED_CUSTOM_MODELS = 200;
+
+function capListedModels<T extends { platforms: string[] }>(models: T[]): T[] {
+  const isCustom = (m: T) => m.platforms.length > 0 && m.platforms.every(p => p === 'custom');
+  return [
+    ...models.filter(m => !isCustom(m)).slice(0, LISTED_BUILTIN_MODELS),
+    ...models.filter(isCustom).slice(0, LISTED_CUSTOM_MODELS),
+  ];
+}
+
+function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus']; capped?: boolean } = {}): Array<Record<string, unknown>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
   const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
 
@@ -496,9 +511,10 @@ function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus
   // `needsKey`/`exhausted` select the rest. Matched case-insensitively because
   // the value itself is camelCase; an unrecognised value filters nothing, the
   // same way an unrecognised `?available=` does.
-  const esFiltered = filters.executionStatus
+  const esMatched = filters.executionStatus
     ? listed.filter(m => m.executionStatus === filters.executionStatus)
     : listed;
+  const esFiltered = filters.capped ? capListedModels(esMatched) : esMatched;
 
   return [
     {
@@ -532,10 +548,14 @@ function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus
       unavailable_reason: autoContextWindow != null ? null : 'no_models',
     },
     ...claudeFamilyEntries,
-    ...profileRows.map(p => {
+    ...profileRows.flatMap(p => {
       const ctx = advertisedContextWindow(servableContextWindow(JSON.parse(p.ctxs ?? '[]') as (number | null)[]));
-      return {
-        id: `auto:${p.name.toLowerCase()}`,
+      const name = p.name.toLowerCase();
+      // The bare name too, for clients that only accept colon-free ids; a real
+      // model id of the same name keeps it (see namedChainAlias).
+      const ids = listedIds.has(name) ? [`auto:${name}`] : [`auto:${name}`, name];
+      return ids.map(id => ({
+        id,
         object: 'model',
         created: 0,
         owned_by: 'freellmapi',
@@ -544,7 +564,7 @@ function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus
         context_length: ctx,
         available: p.usable === 1,
         unavailable_reason: p.usable === 1 ? null : 'no_models',
-      };
+      }));
     }),
     ...esFiltered.map(m => ({
       id: m.id,
@@ -1473,7 +1493,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   const requestedModelLabel = clientModel ?? 'auto';
   // Claude alias from GET /v1/models → the Claude family map, as on /v1/chat/completions.
   const claudeAlias = resolveListedClaudeAlias(clientModel);
-  const requestedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : clientModel;
+  const requestedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : (namedChainAlias(clientModel) ?? clientModel);
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
   const max_tokens = parsed.data.max_tokens != null && parsed.data.max_tokens > 0
     ? parsed.data.max_tokens : 128;
@@ -1941,7 +1961,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // A Claude alias from GET /v1/models routes through the Claude family map
   // (a pinned model, auto, or a tier pool), the same as on /v1/messages.
   const claudeAlias = resolveListedClaudeAlias(clientModel);
-  const requestedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : clientModel;
+  const requestedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : (namedChainAlias(clientModel) ?? clientModel);
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
   // Agent-tolerant knob normalization (#200): max_tokens <= 0 means "no
   // limit" in several clients → unset; tool_choice 'any' is OpenAI's

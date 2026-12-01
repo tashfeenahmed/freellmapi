@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { ensureAllModelsInProfiles, ensureModelInProfiles } from '../../services/profile-models.js';
-import { resolveRoutingChain } from '../../services/router.js';
+import { resolveRoutingChain, namedChainAlias } from '../../services/router.js';
 
 // Named fallback chains you build by hand (#895). Two things have to hold for
 // a curated chain to survive: creating one must not dump the whole catalog
@@ -283,6 +283,17 @@ describe('named fallback chains', () => {
   // Renaming a chain (#1179). The name IS the client-facing address — a
   // request picks the chain with model="auto:<name>" — so rename has to
   // enforce exactly the creation rules and never silently no-op.
+  it('routes a chain named without the auto: prefix, unless a model owns the name', async () => {
+    await request('POST', '/api/profiles', { name: 'Best-Coding', empty: true });
+    expect(namedChainAlias('best-coding')).toBe('auto:best-coding');
+    expect(namedChainAlias('BEST-CODING')).toBe('auto:best-coding');
+    expect(namedChainAlias('auto:best-coding')).toBeUndefined();
+    expect(namedChainAlias('no-such-chain')).toBeUndefined();
+
+    addCatalogModel('best-coding');
+    expect(namedChainAlias('best-coding')).toBeUndefined();
+  });
+
   it('renames a custom chain and moves the auto:<name> address with it', async () => {
     // Non-empty: an empty chain has nothing to route, and resolve would
     // correctly throw "no enabled models" rather than prove the name moved.
