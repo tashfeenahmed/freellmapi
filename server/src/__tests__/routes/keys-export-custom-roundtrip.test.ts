@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+
+// Import-time /models discovery (for rows without a model list) must not hit
+// the network here; these tests are about the key rows, not the models.
+const discover = vi.hoisted(() => vi.fn(async () => [] as Array<{ id: string; ownedBy: string | null }>));
+vi.mock('../../services/model-discovery.js', async (orig) => ({
+  ...(await orig<typeof import('../../services/model-discovery.js')>()),
+  discoverEndpointModels: discover,
+}));
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';

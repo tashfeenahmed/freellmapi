@@ -1058,6 +1058,18 @@ function resolveEndpointRef(ref: { keyId?: number; baseUrl?: string }): CustomEn
  * else registers as a chat model. A failure registers as a per-model error and
  * skips that model only: the key import itself has already succeeded.
  */
+// A custom key imported without a model list used to land with zero models,
+// so nothing behind it was ever routable. Ask the endpoint's /models instead;
+// An endpoint with no /models (search, TTS, ...) still imports; the key is
+// fine, and Fetch models on the Keys page can be retried later.
+async function discoverImportModels(baseUrl: string, apiKey: string): Promise<Array<{ id: string; supportsVision?: boolean }>> {
+  try {
+    return (await discoverEndpointModels(baseUrl, apiKey)).map(m => ({ id: m.id, supportsVision: m.vision }));
+  } catch {
+    return [];
+  }
+}
+
 async function registerImportedModels(
   db: Db,
   baseUrl: string,
@@ -1679,11 +1691,11 @@ keysRouter.post('/import', (req: Request, res: Response, next: NextFunction) => 
             const db = getDb();
             const resolved = resolveCustomEndpointKey(db, baseUrl, secret, keyName);
             imported.push({ keyName, platform: 'custom' });
-            if (parsedKey.models?.length) {
-              modelsRegistered += await registerImportedModels(
-                db, baseUrl, resolved.keyId, resolved.storedKey, keyName, parsedKey.models, errors,
-              );
-            }
+            modelsRegistered += await registerImportedModels(
+              db, baseUrl, resolved.keyId, resolved.storedKey, keyName,
+              parsedKey.models?.length ? parsedKey.models : await discoverImportModels(baseUrl, resolved.storedKey),
+              errors,
+            );
           } catch (insertErr) {
             errors.push({ key: keyName, error: (insertErr as Error).message });
           }
@@ -1833,11 +1845,11 @@ keysRouter.post('/import-selected', async (req: Request, res: Response) => {
         const secret = key.keyValue.trim() === 'no-key' ? undefined : key.keyValue.trim() || undefined;
         const resolved = resolveCustomEndpointKey(db, baseUrl, secret, keyName);
         imported++;
-        if (key.models?.length) {
-          modelsRegistered += await registerImportedModels(
-            db, baseUrl, resolved.keyId, resolved.storedKey, keyName, key.models, errors,
-          );
-        }
+        modelsRegistered += await registerImportedModels(
+          db, baseUrl, resolved.keyId, resolved.storedKey, keyName,
+          key.models?.length ? key.models : await discoverImportModels(baseUrl, resolved.storedKey),
+          errors,
+        );
       } catch (err) {
         errors.push({ key: keyName, error: (err as Error).message });
       }

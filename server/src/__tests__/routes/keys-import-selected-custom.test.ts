@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+
+// Import-time /models discovery (for rows without a model list) must not hit
+// the network here; these tests are about the key rows, not the models.
+const discover = vi.hoisted(() => vi.fn(async () => [] as Array<{ id: string; ownedBy: string | null }>));
+vi.mock('../../services/model-discovery.js', async (orig) => ({
+  ...(await orig<typeof import('../../services/model-discovery.js')>()),
+  discoverEndpointModels: discover,
+}));
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
@@ -157,5 +165,18 @@ describe('POST /api/keys/import-selected — custom endpoints (#687)', () => {
     const custom = body.keys.find((k: any) => k.detectedPlatform === 'custom');
     expect(custom).toBeTruthy();
     expect(custom.baseUrl).toBe('https://relay.example.com/v1');
+  });
+
+  it('registers the endpoint models when the row lists none', async () => {
+    discover.mockResolvedValueOnce([{ id: 'relay-chat-1', ownedBy: null }, { id: 'relay-chat-2', ownedBy: null }]);
+    const { status, body } = await post(app, '/api/keys/import-selected', {
+      keys: [{ keyName: 'Bare Relay', keyValue: 'sk-bare-1', platform: 'custom', baseUrl: 'https://bare.example.com/v1' }],
+    });
+
+    expect(status).toBe(200);
+    expect(discover).toHaveBeenCalledWith('https://bare.example.com/v1', 'sk-bare-1');
+    expect(body.modelsRegistered).toBe(2);
+    const models = getDb().prepare("SELECT model_id FROM models WHERE platform = 'custom' AND model_id LIKE 'relay-chat-%' ORDER BY model_id").all();
+    expect(models).toEqual([{ model_id: 'relay-chat-1' }, { model_id: 'relay-chat-2' }]);
   });
 });
