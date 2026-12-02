@@ -250,7 +250,13 @@ function withSafeguardResults(value: unknown): { safeguard_results?: unknown } {
 }
 
 function sendError(res: Response, status: number, errorType: string, message: string): void {
-  res.status(status).json({ type: 'error', error: { type: errorType, message } });
+  const payload = { type: 'error', error: { type: errorType, message } };
+  if (res.headersSent) {
+    try { writeSse(res, 'error', payload); } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+    return;
+  }
+  res.status(status).json(payload);
 }
 
 // The shared exhaustion body's `type` strings are chosen to be valid on the
@@ -272,8 +278,7 @@ function anthropicErrorType(body: ExhaustionBody): string {
 // type/message and stamping the matching Retry-After header. Extra keys on the
 // error object are ignored by Anthropic SDKs, so this stays wire-compatible.
 function sendExhaustion(res: Response, body: ExhaustionBody): void {
-  setExhaustionHeaders(res, body);
-  res.status(body.status).json({
+  const payload = {
     type: 'error',
     error: {
       type: anthropicErrorType(body),
@@ -286,7 +291,14 @@ function sendExhaustion(res: Response, body: ExhaustionBody): void {
       ...(body.cause ? { cause: body.cause } : {}),
       ...(body.causeDetail ? { cause_detail: body.causeDetail } : {}),
     },
-  });
+  };
+  if (res.headersSent) {
+    try { writeSse(res, 'error', payload); } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+    return;
+  }
+  setExhaustionHeaders(res, body);
+  res.status(body.status).json(payload);
 }
 
 function newMessageId(): string {
@@ -857,13 +869,44 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // `let`: abortInFlight aborts only the in-flight attempt and replaces the
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
     }
   });
 
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits Anthropic's native `ping` event until
+  // `message_start` commits, without blocking failover before content starts.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    sseHeadersFlushed = true;
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        writeSse(res, 'ping', { type: 'ping' });
+      },
+    );
+  }
+
+  try {
   // Decision routing (#1354): with the 'decision' strategy on, a decision
   // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
   // this turn routes with. Skipped when the client pinned a model or the
@@ -898,6 +941,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
           await streamCompletion(res, route, messages, routeOptions, {
             start, attempt, attemptLog, clientGone: () => clientGone, requestedModel, estimatedInputTokens, tools, pinnedModelId,
             sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state, clientMaxTokens,
+            onCommit: () => { contentCommitted = true; stopKeepalive(); },
           });
           return 'done';
         } catch (err: any) {
@@ -1018,6 +1062,21 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       sendExhaustion(res, exhaustion);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Anthropic] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      try { writeSse(res, 'error', { type: 'error', error: { type: 'api_error', message } }); } catch { /* socket gone */ }
+      try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }
 
 // Thrown by streamCompletion once the SSE response is underway, so the outer
@@ -1048,6 +1107,8 @@ interface StreamCtx {
   state: FallbackState;
   /** max_tokens as the client sent it; undefined when it sent none (#2163). */
   clientMaxTokens?: number;
+  /** Stop the pre-content keep-alive interval the moment message_start commits. */
+  onCommit?: () => void;
 }
 
 // Consume the provider's OpenAI-style stream and re-emit it as the Anthropic
@@ -1098,6 +1159,7 @@ async function streamCompletion(
 
   const ensureMessageStart = () => {
     if (messageStarted) return;
+    ctx.onCommit?.();
     sendSseHeaders();
     // Committed: the answer is on its way, so the retry budget must no longer
     // cancel this attempt (it could not fail over now anyway).
@@ -1113,36 +1175,14 @@ async function streamCompletion(
     messageStarted = true;
   };
 
-  // Send the SSE headers once. Split out of ensureMessageStart so the
-  // #1642 keep-alive can commit the response with the protocol's own content-
-  // free `ping` event while the reasoning buffer is still filling, without
-  // sending message_start early.
-  let headersSentEarly = false;
   const sendSseHeaders = () => {
-    if (headersSentEarly) return;
+    if (res.headersSent) return;
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
     setFallbackHeaders(res, ctx.attempt, ctx.attemptLog);
-    headersSentEarly = true;
   };
-
-  // #1642: optional heartbeat for the silent reasoning window. The Anthropic
-  // streaming protocol carries a native ping event, so no fake frame is
-  // needed. Once it fires the attempt is committed to the wire and can no
-  // longer fail over invisibly — that is the trade STREAM_KEEPALIVE_MS opts
-  // into (off by default).
-  let streamSettled = false;
-  const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-    () => streamSettled,
-    () => {
-      sendSseHeaders();
-      // Bytes on the wire = the response can no longer fail over invisibly;
-      // stop the retry budget from cancelling it.
-      ctx.disarmHedge();
-      writeSse(res, 'ping', { type: 'ping' });
-    });
 
   // Reasoning output (delta.reasoning_content from providers / the <think>
   // extractor, delta.reasoning from Ollama-style upstreams) is buffered and
@@ -1431,10 +1471,10 @@ async function streamCompletion(
     // stops the ladder without benching or an error log row (the socket is
     // gone; nothing to render).
     if (isClientAbortError(err)) throw err;
-    // messageStarted = real content went out. headersSentEarly also counts: a
-    // #1642 keep-alive ping flushed the SSE headers, so this attempt is on the
-    // wire and can no longer fail over invisibly.
-    if (messageStarted || headersSentEarly) {
+    // messageStarted = real message_start went out. If only early keep-alive
+    // headers + ping events went out, throw so the outer loop can still fail
+    // over to the next provider on the same open SSE stream (#2217).
+    if (messageStarted) {
       // Real payload already reached the client — finish the SSE response
       // honestly instead of leaving Claude Code hanging, and stop the retry loop.
       writeSse(res, 'error', { type: 'error', error: { type: 'api_error', message: `Provider error (${route.displayName}): stream interrupted` } });
@@ -1442,13 +1482,8 @@ async function streamCompletion(
       logRequest(route.platform, route.modelId, route.keyId, 'error', ctx.estimatedInputTokens, outputChars, Date.now() - ctx.start, sanitizeProviderErrorMessage(err.message), null, ctx.pinnedModelId, null, 'http', failureAttributionFor(err));
       throw new StreamAlreadyStarted();
     }
-    // Headers never sent — bubble to the outer loop for failover.
+    // No message_start sent yet — bubble to the outer loop for failover.
     throw err;
-  } finally {
-    // #1642: this attempt is over whichever path it left by — the keep-alive
-    // interval must not outlive it.
-    streamSettled = true;
-    keepaliveStop();
   }
 }
 
