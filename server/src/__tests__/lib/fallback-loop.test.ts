@@ -418,7 +418,7 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     expect(body.message).not.toContain('rate-limited');
   });
 
-  it('mixed attempts keep the rate-limit body and carry the trail + attempt count', () => {
+  it('mixed rate-limit and quota attempts keep the rate-limit 429 body with clear advice', () => {
     const attempts: AttemptRecord[] = [
       { platform: 'groq', modelId: 'llama-3.3-70b', keyOrdinal: 1, errorClass: 'rate_limited' },
       { platform: 'cloudflare', modelId: 'qwen', keyOrdinal: 2, errorClass: 'daily_quota_exhausted' },
@@ -426,9 +426,9 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     const body = exhaustedRetryError(new Error('429 Too Many Requests'), 20, { attempts });
     expect(body.kind).toBe('rate_limit');
     expect(body.status).toBe(429);
-    expect(body.message).toContain('after 2 attempts');
-    expect(body.message).toContain('groq/llama-3.3-70b key1: rate_limited');
-    expect(body.message).toContain('cloudflare/qwen key2: daily_quota_exhausted');
+    expect(body.code).toBe('rate_limit_exceeded');
+    expect(body.message).toContain('provider free limits');
+    expect(body.message).toContain('Add keys from more providers in Keys.');
   });
 
   it('a timed-out loop says so in the body', () => {

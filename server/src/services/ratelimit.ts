@@ -1603,6 +1603,63 @@ export function getSoonestCooldownExpiry(now = Date.now()): number | null {
   }) ?? null;
 }
 
+export interface PausedKeysSummary {
+  pausedKeyCount: number;
+  soonestResumeAtMs: number | null;
+}
+
+/**
+ * Count distinct enabled keys currently paused by active rate-limit cooldowns
+ * (excluding APINex website check-in benches) and find when the first one comes
+ * back. Keeps synthetic unit-test cooldown rows (whose key_id is not in
+ * api_keys) countable via the LEFT JOIN.
+ */
+export function getPausedKeysSummary(
+  now = Date.now(),
+  filter?: { platform?: string; modelId?: string; keyIds?: readonly number[] },
+): PausedKeysSummary {
+  const keyIds = filter?.keyIds
+    ? [...new Set(filter.keyIds.filter(id => Number.isInteger(id)))]
+    : null;
+  if (keyIds && keyIds.length === 0) {
+    return { pausedKeyCount: 0, soonestResumeAtMs: null };
+  }
+
+  return withDb(db => {
+    const clauses: string[] = [
+      'c.expires_at_ms > ?',
+      "c.source != 'checkin'",
+      "(k.id IS NULL OR (k.enabled = 1 AND k.status IN ('healthy', 'unknown')))",
+    ];
+    const params: unknown[] = [now];
+    if (filter?.platform) {
+      clauses.push('c.platform = ?');
+      params.push(filter.platform);
+    }
+    if (filter?.modelId) {
+      clauses.push('c.model_id = ?');
+      params.push(filter.modelId);
+    }
+    if (keyIds) {
+      clauses.push(`c.key_id IN (${keyIds.map(() => '?').join(', ')})`);
+      params.push(...keyIds);
+    }
+
+    const row = db.prepare(`
+      SELECT COUNT(DISTINCT c.key_id) AS paused_keys,
+             MIN(c.expires_at_ms) AS soonest
+        FROM rate_limit_cooldowns c
+        LEFT JOIN api_keys k ON k.id = c.key_id
+       WHERE ${clauses.join(' AND ')}
+    `).get(...params) as { paused_keys: number | null; soonest: number | null } | undefined;
+
+    return {
+      pausedKeyCount: Number(row?.paused_keys ?? 0),
+      soonestResumeAtMs: row?.soonest ?? null,
+    };
+  }) ?? { pausedKeyCount: 0, soonestResumeAtMs: null };
+}
+
 export function getRateLimitStatus(
   platform: string,
   modelId: string,
