@@ -145,10 +145,21 @@ function codex(ctx: GenerateContext): Generation {
       path: path.join(ctx.homeDir, '.codex', 'config.toml'),
       format: 'toml',
       content: content.join('\n'),
+    },
+    // `env_key` makes Codex fail with "Missing environment variable:
+    // `FREELLMAPI_API_KEY`" whenever the variable is not exported — always the
+    // case for the ChatGPT/Codex desktop app and IDE extensions, which never see
+    // shell exports. Codex loads $CODEX_HOME/.env (~/.codex/.env) at startup
+    // before resolving `env_key`, so the key lives there, out of config.toml.
+    {
+      path: path.join(ctx.homeDir, '.codex', '.env'),
+      format: 'env',
+      sensitive: true,
+      content: `FREELLMAPI_API_KEY=${ctx.apiKey}\n`,
     }],
     notes: [
       ...clientNotes(ctx.detectedClient ?? detectChatGptClient()),
-      'Export FREELLMAPI_API_KEY before running codex; the key is not written to config.toml.',
+      'The key is in ~/.codex/.env (loaded by Codex at startup); config.toml references it via env_key.',
       ...(ctx.profile === 'default'
         ? []
         : [`Activate this profile with: codex --profile ${ctx.profile}`]),

@@ -164,7 +164,7 @@ describe('tool generators', () => {
   it('writes named Codex profiles as [profiles.NAME] inside config.toml', () => {
     const generation = tools.find(tool => tool.id === 'codex')!
       .generate({ ...context, profile: 'work' });
-    expect(generation.files).toHaveLength(1);
+    expect(generation.files).toHaveLength(2);
     const file = generation.files[0];
     // Codex only reads ~/.codex/config.toml; per-profile files are ignored.
     expect(asPosix(file.path)).toBe('/home/tester/.codex/config.toml');
@@ -176,6 +176,20 @@ describe('tool generators', () => {
     expect(file.content!.split('\n').findIndex(line => line.startsWith('model =')))
       .toBeGreaterThan(file.content!.split('\n').indexOf('[profiles.work]'));
     expect(generation.notes.join('\n')).toContain('codex --profile work');
+  });
+
+  it('stores the Codex key in ~/.codex/.env so env_key resolves without an export', () => {
+    // Without this file Codex (CLI, IDE and the ChatGPT desktop app) fails with
+    // "Missing environment variable: `FREELLMAPI_API_KEY`".
+    const [config, env] = tools.find(tool => tool.id === 'codex')!.generate(context).files;
+    expect(config.content).toContain('env_key = "FREELLMAPI_API_KEY"');
+    expect(config.content).not.toContain('freellmapi-test-key');
+    expect({ ...env, path: asPosix(env.path) }).toEqual({
+      path: '/home/tester/.codex/.env',
+      format: 'env',
+      sensitive: true,
+      content: 'FREELLMAPI_API_KEY=freellmapi-test-key\n',
+    });
   });
 
   it('generates Cline current provider settings with repeatable selection', () => {
