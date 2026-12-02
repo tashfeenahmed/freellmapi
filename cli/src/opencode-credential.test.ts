@@ -9,6 +9,11 @@ const SCHEMA = `CREATE TABLE credential (
   id TEXT PRIMARY KEY, integration_id TEXT NOT NULL, label TEXT, value TEXT NOT NULL,
   connector_id TEXT, method_id TEXT, active INTEGER, time_created INTEGER, time_updated INTEGER)`;
 
+async function betterSqliteOpener(): Promise<OpenSqlite> {
+  const { default: Database } = await import('better-sqlite3');
+  return (file: string) => new Database(file) as unknown as ReturnType<OpenSqlite>;
+}
+
 describe('syncOpencodeCredential', () => {
   let dir: string;
   let dbPath: string;
@@ -17,7 +22,9 @@ describe('syncOpencodeCredential', () => {
   beforeEach(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-cred-'));
     dbPath = path.join(dir, 'opencode.db');
-    open = (await nodeSqliteOpener())!;
+    // node:sqlite needs Node 22.13+; on Node 20 run the same checks through
+    // better-sqlite3 (a server dependency), which has the same API shape.
+    open = (await nodeSqliteOpener()) ?? await betterSqliteOpener();
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
