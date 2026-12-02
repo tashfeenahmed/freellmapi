@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/button'
 import { CustomWeightsPopover } from '@/components/custom-weights-popover'
 import { EmptyState } from '@/components/empty-state'
 import { GettingStarted } from '@/components/getting-started'
+import { PausedKeysBanner } from '@/components/paused-keys-banner'
 import { GroupHeaderCells, ModelTableHead, SortableGroupRow } from '@/components/model-table'
 import { useModelOnSort } from '@/lib/model-sort'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -405,6 +406,11 @@ export default function FallbackPage() {
       <div className="space-y-6">
         {/* First-run checklist: hides itself once the install has keys + a request */}
         <GettingStarted />
+
+        {/* Calm notice whenever keys are paused by provider free limits */}
+        <PausedKeysBanner
+          onAddProvider={platform => navigate(platform ? `/keys?add=${encodeURIComponent(platform)}` : '/keys')}
+        />
 
         {/* Monthly token budget — moved to the top */}
         {tokenUsage && tokenUsage.totalBudget > 0 && <TokenUsageBar data={tokenUsage} />}

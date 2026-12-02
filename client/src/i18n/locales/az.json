@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value}% əmin",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Nümunə sorğu"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "manyWithTime": "{count} açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "oneNoTime": "1 açar pulsuz limitlərə görə dayandırılıb. Özü geri qayıdacaq.",
+    "manyNoTime": "{count} açar pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
+    "allNoCountWithTime": "Açarlarınız pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "allNoCount": "Açarlarınız pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
+    "addMoreProviders": "Daha çox provayder əlavə et",
+    "moreProvidersHint": "Daha çox provayder daha az fasilə deməkdir.",
+    "tryAdding": "Yaxşı pulsuz seçimlər:",
+    "keyPausedUntil": "{time} tarixinədək fasilədə",
+    "keyPaused": "Pulsuz limitə görə fasilədə",
+    "groupPaused": "{count} fasilədə"
   }
 }

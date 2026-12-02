@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value}% ખાતરી",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ઉદાહરણ વિનંતી"
+  },
+  "pausedKeys": {
+    "oneWithTime": "મફત મર્યાદાને કારણે 1 કી થોભી ગઈ છે. તે {time} વાગ્યે પાછી શરૂ થશે.",
+    "manyWithTime": "મફત મર્યાદાને કારણે {count} કી થોભી ગઈ છે. તે {time} વાગ્યે પાછી શરૂ થશે.",
+    "oneNoTime": "મફત મર્યાદાને કારણે 1 કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "manyNoTime": "મફત મર્યાદાને કારણે {count} કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "allNoCountWithTime": "મફત મર્યાદાને કારણે તમારી કી થોભી ગઈ છે. તે {time} વાગ્યે પાછી શરૂ થશે.",
+    "allNoCount": "મફત મર્યાદાને કારણે તમારી કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "addMoreProviders": "વધુ પ્રદાતાઓ ઉમેરો",
+    "moreProvidersHint": "વધુ પ્રદાતાઓ એટલે ઓછા વિરામ.",
+    "tryAdding": "સારા મફત વિકલ્પો:",
+    "keyPausedUntil": "{time} સુધી થોભેલું",
+    "keyPaused": "મફત મર્યાદાથી થોભેલું",
+    "groupPaused": "{count} થોભેલી"
   }
 }

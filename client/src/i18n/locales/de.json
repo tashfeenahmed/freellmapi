@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value} % sicher",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Beispielanfrage"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 Schlüssel ist wegen kostenloser Limits pausiert. Er ist um {time} wieder bereit.",
+    "manyWithTime": "{count} Schlüssel sind wegen kostenloser Limits pausiert. Sie sind um {time} wieder bereit.",
+    "oneNoTime": "1 Schlüssel ist wegen kostenloser Limits pausiert. Er wird automatisch wieder bereit.",
+    "manyNoTime": "{count} Schlüssel sind wegen kostenloser Limits pausiert. Sie werden automatisch wieder bereit.",
+    "allNoCountWithTime": "Ihre Schlüssel sind wegen kostenloser Limits pausiert. Sie sind um {time} wieder bereit.",
+    "allNoCount": "Ihre Schlüssel sind wegen kostenloser Limits pausiert. Sie werden automatisch wieder bereit.",
+    "addMoreProviders": "Weitere Anbieter hinzufügen",
+    "moreProvidersHint": "Mehr Anbieter bedeuten weniger Pausen.",
+    "tryAdding": "Gute kostenlose Optionen:",
+    "keyPausedUntil": "Pausiert bis {time}",
+    "keyPaused": "Wegen kostenloser Limits pausiert",
+    "groupPaused": "{count} pausiert"
   }
 }

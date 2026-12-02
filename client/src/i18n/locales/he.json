@@ -1410,5 +1410,19 @@
     "tryConfidence": "ביטחון של {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "בקשה לדוגמה"
+  },
+  "pausedKeys": {
+    "oneWithTime": "מפתח אחד מושהה בגלל מגבלות חינמיות. הוא חוזר בשעה {time}.",
+    "manyWithTime": "{count} מפתחות מושהים בגלל מגבלות חינמיות. הם חוזרים בשעה {time}.",
+    "oneNoTime": "מפתח אחד מושהה בגלל מגבלות חינמיות. הוא יחזור מעצמו.",
+    "manyNoTime": "{count} מפתחות מושהים בגלל מגבלות חינמיות. הם יחזרו מעצמם.",
+    "allNoCountWithTime": "המפתחות שלך מושהים בגלל מגבלות חינמיות. הם חוזרים בשעה {time}.",
+    "allNoCount": "המפתחות שלך מושהים בגלל מגבלות חינמיות. הם יחזרו מעצמם.",
+    "addMoreProviders": "הוסף עוד ספקים",
+    "moreProvidersHint": "יותר ספקים פירושם פחות השהיות.",
+    "tryAdding": "אפשרויות חינמיות טובות:",
+    "keyPausedUntil": "מושהה עד {time}",
+    "keyPaused": "מושהה בגלל מגבלות חינמיות",
+    "groupPaused": "{count} מושהים"
   }
 }

@@ -1410,5 +1410,19 @@
     "tryConfidence": "%{value} emin",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Örnek istek"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 anahtar ücretsiz limitler nedeniyle duraklatıldı. {time} saatinde geri gelir.",
+    "manyWithTime": "{count} anahtar ücretsiz limitler nedeniyle duraklatıldı. {time} saatinde geri gelir.",
+    "oneNoTime": "1 anahtar ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "manyNoTime": "{count} anahtar ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "allNoCountWithTime": "Anahtarlarınız ücretsiz limitler nedeniyle duraklatıldı. {time} saatinde geri gelir.",
+    "allNoCount": "Anahtarlarınız ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "addMoreProviders": "Daha fazla sağlayıcı ekle",
+    "moreProvidersHint": "Daha fazla sağlayıcı, daha az duraklama demektir.",
+    "tryAdding": "İyi ücretsiz seçenekler:",
+    "keyPausedUntil": "{time} saatine kadar duraklatıldı",
+    "keyPaused": "Ücretsiz limit nedeniyle duraklatıldı",
+    "groupPaused": "{count} duraklatıldı"
   }
 }

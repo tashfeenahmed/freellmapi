@@ -1410,5 +1410,19 @@
     "tryConfidence": "Sigurnost {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Primjer zahtjeva"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ključ je pauziran zbog besplatnih ograničenja. Vraća se u {time}.",
+    "manyWithTime": "{count} ključeva je pauzirano zbog besplatnih ograničenja. Vraćaju se u {time}.",
+    "oneNoTime": "1 ključ je pauziran zbog besplatnih ograničenja. Vratit će se sam.",
+    "manyNoTime": "{count} ključeva je pauzirano zbog besplatnih ograničenja. Vratit će se sami.",
+    "allNoCountWithTime": "Vaši ključevi su pauzirani zbog besplatnih ograničenja. Vraćaju se u {time}.",
+    "allNoCount": "Vaši ključevi su pauzirani zbog besplatnih ograničenja. Vratit će se sami.",
+    "addMoreProviders": "Dodaj više pružatelja",
+    "moreProvidersHint": "Više pružatelja znači manje pauza.",
+    "tryAdding": "Dobre besplatne opcije:",
+    "keyPausedUntil": "Pauzirano do {time}",
+    "keyPaused": "Pauzirano zbog ograničenja",
+    "groupPaused": "{count} pauzirano"
   }
 }

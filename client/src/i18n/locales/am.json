@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value}% እርግጠኛ",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "የጥያቄ ምሳሌ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ቁልፍ በነጻ ገደብ ምክንያት ለጊዜው ቆሟል። በ {time} ይመለሳል።",
+    "manyWithTime": "{count} ቁልፎች በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በ {time} ይመለሳሉ።",
+    "oneNoTime": "1 ቁልፍ በነጻ ገደብ ምክንያት ለጊዜው ቆሟል። በራሱ ይመለሳል።",
+    "manyNoTime": "{count} ቁልፎች በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በራሳቸው ይመለሳሉ።",
+    "allNoCountWithTime": "ቁልፎችዎ በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በ {time} ይመለሳሉ።",
+    "allNoCount": "ቁልፎችዎ በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በራሳቸው ይመለሳሉ።",
+    "addMoreProviders": "ተጨማሪ አቅራቢዎችን ያክሉ",
+    "moreProvidersHint": "ተጨማሪ አቅራቢዎች ማለት ያነሱ መቆሞች ናቸው።",
+    "tryAdding": "ጥሩ ነጻ አማራጮች:",
+    "keyPausedUntil": "እስከ {time} ቆሟል",
+    "keyPaused": "በነጻ ገደብ ቆሟል",
+    "groupPaused": "{count} ቆመዋል"
   }
 }

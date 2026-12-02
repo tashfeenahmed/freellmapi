@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, CircleAlert, FlaskConical, Loader2, X } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Clock, FlaskConical, Loader2, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/empty-state'
+import { PausedKeysBanner } from '@/components/paused-keys-banner'
 import { useI18n } from '@/i18n'
 import { toast } from '@/lib/toast'
-import type { Model } from '@freellmapi/shared/types'
+import type { Model, Platform } from '@freellmapi/shared/types'
 import type { SearchEngine } from '@/lib/search'
 import type { DecisionModel } from '@/lib/decision'
+import { formatPauseReturnTime } from '@/lib/paused-keys'
 import { MODEL_TEST_MIN_INTERVAL_MS, nowMs, selectTestableModels } from '@/lib/test-models'
 
 // Fire one real "ping" at a model/engine through its own test endpoint and show
@@ -23,7 +25,14 @@ type Kind = 'chat' | 'search' | 'decision'
 interface TestState {
   loading: boolean
   lastTestedAt?: number
-  result?: { success: boolean; latencyMs: number; error?: string }
+  result?: {
+    success: boolean
+    latencyMs: number
+    error?: string
+    reason?: string
+    pausedKeyCount?: number
+    retryAtMs?: number
+  }
 }
 
 interface Item {
@@ -42,11 +51,13 @@ export interface TestModelsDialogProps {
   keyId?: number | null
   /** Heading shown next to the dialog title (provider name or key label). */
   label: string
+  /** Opens Add key (optionally preselected to a provider) from the paused notice. */
+  onAddProvider?: (platform?: Platform) => void
   onOpenChange: (open: boolean) => void
 }
 
-export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestModelsDialogProps) {
-  const { t } = useI18n()
+export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpenChange }: TestModelsDialogProps) {
+  const { t, locale } = useI18n()
   const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
     queryKey: ['models'],
     queryFn: () => apiFetch('/api/models'),
@@ -94,11 +105,24 @@ export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestM
       let success = false
       let latencyMs = 0
       let error: string | undefined
+      let reason: string | undefined
+      let pausedKeyCount: number | undefined
+      let retryAtMs: number | undefined
       if (item.kind === 'chat') {
-        const res = await apiFetch<{ success: boolean; latencyMs: number; error?: string }>(`/api/models/${item.id}/test`, { method: 'POST' })
+        const res = await apiFetch<{
+          success: boolean
+          latencyMs: number
+          error?: string
+          reason?: string
+          pausedKeyCount?: number
+          retryAtMs?: number
+        }>(`/api/models/${item.id}/test`, { method: 'POST' })
         success = res.success
         latencyMs = res.latencyMs
         error = res.error
+        reason = res.reason
+        pausedKeyCount = res.pausedKeyCount
+        retryAtMs = res.retryAtMs
       } else if (item.kind === 'search') {
         try {
           await apiFetch(`/api/search/engines/${item.id}/test`, { method: 'POST', body: JSON.stringify({ query: 'OpenAI' }) })
@@ -114,13 +138,29 @@ export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestM
         latencyMs = res.latencyMs
         error = res.error
       }
-      setTests(prev => ({ ...prev, [key]: { loading: false, lastTestedAt: nowMs(), result: { success, latencyMs, error } } }))
+      setTests(prev => ({ ...prev, [key]: { loading: false, lastTestedAt: nowMs(), result: { success, latencyMs, error, reason, pausedKeyCount, retryAtMs } } }))
       if (success) toast.success(t('keys.testPassed', { latency: latencyMs }))
+      else if (reason === 'paused') toast.info(error || t('pausedKeys.keyPaused'))
       else toast.error(error || t('keys.testFailed'))
     } catch (err: unknown) {
       const error = (err instanceof Error ? err.message : null) || t('keys.testFailed')
       setTests(prev => ({ ...prev, [key]: { loading: false, lastTestedAt: nowMs(), result: { success: false, latencyMs: 0, error } } }))
       toast.error(error)
+    }
+  }
+
+  const pausedResult = Object.values(tests)
+    .map(s => s.result)
+    .find(r => r && !r.success && r.reason === 'paused')
+
+  const handleAddProvider = (nextPlatform?: Platform) => {
+    if (onAddProvider) {
+      onAddProvider(nextPlatform)
+      return
+    }
+    onOpenChange(false)
+    if (typeof window !== 'undefined') {
+      window.location.assign(nextPlatform ? `/keys?add=${encodeURIComponent(nextPlatform)}` : '/keys')
     }
   }
 
@@ -140,6 +180,18 @@ export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestM
           </DialogClose>
         </div>
 
+        {pausedResult && (
+          <PausedKeysBanner
+            compact
+            className="mb-3"
+            override={{
+              pausedCount: pausedResult.pausedKeyCount,
+              soonestResumeAtMs: pausedResult.retryAtMs ?? null,
+            }}
+            onAddProvider={handleAddProvider}
+          />
+        )}
+
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
         ) : items.length === 0 ? (
@@ -149,6 +201,10 @@ export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestM
             {items.map(item => {
               const key = itemKey(item)
               const state = tests[key]
+              const isPaused = state?.result && !state.result.success && state.result.reason === 'paused'
+              const pausedTime = isPaused && state.result?.retryAtMs != null
+                ? formatPauseReturnTime(state.result.retryAtMs, locale)
+                : ''
               return (
                 <li key={key} className={`flex items-center gap-3 px-3 py-2 text-sm ${item.enabled ? '' : 'opacity-60'}`}>
                   <div className="min-w-0 flex-1">
@@ -160,6 +216,15 @@ export function TestModelsDialog({ platform, keyId, label, onOpenChange }: TestM
                       <span className="inline-flex items-center gap-1 text-xs text-emerald-600 tabular-nums" role="status">
                         <CheckCircle2 className="size-3.5" />
                         {t('keys.testPassedShort')} · {state.result.latencyMs}ms
+                      </span>
+                    ) : isPaused ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
+                        role="status"
+                        title={state.result.error}
+                      >
+                        <Clock className="size-3 flex-shrink-0" />
+                        <span>{pausedTime ? t('pausedKeys.keyPausedUntil', { time: pausedTime }) : t('pausedKeys.keyPaused')}</span>
                       </span>
                     ) : (
                       <span className="inline-flex max-w-[260px] items-center gap-1 text-xs text-destructive" role="status" title={state.result.error}>

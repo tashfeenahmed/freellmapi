@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value}% sigurado",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Halimbawang request"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 susi ang naka-pause dahil sa libreng limitasyon. Babalik ito sa {time}.",
+    "manyWithTime": "{count} susi ang naka-pause dahil sa libreng limitasyon. Babalik ang mga ito sa {time}.",
+    "oneNoTime": "1 susi ang naka-pause dahil sa libreng limitasyon. Kusang babalik ito.",
+    "manyNoTime": "{count} susi ang naka-pause dahil sa libreng limitasyon. Kusang babalik ang mga ito.",
+    "allNoCountWithTime": "Naka-pause ang mga susi mo dahil sa libreng limitasyon. Babalik ang mga ito sa {time}.",
+    "allNoCount": "Naka-pause ang mga susi mo dahil sa libreng limitasyon. Kusang babalik ang mga ito.",
+    "addMoreProviders": "Magdagdag ng provider",
+    "moreProvidersHint": "Mas maraming provider, mas kaunting pause.",
+    "tryAdding": "Magagandang libreng opsyon:",
+    "keyPausedUntil": "Naka-pause hanggang {time}",
+    "keyPaused": "Naka-pause dahil sa limitasyon",
+    "groupPaused": "{count} naka-pause"
   }
 }

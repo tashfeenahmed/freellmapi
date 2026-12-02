@@ -1410,5 +1410,19 @@
     "tryConfidence": "Confiance : {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Exemple de requête"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 clé est en pause à cause des limites gratuites. Elle revient à {time}.",
+    "manyWithTime": "{count} clés sont en pause à cause des limites gratuites. Elles reviennent à {time}.",
+    "oneNoTime": "1 clé est en pause à cause des limites gratuites. Elle reviendra automatiquement.",
+    "manyNoTime": "{count} clés sont en pause à cause des limites gratuites. Elles reviendront automatiquement.",
+    "allNoCountWithTime": "Vos clés sont en pause à cause des limites gratuites. Elles reviennent à {time}.",
+    "allNoCount": "Vos clés sont en pause à cause des limites gratuites. Elles reviendront automatiquement.",
+    "addMoreProviders": "Ajouter plus de fournisseurs",
+    "moreProvidersHint": "Plus de fournisseurs signifient moins de pauses.",
+    "tryAdding": "Bonnes options gratuites :",
+    "keyPausedUntil": "En pause jusqu'à {time}",
+    "keyPaused": "En pause (limites gratuites)",
+    "groupPaused": "{count} en pause"
   }
 }

@@ -1410,5 +1410,19 @@
     "tryConfidence": "信心 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "請求範例"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 把金鑰因免費額度已暫停，將於 {time} 自動恢復。",
+    "manyWithTime": "{count} 把金鑰因免費額度已暫停，將於 {time} 自動恢復。",
+    "oneNoTime": "1 把金鑰因免費額度已暫停，稍後會自動恢復。",
+    "manyNoTime": "{count} 把金鑰因免費額度已暫停，稍後會自動恢復。",
+    "allNoCountWithTime": "您的金鑰因免費額度已暫停，將於 {time} 自動恢復。",
+    "allNoCount": "您的金鑰因免費額度已暫停，稍後會自動恢復。",
+    "addMoreProviders": "新增更多提供者",
+    "moreProvidersHint": "新增更多提供者可減少暫停。",
+    "tryAdding": "推薦的免費選項：",
+    "keyPausedUntil": "暫停至 {time}",
+    "keyPaused": "因免費額度暫停",
+    "groupPaused": "{count} 個已暫停"
   }
 }

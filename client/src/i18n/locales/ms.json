@@ -1410,5 +1410,19 @@
     "tryConfidence": "{value}% yakin",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Contoh permintaan"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 kunci dijeda kerana had percuma. Ia kembali pada {time}.",
+    "manyWithTime": "{count} kunci dijeda kerana had percuma. Ia kembali pada {time}.",
+    "oneNoTime": "1 kunci dijeda kerana had percuma. Ia akan kembali sendiri.",
+    "manyNoTime": "{count} kunci dijeda kerana had percuma. Ia akan kembali sendiri.",
+    "allNoCountWithTime": "Kunci anda dijeda kerana had percuma. Ia kembali pada {time}.",
+    "allNoCount": "Kunci anda dijeda kerana had percuma. Ia akan kembali sendiri.",
+    "addMoreProviders": "Tambah lagi penyedia",
+    "moreProvidersHint": "Lebih banyak penyedia bermakna kurang jeda.",
+    "tryAdding": "Pilihan percuma yang baik:",
+    "keyPausedUntil": "Dijeda hingga {time}",
+    "keyPaused": "Dijeda kerana had percuma",
+    "groupPaused": "{count} dijeda"
   }
 }

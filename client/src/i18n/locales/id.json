@@ -1410,5 +1410,19 @@
     "tryConfidence": "Yakin {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Contoh permintaan"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 kunci dijeda karena batas gratis. Akan kembali pukul {time}.",
+    "manyWithTime": "{count} kunci dijeda karena batas gratis. Akan kembali pukul {time}.",
+    "oneNoTime": "1 kunci dijeda karena batas gratis. Akan kembali otomatis.",
+    "manyNoTime": "{count} kunci dijeda karena batas gratis. Akan kembali otomatis.",
+    "allNoCountWithTime": "Kunci Anda dijeda karena batas gratis. Akan kembali pukul {time}.",
+    "allNoCount": "Kunci Anda dijeda karena batas gratis. Akan kembali otomatis.",
+    "addMoreProviders": "Tambah penyedia lain",
+    "moreProvidersHint": "Lebih banyak penyedia berarti lebih sedikit jeda.",
+    "tryAdding": "Pilihan gratis yang bagus:",
+    "keyPausedUntil": "Dijeda hingga {time}",
+    "keyPaused": "Dijeda karena batas gratis",
+    "groupPaused": "{count} dijeda"
   }
 }

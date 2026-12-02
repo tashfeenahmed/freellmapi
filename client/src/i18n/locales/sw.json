@@ -1410,5 +1410,19 @@
     "tryConfidence": "Uhakika wa {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Mfano wa ombi"
+  },
+  "pausedKeys": {
+    "oneWithTime": "Ufunguo 1 umesimamishwa kwa sababu ya kikomo cha bure. Utarudi saa {time}.",
+    "manyWithTime": "Funguo {count} zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi saa {time}.",
+    "oneNoTime": "Ufunguo 1 umesimamishwa kwa sababu ya kikomo cha bure. Utarudi wenyewe.",
+    "manyNoTime": "Funguo {count} zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi zenyewe.",
+    "allNoCountWithTime": "Funguo zako zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi saa {time}.",
+    "allNoCount": "Funguo zako zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi zenyewe.",
+    "addMoreProviders": "Ongeza watoa huduma zaidi",
+    "moreProvidersHint": "Watoa huduma wengi humaanisha kusimama kidogo.",
+    "tryAdding": "Chaguo nzuri za bure:",
+    "keyPausedUntil": "Imesimama hadi {time}",
+    "keyPaused": "Imesimama kwa kikomo cha bure",
+    "groupPaused": "{count} zimesimama"
   }
 }

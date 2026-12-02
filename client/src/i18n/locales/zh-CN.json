@@ -1410,5 +1410,19 @@
     "tryConfidence": "置信度 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "请求示例"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "manyWithTime": "{count} 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "oneNoTime": "1 个密钥因免费额度已暂停，稍后会自动恢复。",
+    "manyNoTime": "{count} 个密钥因免费额度已暂停，稍后会自动恢复。",
+    "allNoCountWithTime": "您的密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "allNoCount": "您的密钥因免费额度已暂停，稍后会自动恢复。",
+    "addMoreProviders": "添加更多提供方",
+    "moreProvidersHint": "添加更多提供方可减少暂停。",
+    "tryAdding": "推荐的免费提供方：",
+    "keyPausedUntil": "暂停至 {time}",
+    "keyPaused": "因免费额度暂停",
+    "groupPaused": "{count} 个已暂停"
   }
 }
