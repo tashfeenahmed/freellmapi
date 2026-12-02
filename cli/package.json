@@ -46,6 +46,8 @@
     "dist/keys.d.ts",
     "dist/models.js",
     "dist/models.d.ts",
+    "dist/opencode-credential.js",
+    "dist/opencode-credential.d.ts",
     "dist/tools.js",
     "dist/tools.d.ts",
     "dist/types.js",
