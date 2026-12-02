@@ -46,6 +46,8 @@ const PURE_MODULES = [
   'retry-hint.ts',
   // Search platform list; the provider list, keys route and search service import it.
   'search-platforms.ts',
+  // Shared by chat discovery, provider guards and the specialist adapters.
+  'specialist-ids.ts',
   // SSE keep-alive helper (#1642); env is injected, the response is a callback.
   'stream-keepalive.ts',
   'structured-output.ts',
