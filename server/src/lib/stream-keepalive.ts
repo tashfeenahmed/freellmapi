@@ -1,4 +1,4 @@
-// SSE keep-alive pings for the pre-content streaming wait window (#1642, #2217).
+// Opt-in keep-alive for the pre-content streaming wait window (#1642, #2217).
 //
 // Streaming routes hold real payload until the model's first usable token so
 // a failing attempt can still fail over to another provider. Reasoning models
@@ -6,10 +6,11 @@
 // and local HTTP proxies that enforce a short response-header or idle timeout
 // (e.g. 15s in #2217, Claude Code's stream-idle watchdog in #1642).
 //
-// Enabled by default at 10s (well below 15s); set STREAM_KEEPALIVE_MS=0 to
-// disable. While a streaming request is waiting for its first real content, a
-// request-scoped interval flushes the streaming transport headers (HTTP 200 +
-// Content-Type):
+// Off by default (0) so slow failures keep returning non-200 HTTP status codes
+// and Retry-After headers. Set STREAM_KEEPALIVE_MS=10000 (the recommended
+// value, well below 15s) to enable. While a streaming request is waiting for
+// its first real content, a request-scoped interval flushes the streaming
+// transport headers (HTTP 200 + Content-Type):
 // - SSE routes (OpenAI Chat/Completions, Responses, Gemini SSE): emits
 //   `: keepalive\n\n` comments every interval until commit.
 // - Anthropic `/v1/messages`: emits native `event: ping` frames until commit.
@@ -25,22 +26,20 @@
 // the first real token STILL works after early headers are sent. Only when
 // all routes fail (or a non-retryable / unexpected error hits) after early
 // headers does the route close the stream with a protocol-valid in-stream error.
-export const DEFAULT_STREAM_KEEPALIVE_MS = 10_000;
+export const RECOMMENDED_STREAM_KEEPALIVE_MS = 10_000;
 const MIN_KEEPALIVE_MS = 1000;
 
 /**
  * The keep-alive interval in ms, parsed from STREAM_KEEPALIVE_MS.
- * Unset / empty / non-numeric / non-finite → DEFAULT_STREAM_KEEPALIVE_MS (10s).
- * 0 or negative → 0 (feature off).
+ * Unset / empty / 0 / negative / non-numeric / non-finite → 0 (off, default).
  * Positive values are clamped to a 1s floor: a sub-second ping interval just
  * burns bandwidth and adds frames no client asked for.
  */
 export function streamKeepaliveMs(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.STREAM_KEEPALIVE_MS;
-  if (raw === undefined || raw.trim() === '') return DEFAULT_STREAM_KEEPALIVE_MS;
+  if (raw === undefined || raw.trim() === '') return 0;
   const n = Number(raw);
-  if (!Number.isFinite(n)) return DEFAULT_STREAM_KEEPALIVE_MS;
-  if (n <= 0) return 0;
+  if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.max(MIN_KEEPALIVE_MS, Math.floor(n));
 }
 

@@ -191,12 +191,12 @@ describe('long fast streams stay byte-identical and keepalive stops at commit (#
       body: { contents: [{ role: 'user', parts: [{ text: 'long fast stream' }] }] },
       forbidden: [': keepalive'],
     },
-  ])('$name: commits at 1s, runs 30s with zero keepalives and byte-identical output vs STREAM_KEEPALIVE_MS=0', async ({ path, headers, body, forbidden }) => {
-    // 1. Default keepalive ON (10s)
-    delete process.env.STREAM_KEEPALIVE_MS;
+  ])('$name: commits at 1s, runs 30s with zero keepalives and byte-identical output (STREAM_KEEPALIVE_MS=10000 vs 0)', async ({ path, headers, body, forbidden }) => {
+    // 1. Keepalive explicitly ON at recommended 10000 ms
+    process.env.STREAM_KEEPALIVE_MS = '10000';
     const up1 = mockLongFastUpstream();
     vi.setSystemTime(new Date('2026-12-02T20:00:00.000Z'));
-    const withDefault = await runLongRequestWithFakeTimers(app, path, body, headers, up1.entered);
+    const withOn = await runLongRequestWithFakeTimers(app, path, body, headers, up1.entered);
 
     // 2. Keepalive explicitly OFF (0)
     vi.restoreAllMocks();
@@ -206,20 +206,20 @@ describe('long fast streams stay byte-identical and keepalive stops at commit (#
     vi.setSystemTime(new Date('2026-12-02T20:00:00.000Z'));
     const withOff = await runLongRequestWithFakeTimers(app, path, body, headers, up2.entered);
 
-    expect(withDefault.status).toBe(200);
+    expect(withOn.status).toBe(200);
     expect(withOff.status).toBe(200);
-    expect(withDefault.contentType).toBe(withOff.contentType);
-    expect(withDefault.routedVia).toBe('groq/llama-3.3-70b-versatile');
-    expect(withDefault.routedVia).toBe(withOff.routedVia);
+    expect(withOn.contentType).toBe(withOff.contentType);
+    expect(withOn.routedVia).toBe('groq/llama-3.3-70b-versatile');
+    expect(withOn.routedVia).toBe(withOff.routedVia);
     for (const marker of forbidden) {
-      expect(withDefault.text).not.toContain(marker);
+      expect(withOn.text).not.toContain(marker);
     }
-    expect(withDefault.text).toContain('part1 ');
-    expect(withDefault.text).toContain('part2 ');
-    expect(withDefault.text).toContain('part3');
+    expect(withOn.text).toContain('part1 ');
+    expect(withOn.text).toContain('part2 ');
+    expect(withOn.text).toContain('part3');
     // Normalize only non-deterministic nanosecond durations on Ollama.
     const normalize = (s: string) => s.replace(/"(total|prompt_eval|eval)_duration":\d+/g, '"$1_duration":0');
-    expect(normalize(withDefault.text)).toBe(normalize(withOff.text));
+    expect(normalize(withOn.text)).toBe(normalize(withOff.text));
   });
 });
 
@@ -342,12 +342,12 @@ describe('unexpected throw after early flush writes in-stream error cleanly (#22
       },
     },
   ])('$name writes protocol in-stream error instead of dropping the socket', async ({ path, headers, body, check }) => {
-    process.env.STREAM_KEEPALIVE_MS = '1000';
+    process.env.STREAM_KEEPALIVE_MS = '10000';
     let resolveEntered!: () => void;
     const entered = new Promise<void>(resolve => { resolveEntered = resolve; });
     vi.spyOn(fallbackLoop, 'runFallbackLoop').mockImplementationOnce(async () => {
       resolveEntered();
-      await new Promise<void>(resolve => setTimeout(resolve, 1500));
+      await new Promise<void>(resolve => setTimeout(resolve, 12_000));
       throw new Error('unexpected internal boom');
     });
 
@@ -366,8 +366,8 @@ describe('unexpected throw after early flush writes in-stream error cleanly (#22
       }).then(async (res) => ({ status: res.status, text: await res.text() }));
 
       await entered;
-      await vi.advanceTimersByTimeAsync(1100);
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(10_500);
+      await vi.advanceTimersByTimeAsync(2000);
       const result = await fetchPromise;
       expect(result.status).toBe(200);
       check(result.text);
