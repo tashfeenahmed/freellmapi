@@ -72,10 +72,10 @@
 
 **原因：** 部分客户端或本地 HTTP 代理对首个 HTTP 响应头设有较短的硬超时，而推理模型在输出首个可见 token 前可能思考超过 15 秒。
 
-**修复：** 流式保活现已默认开启（`STREAM_KEEPALIVE_MS=10000`，即 10 秒），FreeLLMAPI 会在 15 秒客户端超时前刷出 HTTP 200 流式响应头（SSE 接口发送 `: keepalive` 或 `ping`，非 SSE 的 Ollama / Gemini JSON 数组接口仅刷出响应头）。保活在首个真实内容提交时立即停止，内容开始前仍支持自动故障转移。
+**修复：** 流式保活默认关闭（`0`）。设置 `STREAM_KEEPALIVE_MS=10000`（10 秒，推荐值），让 FreeLLMAPI 在 15 秒客户端超时前刷出 HTTP 200 流式响应头（SSE 接口发送 `: keepalive` 或 `ping`，非 SSE 的 Ollama / Gemini JSON 数组接口仅刷出响应头）。保活在首个真实内容提交时立即停止，内容开始前仍支持自动故障转移。
 
-- 如果你的客户端或代理的响应头超时短于 10 秒，将 `STREAM_KEEPALIVE_MS` 调到该超时以下（下限 `1000`，例如 `STREAM_KEEPALIVE_MS=5000`）。
-- 前 10 秒无内容时的权衡：如果提前刷出 HTTP 200 响应头后所有提供方都失败，错误会以 HTTP 200 附带流内错误返回，客户端不会收到非 200 状态码和 `Retry-After` 响应头（SDK 基于 429/5xx 的自动重试不会触发，但支持该字段的错误体中仍保留 `retryAtMs`）。如果前置了依赖 HTTP 状态码的路由器（例如 LiteLLM），设置 `STREAM_KEEPALIVE_MS=0` 关闭。
+- 如果你的客户端或代理的响应头超时短于 10 秒，将 `STREAM_KEEPALIVE_MS` 设到该超时以下（下限 `1000`，例如 `STREAM_KEEPALIVE_MS=5000`）。
+- 开启后对首个间隔内无内容的请求的权衡：如果提前刷出 HTTP 200 响应头后所有提供方都失败，错误会以 HTTP 200 附带流内错误返回，客户端不会收到非 200 状态码和 `Retry-After` 响应头（SDK 基于 429/5xx 的自动重试不会触发，但支持该字段的错误体中仍保留 `retryAtMs`）。如果前置了依赖 HTTP 状态码的路由器（例如 LiteLLM），保持 `STREAM_KEEPALIVE_MS=0`。
 
 ## 相关
 
