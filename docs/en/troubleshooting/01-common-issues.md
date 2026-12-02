@@ -76,7 +76,7 @@ For v0.16.55 we compared the release files with their sources:
 
 We report the detection to Microsoft as a false positive. Until Microsoft updates its definitions, the detection can come back.
 
-**Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the value that GitHub records for the release:
+**Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the **SHA-256 checksums** section on the release page, `SHA256SUMS.txt`, or the value that GitHub records for the release (see also the short [Windows security warnings and download verification](../install/04-windows-warnings.md) guide):
 
 ```powershell
 Get-FileHash .\FreeLLMAPI-Setup-0.16.55.exe -Algorithm SHA256
