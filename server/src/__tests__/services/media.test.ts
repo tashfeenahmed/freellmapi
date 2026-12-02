@@ -94,6 +94,41 @@ describe('media service', () => {
   });
 
   describe('image generation', () => {
+    it.each([[false, '0000000000'], [true, 'registered-horde-key']] as const)('uses the proper Horde image credential (registered=%s)', async (registered, expected) => {
+      addMedia('aihorde', 'AIO Pixel Art', 'image');
+      addKey('nvidia', 'unrelated-key');
+      if (registered) addKey('aihorde', expected);
+      const send = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse({ id: '' }));
+      globalThis.fetch = send as typeof fetch;
+      await expect(runImageGeneration('AIO Pixel Art', { prompt: 'apple' })).rejects.toThrow('Invalid image job');
+      expect(send).toHaveBeenCalledTimes(1);
+      const [url, init] = send.mock.calls[0];
+      expect(url).toBe('https://aihorde.net/api/v2/generate/async');
+      expect(new Headers(init?.headers).get('apikey')).toBe(expected);
+    });
+    it('retries a rejected Horde key anonymously once, without trying another provider', async () => {
+      addMedia('aihorde', 'AIO Pixel Art', 'image');
+      addKey('aihorde', 'expired');
+      const send = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, {status: 401}));
+      globalThis.fetch = send as typeof fetch;
+      await expect(runImageGeneration('AIO Pixel Art', {prompt: 'apple'})).rejects.toThrow('401');
+      expect(send.mock.calls.map(([,init]) => new Headers(init?.headers).get('apikey'))).toEqual(['expired','0000000000']);
+    });
+    it('cancels the queued Horde image on disconnect', async () => {
+      addMedia('aihorde', 'AIO Pixel Art', 'image');
+      const controller = new AbortController();
+      const send = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse({id:'job-1234'}));
+      globalThis.fetch = send as typeof fetch;
+      const work = runImageGeneration('AIO Pixel Art', {prompt:'apple'}, controller.signal);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      const rejection = expect(work).rejects.toMatchObject({status:499});
+      controller.abort();
+      await rejection;
+      expect(send.mock.calls.map(([url,init])=>[url,init?.method])).toEqual([
+        ['https://aihorde.net/api/v2/generate/async','POST'],
+        ['https://aihorde.net/api/v2/generate/status/job-1234','DELETE'],
+      ]);
+    });
     it('returns the soonest cooldown when every eligible custom image key is cooling down', async () => {
       const first = addCustomKey('https://media.example/v1', 'first-key');
       const second = addCustomKey('https://media.example/v1', 'second-key');
