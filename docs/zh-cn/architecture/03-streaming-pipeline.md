@@ -7,8 +7,9 @@
 ## 1. 设计原则
 
 - **纯 SSE** —— 零 WebSocket。每个面（`/v1/chat/completions`、`/v1/responses`、`/v1/messages`、旧版 `/completions`）都经 Server-Sent Events 流式。
-- **轮次完整性** —— 流作为**轮次**校验，不是传输。头部拿到首个真实载荷前保留；在此之前挂掉的隐式回退。
-- **流中回退** —— 错误帧在头部刷出前到达则可重试；刷出后则诚实浮出（stream_error）。
+- **轮次完整性**：流作为**轮次**校验，不是传输。真实内容在首个可用载荷前保留，在此之前失败的尝试可无缝故障转移到下一个提供方。
+- **默认保活（`STREAM_KEEPALIVE_MS`，默认 `10000`）**：当流在首个 token 前等待超过保活间隔时，FreeLLMAPI 会先刷出 HTTP 200 流式响应头并发送无内容保活帧（OpenAI/Responses/Gemini SSE 发 `: keepalive` 注释，`/v1/messages` 发 `ping` 事件，Ollama 发空内容 NDJSON 分块）。由于尚未发出任何模型内容，仍可在同一条打开的流上故障转移到下一个提供方；若所有路由耗尽，则输出符合各协议规范的流内错误并关闭流。设为 `0` 可关闭。
+- **流中回退**：错误在发送真实内容前到达则可重试；真实内容发出后则诚实返回流内错误（`stream_error`、Anthropic `error` 或 `response.failed`）。
 - **统一回退循环** —— 所有面共享 `lib/fallback-loop.ts` 做重试预算、冷却、尝试轨迹、耗尽渲染。
 
 ---

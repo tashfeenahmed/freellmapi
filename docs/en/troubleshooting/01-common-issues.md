@@ -136,6 +136,17 @@ npx freellmapi launch --context-window max
 
 **Fix:** Do not upload FreeLLMAPI into Claude. Connect Claude Desktop to it with a URL and a key, as in [Claude Desktop (third-party gateway)](../clients/01-agent-clients.md#claude-desktop-third-party-gateway). That section also has tips for your own skill zips.
 
+## Streaming requests time out waiting for headers (502 after ~15s)
+
+**Symptom:** Requests to slow reasoning models fail with a 502 or timeout after 10 to 15 seconds, and server logs show `client disconnected` with `ttfb: null`. (#2217)
+
+**Cause:** Some clients and local HTTP proxies enforce a short timeout waiting for the first HTTP response headers. Reasoning models can think for more than 15 seconds before producing their first visible token.
+
+**Fix:** Streaming keep-alive is on by default (`STREAM_KEEPALIVE_MS=10000`, 10 seconds), so FreeLLMAPI sends HTTP 200 streaming headers and content-free keep-alive frames before a 15-second client timeout fires, while still allowing provider failover before real content starts.
+
+- If your client or proxy uses a response-header timeout shorter than 10 seconds, lower `STREAM_KEEPALIVE_MS` below it (minimum `1000`, for example `STREAM_KEEPALIVE_MS=5000`).
+- If you want to disable early headers and keep-alive frames completely (for example to preserve non-200 HTTP status codes on slow failures), set `STREAM_KEEPALIVE_MS=0`.
+
 ## Related
 
 - [Desktop](../desktop/OVERVIEW.md) — `freeapi.log` rotation.

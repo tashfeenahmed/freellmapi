@@ -7,8 +7,9 @@
 ## 1. Design Principles
 
 - **SSE only** — zero WebSockets. Every surface (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, legacy `/completions`) streams via Server-Sent Events.
-- **Turn integrity** — the stream is validated as a *turn*, not a transport. Headers are held until first real payload; anything dying before that fails over invisibly.
-- **Failover mid-stream** — if an error frame arrives before headers flush, it's retryable; after flush, an error frame is surfaced honestly (stream_error).
+- **Turn integrity**: the stream is validated as a *turn*, not a transport. Real content is held until the first usable payload, so a failing attempt before content fails over cleanly to the next provider.
+- **Default keep-alive (`STREAM_KEEPALIVE_MS`, default `10000`)**: while a stream waits longer than the keep-alive interval before its first token, FreeLLMAPI flushes HTTP 200 streaming headers and sends content-free keep-alive frames (`: keepalive` comments on OpenAI/Responses/Gemini SSE, `ping` events on `/v1/messages`, empty NDJSON deltas on Ollama). Because no model content has been sent, provider failover still runs on the same open stream. If all routes fail after early headers, the route emits a protocol-valid in-stream error and closes cleanly. Set `STREAM_KEEPALIVE_MS=0` to disable.
+- **Failover mid-stream**: if an error arrives before real content is sent, it fails over; after real content is sent, an error frame is surfaced honestly (`stream_error`, Anthropic `error`, or `response.failed`).
 - **Unified fallback loop** — all surfaces share `lib/fallback-loop.ts` for retry budget, cooldowns, attempt trail, exhaustion rendering.
 
 ---
