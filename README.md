@@ -326,6 +326,10 @@ One request in, the best free model out: the router picks the highest-priority m
 
 **Where are the logs?** In the container log for Docker, in the terminal for a source run, and in `<data dir>/logs/freeapi.log` for the desktop app — reachable from the tray menu's **Open Logs Folder**.
 
+**Why does my streaming client time out before the first token?** If the provider opens its stream but is slow to send content, your client or reverse proxy may time out while waiting for response headers. Set `STREAM_KEEPALIVE_MS` below that deadline. For a 15-second timeout, try `STREAM_KEEPALIVE_MS=10000` in the server's `.env` and restart the server. With Docker Compose, run `docker compose up -d` to apply the updated environment.
+
+By default, keepalives are off. Once a heartbeat sends the headers, an upstream failure ends the stream with an error. The proxy can switch providers silently only while the headers are still pending. See the [environment variable reference](docs/en/env/01-variables.md#routing-overrides-timeouts--failover).
+
 **How do I uninstall?** Remove the app (Trash on macOS, *Settings → Apps* on Windows, `docker compose down -v` for Docker), then delete the data directory: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, or `~/.config/FreeLLMAPI/`. Uninstalling never touches that folder on its own.
 
 Longer answers, per install method: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
