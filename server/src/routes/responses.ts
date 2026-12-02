@@ -971,7 +971,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // `let`: abortInFlight aborts only the in-flight attempt and replaces the
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
@@ -1223,6 +1225,34 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   const routingPick = await applyDecisionRouting(messages, { pinned: !isAutoModel(routedModel) || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
+  // Request-scoped SSE keep-alive (#1642, #2217): flushes early 200 SSE
+  // headers and emits `: keepalive` comments while waiting on upstream models,
+  // keeping short client header-timeouts alive without blocking failover before
+  // `response.created` is sent.
+  let requestSettled = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    sseHeadersFlushed = true;
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        res.write(': keepalive\n\n');
+      },
+    );
+  }
+
+  try {
   await runFallbackLoop({
     maxRetries: MAX_RETRIES,
     state,
@@ -1309,33 +1339,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           ctx.disarmHedge();
         };
 
-        // Send the SSE headers once. Split out of commit so the #1642
-        // keep-alive can commit the response with a content-free ping while
-        // the hold window is still open, without sending the event skeleton
-        // early.
-        let headersSentEarly = false;
         const sendSseHeaders = () => {
-          if (headersSentEarly) return;
+          if (sseHeadersFlushed || res.headersSent) {
+            sseHeadersFlushed = true;
+            return;
+          }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
           res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
           setFallbackHeaders(res, attempt, attemptLog);
-          headersSentEarly = true;
+          sseHeadersFlushed = true;
         };
-
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
-        let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
 
         // Open the text output item and stream `text` as its first delta.
         // The text item takes the next free output index (it is NOT always 0 —
@@ -1597,13 +1612,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // A committed stream can't fail over (bytes already sent) — surface a
-          // response.failed event honestly and stop. A pre-commit failure throws
-          // through to the shared loop for cooldown + failover.
-          // streamStarted = real events went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so this attempt is
-          // on the wire and can no longer fail over invisibly.
-          if (streamStarted || headersSentEarly) {
+          // A committed stream (response.created already sent) can't fail over
+          // — surface a response.failed event honestly and stop. If only early
+          // keep-alive headers + comments went out, throw so the shared loop
+          // can still fail over to the next provider (#2217).
+          if (streamStarted) {
             const safe = sanitizeProviderErrorMessage(streamErr.message);
             traceRouteEvent('Responses', {
               event: 'fail',
@@ -1615,16 +1628,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
               error: safe,
             });
             logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, Date.now() - start, safe, ttfbMs, null, null, 'http', failureAttributionFor(streamErr));
-            sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } });
-            res.end();
+            try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } }); } catch { /* socket gone */ }
+            try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
             return 'committed';
           }
           throw streamErr;
-        } finally {
-          // #1642: this attempt is over whichever path it left by — the
-          // keep-alive interval must not outlive it.
-          streamSettled = true;
-          keepaliveStop();
         }
       }
 
@@ -1757,15 +1765,21 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, latency, safeError, null, null, null, 'http', failureAttributionFor(err));
     },
     onFatal: (route, err, attempt) => {
+      const error = { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' };
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error } }); } catch { /* socket gone */ }
+        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        return;
+      }
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' } });
+      res.status(502).json({ error });
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
-      if (streamStarted) {
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
         // Headers are already on the wire — the honest status/Retry-After can
         // only travel in the failed-event payload.
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } }); } catch { /* socket gone */ }
+        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1773,11 +1787,12 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
     onExhausted: (exhaustion, info) => {
-      // The streaming skeleton may already be on the wire — close the SSE stream
-      // with a failed event instead of writing JSON onto a committed response.
-      if (streamStarted) {
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+      // Early keep-alive headers or the streaming skeleton may already be on
+      // the wire — close the SSE stream with a failed event instead of writing
+      // JSON onto a committed response.
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } }); } catch { /* socket gone */ }
+        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1785,4 +1800,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
   });
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }

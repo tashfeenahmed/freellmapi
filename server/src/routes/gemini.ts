@@ -149,6 +149,9 @@ function streamWire(altSse: boolean): InboundChatWire {
       res.setHeader('Cache-Control', 'no-cache');
       if (!altSse) res.write('[');
     },
+    sendKeepalive: (res) => {
+      res.write(altSse ? ': keepalive\n\n' : ' ');
+    },
     sendTextDelta: (res, _route, text) => write(res, {
       candidates: [{ content: { role: 'model', parts: [{ text }] }, index: 0 }],
     }),
@@ -181,8 +184,8 @@ function streamWire(altSse: boolean): InboundChatWire {
       if (!altSse) res.write('\n]');
       res.end();
     },
-    sendStreamError: (res, message) => {
-      write(res, { error: { code: 502, message, status: 'UNAVAILABLE' } });
+    sendStreamError: (res, message, status = 502, code = 'UNAVAILABLE') => {
+      write(res, { error: { code: status, message, status: code.toUpperCase() } });
       if (!altSse) res.write('\n]');
     },
   };

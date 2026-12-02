@@ -997,10 +997,11 @@ export function formatAttemptTrail(attempts: AttemptRecord[]): string {
  * knowable while headers are still open, on either path.
  */
 export function setFallbackHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   failedAttempts: number,
   trail: AttemptRecord[] | undefined,
 ): void {
+  if (res.headersSent) return;
   if (failedAttempts > 0) res.setHeader('X-Fallback-Attempts', String(failedAttempts));
   if (trail && trail.length > 0) {
     const value = trail
@@ -1074,10 +1075,11 @@ export function exhaustionErrorPayload(body: ExhaustionBody): { message: string;
  * never on a committed SSE stream).
  */
 export function setExhaustionHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   body: ExhaustionBody,
   now = Date.now(),
 ): void {
+  if (res.headersSent) return;
   // These must be stamped before the early return: a route with no concrete
   // retry time still has a distinct blocking cause to report.
   if (body.cause) res.setHeader('X-Block-Cause', body.cause);

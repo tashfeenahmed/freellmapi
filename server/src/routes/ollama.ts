@@ -330,6 +330,14 @@ function ollamaWire(model: string): InboundChatWire {
       res.setHeader('Content-Type', 'application/x-ndjson');
       res.setHeader('Cache-Control', 'no-cache');
     },
+    sendKeepalive: (res) => {
+      res.write(`${JSON.stringify({
+        model,
+        created_at: createdAt(),
+        message: { role: 'assistant', content: '' },
+        done: false,
+      })}\n`);
+    },
     sendTextDelta: (res, _route, text) => {
       res.write(`${JSON.stringify({
         model,
@@ -468,6 +476,14 @@ function generateWire(model: string): InboundChatWire {
         model,
         created_at: new Date().toISOString(),
         response: text,
+        done: false,
+      })}\n`);
+    },
+    sendKeepalive: (res) => {
+      res.write(`${JSON.stringify({
+        model,
+        created_at: new Date().toISOString(),
+        response: '',
         done: false,
       })}\n`);
     },

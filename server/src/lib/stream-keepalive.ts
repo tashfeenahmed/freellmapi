@@ -1,42 +1,43 @@
-// SSE keep-alive pings for the uncommitted streaming window (#1642).
+// SSE keep-alive pings for the streaming wait window (#1642, #2217).
 //
-// The streaming routes hold every byte — headers included — until the first
-// real text token, so a reasoning model can leave the wire silent for 30-180s
-// while it thinks. Clients with a time-to-first-byte watchdog (Claude Code's
-// stream-idle timeout is the reference case) abort during that window, the
-// router logs "client disconnected mid-attempt", and the user reruns the turn.
+// Streaming routes hold real payload until the model's first usable token so
+// a failing attempt can still fail over to another provider. Reasoning models
+// can leave the wire silent for 15-180s while they think, which trips clients
+// and local HTTP proxies that enforce a short response-header or idle timeout
+// (e.g. 15s in #2217, Claude Code's stream-idle watchdog in #1642).
 //
-// When STREAM_KEEPALIVE_MS is set, each streaming pump starts an interval
-// that emits a content-free keep-alive frame while the attempt is in flight.
-// On the OpenAI surfaces that is a bare SSE comment line (`: keepalive`),
-// which every spec-compliant parser ignores; on the Anthropic surface it is
-// the protocol's own `ping` event.
+// Enabled by default at 10s (well below 15s); set STREAM_KEEPALIVE_MS=0 to
+// disable. While a streaming request is waiting, a request-scoped interval
+// flushes the streaming transport headers (200 OK + Content-Type) and emits a
+// content-free keep-alive frame:
+// - OpenAI Chat/Completions, Responses, Gemini SSE: `: keepalive\n\n` comment
+// - Anthropic `/v1/messages`: native `event: ping` frame
+// - Ollama `/api/chat`, `/api/generate`: empty-delta NDJSON frame (`done: false`)
+// - Gemini JSON-array stream: JSON whitespace (` `) inside the open `[` array
 //
-// The invariant this preserves: the ping carries NO content, so nothing the
-// client can act on has been sent. What it necessarily gives up when enabled
-// is invisible failover FOR THAT ATTEMPT — a ping flushes the SSE headers, so
-// a stream that then dies ends the response with an error frame instead of
-// retrying another provider behind the scenes. That trade is exactly what an
-// operator opts into; the default is OFF, keeping the current behavior for
-// everyone who has not heard of the problem.
+// Because keep-alive frames carry no model content, provider failover before
+// the first real token STILL works after early headers are sent. Only when
+// all routes fail (or a non-retryable error hits) after early headers does
+// the route close the stream with a protocol-appropriate in-stream error.
 //
 // Pings keep firing on a committed-but-silent stream too (upstream stalled
-// mid-reasoning), which is also useful: an idle upstream no longer looks
-// different from an idle connection at the client either way, but the extra
-// bytes stop the client from killing a stream that is merely slow.
+// mid-reasoning), stopping clients from killing a stream that is merely slow.
+export const DEFAULT_STREAM_KEEPALIVE_MS = 10_000;
 const MIN_KEEPALIVE_MS = 1000;
 
 /**
  * The keep-alive interval in ms, parsed from STREAM_KEEPALIVE_MS.
- * Unset / empty / 0 / non-numeric / negative → 0 (feature off, default).
+ * Unset / empty / non-numeric / non-finite → DEFAULT_STREAM_KEEPALIVE_MS (10s).
+ * 0 or negative → 0 (feature off).
  * Positive values are clamped to a 1s floor: a sub-second ping interval just
- * burns bandwidth and adds SSE frames no client asked for.
+ * burns bandwidth and adds frames no client asked for.
  */
 export function streamKeepaliveMs(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.STREAM_KEEPALIVE_MS;
-  if (raw === undefined || raw.trim() === '') return 0;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_STREAM_KEEPALIVE_MS;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (!Number.isFinite(n)) return DEFAULT_STREAM_KEEPALIVE_MS;
+  if (n <= 0) return 0;
   return Math.max(MIN_KEEPALIVE_MS, Math.floor(n));
 }
 
