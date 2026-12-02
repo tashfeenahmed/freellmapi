@@ -280,6 +280,8 @@ function sendExhaustion(res: Response, body: ExhaustionBody): void {
       message: body.message,
       ...(body.code ? { code: body.code } : {}),
       ...(body.retryAtMs != null ? { retryAtMs: body.retryAtMs } : {}),
+      ...(body.pausedKeyCount != null ? { pausedKeyCount: body.pausedKeyCount } : {}),
+      ...(body.allReturnSameMinute != null ? { allReturnSameMinute: body.allReturnSameMinute } : {}),
       // Same additive block-cause fields the OpenAI-shaped surfaces carry.
       ...(body.cause ? { cause: body.cause } : {}),
       ...(body.causeDetail ? { cause_detail: body.causeDetail } : {}),

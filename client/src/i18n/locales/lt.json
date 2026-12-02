@@ -1410,5 +1410,20 @@
     "tryConfidence": "Tikrumas {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Užklausos pavyzdys"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 raktas pristabdytas dėl nemokamų limitų. Jis grįš {time}.",
+    "manyWithTime": "{count} raktai pristabdyti dėl nemokamų limitų. Jie grįš {time}.",
+    "manyFirstWithTime": "{count} raktai pristabdyti dėl nemokamų limitų. Pirmasis grįš {time}.",
+    "oneNoTime": "1 raktas pristabdytas dėl nemokamų limitų. Jis grįš pats.",
+    "manyNoTime": "{count} raktai pristabdyti dėl nemokamų limitų. Jie grįš patys.",
+    "allNoCountWithTime": "Jūsų raktai pristabdyti dėl nemokamų limitų. Pirmasis grįš {time}.",
+    "allNoCount": "Jūsų raktai pristabdyti dėl nemokamų limitų. Jie grįš patys.",
+    "addMoreProviders": "Pridėti daugiau tiekėjų",
+    "moreProvidersHint": "Daugiau tiekėjų reiškia mažiau pauzių.",
+    "tryAdding": "Geros nemokamos parinktys:",
+    "keyPausedUntil": "Pristabdyta iki {time}",
+    "keyPaused": "Pristabdyta dėl limitų",
+    "groupPaused": "{count} pristabdyta"
   }
 }

@@ -1410,5 +1410,20 @@
     "tryConfidence": "{value} % sikker",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Eksempel på anmodning"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 nøgle er sat på pause af gratisgrænser. Den er tilbage kl. {time}.",
+    "manyWithTime": "{count} nøgler er sat på pause af gratisgrænser. De er tilbage kl. {time}.",
+    "manyFirstWithTime": "{count} nøgler er sat på pause af gratisgrænser. Den første er tilbage kl. {time}.",
+    "oneNoTime": "1 nøgle er sat på pause af gratisgrænser. Den kommer tilbage af sig selv.",
+    "manyNoTime": "{count} nøgler er sat på pause af gratisgrænser. De kommer tilbage af sig selv.",
+    "allNoCountWithTime": "Dine nøgler er sat på pause af gratisgrænser. Den første er tilbage kl. {time}.",
+    "allNoCount": "Dine nøgler er sat på pause af gratisgrænser. De kommer tilbage af sig selv.",
+    "addMoreProviders": "Tilføj flere udbydere",
+    "moreProvidersHint": "Flere udbydere giver færre pauser.",
+    "tryAdding": "Gode gratis muligheder:",
+    "keyPausedUntil": "På pause til {time}",
+    "keyPaused": "På pause af gratisgrænser",
+    "groupPaused": "{count} på pause"
   }
 }

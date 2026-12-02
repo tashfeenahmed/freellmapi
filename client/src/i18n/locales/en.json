@@ -1410,5 +1410,20 @@
     "tryConfidence": "{value}% confident",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Example request"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 key is paused by free limits. It comes back at {time}.",
+    "manyWithTime": "{count} keys are paused by free limits. They come back at {time}.",
+    "manyFirstWithTime": "{count} keys are paused by free limits. The first comes back at {time}.",
+    "oneNoTime": "1 key is paused by free limits. It comes back on its own.",
+    "manyNoTime": "{count} keys are paused by free limits. They come back on their own.",
+    "allNoCountWithTime": "Your keys are paused by free limits. The first comes back at {time}.",
+    "allNoCount": "Your keys are paused by free limits. They come back on their own.",
+    "addMoreProviders": "Add more providers",
+    "moreProvidersHint": "More providers mean fewer pauses.",
+    "tryAdding": "Good free options:",
+    "keyPausedUntil": "Paused until {time}",
+    "keyPaused": "Paused by free limits",
+    "groupPaused": "{count} paused"
   }
 }

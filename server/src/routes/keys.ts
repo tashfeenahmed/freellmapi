@@ -381,10 +381,22 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
   `).all() as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
   const countsByPlatform = new Map(countRows.map(r => [r.platform, r]));
 
+  const modelRows = db.prepare(`
+    SELECT
+      platform,
+      COUNT(*) AS model_count,
+      MIN(intelligence_rank) AS best_rank
+    FROM models
+    WHERE enabled = 1
+    GROUP BY platform
+  `).all() as Array<{ platform: string; model_count: number; best_rank: number }>;
+  const modelsByPlatform = new Map(modelRows.map(r => [r.platform, r]));
+
   const providers = getAllProviders()
     .filter(p => p.platform !== 'custom')
     .map(p => {
       const counts = countsByPlatform.get(p.platform);
+      const modelStats = modelsByPlatform.get(p.platform);
       const keyCount = counts?.total_keys ?? 0;
       return {
         platform: p.platform,
@@ -392,10 +404,13 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
         // 'search' keys serve /v1/search and the agents' web_search tools,
         // never chat (#1174); the dashboard groups them separately.
         kind: isSearchPlatform(p.platform) ? 'search' as const : 'chat' as const,
+        supportsChat: p.supportsChat !== false,
         keyless: p.keyless,
         configured: keyCount > 0,
         keyCount,
         enabledKeyCount: counts?.enabled_keys ?? 0,
+        modelCount: modelStats?.model_count ?? 0,
+        bestRank: modelStats?.best_rank ?? null,
       };
     })
     .filter(p => p.configured || !UNLISTED_PLATFORMS.has(p.platform))

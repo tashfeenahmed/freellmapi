@@ -14,6 +14,7 @@ import {
   acquireLease,
   releaseLease,
   getSoonestCooldownExpiry,
+  getPausedKeysSummary,
   modelWindowUsedFraction,
 } from './ratelimit.js';
 import {
@@ -74,6 +75,61 @@ export function formatResetEta(soonestResetMs: number | null | undefined, now = 
   const mins = Math.round(secs / 60);
   if (mins < 90) return `~${mins}m`;
   return `~${Math.round(mins / 60)}h`;
+}
+
+/**
+ * Plain-English relative return time for client-facing messages
+ * (e.g. "in about 6 minutes"). Returns null when unknown or already lapsed.
+ */
+export function formatRelativeReturnTime(resumeAtMs: number | null | undefined, now = Date.now()): string | null {
+  if (resumeAtMs == null) return null;
+  const deltaMs = resumeAtMs - now;
+  if (deltaMs <= 0) return null;
+  const secs = Math.round(deltaMs / 1000);
+  if (secs < 45) return 'in under a minute';
+  const mins = Math.round(secs / 60);
+  if (mins <= 1) return 'in about 1 minute';
+  if (mins < 90) return `in about ${mins} minutes`;
+  const hours = Math.round(mins / 60);
+  if (hours <= 1) return 'in about 1 hour';
+  return `in about ${hours} hours`;
+}
+
+/**
+ * Short, plain-English rate-limit/paused-keys error message for API clients.
+ * Always states how many keys are paused (when known), when the first comes
+ * back in relative time (when known), and what to do.
+ */
+export function formatPausedKeysMessage(
+  pausedKeyCount: number,
+  soonestResumeAtMs: number | null | undefined,
+  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
+): string {
+  const eta = formatRelativeReturnTime(soonestResumeAtMs, opts?.now);
+  const prefix = opts?.prefix ? `${opts.prefix} ` : '';
+  const budgetNote = opts?.timedOut && opts.budgetMs
+    ? ` (retry time budget ${Math.round(opts.budgetMs / 1000)}s exceeded)`
+    : '';
+  const action = 'Add keys from more providers in Keys.';
+
+  if (pausedKeyCount === 1) {
+    const first = eta
+      ? `${prefix}1 key is paused by provider free limits and comes back ${eta}${budgetNote}.`
+      : `${prefix}1 key is paused by provider free limits and will come back on its own${budgetNote}.`;
+    return `${first} ${action}`;
+  }
+  if (pausedKeyCount > 1) {
+    const first = eta
+      ? (opts?.allReturnSameMinute
+        ? `${prefix}${pausedKeyCount} keys are paused by provider free limits and come back ${eta}${budgetNote}.`
+        : `${prefix}${pausedKeyCount} keys are paused by provider free limits, and the first comes back ${eta}${budgetNote}.`)
+      : `${prefix}${pausedKeyCount} keys are paused by provider free limits and will come back on their own${budgetNote}.`;
+    return `${first} ${action}`;
+  }
+  const first = eta
+    ? `${prefix}All available keys hit provider free limits, and the first comes back ${eta}${budgetNote}.`
+    : `${prefix}All available keys hit provider free limits right now${budgetNote}.`;
+  return `${first} ${action}`;
 }
 
 const EXHAUSTION_ADVICE = 'Add more API keys or wait for rate limits to reset.';
@@ -2015,6 +2071,85 @@ function rowFitsRequestSize(entry: ChainRow, estimatedTokens: number): boolean {
 export function pinnedModelFitsRequestSize(modelDbId: number, estimatedTokens: number): boolean {
   const entry = getModelChainRow(getDb(), modelDbId);
   return !entry || rowFitsRequestSize(entry, estimatedTokens);
+}
+
+export interface PinnedModelUnavailableInfo {
+  reason: 'disabled' | 'no_key' | 'paused' | 'rate_limited' | 'too_large' | 'unavailable';
+  error: string;
+  pausedKeyCount?: number;
+  retryAtMs?: number;
+  allReturnSameMinute?: boolean;
+}
+
+/**
+ * Explain why routePinnedModel returned null for a single model (used by the
+ * dashboard's model Test button so paused keys do not look like missing keys).
+ */
+export function diagnosePinnedModelUnavailable(
+  modelDbId: number,
+  estimatedTokens = 1000,
+  now = Date.now(),
+): PinnedModelUnavailableInfo {
+  const db = getDb();
+  const entry = getModelChainRow(db, modelDbId);
+  if (!entry) {
+    return {
+      reason: 'disabled',
+      error: 'This model is turned off. Enable it in Models to test it.',
+    };
+  }
+  if (!rowFitsRequestSize(entry, estimatedTokens)) {
+    return {
+      reason: 'too_large',
+      error: 'This request is too large for this model.',
+    };
+  }
+  if (!hasProvider(entry.platform as Platform)) {
+    return {
+      reason: 'unavailable',
+      error: 'No provider is available for this model.',
+    };
+  }
+
+  const allKeys = db.prepare(
+    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')",
+  ).all(entry.platform) as { id: number; model_scope_json: string | null }[];
+  const endpointKeyIds = entry.platform === 'custom' && entry.key_id != null
+    ? customEndpointKeyIds(db, entry.key_id)
+    : null;
+  const eligibleKeyIds = allKeys
+    .filter(k => (!endpointKeyIds || endpointKeyIds.has(k.id)) && scopeAllows(parseModelScope(k.model_scope_json), entry.model_id))
+    .map(k => k.id);
+
+  if (eligibleKeyIds.length === 0) {
+    return {
+      reason: 'no_key',
+      error: 'No enabled API key is set up for this model. Add keys from more providers in Keys.',
+    };
+  }
+
+  const paused = getPausedKeysSummary(now, {
+    platform: entry.platform,
+    modelId: entry.model_id,
+    keyIds: eligibleKeyIds,
+  });
+  if (paused.pausedKeyCount > 0) {
+    return {
+      reason: 'paused',
+      pausedKeyCount: paused.pausedKeyCount,
+      ...(paused.soonestResumeAtMs != null ? { retryAtMs: paused.soonestResumeAtMs } : {}),
+      allReturnSameMinute: paused.allReturnSameMinute,
+      error: formatPausedKeysMessage(paused.pausedKeyCount, paused.soonestResumeAtMs, {
+        now,
+        allReturnSameMinute: paused.allReturnSameMinute,
+      }),
+    };
+  }
+
+  return {
+    reason: 'rate_limited',
+    error: formatPausedKeysMessage(0, null, { now }),
+  };
 }
 
 /**
