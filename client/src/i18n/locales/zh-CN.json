@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
     "manyWithTime": "{count} 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "manyFirstWithTime": "{count} 个密钥因免费额度已暂停，最早一个将于 {time} 自动恢复。",
     "oneNoTime": "1 个密钥因免费额度已暂停，稍后会自动恢复。",
     "manyNoTime": "{count} 个密钥因免费额度已暂停，稍后会自动恢复。",
-    "allNoCountWithTime": "您的密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "allNoCountWithTime": "您的密钥因免费额度已暂停，最早一个将于 {time} 自动恢复。",
     "allNoCount": "您的密钥因免费额度已暂停，稍后会自动恢复。",
     "addMoreProviders": "添加更多提供方",
     "moreProvidersHint": "添加更多提供方可减少暂停。",

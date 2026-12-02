@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 igodo kwụsịrị nwa oge n'ihi oke n'efu. Ọ ga-alọghachi na {time}.",
     "manyWithTime": "Igodo {count} kwụsịrị nwa oge n'ihi oke n'efu. Ha ga-alọghachi na {time}.",
+    "manyFirstWithTime": "Igodo {count} kwụsịrị nwa oge n'ihi oke n'efu. Nke mbụ ga-alọghachi na {time}.",
     "oneNoTime": "1 igodo kwụsịrị nwa oge n'ihi oke n'efu. Ọ ga-alọghachi n'onwe ya.",
     "manyNoTime": "Igodo {count} kwụsịrị nwa oge n'ihi oke n'efu. Ha ga-alọghachi n'onwe ha.",
-    "allNoCountWithTime": "Igodo gị kwụsịrị nwa oge n'ihi oke n'efu. Ha ga-alọghachi na {time}.",
+    "allNoCountWithTime": "Igodo gị kwụsịrị nwa oge n'ihi oke n'efu. Nke mbụ ga-alọghachi na {time}.",
     "allNoCount": "Igodo gị kwụsịrị nwa oge n'ihi oke n'efu. Ha ga-alọghachi n'onwe ha.",
     "addMoreProviders": "Tinye ndị na-eweta ọzọ",
     "moreProvidersHint": "Ndị na-eweta karịa pụtara nkwụsị ole na ole.",

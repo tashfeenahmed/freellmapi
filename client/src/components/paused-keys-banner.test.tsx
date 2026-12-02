@@ -56,7 +56,23 @@ describe('paused-keys helpers', () => {
     const summary = summarizePausedKeys(keys, now)
     expect(summary.pausedCount).toBe(2)
     expect(summary.soonestResumeAtMs).toBe(now + 6 * 60_000)
+    expect(summary.allReturnSameMinute).toBe(false)
     expect(summary.configuredProviderCount).toBe(3)
+
+    const sameMinuteKeys: ApiKey[] = [
+      fakeKey({ id: 1, platform: 'groq', cooldowns: [{ modelId: 'm1', source: 'heuristic', expiresAtMs: now + 6 * 60_000, remainingMs: 6 * 60_000 }] }),
+      fakeKey({ id: 2, platform: 'google', cooldowns: [{ modelId: 'm2', source: 'authoritative', expiresAtMs: now + 6 * 60_000 + 5_000, remainingMs: 6 * 60_000 + 5_000 }] }),
+    ]
+    expect(summarizePausedKeys(sameMinuteKeys, now).allReturnSameMinute).toBe(true)
+  })
+
+  it('formats 12-hour times without a leading zero and preserves 24-hour locales', () => {
+    const evening = new Date(2026, 11, 2, 20, 21, 0).getTime()
+    const morning = new Date(2026, 11, 2, 8, 5, 0).getTime()
+    expect(formatPauseReturnTime(evening, 'en-US')).toBe('8:21 PM')
+    expect(formatPauseReturnTime(morning, 'en-US')).toBe('8:05 AM')
+    expect(formatPauseReturnTime(evening, 'en-GB')).toBe('20:21')
+    expect(formatPauseReturnTime(morning, 'en-GB')).toBe('08:05')
   })
 
   it('picks top unconfigured chat providers from runtime catalog data without hard-coding names', () => {
@@ -118,7 +134,7 @@ describe('PausedKeysBanner', () => {
 
   it('shows calm paused message, return time, low-provider catalog suggestions, and no border lines', async () => {
     const resumeAt = Date.now() + 8 * 60_000
-    const expectedTime = formatPauseReturnTime(resumeAt, 'en')
+    const expectedTime = formatPauseReturnTime(resumeAt)
     const { onAddProvider } = await mount([
       fakeKey({
         id: 1,
@@ -143,17 +159,39 @@ describe('PausedKeysBanner', () => {
     expect(onAddProvider).toHaveBeenCalledWith('openrouter')
   })
 
+  it('says "The first comes back at" when paused keys return at different minutes, and "They come back at" when all share the same minute', async () => {
+    const baseMinute = Math.ceil((Date.now() + 8 * 60_000) / 60_000) * 60_000
+    const expectedTime = formatPauseReturnTime(baseMinute)
+
+    // Different return minutes (8m vs 14m)
+    await mount([
+      fakeKey({ id: 1, platform: 'groq', cooldowns: [{ modelId: 'm1', source: 'heuristic', expiresAtMs: baseMinute, remainingMs: 8 * 60_000 }] }),
+      fakeKey({ id: 2, platform: 'google', cooldowns: [{ modelId: 'm2', source: 'heuristic', expiresAtMs: baseMinute + 6 * 60_000, remainingMs: 14 * 60_000 }] }),
+    ])
+    const diffBanner = container.querySelector('[data-testid="paused-keys-banner"]') as HTMLElement
+    expect(diffBanner.textContent).toContain(`2 keys are paused by free limits. The first comes back at ${expectedTime}.`)
+
+    // Same return minute
+    client.clear()
+    await mount([
+      fakeKey({ id: 1, platform: 'groq', cooldowns: [{ modelId: 'm1', source: 'heuristic', expiresAtMs: baseMinute + 5_000, remainingMs: 8 * 60_000 }] }),
+      fakeKey({ id: 2, platform: 'google', cooldowns: [{ modelId: 'm2', source: 'heuristic', expiresAtMs: baseMinute + 20_000, remainingMs: 8 * 60_000 }] }),
+    ])
+    const sameBanner = container.querySelector('[data-testid="paused-keys-banner"]') as HTMLElement
+    expect(sameBanner.textContent).toContain(`2 keys are paused by free limits. They come back at ${expectedTime}.`)
+  })
+
   it('hides the low-provider hint once three or more providers are configured', async () => {
-    const resumeAt = Date.now() + 10 * 60_000
+    const resumeAt = Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000
     await mount([
       fakeKey({ id: 1, platform: 'groq', cooldowns: [{ modelId: 'm1', source: 'heuristic', expiresAtMs: resumeAt, remainingMs: 10 * 60_000 }] }),
-      fakeKey({ id: 2, platform: 'google', cooldowns: [{ modelId: 'm2', source: 'heuristic', expiresAtMs: resumeAt + 60_000, remainingMs: 11 * 60_000 }] }),
+      fakeKey({ id: 2, platform: 'google', cooldowns: [{ modelId: 'm2', source: 'heuristic', expiresAtMs: resumeAt + 3 * 60_000, remainingMs: 13 * 60_000 }] }),
       fakeKey({ id: 3, platform: 'mistral' }),
     ])
 
     const banner = container.querySelector('[data-testid="paused-keys-banner"]') as HTMLElement
     expect(banner).not.toBeNull()
-    expect(banner.textContent).toContain('2 keys are paused by free limits.')
+    expect(banner.textContent).toContain('2 keys are paused by free limits. The first comes back at')
     expect(banner.querySelector('[data-testid="paused-keys-suggestions"]')).toBeNull()
   })
 })

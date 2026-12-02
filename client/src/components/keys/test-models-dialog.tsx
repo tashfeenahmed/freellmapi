@@ -32,6 +32,7 @@ interface TestState {
     reason?: string
     pausedKeyCount?: number
     retryAtMs?: number
+    allReturnSameMinute?: boolean
   }
 }
 
@@ -57,7 +58,7 @@ export interface TestModelsDialogProps {
 }
 
 export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpenChange }: TestModelsDialogProps) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const { data: models = [], isLoading: modelsLoading } = useQuery<Model[]>({
     queryKey: ['models'],
     queryFn: () => apiFetch('/api/models'),
@@ -108,6 +109,7 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
       let reason: string | undefined
       let pausedKeyCount: number | undefined
       let retryAtMs: number | undefined
+      let allReturnSameMinute: boolean | undefined
       if (item.kind === 'chat') {
         const res = await apiFetch<{
           success: boolean
@@ -116,6 +118,7 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
           reason?: string
           pausedKeyCount?: number
           retryAtMs?: number
+          allReturnSameMinute?: boolean
         }>(`/api/models/${item.id}/test`, { method: 'POST' })
         success = res.success
         latencyMs = res.latencyMs
@@ -123,6 +126,7 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
         reason = res.reason
         pausedKeyCount = res.pausedKeyCount
         retryAtMs = res.retryAtMs
+        allReturnSameMinute = res.allReturnSameMinute
       } else if (item.kind === 'search') {
         try {
           await apiFetch(`/api/search/engines/${item.id}/test`, { method: 'POST', body: JSON.stringify({ query: 'OpenAI' }) })
@@ -138,7 +142,7 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
         latencyMs = res.latencyMs
         error = res.error
       }
-      setTests(prev => ({ ...prev, [key]: { loading: false, lastTestedAt: nowMs(), result: { success, latencyMs, error, reason, pausedKeyCount, retryAtMs } } }))
+      setTests(prev => ({ ...prev, [key]: { loading: false, lastTestedAt: nowMs(), result: { success, latencyMs, error, reason, pausedKeyCount, retryAtMs, allReturnSameMinute } } }))
       if (success) toast.success(t('keys.testPassed', { latency: latencyMs }))
       else if (reason === 'paused') toast.info(error || t('pausedKeys.keyPaused'))
       else toast.error(error || t('keys.testFailed'))
@@ -187,6 +191,7 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
             override={{
               pausedCount: pausedResult.pausedKeyCount,
               soonestResumeAtMs: pausedResult.retryAtMs ?? null,
+              allReturnSameMinute: pausedResult.allReturnSameMinute,
             }}
             onAddProvider={handleAddProvider}
           />
@@ -203,39 +208,42 @@ export function TestModelsDialog({ platform, keyId, label, onAddProvider, onOpen
               const state = tests[key]
               const isPaused = state?.result && !state.result.success && state.result.reason === 'paused'
               const pausedTime = isPaused && state.result?.retryAtMs != null
-                ? formatPauseReturnTime(state.result.retryAtMs, locale)
+                ? formatPauseReturnTime(state.result.retryAtMs)
                 : ''
               return (
-                <li key={key} className={`flex items-center gap-3 px-3 py-2 text-sm ${item.enabled ? '' : 'opacity-60'}`}>
+                <li key={key} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-sm sm:flex-nowrap ${item.enabled ? '' : 'opacity-60'}`}>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{item.label}</div>
                     <code className="block truncate text-[11px] text-muted-foreground" title={item.sublabel}>{item.sublabel}</code>
                   </div>
                   {state?.result && !state.loading && (
-                    state.result.success ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-emerald-600 tabular-nums" role="status">
-                        <CheckCircle2 className="size-3.5" />
-                        {t('keys.testPassedShort')} · {state.result.latencyMs}ms
-                      </span>
-                    ) : isPaused ? (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
-                        role="status"
-                        title={state.result.error}
-                      >
-                        <Clock className="size-3 flex-shrink-0" />
-                        <span>{pausedTime ? t('pausedKeys.keyPausedUntil', { time: pausedTime }) : t('pausedKeys.keyPaused')}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex max-w-[260px] items-center gap-1 text-xs text-destructive" role="status" title={state.result.error}>
-                        <CircleAlert className="size-3.5 flex-shrink-0" />
-                        <span className="truncate">{t('keys.testFailedShort')}{state.result.error ? ` · ${state.result.error}` : ''}</span>
-                      </span>
-                    )
+                    <div className="order-3 w-full sm:order-none sm:w-auto sm:shrink-0">
+                      {state.result.success ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-600 tabular-nums" role="status">
+                          <CheckCircle2 className="size-3.5" />
+                          {t('keys.testPassedShort')} · {state.result.latencyMs}ms
+                        </span>
+                      ) : isPaused ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
+                          role="status"
+                          title={state.result.error}
+                        >
+                          <Clock className="size-3 flex-shrink-0" />
+                          <span>{pausedTime ? t('pausedKeys.keyPausedUntil', { time: pausedTime }) : t('pausedKeys.keyPaused')}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex max-w-full sm:max-w-[260px] items-center gap-1 text-xs text-destructive" role="status" title={state.result.error}>
+                          <CircleAlert className="size-3.5 flex-shrink-0" />
+                          <span className="truncate">{t('keys.testFailedShort')}{state.result.error ? ` · ${state.result.error}` : ''}</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                   <Button
                     size="xs"
                     variant="outline"
+                    className="shrink-0"
                     disabled={state?.loading || item.keyCount === 0}
                     onClick={() => void runTest(item)}
                     aria-label={`${t('keys.testModel')} ${item.label}`}

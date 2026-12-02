@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "Bọtini 1 ti duro fun igba diẹ nitori opin ọfẹ. Yóò padà ní {time}.",
     "manyWithTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà ní {time}.",
+    "manyFirstWithTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Àkọ́kọ́ yóò padà ní {time}.",
     "oneNoTime": "Bọtini 1 ti duro fun igba diẹ nitori opin ọfẹ. Yóò padà fúnra rẹ̀.",
     "manyNoTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà fúnra wọn.",
-    "allNoCountWithTime": "Àwọn bọtini rẹ ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà ní {time}.",
+    "allNoCountWithTime": "Àwọn bọtini rẹ ti duro fun igba diẹ nitori opin ọfẹ. Àkọ́kọ́ yóò padà ní {time}.",
     "allNoCount": "Àwọn bọtini rẹ ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà fúnra wọn.",
     "addMoreProviders": "Fi àwọn olùpèsè kún",
     "moreProvidersHint": "Olùpèsè púpọ̀ túmọ̀ sí ìdádúró díẹ̀.",

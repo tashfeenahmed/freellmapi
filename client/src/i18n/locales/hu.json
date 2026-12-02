@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 kulcs szünetel az ingyenes limitek miatt. {time}-kor visszatér.",
     "manyWithTime": "{count} kulcs szünetel az ingyenes limitek miatt. {time}-kor visszatérnek.",
+    "manyFirstWithTime": "{count} kulcs szünetel az ingyenes limitek miatt. Az első {time}-kor visszatér.",
     "oneNoTime": "1 kulcs szünetel az ingyenes limitek miatt. Magától visszatér.",
     "manyNoTime": "{count} kulcs szünetel az ingyenes limitek miatt. Maguktól visszatérnek.",
-    "allNoCountWithTime": "A kulcsai szünetelnek az ingyenes limitek miatt. {time}-kor visszatérnek.",
+    "allNoCountWithTime": "A kulcsai szünetelnek az ingyenes limitek miatt. Az első {time}-kor visszatér.",
     "allNoCount": "A kulcsai szünetelnek az ingyenes limitek miatt. Maguktól visszatérnek.",
     "addMoreProviders": "További szolgáltatók hozzáadása",
     "moreProvidersHint": "Több szolgáltató kevesebb szünetet jelent.",

@@ -38,6 +38,7 @@ export interface ChatMessage {
   pauseInfo?: {
     pausedKeyCount?: number
     retryAtMs?: number | null
+    allReturnSameMinute?: boolean
   }
   // Thinking tokens (`delta.reasoning_content`) accumulated separately from the
   // answer, shown as a collapsible aside above it.

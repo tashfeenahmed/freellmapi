@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 ključ je pauziran zbog besplatnih ograničenja. Vraća se u {time}.",
     "manyWithTime": "{count} ključeva je pauzirano zbog besplatnih ograničenja. Vraćaju se u {time}.",
+    "manyFirstWithTime": "{count} ključeva je pauzirano zbog besplatnih ograničenja. Prvi se vraća u {time}.",
     "oneNoTime": "1 ključ je pauziran zbog besplatnih ograničenja. Vratit će se sam.",
     "manyNoTime": "{count} ključeva je pauzirano zbog besplatnih ograničenja. Vratit će se sami.",
-    "allNoCountWithTime": "Vaši ključevi su pauzirani zbog besplatnih ograničenja. Vraćaju se u {time}.",
+    "allNoCountWithTime": "Vaši ključevi su pauzirani zbog besplatnih ograničenja. Prvi se vraća u {time}.",
     "allNoCount": "Vaši ključevi su pauzirani zbog besplatnih ograničenja. Vratit će se sami.",
     "addMoreProviders": "Dodaj više pružatelja",
     "moreProvidersHint": "Više pružatelja znači manje pauza.",

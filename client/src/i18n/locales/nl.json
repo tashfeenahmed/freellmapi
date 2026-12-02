@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 sleutel is gepauzeerd door gratis limieten. Deze is om {time} terug.",
     "manyWithTime": "{count} sleutels zijn gepauzeerd door gratis limieten. Ze zijn om {time} terug.",
+    "manyFirstWithTime": "{count} sleutels zijn gepauzeerd door gratis limieten. De eerste is om {time} terug.",
     "oneNoTime": "1 sleutel is gepauzeerd door gratis limieten. Deze komt vanzelf terug.",
     "manyNoTime": "{count} sleutels zijn gepauzeerd door gratis limieten. Ze komen vanzelf terug.",
-    "allNoCountWithTime": "Uw sleutels zijn gepauzeerd door gratis limieten. Ze zijn om {time} terug.",
+    "allNoCountWithTime": "Uw sleutels zijn gepauzeerd door gratis limieten. De eerste is om {time} terug.",
     "allNoCount": "Uw sleutels zijn gepauzeerd door gratis limieten. Ze komen vanzelf terug.",
     "addMoreProviders": "Meer providers toevoegen",
     "moreProvidersHint": "Meer providers betekenen minder pauzes.",

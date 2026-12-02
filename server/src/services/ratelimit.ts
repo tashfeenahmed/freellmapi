@@ -1606,13 +1606,16 @@ export function getSoonestCooldownExpiry(now = Date.now()): number | null {
 export interface PausedKeysSummary {
   pausedKeyCount: number;
   soonestResumeAtMs: number | null;
+  /** True when 0 or 1 keys are paused, or every paused key returns in the same minute. */
+  allReturnSameMinute: boolean;
 }
 
 /**
  * Count distinct enabled keys currently paused by active rate-limit cooldowns
  * (excluding APINex website check-in benches) and find when the first one comes
- * back. Keeps synthetic unit-test cooldown rows (whose key_id is not in
- * api_keys) countable via the LEFT JOIN.
+ * back, plus whether all paused keys return in the same minute. Keeps synthetic
+ * unit-test cooldown rows (whose key_id is not in api_keys) countable via the
+ * LEFT JOIN.
  */
 export function getPausedKeysSummary(
   now = Date.now(),
@@ -1622,7 +1625,7 @@ export function getPausedKeysSummary(
     ? [...new Set(filter.keyIds.filter(id => Number.isInteger(id)))]
     : null;
   if (keyIds && keyIds.length === 0) {
-    return { pausedKeyCount: 0, soonestResumeAtMs: null };
+    return { pausedKeyCount: 0, soonestResumeAtMs: null, allReturnSameMinute: true };
   }
 
   return withDb(db => {
@@ -1646,18 +1649,33 @@ export function getPausedKeysSummary(
     }
 
     const row = db.prepare(`
-      SELECT COUNT(DISTINCT c.key_id) AS paused_keys,
-             MIN(c.expires_at_ms) AS soonest
-        FROM rate_limit_cooldowns c
-        LEFT JOIN api_keys k ON k.id = c.key_id
-       WHERE ${clauses.join(' AND ')}
-    `).get(...params) as { paused_keys: number | null; soonest: number | null } | undefined;
+      SELECT COUNT(*) AS paused_keys,
+             MIN(key_soonest) AS soonest,
+             MAX(key_soonest) AS latest
+        FROM (
+          SELECT c.key_id, MIN(c.expires_at_ms) AS key_soonest
+            FROM rate_limit_cooldowns c
+            LEFT JOIN api_keys k ON k.id = c.key_id
+           WHERE ${clauses.join(' AND ')}
+           GROUP BY c.key_id
+        )
+    `).get(...params) as { paused_keys: number | null; soonest: number | null; latest: number | null } | undefined;
+
+    const pausedKeyCount = Number(row?.paused_keys ?? 0);
+    const soonestResumeAtMs = row?.soonest ?? null;
+    const latestResumeAtMs = row?.latest ?? null;
+    const allReturnSameMinute =
+      pausedKeyCount <= 1 ||
+      (soonestResumeAtMs != null &&
+        latestResumeAtMs != null &&
+        Math.floor(soonestResumeAtMs / 60_000) === Math.floor(latestResumeAtMs / 60_000));
 
     return {
-      pausedKeyCount: Number(row?.paused_keys ?? 0),
-      soonestResumeAtMs: row?.soonest ?? null,
+      pausedKeyCount,
+      soonestResumeAtMs,
+      allReturnSameMinute,
     };
-  }) ?? { pausedKeyCount: 0, soonestResumeAtMs: null };
+  }) ?? { pausedKeyCount: 0, soonestResumeAtMs: null, allReturnSameMinute: true };
 }
 
 export function getRateLimitStatus(

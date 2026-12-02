@@ -440,6 +440,7 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
       reason: info.reason,
       ...(info.pausedKeyCount != null ? { pausedKeyCount: info.pausedKeyCount } : {}),
       ...(info.retryAtMs != null ? { retryAtMs: info.retryAtMs } : {}),
+      ...(info.allReturnSameMinute != null ? { allReturnSameMinute: info.allReturnSameMinute } : {}),
     });
     return;
   }

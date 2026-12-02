@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 klíč je pozastaven kvůli bezplatným limitům. Vrátí se v {time}.",
     "manyWithTime": "{count} klíčů je pozastaveno kvůli bezplatným limitům. Vrátí se v {time}.",
+    "manyFirstWithTime": "{count} klíčů je pozastaveno kvůli bezplatným limitům. První se vrátí v {time}.",
     "oneNoTime": "1 klíč je pozastaven kvůli bezplatným limitům. Vrátí se automaticky.",
     "manyNoTime": "{count} klíčů je pozastaveno kvůli bezplatným limitům. Vrátí se automaticky.",
-    "allNoCountWithTime": "Vaše klíče jsou pozastaveny kvůli bezplatným limitům. Vrátí se v {time}.",
+    "allNoCountWithTime": "Vaše klíče jsou pozastaveny kvůli bezplatným limitům. První se vrátí v {time}.",
     "allNoCount": "Vaše klíče jsou pozastaveny kvůli bezplatným limitům. Vrátí se automaticky.",
     "addMoreProviders": "Přidat další poskytovatele",
     "moreProvidersHint": "Více poskytovatelů znamená méně pauz.",

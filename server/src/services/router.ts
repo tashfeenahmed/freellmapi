@@ -103,7 +103,7 @@ export function formatRelativeReturnTime(resumeAtMs: number | null | undefined, 
 export function formatPausedKeysMessage(
   pausedKeyCount: number,
   soonestResumeAtMs: number | null | undefined,
-  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number },
+  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
 ): string {
   const eta = formatRelativeReturnTime(soonestResumeAtMs, opts?.now);
   const prefix = opts?.prefix ? `${opts.prefix} ` : '';
@@ -120,12 +120,14 @@ export function formatPausedKeysMessage(
   }
   if (pausedKeyCount > 1) {
     const first = eta
-      ? `${prefix}${pausedKeyCount} keys are paused by provider free limits, and the first comes back ${eta}${budgetNote}.`
+      ? (opts?.allReturnSameMinute
+        ? `${prefix}${pausedKeyCount} keys are paused by provider free limits and come back ${eta}${budgetNote}.`
+        : `${prefix}${pausedKeyCount} keys are paused by provider free limits, and the first comes back ${eta}${budgetNote}.`)
       : `${prefix}${pausedKeyCount} keys are paused by provider free limits and will come back on their own${budgetNote}.`;
     return `${first} ${action}`;
   }
   const first = eta
-    ? `${prefix}All available keys hit provider free limits and come back ${eta}${budgetNote}.`
+    ? `${prefix}All available keys hit provider free limits, and the first comes back ${eta}${budgetNote}.`
     : `${prefix}All available keys hit provider free limits right now${budgetNote}.`;
   return `${first} ${action}`;
 }
@@ -2076,6 +2078,7 @@ export interface PinnedModelUnavailableInfo {
   error: string;
   pausedKeyCount?: number;
   retryAtMs?: number;
+  allReturnSameMinute?: boolean;
 }
 
 /**
@@ -2135,7 +2138,11 @@ export function diagnosePinnedModelUnavailable(
       reason: 'paused',
       pausedKeyCount: paused.pausedKeyCount,
       ...(paused.soonestResumeAtMs != null ? { retryAtMs: paused.soonestResumeAtMs } : {}),
-      error: formatPausedKeysMessage(paused.pausedKeyCount, paused.soonestResumeAtMs, { now }),
+      allReturnSameMinute: paused.allReturnSameMinute,
+      error: formatPausedKeysMessage(paused.pausedKeyCount, paused.soonestResumeAtMs, {
+        now,
+        allReturnSameMinute: paused.allReturnSameMinute,
+      }),
     };
   }
 

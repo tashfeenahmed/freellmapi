@@ -971,6 +971,7 @@ export default function PlaygroundPage() {
             pauseInfo: {
               pausedKeyCount: typeof err.error?.pausedKeyCount === 'number' ? err.error.pausedKeyCount : undefined,
               retryAtMs: typeof err.error?.retryAtMs === 'number' ? err.error.retryAtMs : null,
+              allReturnSameMinute: typeof err.error?.allReturnSameMinute === 'boolean' ? err.error.allReturnSameMinute : undefined,
             },
           } : {}),
         }]
@@ -1170,6 +1171,7 @@ export default function PlaygroundPage() {
                               override={{
                                 pausedCount: msg.pauseInfo.pausedKeyCount,
                                 soonestResumeAtMs: msg.pauseInfo.retryAtMs ?? null,
+                                allReturnSameMinute: msg.pauseInfo.allReturnSameMinute,
                               }}
                             />
                           ) : msg.isError ? (

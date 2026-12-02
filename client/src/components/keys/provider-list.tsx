@@ -706,7 +706,7 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                       const isChecking = checkKey.isPending && checkKey.variables === k.id
                       const checkinRequired = k.platform === 'apinex' && k.cooldowns?.some(c => c.source === 'checkin')
                       const pausedUntilMs = keyPausedUntil(k)
-                      const pausedUntilLabel = pausedUntilMs !== null ? formatPauseReturnTime(pausedUntilMs, locale) : ''
+                      const pausedUntilLabel = pausedUntilMs !== null ? formatPauseReturnTime(pausedUntilMs) : ''
                       const apiUrl = k.apiUrl ?? k.baseUrl ?? null
                       return (
                         <div key={k.id} className="bg-card">

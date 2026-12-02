@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "키 1개가 무료 한도로 일시 중지되었습니다. {time}에 다시 사용할 수 있습니다.",
     "manyWithTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. {time}에 다시 사용할 수 있습니다.",
+    "manyFirstWithTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. 첫 번째 키는 {time}에 다시 사용할 수 있습니다.",
     "oneNoTime": "키 1개가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
     "manyNoTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
-    "allNoCountWithTime": "키가 무료 한도로 일시 중지되었습니다. {time}에 다시 사용할 수 있습니다.",
+    "allNoCountWithTime": "키가 무료 한도로 일시 중지되었습니다. 첫 번째 키는 {time}에 다시 사용할 수 있습니다.",
     "allNoCount": "키가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
     "addMoreProviders": "제공업체 더 추가",
     "moreProvidersHint": "제공업체가 많을수록 일시 중지가 줄어듭니다.",

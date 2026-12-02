@@ -68,9 +68,13 @@ describe('formatRelativeReturnTime & formatPausedKeysMessage', () => {
     expect(one).toBe('1 key is paused by provider free limits and comes back in about 6 minutes. Add keys from more providers in Keys.');
     expect(one).not.toContain('—');
 
-    const many = formatPausedKeysMessage(3, now + 6 * 60_000, { now });
-    expect(many).toBe('3 keys are paused by provider free limits, and the first comes back in about 6 minutes. Add keys from more providers in Keys.');
-    expect(many).not.toContain('—');
+    const manyDifferent = formatPausedKeysMessage(3, now + 6 * 60_000, { now, allReturnSameMinute: false });
+    expect(manyDifferent).toBe('3 keys are paused by provider free limits, and the first comes back in about 6 minutes. Add keys from more providers in Keys.');
+    expect(manyDifferent).not.toContain('—');
+
+    const manySame = formatPausedKeysMessage(3, now + 6 * 60_000, { now, allReturnSameMinute: true });
+    expect(manySame).toBe('3 keys are paused by provider free limits and come back in about 6 minutes. Add keys from more providers in Keys.');
+    expect(manySame).not.toContain('—');
 
     const oneUnknown = formatPausedKeysMessage(1, null, { now });
     expect(oneUnknown).toBe('1 key is paused by provider free limits and will come back on its own. Add keys from more providers in Keys.');
@@ -122,6 +126,7 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
 
     const summary = getPausedKeysSummary();
     expect(summary.pausedKeyCount).toBe(2);
+    expect(summary.allReturnSameMinute).toBe(false);
 
     // OpenAI /v1/chat/completions
     const oai = await request(app, 'POST', '/v1/chat/completions', {
@@ -132,10 +137,11 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
     expect(oai.body.error.type).toBe('rate_limit_error');
     expect(oai.body.error.code).toBe('rate_limit_exceeded');
     expect(oai.body.error.pausedKeyCount).toBe(2);
+    expect(oai.body.error.allReturnSameMinute).toBe(false);
     expect(oai.body.error.retryAtMs).toBeGreaterThan(Date.now());
     expect(oai.body.error.cause).toBe('cooldown');
     expect(Number(oai.headers.get('retry-after'))).toBeGreaterThan(300);
-    expect(oai.body.error.message).toContain('2 keys are paused by provider free limits');
+    expect(oai.body.error.message).toContain('2 keys are paused by provider free limits, and the first comes back');
     expect(oai.body.error.message).toContain('in about 6 minutes');
     expect(oai.body.error.message).toContain('Add keys from more providers in Keys.');
     expect(oai.body.error.message).not.toContain('models skipped');
@@ -166,9 +172,29 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
     expect(resp.body.error.code).toBe('rate_limit_exceeded');
     expect(resp.body.error.pausedKeyCount).toBe(2);
     expect(resp.body.error.retryAtMs).toBeGreaterThan(Date.now());
-    expect(resp.body.error.message).toContain('2 keys are paused by provider free limits');
+    expect(resp.body.error.message).toContain('2 keys are paused by provider free limits, and the first comes back');
     expect(resp.body.error.message).toContain('in about 6 minutes');
     expect(resp.body.error.message).toContain('Add keys from more providers in Keys.');
+  });
+
+  it('case (a) same-minute return: says "and come back" when all paused keys expire in the same minute', async () => {
+    const groqKey = insertKey('groq', 'Groq Same');
+    const googleKey = insertKey('google', 'Google Same');
+    const sharedDuration = 6 * 60_000;
+    expect(pauseAllModelsForPlatform('groq', groqKey, sharedDuration)).toBeGreaterThan(0);
+    expect(pauseAllModelsForPlatform('google', googleKey, sharedDuration)).toBeGreaterThan(0);
+
+    const summary = getPausedKeysSummary();
+    expect(summary.pausedKeyCount).toBe(2);
+    expect(summary.allReturnSameMinute).toBe(true);
+
+    const oai = await request(app, 'POST', '/v1/chat/completions', {
+      headers: { Authorization: `Bearer ${unifiedKey}` },
+      body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }] },
+    });
+    expect(oai.status).toBe(429);
+    expect(oai.body.error.allReturnSameMinute).toBe(true);
+    expect(oai.body.error.message).toContain('2 keys are paused by provider free limits and come back in about 6 minutes.');
   });
 
   it('case (b): distinguishes no key configured (503 no_providers_configured) without listing skipped models', () => {

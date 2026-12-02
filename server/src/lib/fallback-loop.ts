@@ -1039,6 +1039,8 @@ export interface ExhaustionBody {
   // 429 exhaustions only: distinct enabled keys currently paused by provider
   // free-limit cooldowns, when > 0.
   pausedKeyCount?: number;
+  // 429 exhaustions only: whether all paused keys return in the same minute.
+  allReturnSameMinute?: boolean;
   // Blocking cause, set on 429 exhaustions only (never on the 422
   // no_vision_model gate). Additive only: existing clients keep reading the
   // unchanged `code` and `type`.
@@ -1051,14 +1053,15 @@ export interface ExhaustionBody {
  * OpenAI-shaped surface so the wire shape (message/type/code/retryAtMs) cannot
  * drift between them.
  */
-export function exhaustionErrorPayload(body: ExhaustionBody): { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; cause?: BlockCause; cause_detail?: BaseBlockCause } {
-  const payload: { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; cause?: BlockCause; cause_detail?: BaseBlockCause } = {
+export function exhaustionErrorPayload(body: ExhaustionBody): { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; allReturnSameMinute?: boolean; cause?: BlockCause; cause_detail?: BaseBlockCause } {
+  const payload: { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; allReturnSameMinute?: boolean; cause?: BlockCause; cause_detail?: BaseBlockCause } = {
     message: body.message,
     type: body.type,
   };
   if (body.code) payload.code = body.code;
   if (body.retryAtMs != null) payload.retryAtMs = body.retryAtMs;
   if (body.pausedKeyCount != null) payload.pausedKeyCount = body.pausedKeyCount;
+  if (body.allReturnSameMinute != null) payload.allReturnSameMinute = body.allReturnSameMinute;
   if (body.cause) payload.cause = body.cause;
   if (body.causeDetail) payload.cause_detail = body.causeDetail;
   return payload;
@@ -1267,6 +1270,7 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
     const message = formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
       timedOut: ctx?.timedOut,
       budgetMs: ctx?.budgetMs,
+      allReturnSameMinute: paused.allReturnSameMinute,
     });
     return {
       kind: 'rate_limit',
@@ -1274,7 +1278,7 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
       type: 'rate_limit_error',
       code: 'rate_limit_exceeded',
       ...(retryAtMs != null ? { retryAtMs } : {}),
-      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount } : {}),
+      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount, allReturnSameMinute: paused.allReturnSameMinute } : {}),
       message,
     };
   }
@@ -1488,8 +1492,11 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       type: 'rate_limit_error',
       code: 'rate_limit_exceeded',
       ...(retryAtMs != null ? { retryAtMs } : {}),
-      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount } : {}),
-      message: formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, { prefix }),
+      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount, allReturnSameMinute: paused.allReturnSameMinute } : {}),
+      message: formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
+        prefix,
+        allReturnSameMinute: paused.allReturnSameMinute,
+      }),
     };
   }
 

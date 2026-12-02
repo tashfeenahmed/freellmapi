@@ -26,6 +26,7 @@ export interface PausedKeysBannerProps {
   override?: {
     pausedCount?: number
     soonestResumeAtMs?: number | null
+    allReturnSameMinute?: boolean
   }
   /** Compact layout for dialogs and chat bubbles. */
   compact?: boolean
@@ -73,7 +74,7 @@ function PausedKeysBannerInner({
   compact = false,
   className = '',
 }: PausedKeysBannerProps & { onAddProvider: (platform?: Platform) => void }) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
 
   const { data: keys = [] } = useQuery<ApiKey[]>({
     queryKey: ['keys'],
@@ -93,11 +94,16 @@ function PausedKeysBannerInner({
   const resumeAtMs = override?.soonestResumeAtMs !== undefined
     ? (override.soonestResumeAtMs ?? live.soonestResumeAtMs)
     : live.soonestResumeAtMs
+  const allReturnSameMinute = override?.allReturnSameMinute !== undefined
+    ? override.allReturnSameMinute
+    : (override?.pausedCount !== undefined && override.pausedCount !== live.pausedCount
+      ? false
+      : live.allReturnSameMinute)
 
   // Without an explicit override, hide when nothing is paused.
   if (!override && pausedCount === 0) return null
 
-  const formattedTime = resumeAtMs != null ? formatPauseReturnTime(resumeAtMs, locale) : ''
+  const formattedTime = resumeAtMs != null ? formatPauseReturnTime(resumeAtMs) : ''
   let headline: string
   if (pausedCount === 1) {
     headline = formattedTime
@@ -105,7 +111,7 @@ function PausedKeysBannerInner({
       : t('pausedKeys.oneNoTime')
   } else if (pausedCount > 1) {
     headline = formattedTime
-      ? t('pausedKeys.manyWithTime', { count: pausedCount, time: formattedTime })
+      ? t(allReturnSameMinute ? 'pausedKeys.manyWithTime' : 'pausedKeys.manyFirstWithTime', { count: pausedCount, time: formattedTime })
       : t('pausedKeys.manyNoTime', { count: pausedCount })
   } else {
     headline = formattedTime

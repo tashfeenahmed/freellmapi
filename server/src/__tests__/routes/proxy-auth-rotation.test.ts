@@ -239,7 +239,7 @@ describe('exhaustion error quality: attempt trail + reset hint + header (item 2)
     expect(body.error.pausedKeyCount).toBe(2);
     expect(body.error.retryAtMs).toBeGreaterThan(Date.now());
     expect(body.error.message).toContain('2 keys are paused by provider free limits');
-    expect(body.error.message).toContain('comes back in about');
+    expect(body.error.message).toMatch(/comes? back in about/);
     expect(body.error.message).toContain('Add keys from more providers in Keys.');
     // Attempt trail and count remain available in response headers for operators.
     expect(headers.get('x-fallback-attempts')).toBe('2');

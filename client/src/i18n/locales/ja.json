@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 件のキーが無料枠の上限で一時停止中です。{time} に再開します。",
     "manyWithTime": "{count} 件のキーが無料枠の上限で一時停止中です。{time} に再開します。",
+    "manyFirstWithTime": "{count} 件のキーが無料枠の上限で一時停止中です。最初の 1 件は {time} に再開します。",
     "oneNoTime": "1 件のキーが無料枠の上限で一時停止中です。自動で再開します。",
     "manyNoTime": "{count} 件のキーが無料枠の上限で一時停止中です。自動で再開します。",
-    "allNoCountWithTime": "キーが無料枠の上限で一時停止中です。{time} に再開します。",
+    "allNoCountWithTime": "キーが無料枠の上限で一時停止中です。最初の 1 件は {time} に再開します。",
     "allNoCount": "キーが無料枠の上限で一時停止中です。自動で再開します。",
     "addMoreProviders": "プロバイダーを追加",
     "moreProvidersHint": "プロバイダーを増やすと停止が減ります。",

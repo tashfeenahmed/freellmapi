@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
     "manyWithTime": "{count} açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "manyFirstWithTime": "{count} açar pulsuz limitlərə görə dayandırılıb. Birincisi {time} vaxtında geri qayıdır.",
     "oneNoTime": "1 açar pulsuz limitlərə görə dayandırılıb. Özü geri qayıdacaq.",
     "manyNoTime": "{count} açar pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
-    "allNoCountWithTime": "Açarlarınız pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "allNoCountWithTime": "Açarlarınız pulsuz limitlərə görə dayandırılıb. Birincisi {time} vaxtında geri qayıdır.",
     "allNoCount": "Açarlarınız pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
     "addMoreProviders": "Daha çox provayder əlavə et",
     "moreProvidersHint": "Daha çox provayder daha az fasilə deməkdir.",

@@ -1414,9 +1414,10 @@
   "pausedKeys": {
     "oneWithTime": "1 ta kalit bepul limit sababli to'xtatildi. U {time} da qaytadi.",
     "manyWithTime": "{count} ta kalit bepul limit sababli to'xtatildi. Ular {time} da qaytadi.",
+    "manyFirstWithTime": "{count} ta kalit bepul limit sababli to'xtatildi. Birinchisi {time} da qaytadi.",
     "oneNoTime": "1 ta kalit bepul limit sababli to'xtatildi. U o'zi qaytadi.",
     "manyNoTime": "{count} ta kalit bepul limit sababli to'xtatildi. Ular o'zi qaytadi.",
-    "allNoCountWithTime": "Kalitlaringiz bepul limit sababli to'xtatildi. Ular {time} da qaytadi.",
+    "allNoCountWithTime": "Kalitlaringiz bepul limit sababli to'xtatildi. Birinchisi {time} da qaytadi.",
     "allNoCount": "Kalitlaringiz bepul limit sababli to'xtatildi. Ular o'zi qaytadi.",
     "addMoreProviders": "Ko'proq provayder qo'shish",
     "moreProvidersHint": "Ko'proq provayder, kamroq pauza demakdir.",
