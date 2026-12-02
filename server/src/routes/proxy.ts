@@ -1633,6 +1633,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   // keeping short client header-timeouts alive without blocking failover before
   // real content is sent.
   let requestSettled = false;
+  let contentCommitted = false;
   let sseHeadersFlushed = false;
   const flushEarlySseHeaders = () => {
     if (sseHeadersFlushed || res.headersSent) {
@@ -1647,7 +1648,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   if (stream) {
     stopKeepalive = startStreamKeepalive(
       streamKeepaliveMs(),
-      () => requestSettled || clientGone || res.writableEnded || res.destroyed,
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
       () => {
         flushEarlySseHeaders();
         res.write(': keepalive\n\n');
@@ -1725,6 +1726,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // reasoning) in the pump loop below; this call only backfills streams
           // that reached the commit point without one.
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           headerSent = true;
           // Committed: the answer is on its way, so the retry budget must no
@@ -1963,6 +1966,16 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       res.status(exhaustion.status).json(body);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Proxy] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      writeOpenAiSseError(res, { error: { message, type: 'server_error' }, execution_id: requestGroupId });
+      return;
+    }
+    throw err;
   } finally {
     requestSettled = true;
     stopKeepalive();
@@ -2281,7 +2294,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       let fusionSettled = false;
       stopKeepalive = startStreamKeepalive(
         streamKeepaliveMs(),
-        () => fusionSettled || clientGone || res.writableEnded || res.destroyed,
+        () => fusionSettled || answerStarted || clientGone || res.writableEnded || res.destroyed,
         () => { res.write(': keepalive\n\n'); },
       );
       try {
@@ -2307,11 +2320,16 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // Stream the judge's synthesis live as standard content deltas, so
             // the final answer appears as it's written instead of after the wait.
             onJudgeDelta: (delta) => {
-              if (!answerStarted) { writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] }); answerStarted = true; }
+              if (!answerStarted) {
+                answerStarted = true;
+                stopKeepalive();
+                writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
+              }
               writeFrame({ ...base, choices: [{ index: 0, delta: { content: delta }, finish_reason: null }] });
             },
           },
         });
+        stopKeepalive();
         // best_of / single-survivor / judge-fell-back-to-best-of never streamed
         // a delta — emit the final answer as one chunk in that case.
         const finalMsg = response.choices[0]?.message;
@@ -2670,18 +2688,12 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
 
-  // Decision routing (#1354): with the 'decision' strategy on, a decision
-  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
-  // this turn routes with. Skipped when the client pinned a model or the
-  // conversation is sticky to one. Any doubt routes as Balanced.
-  const routingPick = await applyDecisionRouting(messages, { pinned: pinnedModelId != null || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
-  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
-
-  // Request-scoped SSE keep-alive (#1642, #2217): flushes early 200 SSE
-  // headers and emits `: keepalive` comments while waiting on upstream models,
-  // keeping short client header-timeouts alive without blocking failover before
-  // real content is sent.
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits `: keepalive` comments until the first real
+  // content commits, without blocking failover before content starts.
   let requestSettled = false;
+  let contentCommitted = false;
   let sseHeadersFlushed = false;
   const flushEarlySseHeaders = () => {
     if (sseHeadersFlushed || res.headersSent) {
@@ -2697,7 +2709,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   if (stream) {
     stopKeepalive = startStreamKeepalive(
       streamKeepaliveMs(),
-      () => requestSettled || clientGone || res.writableEnded || res.destroyed,
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
       () => {
         flushEarlySseHeaders();
         res.write(': keepalive\n\n');
@@ -2706,6 +2718,13 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   }
 
   try {
+  // Decision routing (#1354): with the 'decision' strategy on, a decision
+  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
+  // this turn routes with. Skipped when the client pinned a model or the
+  // conversation is sticky to one. Any doubt routes as Balanced.
+  const routingPick = await applyDecisionRouting(messages, { pinned: pinnedModelId != null || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
+  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
+
   await runFallbackLoop({
     maxRetries: MAX_RETRIES,
     state,
@@ -2846,6 +2865,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // #764: backfill only — the pump loop already records ttfb on the
           // first token (content or reasoning) it sees.
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           headerSent = true;
           // Committed: the answer is on its way, so the retry budget must no
@@ -3537,6 +3558,16 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       res.status(exhaustion.status).json(body);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Proxy] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      writeOpenAiSseError(res, { error: { message, type: 'server_error' }, execution_id: requestGroupId });
+      return;
+    }
+    throw err;
   } finally {
     requestSettled = true;
     stopKeepalive();

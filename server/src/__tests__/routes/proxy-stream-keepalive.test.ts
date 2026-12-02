@@ -453,7 +453,7 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       expect(r.text).not.toContain('event: response.failed');
     }, 15000);
 
-    it('emits response.failed when upstream fails after keepalive', async () => {
+    it('emits response.created, response.in_progress, then response.failed when upstream fails after keepalive', async () => {
       process.env.STREAM_KEEPALIVE_MS = '1000';
       getDb().prepare("DELETE FROM api_keys WHERE label = 'k2'").run();
       mockSilentThenFail(1300, 'http503');
@@ -464,45 +464,65 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       });
       expect(r.status).toBe(200);
       expect(r.text).toContain(': keepalive');
-      expect(r.text).toContain('event: response.failed');
+      const createdIdx = r.text.indexOf('event: response.created');
+      const inProgressIdx = r.text.indexOf('event: response.in_progress');
+      const failedIdx = r.text.indexOf('event: response.failed');
+      expect(createdIdx).toBeGreaterThan(-1);
+      expect(inProgressIdx).toBeGreaterThan(createdIdx);
+      expect(failedIdx).toBeGreaterThan(inProgressIdx);
+      const events = r.text.split('\n\n')
+        .filter(block => block.includes('event: '))
+        .map(block => {
+          const dataLine = block.split('\n').find(l => l.startsWith('data: '))!;
+          return JSON.parse(dataLine.slice(6));
+        });
+      expect(events.map(e => [e.type, e.sequence_number])).toEqual([
+        ['response.created', 0],
+        ['response.in_progress', 1],
+        ['response.failed', 2],
+      ]);
+      expect(events[2].response.status).toBe('failed');
+      expect(events[2].response.error.message).toBeTruthy();
+      expect(events[2].response.error.code).toBeTruthy();
       expect(r.text).not.toContain('event: response.completed');
     }, 15000);
   });
 
   describe('Ollama emulation (/api/chat and /api/generate)', () => {
-    it('/api/chat emits valid NDJSON keepalive before slow token and falls back cleanly', async () => {
+    it('/api/chat flushes headers early with zero body keepalive bytes and falls back cleanly', async () => {
       process.env.STREAM_KEEPALIVE_MS = '1000';
-      const up = mockSlowFailThenFallbackSuccess(1300, 'ollama chat ok');
+      const up = mockSlowFailThenFallbackSuccess(1400, 'ollama chat ok');
       const r = await postRaw(app, '/api/chat', {
         model: 'auto',
         stream: true,
         messages: [{ role: 'user', content: 'hi ollama' }],
       });
       expect(r.status).toBe(200);
+      expect(r.headers.get('content-type')).toContain('application/x-ndjson');
+      expect(r.headersMs).toBeLessThan(1350);
       expect(up.calls()).toBe(2);
       const frames = r.text.trim().split('\n').map(l => JSON.parse(l));
-      // First frame is the empty-content NDJSON keepalive.
+      // No synthetic empty content frame: first NDJSON line is the real token.
+      expect(frames[0].message.content).toBe('ollama chat ok');
       expect(frames[0].done).toBe(false);
-      expect(frames[0].message.content).toBe('');
-      expect(frames.some(f => f.message?.content === 'ollama chat ok')).toBe(true);
       expect(frames.at(-1).done).toBe(true);
     }, 15000);
 
-    it('/api/generate emits valid NDJSON keepalive and in-stream error on failure', async () => {
+    it('/api/generate flushes headers early with zero body bytes and emits NDJSON error on failure', async () => {
       process.env.STREAM_KEEPALIVE_MS = '1000';
       getDb().prepare("DELETE FROM api_keys WHERE label = 'k2'").run();
-      mockSilentThenFail(1300, 'http503');
+      mockSilentThenFail(1400, 'http503');
       const r = await postRaw(app, '/api/generate', {
         model: 'auto',
         stream: true,
         prompt: 'fail ollama',
       });
       expect(r.status).toBe(200);
+      expect(r.headersMs).toBeLessThan(1350);
       const frames = r.text.trim().split('\n').map(l => JSON.parse(l));
-      expect(frames[0].response).toBe('');
-      expect(frames[0].done).toBe(false);
-      expect(frames.at(-1).error).toBeTruthy();
-      expect(frames.at(-1).done).toBe(true);
+      expect(frames).toHaveLength(1);
+      expect(frames[0].error).toBeTruthy();
+      expect(frames[0].done).toBe(true);
     }, 15000);
   });
 
@@ -522,28 +542,177 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       expect(frames.some(f => f.candidates?.[0]?.content?.parts?.[0]?.text === 'gemini sse ok')).toBe(true);
     }, 15000);
 
-    it('JSON-array mode stays valid JSON across keepalive + fallback and on error', async () => {
+    it('JSON-array mode flushes headers only (no keepalive bytes) and maps canonical Google error statuses', async () => {
       process.env.STREAM_KEEPALIVE_MS = '1000';
-      const up = mockSlowFailThenFallbackSuccess(1300, 'gemini array ok');
+      const up = mockSlowFailThenFallbackSuccess(1400, 'gemini array ok');
       const ok = await postRaw(app, '/v1beta/models/auto:streamGenerateContent', {
         contents: [{ role: 'user', parts: [{ text: 'hi gemini json' }] }],
       });
       expect(ok.status).toBe(200);
+      expect(ok.headersMs).toBeLessThan(1350);
       expect(up.calls()).toBe(2);
+      // Zero whitespace keepalive bytes before or right after '['.
+      expect(ok.text.startsWith('[\n{')).toBe(true);
       const parsedOk = JSON.parse(ok.text);
       expect(Array.isArray(parsedOk)).toBe(true);
       expect(parsedOk.some((c: any) => c.candidates?.[0]?.content?.parts?.[0]?.text === 'gemini array ok')).toBe(true);
 
       vi.restoreAllMocks();
       getDb().prepare("DELETE FROM api_keys WHERE label = 'k2'").run();
-      mockSilentThenFail(1300, 'http503');
-      const err = await postRaw(app, '/v1beta/models/auto:streamGenerateContent', {
-        contents: [{ role: 'user', parts: [{ text: 'fail gemini json' }] }],
+      mockSilentThenFail(1400, 'http503');
+      const err503 = await postRaw(app, '/v1beta/models/auto:streamGenerateContent', {
+        contents: [{ role: 'user', parts: [{ text: 'fail gemini json 503' }] }],
       });
-      expect(err.status).toBe(200);
-      const parsedErr = JSON.parse(err.text);
-      expect(Array.isArray(parsedErr)).toBe(true);
-      expect(parsedErr.some((c: any) => c.error?.message)).toBe(true);
+      expect(err503.status).toBe(200);
+      expect(err503.headersMs).toBeLessThan(1350);
+      const parsed503 = JSON.parse(err503.text);
+      expect(parsed503[0].error.status).toBe('UNAVAILABLE');
+
+      // 429 rate-limit exhaustion maps to canonical RESOURCE_EXHAUSTED.
+      vi.restoreAllMocks();
+      getDb().prepare('DELETE FROM rate_limit_cooldowns').run();
+      const origFetch = global.fetch;
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const urlStr = typeof url === 'string' ? url : url.toString();
+        if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
+        await new Promise<void>(resolve => setTimeout(resolve, 1300));
+        return new Response(
+          JSON.stringify({ error: { message: 'rate limit exceeded' } }),
+          { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '10' } },
+        );
+      });
+      const err429 = await postRaw(app, '/v1beta/models/auto:streamGenerateContent?alt=sse', {
+        contents: [{ role: 'user', parts: [{ text: 'fail gemini sse 429' }] }],
+      });
+      expect(err429.status).toBe(200);
+      expect(err429.text).toContain(': keepalive');
+      const errFrame429 = JSON.parse(err429.text.split('\n').find(l => l.startsWith('data: '))!.slice(6));
+      expect(errFrame429.error.code).toBe(429);
+      expect(errFrame429.error.status).toBe('RESOURCE_EXHAUSTED');
+    }, 25000);
+  });
+
+  describe('failover with partial pre-commit frames, silent-window cap, and fusion', () => {
+    it('fails over cleanly when attempt 0 emitted role + reasoning + tool_call deltas before dying after keepalive', async () => {
+      process.env.STREAM_KEEPALIVE_MS = '1000';
+      const origFetch = global.fetch;
+      let calls = 0;
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const urlStr = typeof url === 'string' ? url : url.toString();
+        if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
+        calls++;
+        if (calls === 1) {
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              setTimeout(() => {
+                const enc = new TextEncoder();
+                controller.enqueue(enc.encode(sse(
+                  roleChunk,
+                  { id: 'c0', object: 'chat.completion.chunk', created: 1, model: 'm0', choices: [{ index: 0, delta: { reasoning_content: 'stale thinking from dead provider' }, finish_reason: null }] },
+                  { id: 'c0', object: 'chat.completion.chunk', created: 1, model: 'm0', choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'stale_call', type: 'function', function: { name: 'stale_tool', arguments: '{"a":1}' } }] }, finish_reason: null }] },
+                )));
+                // Die with a retryable socket/transport error before any visible commit.
+                controller.error(new Error('socket hang up ECONNRESET'));
+              }, 1250);
+            },
+          });
+          return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+        }
+        return new Response(
+          sse(roleChunk, textChunk('clean fallback answer'), finishChunk('stop'), '[DONE]'),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+        );
+      });
+
+      const r = await postRaw(app, '/v1/chat/completions', {
+        stream: true,
+        tools: [{ type: 'function', function: { name: 'stale_tool', description: 't', parameters: { type: 'object', properties: { a: { type: 'number' } } } } }],
+        messages: [{ role: 'user', content: 'partial pre-commit failover test' }],
+      });
+      expect(r.status).toBe(200);
+      expect(calls).toBe(2);
+      expect(r.text).toContain(': keepalive');
+      expect(r.text).toContain('clean fallback answer');
+      expect(r.text).not.toContain('stale thinking');
+      expect(r.text).not.toContain('stale_call');
+      expect(r.text).not.toContain('stale_tool');
+      expect(r.text).toContain('data: [DONE]');
+    }, 15000);
+
+    it('keeps the per-attempt silent-window abort armed after early keepalive flush and fails over', async () => {
+      process.env.STREAM_KEEPALIVE_MS = '1000';
+      process.env.FALLBACK_ATTEMPT_SILENT_MS = '1600';
+      const origFetch = global.fetch;
+      let calls = 0;
+      try {
+        vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+          const urlStr = typeof url === 'string' ? url : url.toString();
+          if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
+          calls++;
+          if (calls === 1) {
+            // Opens a 200 SSE stream and sends zero bytes until aborted by silent-window cap.
+            const stream = new ReadableStream<Uint8Array>({
+              start(controller) {
+                init?.signal?.addEventListener('abort', () => {
+                  try { controller.error(init.signal?.reason ?? new Error('aborted')); } catch { /* closed */ }
+                }, { once: true });
+              },
+            });
+            return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+          }
+          return new Response(
+            sse(roleChunk, textChunk('recovered after silent cap'), finishChunk('stop'), '[DONE]'),
+            { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+          );
+        });
+
+        const r = await postRaw(app, '/v1/chat/completions', {
+          stream: true,
+          messages: [{ role: 'user', content: 'silent cap after keepalive' }],
+        });
+        expect(r.status).toBe(200);
+        expect(calls).toBe(2);
+        expect(r.text).toContain(': keepalive');
+        expect(r.text).toContain('recovered after silent cap');
+        expect(r.text).toContain('data: [DONE]');
+      } finally {
+        delete process.env.FALLBACK_ATTEMPT_SILENT_MS;
+      }
+    }, 15000);
+
+    it('emits : keepalive during slow Fusion streaming panel wait, then streams final answer', async () => {
+      process.env.STREAM_KEEPALIVE_MS = '1000';
+      const origFetch = global.fetch;
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const urlStr = typeof url === 'string' ? url : url.toString();
+        if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        await new Promise<void>(resolve => setTimeout(resolve, 1300));
+        if (body.stream) {
+          return new Response(
+            sse(roleChunk, textChunk('fusion synthesized answer'), finishChunk('stop'), '[DONE]'),
+            { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+          );
+        }
+        return new Response(JSON.stringify({
+          id: 'panel-1',
+          object: 'chat.completion',
+          created: 1,
+          model: body.model ?? 'm',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'panel answer' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      });
+
+      const r = await postRaw(app, '/v1/chat/completions', {
+        model: 'fusion',
+        stream: true,
+        messages: [{ role: 'user', content: 'fusion slow test' }],
+      });
+      expect(r.status).toBe(200);
+      expect(r.text).toContain(': keepalive');
+      expect(r.text).toContain('fusion synthesized answer');
+      expect(r.text).toContain('data: [DONE]');
     }, 20000);
   });
 
@@ -564,11 +733,11 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
         expectedFrame: ': keepalive',
       },
       {
-        name: '/api/chat (Ollama)',
-        path: '/api/chat',
+        name: '/v1beta SSE (Gemini)',
+        path: '/v1beta/models/auto:streamGenerateContent?alt=sse',
         headers: {},
-        body: { model: 'auto', stream: true, messages: [{ role: 'user', content: 'abort' }] },
-        expectedFrame: '"done":false',
+        body: { contents: [{ role: 'user', parts: [{ text: 'abort' }] }] },
+        expectedFrame: ': keepalive',
       },
     ])('$name clears keepalive timer immediately on client disconnect', async ({ path, headers, body, expectedFrame }) => {
       process.env.STREAM_KEEPALIVE_MS = '1000';

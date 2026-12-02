@@ -878,18 +878,12 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     }
   });
 
-  // Decision routing (#1354): with the 'decision' strategy on, a decision
-  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
-  // this turn routes with. Skipped when the client pinned a model or the
-  // conversation is sticky to one. Any doubt routes as Balanced.
-  const routingPick = await applyDecisionRouting(messages, { pinned: pinnedModelId != null || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
-  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
-
-  // Request-scoped SSE keep-alive (#1642, #2217): flushes early 200 SSE
-  // headers and emits Anthropic's native `ping` event while waiting on
-  // upstream models, keeping short client header-timeouts alive without
-  // blocking failover before `message_start` is sent.
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits Anthropic's native `ping` event until
+  // `message_start` commits, without blocking failover before content starts.
   let requestSettled = false;
+  let contentCommitted = false;
   let sseHeadersFlushed = false;
   const flushEarlySseHeaders = () => {
     if (sseHeadersFlushed || res.headersSent) {
@@ -904,7 +898,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   if (stream) {
     stopKeepalive = startStreamKeepalive(
       streamKeepaliveMs(),
-      () => requestSettled || clientGone || res.writableEnded || res.destroyed,
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
       () => {
         flushEarlySseHeaders();
         writeSse(res, 'ping', { type: 'ping' });
@@ -913,6 +907,13 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   }
 
   try {
+  // Decision routing (#1354): with the 'decision' strategy on, a decision
+  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
+  // this turn routes with. Skipped when the client pinned a model or the
+  // conversation is sticky to one. Any doubt routes as Balanced.
+  const routingPick = await applyDecisionRouting(messages, { pinned: pinnedModelId != null || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
+  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
+
   await runFallbackLoop({
     maxRetries: MAX_RETRIES,
     state,
@@ -940,6 +941,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
           await streamCompletion(res, route, messages, routeOptions, {
             start, attempt, attemptLog, clientGone: () => clientGone, requestedModel, estimatedInputTokens, tools, pinnedModelId,
             sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state, clientMaxTokens,
+            onCommit: () => { contentCommitted = true; stopKeepalive(); },
           });
           return 'done';
         } catch (err: any) {
@@ -1060,6 +1062,17 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       sendExhaustion(res, exhaustion);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Anthropic] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      try { writeSse(res, 'error', { type: 'error', error: { type: 'api_error', message } }); } catch { /* socket gone */ }
+      try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+      return;
+    }
+    throw err;
   } finally {
     requestSettled = true;
     stopKeepalive();
@@ -1094,6 +1107,8 @@ interface StreamCtx {
   state: FallbackState;
   /** max_tokens as the client sent it; undefined when it sent none (#2163). */
   clientMaxTokens?: number;
+  /** Stop the pre-content keep-alive interval the moment message_start commits. */
+  onCommit?: () => void;
 }
 
 // Consume the provider's OpenAI-style stream and re-emit it as the Anthropic
@@ -1144,6 +1159,7 @@ async function streamCompletion(
 
   const ensureMessageStart = () => {
     if (messageStarted) return;
+    ctx.onCommit?.();
     sendSseHeaders();
     // Committed: the answer is on its way, so the retry budget must no longer
     // cancel this attempt (it could not fail over now anyway).

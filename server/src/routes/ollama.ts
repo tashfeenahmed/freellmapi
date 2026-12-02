@@ -327,16 +327,17 @@ function ollamaWire(model: string): InboundChatWire {
       });
     },
     startStream: (res) => {
-      res.setHeader('Content-Type', 'application/x-ndjson');
-      res.setHeader('Cache-Control', 'no-cache');
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        res.setHeader('Cache-Control', 'no-cache');
+      }
     },
-    sendKeepalive: (res) => {
-      res.write(`${JSON.stringify({
-        model,
-        created_at: createdAt(),
-        message: { role: 'assistant', content: '' },
-        done: false,
-      })}\n`);
+    flushEarlyHeaders: (res) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.flushHeaders();
+      }
     },
     sendTextDelta: (res, _route, text) => {
       res.write(`${JSON.stringify({
@@ -476,14 +477,6 @@ function generateWire(model: string): InboundChatWire {
         model,
         created_at: new Date().toISOString(),
         response: text,
-        done: false,
-      })}\n`);
-    },
-    sendKeepalive: (res) => {
-      res.write(`${JSON.stringify({
-        model,
-        created_at: new Date().toISOString(),
-        response: '',
         done: false,
       })}\n`);
     },

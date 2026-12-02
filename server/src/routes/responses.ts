@@ -1218,18 +1218,12 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     res.write(`data: ${JSON.stringify({ type: event, sequence_number: seq++, ...payload })}\n\n`);
   };
 
-  // Decision routing (#1354): with the 'decision' strategy on, a decision
-  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
-  // this turn routes with. Skipped when the client pinned a model or the
-  // conversation is sticky to one. Any doubt routes as Balanced.
-  const routingPick = await applyDecisionRouting(messages, { pinned: !isAutoModel(routedModel) || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
-  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
-
-  // Request-scoped SSE keep-alive (#1642, #2217): flushes early 200 SSE
-  // headers and emits `: keepalive` comments while waiting on upstream models,
-  // keeping short client header-timeouts alive without blocking failover before
-  // `response.created` is sent.
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits `: keepalive` comments until `response.created`
+  // commits, without blocking failover before content starts.
   let requestSettled = false;
+  let contentCommitted = false;
   let sseHeadersFlushed = false;
   const flushEarlySseHeaders = () => {
     if (sseHeadersFlushed || res.headersSent) {
@@ -1241,10 +1235,42 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     res.setHeader('Connection', 'keep-alive');
     sseHeadersFlushed = true;
   };
+  const emitResponsesFailure = (error: { message: string; type?: string; code?: string; [k: string]: unknown }, model?: string) => {
+    const createdAt = nowUnix();
+    const responseModel = model ?? requestedModelLabel ?? 'auto';
+    const skeleton = {
+      id: responseId,
+      object: 'response',
+      created_at: createdAt,
+      status: 'in_progress',
+      model: responseModel,
+      output: [],
+      output_text: '',
+    };
+    const normalizedError = {
+      code: error.code ?? error.type ?? 'server_error',
+      ...error,
+    };
+    try {
+      if (!streamStarted) {
+        sse('response.created', { response: skeleton });
+        sse('response.in_progress', { response: skeleton });
+        streamStarted = true;
+      }
+      sse('response.failed', {
+        response: {
+          ...skeleton,
+          status: 'failed',
+          error: normalizedError,
+        },
+      });
+    } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+  };
   if (stream) {
     stopKeepalive = startStreamKeepalive(
       streamKeepaliveMs(),
-      () => requestSettled || clientGone || res.writableEnded || res.destroyed,
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
       () => {
         flushEarlySseHeaders();
         res.write(': keepalive\n\n');
@@ -1253,6 +1279,13 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   }
 
   try {
+  // Decision routing (#1354): with the 'decision' strategy on, a decision
+  // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
+  // this turn routes with. Skipped when the client pinned a model or the
+  // conversation is sticky to one. Any doubt routes as Balanced.
+  const routingPick = await applyDecisionRouting(messages, { pinned: !isAutoModel(routedModel) || preferredModel != null, preset: resolvedChain?.strategyOverride, signal: clientAbort.signal });
+  if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
+
   await runFallbackLoop({
     maxRetries: MAX_RETRIES,
     state,
@@ -1326,6 +1359,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         const commit = () => {
           if (streamStarted) return;
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           const skeleton = {
             id: responseId, object: 'response', created_at: nowUnix(),
@@ -1767,8 +1802,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     onFatal: (route, err, attempt) => {
       const error = { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' };
       if (streamStarted || sseHeadersFlushed || res.headersSent) {
-        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error } }); } catch { /* socket gone */ }
-        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        emitResponsesFailure(error, route.modelId);
         return;
       }
       setFallbackHeaders(res, attempt, attemptLog);
@@ -1776,10 +1810,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
       if (streamStarted || sseHeadersFlushed || res.headersSent) {
-        // Headers are already on the wire — the honest status/Retry-After can
-        // only travel in the failed-event payload.
-        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } }); } catch { /* socket gone */ }
-        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        // Headers are already on the wire — emit created/in_progress skeleton
+        // first if not started so SDK stream helpers surface the error cleanly.
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1791,8 +1824,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // the wire — close the SSE stream with a failed event instead of writing
       // JSON onto a committed response.
       if (streamStarted || sseHeadersFlushed || res.headersSent) {
-        try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } }); } catch { /* socket gone */ }
-        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1800,6 +1832,16 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
   });
+  } catch (err: any) {
+    if (stream && (streamStarted || sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Responses] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      emitResponsesFailure({ message, type: 'server_error', code: 'server_error' });
+      return;
+    }
+    throw err;
   } finally {
     requestSettled = true;
     stopKeepalive();

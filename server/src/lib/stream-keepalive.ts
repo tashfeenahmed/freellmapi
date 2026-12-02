@@ -1,4 +1,4 @@
-// SSE keep-alive pings for the streaming wait window (#1642, #2217).
+// SSE keep-alive pings for the pre-content streaming wait window (#1642, #2217).
 //
 // Streaming routes hold real payload until the model's first usable token so
 // a failing attempt can still fail over to another provider. Reasoning models
@@ -7,21 +7,24 @@
 // (e.g. 15s in #2217, Claude Code's stream-idle watchdog in #1642).
 //
 // Enabled by default at 10s (well below 15s); set STREAM_KEEPALIVE_MS=0 to
-// disable. While a streaming request is waiting, a request-scoped interval
-// flushes the streaming transport headers (200 OK + Content-Type) and emits a
-// content-free keep-alive frame:
-// - OpenAI Chat/Completions, Responses, Gemini SSE: `: keepalive\n\n` comment
-// - Anthropic `/v1/messages`: native `event: ping` frame
-// - Ollama `/api/chat`, `/api/generate`: empty-delta NDJSON frame (`done: false`)
-// - Gemini JSON-array stream: JSON whitespace (` `) inside the open `[` array
+// disable. While a streaming request is waiting for its first real content, a
+// request-scoped interval flushes the streaming transport headers (HTTP 200 +
+// Content-Type):
+// - SSE routes (OpenAI Chat/Completions, Responses, Gemini SSE): emits
+//   `: keepalive\n\n` comments every interval until commit.
+// - Anthropic `/v1/messages`: emits native `event: ping` frames until commit.
+// - Non-SSE formats (Ollama NDJSON, Gemini JSON-array): flushes HTTP 200
+//   headers once via res.flushHeaders() with NO body keep-alive bytes, then
+//   stops the timer so hand-rolled parsers never see synthetic frames.
+//
+// The timer stops immediately at the commit point (when real content starts
+// flowing), so fast streams remain byte-for-byte identical for their entire
+// duration regardless of how long they run.
 //
 // Because keep-alive frames carry no model content, provider failover before
 // the first real token STILL works after early headers are sent. Only when
-// all routes fail (or a non-retryable error hits) after early headers does
-// the route close the stream with a protocol-appropriate in-stream error.
-//
-// Pings keep firing on a committed-but-silent stream too (upstream stalled
-// mid-reasoning), stopping clients from killing a stream that is merely slow.
+// all routes fail (or a non-retryable / unexpected error hits) after early
+// headers does the route close the stream with a protocol-valid in-stream error.
 export const DEFAULT_STREAM_KEEPALIVE_MS = 10_000;
 const MIN_KEEPALIVE_MS = 1000;
 
