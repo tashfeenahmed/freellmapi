@@ -142,10 +142,10 @@ npx freellmapi launch --context-window max
 
 **Cause:** Some clients and local HTTP proxies enforce a short timeout waiting for the first HTTP response headers. Reasoning models can think for more than 15 seconds before producing their first visible token.
 
-**Fix:** Streaming keep-alive is on by default (`STREAM_KEEPALIVE_MS=10000`, 10 seconds), so FreeLLMAPI sends HTTP 200 streaming headers and content-free keep-alive frames before a 15-second client timeout fires, while still allowing provider failover before real content starts.
+**Fix:** Streaming keep-alive is on by default (`STREAM_KEEPALIVE_MS=10000`, 10 seconds), so FreeLLMAPI sends HTTP 200 streaming headers before a 15-second client timeout fires (plus `: keepalive` or `ping` frames on SSE routes; non-SSE Ollama/Gemini JSON-array routes flush headers only). Keep-alive stops at the first real content, and provider failover before content still works.
 
 - If your client or proxy uses a response-header timeout shorter than 10 seconds, lower `STREAM_KEEPALIVE_MS` below it (minimum `1000`, for example `STREAM_KEEPALIVE_MS=5000`).
-- If you want to disable early headers and keep-alive frames completely (for example to preserve non-200 HTTP status codes on slow failures), set `STREAM_KEEPALIVE_MS=0`.
+- Trade-off for requests with no content in the first 10 seconds: if every provider fails after early HTTP 200 headers were flushed, the error arrives as HTTP 200 with an in-stream error, so the client loses the non-200 HTTP status code and `Retry-After` header (SDK auto-retry on 429/5xx does not fire, though `retryAtMs` stays in the error body where supported). If you run a router in front of FreeLLMAPI that depends on HTTP status codes (such as LiteLLM), set `STREAM_KEEPALIVE_MS=0` to disable early headers.
 
 ## Related
 
