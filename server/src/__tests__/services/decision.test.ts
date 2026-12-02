@@ -64,14 +64,31 @@ describe('decision service', () => {
   });
 
   it('has adapters for the supported decision platforms', () => {
-    expect([...DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'google', 'halx', 'nutrient', 'openrouter', 'silvr', 'tanod']);
+    expect([...DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'google', 'halx', 'kilo', 'nutrient', 'openrouter', 'silvr', 'tanod']);
     // Custom endpoints are user-registered (#1777): the catalog never adds or prunes them.
-    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'google', 'halx', 'nutrient', 'openrouter', 'silvr', 'tanod']);
+    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'google', 'halx', 'kilo', 'nutrient', 'openrouter', 'silvr', 'tanod']);
   });
 
   function seed(platform: string, model: string) {
     getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled,quota_label) VALUES (?,?,?,'decision',20,1,'free')").run(platform, model, model);
   }
+
+  it.each(['openrouter','kilo'])('validates a free tool selection on %s and never runs the tool', async platform => {
+    const model='scaledown/toolcall:free';
+    seed(platform,model); addKey(platform);
+    const response=(name:string,cost:number)=>json({model,usage:{cost},choices:[{message:{tool_calls:[{type:'function',function:{name,arguments:'{}'}}]}}]});
+    const fn=mockFetch(()=>response('option_1',0));
+    const result=await runDecision(REQUEST,{model});
+    expect(result.answers.tier).toEqual({type:'choice',choice:'code'});
+    const call=calls(fn)[0];
+    expect(bodyOf(call).tool_choice).toBe('required');
+    expect(new Headers(call[1].headers).has('Authorization')).toBe(platform==='openrouter');
+    if(platform==='openrouter')expect(bodyOf(call).provider.max_price).toEqual({prompt:0,completion:0});
+    for (const [name,cost] of [['unknown',0],['option_1',1]] as const) {
+      mockFetch(()=>response(name,cost));
+      await expect(runDecision(REQUEST,{model})).rejects.toThrow();
+    }
+  });
 
   it('maps HAL-X questions and never transmits a saved credential', async () => {
     seed('halx', 'THX-01'); addKey('halx', 'no-key');

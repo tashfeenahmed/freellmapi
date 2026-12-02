@@ -681,7 +681,7 @@ async function boundedMediaJson(response: Response, maximum: number): Promise<un
  * do not inherit that incorrect MIME type or an expiring upstream URL. */
 async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams){
   const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
-  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality']:['sensenova/sensenova-u1.5-lite'];
+  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art']:['sensenova/sensenova-u1.5-lite'];
   if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
   if(!horde&&!key)throw new MediaError('xKiro key required',401);
   if(!cpuCanRunSharp())throw new MediaError('Image decoder unavailable',502);
