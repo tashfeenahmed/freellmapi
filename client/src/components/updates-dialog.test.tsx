@@ -24,7 +24,7 @@ beforeEach(() => {
   root = createRoot(container)
   updateResponse = Response.json({ installation: 'desktop', status: 'available', version: '0.16.37' })
   fetchMock = vi.fn(async (url) => {
-    if (url === '/api/update/check') return updateResponse
+    if (url === '/api/update/check' || url === '/api/update/check?force=1') return updateResponse
     if (url === '/api/settings/version') return Response.json({ version: '0.16.37' })
     if (url === '/api/settings/update-check') return Response.json({ enabled: true })
     throw new Error(`Unexpected request to ${url}`)
@@ -68,6 +68,7 @@ describe('desktop update checks', () => {
 
     updateResponse = Response.json({ installation: 'desktop', status: 'current', version: '0.16.37' })
     await act(async () => { retry?.click() })
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/update/check?force=1', expect.any(Object))
     expect(document.body.textContent).toContain('Up to date')
   })
 

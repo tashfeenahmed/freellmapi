@@ -414,7 +414,7 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
     return identity;
   }
 
-  async function performCheck(currentIdentity: Identity): Promise<CheckResult> {
+  async function performCheck(currentIdentity: Identity, force = false): Promise<CheckResult> {
     const checkedAtMs = now();
     const baseResult = {
       installation: currentIdentity.installation,
@@ -432,7 +432,7 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
     let compareTarget = 'main';
     if (releaseOnly) {
       try {
-        compareTarget = (await latestRelease()).tagName;
+        compareTarget = (await latestRelease(force)).tagName;
       } catch {
         return { status: 'unknown', ...baseResult };
       }
@@ -486,17 +486,17 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
     };
   }
 
-  function check(currentIdentity: Identity): Promise<CheckResult> {
+  function check(currentIdentity: Identity, force = false): Promise<CheckResult> {
     const currentTime = now();
-    if (cache && currentTime - cache.cachedAt < CACHE_TTL_MS) {
+    if (!force && cache && currentTime - cache.cachedAt < CACHE_TTL_MS) {
       return Promise.resolve(cache.result);
     }
-    if (failedAt !== null && currentTime - failedAt < FAILURE_TTL_MS) {
+    if (!force && failedAt !== null && currentTime - failedAt < FAILURE_TTL_MS) {
       return Promise.reject(new Error('GitHub update check failed recently'));
     }
     if (inFlight) return inFlight;
 
-    const request = performCheck(currentIdentity)
+    const request = performCheck(currentIdentity, force)
       .then((result) => {
         cache = { result, cachedAt: now() };
         failedAt = null;
@@ -544,12 +544,12 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
     };
   }
 
-  function latestRelease(): Promise<LatestRelease> {
+  function latestRelease(force = false): Promise<LatestRelease> {
     const currentTime = now();
-    if (releaseCache && currentTime - releaseCache.cachedAt < RELEASE_CACHE_TTL_MS) {
+    if (!force && releaseCache && currentTime - releaseCache.cachedAt < RELEASE_CACHE_TTL_MS) {
       return Promise.resolve(releaseCache.result);
     }
-    if (releaseFailedAt !== null && currentTime - releaseFailedAt < FAILURE_TTL_MS) {
+    if (!force && releaseFailedAt !== null && currentTime - releaseFailedAt < FAILURE_TTL_MS) {
       return Promise.reject(new Error('GitHub release check failed recently'));
     }
     if (releaseInFlight) return releaseInFlight;
@@ -598,7 +598,7 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
     }
   });
 
-  router.get('/check', async (_req: Request, res: Response) => {
+  router.get('/check', async (req: Request, res: Response) => {
     if (updateCheckDisabled) {
       return res.json({
         status: 'disabled',
@@ -620,8 +620,9 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
       } satisfies CheckResult);
     }
 
+    const force = req.query.force === '1';
     try {
-      return res.json(await check(currentIdentity));
+      return res.json(await check(currentIdentity, force));
     } catch {
       return res.status(502).json({
         error: {

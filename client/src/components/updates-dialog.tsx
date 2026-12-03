@@ -70,7 +70,8 @@ function UpdatesContent() {
         const native = await checkDesktopUpdates()
         if (cancelled || (native && native.phase !== 'unsupported')) return
         // Portable and store packages expose the bridge but cannot update in-app.
-        const response = await apiFetch<CheckResult>('/api/update/check')
+        const url = attempt > 0 ? '/api/update/check?force=1' : '/api/update/check'
+        const response = await apiFetch<CheckResult>(url)
         if (!cancelled) setResult(response)
       } catch {
         if (!cancelled) setFailed(true)
