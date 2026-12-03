@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ఇప్పుడు పనిచేయగల మోడల్‌లను మాత్రమే చూపించు",
+    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు."
   },
   "models": {
     "title": "మోడల్స్",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ఎండ్‌పాయింట్‌లు llama.cpp, Ollama, LM Studio లాగా POST <base URL>/systemone ను అంగీకరించాలి.",
+    "customDecisionFormat": "ఫార్మాట్",
     "addingCustom": "జోడిస్తోంది...",
     "discoverModels": "మోడల్‌లను తెచ్చు",
     "probeNow": "ఎండ్‌పాయింట్‌ను పరీక్షించండి",
@@ -954,11 +958,21 @@
     "temperature": "ఉష్ణోగ్రత",
     "topP": "Top P",
     "maxTokens": "గరిష్ఠ టోకెన్లు",
+    "reasoningHeading": "తర్కం",
+    "reasoningHelp": "సమాధానం ఇచ్చే ముందు మోడల్ ఎంత ఆలోచించాలి. ప్రతి మోడల్‌కు సేవ్ అవుతుంది.",
+    "reasoningUnsupported": "మద్దతు ఉన్న మోడల్‌లకు మాత్రమే. ప్రొవైడర్ డిఫాల్ట్ వర్తిస్తుంది.",
+    "reasoningEffort": "ప్రయత్నం",
+    "reasoningOff": "ఆఫ్",
+    "reasoningLow": "తక్కువ",
+    "reasoningMedium": "మధ్యస్థం",
+    "reasoningHigh": "ఎక్కువ",
+    "thinkingBudget": "ఆలోచన బడ్జెట్",
     "errorTitle": "అభ్యర్థన విఫలమైంది",
     "attach": "ఫైల్‌లను జోడించండి",
     "addMenu": "Add files and tools",
     "attachTooMany": "ఒక్కో సందేశానికి మీరు గరిష్టంగా {count} ఫైల్‌లను జోడించవచ్చు.",
     "attachTooLarge": "{name} చాలా పెద్దది. పరిమితి {max}.",
+    "attachTextTooLarge": "{name} పరిమాణం {size}. టెక్స్ట్ ఫైల్‌లు ప్రాంప్ట్‌లోకి వెళ్తాయి, కాబట్టి ఒక సందేశంలో గరిష్ఠంగా {max} టెక్స్ట్ ఉండవచ్చు.",
     "attachUnsupported": "{name} మద్దతు లేదు. చిత్రాలను (PNG, JPEG, WebP, GIF) లేదా టెక్స్ట్ ఫైల్‌లను (TXT, MD, CSV, JSON, LOG) జోడించండి.",
     "attachFailed": "{name} చదవడం సాధ్యం కాలేదు.",
     "noVisionBadge": "చిత్రాలు లేవు",
@@ -1255,7 +1269,8 @@
       "pi": "మీ సొంత ఎక్స్‌టెన్షన్‌లు, నైపుణ్యాలు, ప్రాంప్ట్ టెంప్లేట్‌లతో మీరు తీర్చిదిద్దే కనీస టెర్మినల్ ఏజెంట్.",
       "reasonix": "DeepSeek కోసం రూపొందించిన టెర్మినల్ కోడింగ్ ఏజెంట్; దీర్ఘ సెషన్లు కూడా చౌకగా ఉండేలా ప్రిఫిక్స్ క్యాషింగ్ చుట్టూ నిర్మించబడింది.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "స్థిరమైన సెషన్‌లు, అనుమతులు మరియు ఏదైనా OpenAI-అనుకూల ప్రొవైడర్‌తో కూడిన లోకల్ టెర్మినల్ కోడింగ్ ఏజెంట్."
+      "zero": "స్థిరమైన సెషన్‌లు, అనుమతులు మరియు ఏదైనా OpenAI-అనుకూల ప్రొవైడర్‌తో కూడిన లోకల్ టెర్మినల్ కోడింగ్ ఏజెంట్.",
+      "dyad": "ఓపెన్ సోర్స్ డెస్క్‌టాప్ యాప్ బిల్డర్; /v1 URLతో ఈ గేట్‌వేను కస్టమ్ ప్రొవైడర్‌గా జోడించండి."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% నమ్మకం",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ఉదాహరణ అభ్యర్థన"
+  },
+  "pausedKeys": {
+    "oneWithTime": "ఉచిత పరిమితుల వల్ల 1 కీ తాత్కాలికంగా ఆగింది. ఇది {time}కి తిరిగి వస్తుంది.",
+    "manyWithTime": "ఉచిత పరిమితుల వల్ల {count} కీలు తాత్కాలికంగా ఆగాయి. ఇవి {time}కి తిరిగి వస్తాయి.",
+    "manyFirstWithTime": "ఉచిత పరిమితుల వల్ల {count} కీలు తాత్కాలికంగా ఆగాయి. మొదటి కీ {time}కి తిరిగి వస్తుంది.",
+    "oneNoTime": "ఉచిత పరిమితుల వల్ల 1 కీ తాత్కాలికంగా ఆగింది. ఇది తానంతట అదే తిరిగి వస్తుంది.",
+    "manyNoTime": "ఉచిత పరిమితుల వల్ల {count} కీలు తాత్కాలికంగా ఆగాయి. ఇవి తానంతట అవే తిరిగి వస్తాయి.",
+    "allNoCountWithTime": "ఉచిత పరిమితుల వల్ల మీ కీలు తాత్కాలికంగా ఆగాయి. మొదటి కీ {time}కి తిరిగి వస్తుంది.",
+    "allNoCount": "ఉచిత పరిమితుల వల్ల మీ కీలు తాత్కాలికంగా ఆగాయి. ఇవి తానంతట అవే తిరిగి వస్తాయి.",
+    "addMoreProviders": "మరిన్ని ప్రొవైడర్లను జోడించండి",
+    "moreProvidersHint": "ఎక్కువ ప్రొవైడర్లు అంటే తక్కువ ఆటంకం.",
+    "tryAdding": "మంచి ఉచిత ఎంపికలు:",
+    "keyPausedUntil": "{time} వరకు ఆగింది",
+    "keyPaused": "ఉచిత పరిమితి వల్ల ఆగింది",
+    "groupPaused": "{count} ఆగాయి"
   }
 }

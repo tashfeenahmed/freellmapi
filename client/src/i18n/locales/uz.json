@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Faqat hozir ishlay oladigan modellarni ko'rsatish",
+    "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin."
   },
   "models": {
     "title": "Modellar",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One endpointlari llama.cpp, Ollama va LM Studio kabi POST <base URL>/systemone so‘rovini qabul qilishi kerak.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Qo‘shilmoqda…",
     "discoverModels": "Modellarni olish",
     "probeNow": "Endpointni sinab ko‘rish",
@@ -954,11 +958,21 @@
     "temperature": "Harorat",
     "topP": "Top P",
     "maxTokens": "Maksimal belgilar",
+    "reasoningHeading": "Fikrlash",
+    "reasoningHelp": "Model javob berishdan oldin qancha o'ylaydi. Har bir model uchun saqlanadi.",
+    "reasoningUnsupported": "Faqat qo'llab-quvvatlanadigan modellar uchun. Provayderning standart sozlamasi amal qiladi.",
+    "reasoningEffort": "Kuch",
+    "reasoningOff": "O'chirilgan",
+    "reasoningLow": "Past",
+    "reasoningMedium": "O'rta",
+    "reasoningHigh": "Yuqori",
+    "thinkingBudget": "Fikrlash byudjeti",
     "errorTitle": "So‘rov bajarilmadi",
     "attach": "Fayllarni biriktirish",
     "addMenu": "Add files and tools",
     "attachTooMany": "Har bir xabarga koʻpi bilan {count} ta fayl biriktirishingiz mumkin.",
     "attachTooLarge": "{name} juda katta. Cheklov: {max}.",
+    "attachTextTooLarge": "{name} hajmi {size}. Matn fayllari promptga qo‘shiladi, shuning uchun bitta xabar ko‘pi bilan {max} matnni sig‘dira oladi.",
     "attachUnsupported": "{name} qoʻllab-quvvatlanmaydi. Rasm (PNG, JPEG, WebP, GIF) yoki matnli fayl (TXT, MD, CSV, JSON, LOG) biriktiring.",
     "attachFailed": "{name} oʻqib boʻlmadi.",
     "noVisionBadge": "Rasmsiz",
@@ -1255,7 +1269,8 @@
       "pi": "O'z kengaytmalaringiz, ko'nikmalaringiz va so'rov shablonlaringiz bilan shakllantiradigan minimal terminal agenti.",
       "reasonix": "DeepSeek uchun yaratilgan terminal kodlash agenti; uzoq sessiyalar arzon qolishi uchun prefiks keshlash asosida qurilgan.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Barqaror sessiyalar, ruxsatlar va har qanday OpenAI-mos provayder bilan ishlaydigan mahalliy terminal kodlash agenti."
+      "zero": "Barqaror sessiyalar, ruxsatlar va har qanday OpenAI-mos provayder bilan ishlaydigan mahalliy terminal kodlash agenti.",
+      "dyad": "Ochiq manbali ish stoli ilova quruvchisi; bu shlyuzni /v1 URL bilan maxsus provayder sifatida qo'shing."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% ishonch",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Namuna soʻrov"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ta kalit bepul limit sababli to'xtatildi. U {time} da qaytadi.",
+    "manyWithTime": "{count} ta kalit bepul limit sababli to'xtatildi. Ular {time} da qaytadi.",
+    "manyFirstWithTime": "{count} ta kalit bepul limit sababli to'xtatildi. Birinchisi {time} da qaytadi.",
+    "oneNoTime": "1 ta kalit bepul limit sababli to'xtatildi. U o'zi qaytadi.",
+    "manyNoTime": "{count} ta kalit bepul limit sababli to'xtatildi. Ular o'zi qaytadi.",
+    "allNoCountWithTime": "Kalitlaringiz bepul limit sababli to'xtatildi. Birinchisi {time} da qaytadi.",
+    "allNoCount": "Kalitlaringiz bepul limit sababli to'xtatildi. Ular o'zi qaytadi.",
+    "addMoreProviders": "Ko'proq provayder qo'shish",
+    "moreProvidersHint": "Ko'proq provayder, kamroq pauza demakdir.",
+    "tryAdding": "Yaxshi bepul variantlar:",
+    "keyPausedUntil": "{time} gacha pauzada",
+    "keyPaused": "Bepul limit sababli pauzada",
+    "groupPaused": "{count} ta pauzada"
   }
 }

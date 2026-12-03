@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "បង្ហាញតែម៉ូដែលដែលអាចដំណើរការឥឡូវនេះ",
+    "readyOnlyModelsHelp": "កម្មវិធីដែលផ្ទុកបញ្ជីម៉ូដែល ដូចជា Open WebUI នឹងឃើញតែម៉ូដែលដែលអាចទទួលសំណើបានឥឡូវនេះ។ ម៉ូដែលនឹងបង្ហាញម្ដងទៀតភ្លាមៗពេលវាអាចធ្វើបាន។ កម្មវិធីនៅតែអាចស្នើសុំបញ្ជីពេញលេញបាន។"
   },
   "models": {
     "title": "ម៉ូដែល",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "ចំណុចបញ្ចប់ System One ត្រូវតែទទួល POST <base URL>/systemone ដូច llama.cpp, Ollama និង LM Studio។",
+    "customDecisionFormat": "ទម្រង់",
     "addingCustom": "បន្ថែម...",
     "discoverModels": "ទាញយកម៉ូដែល",
     "probeNow": "សាកល្បងចំណុចបញ្ចប់",
@@ -954,11 +958,21 @@
     "temperature": "សីតុណ្ហភាព",
     "topP": "Top P",
     "maxTokens": "សញ្ញាអតិបរមា",
+    "reasoningHeading": "ការវែកញែក",
+    "reasoningHelp": "ម៉ូដែលគិតច្រើនប៉ុណ្ណា មុនពេលឆ្លើយ។ រក្សាទុកតាមម៉ូដែលនីមួយៗ។",
+    "reasoningUnsupported": "សម្រាប់តែម៉ូដែលដែលគាំទ្រ។ ការកំណត់លំនាំដើមរបស់អ្នកផ្តល់សេវាត្រូវបានប្រើ។",
+    "reasoningEffort": "កម្រិតខិតខំ",
+    "reasoningOff": "បិទ",
+    "reasoningLow": "ទាប",
+    "reasoningMedium": "មធ្យម",
+    "reasoningHigh": "ខ្ពស់",
+    "thinkingBudget": "ថវិកាគិត",
     "errorTitle": "សំណើបរាជ័យ",
     "attach": "ភ្ជាប់ឯកសារ",
     "addMenu": "Add files and tools",
     "attachTooMany": "អ្នកអាចភ្ជាប់ឯកសារបានរហូតដល់ {count} ក្នុងមួយសារ។",
     "attachTooLarge": "{name} មានទំហំធំពេក។ ដែនកំណត់គឺ {max}។",
+    "attachTextTooLarge": "{name} មានទំហំ {size}។ ឯកសារអត្ថបទត្រូវបានបញ្ចូលទៅក្នុង prompt ដូច្នេះសារមួយអាចផ្ទុកអត្ថបទបានរហូតដល់ {max}។",
     "attachUnsupported": "{name} មិនត្រូវបានគាំទ្រទេ។ ភ្ជាប់រូបភាព (PNG, JPEG, WebP, GIF) ឬឯកសារអត្ថបទ (TXT, MD, CSV, JSON, LOG)។",
     "attachFailed": "មិនអាចអានឯកសារ {name} បានទេ។",
     "noVisionBadge": "គ្មានរូបភាព",
@@ -1255,7 +1269,8 @@
       "pi": "ភ្នាក់ងារ terminal តូចចង្អៀត ដែលអ្នករៀបចំដោយផ្នែកបន្ថែម ជំនាញ និងគំរូ prompt ផ្ទាល់ខ្លួន។",
       "reasonix": "ភ្នាក់ងារសរសេរកូដលើ terminal ដែលបង្កើតឡើងសម្រាប់ DeepSeek ផ្អែកលើ prefix caching ដើម្បីឱ្យវគ្គវែងៗនៅតែថោក។",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "ភ្នាក់ងារសរសេរកូដលើស្ថានីយក្នុងមូលដ្ឋាន ដែលមានវគ្គប្រើប្រាស់ស្ថិតស្ថេរ ការគ្រប់គ្រងសិទ្ធិ និងគាំទ្រអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ណាមួយ។"
+      "zero": "ភ្នាក់ងារសរសេរកូដលើស្ថានីយក្នុងមូលដ្ឋាន ដែលមានវគ្គប្រើប្រាស់ស្ថិតស្ថេរ ការគ្រប់គ្រងសិទ្ធិ និងគាំទ្រអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ណាមួយ។",
+      "dyad": "កម្មវិធីបង្កើតកម្មវិធីលើកុំព្យូទ័រ ប្រភពបើកចំហ; បន្ថែមច្រកនេះជាអ្នកផ្តល់សេវាផ្ទាល់ខ្លួន ជាមួយ URL /v1។"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "ទំនុកចិត្ត {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ឧទាហរណ៍សំណើ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "កូនសោ 1 ត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ វានឹងត្រឡប់មកវិញនៅម៉ោង {time}។",
+    "manyWithTime": "កូនសោ {count} ត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ ពួកវានឹងត្រឡប់មកវិញនៅម៉ោង {time}។",
+    "manyFirstWithTime": "កូនសោ {count} ត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ កូនសោដំបូងនឹងត្រឡប់មកវិញនៅម៉ោង {time}។",
+    "oneNoTime": "កូនសោ 1 ត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ វានឹងត្រឡប់មកវិញដោយស្វ័យប្រវត្តិ។",
+    "manyNoTime": "កូនសោ {count} ត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ ពួកវានឹងត្រឡប់មកវិញដោយស្វ័យប្រវត្តិ។",
+    "allNoCountWithTime": "កូនសោរបស់អ្នកត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ កូនសោដំបូងនឹងត្រឡប់មកវិញនៅម៉ោង {time}។",
+    "allNoCount": "កូនសោរបស់អ្នកត្រូវបានផ្អាកដោយកម្រិតឥតគិតថ្លៃ។ ពួកវានឹងត្រឡប់មកវិញដោយស្វ័យប្រវត្តិ។",
+    "addMoreProviders": "បន្ថែមអ្នកផ្តល់សេវា",
+    "moreProvidersHint": "អ្នកផ្តល់សេវាកាន់តែច្រើន ការផ្អាកកាន់តែតិច។",
+    "tryAdding": "ជម្រើសឥតគិតថ្លៃល្អៗ:",
+    "keyPausedUntil": "ផ្អាកដល់ម៉ោង {time}",
+    "keyPaused": "ផ្អាកដោយកម្រិតឥតគិតថ្លៃ",
+    "groupPaused": "ផ្អាក {count}"
   }
 }

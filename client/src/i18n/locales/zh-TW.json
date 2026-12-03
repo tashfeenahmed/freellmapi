@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "在系統提示詞前加入目前 UTC 日期（YYYY-MM-DD），協助模型搭配網路搜尋取得最新資訊。若呼叫端已包含日期則自動略過。建議選擇「關閉」或「網路搜尋」以維持提示詞快取。",
     "injectSystemDateOff": "關閉",
     "injectSystemDateWebSearch": "網路搜尋",
-    "injectSystemDateAlways": "始終"
+    "injectSystemDateAlways": "始終",
+    "readyOnlyModels": "只列出目前可用的模型",
+    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。"
   },
   "models": {
     "title": "模型",
@@ -524,6 +526,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One 端點必須接受 POST <base URL>/systemone，llama.cpp、Ollama 和 LM Studio 都是這樣。",
+    "customDecisionFormat": "格式",
     "addingCustom": "新增中...",
     "discoverModels": "取得模型",
     "probeNow": "立即探測",
@@ -954,11 +958,21 @@
     "temperature": "溫度",
     "topP": "Top P",
     "maxTokens": "最大 Token 數",
+    "reasoningHeading": "推理",
+    "reasoningHelp": "模型回答前思考的多寡。依模型分別儲存。",
+    "reasoningUnsupported": "僅適用於支援的模型。使用供應商預設值。",
+    "reasoningEffort": "推理強度",
+    "reasoningOff": "關閉",
+    "reasoningLow": "低",
+    "reasoningMedium": "中",
+    "reasoningHigh": "高",
+    "thinkingBudget": "思考預算",
     "errorTitle": "請求失敗",
     "attach": "附加檔案",
     "addMenu": "Add files and tools",
     "attachTooMany": "每則訊息最多可附加 {count} 個檔案。",
     "attachTooLarge": "{name} 太大了。上限為 {max}。",
+    "attachTextTooLarge": "{name} 大小為 {size}。文字檔會放入提示詞，因此每則訊息最多可包含 {max} 的文字。",
     "attachUnsupported": "不支援 {name}。請附加圖像（PNG、JPEG、WebP、GIF）或文字檔案（TXT、MD、CSV、JSON、LOG）。",
     "attachFailed": "無法讀取 {name}。",
     "noVisionBadge": "無圖像",
@@ -1255,7 +1269,8 @@
       "pi": "一個極簡的終端機代理，用你自己的擴充功能、技能與提示詞範本來塑造它。",
       "reasonix": "為 DeepSeek 原生打造的終端程式設計代理，圍繞前綴快取設計，長時間工作階段也能維持低成本。",
       "zcode": "Z.ai 為其 GLM 模型打造的編程智能體，可透過提供方註冊表連線任何 OpenAI 相容端點。",
-      "zero": "一款本機終端程式設計代理，支援持久化工作階段、權限控制與任意 OpenAI 相容提供方。"
+      "zero": "一款本機終端程式設計代理，支援持久化工作階段、權限控制與任意 OpenAI 相容提供方。",
+      "dyad": "開源的桌面應用程式建構工具；以 /v1 網址將本閘道新增為自訂供應商。"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "信心 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "請求範例"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 把金鑰因免費額度已暫停，將於 {time} 自動恢復。",
+    "manyWithTime": "{count} 把金鑰因免費額度已暫停，將於 {time} 自動恢復。",
+    "manyFirstWithTime": "{count} 把金鑰因免費額度已暫停，最早一把將於 {time} 自動恢復。",
+    "oneNoTime": "1 把金鑰因免費額度已暫停，稍後會自動恢復。",
+    "manyNoTime": "{count} 把金鑰因免費額度已暫停，稍後會自動恢復。",
+    "allNoCountWithTime": "您的金鑰因免費額度已暫停，最早一把將於 {time} 自動恢復。",
+    "allNoCount": "您的金鑰因免費額度已暫停，稍後會自動恢復。",
+    "addMoreProviders": "新增更多提供者",
+    "moreProvidersHint": "新增更多提供者可減少暫停。",
+    "tryAdding": "推薦的免費選項：",
+    "keyPausedUntil": "暫停至 {time}",
+    "keyPaused": "因免費額度暫停",
+    "groupPaused": "{count} 個已暫停"
   }
 }

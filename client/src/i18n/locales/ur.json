@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "صرف وہ ماڈلز دکھائیں جو ابھی چل سکتے ہیں",
+    "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔"
   },
   "models": {
     "title": "ماڈلز",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One اینڈ پوائنٹس کو POST <base URL>/systemone قبول کرنا ہوگا، جیسے llama.cpp، Ollama اور LM Studio کرتے ہیں۔",
+    "customDecisionFormat": "فارمیٹ",
     "addingCustom": "شامل کیا جا رہا ہے…",
     "discoverModels": "ماڈلز حاصل کریں",
     "probeNow": "اینڈ پوائنٹ کی جانچ کریں",
@@ -954,11 +958,21 @@
     "temperature": "درجہ حرارت",
     "topP": "Top P",
     "maxTokens": "زیادہ سے زیادہ ٹوکنز",
+    "reasoningHeading": "استدلال",
+    "reasoningHelp": "جواب دینے سے پہلے ماڈل کتنا سوچے۔ ہر ماڈل کے لیے محفوظ ہوتا ہے۔",
+    "reasoningUnsupported": "صرف معاون ماڈلز کے لیے۔ فراہم کنندہ کی طے شدہ ترتیب لاگو ہوتی ہے۔",
+    "reasoningEffort": "کوشش",
+    "reasoningOff": "بند",
+    "reasoningLow": "کم",
+    "reasoningMedium": "درمیانی",
+    "reasoningHigh": "زیادہ",
+    "thinkingBudget": "سوچنے کا بجٹ",
     "errorTitle": "درخواست ناکام ہوگئی",
     "attach": "فائلیں منسلک کریں۔",
     "addMenu": "Add files and tools",
     "attachTooMany": "آپ فی پیغام زیادہ سے زیادہ {count} فائلیں منسلک کر سکتے ہیں۔",
     "attachTooLarge": "{name} بہت بڑی ہے۔ حد {max} ہے۔",
+    "attachTextTooLarge": "{name} کا سائز {size} ہے۔ ٹیکسٹ فائلیں پرامپٹ میں جاتی ہیں، اس لیے ایک پیغام میں زیادہ سے زیادہ {max} ٹیکسٹ ہو سکتا ہے۔",
     "attachUnsupported": "{name} سپورٹڈ نہیں ہے۔ تصاویر (PNG، JPEG، WebP، GIF) یا ٹیکسٹ فائلیں (TXT، MD، CSV، JSON، LOG) منسلک کریں۔",
     "attachFailed": "{name} کو پڑھا نہیں جا سکا۔",
     "noVisionBadge": "تصاویر نہیں",
@@ -1255,7 +1269,8 @@
       "pi": "ایک سادہ ٹرمینل ایجنٹ، جسے آپ اپنی ایکسٹینشنز، مہارتوں اور پرامپٹ ٹیمپلیٹس سے ڈھالتے ہیں۔",
       "reasonix": "DeepSeek کے لیے بنایا گیا ٹرمینل کوڈنگ ایجنٹ، جو پریفکس کیشنگ کے گرد بنا ہے تاکہ لمبے سیشن بھی سستے رہیں۔",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "پائیدار سیشنز، اجازتوں اور کسی بھی OpenAI مطابقت پذیر فراہم کنندہ کے ساتھ ایک مقامی ٹرمینل کوڈنگ ایجنٹ۔"
+      "zero": "پائیدار سیشنز، اجازتوں اور کسی بھی OpenAI مطابقت پذیر فراہم کنندہ کے ساتھ ایک مقامی ٹرمینل کوڈنگ ایجنٹ۔",
+      "dyad": "اوپن سورس ڈیسک ٹاپ ایپ بلڈر؛ اس گیٹ وے کو /v1 URL کے ساتھ کسٹم فراہم کنندہ کے طور پر شامل کریں۔"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% اعتماد",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "مثالی درخواست"
+  },
+  "pausedKeys": {
+    "oneWithTime": "مفت حدود کی وجہ سے 1 کلید رکی ہوئی ہے۔ یہ {time} پر واپس آئے گی۔",
+    "manyWithTime": "مفت حدود کی وجہ سے {count} کلیدیں رکی ہوئی ہیں۔ یہ {time} پر واپس آئیں گی۔",
+    "manyFirstWithTime": "مفت حدود کی وجہ سے {count} کلیدیں رکی ہوئی ہیں۔ پہلی کلید {time} پر واپس آئے گی۔",
+    "oneNoTime": "مفت حدود کی وجہ سے 1 کلید رکی ہوئی ہے۔ یہ خود بخود واپس آئے گی۔",
+    "manyNoTime": "مفت حدود کی وجہ سے {count} کلیدیں رکی ہوئی ہیں۔ یہ خود بخود واپس آئیں گی۔",
+    "allNoCountWithTime": "مفت حدود کی وجہ سے آپ کی کلیدیں رکی ہوئی ہیں۔ پہلی کلید {time} پر واپس آئے گی۔",
+    "allNoCount": "مفت حدود کی وجہ سے آپ کی کلیدیں رکی ہوئی ہیں۔ یہ خود بخود واپس آئیں گی۔",
+    "addMoreProviders": "مزید فراہم کنندگان شامل کریں",
+    "moreProvidersHint": "زیادہ فراہم کنندگان سے وقفے کم ہوتے ہیں۔",
+    "tryAdding": "اچھے مفت اختیارات:",
+    "keyPausedUntil": "{time} تک رکا ہوا",
+    "keyPaused": "مفت حدود کی وجہ سے رکا ہوا",
+    "groupPaused": "{count} رکی ہوئی"
   }
 }

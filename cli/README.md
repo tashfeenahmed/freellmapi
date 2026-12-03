@@ -35,6 +35,7 @@ dashboard (or the tray popover in the desktop app).
 | `setup-reasonix` | Reasonix (`reasonix`) |
 | `setup-zcode` | ZCode (`zcode`) |
 | `setup-zero` | Zero (`zero`) |
+| `setup-dyad` | Dyad (prints the custom provider values) |
 | `setup-cursor` | Cursor |
 | `setup-generic` | Any OpenAI-compatible client |
 | `launch` | Run Claude Code with credentials injected into the child process |
@@ -53,6 +54,16 @@ dashboard (or the tray popover in the desktop app).
 | `--dry-run` | Print the diff and write nothing |
 
 `FREELLMAPI_URL` and `FREELLMAPI_API_KEY` work in place of `--url` / `--api-key`.
+
+`launch` and `launch-codex` pass every other argument to the agent, in order:
+
+```bash
+npx freellmapi launch-codex --yolo
+npx freellmapi launch -p "fix the failing tests"
+npx freellmapi launch -- --help   # after --, flags this CLI also uses (--help, --model...) go to the agent
+```
+
+Other commands reject options they do not know.
 
 ## Provider keys
 

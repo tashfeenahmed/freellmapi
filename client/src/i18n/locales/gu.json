@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
+    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે."
   },
   "models": {
     "title": "મોડલ્સ",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One એન્ડપોઇન્ટે POST <base URL>/systemone સ્વીકારવું જોઈએ, જેમ llama.cpp, Ollama અને LM Studio કરે છે.",
+    "customDecisionFormat": "ફોર્મેટ",
     "addingCustom": "ઉમેરી રહ્યું છે...",
     "discoverModels": "મોડેલ મેળવો",
     "probeNow": "એન્ડપોઇન્ટ ચકાસો",
@@ -954,11 +958,21 @@
     "temperature": "તાપમાન",
     "topP": "Top P",
     "maxTokens": "મહત્તમ ટોકન્સ",
+    "reasoningHeading": "તર્ક",
+    "reasoningHelp": "જવાબ આપતા પહેલાં મોડેલ કેટલું વિચારે. દરેક મોડેલ માટે સાચવાય છે.",
+    "reasoningUnsupported": "ફક્ત સપોર્ટેડ મોડેલ માટે. પ્રદાતાનું ડિફૉલ્ટ લાગુ થાય છે.",
+    "reasoningEffort": "પ્રયત્ન",
+    "reasoningOff": "બંધ",
+    "reasoningLow": "ઓછું",
+    "reasoningMedium": "મધ્યમ",
+    "reasoningHigh": "વધુ",
+    "thinkingBudget": "વિચાર બજેટ",
     "errorTitle": "વિનંતી નિષ્ફળ",
     "attach": "ફાઇલો જોડો",
     "addMenu": "Add files and tools",
     "attachTooMany": "તમે સંદેશ દીઠ વધુમાં વધુ {count} ફાઇલો જોડી શકો છો.",
     "attachTooLarge": "{name} ખૂબ મોટી છે. મર્યાદા {max} છે.",
+    "attachTextTooLarge": "{name}નું કદ {size} છે. ટેક્સ્ટ ફાઇલો પ્રોમ્પ્ટમાં જાય છે, તેથી એક સંદેશમાં વધુમાં વધુ {max} ટેક્સ્ટ હોઈ શકે છે.",
     "attachUnsupported": "{name} સમર્થિત નથી. છબીઓ (PNG, JPEG, WebP, GIF) અથવા ટેક્સ્ટ ફાઇલો (TXT, MD, CSV, JSON, LOG) જોડો.",
     "attachFailed": "{name} વાંચી શકાયું નથી.",
     "noVisionBadge": "છબીઓ નહીં",
@@ -1255,7 +1269,8 @@
       "pi": "એક ન્યૂનતમ ટર્મિનલ એજન્ટ, જેને તમે તમારા પોતાના એક્સ્ટેન્શન, કૌશલ્યો અને પ્રોમ્પ્ટ ટેમ્પ્લેટથી ઘડો છો.",
       "reasonix": "DeepSeek માટે બનેલો ટર્મિનલ કોડિંગ એજન્ટ, પ્રિફિક્સ કેશિંગની આસપાસ રચાયેલો જેથી લાંબા સેશન સસ્તા રહે.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "સ્થાયી સત્રો, પરવાનગીઓ અને કોઈપણ OpenAI-સુસંગત પ્રદાતા સાથેનો સ્થાનિક ટર્મિનલ કોડિંગ એજન્ટ."
+      "zero": "સ્થાયી સત્રો, પરવાનગીઓ અને કોઈપણ OpenAI-સુસંગત પ્રદાતા સાથેનો સ્થાનિક ટર્મિનલ કોડિંગ એજન્ટ.",
+      "dyad": "ઓપન-સોર્સ ડેસ્કટોપ એપ બિલ્ડર; /v1 URL સાથે આ ગેટવેને કસ્ટમ પ્રોવાઇડર તરીકે ઉમેરો."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% ખાતરી",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ઉદાહરણ વિનંતી"
+  },
+  "pausedKeys": {
+    "oneWithTime": "મફત મર્યાદાને કારણે 1 કી થોભી ગઈ છે. તે {time} વાગ્યે પાછી શરૂ થશે.",
+    "manyWithTime": "મફત મર્યાદાને કારણે {count} કી થોભી ગઈ છે. તે {time} વાગ્યે પાછી શરૂ થશે.",
+    "manyFirstWithTime": "મફત મર્યાદાને કારણે {count} કી થોભી ગઈ છે. પહેલી કી {time} વાગ્યે પાછી શરૂ થશે.",
+    "oneNoTime": "મફત મર્યાદાને કારણે 1 કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "manyNoTime": "મફત મર્યાદાને કારણે {count} કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "allNoCountWithTime": "મફત મર્યાદાને કારણે તમારી કી થોભી ગઈ છે. પહેલી કી {time} વાગ્યે પાછી શરૂ થશે.",
+    "allNoCount": "મફત મર્યાદાને કારણે તમારી કી થોભી ગઈ છે. તે આપમેળે પાછી શરૂ થશે.",
+    "addMoreProviders": "વધુ પ્રદાતાઓ ઉમેરો",
+    "moreProvidersHint": "વધુ પ્રદાતાઓ એટલે ઓછા વિરામ.",
+    "tryAdding": "સારા મફત વિકલ્પો:",
+    "keyPausedUntil": "{time} સુધી થોભેલું",
+    "keyPaused": "મફત મર્યાદાથી થોભેલું",
+    "groupPaused": "{count} થોભેલી"
   }
 }

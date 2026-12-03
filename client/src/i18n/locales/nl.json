@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
+    "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen."
   },
   "models": {
     "title": "Modellen",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One-endpoints moeten POST <base URL>/systemone accepteren, zoals llama.cpp, Ollama en LM Studio doen.",
+    "customDecisionFormat": "Formaat",
     "addingCustom": "En ik voeg toe...",
     "discoverModels": "Modellen ophalen",
     "probeNow": "Endpoint testen",
@@ -954,11 +958,21 @@
     "temperature": "Temperatuur",
     "topP": "Top P",
     "maxTokens": "Max. tokens",
+    "reasoningHeading": "Redeneren",
+    "reasoningHelp": "Hoeveel het model nadenkt voordat het antwoordt. Per model bewaard.",
+    "reasoningUnsupported": "Alleen voor ondersteunde modellen. De standaard van de provider geldt.",
+    "reasoningEffort": "Inspanning",
+    "reasoningOff": "Uit",
+    "reasoningLow": "Laag",
+    "reasoningMedium": "Gemiddeld",
+    "reasoningHigh": "Hoog",
+    "thinkingBudget": "Denkbudget",
     "errorTitle": "Verzoek afgewezen",
     "attach": "Bestanden bijvoegen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Je kunt maximaal {count} bestanden per bericht bijvoegen.",
     "attachTooLarge": "{name} is te groot. De limiet is {max}.",
+    "attachTextTooLarge": "{name} is {size}. Tekstbestanden gaan in de prompt, dus een bericht kan maximaal {max} tekst bevatten.",
     "attachUnsupported": "{name} wordt niet ondersteund. Voeg afbeeldingen (PNG, JPEG, WebP, GIF) of tekstbestanden (TXT, MD, CSV, JSON, LOG) toe.",
     "attachFailed": "Kan {name} niet lezen.",
     "noVisionBadge": "Geen afbeeldingen",
@@ -1255,7 +1269,8 @@
       "pi": "Een minimalistische terminal-agent die je vormgeeft met je eigen extensies, skills en promptsjablonen.",
       "reasonix": "Een terminal-codeeragent gebouwd voor DeepSeek, rond prefix-caching, zodat lange sessies goedkoop blijven.",
       "zcode": "De codeeragent van Z.ai voor zijn GLM-modellen, verbindt met elke OpenAI-compatibele endpoint via een providerregister.",
-      "zero": "Een lokale terminal-codeeragent met blijvende sessies, machtigingen en elke OpenAI-compatibele provider."
+      "zero": "Een lokale terminal-codeeragent met blijvende sessies, machtigingen en elke OpenAI-compatibele provider.",
+      "dyad": "Een opensource-appbouwer voor de desktop; voeg deze gateway toe als aangepaste provider met de /v1-URL."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% zeker",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Voorbeeldverzoek"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 sleutel is gepauzeerd door gratis limieten. Deze is om {time} terug.",
+    "manyWithTime": "{count} sleutels zijn gepauzeerd door gratis limieten. Ze zijn om {time} terug.",
+    "manyFirstWithTime": "{count} sleutels zijn gepauzeerd door gratis limieten. De eerste is om {time} terug.",
+    "oneNoTime": "1 sleutel is gepauzeerd door gratis limieten. Deze komt vanzelf terug.",
+    "manyNoTime": "{count} sleutels zijn gepauzeerd door gratis limieten. Ze komen vanzelf terug.",
+    "allNoCountWithTime": "Uw sleutels zijn gepauzeerd door gratis limieten. De eerste is om {time} terug.",
+    "allNoCount": "Uw sleutels zijn gepauzeerd door gratis limieten. Ze komen vanzelf terug.",
+    "addMoreProviders": "Meer providers toevoegen",
+    "moreProvidersHint": "Meer providers betekenen minder pauzes.",
+    "tryAdding": "Goede gratis opties:",
+    "keyPausedUntil": "Gepauzeerd tot {time}",
+    "keyPaused": "Gepauzeerd door gratis limieten",
+    "groupPaused": "{count} gepauzeerd"
   }
 }

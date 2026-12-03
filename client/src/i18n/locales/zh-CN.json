@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "在系统提示词前添加当前 UTC 日期（YYYY-MM-DD），便于模型结合联网搜索获取最新信息。若调用方已包含日期则自动跳过。建议选择“关闭”或“仅联网搜索”以保持提示词缓存命中。",
     "injectSystemDateOff": "关闭",
     "injectSystemDateWebSearch": "联网搜索",
-    "injectSystemDateAlways": "始终"
+    "injectSystemDateAlways": "始终",
+    "readyOnlyModels": "仅列出当前可用的模型",
+    "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。"
   },
   "models": {
     "title": "模型",
@@ -524,6 +526,8 @@
     "addDecisionModel": "添加决策模型",
     "customSearchHint": "搜索端点必须接受 Tavily 请求格式的 POST <基础 URL>/search，并返回结果列表。",
     "customDecisionHint": "决策端点必须接受 POST <基础 URL>/decide，并以问题的某个选项作答。",
+    "customDecisionHintSystemOne": "System One 端点必须接受 POST <基础 URL>/systemone，llama.cpp、Ollama 和 LM Studio 都是如此。",
+    "customDecisionFormat": "格式",
     "addingCustom": "添加中…",
     "discoverModels": "获取模型",
     "probeNow": "立即探测",
@@ -954,11 +958,21 @@
     "temperature": "温度",
     "topP": "Top P",
     "maxTokens": "最大词元数",
+    "reasoningHeading": "推理",
+    "reasoningHelp": "模型回答前思考的多少。按模型分别保存。",
+    "reasoningUnsupported": "仅适用于支持的模型。使用服务商默认设置。",
+    "reasoningEffort": "推理强度",
+    "reasoningOff": "关闭",
+    "reasoningLow": "低",
+    "reasoningMedium": "中",
+    "reasoningHigh": "高",
+    "thinkingBudget": "思考预算",
     "errorTitle": "请求失败",
     "attach": "附加文件",
     "addMenu": "添加文件和工具",
     "attachTooMany": "每条消息最多可附加 {count} 个文件。",
     "attachTooLarge": "{name} 太大了。上限为 {max}。",
+    "attachTextTooLarge": "{name} 大小为 {size}。文本文件会放入提示词，因此每条消息最多可含 {max} 的文本。",
     "attachUnsupported": "不支持 {name}。请附加图像（PNG、JPEG、WebP、GIF）或文本文件（TXT、MD、CSV、JSON、LOG）。",
     "attachFailed": "无法读取 {name}。",
     "noVisionBadge": "不支持图像",
@@ -1255,7 +1269,8 @@
       "pi": "一个极简的终端智能体，用你自己的扩展、技能和提示词模板来塑造它。",
       "reasonix": "为 DeepSeek 原生打造的终端编程智能体，围绕前缀缓存设计，长会话也能保持低成本。",
       "zcode": "Z.ai 为其 GLM 模型打造的编程智能体，可通过提供方注册表连接任意 OpenAI 兼容端点。",
-      "zero": "一款本地终端编程智能体，支持持久化会话、权限控制以及任意 OpenAI 兼容提供方。"
+      "zero": "一款本地终端编程智能体，支持持久化会话、权限控制以及任意 OpenAI 兼容提供方。",
+      "dyad": "开源的桌面应用构建工具；用 /v1 地址把本网关添加为自定义提供商。"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "置信度 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "请求示例"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "manyWithTime": "{count} 个密钥因免费额度已暂停，将于 {time} 自动恢复。",
+    "manyFirstWithTime": "{count} 个密钥因免费额度已暂停，最早一个将于 {time} 自动恢复。",
+    "oneNoTime": "1 个密钥因免费额度已暂停，稍后会自动恢复。",
+    "manyNoTime": "{count} 个密钥因免费额度已暂停，稍后会自动恢复。",
+    "allNoCountWithTime": "您的密钥因免费额度已暂停，最早一个将于 {time} 自动恢复。",
+    "allNoCount": "您的密钥因免费额度已暂停，稍后会自动恢复。",
+    "addMoreProviders": "添加更多提供方",
+    "moreProvidersHint": "添加更多提供方可减少暂停。",
+    "tryAdding": "推荐的免费提供方：",
+    "keyPausedUntil": "暂停至 {time}",
+    "keyPaused": "因免费额度暂停",
+    "groupPaused": "{count} 个已暂停"
   }
 }

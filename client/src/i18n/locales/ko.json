@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "모델이 웹 검색 시 최신 정보를 조회할 수 있도록 시스템 프롬프트 앞에 오늘의 UTC 날짜(YYYY-MM-DD)를 추가합니다. 호출자가 이미 날짜를 포함한 경우 건너뜁니다.",
     "injectSystemDateOff": "끄기",
     "injectSystemDateWebSearch": "웹 검색 시",
-    "injectSystemDateAlways": "항상"
+    "injectSystemDateAlways": "항상",
+    "readyOnlyModels": "지금 실행 가능한 모델만 표시",
+    "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다."
   },
   "models": {
     "title": "모델",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One 엔드포인트는 llama.cpp, Ollama, LM Studio처럼 POST <base URL>/systemone 요청을 받아야 합니다.",
+    "customDecisionFormat": "형식",
     "addingCustom": "추가 중…",
     "discoverModels": "모델 가져오기",
     "probeNow": "엔드포인트 테스트",
@@ -954,11 +958,21 @@
     "temperature": "온도",
     "topP": "Top P",
     "maxTokens": "최대 토큰",
+    "reasoningHeading": "추론",
+    "reasoningHelp": "모델이 답하기 전에 얼마나 생각할지 정합니다. 모델별로 저장됩니다.",
+    "reasoningUnsupported": "지원되는 모델에서만 사용할 수 있습니다. 제공자 기본값이 적용됩니다.",
+    "reasoningEffort": "추론 강도",
+    "reasoningOff": "끄기",
+    "reasoningLow": "낮음",
+    "reasoningMedium": "보통",
+    "reasoningHigh": "높음",
+    "thinkingBudget": "사고 토큰 예산",
     "errorTitle": "요청 실패",
     "attach": "파일 첨부",
     "addMenu": "Add files and tools",
     "attachTooMany": "메시지당 최대 {count}개의 파일을 첨부할 수 있습니다.",
     "attachTooLarge": "{name}이(가) 너무 큽니다. 제한은 {max}입니다.",
+    "attachTextTooLarge": "{name}의 크기는 {size}입니다. 텍스트 파일은 프롬프트에 들어가므로 메시지 하나에 최대 {max}의 텍스트를 담을 수 있습니다.",
     "attachUnsupported": "{name}은(는) 지원되지 않습니다. 이미지(PNG, JPEG, WebP, GIF) 또는 텍스트 파일(TXT, MD, CSV, JSON, LOG)을 첨부하세요.",
     "attachFailed": "{name}을(를) 읽을 수 없습니다.",
     "noVisionBadge": "이미지 불가",
@@ -1255,7 +1269,8 @@
       "pi": "직접 만든 확장, 스킬, 프롬프트 템플릿으로 다듬어 쓰는 미니멀한 터미널 에이전트.",
       "reasonix": "DeepSeek 네이티브 터미널 코딩 에이전트로, 프리픽스 캐싱을 중심으로 설계되어 긴 세션도 저렴하게 유지됩니다.",
       "zcode": "Z.ai의 GLM 모델용 코딩 에이전트. 제공자 레지스트리를 통해 OpenAI 호환 엔드포인트를 사용할 수 있습니다.",
-      "zero": "지속 세션, 권한 제어, 그리고 모든 OpenAI 호환 공급자를 지원하는 로컬 터미널 코딩 에이전트입니다."
+      "zero": "지속 세션, 권한 제어, 그리고 모든 OpenAI 호환 공급자를 지원하는 로컬 터미널 코딩 에이전트입니다.",
+      "dyad": "오픈 소스 데스크톱 앱 빌더입니다. 이 게이트웨이를 /v1 URL로 사용자 지정 공급자에 추가하세요."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "확신도 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "요청 예시"
+  },
+  "pausedKeys": {
+    "oneWithTime": "키 1개가 무료 한도로 일시 중지되었습니다. {time}에 다시 사용할 수 있습니다.",
+    "manyWithTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. {time}에 다시 사용할 수 있습니다.",
+    "manyFirstWithTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. 첫 번째 키는 {time}에 다시 사용할 수 있습니다.",
+    "oneNoTime": "키 1개가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
+    "manyNoTime": "키 {count}개가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
+    "allNoCountWithTime": "키가 무료 한도로 일시 중지되었습니다. 첫 번째 키는 {time}에 다시 사용할 수 있습니다.",
+    "allNoCount": "키가 무료 한도로 일시 중지되었습니다. 자동으로 복구됩니다.",
+    "addMoreProviders": "제공업체 더 추가",
+    "moreProvidersHint": "제공업체가 많을수록 일시 중지가 줄어듭니다.",
+    "tryAdding": "추천 무료 옵션:",
+    "keyPausedUntil": "{time}까지 일시 중지",
+    "keyPaused": "무료 한도로 일시 중지됨",
+    "groupPaused": "{count}개 일시 중지"
   }
 }

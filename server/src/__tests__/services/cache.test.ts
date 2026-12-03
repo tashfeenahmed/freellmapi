@@ -202,6 +202,21 @@ describe('response cache', () => {
         .toBe(base);
     });
 
+    it('changes with the reasoning effort or thinking budget, and only when sent (#2028)', () => {
+      const messages = [msg('user', 'think about it')];
+      const base = computeCacheKey({ model: 'gemini-2.5-flash', messages });
+      const medium = computeCacheKey({ model: 'gemini-2.5-flash', messages, reasoning_effort: 'medium' });
+      expect(medium).not.toBe(base);
+      expect(computeCacheKey({ model: 'gemini-2.5-flash', messages, reasoning_effort: 'high' })).not.toBe(medium);
+      const budget = computeCacheKey({ model: 'gemini-2.5-flash', messages, reasoning_effort: 'medium', thinking_budget: 4096 });
+      expect(budget).not.toBe(medium);
+      expect(computeCacheKey({ model: 'gemini-2.5-flash', messages, reasoning_effort: 'medium', thinking_budget: 2048 }))
+        .not.toBe(budget);
+      // A request without either knob hashes exactly as before.
+      expect(computeCacheKey({ model: 'gemini-2.5-flash', messages, reasoning_effort: undefined, thinking_budget: undefined }))
+        .toBe(base);
+    });
+
     it('identical requests with the new knobs present collapse to the same key', () => {
       const messages = [msg('user', 'give me data')];
       const full = () => computeCacheKey({

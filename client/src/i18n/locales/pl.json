@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
+    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę."
   },
   "models": {
     "title": "Modele",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Punkty końcowe System One muszą akceptować POST <base URL>/systemone, tak jak llama.cpp, Ollama i LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Dodawanie…",
     "discoverModels": "Pobierz modele",
     "probeNow": "Przetestuj punkt końcowy",
@@ -954,11 +958,21 @@
     "temperature": "Temperatura",
     "topP": "Top P",
     "maxTokens": "Maks. tokenów",
+    "reasoningHeading": "Rozumowanie",
+    "reasoningHelp": "Ile model myśli przed odpowiedzią. Zapisywane dla każdego modelu.",
+    "reasoningUnsupported": "Tylko dla obsługiwanych modeli. Obowiązuje ustawienie domyślne dostawcy.",
+    "reasoningEffort": "Wysiłek",
+    "reasoningOff": "Wyłączone",
+    "reasoningLow": "Niski",
+    "reasoningMedium": "Średni",
+    "reasoningHigh": "Wysoki",
+    "thinkingBudget": "Budżet myślenia",
     "errorTitle": "Żądanie nie powiodło się",
     "attach": "Załącz pliki",
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",
     "attachTooLarge": "Plik {name} jest za duży. Limit to {max}.",
+    "attachTextTooLarge": "{name} ma {size}. Pliki tekstowe trafiają do promptu, więc wiadomość może zawierać do {max} tekstu.",
     "attachUnsupported": "{name} nie jest obsługiwany. Załącz obrazy (PNG, JPEG, WebP, GIF) lub pliki tekstowe (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nie udało się odczytać pliku {name}.",
     "noVisionBadge": "Bez obrazów",
@@ -1255,7 +1269,8 @@
       "pi": "Minimalistyczny agent terminalowy, który kształtujesz własnymi rozszerzeniami, umiejętnościami i szablonami promptów.",
       "reasonix": "Terminalowy agent do programowania stworzony dla DeepSeek, oparty na cache'owaniu prefiksów, by długie sesje pozostawały tanie.",
       "zcode": "Agent kodujący Z.ai dla jego modeli GLM, łączący się z dowolnym końcowym punktem zgodnym z OpenAI przez rejestr dostawców.",
-      "zero": "Lokalny terminalowy agent programistyczny z trwałymi sesjami, uprawnieniami i obsługą dowolnego dostawcy zgodnego z OpenAI."
+      "zero": "Lokalny terminalowy agent programistyczny z trwałymi sesjami, uprawnieniami i obsługą dowolnego dostawcy zgodnego z OpenAI.",
+      "dyad": "Otwartoźródłowy kreator aplikacji na komputer; dodaj tę bramę jako własnego dostawcę z adresem URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Pewność: {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Przykładowe żądanie"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 klucz jest wstrzymany przez darmowe limity. Wróci o {time}.",
+    "manyWithTime": "{count} kluczy jest wstrzymanych przez darmowe limity. Wrócą o {time}.",
+    "manyFirstWithTime": "{count} kluczy jest wstrzymanych przez darmowe limity. Pierwszy wróci o {time}.",
+    "oneNoTime": "1 klucz jest wstrzymany przez darmowe limity. Wróci samoczynnie.",
+    "manyNoTime": "{count} kluczy jest wstrzymanych przez darmowe limity. Wrócą samoczynnie.",
+    "allNoCountWithTime": "Twoje klucze są wstrzymane przez darmowe limity. Pierwszy wróci o {time}.",
+    "allNoCount": "Twoje klucze są wstrzymane przez darmowe limity. Wrócą samoczynnie.",
+    "addMoreProviders": "Dodaj więcej dostawców",
+    "moreProvidersHint": "Więcej dostawców oznacza mniej przerw.",
+    "tryAdding": "Dobre darmowe opcje:",
+    "keyPausedUntil": "Wstrzymany do {time}",
+    "keyPaused": "Wstrzymany przez limity",
+    "groupPaused": "{count} wstrzymane"
   }
 }

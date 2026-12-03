@@ -50,6 +50,7 @@ import {
 import { sanitizeProviderErrorMessage } from './error-redaction.js';
 import { newClientAbortError, isUpstreamClassificationOutput } from './error-classify.js';
 import { logRequest } from './request-log.js';
+import { startStreamKeepalive, streamKeepaliveMs } from './stream-keepalive.js';
 import { getStickyModel, setStickyModel } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
 
@@ -86,12 +87,16 @@ export interface InboundChatResult {
 export interface InboundChatWire {
   sendError(res: Response, status: number, message: string, code?: string): void;
   sendNonStream(res: Response, result: InboundChatResult): void;
-  startStream(res: Response, route: RouteResult): void;
+  startStream(res: Response, route?: RouteResult): void;
+  /** Flush streaming transport headers early with no body bytes (non-SSE and SSE). */
+  flushEarlyHeaders?(res: Response): void;
+  /** Emit a content-free SSE keep-alive frame (SSE formats only; omitted for NDJSON/JSON). */
+  sendKeepalive?(res: Response): void;
   sendTextDelta(res: Response, route: RouteResult, text: string): void;
   sendReasoningDelta?(res: Response, route: RouteResult, text: string): void;
   sendToolCalls?(res: Response, route: RouteResult, calls: ChatToolCall[]): void;
   finishStream(res: Response, result: InboundChatResult): void;
-  sendStreamError?(res: Response, message: string): void;
+  sendStreamError?(res: Response, message: string, status?: number, code?: string): void;
 }
 
 interface ResolvedPin {
@@ -150,7 +155,13 @@ function sendExhaustion(
   wire: InboundChatWire,
   exhaustion: ExhaustionBody,
   attempts: AttemptRecord[],
+  streamOpened: boolean,
 ): void {
+  if (streamOpened || res.headersSent) {
+    try { wire.sendStreamError?.(res, exhaustion.message, exhaustion.status, exhaustion.code); } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+    return;
+  }
   setFallbackHeaders(res, attempts.length, attempts);
   setExhaustionHeaders(res, exhaustion);
   wire.sendError(res, exhaustion.status, exhaustion.message, exhaustion.code);
@@ -206,12 +217,41 @@ export async function runInboundChat(
   const schemas = toolSchemaMap(input.tools);
   let clientGone = false;
   const clientAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
     }
   });
+
+  // Request-scoped pre-content keep-alive (#1642, #2217): flushes early 200
+  // headers (and emits SSE comments for SSE formats only; non-SSE formats
+  // flush headers once with no body bytes). Stops at the first real commit.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let headersFlushedEarly = false;
+  let bodyOpened = false;
+  if (input.stream && (wire.sendKeepalive || wire.flushEarlyHeaders)) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        if (!headersFlushedEarly && !res.headersSent) {
+          wire.flushEarlyHeaders?.(res);
+          headersFlushedEarly = true;
+        }
+        if (wire.sendKeepalive) {
+          wire.sendKeepalive(res);
+        } else {
+          // Non-SSE formats (Ollama NDJSON, Gemini JSON-array): header flush
+          // once only, zero body bytes.
+          stopKeepalive();
+        }
+      },
+    );
+  }
 
   const options: CompletionOptions = {
     temperature: input.temperature,
@@ -227,6 +267,7 @@ export async function runInboundChat(
     signal: clientAbort.signal,
   };
 
+  try {
   await runFallbackLoop({
     state,
     attemptLog,
@@ -372,9 +413,16 @@ export async function runInboundChat(
       const attemptStart = Date.now();
       const commit = () => {
         if (committed) return;
-        res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
-        setFallbackHeaders(res, attempt, attemptLog);
-        wire.startStream(res, route);
+        contentCommitted = true;
+        stopKeepalive();
+        if (!bodyOpened) {
+          if (!headersFlushedEarly && !res.headersSent) {
+            res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
+            setFallbackHeaders(res, attempt, attemptLog);
+          }
+          wire.startStream(res, route);
+          bodyOpened = true;
+        }
         committed = true;
         if (heldReasoning) {
           wire.sendReasoningDelta?.(res, route, heldReasoning);
@@ -593,19 +641,40 @@ export async function runInboundChat(
       );
     },
     onFatal: (route, error, attempt) => {
+      const message = `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(error.message)}`;
+      if (headersFlushedEarly || bodyOpened || res.headersSent) {
+        try { wire.sendStreamError?.(res, message, 502, 'upstream_error'); } catch { /* socket gone */ }
+        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        return;
+      }
       setFallbackHeaders(res, attempt, attemptLog);
       wire.sendError(
         res,
         502,
-        `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(error.message)}`,
+        message,
         'upstream_error',
       );
     },
     onRoutingExhausted: (_lastError, _routeError, exhaustion, info) => {
-      sendExhaustion(res, wire, exhaustion, info.attempts);
+      sendExhaustion(res, wire, exhaustion, info.attempts, headersFlushedEarly || bodyOpened);
     },
     onExhausted: (exhaustion, info) => {
-      sendExhaustion(res, wire, exhaustion, info.attempts);
+      sendExhaustion(res, wire, exhaustion, info.attempts, headersFlushedEarly || bodyOpened);
     },
   });
+  } catch (err: any) {
+    if (input.stream && (headersFlushedEarly || bodyOpened || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[InboundChat] Unexpected error after streaming headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      try { wire.sendStreamError?.(res, message, 500, 'INTERNAL'); } catch { /* socket gone */ }
+      try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }

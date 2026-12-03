@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "להציג רק מודלים שיכולים לפעול עכשיו",
+    "readyOnlyModelsHelp": "אפליקציות שטוענות את רשימת המודלים, כמו Open WebUI, יראו רק מודלים שיכולים לקבל בקשה כרגע. מודל יופיע שוב ברגע שיוכל. אפליקציה עדיין יכולה לבקש את הרשימה המלאה."
   },
   "models": {
     "title": "דגמים",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "נקודות קצה של System One חייבות לקבל POST <base URL>/systemone, כמו llama.cpp, Ollama ו-LM Studio.",
+    "customDecisionFormat": "פורמט",
     "addingCustom": "מוסיף...",
     "discoverModels": "משיכת מודלים",
     "probeNow": "בדיקת נקודת הקצה",
@@ -954,11 +958,21 @@
     "temperature": "טמפרטורה",
     "topP": "Top P",
     "maxTokens": "מקסימום טוקנים",
+    "reasoningHeading": "חשיבה",
+    "reasoningHelp": "כמה המודל חושב לפני שהוא עונה. נשמר לכל מודל.",
+    "reasoningUnsupported": "רק למודלים נתמכים. ברירת המחדל של הספק חלה.",
+    "reasoningEffort": "מאמץ",
+    "reasoningOff": "כבוי",
+    "reasoningLow": "נמוך",
+    "reasoningMedium": "בינוני",
+    "reasoningHigh": "גבוה",
+    "thinkingBudget": "תקציב חשיבה",
     "errorTitle": "הבקשה נכשלה",
     "attach": "צירוף קבצים",
     "addMenu": "Add files and tools",
     "attachTooMany": "אפשר לצרף עד {count} קבצים בכל הודעה.",
     "attachTooLarge": "{name} גדול מדי. המגבלה היא {max}.",
+    "attachTextTooLarge": "הגודל של {name} הוא {size}. קובצי טקסט נכנסים להנחיה, ולכן הודעה אחת יכולה להכיל עד {max} של טקסט.",
     "attachUnsupported": "{name} אינו נתמך. צרף תמונות (PNG, JPEG, WebP, GIF) או קובצי טקסט (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "לא ניתן לקרוא את {name}.",
     "noVisionBadge": "ללא תמונות",
@@ -1255,7 +1269,8 @@
       "pi": "סוכן טרמינל מינימלי שאתם מעצבים בעזרת הרחבות, כישורים ותבניות פרומפט משלכם.",
       "reasonix": "סוכן קוד לטרמינל שנבנה במיוחד עבור DeepSeek, סביב מטמון קידומות כדי שסשנים ארוכים יישארו זולים.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "סוכן קוד מקומי לטרמינל עם סשנים מתמשכים, הרשאות ותמיכה בכל ספק תואם OpenAI."
+      "zero": "סוכן קוד מקומי לטרמינל עם סשנים מתמשכים, הרשאות ותמיכה בכל ספק תואם OpenAI.",
+      "dyad": "בונה אפליקציות שולחני בקוד פתוח; הוסיפו את השער הזה כספק מותאם אישית עם כתובת ה-/v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "ביטחון של {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "בקשה לדוגמה"
+  },
+  "pausedKeys": {
+    "oneWithTime": "מפתח אחד מושהה בגלל מגבלות חינמיות. הוא חוזר בשעה {time}.",
+    "manyWithTime": "{count} מפתחות מושהים בגלל מגבלות חינמיות. הם חוזרים בשעה {time}.",
+    "manyFirstWithTime": "{count} מפתחות מושהים בגלל מגבלות חינמיות. הראשון חוזר בשעה {time}.",
+    "oneNoTime": "מפתח אחד מושהה בגלל מגבלות חינמיות. הוא יחזור מעצמו.",
+    "manyNoTime": "{count} מפתחות מושהים בגלל מגבלות חינמיות. הם יחזרו מעצמם.",
+    "allNoCountWithTime": "המפתחות שלך מושהים בגלל מגבלות חינמיות. הראשון חוזר בשעה {time}.",
+    "allNoCount": "המפתחות שלך מושהים בגלל מגבלות חינמיות. הם יחזרו מעצמם.",
+    "addMoreProviders": "הוסף עוד ספקים",
+    "moreProvidersHint": "יותר ספקים פירושם פחות השהיות.",
+    "tryAdding": "אפשרויות חינמיות טובות:",
+    "keyPausedUntil": "מושהה עד {time}",
+    "keyPaused": "מושהה בגלל מגבלות חינמיות",
+    "groupPaused": "{count} מושהים"
   }
 }

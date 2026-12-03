@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Chỉ liệt kê các mô hình chạy được ngay",
+    "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ."
   },
   "models": {
     "title": "Người mẫu",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Endpoint System One phải nhận POST <base URL>/systemone, như llama.cpp, Ollama và LM Studio.",
+    "customDecisionFormat": "Định dạng",
     "addingCustom": "Đang thêm…",
     "discoverModels": "Lấy danh sách mô hình",
     "probeNow": "Kiểm thử endpoint",
@@ -954,11 +958,21 @@
     "temperature": "Nhiệt độ",
     "topP": "Top P",
     "maxTokens": "Số mã thông báo tối đa",
+    "reasoningHeading": "Suy luận",
+    "reasoningHelp": "Mức mô hình suy nghĩ trước khi trả lời. Lưu riêng cho từng mô hình.",
+    "reasoningUnsupported": "Chỉ dành cho mô hình được hỗ trợ. Dùng mặc định của nhà cung cấp.",
+    "reasoningEffort": "Mức nỗ lực",
+    "reasoningOff": "Tắt",
+    "reasoningLow": "Thấp",
+    "reasoningMedium": "Trung bình",
+    "reasoningHigh": "Cao",
+    "thinkingBudget": "Ngân sách suy nghĩ",
     "errorTitle": "Yêu cầu không thành công",
     "attach": "Đính kèm tệp",
     "addMenu": "Add files and tools",
     "attachTooMany": "Bạn có thể đính kèm tối đa {count} tệp cho mỗi tin nhắn.",
     "attachTooLarge": "{name} quá lớn. Giới hạn là {max}.",
+    "attachTextTooLarge": "{name} có dung lượng {size}. Tệp văn bản được đưa vào lời nhắc, nên mỗi tin nhắn chứa tối đa {max} văn bản.",
     "attachUnsupported": "{name} không được hỗ trợ. Hãy đính kèm hình ảnh (PNG, JPEG, WebP, GIF) hoặc tệp văn bản (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Không thể đọc {name}.",
     "noVisionBadge": "Không hình ảnh",
@@ -1255,7 +1269,8 @@
       "pi": "Một tác nhân dòng lệnh tối giản mà bạn định hình bằng tiện ích mở rộng, kỹ năng và mẫu prompt của riêng mình.",
       "reasonix": "Tác tử lập trình trên terminal dành riêng cho DeepSeek, xây dựng quanh bộ nhớ đệm tiền tố để các phiên dài vẫn rẻ.",
       "zcode": "Tác nhân lập trình của Z.ai cho các mô hình GLM, kết nối mọi endpoint tương thích OpenAI qua sổ đăng ký nhà cung cấp.",
-      "zero": "Tác tử lập trình trên terminal cục bộ với phiên bền vững, kiểm soát quyền và hỗ trợ mọi nhà cung cấp tương thích OpenAI."
+      "zero": "Tác tử lập trình trên terminal cục bộ với phiên bền vững, kiểm soát quyền và hỗ trợ mọi nhà cung cấp tương thích OpenAI.",
+      "dyad": "Trình tạo ứng dụng máy tính mã nguồn mở; thêm cổng này làm nhà cung cấp tùy chỉnh với URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Tự tin {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Yêu cầu mẫu"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 khóa đang tạm dừng do giới hạn miễn phí. Khóa sẽ hoạt động lại lúc {time}.",
+    "manyWithTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Chúng sẽ hoạt động lại lúc {time}.",
+    "manyFirstWithTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Khóa đầu tiên hoạt động lại lúc {time}.",
+    "oneNoTime": "1 khóa đang tạm dừng do giới hạn miễn phí. Khóa sẽ tự hoạt động lại.",
+    "manyNoTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Chúng sẽ tự hoạt động lại.",
+    "allNoCountWithTime": "Các khóa của bạn đang tạm dừng do giới hạn miễn phí. Khóa đầu tiên hoạt động lại lúc {time}.",
+    "allNoCount": "Các khóa của bạn đang tạm dừng do giới hạn miễn phí. Chúng sẽ tự hoạt động lại.",
+    "addMoreProviders": "Thêm nhà cung cấp",
+    "moreProvidersHint": "Nhiều nhà cung cấp hơn giúp ít bị tạm dừng hơn.",
+    "tryAdding": "Lựa chọn miễn phí tốt:",
+    "keyPausedUntil": "Tạm dừng đến {time}",
+    "keyPaused": "Tạm dừng do giới hạn miễn phí",
+    "groupPaused": "{count} tạm dừng"
   }
 }

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "システムプロンプトの先頭に本日の UTC 日付（YYYY-MM-DD）を追加し、Web 検索で最新情報を取得しやすくします。既に日付が含まれている場合はスキップされます。",
     "injectSystemDateOff": "オフ",
     "injectSystemDateWebSearch": "Web検索時",
-    "injectSystemDateAlways": "常に"
+    "injectSystemDateAlways": "常に",
+    "readyOnlyModels": "今すぐ使えるモデルだけを表示",
+    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。"
   },
   "models": {
     "title": "モデル",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One エンドポイントは、llama.cpp、Ollama、LM Studio と同じく POST <base URL>/systemone を受け付ける必要があります。",
+    "customDecisionFormat": "形式",
     "addingCustom": "追加中…",
     "discoverModels": "モデルを取得",
     "probeNow": "エンドポイントをテスト",
@@ -954,11 +958,21 @@
     "temperature": "温度",
     "topP": "Top P",
     "maxTokens": "最大トークン数",
+    "reasoningHeading": "推論",
+    "reasoningHelp": "回答前にモデルがどれだけ考えるか。モデルごとに保存されます。",
+    "reasoningUnsupported": "対応モデルのみ。プロバイダーの既定値が使われます。",
+    "reasoningEffort": "推論の強さ",
+    "reasoningOff": "オフ",
+    "reasoningLow": "低",
+    "reasoningMedium": "中",
+    "reasoningHigh": "高",
+    "thinkingBudget": "思考トークン上限",
     "errorTitle": "リクエストが失敗しました",
     "attach": "ファイルを添付",
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",
     "attachTooLarge": "{name} は大きすぎます。上限は {max} です。",
+    "attachTextTooLarge": "{name} のサイズは {size} です。テキストファイルはプロンプトに入るため、1 件のメッセージに含められるテキストは最大 {max} です。",
     "attachUnsupported": "{name} はサポートされていません。画像 (PNG、JPEG、WebP、GIF) またはテキスト ファイル (TXT、MD、CSV、JSON、LOG) を添付してください。",
     "attachFailed": "{name} を読み取れませんでした。",
     "noVisionBadge": "画像不可",
@@ -1255,7 +1269,8 @@
       "pi": "自分の拡張機能、スキル、プロンプトテンプレートで形づくる、ミニマルなターミナルエージェント。",
       "reasonix": "DeepSeek ネイティブのターミナル向けコーディングエージェント。プレフィックスキャッシュを軸に設計され、長いセッションでも安く済みます。",
       "zcode": "Z.ai が GLM モデル向けに作ったコーディングエージェント。プロバイダ登録経由で OpenAI 互換エンドポイントに接続できます。",
-      "zero": "永続セッションや権限管理を備え、あらゆる OpenAI 互換プロバイダーに対応するローカル端末向けコーディングエージェント。"
+      "zero": "永続セッションや権限管理を備え、あらゆる OpenAI 互換プロバイダーに対応するローカル端末向けコーディングエージェント。",
+      "dyad": "オープンソースのデスクトップ向けアプリビルダー。このゲートウェイを /v1 の URL でカスタムプロバイダーとして追加します。"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "確信度 {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "リクエスト例"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 件のキーが無料枠の上限で一時停止中です。{time} に再開します。",
+    "manyWithTime": "{count} 件のキーが無料枠の上限で一時停止中です。{time} に再開します。",
+    "manyFirstWithTime": "{count} 件のキーが無料枠の上限で一時停止中です。最初の 1 件は {time} に再開します。",
+    "oneNoTime": "1 件のキーが無料枠の上限で一時停止中です。自動で再開します。",
+    "manyNoTime": "{count} 件のキーが無料枠の上限で一時停止中です。自動で再開します。",
+    "allNoCountWithTime": "キーが無料枠の上限で一時停止中です。最初の 1 件は {time} に再開します。",
+    "allNoCount": "キーが無料枠の上限で一時停止中です。自動で再開します。",
+    "addMoreProviders": "プロバイダーを追加",
+    "moreProvidersHint": "プロバイダーを増やすと停止が減ります。",
+    "tryAdding": "おすすめの無料プロバイダー:",
+    "keyPausedUntil": "{time} まで一時停止",
+    "keyPaused": "無料枠で一時停止中",
+    "groupPaused": "{count} 件一時停止"
   }
 }

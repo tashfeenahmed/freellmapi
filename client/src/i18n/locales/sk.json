@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Zobrazovať len modely, ktoré teraz môžu bežať",
+    "readyOnlyModelsHelp": "Aplikácie, ktoré načítavajú zoznam modelov, napríklad Open WebUI, uvidia len modely, ktoré práve teraz môžu prijať požiadavku. Model sa znova zobrazí, hneď ako to bude možné. Aplikácia si stále môže vyžiadať celý zoznam."
   },
   "models": {
     "title": "Modely",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Koncové body System One musia prijímať POST <base URL>/systemone, ako llama.cpp, Ollama a LM Studio.",
+    "customDecisionFormat": "Formát",
     "addingCustom": "Pridávam...",
     "discoverModels": "Načítať modely",
     "probeNow": "Otestovať endpoint",
@@ -954,11 +958,21 @@
     "temperature": "Teplota",
     "topP": "Top P",
     "maxTokens": "Max. tokenov",
+    "reasoningHeading": "Uvažovanie",
+    "reasoningHelp": "Koľko model premýšľa, kým odpovie. Ukladá sa pre každý model.",
+    "reasoningUnsupported": "Len pre podporované modely. Platí predvolené nastavenie poskytovateľa.",
+    "reasoningEffort": "Úsilie",
+    "reasoningOff": "Vypnuté",
+    "reasoningLow": "Nízke",
+    "reasoningMedium": "Stredné",
+    "reasoningHigh": "Vysoké",
+    "thinkingBudget": "Rozpočet na premýšľanie",
     "errorTitle": "Žiadosť zlyhala",
     "attach": "Priložiť súbory",
     "addMenu": "Add files and tools",
     "attachTooMany": "K jednej správe môžete priložiť najviac {count} súborov.",
     "attachTooLarge": "Súbor {name} je príliš veľký. Limit je {max}.",
+    "attachTextTooLarge": "{name} má {size}. Textové súbory sa vkladajú do promptu, takže správa môže obsahovať najviac {max} textu.",
     "attachUnsupported": "Súbor {name} nie je podporovaný. Priložte obrázky (PNG, JPEG, WebP, GIF) alebo textové súbory (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Súbor {name} sa nepodarilo prečítať.",
     "noVisionBadge": "Bez obrázkov",
@@ -1255,7 +1269,8 @@
       "pi": "Minimalistický terminálový agent, ktorý si prispôsobíte vlastnými rozšíreniami, zručnosťami a šablónami promptov.",
       "reasonix": "Terminálový agent na programovanie stavaný pre DeepSeek, postavený na cachovaní prefixov, aby dlhé relácie zostali lacné.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Lokálny terminálový agent na programovanie s trvalými reláciami, oprávneniami a podporou akéhokoľvek poskytovateľa kompatibilného s OpenAI."
+      "zero": "Lokálny terminálový agent na programovanie s trvalými reláciami, oprávneniami a podporou akéhokoľvek poskytovateľa kompatibilného s OpenAI.",
+      "dyad": "Open-source desktopový nástroj na tvorbu aplikácií; pridajte túto bránu ako vlastného poskytovateľa s URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Istota {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Ukážková požiadavka"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 kľúč je pozastavený pre bezplatné limity. Vráti sa o {time}.",
+    "manyWithTime": "{count} kľúčov je pozastavených pre bezplatné limity. Vrátia sa o {time}.",
+    "manyFirstWithTime": "{count} kľúčov je pozastavených pre bezplatné limity. Prvý sa vráti o {time}.",
+    "oneNoTime": "1 kľúč je pozastavený pre bezplatné limity. Vráti sa automaticky.",
+    "manyNoTime": "{count} kľúčov je pozastavených pre bezplatné limity. Vrátia sa automaticky.",
+    "allNoCountWithTime": "Vaše kľúče sú pozastavené pre bezplatné limity. Prvý sa vráti o {time}.",
+    "allNoCount": "Vaše kľúče sú pozastavené pre bezplatné limity. Vrátia sa automaticky.",
+    "addMoreProviders": "Pridať ďalších poskytovateľov",
+    "moreProvidersHint": "Viac poskytovateľov znamená menej páuz.",
+    "tryAdding": "Dobré bezplatné možnosti:",
+    "keyPausedUntil": "Pozastavené do {time}",
+    "keyPaused": "Pozastavené pre limity",
+    "groupPaused": "{count} pozastavené"
   }
 }

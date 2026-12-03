@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "କେବଳ ବର୍ତ୍ତମାନ ଚାଲିପାରୁଥିବା ମଡେଲ ଦେଖାନ୍ତୁ",
+    "readyOnlyModelsHelp": "ମଡେଲ ତାଲିକା ଲୋଡ କରୁଥିବା ଆପ୍, ଯେପରି Open WebUI, କେବଳ ସେହି ମଡେଲ ଦେଖିବେ ଯାହା ବର୍ତ୍ତମାନ ଅନୁରୋଧ ନେଇପାରିବ। ମଡେଲ ପ୍ରସ୍ତୁତ ହେବା ମାତ୍ରେ ପୁଣି ଦେଖାଯିବ। ଆପ୍ ଏବେ ବି ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା ମାଗିପାରିବ।"
   },
   "models": {
     "title": "ମଡେଲଗୁଡିକ",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ଏଣ୍ଡପଏଣ୍ଟ POST <base URL>/systemone ଗ୍ରହଣ କରିବା ଆବଶ୍ୟକ, ଯେପରି llama.cpp, Ollama ଓ LM Studio କରନ୍ତି।",
+    "customDecisionFormat": "ଫର୍ମାଟ୍",
     "addingCustom": "ଯୋଡ଼ିବା...",
     "discoverModels": "ମଡେଲ ଆଣନ୍ତୁ",
     "probeNow": "ଏଣ୍ଡପଏଣ୍ଟ ପରୀକ୍ଷା କରନ୍ତୁ",
@@ -954,11 +958,21 @@
     "temperature": "ତାପମାତ୍ରା",
     "topP": "Top P",
     "maxTokens": "ସର୍ବାଧିକ ଟୋକେନ୍",
+    "reasoningHeading": "ଯୁକ୍ତି",
+    "reasoningHelp": "ଉତ୍ତର ଦେବା ପୂର୍ବରୁ ମଡେଲ କେତେ ଚିନ୍ତା କରିବ। ପ୍ରତି ମଡେଲ ପାଇଁ ସଞ୍ଚିତ ହୁଏ।",
+    "reasoningUnsupported": "କେବଳ ସମର୍ଥିତ ମଡେଲ ପାଇଁ। ପ୍ରଦାତାଙ୍କ ଡିଫଲ୍ଟ ଲାଗୁ ହୁଏ।",
+    "reasoningEffort": "ପ୍ରୟାସ",
+    "reasoningOff": "ବନ୍ଦ",
+    "reasoningLow": "କମ୍",
+    "reasoningMedium": "ମଧ୍ୟମ",
+    "reasoningHigh": "ଅଧିକ",
+    "thinkingBudget": "ଚିନ୍ତା ବଜେଟ୍",
     "errorTitle": "ଅନୁରୋଧ ବିଫଳ ହୋଇଛି",
     "attach": "ଫାଇଲଗୁଡିକ ସଂଲଗ୍ନ କରନ୍ତୁ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ପ୍ରତି ସନ୍ଦେଶରେ ଆପଣ ସର୍ବାଧିକ {count} ଫାଇଲ୍ ସଂଲଗ୍ନ କରିପାରିବେ।",
     "attachTooLarge": "{name} ବହୁତ ବଡ଼। ସୀମା ହେଉଛି {max}।",
+    "attachTextTooLarge": "{name}ର ଆକାର {size}। ଟେକ୍ସଟ ଫାଇଲ ପ୍ରମ୍ପ୍ଟରେ ଯାଏ, ତେଣୁ ଗୋଟିଏ ବାର୍ତ୍ତାରେ ସର୍ବାଧିକ {max} ଟେକ୍ସଟ ରହିପାରିବ।",
     "attachUnsupported": "{name} ସମର୍ଥିତ ନୁହେଁ। ଚିତ୍ର (PNG, JPEG, WebP, GIF) କିମ୍ୱା ଟେକ୍ସଟ୍ ଫାଇଲ (TXT, MD, CSV, JSON, LOG) ସଂଲଗ୍ନ କରନ୍ତୁ।",
     "attachFailed": "{name} ପଢ଼ି ହେଲା ନାହିଁ।",
     "noVisionBadge": "ଚିତ୍ର ନାହିଁ",
@@ -1255,7 +1269,8 @@
       "pi": "ଏକ ସର୍ବନିମ୍ନ ଟର୍ମିନାଲ ଏଜେଣ୍ଟ, ଯାହାକୁ ଆପଣ ନିଜର ଏକ୍ସଟେନସନ, ଦକ୍ଷତା ଓ ପ୍ରମ୍ପ୍ଟ ଟେମ୍ପଲେଟରେ ଗଢ଼ନ୍ତି।",
       "reasonix": "DeepSeek ପାଇଁ ତିଆରି ଟର୍ମିନାଲ କୋଡିଂ ଏଜେଣ୍ଟ, ଲମ୍ବା ସେସନ ଶସ୍ତା ରହିବା ପାଇଁ ପ୍ରିଫିକ୍ସ କ୍ୟାଶିଂ ଉପରେ ଗଢ଼ାଯାଇଛି।",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "ସ୍ଥାୟୀ ସେସନ୍, ଅନୁମତି ଏବଂ ଯେକୌଣସି OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାତା ସହିତ ଏକ ସ୍ଥାନୀୟ ଟର୍ମିନାଲ୍ କୋଡିଂ ଏଜେଣ୍ଟ।"
+      "zero": "ସ୍ଥାୟୀ ସେସନ୍, ଅନୁମତି ଏବଂ ଯେକୌଣସି OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାତା ସହିତ ଏକ ସ୍ଥାନୀୟ ଟର୍ମିନାଲ୍ କୋଡିଂ ଏଜେଣ୍ଟ।",
+      "dyad": "ଓପନ୍-ସୋର୍ସ ଡେସ୍କଟପ୍ ଆପ୍ ନିର୍ମାତା; /v1 URL ସହିତ ଏହି ଗେଟୱେକୁ କଷ୍ଟମ୍ ପ୍ରଦାତା ଭାବେ ଯୋଡନ୍ତୁ।"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% ନିଶ୍ଚିତ",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ଉଦାହରଣ ଅନୁରୋଧ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ 1ଟି କୀ ବିରତିରେ ଅଛି। ଏହା {time} ରେ ଫେରିବ।",
+    "manyWithTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ {count}ଟି କୀ ବିରତିରେ ଅଛି। ସେଗୁଡ଼ିକ {time} ରେ ଫେରିବ।",
+    "manyFirstWithTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ {count}ଟି କୀ ବିରତିରେ ଅଛି। ପ୍ରଥମଟି {time} ରେ ଫେରିବ।",
+    "oneNoTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ 1ଟି କୀ ବିରତିରେ ଅଛି। ଏହା ଆପେ ଫେରିବ।",
+    "manyNoTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ {count}ଟି କୀ ବିରତିରେ ଅଛି। ସେଗୁଡ଼ିକ ଆପେ ଫେରିବ।",
+    "allNoCountWithTime": "ମାଗଣା ସୀମା ଯୋଗୁଁ ଆପଣଙ୍କ କୀଗୁଡ଼ିକ ବିରତିରେ ଅଛି। ପ୍ରଥମଟି {time} ରେ ଫେରିବ।",
+    "allNoCount": "ମାଗଣା ସୀମା ଯୋଗୁଁ ଆପଣଙ୍କ କୀଗୁଡ଼ିକ ବିରତିରେ ଅଛି। ସେଗୁଡ଼ିକ ଆପେ ଫେରିବ।",
+    "addMoreProviders": "ଅଧିକ ପ୍ରଦାତା ଯୋଡ଼ନ୍ତୁ",
+    "moreProvidersHint": "ଅଧିକ ପ୍ରଦାତା ମାନେ କମ୍ ବିରତି।",
+    "tryAdding": "ଭଲ ମାଗଣା ବିକଳ୍ପ:",
+    "keyPausedUntil": "{time} ପର୍ଯ୍ୟନ୍ତ ବିରତି",
+    "keyPaused": "ମାଗଣା ସୀମା ଯୋଗୁଁ ବିରତି",
+    "groupPaused": "{count} ବିରତିରେ"
   }
 }

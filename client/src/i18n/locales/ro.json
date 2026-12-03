@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Afișează doar modelele care pot rula acum",
+    "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă."
   },
   "models": {
     "title": "Modele",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Endpointurile System One trebuie să accepte POST <base URL>/systemone, ca llama.cpp, Ollama și LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Adăugând...",
     "discoverModels": "Preia modelele",
     "probeNow": "Testează endpointul",
@@ -954,11 +958,21 @@
     "temperature": "Temperatură",
     "topP": "Top P",
     "maxTokens": "Jetoane maxime",
+    "reasoningHeading": "Raționament",
+    "reasoningHelp": "Cât gândește modelul înainte să răspundă. Se salvează pentru fiecare model.",
+    "reasoningUnsupported": "Doar pentru modelele acceptate. Se aplică setarea implicită a furnizorului.",
+    "reasoningEffort": "Efort",
+    "reasoningOff": "Dezactivat",
+    "reasoningLow": "Redus",
+    "reasoningMedium": "Mediu",
+    "reasoningHigh": "Ridicat",
+    "thinkingBudget": "Buget de gândire",
     "errorTitle": "Cerere eșuată",
     "attach": "Atașează fișiere",
     "addMenu": "Add files and tools",
     "attachTooMany": "Poți atașa cel mult {count} fișiere per mesaj.",
     "attachTooLarge": "{name} este prea mare. Limita este {max}.",
+    "attachTextTooLarge": "{name} are {size}. Fișierele text intră în prompt, așa că un mesaj poate conține cel mult {max} de text.",
     "attachUnsupported": "{name} nu este acceptat. Atașează imagini (PNG, JPEG, WebP, GIF) sau fișiere text (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Nu s-a putut citi {name}.",
     "noVisionBadge": "Fără imagini",
@@ -1255,7 +1269,8 @@
       "pi": "Un agent de terminal minimalist pe care îl modelezi cu propriile extensii, abilități și șabloane de prompturi.",
       "reasonix": "Un agent de programare pentru terminal, nativ DeepSeek, construit în jurul cache-ului de prefix, ca sesiunile lungi să rămână ieftine.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Un agent local de programare în terminal cu sesiuni persistente, permisiuni și orice furnizor compatibil OpenAI."
+      "zero": "Un agent local de programare în terminal cu sesiuni persistente, permisiuni și orice furnizor compatibil OpenAI.",
+      "dyad": "Un constructor de aplicații desktop open source; adaugă acest gateway ca furnizor personalizat cu URL-ul /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Încredere {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Exemplu de cerere"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 cheie este în pauză din cauza limitelor gratuite. Revine la {time}.",
+    "manyWithTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Revin la {time}.",
+    "manyFirstWithTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Prima revine la {time}.",
+    "oneNoTime": "1 cheie este în pauză din cauza limitelor gratuite. Va reveni singură.",
+    "manyNoTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Vor reveni singure.",
+    "allNoCountWithTime": "Cheile tale sunt în pauză din cauza limitelor gratuite. Prima revine la {time}.",
+    "allNoCount": "Cheile tale sunt în pauză din cauza limitelor gratuite. Vor reveni singure.",
+    "addMoreProviders": "Adaugă mai mulți furnizori",
+    "moreProvidersHint": "Mai mulți furnizori înseamnă mai puține pauze.",
+    "tryAdding": "Opțiuni gratuite bune:",
+    "keyPausedUntil": "În pauză până la {time}",
+    "keyPaused": "În pauză (limite gratuite)",
+    "groupPaused": "{count} în pauză"
   }
 }

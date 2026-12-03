@@ -39,7 +39,8 @@ async function render() {
   await flush()
 }
 
-const switchLabel = () => [...document.querySelectorAll('[data-slot="switch"]')] as HTMLButtonElement[]
+// General has other switches too; only the login-item one is under test here.
+const switchLabel = () => [...document.querySelectorAll('[data-slot="switch"][aria-label="Start on system startup"]')] as HTMLButtonElement[]
 
 describe('settings dialog — start on system startup', () => {
   it('renders the row only when the desktop login-item bridge is present', async () => {

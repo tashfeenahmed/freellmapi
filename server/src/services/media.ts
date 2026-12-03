@@ -7,6 +7,7 @@
 // across the providers serving the same modality. The rows are maintained in the
 // published catalog and arrive via catalog-sync (premium on the live tier within
 // ~12h, free once each model is 30 days old) — never seeded by migrations.
+import { setTimeout as wait } from 'node:timers/promises';
 import { getDb } from '../db/index.js';
 import { parseRetryAfterMs } from '../providers/base.js';
 import { RetryHintTracker } from '../lib/retry-hint.js';
@@ -29,6 +30,7 @@ import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
+import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
@@ -40,12 +42,12 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr']);
+export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity']);
+export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify']);
 
 /** Platforms whose free media path needs no API key (anonymous). */
 const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
@@ -101,6 +103,7 @@ export interface ImageResult {
 async function nativeMediaResult<T>(work: Promise<T>): Promise<T> {
   try { return await work; }
   catch (error) {
+    if (error instanceof ApifyMediaError) throw new MediaError(error.message, error.status);
     if (error instanceof VarosityMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof RimeMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof FreeTtsMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
@@ -459,13 +462,15 @@ async function callImageProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
   p: ImageParams,
+  pinned = false,
+  clientSignal?: AbortSignal,
 ): Promise<Array<{ b64_json?: string; url?: string }>> {
   const key = credential.key;
   const [w, h] = parseSize(p.size);
   switch (row.platform) {
     case 'aihorde':
     case 'xkiro':
-      return queuedImage(row.platform, row.model_id, key, p);
+      return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
     case 'blaze':
     case 'electronhub': {
       const blaze = row.platform === 'blaze';
@@ -510,6 +515,8 @@ async function callImageProvider(
     }
     case 'varosity':
       return nativeMediaResult(varosityImage(row.model_id, key, p));
+    case 'apify':
+      return nativeMediaResult(apifyImage(row.model_id, key, p));
     case 'novai':
       return callNovaiImage(row, key, p);
     case 'plugsky': {
@@ -675,21 +682,25 @@ async function boundedMediaJson(response: Response, maximum: number): Promise<un
 /** CogView returns a signed UFile URL, sometimes labelled PNG while containing
  * JPEG bytes. Decode a bounded image and return normalized PNG base64 so SDKs
  * do not inherit that incorrect MIME type or an expiring upstream URL. */
-async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams){
+async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams,pinned:boolean,clientSignal?:AbortSignal){
   const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
-  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality']:['sensenova/sensenova-u1.5-lite'];
+  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art']:['sensenova/sensenova-u1.5-lite'];
   if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
   if(!horde&&!key)throw new MediaError('xKiro key required',401);
   if(!cpuCanRunSharp())throw new MediaError('Image decoder unavailable',502);
   const sharp=(await import('sharp')).default,base=horde?'https://aihorde.net/api/v2/generate/':'https://api.xkiro.com/v1/images/generations';
-  const headers:Record<string,string>=horde?{apikey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
-  const deadline=Date.now()+120000, remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
-  const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},remaining()),max) as
+  const hordeKey=key?.trim();
+  const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
+  // Anonymous workers may quote a wait of 10–15 minutes. Only an explicit
+  // Pixel Art request waits that long; automatic failover retains its 2m cap.
+  const slowQueue=horde&&pinned&&model==='AIO Pixel Art';
+  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
+  const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
   const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
-  for(;;){
-    await new Promise(r=>setTimeout(r,Math.min(remaining(),horde?5000:3000)));
+  try { for(;;){
+    await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
     const info=await json((horde?'check/':'/')+job.id);
     let bytes:Buffer;
     if(horde){
@@ -712,6 +723,12 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
     const normalized=await sharp(bytes,{limitInputPixels:16*1024*1024,failOn:'warning'}).png().toBuffer();
     if(normalized.length>16*1024*1024)throw new MediaError('Image exceeds size limit',502);
     return [{b64_json:normalized.toString('base64')}];
+  }} catch(error) {
+    // Cancel only this request's validated Horde job; never leave an abandoned
+    // queue entry consuming volunteer capacity after timeout/disconnect.
+    if(horde) await mediaFetch(base+'status/'+job.id,platform,'image',{method:'DELETE',headers,redirect:'error'},3500)
+      .then(r=>r.body?.cancel()).catch(()=>{});
+    throw error;
   }
 }
 async function callNovaiImage(row: MediaModelRow, key: string | null, p: ImageParams): Promise<Array<{ b64_json: string }>> {
@@ -946,6 +963,8 @@ async function callVideoProvider(
   switch (row.platform) {
     case 'varosity':
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
+    case 'apify':
+      return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
     case 'novai':
       return callNovaiVideo(row, key, p, clientSignal);
     case 'pollinations': {
@@ -1341,17 +1360,26 @@ function chainError(modality: MediaModality, lastError: MediaError | null, hints
 }
 
 /** Generate image(s), failing over across providers serving the modality. */
-export async function runImageGeneration(model: string | undefined, params: ImageParams): Promise<ImageResult> {
+export async function runImageGeneration(model: string | undefined, params: ImageParams, clientSignal?: AbortSignal): Promise<ImageResult> {
   const chain = resolveMediaChain(model, 'image');
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
   const hints = new RetryHintTracker();
   for (const row of chain) {
+    throwIfClientGone(clientSignal);
     const tried = new Set<number>();
+    let hordeAnonymousRetry = false;
     do {
-      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = KEYLESS_CAPABLE.has(row.platform)
+      // Use a configured AI Horde key for its normal queue priority. Always
+      // query by platform (never by a foreign bound key); keep the existing
+      // anonymous path when no eligible key is available.
+      const horde = row.platform === 'aihorde' && !hordeAnonymousRetry
+        ? reserveProviderCredential({ ...row, key_id: null }, 0, id => isOnCooldown('aihorde', row.model_id, id))
+        : null;
+      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = horde?.credential ? horde : KEYLESS_CAPABLE.has(row.platform)
         ? { credential: { id: null, key: null, baseUrl: null, release: () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
-        : reserveProviderCredential(row, 0, keyId => tried.has(keyId));
+        // An Apify 429 is an Actor's monthly allowance: honor the cooldown, as the video chain does.
+        : reserveProviderCredential(row, 0, keyId => tried.has(keyId) || (row.platform === 'apify' && isOnCooldown(row.platform, row.model_id, keyId)));
       if (!credential) {
         if (budgetBlocked) {
           lastError = new MediaError('Monthly key budget exhausted', 429, 'quota_exceeded');
@@ -1366,25 +1394,29 @@ export async function runImageGeneration(model: string | undefined, params: Imag
       if (credential.id != null) tried.add(credential.id);
       const started = Date.now();
       try {
-        const images = await callImageProvider(row, credential, params);
+        const images = await callImageProvider(row, credential, params, model === row.model_id, clientSignal);
         if (!images.length || images.every(i => !i.b64_json && !i.url)) {
           throw new MediaError('upstream returned no image', 502);
         }
         logMedia(row, credential.id, 'success', Date.now() - started, null);
         return { platform: row.platform, modelId: row.model_id, images };
       } catch (err: any) {
+        throwIfClientGone(clientSignal);
         const e = err instanceof MediaError ? err : new MediaError(String(err?.message ?? err), 502);
         logMedia(row, credential.id, 'error', Date.now() - started, e.message.slice(0, 300));
-        if (row.platform === 'custom' && e.status === 429 && credential.id != null) {
+        if ((row.platform === 'custom' || row.platform === 'apify') && e.status === 429 && credential.id != null) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
-        if (![401, 402, 403, 429].includes(e.status)) break;
+        if (row.platform === 'aihorde') {
+          if (e.status !== 401 || credential.id == null || hordeAnonymousRetry) break;
+          hordeAnonymousRetry = true;
+        } else if (![401, 402, 403, 429].includes(e.status)) break;
       } finally {
         credential.release();
       }
-    } while (row.platform === 'custom');
+    } while (row.platform === 'custom' || hordeAnonymousRetry);
   }
   throw chainError('image', lastError, hints);
 }

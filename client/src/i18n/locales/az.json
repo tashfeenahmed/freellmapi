@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Yalnız indi işləyə bilən modelləri göstər",
+    "readyOnlyModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, yalnız hazırda sorğu qəbul edə bilən modelləri görür. Model hazır olan kimi yenidən görünür. Tətbiq yenə də tam siyahını istəyə bilər."
   },
   "models": {
     "title": "Modellər",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One son nöqtələri POST <base URL>/systemone sorğusunu qəbul etməlidir, llama.cpp, Ollama və LM Studio kimi.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Əlavə edirəm...",
     "discoverModels": "Modelləri gətir",
     "probeNow": "Son nöqtəni test et",
@@ -954,11 +958,21 @@
     "temperature": "Temperatur",
     "topP": "Top P",
     "maxTokens": "Maksimum token",
+    "reasoningHeading": "Düşünmə",
+    "reasoningHelp": "Model cavab verməzdən əvvəl nə qədər düşünür. Hər model üçün saxlanılır.",
+    "reasoningUnsupported": "Yalnız dəstəklənən modellər üçün. Provayderin standart ayarı tətbiq olunur.",
+    "reasoningEffort": "Səy",
+    "reasoningOff": "Söndürülüb",
+    "reasoningLow": "Aşağı",
+    "reasoningMedium": "Orta",
+    "reasoningHigh": "Yüksək",
+    "thinkingBudget": "Düşünmə büdcəsi",
     "errorTitle": "Tələb uğursuz oldu",
     "attach": "Fayl əlavə et",
     "addMenu": "Add files and tools",
     "attachTooMany": "Hər mesaja ən çox {count} fayl əlavə edə bilərsiniz.",
     "attachTooLarge": "{name} çox böyükdür. Maksimum həcm: {max}.",
+    "attachTextTooLarge": "{name} ölçüsü {size}. Mətn faylları prompta əlavə olunur, buna görə bir mesaj ən çox {max} mətn daşıya bilər.",
     "attachUnsupported": "{name} dəstəklənmir. Şəkil (PNG, JPEG, WebP, GIF) və ya mətn faylları (TXT, MD, CSV, JSON, LOG) əlavə edin.",
     "attachFailed": "{name} oxunmadı.",
     "noVisionBadge": "Şəkilsiz",
@@ -1255,7 +1269,8 @@
       "pi": "Öz genişləndirmələriniz, bacarıqlarınız və sorğu şablonlarınızla formalaşdırdığınız minimal terminal agenti.",
       "reasonix": "DeepSeek üçün yaradılmış terminal kodlaşdırma agenti; uzun sessiyalar ucuz qalsın deyə prefiks keşi üzərində qurulub.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Davamlı sessiyalar, icazələr və istənilən OpenAI uyğun provayderlə işləyən yerli terminal kodlaşdırma agenti."
+      "zero": "Davamlı sessiyalar, icazələr və istənilən OpenAI uyğun provayderlə işləyən yerli terminal kodlaşdırma agenti.",
+      "dyad": "Açıq mənbəli masaüstü tətbiq qurucusu; bu şlüzü /v1 URL ilə xüsusi provayder kimi əlavə edin."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% əmin",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Nümunə sorğu"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "manyWithTime": "{count} açar pulsuz limitlərə görə dayandırılıb. {time} vaxtında geri qayıdır.",
+    "manyFirstWithTime": "{count} açar pulsuz limitlərə görə dayandırılıb. Birincisi {time} vaxtında geri qayıdır.",
+    "oneNoTime": "1 açar pulsuz limitlərə görə dayandırılıb. Özü geri qayıdacaq.",
+    "manyNoTime": "{count} açar pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
+    "allNoCountWithTime": "Açarlarınız pulsuz limitlərə görə dayandırılıb. Birincisi {time} vaxtında geri qayıdır.",
+    "allNoCount": "Açarlarınız pulsuz limitlərə görə dayandırılıb. Özləri geri qayıdacaq.",
+    "addMoreProviders": "Daha çox provayder əlavə et",
+    "moreProvidersHint": "Daha çox provayder daha az fasilə deməkdir.",
+    "tryAdding": "Yaxşı pulsuz seçimlər:",
+    "keyPausedUntil": "{time} tarixinədək fasilədə",
+    "keyPaused": "Pulsuz limitə görə fasilədə",
+    "groupPaused": "{count} fasilədə"
   }
 }

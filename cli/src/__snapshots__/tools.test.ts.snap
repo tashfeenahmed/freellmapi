@@ -384,6 +384,21 @@ exports[`tool generators > setup-dsh has stable golden output 1`] = `
 }
 `;
 
+exports[`tool generators > setup-dyad has stable golden output 1`] = `
+{
+  "files": [],
+  "notes": [
+    "In Dyad open Settings → AI Providers → Add custom provider and enter:",
+    "Provider ID: freellmapi",
+    "Display Name: FreeLLMAPI",
+    "API Base URL: http://localhost:3000/v1",
+    "Open the FreeLLMAPI provider, choose Setup API Key, and paste: freellmapi-test-key",
+    "Under Models choose Add Custom Model with Model ID fast-coder (or Import Models to pick from the live list).",
+    "Max Output Tokens and Context Window can stay empty. Then pick the model in the chat model picker.",
+  ],
+}
+`;
+
 exports[`tool generators > setup-generic has stable golden output 1`] = `
 {
   "files": [],
@@ -656,6 +671,7 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
     {
       "format": "json",
       "path": "/home/tester/.config/opencode/opencode.json",
+      "sensitive": true,
       "value": {
         "$schema": "https://opencode.ai/config.json",
         "model": "freellmapi/fast-coder",
@@ -680,7 +696,7 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
             "name": "FreeLLMAPI",
             "npm": "@ai-sdk/openai-compatible",
             "options": {
-              "apiKey": undefined,
+              "apiKey": "freellmapi-test-key",
               "baseURL": "http://localhost:3000/v1",
             },
           },
@@ -700,7 +716,8 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
     },
   ],
   "notes": [
-    "The key is stored in OpenCode's auth.json, so no environment variable is needed (CLI or desktop app).",
+    "The key is stored in OpenCode's config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.",
+    "If you start OpenCode inside a project folder that has its own opencode.json with a freellmapi entry, remove that entry: it overrides this setup.",
     "freellmapi/fast-coder is now the default model.",
   ],
 }

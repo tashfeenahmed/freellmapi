@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Prikaži samo modele koji sada mogu da rade",
+    "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One крајње тачке морају да прихватају POST <base URL>/systemone, као llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Додавање…",
     "discoverModels": "Преузми моделе",
     "probeNow": "Тестирај крајњу тачку",
@@ -954,11 +958,21 @@
     "temperature": "Температура",
     "topP": "Top P",
     "maxTokens": "Макс. токена",
+    "reasoningHeading": "Расуђивање",
+    "reasoningHelp": "Колико модел размишља пре одговора. Чува се за сваки модел.",
+    "reasoningUnsupported": "Само за подржане моделе. Важи подразумевана вредност добављача.",
+    "reasoningEffort": "Труд",
+    "reasoningOff": "Искључено",
+    "reasoningLow": "Ниско",
+    "reasoningMedium": "Средње",
+    "reasoningHigh": "Високо",
+    "thinkingBudget": "Буџет за размишљање",
     "errorTitle": "Захтев није успео",
     "attach": "Приложи датотеке",
     "addMenu": "Add files and tools",
     "attachTooMany": "По поруци можете приложити највише {count} датотека.",
     "attachTooLarge": "Датотека {name} је превелика. Ограничење је {max}.",
+    "attachTextTooLarge": "{name} има {size}. Текстуалне датотеке иду у промпт, па порука може да садржи највише {max} текста.",
     "attachUnsupported": "Датотека {name} није подржана. Приложите слике (PNG, JPEG, WebP, GIF) или текстуалне датотеке (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Није могуће прочитати датотеку {name}.",
     "noVisionBadge": "Без слика",
@@ -1255,7 +1269,8 @@
       "pi": "Минималистички терминалски агент који обликујете сопственим проширењима, вештинама и шаблонима упита.",
       "reasonix": "Терминалски агент за програмирање направљен за DeepSeek, око кеширања префикса, како би дуге сесије остале јефтине.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Локални терминалски агент за програмирање са трајним сесијама, дозволама и подршком за било ког провајдера компатибилног са OpenAI."
+      "zero": "Локални терминалски агент за програмирање са трајним сесијама, дозволама и подршком за било ког провајдера компатибилног са OpenAI.",
+      "dyad": "Десктоп алат отвореног кода за прављење апликација; додајте овај мрежни пролаз као прилагођеног провајдера са URL-ом /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Сигурност {value}%",
     "tryServedBy": "{model} · {latency} мс",
     "exampleTitle": "Пример захтева"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 кључ је паузиран због бесплатних ограничења. Враћа се у {time}.",
+    "manyWithTime": "{count} кључева је паузирано због бесплатних ограничења. Враћају се у {time}.",
+    "manyFirstWithTime": "{count} кључева је паузирано због бесплатних ограничења. Први се враћа у {time}.",
+    "oneNoTime": "1 кључ је паузиран због бесплатних ограничења. Вратиће се сам.",
+    "manyNoTime": "{count} кључева је паузирано због бесплатних ограничења. Вратиће се сами.",
+    "allNoCountWithTime": "Ваши кључеви су паузирани због бесплатних ограничења. Први се враћа у {time}.",
+    "allNoCount": "Ваши кључеви су паузирани због бесплатних ограничења. Вратиће се сами.",
+    "addMoreProviders": "Додај више провајдера",
+    "moreProvidersHint": "Више провајдера значи мање пауза.",
+    "tryAdding": "Добре бесплатне опције:",
+    "keyPausedUntil": "Паузирано до {time}",
+    "keyPaused": "Паузирано због ограничења",
+    "groupPaused": "{count} паузирано"
   }
 }

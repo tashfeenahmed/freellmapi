@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
+    "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir."
   },
   "models": {
     "title": "Modeller",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Karar modeli ekle",
     "customSearchHint": "Arama uç noktaları Tavily istek biçiminde POST <temel URL>/search kabul etmeli ve bir sonuç listesi döndürmelidir.",
     "customDecisionHint": "Karar uç noktaları POST <temel URL>/decide kabul etmeli ve sorunun seçeneklerinden biriyle yanıt vermelidir.",
+    "customDecisionHintSystemOne": "System One uç noktaları, llama.cpp, Ollama ve LM Studio gibi POST <temel URL>/systemone isteğini kabul etmelidir.",
+    "customDecisionFormat": "Biçim",
     "addingCustom": "Ekleniyor…",
     "discoverModels": "Modelleri getir",
     "probeNow": "Uç noktayı test et",
@@ -954,11 +958,21 @@
     "temperature": "Sıcaklık",
     "topP": "Top P",
     "maxTokens": "Maks. token",
+    "reasoningHeading": "Akıl yürütme",
+    "reasoningHelp": "Modelin yanıt vermeden önce ne kadar düşüneceği. Her model için kaydedilir.",
+    "reasoningUnsupported": "Yalnızca desteklenen modellerde. Sağlayıcının varsayılanı geçerlidir.",
+    "reasoningEffort": "Çaba",
+    "reasoningOff": "Kapalı",
+    "reasoningLow": "Düşük",
+    "reasoningMedium": "Orta",
+    "reasoningHigh": "Yüksek",
+    "thinkingBudget": "Düşünme bütçesi",
     "errorTitle": "İstek başarısız oldu",
     "attach": "Dosya ekle",
     "addMenu": "Add files and tools",
     "attachTooMany": "Her mesajda en fazla {count} dosya ekleyebilirsiniz.",
     "attachTooLarge": "{name} çok büyük. Sınır {max}.",
+    "attachTextTooLarge": "{name} boyutu {size}. Metin dosyaları isteme eklenir, bu yüzden bir mesaj en fazla {max} metin taşıyabilir.",
     "attachUnsupported": "{name} desteklenmiyor. Görüntü (PNG, JPEG, WebP, GIF) veya metin dosyaları (TXT, MD, CSV, JSON, LOG) ekleyin.",
     "attachFailed": "{name} okunamadı.",
     "noVisionBadge": "Görüntü yok",
@@ -1255,7 +1269,8 @@
       "pi": "Kendi uzantılarınız, becerileriniz ve istem şablonlarınızla şekillendirdiğiniz minimal bir terminal ajanı.",
       "reasonix": "DeepSeek için geliştirilmiş bir terminal kodlama ajanı; uzun oturumlar ucuz kalsın diye önek önbelleği etrafında kurulmuştur.",
       "zcode": "Z.ai'nin GLM modelleri için kodlama ajanı; sağlayıcı kaydıyla herhangi bir OpenAI uyumlu uç noktaya bağlanır.",
-      "zero": "Kalıcı oturumlar, izinler ve OpenAI uyumlu herhangi bir sağlayıcıyla çalışan yerel bir terminal kodlama ajanı."
+      "zero": "Kalıcı oturumlar, izinler ve OpenAI uyumlu herhangi bir sağlayıcıyla çalışan yerel bir terminal kodlama ajanı.",
+      "dyad": "Açık kaynaklı bir masaüstü uygulama oluşturucu; bu ağ geçidini /v1 URL'siyle özel sağlayıcı olarak ekleyin."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "%{value} emin",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Örnek istek"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 anahtar ücretsiz limitler nedeniyle duraklatıldı. {time} saatinde geri gelir.",
+    "manyWithTime": "{count} anahtar ücretsiz limitler nedeniyle duraklatıldı. {time} saatinde geri gelir.",
+    "manyFirstWithTime": "{count} anahtar ücretsiz limitler nedeniyle duraklatıldı. İlki {time} saatinde geri gelir.",
+    "oneNoTime": "1 anahtar ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "manyNoTime": "{count} anahtar ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "allNoCountWithTime": "Anahtarlarınız ücretsiz limitler nedeniyle duraklatıldı. İlki {time} saatinde geri gelir.",
+    "allNoCount": "Anahtarlarınız ücretsiz limitler nedeniyle duraklatıldı. Kendiliğinden geri gelir.",
+    "addMoreProviders": "Daha fazla sağlayıcı ekle",
+    "moreProvidersHint": "Daha fazla sağlayıcı, daha az duraklama demektir.",
+    "tryAdding": "İyi ücretsiz seçenekler:",
+    "keyPausedUntil": "{time} saatine kadar duraklatıldı",
+    "keyPaused": "Ücretsiz limit nedeniyle duraklatıldı",
+    "groupPaused": "{count} duraklatıldı"
   }
 }

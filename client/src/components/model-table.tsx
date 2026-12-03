@@ -6,6 +6,9 @@ import { useI18n } from '@/i18n'
 import { CopyButton } from '@/components/copy-button'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip } from '@/components/tooltip'
+import { SortableHeader } from '@/components/sortable-header'
+import type { SortState } from '@/lib/table-sort'
+import type { ModelSortColumn } from '@/lib/model-sort'
 import {
   cleanQuotaLabel,
   formatContext,
@@ -100,7 +103,12 @@ export function AxisRangeBar({ values, color }: { values: (number | undefined)[]
 
 // The shared table header for the unified model/provider table — used by the
 // Models page and the per-model detail page so their columns line up.
-export function ModelTableHead() {
+// `sort`/`onToggleSort` make the On column sortable (#2162, see lib/model-sort);
+// without them the header is plain, as on the model detail page.
+export function ModelTableHead({ sort, onToggleSort }: {
+  sort?: SortState<ModelSortColumn>
+  onToggleSort?: (column: ModelSortColumn) => void
+} = {}) {
   const { t } = useI18n()
   return (
     <thead>
@@ -127,7 +135,18 @@ export function ModelTableHead() {
             <span className="underline decoration-dotted underline-offset-2 cursor-help">{t('strategies.scoreColumn')}</span>
           </Tooltip>
         </th>
-        <th className="py-2 pr-3 font-medium text-right">{t('models.columnOn')}</th>
+        {onToggleSort ? (
+          <SortableHeader
+            column="on"
+            label={t('models.columnOn')}
+            align="right"
+            className="h-auto py-2 pl-0 pr-3 text-muted-foreground"
+            sort={sort ?? null}
+            onToggle={onToggleSort}
+          />
+        ) : (
+          <th className="py-2 pr-3 font-medium text-right">{t('models.columnOn')}</th>
+        )}
       </tr>
     </thead>
   )

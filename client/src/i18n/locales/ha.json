@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
+    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu."
   },
   "models": {
     "title": "Samfura",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Wuraren ƙarshe na System One dole su karɓi POST <base URL>/systemone, kamar yadda llama.cpp, Ollama da LM Studio suke yi.",
+    "customDecisionFormat": "Tsari",
     "addingCustom": "Ana ƙara…",
     "discoverModels": "Ɗauko samfura",
     "probeNow": "Gwada matattarar",
@@ -954,11 +958,21 @@
     "temperature": "Temperature",
     "topP": "Top P",
     "maxTokens": "Iyakar alamomi",
+    "reasoningHeading": "Tunani",
+    "reasoningHelp": "Yawan tunanin da samfurin zai yi kafin ya amsa. Ana adana shi ga kowane samfuri.",
+    "reasoningUnsupported": "Don samfuran da ake tallafa wa kawai. Saitin mai bayarwa na asali ne ke aiki.",
+    "reasoningEffort": "Ƙoƙari",
+    "reasoningOff": "Kashe",
+    "reasoningLow": "Ƙasa",
+    "reasoningMedium": "Matsakaici",
+    "reasoningHigh": "Babba",
+    "thinkingBudget": "Kasafin tunani",
     "errorTitle": "Buƙatar ta kasa",
     "attach": "Haɗa fayiloli",
     "addMenu": "Add files and tools",
     "attachTooMany": "Za ka iya haɗa har fayiloli {count} a kowane saƙo.",
     "attachTooLarge": "{name} ya yi girma sosai. Iyakar ita ce {max}.",
+    "attachTextTooLarge": "Girman {name} shine {size}. Fayilolin rubutu suna shiga cikin umarni, don haka saƙo ɗaya zai iya ɗaukar rubutu har {max}.",
     "attachUnsupported": "Ba a goyi bayan {name} ba. Haɗa hotuna (PNG, JPEG, WebP, GIF) ko fayilolin rubutu (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Ba a iya karanta {name} ba.",
     "noVisionBadge": "Babu hotuna",
@@ -1255,7 +1269,8 @@
       "pi": "Ƙaramin wakilin terminal da kuke tsara shi da naku ƙarin abubuwa, ƙwarewa da samfuran umarni.",
       "reasonix": "Wakilin rubuta lamba a tasha da aka gina don DeepSeek, bisa ajiyar prefix domin dogayen zama su kasance masu arha.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Wakilin rubuta lamba a tasha na gida mai dogayen zama, izini, da kowane mai bayar da sabis mai dacewa da OpenAI."
+      "zero": "Wakilin rubuta lamba a tasha na gida mai dogayen zama, izini, da kowane mai bayar da sabis mai dacewa da OpenAI.",
+      "dyad": "Mai gina manhajojin tebur na buɗaɗɗen tushe; ƙara wannan ƙofa a matsayin mai bayarwa na musamman da URL na /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Tabbaci {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Misalin buƙata"
+  },
+  "pausedKeys": {
+    "oneWithTime": "An dakatar da maɓalli 1 saboda iyakar kyauta. Zai dawo da {time}.",
+    "manyWithTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Za su dawo da {time}.",
+    "manyFirstWithTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Na farko zai dawo da {time}.",
+    "oneNoTime": "An dakatar da maɓalli 1 saboda iyakar kyauta. Zai dawo da kansa.",
+    "manyNoTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Za su dawo da kansu.",
+    "allNoCountWithTime": "An dakatar da maɓallanka saboda iyakar kyauta. Na farko zai dawo da {time}.",
+    "allNoCount": "An dakatar da maɓallanka saboda iyakar kyauta. Za su dawo da kansu.",
+    "addMoreProviders": "Ƙara masu samarwa",
+    "moreProvidersHint": "Ƙarin masu samarwa yana rage dakatarwa.",
+    "tryAdding": "Zaɓuɓɓukan kyauta masu kyau:",
+    "keyPausedUntil": "Dakatarwa har {time}",
+    "keyPaused": "An dakatar da iyakar kyauta",
+    "groupPaused": "{count} an dakatar"
   }
 }

@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
+    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते."
   },
   "models": {
     "title": "मॉडेल्स",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One एंडपॉइंटने POST <base URL>/systemone स्वीकारले पाहिजे, जसे llama.cpp, Ollama आणि LM Studio करतात.",
+    "customDecisionFormat": "फॉरमॅट",
     "addingCustom": "जोडत आहे...",
     "discoverModels": "मॉडेल आणा",
     "probeNow": "एंडपॉइंटची चाचणी करा",
@@ -954,11 +958,21 @@
     "temperature": "तापमान",
     "topP": "Top P",
     "maxTokens": "कमाल टोकन",
+    "reasoningHeading": "तर्क",
+    "reasoningHelp": "उत्तर देण्यापूर्वी मॉडेल किती विचार करते. प्रत्येक मॉडेलसाठी जतन होते.",
+    "reasoningUnsupported": "फक्त समर्थित मॉडेलसाठी. प्रदात्याचे डीफॉल्ट लागू होते.",
+    "reasoningEffort": "प्रयत्न",
+    "reasoningOff": "बंद",
+    "reasoningLow": "कमी",
+    "reasoningMedium": "मध्यम",
+    "reasoningHigh": "जास्त",
+    "thinkingBudget": "विचार बजेट",
     "errorTitle": "विनंती अयशस्वी",
     "attach": "फाइल्स संलग्न करा",
     "addMenu": "Add files and tools",
     "attachTooMany": "तुम्ही प्रति संदेश जास्तीत जास्त {count} फाइल्स संलग्न करू शकता.",
     "attachTooLarge": "{name} खूप मोठी आहे. मर्यादा {max} आहे.",
+    "attachTextTooLarge": "{name} चा आकार {size} आहे. मजकूर फाइल्स प्रॉम्प्टमध्ये जातात, त्यामुळे एका संदेशात जास्तीत जास्त {max} मजकूर असू शकतो.",
     "attachUnsupported": "{name} समर्थित नाही. प्रतिमा (PNG, JPEG, WebP, GIF) किंवा मजकूर फाइल्स (TXT, MD, CSV, JSON, LOG) संलग्न करा.",
     "attachFailed": "{name} वाचता आले नाही.",
     "noVisionBadge": "प्रतिमा नाही",
@@ -1255,7 +1269,8 @@
       "pi": "एक किमान टर्मिनल एजंट, जो तुम्ही तुमच्या स्वतःच्या एक्सटेन्शन, कौशल्ये आणि प्रॉम्प्ट टेम्पलेट्सने घडवता.",
       "reasonix": "DeepSeek साठी बनवलेला टर्मिनल कोडिंग एजंट, प्रीफिक्स कॅशिंगभोवती रचलेला जेणेकरून दीर्घ सेशनही स्वस्त राहतील.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "कायमस्वरूपी सत्रे, परवानग्या आणि कोणत्याही OpenAI-सुसंगत प्रदात्यासह स्थानिक टर्मिनल कोडिंग एजंट."
+      "zero": "कायमस्वरूपी सत्रे, परवानग्या आणि कोणत्याही OpenAI-सुसंगत प्रदात्यासह स्थानिक टर्मिनल कोडिंग एजंट.",
+      "dyad": "ओपन-सोर्स डेस्कटॉप अॅप बिल्डर; /v1 URL सह हा गेटवे कस्टम प्रोव्हायडर म्हणून जोडा."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% खात्री",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "उदाहरण विनंती"
+  },
+  "pausedKeys": {
+    "oneWithTime": "मोफत मर्यादेमुळे 1 की थांबली आहे. ती {time} वाजता परत सुरू होईल.",
+    "manyWithTime": "मोफत मर्यादेमुळे {count} की थांबल्या आहेत. त्या {time} वाजता परत सुरू होतील.",
+    "manyFirstWithTime": "मोफत मर्यादेमुळे {count} की थांबल्या आहेत. पहिली की {time} वाजता परत सुरू होईल.",
+    "oneNoTime": "मोफत मर्यादेमुळे 1 की थांबली आहे. ती आपोआप परत सुरू होईल.",
+    "manyNoTime": "मोफत मर्यादेमुळे {count} की थांबल्या आहेत. त्या आपोआप परत सुरू होतील.",
+    "allNoCountWithTime": "मोफत मर्यादेमुळे तुमच्या की थांबल्या आहेत. पहिली की {time} वाजता परत सुरू होईल.",
+    "allNoCount": "मोफत मर्यादेमुळे तुमच्या की थांबल्या आहेत. त्या आपोआप परत सुरू होतील.",
+    "addMoreProviders": "अधिक प्रदाते जोडा",
+    "moreProvidersHint": "अधिक प्रदाते म्हणजे कमी थांबे.",
+    "tryAdding": "चांगले मोफत पर्याय:",
+    "keyPausedUntil": "{time} पर्यंत थांबले",
+    "keyPaused": "मोफत मर्यादेमुळे थांबले",
+    "groupPaused": "{count} थांबल्या"
   }
 }

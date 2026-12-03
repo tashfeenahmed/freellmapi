@@ -41,6 +41,7 @@ import { CustomWeightsPopover } from '@/components/custom-weights-popover'
 import { EmptyState } from '@/components/empty-state'
 import { GettingStarted } from '@/components/getting-started'
 import { GroupHeaderCells, ModelTableHead, SortableGroupRow } from '@/components/model-table'
+import { useModelOnSort } from '@/lib/model-sort'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { TokenUsageBar } from '@/components/token-usage-bar'
 import { PageHeader } from '@/components/page-header'
@@ -295,13 +296,17 @@ export default function FallbackPage() {
     if (query && !groupMatchesQuery(g, query)) return false
     return true
   }), [orderedGroups, filterVision, filterTools, minContext, query])
-  const draggable = isManual && !filtersActive
+  // Sorting by the On column (#2162) only reorders the view: ranks and the
+  // saved chain are untouched. Like filtering, it turns drag-to-reorder off,
+  // since dragging within a re-sorted list would not map onto the chain.
+  const { sort: modelSort, toggle: toggleModelSort, sorted: sortedGroups } = useModelOnSort(orderedGroups, visibleGroups)
+  const draggable = isManual && !filtersActive && !modelSort
 
   // Progressive rendering: grow the row budget whenever the sentinel below the
   // table scrolls near the viewport (drag autoscroll extends it too).
   const [renderLimit, setRenderLimit] = useState(RENDER_CHUNK)
-  const renderedGroups = visibleGroups.slice(0, renderLimit)
-  const hasMoreRows = visibleGroups.length > renderLimit
+  const renderedGroups = sortedGroups.slice(0, renderLimit)
+  const hasMoreRows = sortedGroups.length > renderLimit
   const sentinelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!hasMoreRows) return
@@ -698,38 +703,37 @@ export default function FallbackPage() {
                   <Button variant="outline" size="sm" onClick={clearFilters}>{t('models.clearFilters')}</Button>
                 }
               />
-            ) : draggable ? (
+            ) : (
+              // One wrapper for both modes: the header stays mounted when the On
+              // sort flips `draggable`, so keyboard focus stays on its button.
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupedDragEnd}>
                 <div className="rounded-2xl border overflow-x-auto">
                   <table className="w-full text-sm">
-                    <ModelTableHead />
-                    <SortableContext items={renderedGroups.map(g => `grp:${g.key}`)} strategy={verticalListSortingStrategy}>
+                    <ModelTableHead sort={modelSort} onToggleSort={toggleModelSort} />
+                    {draggable ? (
+                      <SortableContext items={renderedGroups.map(g => `grp:${g.key}`)} strategy={verticalListSortingStrategy}>
+                        <tbody>
+                          {renderedGroups.map(g => (
+                            <SortableGroupRow key={g.key} group={g} rank={rankByKey.get(g.key) ?? 0} editableRank onMoveRank={r => handleMoveGroupRank(g.key, r)} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          ))}
+                        </tbody>
+                      </SortableContext>
+                    ) : (
                       <tbody>
                         {renderedGroups.map(g => (
-                          <SortableGroupRow key={g.key} group={g} rank={rankByKey.get(g.key) ?? 0} editableRank onMoveRank={r => handleMoveGroupRank(g.key, r)} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          <tr
+                            key={g.key}
+                            onClick={() => navigate(`/models/chat/${encodeURIComponent(g.members[0].canonicalId ?? g.members[0].modelId)}`)}
+                            className={`group/row border-b last:border-0 cursor-pointer transition-colors hover:[&>td]:bg-muted/50 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg ${g.members.some(m => m.enabled) ? (isGroupDepleted(g.members, rateUsageByModel) ? 'opacity-60' : '') : 'opacity-50'}`}
+                          >
+                            <GroupHeaderCells group={g} rank={rankByKey.get(g.key) ?? 0} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          </tr>
                         ))}
                       </tbody>
-                    </SortableContext>
+                    )}
                   </table>
                 </div>
               </DndContext>
-            ) : (
-              <div className="rounded-2xl border overflow-x-auto">
-                <table className="w-full text-sm">
-                  <ModelTableHead />
-                  <tbody>
-                    {renderedGroups.map(g => (
-                      <tr
-                        key={g.key}
-                        onClick={() => navigate(`/models/chat/${encodeURIComponent(g.members[0].canonicalId ?? g.members[0].modelId)}`)}
-                        className={`group/row border-b last:border-0 cursor-pointer transition-colors hover:[&>td]:bg-muted/50 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg ${g.members.some(m => m.enabled) ? (isGroupDepleted(g.members, rateUsageByModel) ? 'opacity-60' : '') : 'opacity-50'}`}
-                      >
-                        <GroupHeaderCells group={g} rank={rankByKey.get(g.key) ?? 0} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
 
             {/* Invisible sentinel: when it nears the viewport the next row chunk

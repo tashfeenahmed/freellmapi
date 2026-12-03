@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Показвай само модели, които могат да работят сега",
+    "readyOnlyModelsHelp": "Приложенията, които зареждат списъка с модели, например Open WebUI, виждат само модели, които могат да приемат заявка в момента. Моделът се появява отново веднага щом може. Приложението все още може да поиска пълния списък."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Крайните точки на System One трябва да приемат POST <base URL>/systemone, както llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Добавям...",
     "discoverModels": "Извличане на модели",
     "probeNow": "Тествай крайната точка",
@@ -954,11 +958,21 @@
     "temperature": "Температура",
     "topP": "Top P",
     "maxTokens": "Максимум токени",
+    "reasoningHeading": "Разсъждение",
+    "reasoningHelp": "Колко мисли моделът, преди да отговори. Запазва се за всеки модел.",
+    "reasoningUnsupported": "Само за поддържани модели. Важи стойността по подразбиране на доставчика.",
+    "reasoningEffort": "Усилие",
+    "reasoningOff": "Изкл.",
+    "reasoningLow": "Ниско",
+    "reasoningMedium": "Средно",
+    "reasoningHigh": "Високо",
+    "thinkingBudget": "Бюджет за мислене",
     "errorTitle": "Заявката беше провалена",
     "attach": "Прикачване на файлове",
     "addMenu": "Add files and tools",
     "attachTooMany": "Може да прикачите до {count} файла на съобщение.",
     "attachTooLarge": "{name} е твърде голям. Ограничението е {max}.",
+    "attachTextTooLarge": "Размерът на {name} е {size}. Текстовите файлове влизат в промпта, затова едно съобщение може да съдържа до {max} текст.",
     "attachUnsupported": "{name} не се поддържа. Прикачете изображения (PNG, JPEG, WebP, GIF) или текстови файлове (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "{name} не може да бъде прочетен.",
     "noVisionBadge": "Без изображения",
@@ -1255,7 +1269,8 @@
       "pi": "Минималистичен агент за терминала, който оформяте със собствени разширения, умения и шаблони за подкани.",
       "reasonix": "Терминален агент за програмиране, създаден за DeepSeek и изграден около кеширането на префикси, така че дългите сесии да остават евтини.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Локален терминален агент за програмиране с устойчиви сесии, разрешения и всеки доставчик, съвместим с OpenAI."
+      "zero": "Локален терминален агент за програмиране с устойчиви сесии, разрешения и всеки доставчик, съвместим с OpenAI.",
+      "dyad": "Настолен конструктор на приложения с отворен код; добавете този шлюз като персонализиран доставчик с URL адреса /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Увереност {value}%",
     "tryServedBy": "{model} · {latency} мс",
     "exampleTitle": "Примерна заявка"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ключ е на пауза заради безплатните лимити. Връща се в {time}.",
+    "manyWithTime": "{count} ключа са на пауза заради безплатните лимити. Връщат се в {time}.",
+    "manyFirstWithTime": "{count} ключа са на пауза заради безплатните лимити. Първият се връща в {time}.",
+    "oneNoTime": "1 ключ е на пауза заради безплатните лимити. Ще се върне сам.",
+    "manyNoTime": "{count} ключа са на пауза заради безплатните лимити. Ще се върнат сами.",
+    "allNoCountWithTime": "Ключовете ви са на пауза заради безплатните лимити. Първият се връща в {time}.",
+    "allNoCount": "Ключовете ви са на пауза заради безплатните лимити. Ще се върнат сами.",
+    "addMoreProviders": "Добавете още доставчици",
+    "moreProvidersHint": "Повече доставчици означават по-малко паузи.",
+    "tryAdding": "Добри безплатни опции:",
+    "keyPausedUntil": "На пауза до {time}",
+    "keyPaused": "На пауза (лимити)",
+    "groupPaused": "{count} на пауза"
   }
 }

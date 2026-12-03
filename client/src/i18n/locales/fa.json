@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "فقط مدل‌هایی که اکنون قابل اجرا هستند نمایش داده شوند",
+    "readyOnlyModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، فقط مدل‌هایی را می‌بینند که همین حالا می‌توانند درخواست بپذیرند. هر مدل به محض آماده شدن دوباره نمایش داده می‌شود. برنامه همچنان می‌تواند فهرست کامل را درخواست کند."
   },
   "models": {
     "title": "مدل ها",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "نقطه‌های پایانی System One باید POST <base URL>/systemone را بپذیرند، مانند llama.cpp، Ollama و LM Studio.",
+    "customDecisionFormat": "قالب",
     "addingCustom": "در حال افزودن…",
     "discoverModels": "دریافت مدل‌ها",
     "probeNow": "آزمایش نقطه پایانی",
@@ -954,11 +958,21 @@
     "temperature": "دما",
     "topP": "Top P",
     "maxTokens": "حداکثر توکن ها",
+    "reasoningHeading": "استدلال",
+    "reasoningHelp": "مدل پیش از پاسخ چقدر فکر کند. برای هر مدل ذخیره می‌شود.",
+    "reasoningUnsupported": "فقط برای مدل‌های پشتیبانی‌شده. پیش‌فرض ارائه‌دهنده اعمال می‌شود.",
+    "reasoningEffort": "میزان تلاش",
+    "reasoningOff": "خاموش",
+    "reasoningLow": "کم",
+    "reasoningMedium": "متوسط",
+    "reasoningHigh": "زیاد",
+    "thinkingBudget": "بودجه فکر کردن",
     "errorTitle": "درخواست ناموفق بود",
     "attach": "پیوست فایل‌ها",
     "addMenu": "Add files and tools",
     "attachTooMany": "در هر پیام حداکثر می‌توانید {count} فایل پیوست کنید.",
     "attachTooLarge": "{name} خیلی بزرگ است. محدودیت {max} است.",
+    "attachTextTooLarge": "حجم {name} برابر {size} است. فایل‌های متنی به پرامپت افزوده می‌شوند، پس هر پیام حداکثر {max} متن می‌تواند داشته باشد.",
     "attachUnsupported": "{name} پشتیبانی نمی‌شود. تصویر (PNG، JPEG، WebP، GIF) یا فایل متنی (TXT، MD، CSV، JSON، LOG) پیوست کنید.",
     "attachFailed": "{name} خوانده نشد.",
     "noVisionBadge": "بدون تصویر",
@@ -1255,7 +1269,8 @@
       "pi": "یک عامل مینیمال ترمینال که با افزونه‌ها، مهارت‌ها و قالب‌های پرامپت خودتان شکلش می‌دهید.",
       "reasonix": "عامل کدنویسی ترمینال که برای DeepSeek ساخته شده و حول کش پیشوند طراحی شده تا جلسه‌های طولانی ارزان بمانند.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "عامل کدنویسی محلی در ترمینال با جلسه‌های ماندگار، کنترل دسترسی و پشتیبانی از هر ارائه‌دهنده سازگار با OpenAI."
+      "zero": "عامل کدنویسی محلی در ترمینال با جلسه‌های ماندگار، کنترل دسترسی و پشتیبانی از هر ارائه‌دهنده سازگار با OpenAI.",
+      "dyad": "سازنده متن‌باز برنامه برای دسکتاپ؛ این دروازه را با نشانی /v1 به‌عنوان ارائه‌دهنده سفارشی اضافه کنید."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% اطمینان",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "نمونه درخواست"
+  },
+  "pausedKeys": {
+    "oneWithTime": "۱ کلید به دلیل محدودیت رایگان متوقف شده است. ساعت {time} برمی‌گردد.",
+    "manyWithTime": "{count} کلید به دلیل محدودیت رایگان متوقف شده‌اند. ساعت {time} برمی‌گردند.",
+    "manyFirstWithTime": "{count} کلید به دلیل محدودیت رایگان متوقف شده‌اند. اولی ساعت {time} برمی‌گردد.",
+    "oneNoTime": "۱ کلید به دلیل محدودیت رایگان متوقف شده است. به صورت خودکار برمی‌گردد.",
+    "manyNoTime": "{count} کلید به دلیل محدودیت رایگان متوقف شده‌اند. به صورت خودکار برمی‌گردند.",
+    "allNoCountWithTime": "کلیدهای شما به دلیل محدودیت رایگان متوقف شده‌اند. اولی ساعت {time} برمی‌گردد.",
+    "allNoCount": "کلیدهای شما به دلیل محدودیت رایگان متوقف شده‌اند. به صورت خودکار برمی‌گردند.",
+    "addMoreProviders": "افزودن ارائه‌دهندگان بیشتر",
+    "moreProvidersHint": "ارائه‌دهندگان بیشتر یعنی توقف کمتر.",
+    "tryAdding": "گزینه‌های رایگان خوب:",
+    "keyPausedUntil": "متوقف تا {time}",
+    "keyPaused": "متوقف به دلیل محدودیت رایگان",
+    "groupPaused": "{count} متوقف"
   }
 }

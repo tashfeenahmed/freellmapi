@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦਿਖਾਓ ਜੋ ਹੁਣ ਚੱਲ ਸਕਦੇ ਹਨ",
+    "readyOnlyModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦੇਖਣਗੀਆਂ ਜੋ ਇਸ ਵੇਲੇ ਬੇਨਤੀ ਲੈ ਸਕਦੇ ਹਨ। ਮਾਡਲ ਤਿਆਰ ਹੁੰਦੇ ਹੀ ਦੁਬਾਰਾ ਦਿਖੇਗਾ। ਐਪ ਹਾਲੇ ਵੀ ਪੂਰੀ ਸੂਚੀ ਮੰਗ ਸਕਦੀ ਹੈ।"
   },
   "models": {
     "title": "ਮਾਡਲ",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ਐਂਡਪੁਆਇੰਟ ਨੂੰ POST <base URL>/systemone ਸਵੀਕਾਰ ਕਰਨਾ ਪਵੇਗਾ, ਜਿਵੇਂ llama.cpp, Ollama ਅਤੇ LM Studio ਕਰਦੇ ਹਨ।",
+    "customDecisionFormat": "ਫਾਰਮੈਟ",
     "addingCustom": "ਜੋੜ ਰਿਹਾ ਹੈ...",
     "discoverModels": "ਮਾਡਲ ਲਿਆਓ",
     "probeNow": "ਐਂਡਪੌਇੰਟ ਪਰਖੋ",
@@ -954,11 +958,21 @@
     "temperature": "ਤਾਪਮਾਨ",
     "topP": "Top P",
     "maxTokens": "ਵੱਧ ਤੋਂ ਵੱਧ ਟੋਕਨ",
+    "reasoningHeading": "ਤਰਕ",
+    "reasoningHelp": "ਜਵਾਬ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਮਾਡਲ ਕਿੰਨਾ ਸੋਚੇ। ਹਰ ਮਾਡਲ ਲਈ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ।",
+    "reasoningUnsupported": "ਸਿਰਫ਼ ਸਮਰਥਿਤ ਮਾਡਲਾਂ ਲਈ। ਪ੍ਰਦਾਤਾ ਦਾ ਡਿਫਾਲਟ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+    "reasoningEffort": "ਕੋਸ਼ਿਸ਼",
+    "reasoningOff": "ਬੰਦ",
+    "reasoningLow": "ਘੱਟ",
+    "reasoningMedium": "ਦਰਮਿਆਨਾ",
+    "reasoningHigh": "ਵੱਧ",
+    "thinkingBudget": "ਸੋਚ ਬਜਟ",
     "errorTitle": "ਬੇਨਤੀ ਅਸਫਲ ਰਹੀ",
     "attach": "ਫਾਈਲਾਂ ਨੱਥੀ ਕਰੋ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ਤੁਸੀਂ ਪ੍ਰਤੀ ਸੁਨੇਹਾ ਵੱਧ ਤੋਂ ਵੱਧ {count} ਫਾਈਲਾਂ ਨੱਥੀ ਕਰ ਸਕਦੇ ਹੋ।",
     "attachTooLarge": "{name} ਬਹੁਤ ਵੱਡੀ ਹੈ। ਸੀਮਾ {max} ਹੈ।",
+    "attachTextTooLarge": "{name} ਦਾ ਆਕਾਰ {size} ਹੈ। ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਪ੍ਰੌਂਪਟ ਵਿੱਚ ਜਾਂਦੀਆਂ ਹਨ, ਇਸ ਲਈ ਇੱਕ ਸੁਨੇਹੇ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {max} ਟੈਕਸਟ ਹੋ ਸਕਦਾ ਹੈ।",
     "attachUnsupported": "{name} ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ। ਚਿੱਤਰ (PNG, JPEG, WebP, GIF) ਜਾਂ ਟੈਕਸਟ ਫਾਈਲਾਂ (TXT, MD, CSV, JSON, LOG) ਨੱਥੀ ਕਰੋ।",
     "attachFailed": "{name} ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ।",
     "noVisionBadge": "ਚਿੱਤਰ ਨਹੀਂ",
@@ -1255,7 +1269,8 @@
       "pi": "ਇੱਕ ਘੱਟੋ-ਘੱਟ ਟਰਮੀਨਲ ਏਜੰਟ, ਜਿਸਨੂੰ ਤੁਸੀਂ ਆਪਣੇ ਐਕਸਟੈਂਸ਼ਨਾਂ, ਹੁਨਰਾਂ ਅਤੇ ਪ੍ਰੌਂਪਟ ਟੈਮਪਲੇਟਾਂ ਨਾਲ ਘੜਦੇ ਹੋ।",
       "reasonix": "DeepSeek ਲਈ ਬਣਿਆ ਟਰਮੀਨਲ ਕੋਡਿੰਗ ਏਜੰਟ, ਪ੍ਰੀਫਿਕਸ ਕੈਸ਼ਿੰਗ ਦੁਆਲੇ ਬਣਾਇਆ ਗਿਆ ਤਾਂ ਜੋ ਲੰਬੇ ਸੈਸ਼ਨ ਵੀ ਸਸਤੇ ਰਹਿਣ।",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "ਸਥਾਈ ਸੈਸ਼ਨਾਂ, ਇਜਾਜ਼ਤਾਂ ਅਤੇ ਕਿਸੇ ਵੀ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਵਾਲਾ ਲੋਕਲ ਟਰਮੀਨਲ ਕੋਡਿੰਗ ਏਜੰਟ।"
+      "zero": "ਸਥਾਈ ਸੈਸ਼ਨਾਂ, ਇਜਾਜ਼ਤਾਂ ਅਤੇ ਕਿਸੇ ਵੀ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਵਾਲਾ ਲੋਕਲ ਟਰਮੀਨਲ ਕੋਡਿੰਗ ਏਜੰਟ।",
+      "dyad": "ਓਪਨ-ਸੋਰਸ ਡੈਸਕਟਾਪ ਐਪ ਬਿਲਡਰ; /v1 URL ਨਾਲ ਇਸ ਗੇਟਵੇ ਨੂੰ ਕਸਟਮ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜੋ।"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% ਯਕੀਨੀ",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ਉਦਾਹਰਨ ਬੇਨਤੀ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ 1 ਕੁੰਜੀ ਰੁਕੀ ਹੋਈ ਹੈ। ਇਹ {time} ਵਜੇ ਵਾਪਸ ਆਵੇਗੀ।",
+    "manyWithTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ {count} ਕੁੰਜੀਆਂ ਰੁਕੀਆਂ ਹੋਈਆਂ ਹਨ। ਇਹ {time} ਵਜੇ ਵਾਪਸ ਆਉਣਗੀਆਂ।",
+    "manyFirstWithTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ {count} ਕੁੰਜੀਆਂ ਰੁਕੀਆਂ ਹੋਈਆਂ ਹਨ। ਪਹਿਲੀ ਕੁੰਜੀ {time} ਵਜੇ ਵਾਪਸ ਆਵੇਗੀ।",
+    "oneNoTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ 1 ਕੁੰਜੀ ਰੁਕੀ ਹੋਈ ਹੈ। ਇਹ ਆਪਣੇ ਆਪ ਵਾਪਸ ਆਵੇਗੀ।",
+    "manyNoTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ {count} ਕੁੰਜੀਆਂ ਰੁਕੀਆਂ ਹੋਈਆਂ ਹਨ। ਇਹ ਆਪਣੇ ਆਪ ਵਾਪਸ ਆਉਣਗੀਆਂ।",
+    "allNoCountWithTime": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ ਤੁਹਾਡੀਆਂ ਕੁੰਜੀਆਂ ਰੁਕੀਆਂ ਹੋਈਆਂ ਹਨ। ਪਹਿਲੀ ਕੁੰਜੀ {time} ਵਜੇ ਵਾਪਸ ਆਵੇਗੀ।",
+    "allNoCount": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ ਤੁਹਾਡੀਆਂ ਕੁੰਜੀਆਂ ਰੁਕੀਆਂ ਹੋਈਆਂ ਹਨ। ਇਹ ਆਪਣੇ ਆਪ ਵਾਪਸ ਆਉਣਗੀਆਂ।",
+    "addMoreProviders": "ਹੋਰ ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਕਰੋ",
+    "moreProvidersHint": "ਵੱਧ ਪ੍ਰਦਾਤਾ ਮਤਲਬ ਘੱਟ ਰੁਕਾਵਟਾਂ।",
+    "tryAdding": "ਵਧੀਆ ਮੁਫ਼ਤ ਵਿਕਲਪ:",
+    "keyPausedUntil": "{time} ਤੱਕ ਰੁਕੀ",
+    "keyPaused": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ ਰੁਕੀ",
+    "groupPaused": "{count} ਰੁਕੀਆਂ"
   }
 }

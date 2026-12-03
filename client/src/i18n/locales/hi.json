@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "सिर्फ़ वे मॉडल दिखाएँ जो अभी चल सकते हैं",
+    "readyOnlyModelsHelp": "मॉडल सूची लोड करने वाले ऐप, जैसे Open WebUI, सिर्फ़ वे मॉडल देखेंगे जो इस समय अनुरोध ले सकते हैं। कोई मॉडल तैयार होते ही फिर से दिखेगा। ऐप अब भी पूरी सूची माँग सकता है।"
   },
   "models": {
     "title": "मॉडल",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One एंडपॉइंट को POST <base URL>/systemone स्वीकार करना होगा, जैसा llama.cpp, Ollama और LM Studio करते हैं।",
+    "customDecisionFormat": "फ़ॉर्मैट",
     "addingCustom": "जोड़ा जा रहा है...",
     "discoverModels": "मॉडल लाएँ",
     "probeNow": "एंडपॉइंट का परीक्षण करें",
@@ -954,11 +958,21 @@
     "temperature": "तापमान",
     "topP": "Top P",
     "maxTokens": "अधिकतम टोकन",
+    "reasoningHeading": "तर्क",
+    "reasoningHelp": "जवाब देने से पहले मॉडल कितना सोचे। हर मॉडल के लिए सहेजा जाता है।",
+    "reasoningUnsupported": "सिर्फ़ समर्थित मॉडल के लिए। प्रदाता का डिफ़ॉल्ट लागू होता है।",
+    "reasoningEffort": "प्रयास",
+    "reasoningOff": "बंद",
+    "reasoningLow": "कम",
+    "reasoningMedium": "मध्यम",
+    "reasoningHigh": "ज़्यादा",
+    "thinkingBudget": "सोचने का बजट",
     "errorTitle": "अनुरोध विफल",
     "attach": "फ़ाइलें संलग्न करें",
     "addMenu": "Add files and tools",
     "attachTooMany": "आप प्रति संदेश अधिकतम {count} फ़ाइलें संलग्न कर सकते हैं।",
     "attachTooLarge": "{name} बहुत बड़ी है। सीमा {max} है।",
+    "attachTextTooLarge": "{name} का आकार {size} है। टेक्स्ट फ़ाइलें प्रॉम्प्ट में जाती हैं, इसलिए एक संदेश में अधिकतम {max} टेक्स्ट हो सकता है।",
     "attachUnsupported": "{name} समर्थित नहीं है। छवियाँ (PNG, JPEG, WebP, GIF) या टेक्स्ट फ़ाइलें (TXT, MD, CSV, JSON, LOG) संलग्न करें।",
     "attachFailed": "{name} को पढ़ा नहीं जा सका।",
     "noVisionBadge": "छवि नहीं",
@@ -1255,7 +1269,8 @@
       "pi": "एक न्यूनतम टर्मिनल एजेंट, जिसे आप अपने एक्सटेंशन, स्किल्स और प्रॉम्प्ट टेम्पलेट से ढालते हैं।",
       "reasonix": "DeepSeek के लिए बना टर्मिनल कोडिंग एजेंट, प्रीफ़िक्स कैशिंग के इर्द-गिर्द बनाया गया ताकि लंबे सेशन भी सस्ते रहें।",
       "zcode": "GLM मॉडलों के लिए Z.ai का कोडिंग एजेंट; प्रदाता रजिस्ट्री से किसी भी OpenAI-संगत एंडपॉइंट से जुड़ता है।",
-      "zero": "एक स्थानीय टर्मिनल कोडिंग एजेंट जिसमें स्थायी सत्र, अनुमतियाँ और किसी भी OpenAI-संगत प्रदाता का समर्थन है।"
+      "zero": "एक स्थानीय टर्मिनल कोडिंग एजेंट जिसमें स्थायी सत्र, अनुमतियाँ और किसी भी OpenAI-संगत प्रदाता का समर्थन है।",
+      "dyad": "ओपन-सोर्स डेस्कटॉप ऐप बिल्डर; /v1 URL के साथ इस गेटवे को कस्टम प्रोवाइडर के रूप में जोड़ें।"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% आश्वस्त",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "उदाहरण अनुरोध"
+  },
+  "pausedKeys": {
+    "oneWithTime": "मुफ्त सीमा के कारण 1 कुंजी रुकी हुई है। यह {time} पर वापस आएगी।",
+    "manyWithTime": "मुफ्त सीमा के कारण {count} कुंजियाँ रुकी हुई हैं। वे {time} पर वापस आएँगी।",
+    "manyFirstWithTime": "मुफ्त सीमा के कारण {count} कुंजियाँ रुकी हुई हैं। पहली कुंजी {time} पर वापस आएगी।",
+    "oneNoTime": "मुफ्त सीमा के कारण 1 कुंजी रुकी हुई है। यह अपने आप वापस आएगी।",
+    "manyNoTime": "मुफ्त सीमा के कारण {count} कुंजियाँ रुकी हुई हैं। वे अपने आप वापस आएँगी।",
+    "allNoCountWithTime": "मुफ्त सीमा के कारण आपकी कुंजियाँ रुकी हुई हैं। पहली कुंजी {time} पर वापस आएगी।",
+    "allNoCount": "मुफ्त सीमा के कारण आपकी कुंजियाँ रुकी हुई हैं। वे अपने आप वापस आएँगी।",
+    "addMoreProviders": "अधिक प्रदाता जोड़ें",
+    "moreProvidersHint": "अधिक प्रदाताओं से रुकावटें कम होती हैं।",
+    "tryAdding": "अच्छे मुफ्त विकल्प:",
+    "keyPausedUntil": "{time} तक रुका हुआ",
+    "keyPaused": "मुफ्त सीमा के कारण रुका",
+    "groupPaused": "{count} रुकी हुई"
   }
 }

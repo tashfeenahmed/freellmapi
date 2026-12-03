@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Onyesha tu miundo inayoweza kufanya kazi sasa",
+    "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili."
   },
   "models": {
     "title": "Mifano",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Ncha za System One lazima zikubali POST <base URL>/systemone, kama llama.cpp, Ollama na LM Studio zinavyofanya.",
+    "customDecisionFormat": "Muundo",
     "addingCustom": "Inaongeza...",
     "discoverModels": "Leta modeli",
     "probeNow": "Jaribu mwisho huu",
@@ -954,11 +958,21 @@
     "temperature": "Halijoto",
     "topP": "Top P",
     "maxTokens": "Kiwango cha juu cha ishara",
+    "reasoningHeading": "Kufikiri",
+    "reasoningHelp": "Kiasi ambacho modeli inafikiri kabla ya kujibu. Huhifadhiwa kwa kila modeli.",
+    "reasoningUnsupported": "Kwa modeli zinazotumika tu. Chaguomsingi la mtoa huduma linatumika.",
+    "reasoningEffort": "Juhudi",
+    "reasoningOff": "Imezimwa",
+    "reasoningLow": "Chini",
+    "reasoningMedium": "Wastani",
+    "reasoningHigh": "Juu",
+    "thinkingBudget": "Bajeti ya kufikiri",
     "errorTitle": "Ombi halijafaulu",
     "attach": "Ambatisha faili",
     "addMenu": "Add files and tools",
     "attachTooMany": "Unaweza kuambatisha hadi faili {count} kwa kila ujumbe.",
     "attachTooLarge": "{name} ni kubwa mno. Kikomo ni {max}.",
+    "attachTextTooLarge": "{name} ina ukubwa wa {size}. Faili za maandishi huingizwa kwenye kidokezo, kwa hivyo ujumbe mmoja unaweza kubeba hadi {max} ya maandishi.",
     "attachUnsupported": "{name} haitumiki. Ambatisha picha (PNG, JPEG, WebP, GIF) au faili za maandishi (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Imeshindwa kusoma {name}.",
     "noVisionBadge": "Hakuna picha",
@@ -1255,7 +1269,8 @@
       "pi": "Wakala mdogo wa terminal unaomuunda kwa viendelezi, ujuzi na violezo vya maagizo vyako mwenyewe.",
       "reasonix": "Wakala wa kuandika msimbo kwenye terminal aliyejengwa kwa ajili ya DeepSeek, kwa msingi wa prefix caching ili vipindi virefu vibaki nafuu.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Wakala wa uandishi wa msimbo kwenye terminal ya ndani yenye vipindi endelevu, ruhusa, na mtoa huduma yeyote anayelingana na OpenAI."
+      "zero": "Wakala wa uandishi wa msimbo kwenye terminal ya ndani yenye vipindi endelevu, ruhusa, na mtoa huduma yeyote anayelingana na OpenAI.",
+      "dyad": "Kiunda programu za kompyuta cha chanzo huria; ongeza lango hili kama mtoa huduma maalum kwa URL ya /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Uhakika wa {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Mfano wa ombi"
+  },
+  "pausedKeys": {
+    "oneWithTime": "Ufunguo 1 umesimamishwa kwa sababu ya kikomo cha bure. Utarudi saa {time}.",
+    "manyWithTime": "Funguo {count} zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi saa {time}.",
+    "manyFirstWithTime": "Funguo {count} zimesimamishwa kwa sababu ya kikomo cha bure. Ya kwanza itarudi saa {time}.",
+    "oneNoTime": "Ufunguo 1 umesimamishwa kwa sababu ya kikomo cha bure. Utarudi wenyewe.",
+    "manyNoTime": "Funguo {count} zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi zenyewe.",
+    "allNoCountWithTime": "Funguo zako zimesimamishwa kwa sababu ya kikomo cha bure. Ya kwanza itarudi saa {time}.",
+    "allNoCount": "Funguo zako zimesimamishwa kwa sababu ya kikomo cha bure. Zitarudi zenyewe.",
+    "addMoreProviders": "Ongeza watoa huduma zaidi",
+    "moreProvidersHint": "Watoa huduma wengi humaanisha kusimama kidogo.",
+    "tryAdding": "Chaguo nzuri za bure:",
+    "keyPausedUntil": "Imesimama hadi {time}",
+    "keyPaused": "Imesimama kwa kikomo cha bure",
+    "groupPaused": "{count} zimesimama"
   }
 }

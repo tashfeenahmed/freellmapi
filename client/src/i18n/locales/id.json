@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Hanya tampilkan model yang bisa berjalan sekarang",
+    "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap."
   },
   "models": {
     "title": "Model",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Endpoint System One harus menerima POST <base URL>/systemone, seperti llama.cpp, Ollama, dan LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Menambahkan…",
     "discoverModels": "Ambil model",
     "probeNow": "Uji endpoint",
@@ -954,11 +958,21 @@
     "temperature": "Temperatur",
     "topP": "Top P",
     "maxTokens": "Token maksimum",
+    "reasoningHeading": "Penalaran",
+    "reasoningHelp": "Seberapa banyak model berpikir sebelum menjawab. Disimpan per model.",
+    "reasoningUnsupported": "Hanya untuk model yang didukung. Bawaan penyedia yang berlaku.",
+    "reasoningEffort": "Upaya",
+    "reasoningOff": "Nonaktif",
+    "reasoningLow": "Rendah",
+    "reasoningMedium": "Sedang",
+    "reasoningHigh": "Tinggi",
+    "thinkingBudget": "Anggaran berpikir",
     "errorTitle": "Permintaan gagal",
     "attach": "Lampirkan file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda dapat melampirkan hingga {count} file per pesan.",
     "attachTooLarge": "{name} terlalu besar. Batasnya adalah {max}.",
+    "attachTextTooLarge": "{name} berukuran {size}. File teks dimasukkan ke prompt, jadi satu pesan dapat memuat hingga {max} teks.",
     "attachUnsupported": "{name} tidak didukung. Lampirkan gambar (PNG, JPEG, WebP, GIF) atau file teks (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tanpa gambar",
@@ -1255,7 +1269,8 @@
       "pi": "Agen terminal minimalis yang Anda bentuk dengan ekstensi, keterampilan, dan templat prompt Anda sendiri.",
       "reasonix": "Agen coding terminal yang dibuat khusus untuk DeepSeek, dibangun di sekitar prefix caching agar sesi panjang tetap murah.",
       "zcode": "Agen kode Z.ai untuk model GLM-nya, terhubung ke endpoint apa pun yang kompatibel dengan OpenAI melalui registri penyedia.",
-      "zero": "Agen coding terminal lokal dengan sesi persisten, kontrol izin, dan penyedia apa pun yang kompatibel dengan OpenAI."
+      "zero": "Agen coding terminal lokal dengan sesi persisten, kontrol izin, dan penyedia apa pun yang kompatibel dengan OpenAI.",
+      "dyad": "Pembuat aplikasi desktop sumber terbuka; tambahkan gateway ini sebagai penyedia kustom dengan URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Yakin {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Contoh permintaan"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 kunci dijeda karena batas gratis. Akan kembali pukul {time}.",
+    "manyWithTime": "{count} kunci dijeda karena batas gratis. Akan kembali pukul {time}.",
+    "manyFirstWithTime": "{count} kunci dijeda karena batas gratis. Yang pertama kembali pukul {time}.",
+    "oneNoTime": "1 kunci dijeda karena batas gratis. Akan kembali otomatis.",
+    "manyNoTime": "{count} kunci dijeda karena batas gratis. Akan kembali otomatis.",
+    "allNoCountWithTime": "Kunci Anda dijeda karena batas gratis. Yang pertama kembali pukul {time}.",
+    "allNoCount": "Kunci Anda dijeda karena batas gratis. Akan kembali otomatis.",
+    "addMoreProviders": "Tambah penyedia lain",
+    "moreProvidersHint": "Lebih banyak penyedia berarti lebih sedikit jeda.",
+    "tryAdding": "Pilihan gratis yang bagus:",
+    "keyPausedUntil": "Dijeda hingga {time}",
+    "keyPaused": "Dijeda karena batas gratis",
+    "groupPaused": "{count} dijeda"
   }
 }

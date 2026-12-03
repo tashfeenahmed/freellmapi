@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Ajoute la date UTC du jour (YYYY-MM-DD) au début du prompt système pour aider les modèles avec la recherche web. Ignoré si l’appelant fournit déjà une date.",
     "injectSystemDateOff": "Désactivé",
     "injectSystemDateWebSearch": "Recherche web",
-    "injectSystemDateAlways": "Toujours"
+    "injectSystemDateAlways": "Toujours",
+    "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
+    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète."
   },
   "models": {
     "title": "Modèles",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Ajouter un modèle de décision",
     "customSearchHint": "Les points de terminaison de recherche doivent accepter POST <URL de base>/search au format de requête de Tavily et renvoyer une liste de résultats.",
     "customDecisionHint": "Les points de terminaison de décision doivent accepter POST <URL de base>/decide et répondre par l'un des choix de la question.",
+    "customDecisionHintSystemOne": "Les points de terminaison System One doivent accepter POST <URL de base>/systemone, comme llama.cpp, Ollama et LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Ajout…",
     "discoverModels": "Récupérer les modèles",
     "probeNow": "Tester l'endpoint",
@@ -954,11 +958,21 @@
     "temperature": "Température",
     "topP": "Top P",
     "maxTokens": "Tokens max",
+    "reasoningHeading": "Raisonnement",
+    "reasoningHelp": "Le temps de réflexion du modèle avant de répondre. Enregistré par modèle.",
+    "reasoningUnsupported": "Uniquement pour les modèles compatibles. La valeur par défaut du fournisseur s'applique.",
+    "reasoningEffort": "Effort",
+    "reasoningOff": "Désactivé",
+    "reasoningLow": "Faible",
+    "reasoningMedium": "Moyen",
+    "reasoningHigh": "Élevé",
+    "thinkingBudget": "Budget de réflexion",
     "errorTitle": "La requête a échoué",
     "attach": "Joindre des fichiers",
     "addMenu": "Add files and tools",
     "attachTooMany": "Vous pouvez joindre jusqu'à {count} fichiers par message.",
     "attachTooLarge": "{name} est trop volumineux. La limite est de {max}.",
+    "attachTextTooLarge": "{name} fait {size}. Les fichiers texte sont ajoutés au prompt, donc un message peut contenir jusqu'à {max} de texte.",
     "attachUnsupported": "{name} n'est pas pris en charge. Joignez des images (PNG, JPEG, WebP, GIF) ou des fichiers texte (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Impossible de lire {name}.",
     "noVisionBadge": "Sans images",
@@ -1255,7 +1269,8 @@
       "pi": "Un agent de terminal minimaliste que vous façonnez avec vos propres extensions, compétences et modèles de prompts.",
       "reasonix": "Un agent de code pour le terminal pensé pour DeepSeek, bâti autour du cache de préfixe pour que les longues sessions restent bon marché.",
       "zcode": "L'agent de code de Z.ai pour ses modèles GLM, compatible avec tout point de terminaison OpenAI via un registre de fournisseurs.",
-      "zero": "Un agent de code local dans le terminal avec sessions durables, gestion des permissions et tout fournisseur compatible OpenAI."
+      "zero": "Un agent de code local dans le terminal avec sessions durables, gestion des permissions et tout fournisseur compatible OpenAI.",
+      "dyad": "Un créateur d'applications de bureau open source ; ajoutez cette passerelle comme fournisseur personnalisé avec l'URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Confiance : {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Exemple de requête"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 clé est en pause à cause des limites gratuites. Elle revient à {time}.",
+    "manyWithTime": "{count} clés sont en pause à cause des limites gratuites. Elles reviennent à {time}.",
+    "manyFirstWithTime": "{count} clés sont en pause à cause des limites gratuites. La première revient à {time}.",
+    "oneNoTime": "1 clé est en pause à cause des limites gratuites. Elle reviendra automatiquement.",
+    "manyNoTime": "{count} clés sont en pause à cause des limites gratuites. Elles reviendront automatiquement.",
+    "allNoCountWithTime": "Vos clés sont en pause à cause des limites gratuites. La première revient à {time}.",
+    "allNoCount": "Vos clés sont en pause à cause des limites gratuites. Elles reviendront automatiquement.",
+    "addMoreProviders": "Ajouter plus de fournisseurs",
+    "moreProvidersHint": "Plus de fournisseurs signifient moins de pauses.",
+    "tryAdding": "Bonnes options gratuites :",
+    "keyPausedUntil": "En pause jusqu'à {time}",
+    "keyPaused": "En pause (limites gratuites)",
+    "groupPaused": "{count} en pause"
   }
 }

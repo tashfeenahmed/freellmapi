@@ -307,19 +307,22 @@ describe('tool generators', () => {
     }
   });
 
-  it('stores the OpenCode key in auth.json, not as an env placeholder in the config', () => {
+  it('stores the OpenCode key as a literal in the config and in auth.json, never as an env placeholder', () => {
     // An `{env:FREELLMAPI_API_KEY}` placeholder only works when the process
     // making the request inherits the variable; unset, it resolves to an empty
-    // key that also overrides a key stored with `/connect`. The key belongs in
-    // OpenCode's credential store instead.
+    // key that also overrides a key stored with `/connect`. OpenCode 2.4+ no
+    // longer reads auth.json for a custom provider, so the key must also be a
+    // literal provider option (read by every version); auth.json stays for
+    // older versions and `/connect`.
     const { files } = tools.find(tool => tool.id === 'opencode')!.generate(context);
     const [config, auth] = files;
     expect(asPosix(config.path)).toBe('/home/tester/.config/opencode/opencode.json');
     expect(asPosix(auth.path)).toBe('/home/tester/.local/share/opencode/auth.json');
     expect(auth.sensitive).toBe(true);
     expect(auth.value).toEqual({ freellmapi: { type: 'api', key: 'freellmapi-test-key' } });
-    expect(config.sensitive).toBeFalsy();
-    expect(JSON.stringify(config.value)).not.toContain('freellmapi-test-key');
+    expect(config.sensitive).toBe(true);
+    expect((config.value as any).provider.freellmapi.options.apiKey).toBe('freellmapi-test-key');
+    expect(JSON.stringify(config.value)).not.toContain('{env:');
 
     // Re-running over a config an older CLI wrote retires the placeholder and
     // leaves the user's other providers and settings alone.
@@ -333,7 +336,7 @@ describe('tool generators', () => {
     const merged = JSON.parse(renderFile(config, previous));
     expect(merged.theme).toBe('dark');
     expect(merged.provider.other.options.apiKey).toBe('keep-me');
-    expect(merged.provider.freellmapi.options).toEqual({ baseURL: 'http://localhost:3000/v1' });
+    expect(merged.provider.freellmapi.options).toEqual({ baseURL: 'http://localhost:3000/v1', apiKey: 'freellmapi-test-key' });
 
     // auth.json is shared with every provider OpenCode has credentials for.
     const existingAuth = JSON.stringify({ anthropic: { type: 'oauth', refresh: 'r' } });
@@ -816,6 +819,18 @@ describe('tool generators', () => {
     expect(value.activeProvider).toBeUndefined();
     expect(value.providers[0].name).toBe('freellmapi-work-box');
     expect(value.providers[0].description).toBe('FreeLLMAPI (Work Box)');
+  });
+
+  it('prints Dyad custom provider values without touching its database (#1913)', () => {
+    const tool = tools.find(entry => entry.id === 'dyad')!;
+    expect(tool.configType).toBe('guide');
+    const generation = tool.generate({ ...context, url: 'http://localhost:3000/' });
+    // Dyad's providers live in its SQLite DB and its keys in the OS keychain.
+    expect(generation.files).toEqual([]);
+    // Dyad appends /models and /chat/completions to the base URL as typed.
+    expect(generation.notes).toContain('API Base URL: http://localhost:3000/v1');
+    expect(generation.notes.join('\n')).toContain('freellmapi-test-key');
+    expect(generation.notes.join('\n')).toContain('Model ID fast-coder');
   });
 
   it('writes AtomCode account and model tables with a root default_model', () => {

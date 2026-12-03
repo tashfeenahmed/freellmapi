@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
+    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan."
   },
   "models": {
     "title": "Mga Modelo",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Dapat tumanggap ang mga System One endpoint ng POST <base URL>/systemone, tulad ng llama.cpp, Ollama at LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Dagdag pa...",
     "discoverModels": "Kunin ang mga modelo",
     "probeNow": "Subukan ang endpoint",
@@ -954,11 +958,21 @@
     "temperature": "Temperatura",
     "topP": "Top P",
     "maxTokens": "Max na token",
+    "reasoningHeading": "Pangangatwiran",
+    "reasoningHelp": "Gaano kalaki ang iniisip ng model bago sumagot. Naka-save bawat model.",
+    "reasoningUnsupported": "Para lang sa mga sinusuportahang model. Default ng provider ang gagamitin.",
+    "reasoningEffort": "Pagsisikap",
+    "reasoningOff": "Naka-off",
+    "reasoningLow": "Mababa",
+    "reasoningMedium": "Katamtaman",
+    "reasoningHigh": "Mataas",
+    "thinkingBudget": "Budget sa pag-iisip",
     "errorTitle": "Nabigo ang kahilingan",
     "attach": "Maglakip ng mga file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",
     "attachTooLarge": "Masyadong malaki ang {name}. Ang limitasyon ay {max}.",
+    "attachTextTooLarge": "Ang {name} ay {size}. Napupunta sa prompt ang mga text file, kaya hanggang {max} na text lang ang kaya ng isang mensahe.",
     "attachUnsupported": "Hindi suportado ang {name}. Maglakip ng mga larawan (PNG, JPEG, WebP, GIF) o mga text file (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Hindi mabasa ang {name}.",
     "noVisionBadge": "Walang larawan",
@@ -1255,7 +1269,8 @@
       "pi": "Isang minimal na terminal agent na hinuhubog mo gamit ang sarili mong mga extension, skill at prompt template.",
       "reasonix": "Isang terminal coding agent na ginawa para sa DeepSeek, nakabatay sa prefix caching para manatiling mura ang mahahabang session.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Isang lokal na terminal coding agent na may matibay na session, mga pahintulot, at anumang provider na tugma sa OpenAI."
+      "zero": "Isang lokal na terminal coding agent na may matibay na session, mga pahintulot, at anumang provider na tugma sa OpenAI.",
+      "dyad": "Isang open-source na app builder para sa desktop; idagdag ang gateway na ito bilang custom provider gamit ang /v1 URL."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% sigurado",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Halimbawang request"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 susi ang naka-pause dahil sa libreng limitasyon. Babalik ito sa {time}.",
+    "manyWithTime": "{count} susi ang naka-pause dahil sa libreng limitasyon. Babalik ang mga ito sa {time}.",
+    "manyFirstWithTime": "{count} susi ang naka-pause dahil sa libreng limitasyon. Babalik ang una sa {time}.",
+    "oneNoTime": "1 susi ang naka-pause dahil sa libreng limitasyon. Kusang babalik ito.",
+    "manyNoTime": "{count} susi ang naka-pause dahil sa libreng limitasyon. Kusang babalik ang mga ito.",
+    "allNoCountWithTime": "Naka-pause ang mga susi mo dahil sa libreng limitasyon. Babalik ang una sa {time}.",
+    "allNoCount": "Naka-pause ang mga susi mo dahil sa libreng limitasyon. Kusang babalik ang mga ito.",
+    "addMoreProviders": "Magdagdag ng provider",
+    "moreProvidersHint": "Mas maraming provider, mas kaunting pause.",
+    "tryAdding": "Magagandang libreng opsyon:",
+    "keyPausedUntil": "Naka-pause hanggang {time}",
+    "keyPaused": "Naka-pause dahil sa limitasyon",
+    "groupPaused": "{count} naka-pause"
   }
 }

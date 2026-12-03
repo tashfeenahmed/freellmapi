@@ -11,6 +11,8 @@ import type {
 } from '@freellmapi/shared/types.js';
 import { routeRequest, hasEnabledToolsModel, resolveStickyPreference, routingReserveTokens, resolveModelGroupCandidates, resolveRoutingChain, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
 import { getDb } from '../db/index.js';
+import { retiredUpstreamSwitchedOffSql } from '../services/model-state.js';
+import { getActiveProfileId } from '../services/profile-models.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
@@ -897,7 +899,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       groupChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
       if (groupChain.length === 0) {
         const placeholders = members.map(() => '?').join(',');
-        const anyEnabled = db.prepare(`SELECT 1 FROM models WHERE id IN (${placeholders}) AND enabled = 1 LIMIT 1`).get(...members);
+        const anyEnabled = db.prepare(`SELECT 1 FROM models m WHERE m.id IN (${placeholders}) AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))} LIMIT 1`).get(...members);
         const reason = anyEnabled ? 'has no providers with an enabled key' : 'is disabled';
         res.status(400).json({
           error: {
@@ -969,7 +971,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // `let`: abortInFlight aborts only the in-flight attempt and replaces the
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
@@ -1214,6 +1218,67 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     res.write(`data: ${JSON.stringify({ type: event, sequence_number: seq++, ...payload })}\n\n`);
   };
 
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits `: keepalive` comments until `response.created`
+  // commits, without blocking failover before content starts.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    sseHeadersFlushed = true;
+  };
+  const emitResponsesFailure = (error: { message: string; type?: string; code?: string; [k: string]: unknown }, model?: string) => {
+    const createdAt = nowUnix();
+    const responseModel = model ?? requestedModelLabel ?? 'auto';
+    const skeleton = {
+      id: responseId,
+      object: 'response',
+      created_at: createdAt,
+      status: 'in_progress',
+      model: responseModel,
+      output: [],
+      output_text: '',
+    };
+    const normalizedError = {
+      code: error.code ?? error.type ?? 'server_error',
+      ...error,
+    };
+    try {
+      if (!streamStarted) {
+        sse('response.created', { response: skeleton });
+        sse('response.in_progress', { response: skeleton });
+        streamStarted = true;
+      }
+      sse('response.failed', {
+        response: {
+          ...skeleton,
+          status: 'failed',
+          error: normalizedError,
+        },
+      });
+    } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        res.write(': keepalive\n\n');
+      },
+    );
+  }
+
+  try {
   // Decision routing (#1354): with the 'decision' strategy on, a decision
   // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
   // this turn routes with. Skipped when the client pinned a model or the
@@ -1294,6 +1359,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         const commit = () => {
           if (streamStarted) return;
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           const skeleton = {
             id: responseId, object: 'response', created_at: nowUnix(),
@@ -1307,33 +1374,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           ctx.disarmHedge();
         };
 
-        // Send the SSE headers once. Split out of commit so the #1642
-        // keep-alive can commit the response with a content-free ping while
-        // the hold window is still open, without sending the event skeleton
-        // early.
-        let headersSentEarly = false;
         const sendSseHeaders = () => {
-          if (headersSentEarly) return;
+          if (sseHeadersFlushed || res.headersSent) {
+            sseHeadersFlushed = true;
+            return;
+          }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
           res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
           setFallbackHeaders(res, attempt, attemptLog);
-          headersSentEarly = true;
+          sseHeadersFlushed = true;
         };
-
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
-        let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
 
         // Open the text output item and stream `text` as its first delta.
         // The text item takes the next free output index (it is NOT always 0 —
@@ -1595,13 +1647,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // A committed stream can't fail over (bytes already sent) — surface a
-          // response.failed event honestly and stop. A pre-commit failure throws
-          // through to the shared loop for cooldown + failover.
-          // streamStarted = real events went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so this attempt is
-          // on the wire and can no longer fail over invisibly.
-          if (streamStarted || headersSentEarly) {
+          // A committed stream (response.created already sent) can't fail over
+          // — surface a response.failed event honestly and stop. If only early
+          // keep-alive headers + comments went out, throw so the shared loop
+          // can still fail over to the next provider (#2217).
+          if (streamStarted) {
             const safe = sanitizeProviderErrorMessage(streamErr.message);
             traceRouteEvent('Responses', {
               event: 'fail',
@@ -1613,16 +1663,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
               error: safe,
             });
             logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, Date.now() - start, safe, ttfbMs, null, null, 'http', failureAttributionFor(streamErr));
-            sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } });
-            res.end();
+            try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } }); } catch { /* socket gone */ }
+            try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
             return 'committed';
           }
           throw streamErr;
-        } finally {
-          // #1642: this attempt is over whichever path it left by — the
-          // keep-alive interval must not outlive it.
-          streamSettled = true;
-          keepaliveStop();
         }
       }
 
@@ -1755,15 +1800,19 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, latency, safeError, null, null, null, 'http', failureAttributionFor(err));
     },
     onFatal: (route, err, attempt) => {
+      const error = { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' };
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        emitResponsesFailure(error, route.modelId);
+        return;
+      }
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' } });
+      res.status(502).json({ error });
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
-      if (streamStarted) {
-        // Headers are already on the wire — the honest status/Retry-After can
-        // only travel in the failed-event payload.
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        // Headers are already on the wire — emit created/in_progress skeleton
+        // first if not started so SDK stream helpers surface the error cleanly.
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1771,11 +1820,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
     onExhausted: (exhaustion, info) => {
-      // The streaming skeleton may already be on the wire — close the SSE stream
-      // with a failed event instead of writing JSON onto a committed response.
-      if (streamStarted) {
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+      // Early keep-alive headers or the streaming skeleton may already be on
+      // the wire — close the SSE stream with a failed event instead of writing
+      // JSON onto a committed response.
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1783,4 +1832,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
   });
+  } catch (err: any) {
+    if (stream && (streamStarted || sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Responses] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      emitResponsesFailure({ message, type: 'server_error', code: 'server_error' });
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }

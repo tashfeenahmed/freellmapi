@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Показувати лише моделі, доступні зараз",
+    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список."
   },
   "models": {
     "title": "Моделі",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Ендпоінти System One мають приймати POST <base URL>/systemone, як llama.cpp, Ollama і LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Додавання…",
     "discoverModels": "Отримати моделі",
     "probeNow": "Протестувати кінцеву точку",
@@ -954,11 +958,21 @@
     "temperature": "Температура",
     "topP": "Top P",
     "maxTokens": "Макс. маркерів",
+    "reasoningHeading": "Міркування",
+    "reasoningHelp": "Скільки модель думає перед відповіддю. Зберігається для кожної моделі.",
+    "reasoningUnsupported": "Лише для підтримуваних моделей. Діє типове значення постачальника.",
+    "reasoningEffort": "Зусилля",
+    "reasoningOff": "Вимк.",
+    "reasoningLow": "Низьке",
+    "reasoningMedium": "Середнє",
+    "reasoningHigh": "Високе",
+    "thinkingBudget": "Бюджет на роздуми",
     "errorTitle": "Запит не виконано",
     "attach": "Прикріпити файли",
     "addMenu": "Add files and tools",
     "attachTooMany": "До одного повідомлення можна прикріпити не більше {count} файлів.",
     "attachTooLarge": "Файл {name} завеликий. Обмеження — {max}.",
+    "attachTextTooLarge": "Розмір {name}: {size}. Текстові файли потрапляють у промпт, тому повідомлення може містити не більше {max} тексту.",
     "attachUnsupported": "{name} не підтримується. Прикріпіть зображення (PNG, JPEG, WebP, GIF) або текстові файли (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Не вдалося прочитати {name}.",
     "noVisionBadge": "Без зображень",
@@ -1255,7 +1269,8 @@
       "pi": "Мінімалістичний термінальний агент, який ви налаштовуєте власними розширеннями, навичками та шаблонами промптів.",
       "reasonix": "Термінальний агент для програмування, створений під DeepSeek і побудований навколо кешування префіксів, щоб довгі сесії залишалися дешевими.",
       "zcode": "Кодувний агент Z.ai для його моделей GLM, що підключається до будь-якого сумісного з OpenAI ендпоінту через реєстр провайдерів.",
-      "zero": "Локальний термінальний агент для програмування зі збереженими сесіями, дозволами та будь-яким OpenAI-сумісним провайдером."
+      "zero": "Локальний термінальний агент для програмування зі збереженими сесіями, дозволами та будь-яким OpenAI-сумісним провайдером.",
+      "dyad": "Конструктор настільних застосунків з відкритим кодом; додайте цей шлюз як власного провайдера з URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Впевненість {value}%",
     "tryServedBy": "{model} · {latency} мс",
     "exampleTitle": "Приклад запиту"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ключ призупинено через безкоштовні ліміти. Він повернеться о {time}.",
+    "manyWithTime": "{count} ключів призупинено через безкоштовні ліміти. Вони повернуться о {time}.",
+    "manyFirstWithTime": "{count} ключів призупинено через безкоштовні ліміти. Перший повернеться о {time}.",
+    "oneNoTime": "1 ключ призупинено через безкоштовні ліміти. Він повернеться сам.",
+    "manyNoTime": "{count} ключів призупинено через безкоштовні ліміти. Вони повернуться самі.",
+    "allNoCountWithTime": "Ваші ключі призупинено через безкоштовні ліміти. Перший повернеться о {time}.",
+    "allNoCount": "Ваші ключі призупинено через безкоштовні ліміти. Вони повернуться самі.",
+    "addMoreProviders": "Додати провайдерів",
+    "moreProvidersHint": "Більше провайдерів означає менше пауз.",
+    "tryAdding": "Хороші безкоштовні варіанти:",
+    "keyPausedUntil": "Пауза до {time}",
+    "keyPaused": "Пауза через ліміти",
+    "groupPaused": "{count} на паузі"
   }
 }

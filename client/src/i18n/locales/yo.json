@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
+    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún."
   },
   "models": {
     "title": "Awọn awoṣe",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Àwọn endpoint System One gbọ́dọ̀ gba POST <base URL>/systemone, bí llama.cpp, Ollama àti LM Studio ṣe ń ṣe.",
+    "customDecisionFormat": "Ìlànà",
     "addingCustom": "Nfi…",
     "discoverModels": "Gba àwọn àwòṣe",
     "probeNow": "Dán ibùdó náà wò",
@@ -954,11 +958,21 @@
     "temperature": "Temperature",
     "topP": "Top P",
     "maxTokens": "Iye ami tó pọ̀ jù",
+    "reasoningHeading": "Ìrònú",
+    "reasoningHelp": "Iye tí àwòṣe yóò fi ronú kí ó tó dáhùn. A ń fi pamọ́ fún àwòṣe kọ̀ọ̀kan.",
+    "reasoningUnsupported": "Fún àwọn àwòṣe tí a ṣe àtìlẹ́yìn fún nìkan. Ètò aiyipada olùpèsè ló ń ṣiṣẹ́.",
+    "reasoningEffort": "Ìsapá",
+    "reasoningOff": "Paa",
+    "reasoningLow": "Kéré",
+    "reasoningMedium": "Àárín",
+    "reasoningHigh": "Gíga",
+    "thinkingBudget": "Ìnáwó ìrònú",
     "errorTitle": "Ibere kuna",
     "attach": "Somọ awọn faili",
     "addMenu": "Add files and tools",
     "attachTooMany": "O le somọ to awọn faili {count} fun ifiranṣẹ kọọkan.",
     "attachTooLarge": "{name} tobi ju. Ààlà ni {max}.",
+    "attachTextTooLarge": "Ìwọ̀n {name} jẹ́ {size}. Àwọn fáìlì ọ̀rọ̀ máa ń wọ inú ìtọ́sọ́nà, nítorí náà ìfiránṣẹ́ kan lè gba ọ̀rọ̀ tó tó {max} nìkan.",
     "attachUnsupported": "A ko ṣe atilẹyin fun {name}. Somọ awọn aworan (PNG, JPEG, WebP, GIF) tabi awọn faili ọrọ (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "A ko le ka {name}.",
     "noVisionBadge": "Ko si aworan",
@@ -1255,7 +1269,8 @@
       "pi": "Aṣojú terminal kékeré tí o ń ṣe àtúnṣe rẹ̀ pẹ̀lú àwọn àfikún, ọgbọ́n àti àwọn àpẹẹrẹ ìtọ́sọ́nà tìrẹ.",
       "reasonix": "Aṣojú kíkọ kóòdù lórí terminal tí a kọ́ fún DeepSeek, tí a gbé ka prefix caching kí àwọn ìgbà pípẹ́ lè máa jẹ́ olówó pọ́ọ́kú.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Aṣojú kíkọ kóòdù lórí terminal abẹ́lé pẹ̀lú ìgbà pípẹ́, àṣẹ, àti olùpèsè èyíkéyìí tó bá OpenAI mu."
+      "zero": "Aṣojú kíkọ kóòdù lórí terminal abẹ́lé pẹ̀lú ìgbà pípẹ́, àṣẹ, àti olùpèsè èyíkéyìí tó bá OpenAI mu.",
+      "dyad": "Olùkọ́ ohun èlò kọ̀ǹpútà orí tábìlì oníṣe ṣíṣí; fi ẹnu ọ̀nà yìí kún un gẹ́gẹ́ bí olùpèsè àdáni pẹ̀lú URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Ó dá a lójú {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Àpẹẹrẹ ìbéèrè"
+  },
+  "pausedKeys": {
+    "oneWithTime": "Bọtini 1 ti duro fun igba diẹ nitori opin ọfẹ. Yóò padà ní {time}.",
+    "manyWithTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà ní {time}.",
+    "manyFirstWithTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Àkọ́kọ́ yóò padà ní {time}.",
+    "oneNoTime": "Bọtini 1 ti duro fun igba diẹ nitori opin ọfẹ. Yóò padà fúnra rẹ̀.",
+    "manyNoTime": "Àwọn bọtini {count} ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà fúnra wọn.",
+    "allNoCountWithTime": "Àwọn bọtini rẹ ti duro fun igba diẹ nitori opin ọfẹ. Àkọ́kọ́ yóò padà ní {time}.",
+    "allNoCount": "Àwọn bọtini rẹ ti duro fun igba diẹ nitori opin ọfẹ. Wọ́n á padà fúnra wọn.",
+    "addMoreProviders": "Fi àwọn olùpèsè kún",
+    "moreProvidersHint": "Olùpèsè púpọ̀ túmọ̀ sí ìdádúró díẹ̀.",
+    "tryAdding": "Àwọn àṣàyàn ọfẹ́ tó dára:",
+    "keyPausedUntil": "Dúró títí {time}",
+    "keyPaused": "Dúró nitori opin ọfẹ",
+    "groupPaused": "{count} dúró"
   }
 }

@@ -18,6 +18,7 @@ import {
   runFallbackLoop,
   newFallbackState,
   cooldownForError,
+  cooldownDecisionForError,
   recordRetryableFailure,
   recordUpstreamSuccess,
   resetEmptyCompletionStreaks,
@@ -417,7 +418,7 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     expect(body.message).not.toContain('rate-limited');
   });
 
-  it('mixed attempts keep the rate-limit body and carry the trail + attempt count', () => {
+  it('mixed rate-limit and quota attempts keep the rate-limit 429 body with clear advice', () => {
     const attempts: AttemptRecord[] = [
       { platform: 'groq', modelId: 'llama-3.3-70b', keyOrdinal: 1, errorClass: 'rate_limited' },
       { platform: 'cloudflare', modelId: 'qwen', keyOrdinal: 2, errorClass: 'daily_quota_exhausted' },
@@ -425,9 +426,9 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     const body = exhaustedRetryError(new Error('429 Too Many Requests'), 20, { attempts });
     expect(body.kind).toBe('rate_limit');
     expect(body.status).toBe(429);
-    expect(body.message).toContain('after 2 attempts');
-    expect(body.message).toContain('groq/llama-3.3-70b key1: rate_limited');
-    expect(body.message).toContain('cloudflare/qwen key2: daily_quota_exhausted');
+    expect(body.code).toBe('rate_limit_exceeded');
+    expect(body.message).toContain('provider free limits');
+    expect(body.message).toContain('Add keys from more providers in Keys.');
   });
 
   it('a timed-out loop says so in the body', () => {
@@ -1029,5 +1030,21 @@ describe('retryable quota errors with token counts', () => {
       expect(state.skipModels.has(route.modelDbId)).toBe(false);
     }
     expect(state.skipPlatforms.has('fake')).toBe(false);
+  });
+
+  it('classifies Groq 429 with Used 4030 as rate_limited and skips only the key, not the model', () => {
+    const state = newFallbackState();
+    const route = fakeRoute({ platform: 'groq', modelId: 'openai/gpt-oss-120b', modelDbId: 42, keyId: 7 });
+    const err = Object.assign(
+      new Error('Groq API error 429: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4030, Requested 4000. Please try again in 15s.'),
+      { status: 429 },
+    );
+
+    expect(classifyAttemptError(err)).toBe('rate_limited');
+    expect(cooldownDecisionForError(route, err).source).not.toBe('tier');
+
+    recordRetryableFailure(route, err, state);
+    expect(state.skipModels.has(route.modelDbId)).toBe(false);
+    expect(state.skipKeys.has(`${route.platform}:${route.modelId}:${route.keyId}`)).toBe(true);
   });
 });

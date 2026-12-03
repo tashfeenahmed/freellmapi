@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Vis kun modeller, der kan køre nu",
+    "readyOnlyModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser kun modeller, der kan tage imod en forespørgsel lige nu. En model vises igen, så snart den kan. En app kan stadig bede om hele listen."
   },
   "models": {
     "title": "Modeller",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One-endpoints skal acceptere POST <base URL>/systemone, som llama.cpp, Ollama og LM Studio gør.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Tilføjer...",
     "discoverModels": "Hent modeller",
     "probeNow": "Test endpointet",
@@ -954,11 +958,21 @@
     "temperature": "Temperatur",
     "topP": "Top P",
     "maxTokens": "Maks. tokens",
+    "reasoningHeading": "Ræsonnering",
+    "reasoningHelp": "Hvor meget modellen tænker, før den svarer. Gemmes pr. model.",
+    "reasoningUnsupported": "Kun for understøttede modeller. Udbyderens standard gælder.",
+    "reasoningEffort": "Indsats",
+    "reasoningOff": "Fra",
+    "reasoningLow": "Lav",
+    "reasoningMedium": "Mellem",
+    "reasoningHigh": "Høj",
+    "thinkingBudget": "Tænkebudget",
     "errorTitle": "Anmodningen mislykkedes",
     "attach": "Vedhæft filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan vedhæfte op til {count} filer pr. besked.",
     "attachTooLarge": "{name} er for stor. Grænsen er {max}.",
+    "attachTextTooLarge": "{name} fylder {size}. Tekstfiler indsættes i prompten, så en besked kan rumme højst {max} tekst.",
     "attachUnsupported": "{name} understøttes ikke. Vedhæft billeder (PNG, JPEG, WebP, GIF) eller tekstfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunne ikke læse {name}.",
     "noVisionBadge": "Ingen billeder",
@@ -1255,7 +1269,8 @@
       "pi": "En minimal terminalagent, du former med dine egne udvidelser, færdigheder og prompt-skabeloner.",
       "reasonix": "En terminalbaseret kodeagent bygget til DeepSeek omkring prefix-caching, så lange sessioner forbliver billige.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "En lokal terminalbaseret kodeagent med vedvarende sessioner, tilladelser og enhver OpenAI-kompatibel udbyder."
+      "zero": "En lokal terminalbaseret kodeagent med vedvarende sessioner, tilladelser og enhver OpenAI-kompatibel udbyder.",
+      "dyad": "En open source-appbygger til skrivebordet; tilføj denne gateway som en brugerdefineret udbyder med /v1-URL'en."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value} % sikker",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Eksempel på anmodning"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 nøgle er sat på pause af gratisgrænser. Den er tilbage kl. {time}.",
+    "manyWithTime": "{count} nøgler er sat på pause af gratisgrænser. De er tilbage kl. {time}.",
+    "manyFirstWithTime": "{count} nøgler er sat på pause af gratisgrænser. Den første er tilbage kl. {time}.",
+    "oneNoTime": "1 nøgle er sat på pause af gratisgrænser. Den kommer tilbage af sig selv.",
+    "manyNoTime": "{count} nøgler er sat på pause af gratisgrænser. De kommer tilbage af sig selv.",
+    "allNoCountWithTime": "Dine nøgler er sat på pause af gratisgrænser. Den første er tilbage kl. {time}.",
+    "allNoCount": "Dine nøgler er sat på pause af gratisgrænser. De kommer tilbage af sig selv.",
+    "addMoreProviders": "Tilføj flere udbydere",
+    "moreProvidersHint": "Flere udbydere giver færre pauser.",
+    "tryAdding": "Gode gratis muligheder:",
+    "keyPausedUntil": "På pause til {time}",
+    "keyPaused": "På pause af gratisgrænser",
+    "groupPaused": "{count} på pause"
   }
 }

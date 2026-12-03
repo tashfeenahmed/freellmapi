@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Добавляет текущую дату UTC (YYYY-MM-DD) в начало системного промпта, чтобы модели использовали актуальный год при веб-поиске. Пропускается, если дата уже указана.",
     "injectSystemDateOff": "Выкл",
     "injectSystemDateWebSearch": "Веб-поиск",
-    "injectSystemDateAlways": "Всегда"
+    "injectSystemDateAlways": "Всегда",
+    "readyOnlyModels": "Показывать только модели, доступные сейчас",
+    "readyOnlyModelsHelp": "Приложения, которые загружают список моделей, например Open WebUI, видят только модели, способные принять запрос прямо сейчас. Модель снова появится, как только сможет. Приложение по-прежнему может запросить полный список."
   },
   "models": {
     "title": "Модели",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Эндпоинты System One должны принимать POST <base URL>/systemone, как llama.cpp, Ollama и LM Studio.",
+    "customDecisionFormat": "Формат",
     "addingCustom": "Добавление…",
     "discoverModels": "Получить модели",
     "probeNow": "Протестировать конечную точку",
@@ -954,11 +958,21 @@
     "temperature": "Температура",
     "topP": "Top P",
     "maxTokens": "Макс. токенов",
+    "reasoningHeading": "Рассуждение",
+    "reasoningHelp": "Сколько модель думает перед ответом. Сохраняется для каждой модели.",
+    "reasoningUnsupported": "Только для поддерживаемых моделей. Действует значение поставщика по умолчанию.",
+    "reasoningEffort": "Усилие",
+    "reasoningOff": "Выкл.",
+    "reasoningLow": "Низкое",
+    "reasoningMedium": "Среднее",
+    "reasoningHigh": "Высокое",
+    "thinkingBudget": "Бюджет на размышления",
     "errorTitle": "Запрос не выполнен",
     "attach": "Прикрепить файлы",
     "addMenu": "Add files and tools",
     "attachTooMany": "К одному сообщению можно прикрепить не более {count} файлов.",
     "attachTooLarge": "Файл {name} слишком большой. Лимит — {max}.",
+    "attachTextTooLarge": "Размер {name}: {size}. Текстовые файлы попадают в промпт, поэтому сообщение может содержать не более {max} текста.",
     "attachUnsupported": "{name} не поддерживается. Прикрепите изображения (PNG, JPEG, WebP, GIF) или текстовые файлы (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Не удалось прочитать {name}.",
     "noVisionBadge": "Без изображений",
@@ -1255,7 +1269,8 @@
       "pi": "Минималистичный терминальный агент, который вы настраиваете своими расширениями, навыками и шаблонами промптов.",
       "reasonix": "Терминальный агент для программирования, созданный под DeepSeek и построенный вокруг кэширования префиксов, чтобы длинные сессии оставались дешёвыми.",
       "zcode": "Кодовый агент Z.ai для его моделей GLM, подключаемый к любому OpenAI-совместимому эндпоинту через реестр провайдеров.",
-      "zero": "Локальный терминальный агент для программирования с сохранными сессиями, правами доступа и любым OpenAI-совместимым провайдером."
+      "zero": "Локальный терминальный агент для программирования с сохранными сессиями, правами доступа и любым OpenAI-совместимым провайдером.",
+      "dyad": "Конструктор настольных приложений с открытым исходным кодом; добавьте этот шлюз как пользовательского провайдера с URL /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "Уверенность {value}%",
     "tryServedBy": "{model} · {latency} мс",
     "exampleTitle": "Пример запроса"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ключ приостановлен из-за бесплатных лимитов. Он вернётся в {time}.",
+    "manyWithTime": "{count} ключей приостановлены из-за бесплатных лимитов. Они вернутся в {time}.",
+    "manyFirstWithTime": "{count} ключей приостановлены из-за бесплатных лимитов. Первый вернётся в {time}.",
+    "oneNoTime": "1 ключ приостановлен из-за бесплатных лимитов. Он вернётся сам.",
+    "manyNoTime": "{count} ключей приостановлены из-за бесплатных лимитов. Они вернутся сами.",
+    "allNoCountWithTime": "Ваши ключи приостановлены из-за бесплатных лимитов. Первый вернётся в {time}.",
+    "allNoCount": "Ваши ключи приостановлены из-за бесплатных лимитов. Они вернутся сами.",
+    "addMoreProviders": "Добавить провайдеров",
+    "moreProvidersHint": "Больше провайдеров, меньше пауз.",
+    "tryAdding": "Хорошие бесплатные варианты:",
+    "keyPausedUntil": "Пауза до {time}",
+    "keyPaused": "Пауза по лимитам",
+    "groupPaused": "{count} на паузе"
   }
 }

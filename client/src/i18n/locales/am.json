@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
+    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።"
   },
   "models": {
     "title": "ሞዴሎች",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "የSystem One ኢንድፖይንቶች POST <base URL>/systemone መቀበል አለባቸው፣ ልክ እንደ llama.cpp፣ Ollama እና LM Studio።",
+    "customDecisionFormat": "ቅርጸት",
     "addingCustom": "በማከል ላይ...",
     "discoverModels": "ሞዴሎችን አምጣ",
     "probeNow": "የመጨረሻ ነጥቡን ይፈትሹ",
@@ -954,11 +958,21 @@
     "temperature": "ሙቀት",
     "topP": "Top P",
     "maxTokens": "ከፍተኛ ማስኬቶች",
+    "reasoningHeading": "ማሰላሰል",
+    "reasoningHelp": "ሞዴሉ ከመመለሱ በፊት ምን ያህል እንደሚያስብ። ለእያንዳንዱ ሞዴል ይቀመጣል።",
+    "reasoningUnsupported": "ለሚደገፉ ሞዴሎች ብቻ። የአቅራቢው ነባር ቅንብር ይሠራል።",
+    "reasoningEffort": "ጥረት",
+    "reasoningOff": "ጠፍቷል",
+    "reasoningLow": "ዝቅተኛ",
+    "reasoningMedium": "መካከለኛ",
+    "reasoningHigh": "ከፍተኛ",
+    "thinkingBudget": "የማሰቢያ በጀት",
     "errorTitle": "ጥያቄ አልተሳካም",
     "attach": "ፋይሎችን ያያይዙ",
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",
     "attachTooLarge": "{name} በጣም ትልቅ ነው። ገደቡ {max} ነው።",
+    "attachTextTooLarge": "{name} መጠኑ {size} ነው። የጽሑፍ ፋይሎች ወደ ጥያቄው ስለሚገቡ አንድ መልእክት እስከ {max} ጽሑፍ ብቻ መያዝ ይችላል።",
     "attachUnsupported": "{name} አይደገፍም። ምስሎችን (PNG, JPEG, WebP, GIF) ወይም የጽሑፍ ፋይሎችን (TXT, MD, CSV, JSON, LOG) ያያይዙ።",
     "attachFailed": "{name} ማንበብ አልተቻለም።",
     "noVisionBadge": "ምስል የለም",
@@ -1255,7 +1269,8 @@
       "pi": "በራስዎ ቅጥያዎች፣ ክህሎቶች እና የጥያቄ አብነቶች የሚቀርጹት አነስተኛ የተርሚናል ኤጀንት።",
       "reasonix": "ለDeepSeek የተሰራ የተርሚናል ኮዲንግ ወኪል፤ ረጅም ክፍለ ጊዜዎች ርካሽ እንዲሆኑ በprefix caching ዙሪያ የተገነባ።",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "ዘላቂ ክፍለ ጊዜዎች፣ ፈቃዶች እና ከOpenAI ጋር የሚስማማ ማንኛውም አቅራቢ ያለው የአካባቢ ተርሚናል ኮዲንግ ወኪል።"
+      "zero": "ዘላቂ ክፍለ ጊዜዎች፣ ፈቃዶች እና ከOpenAI ጋር የሚስማማ ማንኛውም አቅራቢ ያለው የአካባቢ ተርሚናል ኮዲንግ ወኪል።",
+      "dyad": "የክፍት ምንጭ የዴስክቶፕ መተግበሪያ ገንቢ፤ ይህን መግቢያ በ/v1 URL እንደ ብጁ አቅራቢ ያክሉ።"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% እርግጠኛ",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "የጥያቄ ምሳሌ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 ቁልፍ በነጻ ገደብ ምክንያት ለጊዜው ቆሟል። በ {time} ይመለሳል።",
+    "manyWithTime": "{count} ቁልፎች በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በ {time} ይመለሳሉ።",
+    "manyFirstWithTime": "{count} ቁልፎች በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። የመጀመሪያው በ {time} ይመለሳል።",
+    "oneNoTime": "1 ቁልፍ በነጻ ገደብ ምክንያት ለጊዜው ቆሟል። በራሱ ይመለሳል።",
+    "manyNoTime": "{count} ቁልፎች በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በራሳቸው ይመለሳሉ።",
+    "allNoCountWithTime": "ቁልፎችዎ በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። የመጀመሪያው በ {time} ይመለሳል።",
+    "allNoCount": "ቁልፎችዎ በነጻ ገደብ ምክንያት ለጊዜው ቆመዋል። በራሳቸው ይመለሳሉ።",
+    "addMoreProviders": "ተጨማሪ አቅራቢዎችን ያክሉ",
+    "moreProvidersHint": "ተጨማሪ አቅራቢዎች ማለት ያነሱ መቆሞች ናቸው።",
+    "tryAdding": "ጥሩ ነጻ አማራጮች:",
+    "keyPausedUntil": "እስከ {time} ቆሟል",
+    "keyPaused": "በነጻ ገደብ ቆሟል",
+    "groupPaused": "{count} ቆመዋል"
   }
 }

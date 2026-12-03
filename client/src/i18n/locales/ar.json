@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
+    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة."
   },
   "models": {
     "title": "نماذج",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "يجب أن تقبل نقاط نهاية System One الطلب POST <base URL>/systemone، كما تفعل llama.cpp وOllama وLM Studio.",
+    "customDecisionFormat": "التنسيق",
     "addingCustom": "جارٍ الإضافة…",
     "discoverModels": "جلب النماذج",
     "probeNow": "اختبار نقطة النهاية",
@@ -954,11 +958,21 @@
     "temperature": "درجة الحرارة",
     "topP": "Top P",
     "maxTokens": "الحد الأقصى للرموز",
+    "reasoningHeading": "الاستدلال",
+    "reasoningHelp": "مقدار تفكير النموذج قبل أن يجيب. يُحفظ لكل نموذج.",
+    "reasoningUnsupported": "للنماذج المدعومة فقط. يُطبَّق الإعداد الافتراضي للمزوّد.",
+    "reasoningEffort": "الجهد",
+    "reasoningOff": "إيقاف",
+    "reasoningLow": "منخفض",
+    "reasoningMedium": "متوسط",
+    "reasoningHigh": "مرتفع",
+    "thinkingBudget": "ميزانية التفكير",
     "errorTitle": "فشل الطلب",
     "attach": "إرفاق الملفات",
     "addMenu": "Add files and tools",
     "attachTooMany": "يمكنك إرفاق ما يصل إلى {count} ملفات لكل رسالة.",
     "attachTooLarge": "حجم {name} كبير جدًا. الحد الأقصى هو {max}.",
+    "attachTextTooLarge": "حجم {name} هو {size}. تُضاف الملفات النصية إلى الموجه، لذا يمكن أن تحمل الرسالة الواحدة حتى {max} من النص.",
     "attachUnsupported": "{name} غير مدعوم. أرفق صورًا (PNG، JPEG، WebP، GIF) أو ملفات نصية (TXT، MD، CSV، JSON، LOG).",
     "attachFailed": "تعذّرت قراءة {name}.",
     "noVisionBadge": "بدون صور",
@@ -1255,7 +1269,8 @@
       "pi": "إطار وكيل بسيط في الطرفية تُشكّله بإضافاتك ومهاراتك وقوالب أوامرك الخاصة.",
       "reasonix": "وكيل برمجة للطرفية مصمّم أصلًا لـ DeepSeek، مبني حول التخزين المؤقت للبادئات لتبقى الجلسات الطويلة رخيصة.",
       "zcode": "وكيل البرمجة من Z.ai لنماذج GLM الخاصة به، ويتصل بأي نقطة نهاية متوافقة مع OpenAI عبر سجل المزودات.",
-      "zero": "وكيل برمجة محلي للطرفية يدعم الجلسات الدائمة والأذونات وأي مزود متوافق مع OpenAI."
+      "zero": "وكيل برمجة محلي للطرفية يدعم الجلسات الدائمة والأذونات وأي مزود متوافق مع OpenAI.",
+      "dyad": "أداة مفتوحة المصدر لبناء التطبيقات على سطح المكتب؛ أضف هذه البوابة كمزود مخصص بعنوان /v1."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "ثقة {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "مثال على الطلب"
+  },
+  "pausedKeys": {
+    "oneWithTime": "تم إيقاف مفتاح واحد مؤقتاً بسبب الحدود المجانية. يعود في {time}.",
+    "manyWithTime": "تم إيقاف {count} مفاتيح مؤقتاً بسبب الحدود المجانية. تعود في {time}.",
+    "manyFirstWithTime": "تم إيقاف {count} مفاتيح مؤقتاً بسبب الحدود المجانية. يعود الأول في {time}.",
+    "oneNoTime": "تم إيقاف مفتاح واحد مؤقتاً بسبب الحدود المجانية. سيعود تلقائياً.",
+    "manyNoTime": "تم إيقاف {count} مفاتيح مؤقتاً بسبب الحدود المجانية. ستعود تلقائياً.",
+    "allNoCountWithTime": "مفاتيحك متوقفة مؤقتاً بسبب الحدود المجانية. يعود الأول في {time}.",
+    "allNoCount": "مفاتيحك متوقفة مؤقتاً بسبب الحدود المجانية. ستعود تلقائياً.",
+    "addMoreProviders": "إضافة المزيد من المزودين",
+    "moreProvidersHint": "المزيد من المزودين يعني توقفاً أقل.",
+    "tryAdding": "خيارات مجانية جيدة:",
+    "keyPausedUntil": "متوقف حتى {time}",
+    "keyPaused": "متوقف بسبب الحدود المجانية",
+    "groupPaused": "{count} متوقف"
   }
 }

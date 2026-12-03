@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Vis bare modeller som kan kjøre nå",
+    "readyOnlyModelsHelp": "Apper som henter modellisten, for eksempel Open WebUI, ser bare modeller som kan ta imot en forespørsel akkurat nå. En modell vises igjen så snart den kan. En app kan fortsatt be om hele listen."
   },
   "models": {
     "title": "Modeller",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One-endepunkter må godta POST <base URL>/systemone, slik llama.cpp, Ollama og LM Studio gjør.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Legger til...",
     "discoverModels": "Hent modeller",
     "probeNow": "Test endepunktet",
@@ -954,11 +958,21 @@
     "temperature": "Temperatur",
     "topP": "Top P",
     "maxTokens": "Maks. tokens",
+    "reasoningHeading": "Resonnering",
+    "reasoningHelp": "Hvor mye modellen tenker før den svarer. Lagres per modell.",
+    "reasoningUnsupported": "Bare for støttede modeller. Leverandørens standard gjelder.",
+    "reasoningEffort": "Innsats",
+    "reasoningOff": "Av",
+    "reasoningLow": "Lav",
+    "reasoningMedium": "Middels",
+    "reasoningHigh": "Høy",
+    "thinkingBudget": "Tenkebudsjett",
     "errorTitle": "Forespørselen ble avvist",
     "attach": "Legg ved filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan legge ved opptil {count} filer per melding.",
     "attachTooLarge": "{name} er for stor. Grensen er {max}.",
+    "attachTextTooLarge": "{name} er på {size}. Tekstfiler legges inn i prompten, så en melding kan inneholde opptil {max} tekst.",
     "attachUnsupported": "{name} støttes ikke. Legg ved bilder (PNG, JPEG, WebP, GIF) eller tekstfiler (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Kunne ikke lese {name}.",
     "noVisionBadge": "Ingen bilder",
@@ -1255,7 +1269,8 @@
       "pi": "En minimal terminalagent du former med egne utvidelser, ferdigheter og promptmaler.",
       "reasonix": "En terminalbasert kodeagent laget for DeepSeek rundt prefiks-caching, slik at lange økter forblir billige.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "En lokal terminalbasert kodeagent med varige økter, tillatelser og støtte for enhver OpenAI-kompatibel leverandør."
+      "zero": "En lokal terminalbasert kodeagent med varige økter, tillatelser og støtte for enhver OpenAI-kompatibel leverandør.",
+      "dyad": "En appbygger med åpen kildekode for skrivebordet; legg til denne gatewayen som en egendefinert leverandør med /v1-URL-en."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value} % sikker",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Eksempelforespørsel"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 nøkkel er satt på pause av gratisgrenser. Den er tilbake kl. {time}.",
+    "manyWithTime": "{count} nøkler er satt på pause av gratisgrenser. De er tilbake kl. {time}.",
+    "manyFirstWithTime": "{count} nøkler er satt på pause av gratisgrenser. Den første er tilbake kl. {time}.",
+    "oneNoTime": "1 nøkkel er satt på pause av gratisgrenser. Den kommer tilbake av seg selv.",
+    "manyNoTime": "{count} nøkler er satt på pause av gratisgrenser. De kommer tilbake av seg selv.",
+    "allNoCountWithTime": "Nøklene dine er satt på pause av gratisgrenser. Den første er tilbake kl. {time}.",
+    "allNoCount": "Nøklene dine er satt på pause av gratisgrenser. De kommer tilbake av seg selv.",
+    "addMoreProviders": "Legg til flere leverandører",
+    "moreProvidersHint": "Flere leverandører betyr færre pauser.",
+    "tryAdding": "Gode gratis alternativer:",
+    "keyPausedUntil": "Pauset til {time}",
+    "keyPaused": "Pauset av gratisgrenser",
+    "groupPaused": "{count} pauset"
   }
 }

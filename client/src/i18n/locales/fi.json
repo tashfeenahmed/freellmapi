@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
+    "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan."
   },
   "models": {
     "title": "Mallit",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One -päätepisteiden on hyväksyttävä POST <base URL>/systemone, kuten llama.cpp, Ollama ja LM Studio tekevät.",
+    "customDecisionFormat": "Muoto",
     "addingCustom": "Lisään...",
     "discoverModels": "Hae mallit",
     "probeNow": "Testaa päätepiste",
@@ -954,11 +958,21 @@
     "temperature": "Lämpötila",
     "topP": "Top P",
     "maxTokens": "Tokenien enimmäismäärä",
+    "reasoningHeading": "Päättely",
+    "reasoningHelp": "Kuinka paljon malli miettii ennen vastausta. Tallennetaan malleittain.",
+    "reasoningUnsupported": "Vain tuetuille malleille. Palveluntarjoajan oletus on käytössä.",
+    "reasoningEffort": "Panostus",
+    "reasoningOff": "Pois",
+    "reasoningLow": "Matala",
+    "reasoningMedium": "Keskitaso",
+    "reasoningHigh": "Korkea",
+    "thinkingBudget": "Ajattelubudjetti",
     "errorTitle": "Pyyntö epäonnistui",
     "attach": "Liitä tiedostoja",
     "addMenu": "Add files and tools",
     "attachTooMany": "Voit liittää enintään {count} tiedostoa viestiä kohden.",
     "attachTooLarge": "{name} on liian suuri. Raja on {max}.",
+    "attachTextTooLarge": "{name} on kooltaan {size}. Tekstitiedostot lisätään kehotteeseen, joten viestissä voi olla enintään {max} tekstiä.",
     "attachUnsupported": "{name} ei ole tuettu. Liitä kuvia (PNG, JPEG, WebP, GIF) tai tekstitiedostoja (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Tiedostoa {name} ei voitu lukea.",
     "noVisionBadge": "Ei kuvia",
@@ -1255,7 +1269,8 @@
       "pi": "Minimalistinen terminaaliagentti, jota muokkaat omilla laajennuksilla, taidoilla ja kehotepohjilla.",
       "reasonix": "DeepSeekille rakennettu päätteen koodausagentti, joka nojaa etuliitevälimuistiin, jotta pitkät istunnot pysyvät edullisina.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "Paikallinen päätteen koodausagentti pysyvillä istunnoilla, käyttöoikeuksilla ja tuella mille tahansa OpenAI-yhteensopivalle palveluntarjoajalle."
+      "zero": "Paikallinen päätteen koodausagentti pysyvillä istunnoilla, käyttöoikeuksilla ja tuella mille tahansa OpenAI-yhteensopivalle palveluntarjoajalle.",
+      "dyad": "Avoimen lähdekoodin työpöytäsovellusten rakentaja; lisää tämä yhdyskäytävä mukautetuksi palveluntarjoajaksi /v1-osoitteella."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value} % varma",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Esimerkkipyyntö"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 avain on tauolla ilmaisen kiintiön vuoksi. Se palaa klo {time}.",
+    "manyWithTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ne palaavat klo {time}.",
+    "manyFirstWithTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ensimmäinen palaa klo {time}.",
+    "oneNoTime": "1 avain on tauolla ilmaisen kiintiön vuoksi. Se palaa automaattisesti.",
+    "manyNoTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ne palaavat automaattisesti.",
+    "allNoCountWithTime": "Avaimesi ovat tauolla ilmaisen kiintiön vuoksi. Ensimmäinen palaa klo {time}.",
+    "allNoCount": "Avaimesi ovat tauolla ilmaisen kiintiön vuoksi. Ne palaavat automaattisesti.",
+    "addMoreProviders": "Lisää palveluntarjoajia",
+    "moreProvidersHint": "Enemmän tarjoajia tarkoittaa vähemmän taukoja.",
+    "tryAdding": "Hyviä ilmaisia vaihtoehtoja:",
+    "keyPausedUntil": "Tauolla klo {time} asti",
+    "keyPaused": "Tauolla kiintiön vuoksi",
+    "groupPaused": "{count} tauolla"
   }
 }

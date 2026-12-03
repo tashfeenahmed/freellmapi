@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "শুধু এখন চালু হতে পারে এমন মডেল দেখাও",
+    "readyOnlyModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো শুধু সেই মডেলগুলো দেখবে যেগুলো এই মুহূর্তে অনুরোধ নিতে পারে। কোনো মডেল প্রস্তুত হলেই আবার দেখা যাবে। অ্যাপ চাইলে এখনও পুরো তালিকা চাইতে পারে।"
   },
   "models": {
     "title": "মডেল",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One এন্ডপয়েন্টকে POST <base URL>/systemone গ্রহণ করতে হবে, যেমন llama.cpp, Ollama ও LM Studio করে।",
+    "customDecisionFormat": "ফরম্যাট",
     "addingCustom": "যোগ করা হচ্ছে...",
     "discoverModels": "মডেল আনুন",
     "probeNow": "এন্ডপয়েন্ট পরীক্ষা করুন",
@@ -954,11 +958,21 @@
     "temperature": "তাপমাত্রা",
     "topP": "Top P",
     "maxTokens": "সর্বোচ্চ টোকেন",
+    "reasoningHeading": "যুক্তি",
+    "reasoningHelp": "উত্তর দেওয়ার আগে মডেল কতটা ভাববে। প্রতিটি মডেলের জন্য সংরক্ষিত হয়।",
+    "reasoningUnsupported": "শুধু সমর্থিত মডেলের জন্য। প্রদানকারীর ডিফল্ট প্রযোজ্য।",
+    "reasoningEffort": "প্রচেষ্টা",
+    "reasoningOff": "বন্ধ",
+    "reasoningLow": "কম",
+    "reasoningMedium": "মাঝারি",
+    "reasoningHigh": "বেশি",
+    "thinkingBudget": "চিন্তার বাজেট",
     "errorTitle": "অনুরোধ ব্যর্থ হয়েছে",
     "attach": "ফাইল সংযুক্ত করুন",
     "addMenu": "Add files and tools",
     "attachTooMany": "আপনি প্রতি বার্তায় সর্বোচ্চ {count}টি ফাইল সংযুক্ত করতে পারেন।",
     "attachTooLarge": "{name} খুব বড়। সীমা হল {max}।",
+    "attachTextTooLarge": "{name}-এর আকার {size}। টেক্সট ফাইল প্রম্পটে যুক্ত হয়, তাই একটি বার্তায় সর্বোচ্চ {max} টেক্সট রাখা যায়।",
     "attachUnsupported": "{name} সমর্থিত নয়। ছবি (PNG, JPEG, WebP, GIF) বা পাঠ্য ফাইল (TXT, MD, CSV, JSON, LOG) সংযুক্ত করুন।",
     "attachFailed": "{name} পড়া যায়নি।",
     "noVisionBadge": "ছবি নেই",
@@ -1255,7 +1269,8 @@
       "pi": "একটি ন্যূনতম টার্মিনাল এজেন্ট, যা আপনি নিজের এক্সটেনশন, দক্ষতা ও প্রম্পট টেমপ্লেট দিয়ে গড়ে নেন।",
       "reasonix": "DeepSeek-এর জন্য তৈরি টার্মিনাল কোডিং এজেন্ট, প্রিফিক্স ক্যাশিং ঘিরে গড়া যাতে দীর্ঘ সেশনও সস্তা থাকে।",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "স্থায়ী সেশন, অনুমতি এবং যেকোনো OpenAI-সামঞ্জস্যপূর্ণ প্রোভাইডারসহ একটি লোকাল টার্মিনাল কোডিং এজেন্ট।"
+      "zero": "স্থায়ী সেশন, অনুমতি এবং যেকোনো OpenAI-সামঞ্জস্যপূর্ণ প্রোভাইডারসহ একটি লোকাল টার্মিনাল কোডিং এজেন্ট।",
+      "dyad": "ওপেন-সোর্স ডেস্কটপ অ্যাপ নির্মাতা; /v1 URL দিয়ে এই গেটওয়েকে কাস্টম প্রোভাইডার হিসেবে যোগ করুন।"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% নিশ্চিত",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "উদাহরণ অনুরোধ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "ফ্রি সীমার কারণে 1টি কী বিরতিতে আছে। এটি {time}-এ ফিরে আসবে।",
+    "manyWithTime": "ফ্রি সীমার কারণে {count}টি কী বিরতিতে আছে। সেগুলো {time}-এ ফিরে আসবে।",
+    "manyFirstWithTime": "ফ্রি সীমার কারণে {count}টি কী বিরতিতে আছে। প্রথমটি {time}-এ ফিরে আসবে।",
+    "oneNoTime": "ফ্রি সীমার কারণে 1টি কী বিরতিতে আছে। এটি নিজেই ফিরে আসবে।",
+    "manyNoTime": "ফ্রি সীমার কারণে {count}টি কী বিরতিতে আছে। সেগুলো নিজেই ফিরে আসবে।",
+    "allNoCountWithTime": "ফ্রি সীমার কারণে আপনার কীগুলো বিরতিতে আছে। প্রথমটি {time}-এ ফিরে আসবে।",
+    "allNoCount": "ফ্রি সীমার কারণে আপনার কীগুলো বিরতিতে আছে। সেগুলো নিজেই ফিরে আসবে।",
+    "addMoreProviders": "আরও প্রোভাইডার যোগ করুন",
+    "moreProvidersHint": "বেশি প্রোভাইডার মানে কম বিরতি।",
+    "tryAdding": "ভালো ফ্রি বিকল্প:",
+    "keyPausedUntil": "{time} পর্যন্ত বিরতিতে",
+    "keyPaused": "ফ্রি সীমার কারণে বিরতিতে",
+    "groupPaused": "{count}টি বিরতিতে"
   }
 }

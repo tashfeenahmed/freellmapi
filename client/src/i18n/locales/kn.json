@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "ಈಗ ಚಲಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ",
+    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು."
   },
   "models": {
     "title": "ಮಾದರಿಗಳು",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳು POST <base URL>/systemone ಅನ್ನು ಸ್ವೀಕರಿಸಬೇಕು, llama.cpp, Ollama ಮತ್ತು LM Studio ಮಾಡುವಂತೆ.",
+    "customDecisionFormat": "ಸ್ವರೂಪ",
     "addingCustom": "ಸೇರಿಸಲಾಗುತ್ತಿದೆ...",
     "discoverModels": "ಮಾದರಿಗಳನ್ನು ತರಿಸಿ",
     "probeNow": "ಎಂಡ್‌ಪಾಯಿಂಟ್ ಪರೀಕ್ಷಿಸಿ",
@@ -954,11 +958,21 @@
     "temperature": "ತಾಪಮಾನ",
     "topP": "Top P",
     "maxTokens": "ಗರಿಷ್ಠ ಟೋಕನ್‌ಗಳು",
+    "reasoningHeading": "ತರ್ಕ",
+    "reasoningHelp": "ಉತ್ತರಿಸುವ ಮೊದಲು ಮಾದರಿ ಎಷ್ಟು ಯೋಚಿಸುತ್ತದೆ. ಪ್ರತಿ ಮಾದರಿಗೆ ಉಳಿಸಲಾಗುತ್ತದೆ.",
+    "reasoningUnsupported": "ಬೆಂಬಲಿತ ಮಾದರಿಗಳಿಗೆ ಮಾತ್ರ. ಒದಗಿಸುವವರ ಡೀಫಾಲ್ಟ್ ಅನ್ವಯಿಸುತ್ತದೆ.",
+    "reasoningEffort": "ಪ್ರಯತ್ನ",
+    "reasoningOff": "ಆಫ್",
+    "reasoningLow": "ಕಡಿಮೆ",
+    "reasoningMedium": "ಮಧ್ಯಮ",
+    "reasoningHigh": "ಹೆಚ್ಚು",
+    "thinkingBudget": "ಯೋಚನೆಯ ಬಜೆಟ್",
     "errorTitle": "ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ",
     "attach": "ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಿ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ ನೀವು ಗರಿಷ್ಠ {count} ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು.",
     "attachTooLarge": "{name} ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. ಮಿತಿ {max} ಆಗಿದೆ.",
+    "attachTextTooLarge": "{name} ಗಾತ್ರ {size}. ಪಠ್ಯ ಫೈಲ್‌ಗಳು ಪ್ರಾಂಪ್ಟ್‌ಗೆ ಸೇರುತ್ತವೆ, ಆದ್ದರಿಂದ ಒಂದು ಸಂದೇಶದಲ್ಲಿ ಗರಿಷ್ಠ {max} ಪಠ್ಯ ಇರಬಹುದು.",
     "attachUnsupported": "{name} ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ಚಿತ್ರಗಳನ್ನು (PNG, JPEG, WebP, GIF) ಅಥವಾ ಪಠ್ಯ ಫೈಲ್‌ಗಳನ್ನು (TXT, MD, CSV, JSON, LOG) ಲಗತ್ತಿಸಿ.",
     "attachFailed": "{name} ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     "noVisionBadge": "ಚಿತ್ರಗಳಿಲ್ಲ",
@@ -1255,7 +1269,8 @@
       "pi": "ನಿಮ್ಮದೇ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು, ಕೌಶಲ್ಯಗಳು ಮತ್ತು ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಂದ ರೂಪಿಸುವ ಕನಿಷ್ಠ ಟರ್ಮಿನಲ್ ಏಜೆಂಟ್.",
       "reasonix": "DeepSeekಗಾಗಿ ನಿರ್ಮಿಸಿದ ಟರ್ಮಿನಲ್ ಕೋಡಿಂಗ್ ಏಜೆಂಟ್, ದೀರ್ಘ ಸೆಷನ್‌ಗಳೂ ಅಗ್ಗವಾಗಿರಲು ಪ್ರಿಫಿಕ್ಸ್ ಕ್ಯಾಶಿಂಗ್ ಸುತ್ತ ರೂಪಿಸಲಾಗಿದೆ.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "ಸ್ಥಿರ ಸೆಷನ್‌ಗಳು, ಅನುಮತಿಗಳು ಮತ್ತು ಯಾವುದೇ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರೊಂದಿಗೆ ಸ್ಥಳೀಯ ಟರ್ಮಿನಲ್ ಕೋಡಿಂಗ್ ಏಜೆಂಟ್."
+      "zero": "ಸ್ಥಿರ ಸೆಷನ್‌ಗಳು, ಅನುಮತಿಗಳು ಮತ್ತು ಯಾವುದೇ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರೊಂದಿಗೆ ಸ್ಥಳೀಯ ಟರ್ಮಿನಲ್ ಕೋಡಿಂಗ್ ಏಜೆಂಟ್.",
+      "dyad": "ಓಪನ್-ಸೋರ್ಸ್ ಡೆಸ್ಕ್‌ಟಾಪ್ ಆ್ಯಪ್ ಬಿಲ್ಡರ್; /v1 URL ಜೊತೆಗೆ ಈ ಗೇಟ್‌ವೇಯನ್ನು ಕಸ್ಟಮ್ ಪೂರೈಕೆದಾರರಾಗಿ ಸೇರಿಸಿ."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% ಖಚಿತ",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "ಉದಾಹರಣೆ ವಿನಂತಿ"
+  },
+  "pausedKeys": {
+    "oneWithTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ 1 ಕೀ ವಿರಾಮದಲ್ಲಿದೆ. ಇದು {time} ಕ್ಕೆ ಮರಳುತ್ತದೆ.",
+    "manyWithTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ {count} ಕೀಗಳು ವಿರಾಮದಲ್ಲಿವೆ. ಇವು {time} ಕ್ಕೆ ಮರಳುತ್ತವೆ.",
+    "manyFirstWithTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ {count} ಕೀಗಳು ವಿರಾಮದಲ್ಲಿವೆ. ಮೊದಲನೆಯದು {time} ಕ್ಕೆ ಮರಳುತ್ತದೆ.",
+    "oneNoTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ 1 ಕೀ ವಿರಾಮದಲ್ಲಿದೆ. ಇದು ತಾನಾಗಿಯೇ ಮರಳುತ್ತದೆ.",
+    "manyNoTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ {count} ಕೀಗಳು ವಿರಾಮದಲ್ಲಿವೆ. ಇವು ತಾನಾಗಿಯೇ ಮರಳುತ್ತವೆ.",
+    "allNoCountWithTime": "ಉಚಿತ ಮಿತಿಗಳಿಂದ ನಿಮ್ಮ ಕೀಗಳು ವಿರಾಮದಲ್ಲಿವೆ. ಮೊದಲನೆಯದು {time} ಕ್ಕೆ ಮರಳುತ್ತದೆ.",
+    "allNoCount": "ಉಚಿತ ಮಿತಿಗಳಿಂದ ನಿಮ್ಮ ಕೀಗಳು ವಿರಾಮದಲ್ಲಿವೆ. ಇವು ತಾನಾಗಿಯೇ ಮರಳುತ್ತವೆ.",
+    "addMoreProviders": "ಹೆಚ್ಚು ಪೂರೈಕೆದಾರರನ್ನು ಸೇರಿಸಿ",
+    "moreProvidersHint": "ಹೆಚ್ಚು ಪೂರೈಕೆದಾರರು ಎಂದರೆ ಕಡಿಮೆ ವಿರಾಮಗಳು.",
+    "tryAdding": "ಉತ್ತಮ ಉಚಿತ ಆಯ್ಕೆಗಳು:",
+    "keyPausedUntil": "{time} ರವರೆಗೆ ವಿರಾಮ",
+    "keyPaused": "ಉಚಿತ ಮಿತಿಯಿಂದ ವಿರಾಮ",
+    "groupPaused": "{count} ವಿರಾಮದಲ್ಲಿ"
   }
 }

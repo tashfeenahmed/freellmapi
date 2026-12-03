@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "अहिले चल्न सक्ने मोडेलहरू मात्र देखाउनुहोस्",
+    "readyOnlyModelsHelp": "मोडेल सूची लोड गर्ने एपहरू, जस्तै Open WebUI, ले अहिले नै अनुरोध लिन सक्ने मोडेलहरू मात्र देख्नेछन्। मोडेल तयार हुनेबित्तिकै फेरि देखिन्छ। एपले अझै पनि पूरा सूची माग्न सक्छ।"
   },
   "models": {
     "title": "नमूनाहरू",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One इन्डपोइन्टले POST <base URL>/systemone स्वीकार गर्नुपर्छ, जसरी llama.cpp, Ollama र LM Studio गर्छन्।",
+    "customDecisionFormat": "ढाँचा",
     "addingCustom": "थप्दैछ...",
     "discoverModels": "मोडेल ल्याउनुहोस्",
     "probeNow": "एन्डपोइन्ट परीक्षण गर्नुहोस्",
@@ -954,11 +958,21 @@
     "temperature": "तापक्रम",
     "topP": "Top P",
     "maxTokens": "अधिकतम टोकन",
+    "reasoningHeading": "तर्क",
+    "reasoningHelp": "जवाफ दिनुअघि मोडेलले कति सोच्ने। हरेक मोडेलका लागि सुरक्षित हुन्छ।",
+    "reasoningUnsupported": "समर्थित मोडेलका लागि मात्र। प्रदायकको पूर्वनिर्धारित लागू हुन्छ।",
+    "reasoningEffort": "प्रयास",
+    "reasoningOff": "बन्द",
+    "reasoningLow": "कम",
+    "reasoningMedium": "मध्यम",
+    "reasoningHigh": "उच्च",
+    "thinkingBudget": "सोचाइ बजेट",
     "errorTitle": "अनुरोध असफल भयो",
     "attach": "फाइलहरू संलग्न गर्नुहोस्",
     "addMenu": "Add files and tools",
     "attachTooMany": "तपाईं प्रति सन्देश {count} वटासम्म फाइल संलग्न गर्न सक्नुहुन्छ।",
     "attachTooLarge": "{name} धेरै ठूलो छ। सीमा {max} हो।",
+    "attachTextTooLarge": "{name} को आकार {size} छ। टेक्स्ट फाइलहरू प्रम्प्टमा जान्छन्, त्यसैले एउटा सन्देशमा बढीमा {max} टेक्स्ट राख्न सकिन्छ।",
     "attachUnsupported": "{name} समर्थित छैन। छवि (PNG, JPEG, WebP, GIF) वा पाठ फाइलहरू (TXT, MD, CSV, JSON, LOG) संलग्न गर्नुहोस्।",
     "attachFailed": "{name} पढ्न सकिएन।",
     "noVisionBadge": "छवि छैन",
@@ -1255,7 +1269,8 @@
       "pi": "एक न्यूनतम टर्मिनल एजेन्ट, जसलाई तपाईं आफ्नै एक्सटेन्सन, सीप र प्रम्प्ट टेम्प्लेटले आकार दिनुहुन्छ।",
       "reasonix": "DeepSeek का लागि बनाइएको टर्मिनल कोडिङ एजेन्ट, लामा सत्रहरू सस्तो रहून् भनेर प्रिफिक्स क्यासिङको वरिपरि निर्माण गरिएको।",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "स्थायी सत्र, अनुमतिहरू र कुनै पनि OpenAI-अनुकूल प्रदायकसँग काम गर्ने स्थानीय टर्मिनल कोडिङ एजेन्ट।"
+      "zero": "स्थायी सत्र, अनुमतिहरू र कुनै पनि OpenAI-अनुकूल प्रदायकसँग काम गर्ने स्थानीय टर्मिनल कोडिङ एजेन्ट।",
+      "dyad": "ओपन-सोर्स डेस्कटप एप निर्माता; /v1 URL सहित यो गेटवेलाई अनुकूल प्रदायकको रूपमा थप्नुहोस्।"
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% विश्वस्त",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "उदाहरण अनुरोध"
+  },
+  "pausedKeys": {
+    "oneWithTime": "निःशुल्क सीमाका कारण 1 कुञ्जी रोकिएको छ। यो {time} मा फर्कनेछ।",
+    "manyWithTime": "निःशुल्क सीमाका कारण {count} कुञ्जीहरू रोकिएका छन्। ती {time} मा फर्कनेछन्।",
+    "manyFirstWithTime": "निःशुल्क सीमाका कारण {count} कुञ्जीहरू रोकिएका छन्। पहिलो कुञ्जी {time} मा फर्कनेछ।",
+    "oneNoTime": "निःशुल्क सीमाका कारण 1 कुञ्जी रोकिएको छ। यो आफैं फर्कनेछ।",
+    "manyNoTime": "निःशुल्क सीमाका कारण {count} कुञ्जीहरू रोकिएका छन्। ती आफैं फर्कनेछन्।",
+    "allNoCountWithTime": "निःशुल्क सीमाका कारण तपाईंका कुञ्जीहरू रोकिएका छन्। पहिलो कुञ्जी {time} मा फर्कनेछ।",
+    "allNoCount": "निःशुल्क सीमाका कारण तपाईंका कुञ्जीहरू रोकिएका छन्। ती आफैं फर्कनेछन्।",
+    "addMoreProviders": "थप प्रदायक थप्नुहोस्",
+    "moreProvidersHint": "बढी प्रदायक भन्नाले कम अवरोध।",
+    "tryAdding": "राम्रा निःशुल्क विकल्पहरू:",
+    "keyPausedUntil": "{time} सम्म रोकिएको",
+    "keyPaused": "निःशुल्क सीमाका कारण रोकिएको",
+    "groupPaused": "{count} रोकिएका"
   }
 }

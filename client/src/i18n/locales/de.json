@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Stellt dem System-Prompt das heutige UTC-Datum (YYYY-MM-DD) voran, damit Modelle bei der Websuche aktuelle Ergebnisse abrufen. Wird übersprungen, falls bereits ein Datum enthalten ist.",
     "injectSystemDateOff": "Aus",
     "injectSystemDateWebSearch": "Websuche",
-    "injectSystemDateAlways": "Immer"
+    "injectSystemDateAlways": "Immer",
+    "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
+    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern."
   },
   "models": {
     "title": "Modelle",
@@ -520,6 +522,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "Endpunkte für System One müssen POST <base URL>/systemone annehmen, wie llama.cpp, Ollama und LM Studio.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Hinzufügen…",
     "discoverModels": "Modelle abrufen",
     "probeNow": "Endpunkt testen",
@@ -954,11 +958,21 @@
     "temperature": "Temperatur",
     "topP": "Top P",
     "maxTokens": "Max. Tokens",
+    "reasoningHeading": "Denken",
+    "reasoningHelp": "Wie viel das Modell vor der Antwort nachdenkt. Pro Modell gespeichert.",
+    "reasoningUnsupported": "Nur für unterstützte Modelle. Es gilt der Standard des Anbieters.",
+    "reasoningEffort": "Aufwand",
+    "reasoningOff": "Aus",
+    "reasoningLow": "Niedrig",
+    "reasoningMedium": "Mittel",
+    "reasoningHigh": "Hoch",
+    "thinkingBudget": "Denkbudget",
     "errorTitle": "Die Anfrage ist fehlgeschlagen",
     "attach": "Dateien anhängen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Sie können bis zu {count} Dateien pro Nachricht anhängen.",
     "attachTooLarge": "{name} ist zu groß. Das Limit beträgt {max}.",
+    "attachTextTooLarge": "{name} ist {size} groß. Textdateien kommen in den Prompt, daher kann eine Nachricht bis zu {max} Text enthalten.",
     "attachUnsupported": "{name} wird nicht unterstützt. Hängen Sie Bilder (PNG, JPEG, WebP, GIF) oder Textdateien (TXT, MD, CSV, JSON, LOG) an.",
     "attachFailed": "{name} konnte nicht gelesen werden.",
     "noVisionBadge": "Keine Bilder",
@@ -1255,7 +1269,8 @@
       "pi": "Ein minimaler Terminal-Agent, den du mit eigenen Erweiterungen, Skills und Prompt-Vorlagen formst.",
       "reasonix": "Ein für DeepSeek gebauter Coding-Agent fürs Terminal, ausgelegt auf Prefix-Caching, damit lange Sitzungen günstig bleiben.",
       "zcode": "Der Coding-Agent von Z.ai für seine GLM-Modelle, der über ein Provider-Verzeichnis jede OpenAI-kompatible Endstelle anspricht.",
-      "zero": "Ein lokaler Terminal-Coding-Agent mit dauerhaften Sitzungen, Berechtigungen und jedem OpenAI-kompatiblen Anbieter."
+      "zero": "Ein lokaler Terminal-Coding-Agent mit dauerhaften Sitzungen, Berechtigungen und jedem OpenAI-kompatiblen Anbieter.",
+      "dyad": "Ein quelloffener Desktop-App-Builder; füge dieses Gateway als eigenen Anbieter mit der /v1-URL hinzu."
     }
   },
   "update": {
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value} % sicher",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Beispielanfrage"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 Schlüssel ist wegen kostenloser Limits pausiert. Er ist um {time} wieder bereit.",
+    "manyWithTime": "{count} Schlüssel sind wegen kostenloser Limits pausiert. Sie sind um {time} wieder bereit.",
+    "manyFirstWithTime": "{count} Schlüssel sind wegen kostenloser Limits pausiert. Der erste ist um {time} wieder bereit.",
+    "oneNoTime": "1 Schlüssel ist wegen kostenloser Limits pausiert. Er wird automatisch wieder bereit.",
+    "manyNoTime": "{count} Schlüssel sind wegen kostenloser Limits pausiert. Sie werden automatisch wieder bereit.",
+    "allNoCountWithTime": "Ihre Schlüssel sind wegen kostenloser Limits pausiert. Der erste ist um {time} wieder bereit.",
+    "allNoCount": "Ihre Schlüssel sind wegen kostenloser Limits pausiert. Sie werden automatisch wieder bereit.",
+    "addMoreProviders": "Weitere Anbieter hinzufügen",
+    "moreProvidersHint": "Mehr Anbieter bedeuten weniger Pausen.",
+    "tryAdding": "Gute kostenlose Optionen:",
+    "keyPausedUntil": "Pausiert bis {time}",
+    "keyPaused": "Wegen kostenloser Limits pausiert",
+    "groupPaused": "{count} pausiert"
   }
 }

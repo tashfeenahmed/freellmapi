@@ -274,6 +274,15 @@ function aider(ctx: GenerateContext): Generation {
 // config therefore carries no `apiKey`, and an explicit `undefined` retires the
 // placeholder an earlier run wrote. The config dir follows XDG_CONFIG_HOME the
 // same way, since that is where OpenCode reads it from.
+//
+// OpenCode 2.4 moved its credentials into its own database and no longer reads
+// auth.json for a custom provider such as ours, so a key there alone left every
+// request on "Invalid API key" (field report, Dec 2026). The key therefore also
+// goes into provider.freellmapi.options.apiKey as a literal value: every
+// OpenCode version reads that field, and a literal key (unlike the old env
+// placeholder) never resolves to empty. auth.json is still written for older
+// versions and for `/connect`. Because the config now holds the key, it is
+// written as a sensitive file (0600).
 // OpenCode merges several config files, and a `provider.freellmapi.options`
 // key in any of them beats the auth.json key written below: a global
 // opencode.jsonc or config.json, or a project opencode.json in the folder
@@ -328,12 +337,13 @@ function opencode(ctx: GenerateContext): Generation {
               name: 'FreeLLMAPI',
               options: {
                 baseURL: v1Url(ctx.url),
-                apiKey: undefined,
+                apiKey: ctx.apiKey,
               },
               models: modelEntries,
             },
           },
         },
+        sensitive: true,
       },
       {
         path: path.join(dataHome, 'opencode', 'auth.json'),
@@ -350,7 +360,8 @@ function opencode(ctx: GenerateContext): Generation {
       })),
     ],
     notes: [
-      'The key is stored in OpenCode\'s auth.json, so no environment variable is needed (CLI or desktop app).',
+      'The key is stored in OpenCode\'s config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.',
+      'If you start OpenCode inside a project folder that has its own opencode.json with a freellmapi entry, remove that entry: it overrides this setup.',
       `freellmapi/${model.id} is now the default model.`,
     ],
   };
@@ -1213,6 +1224,27 @@ function cursor(_ctx: GenerateContext): Generation {
   };
 }
 
+// Dyad keeps custom providers in its internal SQLite database and encrypts the
+// provider key with the OS keychain (Electron safeStorage), so there is no
+// stable file to write: print the exact values for its "Add custom provider"
+// form instead. Dyad calls `<API Base URL>/models` and
+// `<API Base URL>/chat/completions`, so the URL must end in /v1.
+function dyad(ctx: GenerateContext): Generation {
+  const model = primaryModel(ctx.models, ctx.requestedModelId);
+  return {
+    files: [],
+    notes: [
+      'In Dyad open Settings → AI Providers → Add custom provider and enter:',
+      'Provider ID: freellmapi',
+      'Display Name: FreeLLMAPI',
+      `API Base URL: ${v1Url(ctx.url)}`,
+      `Open the FreeLLMAPI provider, choose Setup API Key, and paste: ${ctx.apiKey || '<unified-key>'}`,
+      `Under Models choose Add Custom Model with Model ID ${model.id} (or Import Models to pick from the live list).`,
+      'Max Output Tokens and Context Window can stay empty. Then pick the model in the chat model picker.',
+    ],
+  };
+}
+
 function atomcode(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
   const configDir = path.join(ctx.homeDir, '.atomcode');
@@ -1280,6 +1312,7 @@ const metadata = [
   ['reasonix', 'Reasonix', 'code', 'file', 'OpenAI Chat', '/v1', 'setup-reasonix', 'https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CLI.md#configure-providers', reasonix],
   ['zcode', 'ZCode', 'code', 'file', 'OpenAI Chat', '/v1', 'setup-zcode', 'https://zcode.z.ai/en/docs/configuration', zcode],
   ['zero', 'Zero', 'code', 'file', 'OpenAI Chat', '/v1', 'setup-zero', 'https://github.com/Twigpine/zero', zero],
+  ['dyad', 'Dyad', 'code', 'guide', 'OpenAI Chat', '/v1', 'setup-dyad', 'https://www.dyad.sh/docs', dyad],
   ['cursor', 'Cursor', 'code', 'guide', 'OpenAI Chat', '/v1', 'setup-cursor', 'https://docs.cursor.com', cursor],
   ['generic', 'Generic OpenAI client', 'agent', 'guide', 'OpenAI Chat', '/v1', 'setup-generic', 'https://github.com/tashfeenahmed/freellmapi', generic],
 ] as const;

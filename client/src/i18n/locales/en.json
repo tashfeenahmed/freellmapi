@@ -185,7 +185,9 @@
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
-    "injectSystemDateAlways": "Always"
+    "injectSystemDateAlways": "Always",
+    "readyOnlyModels": "Only list models that can run now",
+    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list."
   },
   "models": {
     "title": "Models",
@@ -555,6 +557,8 @@
     "addDecisionModel": "Add decision model",
     "customSearchHint": "Search endpoints must accept POST <base URL>/search in Tavily's request format and return a results list.",
     "customDecisionHint": "Decision endpoints must accept POST <base URL>/decide and answer with one of the question's choices.",
+    "customDecisionHintSystemOne": "System One endpoints must accept POST <base URL>/systemone, as llama.cpp, Ollama and LM Studio do.",
+    "customDecisionFormat": "Format",
     "addingCustom": "Adding…",
     "discoverModels": "Fetch models",
     "probeNow": "Probe endpoint",
@@ -864,7 +868,8 @@
       "pi": "A minimal terminal harness you shape with your own extensions, skills and prompt templates.",
       "reasonix": "A DeepSeek-native terminal coding agent, built around prefix caching so long sessions stay cheap.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry.",
-      "zero": "A local terminal coding agent with durable sessions, permissions, and any OpenAI-compatible provider."
+      "zero": "A local terminal coding agent with durable sessions, permissions, and any OpenAI-compatible provider.",
+      "dyad": "An open-source desktop app builder; add this gateway as a custom provider with the /v1 URL."
     }
   },
   "analytics": {
@@ -1012,11 +1017,21 @@
     "temperature": "Temperature",
     "topP": "Top P",
     "maxTokens": "Max tokens",
+    "reasoningHeading": "Reasoning",
+    "reasoningHelp": "How much the model thinks before it answers. Saved per model.",
+    "reasoningUnsupported": "Only for supported models. The provider default applies.",
+    "reasoningEffort": "Effort",
+    "reasoningOff": "Off",
+    "reasoningLow": "Low",
+    "reasoningMedium": "Medium",
+    "reasoningHigh": "High",
+    "thinkingBudget": "Thinking budget",
     "errorTitle": "Request failed",
     "attach": "Attach files",
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",
     "attachTooLarge": "{name} is too large. The limit is {max}.",
+    "attachTextTooLarge": "{name} is {size}. Text files go into the prompt, so a message can hold up to {max} of text.",
     "attachUnsupported": "{name} is not supported. Attach images (PNG, JPEG, WebP, GIF) or text files (TXT, MD, CSV, JSON, LOG).",
     "attachFailed": "Could not read {name}.",
     "noVisionBadge": "No images",
@@ -1395,5 +1410,20 @@
     "tryConfidence": "{value}% confident",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Example request"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 key is paused by free limits. It comes back at {time}.",
+    "manyWithTime": "{count} keys are paused by free limits. They come back at {time}.",
+    "manyFirstWithTime": "{count} keys are paused by free limits. The first comes back at {time}.",
+    "oneNoTime": "1 key is paused by free limits. It comes back on its own.",
+    "manyNoTime": "{count} keys are paused by free limits. They come back on their own.",
+    "allNoCountWithTime": "Your keys are paused by free limits. The first comes back at {time}.",
+    "allNoCount": "Your keys are paused by free limits. They come back on their own.",
+    "addMoreProviders": "Add more providers",
+    "moreProvidersHint": "More providers mean fewer pauses.",
+    "tryAdding": "Good free options:",
+    "keyPausedUntil": "Paused until {time}",
+    "keyPaused": "Paused by free limits",
+    "groupPaused": "{count} paused"
   }
 }

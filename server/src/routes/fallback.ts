@@ -12,13 +12,14 @@ import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../servic
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
-import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS } from '../services/ratelimit.js';
+import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS, dailyWindowSql } from '../services/ratelimit.js';
 import { getActiveProfileId } from '../services/profile-models.js';
 import { endpointScopeForBaseUrl, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { overriddenFieldNames } from '../services/model-state.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
+import { reasoningControlFor } from '../lib/reasoning-control.js';
 
 export const fallbackRouter = Router();
 
@@ -327,6 +328,9 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       monthlyTokenBudgetDerived: parseBudget(r.monthly_token_budget ?? '') === 0 && effectiveMonthlyBudget(r) > 0,
       supportsVision: r.supports_vision === 1,
       supportsTools: r.supports_tools === 1,
+      // Reasoning knobs this exact model is known to honor (#2028); absent when
+      // none are, so the Playground sends no reasoning fields for it.
+      reasoning: reasoningControlFor(r.platform, r.model_id),
       // 'discovered' (#1348): fetched from a built-in provider's /models because
       // the catalog carries none for it. Routes like a catalog row.
       source: r.platform === 'custom' || r.key_id != null
@@ -731,18 +735,20 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   }
 
   // One grouped scan replaces three counts per model × key. Same windows the
-  // ratelimit service enforces: a sliding minute for RPM/TPM, a sliding day for
-  // RPD. Rows older than a day are pruned on write, but the WHERE keeps this
-  // correct even if a prune has not run yet.
+  // ratelimit service enforces: a sliding minute for RPM/TPM, and for RPD the
+  // provider's day (from midnight Pacific for Google, a sliding day otherwise,
+  // #2166). Rows older than a day are pruned on write, but the WHERE keeps
+  // this correct even if a prune has not run yet.
+  const day = dailyWindowSql(now);
   const usageRows = db.prepare(`
     SELECT platform, model_id, key_id,
            SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
-           SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
+           SUM(CASE WHEN kind = 'request' AND ${day.sql} THEN 1 ELSE 0 END) AS rpd_used,
            SUM(CASE WHEN kind = 'tokens' AND created_at_ms > ? THEN tokens ELSE 0 END) AS tpm_used
       FROM rate_limit_usage
      WHERE created_at_ms > ?
      GROUP BY platform, model_id, key_id
-  `).all(now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
+  `).all(now - RATE_LIMIT_MINUTE_MS, ...day.params, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
     platform: string; model_id: string; key_id: number;
     rpm_used: number; rpd_used: number; tpm_used: number;
   }>;
