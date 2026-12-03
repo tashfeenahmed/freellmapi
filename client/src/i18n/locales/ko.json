@@ -1344,7 +1344,10 @@
     "versionReady": "버전 {version}을(를) 설치할 준비가 되었습니다",
     "releaseNotes": "릴리스 노트",
     "tryAgain": "다시 시도",
-    "offline": "인터넷 연결을 확인한 후 다시 시도하세요."
+    "offline": "인터넷 연결을 확인한 후 다시 시도하세요.",
+    "storeTitle": "업데이트는 Microsoft Store에서 제공됩니다",
+    "storeDetail": "설치 .exe를 사용하지 마세요. 데이터가 분리된 두 번째 앱이 설치됩니다.",
+    "openStore": "Store 열기"
   },
   "search": {
     "tab": "Search",

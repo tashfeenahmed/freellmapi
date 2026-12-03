@@ -1344,7 +1344,10 @@
     "versionReady": "Versiunea {version} este gata de instalare",
     "releaseNotes": "Note de lansare",
     "tryAgain": "Încearcă din nou",
-    "offline": "Verifică conexiunea la internet și încearcă din nou."
+    "offline": "Verifică conexiunea la internet și încearcă din nou.",
+    "storeTitle": "Actualizările vin din Microsoft Store",
+    "storeDetail": "Nu folosiți programul de instalare .exe. Acesta instalează a doua aplicație, cu date separate.",
+    "openStore": "Deschide Store"
   },
   "search": {
     "tab": "Search",

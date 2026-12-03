@@ -1344,7 +1344,10 @@
     "versionReady": "A versão {version} está pronta a instalar",
     "releaseNotes": "Notas da versão",
     "tryAgain": "Tentar novamente",
-    "offline": "Verifique a sua ligação à internet e tente novamente."
+    "offline": "Verifique a sua ligação à internet e tente novamente.",
+    "storeTitle": "As atualizações chegam pela Microsoft Store",
+    "storeDetail": "Não utilize o instalador .exe. Instala uma segunda app com dados separados.",
+    "openStore": "Abrir Store"
   },
   "search": {
     "tab": "Search",

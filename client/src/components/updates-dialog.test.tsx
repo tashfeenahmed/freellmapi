@@ -81,6 +81,18 @@ describe('desktop update checks', () => {
     expect([...document.querySelectorAll('button')].some(button => button.textContent === 'Try again')).toBe(true)
   })
 
+  it('points a Microsoft Store build at the Store, never at the setup .exe (#2235)', async () => {
+    await render({ phase: 'unsupported', reason: 'store' })
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/update/check', expect.any(Object))
+    expect(document.body.textContent).toContain('Updates come from the Microsoft Store')
+    expect(document.body.textContent).toContain('It installs a second app with separate data.')
+    expect(document.body.textContent).not.toContain('Update available')
+    expect(document.querySelector('a[href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"]')?.textContent).toContain('Open Store')
+    expect(document.querySelector('a[href="https://github.com/tashfeenahmed/freellmapi/releases/latest"]')).toBeNull()
+    // The pill this switch controls never shows in a Store build.
+    expect(document.body.textContent).not.toContain('Automatic update check')
+  })
+
   it('uses only the native updater when the package supports it', async () => {
     await render(current)
     expect(document.body.textContent).toContain('Up to date')

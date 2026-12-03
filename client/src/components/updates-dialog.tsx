@@ -8,7 +8,7 @@ import { UPDATE_CHECK_CHANGED_EVENT } from '@/components/update-reminder'
 import { apiFetch } from '@/lib/api'
 import { checkDesktopUpdates, useDesktopUpdater } from '@/lib/desktop-updater'
 import { useDockerUpdate } from '@/lib/docker-update'
-import { RELEASES_URL } from '@/lib/updates'
+import { RELEASES_URL, STORE_URL } from '@/lib/updates'
 import { useI18n } from '@/i18n'
 
 type Installation = 'source' | 'docker' | 'desktop' | 'unknown'
@@ -56,6 +56,8 @@ function UpdatesContent() {
   const [result, setResult] = useState<CheckResult | null>(null)
   const [checking, setChecking] = useState(true)
   const [failed, setFailed] = useState(false)
+  // Microsoft Store build: the Store updates it, so no GitHub check (#2235).
+  const [store, setStore] = useState(false)
   const [autoCheck, setAutoCheck] = useState<boolean | null>(null)
   // Asked separately from the check, so the version still shows when it fails.
   const [serverVersion, setServerVersion] = useState<string | null>(null)
@@ -69,6 +71,10 @@ function UpdatesContent() {
       try {
         const native = await checkDesktopUpdates()
         if (cancelled || (native && native.phase !== 'unsupported')) return
+        if (native?.reason === 'store') {
+          setStore(true)
+          return
+        }
         // Portable and store packages expose the bridge but cannot update in-app.
         const url = attempt > 0 ? '/api/update/check?force=1' : '/api/update/check'
         const response = await apiFetch<CheckResult>(url)
@@ -137,6 +143,23 @@ function UpdatesContent() {
   )
 
   function body(): ReactNode {
+    // The setup .exe would install a second app beside the Store one, with its
+    // own empty data folder, so the Store build points only at the Store.
+    if (store) {
+      return (
+        <Status
+          icon="info"
+          title={t('updates.storeTitle')}
+          detail={t('updates.storeDetail')}
+          action={(
+            <a href={STORE_URL} target="_blank" rel="noreferrer noopener" className={buttonVariants({ size: 'sm' })}>
+              {t('updates.openStore')}
+              <ArrowUpRight aria-hidden />
+            </a>
+          )}
+        />
+      )
+    }
     if (failed && (!desktop || desktop.state.phase === 'idle' || desktop.state.phase === 'checking')) {
       return (
         <Status icon="error" title={t('settings.checkFailed')} detail={t('updates.offline')} action={retryButton}>
@@ -274,7 +297,7 @@ function UpdatesContent() {
           </DialogClose>
         </div>
         <div aria-live="polite" className="px-5 py-4">{body()}</div>
-        {autoCheck !== null && (
+        {autoCheck !== null && !store && (
           <label className="flex cursor-pointer items-center justify-between gap-4 border-t px-5 py-3.5 text-sm">
             <span className="text-muted-foreground">{t('settings.autoUpdateCheck')}</span>
             <Switch

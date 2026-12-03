@@ -1344,7 +1344,10 @@
     "versionReady": "{version} versiyasi o‘rnatishga tayyor",
     "releaseNotes": "Reliz eslatmalari",
     "tryAgain": "Qayta urinish",
-    "offline": "Internet aloqangizni tekshirib, qayta urinib ko‘ring."
+    "offline": "Internet aloqangizni tekshirib, qayta urinib ko‘ring.",
+    "storeTitle": "Yangilanishlar Microsoft Store orqali keladi",
+    "storeDetail": "O‘rnatish .exe faylidan foydalanmang. U alohida ma’lumotli ikkinchi ilovani o‘rnatadi.",
+    "openStore": "Store’ni ochish"
   },
   "search": {
     "tab": "Search",

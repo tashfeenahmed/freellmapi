@@ -1344,7 +1344,10 @@
     "versionReady": "גרסה {version} מוכנה להתקנה",
     "releaseNotes": "הערות גרסה",
     "tryAgain": "נסו שוב",
-    "offline": "בדקו את החיבור לאינטרנט ונסו שוב."
+    "offline": "בדקו את החיבור לאינטרנט ונסו שוב.",
+    "storeTitle": "העדכונים מגיעים מ-Microsoft Store",
+    "storeDetail": "אל תשתמשו בקובץ ההתקנה ‎.exe. הוא מתקין אפליקציה שנייה עם נתונים נפרדים.",
+    "openStore": "פתיחת Store"
   },
   "search": {
     "tab": "Search",

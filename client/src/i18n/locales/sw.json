@@ -1344,7 +1344,10 @@
     "versionReady": "Toleo {version} liko tayari kusakinishwa",
     "releaseNotes": "Maelezo ya toleo",
     "tryAgain": "Jaribu tena",
-    "offline": "Kagua muunganisho wako wa intaneti kisha ujaribu tena."
+    "offline": "Kagua muunganisho wako wa intaneti kisha ujaribu tena.",
+    "storeTitle": "Masasisho yanatoka Microsoft Store",
+    "storeDetail": "Usitumie setup .exe. Inasakinisha programu ya pili yenye data tofauti.",
+    "openStore": "Fungua Store"
   },
   "search": {
     "tab": "Search",
