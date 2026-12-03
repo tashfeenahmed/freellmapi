@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { AlertCircle, ArrowUpRight, CheckCircle2, Info, Loader2, Sparkles, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, CircleArrowUp, Info, Loader2, Store, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -38,7 +38,13 @@ const SOURCE_COMMAND = 'git fetch https://github.com/tashfeenahmed/freellmapi.gi
 export function UpdatesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup maxWidth="max-w-md" className="p-0">
+      {/* Focus starts on the popup, not the dismiss button; the content moves it
+          to the main action once the check has an answer. */}
+      <DialogPopup
+        maxWidth="max-w-md"
+        className="p-0"
+        initialFocus={() => document.querySelector<HTMLElement>('[data-slot="dialog-popup"]')}
+      >
         {/* Mounted only while open, so every opening starts a fresh check. */}
         {open && <UpdatesContent />}
       </DialogPopup>
@@ -63,6 +69,15 @@ function UpdatesContent() {
   const [serverVersion, setServerVersion] = useState<string | null>(null)
 
   const [attempt, setAttempt] = useState(0)
+  const bodyRef = useRef<HTMLDivElement>(null)
+
+  // The answer arrives after the dialog opens. If the person has not moved
+  // focus yet, put it on the main action so Enter does the obvious thing.
+  useEffect(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active.dataset.slot !== 'dialog-popup') return
+    bodyRef.current?.querySelector<HTMLElement>('[data-updates-action] :is(a[href], button:not([disabled]))')?.focus()
+  })
 
   // Runs on open and on every retry; state is only set once answers are back.
   useEffect(() => {
@@ -148,7 +163,8 @@ function UpdatesContent() {
     if (store) {
       return (
         <Status
-          icon="info"
+          icon="store"
+          stacked
           title={t('updates.storeTitle')}
           detail={t('updates.storeDetail')}
           action={(
@@ -296,7 +312,7 @@ function UpdatesContent() {
             <X className="size-4" />
           </DialogClose>
         </div>
-        <div aria-live="polite" className="px-5 py-4">{body()}</div>
+        <div ref={bodyRef} aria-live="polite" className="px-5 pt-4 pb-5">{body()}</div>
         {autoCheck !== null && !store && (
           <label className="flex cursor-pointer items-center justify-between gap-4 border-t px-5 py-3.5 text-sm">
             <span className="text-muted-foreground">{t('settings.autoUpdateCheck')}</span>
@@ -314,7 +330,8 @@ function UpdatesContent() {
 const ICONS = {
   busy: <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />,
   ok: <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />,
-  new: <Sparkles className="size-4 text-foreground" aria-hidden />,
+  new: <CircleArrowUp className="size-4 text-foreground" aria-hidden />,
+  store: <Store className="size-4 text-foreground" aria-hidden />,
   info: <Info className="size-4 text-muted-foreground" aria-hidden />,
   error: <AlertCircle className="size-4 text-destructive" aria-hidden />,
 }
@@ -324,10 +341,13 @@ function Status({
   title,
   detail,
   action,
+  stacked = false,
   children,
 }: {
   icon: keyof typeof ICONS
   title: string
+  /** Put the action under the text. For a title or detail too long to share a row. */
+  stacked?: boolean
   detail?: ReactNode
   action?: ReactNode
   children?: ReactNode
@@ -335,15 +355,20 @@ function Status({
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className="flex size-4 shrink-0 items-center self-start pt-0.5">{ICONS[icon]}</span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{title}</p>
-          {detail && (
-            <div className="mt-0.5 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{detail}</div>
-          )}
+        {/* Icon and text are one group, so the icon stays on the title's first
+            line (h-5 is its line height) however tall the action is. */}
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="flex h-5 w-4 shrink-0 items-center">{ICONS[icon]}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-balance">{title}</p>
+            {detail && (
+              <div className="mt-0.5 break-words text-xs text-pretty text-muted-foreground [overflow-wrap:anywhere]">{detail}</div>
+            )}
+          </div>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && !stacked && <div data-updates-action className="shrink-0">{action}</div>}
       </div>
+      {action && stacked && <div data-updates-action className="mt-3 ps-7">{action}</div>}
       {children && <div className="ps-7">{children}</div>}
     </div>
   )
