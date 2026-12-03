@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Buget lunar pentru tokenuri",
     "remaining": "rămas",
     "used": "Utilizare",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Cereri de chat de la începutul acestei luni calendaristice, doar pentru modelele cu o cotă lunară publicată. Toate modelele împreună au folosit {total}. Traficul pe care îl trimiteți unui furnizor în afara FreeLLMAPI nu este numărat.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

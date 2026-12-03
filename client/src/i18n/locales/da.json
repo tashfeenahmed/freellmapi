@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Månedligt token-budget",
     "remaining": "Resten",
     "used": "Brugt",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Chatforespørgsler siden starten af denne kalendermåned, kun på modeller med en offentliggjort månedlig kvote. Alle modeller tilsammen brugte {total}. Trafik, du sender til en udbyder uden om FreeLLMAPI, tælles ikke med.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

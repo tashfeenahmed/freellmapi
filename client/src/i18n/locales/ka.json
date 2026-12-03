@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "ყოველთვიური სიმბოლური ბიუჯეტი",
     "remaining": "დარჩენილი",
     "used": "გამოყენებულია",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "ჩატის მოთხოვნები ამ კალენდარული თვის დასაწყისიდან, მხოლოდ გამოქვეყნებული თვიური კვოტის მქონე მოდელებზე. ყველა მოდელმა ერთად გამოიყენა {total}. FreeLLMAPI-ის გარეთ პროვაიდერთან გაგზავნილი ტრაფიკი არ ითვლება.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

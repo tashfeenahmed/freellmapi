@@ -641,10 +641,13 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
   // Total budget counts all models (both enabled and disabled — they contribute to the pool)
   const totalBudget = modelBudgets.reduce((s, m) => s + m.budget, 0);
   const totalUsed = modelBudgets.reduce((s, m) => s + m.used, 0);
+  // cappedUsed only sums usage from models that contribute to totalBudget (budget > 0)
+  const cappedUsed = modelBudgets.filter(m => m.budget > 0).reduce((s, m) => s + m.used, 0);
 
   res.json({
     totalBudget,
     totalUsed,
+    cappedUsed,
     models: modelBudgets,
   });
 });

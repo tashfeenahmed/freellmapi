@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "月間トークン予算",
     "remaining": "残り",
     "used": "使用済み",
-    "usedScopeHint": "今月（暦月）の開始以降のチャットリクエストのみを、アクティブなチェーン内のすべてのモデル（カスタムエンドポイントを含む）について合計しています。FreeLLMAPI を介さずにプロバイダーへ送信したトラフィックは含まれません。",
+    "usedScopeHint": "今月（暦月）の開始以降のチャットリクエストで、月間クォータが公開されているモデルのみを集計しています。全モデルの合計は {total} です。FreeLLMAPI を介さずにプロバイダーへ送信したトラフィックは含まれません。",
     "legendRemainingTitle": "{name}（{platform}）の残量 / 月間予算",
     "noPublishedQuota": "他に {count} 件（公開クォータなし）",
     "noPublishedQuotaTitle": "これらのモデルには月間トークン予算が公開されていないため、残量を表示できません。",

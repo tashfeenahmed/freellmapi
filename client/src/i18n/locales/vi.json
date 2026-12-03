@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Ngân sách mã thông báo hàng tháng",
     "remaining": "còn lại",
     "used": "đã sử dụng",
-    "usedScopeHint": "Chỉ tính các yêu cầu trò chuyện từ đầu tháng dương lịch này, cộng dồn trên mọi mô hình trong chuỗi đang hoạt động — bao gồm cả endpoint tùy chỉnh. Lưu lượng bạn gửi thẳng tới nhà cung cấp ngoài FreeLLMAPI không được tính.",
+    "usedScopeHint": "Yêu cầu trò chuyện từ đầu tháng dương lịch này, chỉ trên các mô hình có hạn mức hằng tháng được công bố. Tất cả mô hình cộng lại đã dùng {total}. Lưu lượng bạn gửi đến nhà cung cấp bên ngoài FreeLLMAPI không được tính.",
     "legendRemainingTitle": "Còn lại / hạn mức hằng tháng của {name} ({platform})",
     "noPublishedQuota": "+{count} không công bố hạn mức",
     "noPublishedQuotaTitle": "Các mô hình này không công bố hạn mức token hằng tháng nên không có số còn lại để hiển thị.",

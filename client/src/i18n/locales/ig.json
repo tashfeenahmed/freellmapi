@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Ego mmefu ego kwa ọnwa",
     "remaining": "fọdụrụnụ",
     "used": "eji",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Arịrịọ nkata kemgbe mmalite ọnwa kalenda a, naanị na ụdị nwere oke kwa ọnwa e bipụtara. Ụdị niile ọnụ jiri {total}. A naghị agụ okporo ụzọ ị na-ezigara onye na-enye ọrụ na-abụghị site na FreeLLMAPI.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

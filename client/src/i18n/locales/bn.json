@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "মাসিক টোকেন বাজেট",
     "remaining": "অবশিষ্ট",
     "used": "ব্যবহৃত",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "এই ক্যালেন্ডার মাসের শুরু থেকে চ্যাট অনুরোধ, শুধুমাত্র প্রকাশিত মাসিক কোটা থাকা মডেলগুলিতে। সব মডেল মিলিয়ে {total} ব্যবহার করেছে। FreeLLMAPI-এর বাইরে কোনো প্রদানকারীকে পাঠানো ট্রাফিক গণনা করা হয় না।",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",
