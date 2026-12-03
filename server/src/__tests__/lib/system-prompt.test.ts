@@ -9,6 +9,7 @@ import {
   hashClientProfileKey,
   CLIENT_PROFILE_KEY_PREFIX,
 } from '../../lib/system-prompt.js';
+import { getApiKeyPrefix } from '../../lib/api-key-prefix.js';
 
 // resolveAuth precedence (#411): unified key → default behavior (no enforced
 // prompt); profile key → its own prompt; empty prompt → neutral passthrough;
@@ -37,7 +38,7 @@ describe('resolveAuth (#411)', () => {
 
   it('resolves a profile key to its own prompt', () => {
     const key = insertProfile('support-bot', 'You are the support bot.');
-    expect(key.startsWith(CLIENT_PROFILE_KEY_PREFIX)).toBe(true);
+    expect(key.startsWith(getApiKeyPrefix())).toBe(true);
     const auth = resolveAuth(key);
     expect(auth?.kind).toBe('profile');
     expect(auth?.systemPrompt).toBe('You are the support bot.');

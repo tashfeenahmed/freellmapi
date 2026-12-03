@@ -433,6 +433,13 @@ export function pruneRequestAnalytics(options: {
       if (hourlyDeleted > 0) {
         deleted += hourlyDeleted;
       }
+      // The per-API-key roll-up shares request_hourly's hour keys and age bound.
+      const hasKeyHourly = !!db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='api_key_usage_hourly'")
+        .get();
+      if (hasKeyHourly) {
+        deleted += db.prepare('DELETE FROM api_key_usage_hourly WHERE hour < ?').run(hourlyCutoff).changes;
+      }
     }
   }
 

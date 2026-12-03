@@ -87,9 +87,9 @@ describe('client profiles (#411)', () => {
   }
 
   describe('CRUD', () => {
-    it('creates a profile and returns the sk-cp key exactly once', async () => {
+    it('creates a profile and returns the vic_ key exactly once', async () => {
       const created = await createProfile('crud-bot', 'be helpful');
-      expect(created.key).toMatch(/^sk-cp-[0-9a-f]{48}$/);
+      expect(created.key).toMatch(/^vic_[0-9a-f]{48}$/);
       expect(created.name).toBe('crud-bot');
       expect(created.systemPrompt).toBe('be helpful');
       expect(created.enabled).toBe(true);
@@ -133,7 +133,7 @@ describe('client profiles (#411)', () => {
       const created = await createProfile('rotate-bot', 'stay on topic');
       const rotated = await request(app, 'POST', `/api/client-profiles/${created.id}/rotate`, { token: dashToken });
       expect(rotated.status).toBe(200);
-      expect(rotated.body.key).toMatch(/^sk-cp-[0-9a-f]{48}$/);
+      expect(rotated.body.key).toMatch(/^vic_[0-9a-f]{48}$/);
       expect(rotated.body.key).not.toBe(created.key);
 
       const oldKey = await request(app, 'POST', '/v1/chat/completions', {

@@ -1,4 +1,5 @@
 import { listSpecialists, serveSpecialist } from '../services/specialist-text.js';
+import { getApiKeyUsage, getSingleApiKeyUsage, monthStartHourKey } from '../services/api-key-usage.js';
 import crypto from 'crypto';
 import { Router } from 'express';
 import type { Request, Response } from 'express';
@@ -618,10 +619,9 @@ function buildCatalogEntries(filters: {
 // api_keys for the platform label; requests whose key was deleted have already
 // dropped out of the ledger's join and are reported under "removed".
 //
-// The ledger is install-wide (requests are not tagged with the client profile
-// that sent them), so only the unified key may read it. A client-profile key
-// (sk-cp-...) is handed to a downstream client and must not see what every
-// other client spent.
+// The provider ledger is install-wide, so only the unified key may read it. A
+// client key is handed to a downstream client: it gets its own month-to-date
+// usage (from api_key_usage_hourly) and never what other clients spent.
 proxyRouter.get('/usage', (req: Request, res: Response) => {
   // A URL-token request carries the injected unified key (routes/url-tokens.ts)
   // — which is precisely why it must not pass a unified-key gate. The token is
@@ -634,12 +634,21 @@ proxyRouter.get('/usage', (req: Request, res: Response) => {
   }
   const auth = requireInferenceAuth(req, res);
   if (!auth) return;
+  const month = new Date().toISOString().slice(0, 7);
+  const monthStart = monthStartHourKey();
   if (auth.kind !== 'unified') {
-    res.status(403).json({ error: { message: 'Usage is only available to the unified API key', type: 'permission_error' } });
+    // A client key sees its OWN month-to-date consumption and nothing about
+    // other clients or the provider accounts behind the gateway.
+    res.json({
+      object: 'usage',
+      month,
+      resetsAt: nextMonthResetAt(),
+      apiKey: { id: auth.profileId, name: auth.name, kind: 'client' },
+      ...getSingleApiKeyUsage(auth.profileId, monthStart),
+    });
     return;
   }
 
-  const month = new Date().toISOString().slice(0, 7);
   const db = getDb();
   const totals = db.prepare(`
     SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(tokens), 0) AS tokens
@@ -686,6 +695,11 @@ proxyRouter.get('/usage', (req: Request, res: Response) => {
     requests: totals.requests,
     tokens: totals.tokens,
     byPlatform,
+    // Month-to-date consumption per gateway API key (unified + client keys).
+    byApiKey: getApiKeyUsage(monthStart).keys.map(k => ({
+      id: k.id, kind: k.kind, name: k.name, enabled: k.enabled, deleted: k.deleted,
+      requests: k.requests, inputTokens: k.inputTokens, outputTokens: k.outputTokens, totalTokens: k.totalTokens,
+    })),
     byKey: byKey.map(k => ({
       keyId: k.keyId,
       platform: k.platform,

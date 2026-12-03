@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { setRequestApiKey } from '../lib/client-context.js';
+import { UNIFIED_API_KEY_ID } from '../lib/system-prompt.js';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import type {
@@ -57,6 +59,7 @@ function authorize(req: Request, res: Response): boolean {
     res.status(401).json({ error: 'Invalid API key' });
     return false;
   }
+  setRequestApiKey(UNIFIED_API_KEY_ID);
   return true;
 }
 

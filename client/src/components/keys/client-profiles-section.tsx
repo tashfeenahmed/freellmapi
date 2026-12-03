@@ -21,13 +21,14 @@ interface ClientProfile {
 
 type ProfileWithKey = ClientProfile & { key: string }
 
-// Per-client API keys with a server-enforced system prompt (#411). Deliberately
-// a collapsed accordion under the unified-key card — the unified key stays the
-// first-class flow; this is the power-user add-on.
+// Per-client API keys with an optional server-enforced system prompt (#411),
+// shown under the unified-key card. Each key's usage is measured separately
+// (see api-key-usage-section.tsx).
 export function ClientProfilesSection() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+  // Open by default: creating several keys is a first-class flow in this install.
+  const [open, setOpen] = useState(true)
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
   // The freshly minted key (create/rotate) — shown once, never fetchable again.
@@ -40,7 +41,10 @@ export function ClientProfilesSection() {
     enabled: open,
   })
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['client-profiles'] })
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['client-profiles'] })
+    void queryClient.invalidateQueries({ queryKey: ['api-key-usage'] })
+  }
 
   const create = useMutation({
     mutationFn: () => apiFetch<ProfileWithKey>('/api/client-profiles', {

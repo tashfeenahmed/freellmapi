@@ -38,6 +38,8 @@ const SPECS: Array<[string, string, number, string]> = [
   ['Pollinations', 'sk_', 32, ALNUM],
   ['Mistral (bare)', '', 32, ALNUM],
   ['Own gateway key', 'freellmapi-', 48, HEX],
+  ['Own gateway key (vic_)', 'vic_', 48, HEX],
+  ['Own gateway key (custom API_KEY_PREFIX)', 'acme-', 48, HEX],
 ];
 
 const SAMPLES: Array<[string, string]> = SPECS.map(

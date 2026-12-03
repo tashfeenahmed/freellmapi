@@ -59,11 +59,17 @@ describe('GET /v1/usage', () => {
     expect(groq.tokens).toBe(150);
   });
 
-  it('refuses a client-profile key: the ledger is install-wide, not per client', async () => {
+  it('gives a client key only its own usage, never the install-wide ledger', async () => {
     const res = await fetch(`${baseUrl}/v1/usage`, { headers: { Authorization: `Bearer ${PROFILE_TOKEN}` } });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
     const body = await res.json() as any;
-    expect(body.requests).toBeUndefined();
+    expect(body.apiKey).toMatchObject({ name: 'downstream', kind: 'client' });
+    // The seeded rows were not made with this key, so it sees none of them.
+    expect(body.requests).toBe(0);
+    expect(body.totalTokens).toBe(0);
+    expect(body.byPlatform).toBeUndefined();
+    expect(body.byKey).toBeUndefined();
+    expect(body.byApiKey).toBeUndefined();
   });
 
   it('breaks usage down per provider key with its monthly caps (#1568 follow-up)', async () => {

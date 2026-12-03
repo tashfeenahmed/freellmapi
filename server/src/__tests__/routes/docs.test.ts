@@ -39,10 +39,27 @@ describe('OpenAPI docs routes', () => {
     const { status, contentType, raw } = await request(app, 'GET', '/v1/docs');
     expect(status).toBe(200);
     expect(contentType).toContain('text/html');
-    // Self-hosted: the page fetches the local spec, not a CDN asset.
-    expect(raw).toContain('openapi.json');
+    // Self-hosted: the page loads its local script (which fetches the local
+    // spec), not a CDN asset.
+    expect(raw).toContain('docs.js');
     expect(raw).not.toContain('unpkg.com');
     expect(raw).not.toContain('cdn.');
+  });
+
+  it('loads its script from a same-origin file, never inline (the CSP blocks inline scripts)', async () => {
+    const page = await request(app, 'GET', '/v1/docs');
+    expect(page.raw).toContain('<script src="docs.js"></script>');
+    expect(page.raw).not.toMatch(/<script>[\s\S]*?<\/script>/);
+
+    const script = await request(app, 'GET', '/v1/docs.js');
+    expect(script.status).toBe(200);
+    expect(script.contentType).toContain('javascript');
+    expect(script.raw).toContain("fetch('openapi.json'");
+    // Interactive: a "Try it" panel that sends real requests with the typed key.
+    expect(script.raw).toContain('Send request');
+    expect(script.raw).toContain("'Bearer ' + key");
+    // The script must parse as JavaScript.
+    expect(() => new Function(script.raw)).not.toThrow();
   });
 
   it('does not require an API key for the docs (they expose no secrets)', async () => {

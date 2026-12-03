@@ -62,6 +62,7 @@ const OIDC_IDENTITIES_FILENAME = '20261124_000001_oidc_identities.ts';
 const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_provenance.ts';
 const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
 const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
+const API_KEY_USAGE_FILENAME = '20261203_000001_api_key_usage.ts';
 
 interface SchemaRow {
   type: string;
@@ -171,6 +172,7 @@ describe('migration round trip', () => {
         MEDIA_SOURCE_PROVENANCE_FILENAME,
         CUSTOM_DECISION_FORMAT_FILENAME,
         REQUEST_ATTEMPTS_POINTER_FILENAME,
+        API_KEY_USAGE_FILENAME,
       ]);
     } finally {
       db.close();
