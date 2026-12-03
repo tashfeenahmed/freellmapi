@@ -249,6 +249,7 @@ function UpdatesContent() {
         return <Status icon="info" title={t('settings.buildDiverged')} />
       case 'unknown':
         if (result.installation !== 'source') {
+          if (checking) return <Status icon="busy" title={t('keys.checking')} />
           return <Status icon="info" title={t('settings.checkFailed')} detail={releaseNotes} action={retryButton} />
         }
         return <Status icon="info" title={t('settings.buildUnknown')} detail={releaseNotes} />

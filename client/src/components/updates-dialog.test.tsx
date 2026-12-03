@@ -100,4 +100,29 @@ describe('desktop update checks', () => {
     await render(unsupported)
     expect(document.body.textContent).toContain('This custom build cannot be compared with official main.')
   })
+
+  it('shows the checking state while retrying an unknown packaged status', async () => {
+    updateResponse = Response.json({ installation: 'desktop', status: 'unknown', localSha: 'b41805b', version: '0.16.56' })
+    await render(unsupported)
+
+    let resolveRetry!: (res: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(resolve => { resolveRetry = resolve }))
+
+    const retryBtn = [...document.querySelectorAll('button')].find(button => button.textContent === 'Try again')
+    expect(retryBtn).toBeDefined()
+
+    await act(async () => {
+      retryBtn!.click()
+    })
+
+    expect(document.querySelector('svg.animate-spin')).not.toBeNull()
+    expect(document.body.textContent).not.toContain('Could not check for updates.')
+    expect([...document.querySelectorAll('button')].some(button => button.textContent === 'Try again')).toBe(false)
+
+    await act(async () => {
+      resolveRetry(Response.json({ installation: 'desktop', status: 'current', version: '0.16.56' }))
+    })
+
+    expect(document.body.textContent).toContain('Up to date')
+  })
 })
