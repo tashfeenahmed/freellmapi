@@ -261,6 +261,8 @@ curl http://localhost:3001/v1/embeddings \
 | `llama-nemotron-embed-vl-1b-v2` | 2048 | NVIDIA → OpenRouter |
 | `embeddinggemma-300m` | 768 | Cloudflare |
 
+`input_type` 是可选字段。非对称模型（NVIDIA NeMo Retriever，以及注册时设置了 input type 的自定义端点）把查询和文档嵌入到不同的空间：索引文档时发送 `"input_type": "passage"`，搜索时发送 `"query"`。`search_query` 会映射为 `query`，`document` 和 `search_document` 会映射为 `passage`。其他值会被忽略，对称模型永远收不到这个字段。不发送时，NVIDIA 使用 `query`，自定义端点使用注册时保存的值。
+
 默认系列、各提供方的开关和优先级都在仪表盘的 **模型 → 嵌入** 页。为某个向量库选定一个系列之后就别再换了，这正是「系列」这个设计存在的意义。
 
 ## Anthropic 与 Claude 客户端
