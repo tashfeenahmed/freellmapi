@@ -83,6 +83,25 @@ export function asEmbeddingInputType(value: string | null | undefined): Embeddin
   return value === 'query' || value === 'passage' ? value : null;
 }
 
+/** Read the optional `input_type` a client sends on /v1/embeddings. Clients
+ *  speak several dialects, so the common synonyms map to the two sides and
+ *  anything else (null, a number, an unknown word) is ignored: the request
+ *  keeps the behaviour it had before the field was honoured, never a 400. */
+export function clientEmbeddingInputType(value: unknown): EmbeddingInputType | undefined {
+  if (typeof value !== 'string') return undefined;
+  switch (value.trim().toLowerCase()) {
+    case 'query':
+    case 'search_query':
+      return 'query';
+    case 'passage':
+    case 'document':
+    case 'search_document':
+      return 'passage';
+    default:
+      return undefined;
+  }
+}
+
 /**
  * The ledger key an embedding model's rate-limit windows are counted under.
  *
@@ -544,8 +563,10 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       // An asymmetric endpoint (NVIDIA Nemotron 3.5) rejects a request that
       // carries no input_type with 400, so the operator's choice travels with
       // the model row. A symmetric custom endpoint keeps the exact body it
-      // has always sent: no input_type field at all.
-      const effectiveInputType = inputType ?? asEmbeddingInputType(row.input_type);
+      // has always sent: no input_type field at all. The client's side only
+      // overrides the stored one, so it never reaches a symmetric endpoint.
+      const storedInputType = asEmbeddingInputType(row.input_type);
+      const effectiveInputType = storedInputType ? (inputType ?? storedInputType) : null;
       return openAiStyleEmbed(
         `${credential.baseUrl}/embeddings`,
         row.platform,
