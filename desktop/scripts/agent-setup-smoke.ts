@@ -87,7 +87,13 @@ async function smoke() {
       const content = files.map(file => fs.readFileSync(file, 'utf8')).join('\n');
       assert.ok(content.includes(origin), tool.id + ' gateway URL missing');
       assert.ok(content.includes(isTerminalAgent(tool.id) ? 'FREELLMAPI_API_KEY' : key), tool.id + ' credential missing');
-      assert.ok(!isTerminalAgent(tool.id) || !content.includes(key));
+      // Terminal agents get the key from the launch environment, never from a
+      // config file. Codex is the one exception: it loads $CODEX_HOME/.env at
+      // startup, and its desktop app and IDE extensions have no other source
+      // for the key (#2225), so the key may be in that .env file and only there.
+      const keyFiles = files.filter(file => fs.readFileSync(file, 'utf8').includes(key));
+      if (tool.id === 'codex') assert.deepEqual(keyFiles.map(file => path.basename(file)), ['.env'], 'codex key outside .env');
+      else assert.ok(!isTerminalAgent(tool.id) || keyFiles.length === 0, tool.id + ' key written to a config file');
       if (tool.id === 'hermes' && process.platform === 'win32') assert.equal(files[0], path.join(process.env.LOCALAPPDATA!, 'hermes', 'config.yaml'));
       if (tool.id === 'goose' && process.platform === 'win32') assert.ok(files[0].includes(path.join('Block', 'goose', 'config')));
       if (tool.id === 'roo') assert.ok((await textAt(card + ' .detail')).includes('Import'));
