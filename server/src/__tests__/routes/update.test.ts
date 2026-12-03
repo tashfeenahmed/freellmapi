@@ -599,6 +599,11 @@ describe('Update API', () => {
       const retried = await httpGet(app, '/api/update/check?force=1');
       expect(retried.body).toMatchObject({ status: 'current', installation: 'desktop' });
       expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      // Subsequent forced checks within the 15s cooldown reuse the cache instead of hitting GitHub.
+      const throttled = await httpGet(app, '/api/update/check?force=1');
+      expect(throttled.body).toMatchObject({ status: 'current', installation: 'desktop' });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
   describe('GET /api/update/status', () => {

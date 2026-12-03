@@ -22,6 +22,7 @@ const MAX_TAG_LENGTH = 64;
 // Failures are cached too, briefly. Without this a box that cannot reach GitHub
 // re-dials the API and then the Atom feed on every single click.
 const FAILURE_TTL_MS = 45 * 1000;
+const FORCE_COOLDOWN_MS = 15 * 1000;
 const SHA_PATTERN = /^[0-9a-f]{40}$/i;
 const COMPARE_STATUSES = ['identical', 'ahead', 'behind', 'diverged'] as const;
 const MAX_CHANGES = 8;
@@ -366,6 +367,7 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
   let identity: Identity | undefined;
   let cache: CachedResult | null = null;
   let failedAt: number | null = null;
+  let lastForcedAt: number | null = null;
   let inFlight: Promise<CheckResult> | null = null;
   let releaseCache: CachedRelease | null = null;
   let releaseFailedAt: number | null = null;
@@ -488,15 +490,19 @@ export function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
 
   function check(currentIdentity: Identity, force = false): Promise<CheckResult> {
     const currentTime = now();
-    if (!force && cache && currentTime - cache.cachedAt < CACHE_TTL_MS) {
+    const allowForce = force && (lastForcedAt === null || currentTime - lastForcedAt >= FORCE_COOLDOWN_MS);
+    if (allowForce) {
+      lastForcedAt = currentTime;
+    }
+    if (!allowForce && cache && currentTime - cache.cachedAt < CACHE_TTL_MS) {
       return Promise.resolve(cache.result);
     }
-    if (!force && failedAt !== null && currentTime - failedAt < FAILURE_TTL_MS) {
+    if (!allowForce && failedAt !== null && currentTime - failedAt < FAILURE_TTL_MS) {
       return Promise.reject(new Error('GitHub update check failed recently'));
     }
     if (inFlight) return inFlight;
 
-    const request = performCheck(currentIdentity, force)
+    const request = performCheck(currentIdentity, allowForce)
       .then((result) => {
         cache = { result, cachedAt: now() };
         failedAt = null;
