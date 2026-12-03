@@ -90,7 +90,7 @@ Applied inside **one transaction** (`applyCatalog`):
 | `enabled: true` | **Never re-enables** a model the user turned off |
 | User-created rows (`source = 'user'`) | **Never updated, never deleted, never adopted** — on `platform:model_id` collision, user row wins, catalog entry skipped |
 | Catalog models user deleted | Stay deleted via **tombstones** (`catalog_model_tombstones` table) |
-| Auto-retired (410/end-of-life) | **Disabled, not deleted** — catalog listing them enabled lifts retirement (#634) |
+| Auto-retired (410/end-of-life) | **Disabled, not deleted** — catalog listing them enabled lifts retirement (#634). Only the chain rows the retirement switched off (`disabled_by_retirement = 1`) come back on; a chain where the user had switched the model off stays off (#2240) |
 | Models vanished from catalog | **Deleted** (fallback_config first, FK order) |
 
 ### Provenance Column (`source`)
