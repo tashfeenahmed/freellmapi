@@ -361,6 +361,7 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     requestedModelId,
     contextWindow: options.contextWindow,
     detectedClient: detectChatGptClient(),
+    codexHome: process.env.CODEX_HOME || undefined,
   };
   const generation = tool.generate(context);
 

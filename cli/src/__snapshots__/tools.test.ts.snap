@@ -140,11 +140,18 @@ requires_openai_auth = false
       "format": "toml",
       "path": "/home/tester/.codex/config.toml",
     },
+    {
+      "content": "FREELLMAPI_API_KEY=freellmapi-test-key
+",
+      "format": "env",
+      "path": "/home/tester/.codex/.env",
+      "sensitive": true,
+    },
   ],
   "notes": [
     "No Codex CLI detected on this machine.",
     "Install the CLI with: npm install -g @openai/codex",
-    "Export FREELLMAPI_API_KEY before running codex; the key is not written to config.toml.",
+    "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Selected fast-coder with a 131072 token context window.",
   ],
 }
@@ -170,11 +177,18 @@ model_provider = "freellmapi"
       "format": "toml",
       "path": "/home/tester/.codex/config.toml",
     },
+    {
+      "content": "FREELLMAPI_API_KEY=freellmapi-test-key
+",
+      "format": "env",
+      "path": "/home/tester/.codex/.env",
+      "sensitive": true,
+    },
   ],
   "notes": [
     "No Codex CLI detected on this machine.",
     "Install the CLI with: npm install -g @openai/codex",
-    "Export FREELLMAPI_API_KEY before running codex; the key is not written to config.toml.",
+    "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Activate this profile with: codex --profile work",
     "Selected fast-coder with a 131072 token context window.",
   ],
