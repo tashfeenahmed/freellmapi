@@ -136,6 +136,47 @@ describe('ToolCallAccumulator (#2149)', () => {
     expect(calls.map(c => c.args)).toEqual(['{"path":"a"}', '{"dir":"b"}']);
   });
 
+  // #2241: relays that send the full name on every delta (#2117).
+  it('does not double a name repeated on every fragment', () => {
+    const acc = new ToolCallAccumulator();
+    acc.add({ index: 0, id: 'a', function: { name: 'Write', arguments: '' } });
+    acc.add({ index: 0, function: { name: 'Write', arguments: '{"path":' } });
+    acc.add({ index: 0, function: { name: 'Write', arguments: '"x"}' } });
+    acc.add({ id: 'a', function: { name: 'Write', arguments: '' } });
+
+    const calls = acc.entries();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ id: 'a', name: 'Write', args: '{"path":"x"}' });
+  });
+
+  it('extends the open call for a repeated name with no index while its arguments are incomplete', () => {
+    const acc = new ToolCallAccumulator();
+    acc.add({ function: { name: 'Write', arguments: '{"path":' } });
+    acc.add({ function: { name: 'Write', arguments: '"x"}' } });
+
+    const calls = acc.entries();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ name: 'Write', args: '{"path":"x"}' });
+  });
+
+  it('still splits a second complete call to the same tool at the same index', () => {
+    const acc = new ToolCallAccumulator();
+    acc.add({ index: 0, function: { name: 'read', arguments: '{"path":"a"}' } });
+    acc.add({ index: 0, function: { name: 'read', arguments: '{"path":"b"}' } });
+    acc.add({ function: { name: 'read', arguments: '{"path":"c"}' } });
+
+    expect(acc.entries().map(c => c.args)).toEqual(['{"path":"a"}', '{"path":"b"}', '{"path":"c"}']);
+  });
+
+  it('returns the call each entry was routed to', () => {
+    const acc = new ToolCallAccumulator();
+    const a = acc.add({ index: 0, id: 'a', function: { name: 'f', arguments: '' } });
+    const b = acc.add({ id: 'b', function: { name: 'g', arguments: '{}' } });
+    expect(acc.add({ index: 0, function: { arguments: '{}' } })).toBe(a);
+    expect(b).not.toBe(a);
+    expect(acc.entries()).toEqual([a, b]);
+  });
+
   it('tracks sawDeltas only after a tool_call frame arrived', () => {
     const acc = new ToolCallAccumulator();
     expect(acc.sawDeltas).toBe(false);

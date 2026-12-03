@@ -53,6 +53,7 @@ import { logRequest } from './request-log.js';
 import { startStreamKeepalive, streamKeepaliveMs } from './stream-keepalive.js';
 import { getStickyModel, setStickyModel } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
+import { ToolCallAccumulator, type ToolCallAcc } from './tool-call-accumulator.js';
 
 export interface InboundChatRequest {
   model?: string;
@@ -401,7 +402,11 @@ export async function runInboundChat(
       let finishReason: string | null = null;
       let outputTokens = 0;
       let upstreamUsage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined;
-      const toolAcc = new Map<number, { id?: string; name: string; args: string; thoughtSignature?: string }>();
+      // #2241: ToolCallAccumulator, not `index ?? 0`, so a delta that packs
+      // several complete calls without a valid index stays several calls.
+      const toolCallAcc = new ToolCallAccumulator();
+      const thoughtSignatures = new Map<ToolCallAcc, string>();
+      const rescuedCalls: Array<{ id?: string; name: string; args: string; thoughtSignature?: string }> = [];
       let dialectMode: 'undecided' | 'passthrough' | 'dialect' = 'undecided';
       let heldText = '';
       // Thinking deltas held until something commit-worthy arrives (#1184) —
@@ -484,14 +489,9 @@ export async function runInboundChat(
             }
           }
           for (const call of choice.delta?.tool_calls ?? []) {
-            const index = call.index ?? 0;
-            const acc = toolAcc.get(index) ?? { name: '', args: '' };
-            if (call.id && !acc.id) acc.id = call.id;
-            if (call.function?.name) acc.name += call.function.name;
-            if (call.function?.arguments) acc.args += call.function.arguments;
+            const acc = toolCallAcc.add(call);
             const signature = call.thought_signature ?? call.thoughtSignature;
-            if (typeof signature === 'string' && !acc.thoughtSignature) acc.thoughtSignature = signature;
-            toolAcc.set(index, acc);
+            if (typeof signature === 'string' && signature && !thoughtSignatures.has(acc)) thoughtSignatures.set(acc, signature);
           }
         }
 
@@ -511,12 +511,7 @@ export async function runInboundChat(
               commit();
               wire.sendTextDelta(res, route, rescue.cleanText);
             }
-            rescue.calls.forEach((call, index) => {
-              toolAcc.set(10_000 + index, {
-                name: call.name,
-                args: call.arguments,
-              });
-            });
+            for (const call of rescue.calls) rescuedCalls.push({ name: call.name, args: call.arguments });
           } else {
             commit();
             wire.sendTextDelta(res, route, heldText);
@@ -524,7 +519,10 @@ export async function runInboundChat(
           heldText = '';
         }
 
-        const toolCalls: ChatToolCall[] = [...toolAcc.values()]
+        const toolCalls: ChatToolCall[] = [
+          ...toolCallAcc.entries().map(call => ({ ...call, thoughtSignature: thoughtSignatures.get(call) })),
+          ...rescuedCalls,
+        ]
           .filter(call => call.name)
           .map((call, index) => ({
             id: call.id || `call_${Date.now()}_${index}`,

@@ -30,13 +30,16 @@ export class BraveProvider extends SearchOnlyProvider {
         signal: AbortSignal.timeout(10_000),
       }, this.platform, 'search', 10_000);
     } catch (err) {
-      return { valid: false, error: `${this.name} key validation inconclusive: ${err instanceof Error ? err.message : String(err)}` };
+      // #2242: same contract as SearchOnlyProvider.probe (#1717): inconclusive
+      // throws, because a returned {valid:false} is stored as 'invalid' and
+      // counts toward auto-disable, while a throw is a transport error.
+      throw new Error(`${this.name} key validation inconclusive: ${err instanceof Error ? err.message : String(err)}`);
     }
     const body = await res.text().catch(() => '');
     if (res.status === 401 || res.status === 403 || body.includes(BRAVE_BAD_KEY_CODE)) {
       return { valid: false, error: `${this.name} key validation failed (HTTP ${res.status}): invalid API key` };
     }
     if (res.ok || (res.status >= 400 && res.status < 500)) return true;
-    return { valid: false, error: `${this.name} key validation inconclusive (HTTP ${res.status})` };
+    throw new Error(`${this.name} key validation inconclusive (HTTP ${res.status})`);
   }
 }

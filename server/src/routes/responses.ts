@@ -56,6 +56,7 @@ import {
 } from '../services/fusion.js';
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
 import { resolveListedClaudeAlias } from '../services/anthropic-map.js';
+import { ToolCallAccumulator, type ToolCallAcc } from '../lib/tool-call-accumulator.js';
 
 export const responsesRouter = Router();
 
@@ -1328,8 +1329,12 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         let msgText = '';
         // output_index of the open text item (valid while msgItemId !== null).
         let textOutputIndex = 0;
-        // tool-call accumulator keyed by the provider's tool_call index
-        const toolAcc = new Map<number, { outputIndex: number; itemId: string; callId: string; name: string; args: string }>();
+        // function_call output items, in the order they were opened. Streamed
+        // calls are keyed by their ToolCallAccumulator entry (#2241: routing by
+        // `index ?? 0` welded packed parallel calls into one item); rescued
+        // inline calls by a synthetic number.
+        const toolCallRouter = new ToolCallAccumulator();
+        const toolAcc = new Map<ToolCallAcc | number, { outputIndex: number; itemId: string; callId: string; name: string; args: string }>();
         let totalOutputTokens = 0;
         // #764: thinking tokens are tracked separately so the final Response
         // object can report `output_tokens_details.reasoning_tokens` truthfully
@@ -1480,8 +1485,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
 
             // Tool-call deltas → function_call item + argument deltas.
             for (const tc of delta.tool_calls ?? []) {
-              const idx = (tc as any).index ?? 0;
-              let acc = toolAcc.get(idx);
+              const call = toolCallRouter.add(tc);
+              let acc = toolAcc.get(call);
               if (!acc) {
                 // First time we see this tool call: open a new output item.
                 commit();
@@ -1492,15 +1497,15 @@ export async function handleResponses(req: Request, res: Response): Promise<void
                   sse('response.output_item.done', { output_index: textOutputIndex, item: { id: msgItemId, type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: msgText, annotations: [] }] } });
                   msgItemId = null;
                 }
-                acc = { outputIndex: outputIndex++, itemId: newId('fc'), callId: tc.id || newId('call'), name: tc.function?.name ?? '', args: '' };
-                toolAcc.set(idx, acc);
+                acc = { outputIndex: outputIndex++, itemId: newId('fc'), callId: tc.id || newId('call'), name: call.name, args: '' };
+                toolAcc.set(call, acc);
                 sse('response.output_item.added', {
                   output_index: acc.outputIndex,
                   item: { id: acc.itemId, type: 'function_call', status: 'in_progress', call_id: acc.callId, name: acc.name, arguments: '' },
                 });
               }
               const argFrag = tc.function?.arguments ?? '';
-              if (tc.function?.name && !acc.name) acc.name = tc.function.name;
+              acc.name = call.name;
               if (argFrag) {
                 acc.args += argFrag;
                 sse('response.function_call_arguments.delta', { item_id: acc.itemId, output_index: acc.outputIndex, delta: argFrag });

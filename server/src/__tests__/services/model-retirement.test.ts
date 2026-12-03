@@ -86,6 +86,16 @@ describe('modelRetirementSignal (conservative end-of-life detection — #634)', 
   // or server-error body can quote a retirement notice (about this model or
   // another) without the model being gone.
   it('ignores an end-of-life phrase when the status does not agree the model is gone', () => {
+    // #2242: a 5xx that says "not found" used to pass isModelNotFoundError,
+    // so an end-of-life phrase beside it read as definitive.
+    expect(modelRetirementSignal(Object.assign(
+      new Error('Internal server error: route not found, model has been retired'),
+      { status: 500 },
+    ))).toBeNull();
+    expect(modelRetirementSignal(Object.assign(
+      new Error('Service unavailable: deployment not found, model has been removed'),
+      { status: 503 },
+    ))).toBeNull();
     expect(modelRetirementSignal(Object.assign(
       new Error('Rate limit exceeded. Note: llama-3.1-8b reaches end of life on 2026-12-01'),
       { status: 429 },
