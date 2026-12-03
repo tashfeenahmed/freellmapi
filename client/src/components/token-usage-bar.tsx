@@ -13,10 +13,13 @@ const LEGEND_COLLAPSED_PX = 126
 // each model's own page instead.
 export function TokenUsageBar({ data }: { data: TokenUsageData }) {
   const { t } = useI18n()
-  const { totalBudget, totalUsed, models } = data
-  const remaining = Math.max(0, totalBudget - totalUsed)
+  const { totalBudget, totalUsed, cappedUsed, models } = data
+  // Use cappedUsed (usage from budgeted models only) for remaining/percentage.
+  // Fall back to client-side calculation for backward compatibility with older API.
+  const effectiveCappedUsed = cappedUsed ?? models.filter(m => m.budget > 0).reduce((s, m) => s + (m.used ?? 0), 0)
+  const remaining = Math.max(0, totalBudget - effectiveCappedUsed)
   const remainingPct = totalBudget > 0 ? formatPercent(remaining / totalBudget) : '0%'
-  const usedPct = totalBudget > 0 ? Math.min(100, (totalUsed / totalBudget) * 100) : 0
+  const usedPct = totalBudget > 0 ? Math.min(100, (effectiveCappedUsed / totalBudget) * 100) : 0
 
   const { rows, unpublishedCount } = buildBudgetLegend(models, totalBudget)
 
@@ -71,9 +74,9 @@ export function TokenUsageBar({ data }: { data: TokenUsageData }) {
             }}
           />
         ))}
-        {totalUsed > 0 && (
+        {effectiveCappedUsed > 0 && (
           <div
-            title={`Used: ${formatTokens(totalUsed)}`}
+            title={`Used: ${formatTokens(effectiveCappedUsed)}`}
             className="bg-muted-foreground/30"
             style={{ width: `${usedPct}%` }}
           />

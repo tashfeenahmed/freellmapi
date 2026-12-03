@@ -135,6 +135,9 @@ export type Row = FallbackEntry & Partial<RoutingScore>
 export interface TokenUsageData {
   totalBudget: number
   totalUsed: number
+  /** Usage from models that contribute to totalBudget (budget > 0). Used for the
+   *  remaining-calculation so unmetered providers don't subtract from the capped pool. */
+  cappedUsed?: number
   /** Served smartest-first (intelligenceRank 1 = smartest); the bar and its
    *  legend keep that order. */
   models: { modelDbId?: number; displayName: string; platform: string; modelId?: string; intelligenceRank?: number; budget: number; used?: number }[]
