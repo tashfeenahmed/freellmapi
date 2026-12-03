@@ -182,8 +182,8 @@ profilesRouter.post('/', (req: Request, res: Response) => {
       : null;
     if (source) {
       db.prepare(`
-        INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-        SELECT ?, model_db_id, priority, enabled
+        INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+        SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
         FROM profile_models
         WHERE profile_id = ?
         ORDER BY priority ASC
@@ -199,8 +199,8 @@ profilesRouter.post('/', (req: Request, res: Response) => {
 
 function copyFromDefault(db: any, profileId: number) {
   db.prepare(`
-    INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-    SELECT ?, model_db_id, priority, enabled
+    INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+    SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
     FROM fallback_config
     ORDER BY priority ASC
   `).run(profileId);
@@ -297,10 +297,16 @@ profilesRouter.put('/:id/reorder', (req: Request, res: Response) => {
   }
 
   const transaction = db.transaction(() => {
+    // A row a retirement switched off keeps that mark while it stays off, so
+    // lifting the retirement can still switch it back on (#2240).
+    const marked = new Set((db.prepare(
+      'SELECT model_db_id FROM profile_models WHERE profile_id = ? AND disabled_by_retirement = 1',
+    ).all(profileId) as { model_db_id: number }[]).map(r => r.model_db_id));
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
-    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, ?)');
+    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement) VALUES (?, ?, ?, ?, ?)');
     for (const entry of parsed.data) {
-      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0);
+      const keepMark = !entry.enabled && marked.has(entry.modelDbId) ? 1 : 0;
+      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0, keepMark);
     }
   });
   transaction();
@@ -335,8 +341,8 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
     // Copy models priority/enabled from fallback_config
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
     db.prepare(`
-      INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-      SELECT ?, model_db_id, priority, enabled
+      INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+      SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
       FROM fallback_config
       ORDER BY priority ASC
     `).run(profileId);
@@ -389,13 +395,27 @@ const SORT_PRESETS: Record<string, string> = {
   speed: 'm.speed_rank ASC',
 };
 
+// A sort reorders the models the chain already holds, and nothing else
+// (#2240). It used to rebuild the chain from the whole catalog with every new
+// row switched on, which turned a hand-built chain of three models (#895) into
+// the full catalog. A chain that follows the catalog (auto_include_new_models)
+// already holds every model through the catalog-sync backfill, so sorting its
+// own rows still sorts the whole catalog. Rows are updated in place, so each
+// keeps its enabled flag and its retirement mark.
 function sortProfileModels(db: any, profileId: number, preset: string) {
   let models: { id: number }[] = [];
 
   if (preset === 'budget') {
-    const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
-    allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
-    models = allModels.map(m => ({ id: m.id }));
+    const rows = db.prepare(`
+      SELECT m.id, m.monthly_token_budget, m.tpd_limit
+      FROM profile_models pm
+      JOIN models m ON m.id = pm.model_db_id
+      WHERE pm.profile_id = ?
+      ORDER BY pm.priority ASC
+    `).all(profileId) as any[];
+    // Array#sort is stable, so equal budgets keep the chain's current order.
+    rows.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
+    models = rows.map(m => ({ id: m.id }));
   } else {
     // `Object.hasOwn`, not a bare index: a plain read answers for inherited
     // members too, so `constructor`/`toString` used to slip past this guard
@@ -404,25 +424,19 @@ function sortProfileModels(db: any, profileId: number, preset: string) {
     if (!orderBy) {
       throw new Error(`Unknown preset: ${preset}. Use: intelligence, speed, budget`);
     }
-    models = db.prepare(`SELECT m.id FROM models m ORDER BY ${orderBy}`).all() as { id: number }[];
+    models = db.prepare(`
+      SELECT m.id
+      FROM profile_models pm
+      JOIN models m ON m.id = pm.model_db_id
+      WHERE pm.profile_id = ?
+      ORDER BY ${orderBy}, pm.priority ASC
+    `).all(profileId) as { id: number }[];
   }
 
-  // Preserve existing enabled flags so sorting doesn't reset disabled models
-  const existing = db.prepare(`
-    SELECT model_db_id, enabled FROM profile_models WHERE profile_id = ?
-  `).all(profileId) as { model_db_id: number; enabled: number }[];
-  const enabledMap = new Map(existing.map(e => [e.model_db_id, e.enabled]));
-
-  const transaction = db.transaction(() => {
-    db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
-    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, ?)');
-    for (let i = 0; i < models.length; i++) {
-      // Use existing enabled state if available, default to 1 for newly added models
-      const enabled = enabledMap.has(models[i].id) ? enabledMap.get(models[i].id) : 1;
-      insert.run(profileId, models[i].id, i + 1, enabled);
-    }
-  });
-  transaction();
+  const update = db.prepare('UPDATE profile_models SET priority = ? WHERE profile_id = ? AND model_db_id = ?');
+  db.transaction(() => {
+    for (let i = 0; i < models.length; i++) update.run(i + 1, profileId, models[i].id);
+  })();
 }
 
 profilesRouter.post('/:id/sort/:preset', (req: Request, res: Response) => {

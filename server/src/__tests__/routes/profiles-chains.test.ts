@@ -5,6 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { ensureAllModelsInProfiles, ensureModelInProfiles } from '../../services/profile-models.js';
 import { resolveRoutingChain } from '../../services/router.js';
+import { retireCatalogModelUpstream, reinstateUpstreamRetiredCatalogModel } from '../../services/model-state.js';
 
 // Named fallback chains you build by hand (#895). Two things have to hold for
 // a curated chain to survive: creating one must not dump the whole catalog
@@ -266,6 +267,115 @@ describe('named fallback chains', () => {
     // A sort orders the list; it must never switch models on behind the operator.
     expect(rows.every(r => r.enabled === 0)).toBe(true);
     expect(globalConfig()).toEqual(before);
+  });
+
+  // #2240: POST /api/profiles/:id/sort/:preset and PUT with auto_sort used to
+  // rebuild the chain from the whole catalog with every new row switched on.
+  // A sort reorders what the chain holds; it never adds a model or flips a switch.
+  function chainRows(profileId: number) {
+    return getDb().prepare(
+      'SELECT model_db_id, priority, enabled FROM profile_models WHERE profile_id = ? ORDER BY priority',
+    ).all(profileId) as { model_db_id: number; priority: number; enabled: number }[];
+  }
+
+  /** A hand-built chain of three models: the slowest first, the middle one off. */
+  async function handBuiltChain(name: string) {
+    const chain = (await request('POST', '/api/profiles', { name, empty: true })).body;
+    const picks = getDb().prepare(
+      'SELECT id, speed_rank FROM models WHERE enabled = 1 ORDER BY speed_rank DESC, id ASC LIMIT 3',
+    ).all() as { id: number; speed_rank: number }[];
+    expect(picks.length).toBe(3);
+    const put = await request('PUT', `/api/profiles/${chain.id}/reorder`, picks.map((p, i) => ({
+      modelDbId: p.id, priority: i + 1, enabled: i !== 1,
+    })));
+    expect(put.status).toBe(200);
+    return { chain, picks };
+  }
+
+  for (const preset of ['speed', 'intelligence', 'budget'] as const) {
+    it(`sorts only the models a hand-built chain holds (${preset}, #2240)`, async () => {
+      const { chain, picks } = await handBuiltChain(`hb-${preset}`);
+      const sorted = await request('POST', `/api/profiles/${chain.id}/sort/${preset}`);
+      expect(sorted.status).toBe(200);
+
+      const rows = chainRows(chain.id);
+      expect(rows.map(r => r.model_db_id).sort((a, b) => a - b))
+        .toEqual(picks.map(p => p.id).sort((a, b) => a - b));
+      expect(rows.map(r => r.priority)).toEqual([1, 2, 3]);
+      // Each model keeps its own switch, wherever it moved to.
+      expect(rows.find(r => r.model_db_id === picks[1].id)!.enabled).toBe(0);
+      expect(rows.filter(r => r.enabled === 1).map(r => r.model_db_id).sort((a, b) => a - b))
+        .toEqual([picks[0].id, picks[2].id].sort((a, b) => a - b));
+    });
+  }
+
+  it('orders a hand-built chain by the preset (#2240)', async () => {
+    const { chain, picks } = await handBuiltChain('hb-order');
+    await request('POST', `/api/profiles/${chain.id}/sort/speed`);
+    const expected = [...picks].sort((a, b) => a.speed_rank - b.speed_rank || a.id - b.id).map(p => p.id);
+    expect(chainRows(chain.id).map(r => r.model_db_id)).toEqual(expected);
+  });
+
+  it('keeps a hand-built chain small when auto_sort is set by PUT (#2240)', async () => {
+    const { chain } = await handBuiltChain('hb-auto');
+    const before = chainRows(chain.id);
+    const put = await request('PUT', `/api/profiles/${chain.id}`, { auto_sort: 'intelligence' });
+    expect(put.status).toBe(200);
+    expect(put.body.auto_sort).toBe('intelligence');
+
+    const after = chainRows(chain.id);
+    expect(after.length).toBe(3);
+    expect(new Map(after.map(r => [r.model_db_id, r.enabled])))
+      .toEqual(new Map(before.map(r => [r.model_db_id, r.enabled])));
+  });
+
+  it('leaves an empty chain empty on sort (#2240)', async () => {
+    const chain = (await request('POST', '/api/profiles', { name: 'hb-empty', empty: true })).body;
+    expect((await request('POST', `/api/profiles/${chain.id}/sort/budget`)).status).toBe(200);
+    expect(chainSize(chain.id)).toBe(0);
+  });
+
+  it('still sorts a whole-catalog chain over every model it holds (#2240)', async () => {
+    const chain = (await request('POST', '/api/profiles', { name: 'whole' })).body;
+    const before = chainRows(chain.id);
+    expect(before.length).toBeGreaterThan(3);
+    // One model the user switched off stays off through the sort.
+    getDb().prepare('UPDATE profile_models SET enabled = 0 WHERE profile_id = ? AND model_db_id = ?')
+      .run(chain.id, before[0].model_db_id);
+
+    expect((await request('POST', `/api/profiles/${chain.id}/sort/speed`)).status).toBe(200);
+    const after = chainRows(chain.id);
+    expect(after.length).toBe(before.length);
+    expect(after.map(r => r.priority)).toEqual(after.map((_, i) => i + 1));
+    expect(after.find(r => r.model_db_id === before[0].model_db_id)!.enabled).toBe(0);
+  });
+
+  it('rejects an unknown preset without touching the chain (#2240)', async () => {
+    const { chain } = await handBuiltChain('hb-bad');
+    const before = chainRows(chain.id);
+    expect((await request('POST', `/api/profiles/${chain.id}/sort/constructor`)).status).toBe(400);
+    expect(chainRows(chain.id)).toEqual(before);
+  });
+
+  it('switches a copied chain back on when a retirement is lifted (#2240)', async () => {
+    const db = getDb();
+    const model = db.prepare(
+      "SELECT m.id, m.platform, m.model_id FROM models m JOIN fallback_config f ON f.model_db_id = m.id WHERE m.source != 'user' AND f.enabled = 1 LIMIT 1",
+    ).get() as { id: number; platform: string; model_id: string };
+    retireCatalogModelUpstream(db, model.id, model.platform, model.model_id, 'gone');
+
+    // Both copy paths: from the global chain, and from another chain.
+    const fromGlobal = (await request('POST', '/api/profiles', { name: 'copy-global' })).body;
+    const fromChain = (await request('POST', '/api/profiles', { name: 'copy-chain', sourceProfileId: fromGlobal.id })).body;
+    const enabledIn = (profileId: number) => (db.prepare(
+      'SELECT enabled FROM profile_models WHERE profile_id = ? AND model_db_id = ?',
+    ).get(profileId, model.id) as { enabled: number }).enabled;
+    expect(enabledIn(fromGlobal.id)).toBe(0);
+    expect(enabledIn(fromChain.id)).toBe(0);
+
+    reinstateUpstreamRetiredCatalogModel(db, model.platform, model.model_id);
+    expect(enabledIn(fromGlobal.id)).toBe(1);
+    expect(enabledIn(fromChain.id)).toBe(1);
   });
 
   it('reports the flag on the chain listing so the dashboard can show it', async () => {
