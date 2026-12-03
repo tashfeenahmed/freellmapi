@@ -1,5 +1,6 @@
 appId: com.freellmapi.desktop
 productName: FreeLLMAPI
+copyright: Copyright © 2026 Tash Ahmed
 directories:
   output: dist-electron
 files:
@@ -72,6 +73,17 @@ win:
         - x64
   # electron-builder converts a >=256px PNG to .ico at build time.
   icon: assets/appicon_1024.png
+  # Keep user-level execution (never requireAdministrator) and always stamp PE
+  # version metadata (ProductName, CompanyName, LegalCopyright, FileDescription)
+  # via rcedit so unsigned builds still carry complete executable metadata.
+  requestedExecutionLevel: asInvoker
+  signAndEditExecutable: true
+  # Modern Authenticode signing uses SHA-256 only (no deprecated SHA-1 dual-sign).
+  # Signing itself stays off unless the workflow injects signtoolOptions.sign
+  # and signtoolOptions.publisherName on a tagged release with SignPath secrets.
+  signtoolOptions:
+    signingHashAlgorithms:
+      - sha256
 # Microsoft Store package (#1933). Windows Smart App Control blocks the
 # unsigned NSIS .exe outright; an MSIX submitted to the Store is signed by
 # Microsoft, so Store installs run with Smart App Control on. Built only by
@@ -120,6 +132,7 @@ nsis:
   # no spaces is the same string in all three places.
   artifactName: "${productName}-Setup-${version}.${ext}"
   oneClick: true
+  unicode: true
   # Grants the GPU sandbox read access to the install folder (#1759).
   include: installer/installer.nsh
   deleteAppDataOnUninstall: false

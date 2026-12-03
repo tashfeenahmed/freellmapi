@@ -1410,5 +1410,20 @@
     "tryConfidence": "Tự tin {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Yêu cầu mẫu"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 khóa đang tạm dừng do giới hạn miễn phí. Khóa sẽ hoạt động lại lúc {time}.",
+    "manyWithTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Chúng sẽ hoạt động lại lúc {time}.",
+    "manyFirstWithTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Khóa đầu tiên hoạt động lại lúc {time}.",
+    "oneNoTime": "1 khóa đang tạm dừng do giới hạn miễn phí. Khóa sẽ tự hoạt động lại.",
+    "manyNoTime": "{count} khóa đang tạm dừng do giới hạn miễn phí. Chúng sẽ tự hoạt động lại.",
+    "allNoCountWithTime": "Các khóa của bạn đang tạm dừng do giới hạn miễn phí. Khóa đầu tiên hoạt động lại lúc {time}.",
+    "allNoCount": "Các khóa của bạn đang tạm dừng do giới hạn miễn phí. Chúng sẽ tự hoạt động lại.",
+    "addMoreProviders": "Thêm nhà cung cấp",
+    "moreProvidersHint": "Nhiều nhà cung cấp hơn giúp ít bị tạm dừng hơn.",
+    "tryAdding": "Lựa chọn miễn phí tốt:",
+    "keyPausedUntil": "Tạm dừng đến {time}",
+    "keyPaused": "Tạm dừng do giới hạn miễn phí",
+    "groupPaused": "{count} tạm dừng"
   }
 }

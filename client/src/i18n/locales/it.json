@@ -1410,5 +1410,20 @@
     "tryConfidence": "Sicuro al {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Richiesta di esempio"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 chiave è in pausa per i limiti gratuiti. Torna attiva alle {time}.",
+    "manyWithTime": "{count} chiavi sono in pausa per i limiti gratuiti. Tornano attive alle {time}.",
+    "manyFirstWithTime": "{count} chiavi sono in pausa per i limiti gratuiti. La prima torna attiva alle {time}.",
+    "oneNoTime": "1 chiave è in pausa per i limiti gratuiti. Tornerà attiva da sola.",
+    "manyNoTime": "{count} chiavi sono in pausa per i limiti gratuiti. Torneranno attive da sole.",
+    "allNoCountWithTime": "Le tue chiavi sono in pausa per i limiti gratuiti. La prima torna attiva alle {time}.",
+    "allNoCount": "Le tue chiavi sono in pausa per i limiti gratuiti. Torneranno attive da sole.",
+    "addMoreProviders": "Aggiungi altri provider",
+    "moreProvidersHint": "Più provider significano meno pause.",
+    "tryAdding": "Buone opzioni gratuite:",
+    "keyPausedUntil": "In pausa fino alle {time}",
+    "keyPaused": "In pausa per limiti gratuiti",
+    "groupPaused": "{count} in pausa"
   }
 }

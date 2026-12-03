@@ -1410,5 +1410,20 @@
     "tryConfidence": "{value} % varma",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Esimerkkipyyntö"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 avain on tauolla ilmaisen kiintiön vuoksi. Se palaa klo {time}.",
+    "manyWithTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ne palaavat klo {time}.",
+    "manyFirstWithTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ensimmäinen palaa klo {time}.",
+    "oneNoTime": "1 avain on tauolla ilmaisen kiintiön vuoksi. Se palaa automaattisesti.",
+    "manyNoTime": "{count} avainta on tauolla ilmaisen kiintiön vuoksi. Ne palaavat automaattisesti.",
+    "allNoCountWithTime": "Avaimesi ovat tauolla ilmaisen kiintiön vuoksi. Ensimmäinen palaa klo {time}.",
+    "allNoCount": "Avaimesi ovat tauolla ilmaisen kiintiön vuoksi. Ne palaavat automaattisesti.",
+    "addMoreProviders": "Lisää palveluntarjoajia",
+    "moreProvidersHint": "Enemmän tarjoajia tarkoittaa vähemmän taukoja.",
+    "tryAdding": "Hyviä ilmaisia vaihtoehtoja:",
+    "keyPausedUntil": "Tauolla klo {time} asti",
+    "keyPaused": "Tauolla kiintiön vuoksi",
+    "groupPaused": "{count} tauolla"
   }
 }

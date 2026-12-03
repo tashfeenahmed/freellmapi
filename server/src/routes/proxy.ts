@@ -1180,10 +1180,12 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid request: `prompt` is required', type: 'invalid_request_error' } });
     return;
   }
+  const clientAbort = new AbortController();
+  res.once('close', () => { if (!res.writableEnded) clientAbort.abort(); });
   try {
     const result = await runImageGeneration(parsed.data.model, {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
-    });
+    }, clientAbort.signal);
     res.json({
       created: Math.floor(Date.now() / 1000),
       data: result.images,
@@ -1191,6 +1193,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
       provider: result.platform,
     });
   } catch (err: any) {
+    if (clientAbort.signal.aborted || res.writableEnded) return;
     const status = err instanceof MediaError ? err.status : 502;
     const code = err instanceof MediaError ? inferenceBudgetCode(err, res) : {};
     const httpStatus = status >= 400 && status < 600 ? status : 502;
@@ -1412,6 +1415,11 @@ proxyRouter.post('/audio/transcriptions', (req: Request, res: Response, next) =>
   }
 });
 
+function writeOpenAiSseError(res: Response, payload: unknown): void {
+  try { res.write(`data: ${JSON.stringify(payload)}\n\n`); } catch { /* socket gone */ }
+  try { res.write('data: [DONE]\n\n'); if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+}
+
 const CompletionBody = z.object({
   model: z.string().optional(),
   prompt: z.string(),
@@ -1611,16 +1619,47 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   // `let`: abortInFlight aborts only the in-flight attempt and replaces the
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
     }
   });
 
+  // Request-scoped SSE keep-alive (#1642, #2217): flushes early 200 SSE
+  // headers and emits `: keepalive` comments while waiting on upstream models,
+  // keeping short client header-timeouts alive without blocking failover before
+  // real content is sent.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    sseHeadersFlushed = true;
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        res.write(': keepalive\n\n');
+      },
+    );
+  }
+
   // Legacy /completions is a thin adapter over the shared fallback loop
   // (lib/fallback-loop.ts): the cooldown/skip/penalty/exhaustion machinery is
   // shared; only the text_completion request/stream translation lives here.
+  try {
   await runFallbackLoop({
     maxRetries: MAX_RETRIES,
     state,
@@ -1667,23 +1706,18 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
         let sawText = false;
         let upstreamFinish: string | null = null;
         const buffered: unknown[] = [];
-        // True once this attempt is over (success, committed error, or thrown)
-        // — the keep-alive interval polls it and stops itself.
-        let streamSettled = false;
 
-        // Send the SSE headers once. Split out of flushHeaders so the
-        // #1642 keep-alive can commit the response with a content-free ping
-        // while the hold window is still open, without dumping the buffered
-        // (possibly reasoning-bearing) frames early.
-        let headersSentEarly = false;
         const sendSseHeaders = () => {
-          if (headersSentEarly) return;
+          if (sseHeadersFlushed || res.headersSent) {
+            sseHeadersFlushed = true;
+            return;
+          }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
           res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
           setFallbackHeaders(res, attempt, attemptLog);
-          headersSentEarly = true;
+          sseHeadersFlushed = true;
         };
 
         const flushHeaders = () => {
@@ -1692,6 +1726,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // reasoning) in the pump loop below; this call only backfills streams
           // that reached the commit point without one.
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           headerSent = true;
           // Committed: the answer is on its way, so the retry budget must no
@@ -1700,18 +1736,6 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           for (const frame of buffered) res.write(`data: ${JSON.stringify(frame)}\n\n`);
           buffered.length = 0;
         };
-
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
 
         try {
           const gen = route.provider.streamChatCompletion(
@@ -1793,14 +1817,13 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // headerSent = real content went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so the response
-          // is on the wire and this attempt can no longer fail over invisibly.
-          if (headerSent || headersSentEarly) {
+          // headerSent = real content went out. If only early keep-alive
+          // headers + comments went out, throw so the fallback loop can still
+          // try the next provider on the same open SSE stream (#2217).
+          if (headerSent) {
             console.error(`[Proxy] Mid-stream legacy completion error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            try { res.write(`data: ${JSON.stringify(payload)}\n\n`); } catch { /* socket gone */ }
-            try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
+            writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,
@@ -1814,11 +1837,6 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
             return 'committed';
           }
           throw streamErr;
-        } finally {
-          // #1642: this attempt is over whichever path it left by — the
-          // keep-alive interval must not outlive it.
-          streamSettled = true;
-          keepaliveStop();
         }
       }
 
@@ -1913,26 +1931,55 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, latency, safeError, null, pinnedModelId, null, 'http', failureAttributionFor(err));
     },
     onFatal: (route, err, attempt) => {
-      setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({
+      const body = {
         error: {
           message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
           type: 'provider_error',
         },
         execution_id: requestGroupId,
-      });
+      };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
+      setFallbackHeaders(res, attempt, attemptLog);
+      res.status(502).json(body);
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
+      const body = { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json(body);
     },
     onExhausted: (exhaustion, info) => {
+      const body = { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json(body);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Proxy] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      writeOpenAiSseError(res, { error: { message, type: 'server_error' }, execution_id: requestGroupId });
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 });
 
 proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
@@ -2206,7 +2253,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // the same cancellation signal as the ordinary fallback loop below.
   let clientGone = false;
   const clientAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
@@ -2242,6 +2291,12 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       const base = { id: streamId, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: FUSION_MODEL_ID };
       // Track whether the judge already streamed content so we don't re-emit it.
       let answerStarted = false;
+      let fusionSettled = false;
+      stopKeepalive = startStreamKeepalive(
+        streamKeepaliveMs(),
+        () => fusionSettled || answerStarted || clientGone || res.writableEnded || res.destroyed,
+        () => { res.write(': keepalive\n\n'); },
+      );
       try {
         const { response } = await runFusion({
           messages,
@@ -2265,11 +2320,16 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // Stream the judge's synthesis live as standard content deltas, so
             // the final answer appears as it's written instead of after the wait.
             onJudgeDelta: (delta) => {
-              if (!answerStarted) { writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] }); answerStarted = true; }
+              if (!answerStarted) {
+                answerStarted = true;
+                stopKeepalive();
+                writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
+              }
               writeFrame({ ...base, choices: [{ index: 0, delta: { content: delta }, finish_reason: null }] });
             },
           },
         });
+        stopKeepalive();
         // best_of / single-survivor / judge-fell-back-to-best-of never streamed
         // a delta — emit the final answer as one chunk in that case.
         const finalMsg = response.choices[0]?.message;
@@ -2294,6 +2354,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           : 'server_error';
         const code = err instanceof FusionError ? err.code : undefined;
         writeFrame({ error: { message, type, ...(code ? { code } : {}) } });
+      } finally {
+        fusionSettled = true;
+        stopKeepalive();
       }
       try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
       return;
@@ -2625,6 +2688,36 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
 
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits `: keepalive` comments until the first real
+  // content commits, without blocking failover before content starts.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-FreeLLM-Cache', cacheKey ? 'MISS' : 'OFF');
+    sseHeadersFlushed = true;
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        res.write(': keepalive\n\n');
+      },
+    );
+  }
+
+  try {
   // Decision routing (#1354): with the 'decision' strategy on, a decision
   // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
   // this turn routes with. Skipped when the client pinned a model or the
@@ -2753,20 +2846,18 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           streamFrames.push(frame);
         };
 
-        // Send the SSE headers once. Split out of flushHeaders so the
-        // #1642 keep-alive can commit the response with a content-free ping
-        // while the hold window is still open, without dumping the held
-        // preamble frames early.
-        let headersSentEarly = false;
         const sendSseHeaders = () => {
-          if (headersSentEarly) return;
+          if (sseHeadersFlushed || res.headersSent) {
+            sseHeadersFlushed = true;
+            return;
+          }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
           res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
           res.setHeader('X-FreeLLM-Cache', cacheKey ? 'MISS' : 'OFF');
           setFallbackHeaders(res, attempt, attemptLog);
-          headersSentEarly = true;
+          sseHeadersFlushed = true;
         };
 
         const flushHeaders = () => {
@@ -2774,6 +2865,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // #764: backfill only — the pump loop already records ttfb on the
           // first token (content or reasoning) it sees.
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           headerSent = true;
           // Committed: the answer is on its way, so the retry budget must no
@@ -2798,19 +2891,6 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           collectFrame(frame);
           res.write(frame);
         };
-
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
-        let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
 
         try {
           const gen = route.provider.streamChatCompletion(
@@ -3173,16 +3253,15 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // headerSent = real content went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so the response
-          // is on the wire and this attempt can no longer fail over invisibly.
-          if (headerSent || headersSentEarly) {
+          // headerSent = real content went out. If only early keep-alive
+          // headers + comments went out, throw so the fallback loop can still
+          // try the next provider on the same open SSE stream (#2217).
+          if (headerSent) {
             // Mid-stream error after real payload reached the client — finish
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            try { res.write(`data: ${JSON.stringify(payload)}\n\n`); } catch { /* socket gone */ }
-            try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
+            writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,
@@ -3195,16 +3274,11 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, totalOutputTokens, Date.now() - start, sanitizeProviderErrorMessage(streamErr.message), ttfbMs, pinnedModelId, null, 'http', failureAttributionFor(streamErr));
             return 'committed';
           }
-          // Headers never sent — bubble to the shared loop, which cooldowns this
-          // model+key and tries the next one. Covers upstream HTTP errors, in-band
-          // error frames, abrupt EOF, stalls, empty completions, and unparseable
-          // dialect turns alike.
+          // No real content sent yet — bubble to the shared loop, which
+          // cooldowns this model+key and tries the next one. Covers upstream
+          // HTTP errors, in-band error frames, abrupt EOF, stalls, empty
+          // completions, and unparseable dialect turns alike.
           throw streamErr;
-        } finally {
-          // #1642: this attempt is over whichever path it left by — the
-          // keep-alive interval must not outlive it.
-          streamSettled = true;
-          keepaliveStop();
         }
       } else {
         const result = await route.provider.chatCompletion(
@@ -3448,27 +3522,56 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     },
     onFatal: (route, err, attempt) => {
       // Non-retryable error (bare 4xx, etc.): don't retry.
-      setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({
+      const body = {
         error: {
           message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
           type: 'provider_error',
         },
         execution_id: requestGroupId,
-      });
+      };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
+      setFallbackHeaders(res, attempt, attemptLog);
+      res.status(502).json(body);
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
       // No more models available.
+      const body = { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json(body);
     },
     onExhausted: (exhaustion, info) => {
+      const body = { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId };
+      if (sseHeadersFlushed || res.headersSent) {
+        writeOpenAiSseError(res, body);
+        return;
+      }
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json(body);
     },
   });
+  } catch (err: any) {
+    if (stream && (sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Proxy] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      writeOpenAiSseError(res, { error: { message, type: 'server_error' }, execution_id: requestGroupId });
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 });
 
 // logRequest moved to lib/request-log.ts (shared with the fusion service to

@@ -19,7 +19,7 @@ import { getActiveProfileId, ensureModelInProfiles } from '../services/profile-m
 import { endpointScopeForBaseUrl, endpointScopeOfKey, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { clearCustomModelTombstone, recordCustomModelTombstone } from '../services/custom-model-tombstone.js';
 import { customModelSeed } from '../services/custom-model-seed.js';
-import { routePinnedModel, failureAttributionFor } from '../services/router.js';
+import { routePinnedModel, diagnosePinnedModelUnavailable, failureAttributionFor } from '../services/router.js';
 import { logRequest } from '../lib/request-log.js';
 import { withKeyProxy } from '../lib/proxy.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
@@ -431,8 +431,17 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
   const outputLimit = 256;
   const route = routePinnedModel(id, inputEstimate + outputLimit);
   if (!route) {
-    res.json({ success: false, modelId: modelRow.model_id, latencyMs: 0,
-      error: 'No enabled API key is currently available for this model. Check model status, cooldowns and quotas.' });
+    const info = diagnosePinnedModelUnavailable(id, inputEstimate + outputLimit);
+    res.json({
+      success: false,
+      modelId: modelRow.model_id,
+      latencyMs: 0,
+      error: info.error,
+      reason: info.reason,
+      ...(info.pausedKeyCount != null ? { pausedKeyCount: info.pausedKeyCount } : {}),
+      ...(info.retryAtMs != null ? { retryAtMs: info.retryAtMs } : {}),
+      ...(info.allReturnSameMinute != null ? { allReturnSameMinute: info.allReturnSameMinute } : {}),
+    });
     return;
   }
   const startTime = Date.now();

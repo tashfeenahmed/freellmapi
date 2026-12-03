@@ -671,6 +671,7 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
     {
       "format": "json",
       "path": "/home/tester/.config/opencode/opencode.json",
+      "sensitive": true,
       "value": {
         "$schema": "https://opencode.ai/config.json",
         "model": "freellmapi/fast-coder",
@@ -695,7 +696,7 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
             "name": "FreeLLMAPI",
             "npm": "@ai-sdk/openai-compatible",
             "options": {
-              "apiKey": undefined,
+              "apiKey": "freellmapi-test-key",
               "baseURL": "http://localhost:3000/v1",
             },
           },
@@ -715,7 +716,8 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
     },
   ],
   "notes": [
-    "The key is stored in OpenCode's auth.json, so no environment variable is needed (CLI or desktop app).",
+    "The key is stored in OpenCode's config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.",
+    "If you start OpenCode inside a project folder that has its own opencode.json with a freellmapi entry, remove that entry: it overrides this setup.",
     "freellmapi/fast-coder is now the default model.",
   ],
 }

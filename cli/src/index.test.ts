@@ -348,4 +348,18 @@ describe('CLI arguments and launchers', () => {
       expect(unsupportedNodeVersion('nightly')).toBeNull();
     });
   });
+
+  it('ships every compiled CLI source module in package.json files', () => {
+    const cliRoot = path.resolve(import.meta.dirname, '..');
+    const pkg = JSON.parse(fs.readFileSync(path.join(cliRoot, 'package.json'), 'utf8')) as {
+      files: string[];
+    };
+    const modules = fs.readdirSync(path.join(cliRoot, 'src'))
+      .filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+      .map(name => name.slice(0, -3));
+    for (const mod of modules) {
+      expect(pkg.files).toContain(`dist/${mod}.js`);
+      expect(pkg.files).toContain(`dist/${mod}.d.ts`);
+    }
+  });
 });

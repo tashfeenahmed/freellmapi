@@ -274,6 +274,15 @@ function aider(ctx: GenerateContext): Generation {
 // config therefore carries no `apiKey`, and an explicit `undefined` retires the
 // placeholder an earlier run wrote. The config dir follows XDG_CONFIG_HOME the
 // same way, since that is where OpenCode reads it from.
+//
+// OpenCode 2.4 moved its credentials into its own database and no longer reads
+// auth.json for a custom provider such as ours, so a key there alone left every
+// request on "Invalid API key" (field report, Dec 2026). The key therefore also
+// goes into provider.freellmapi.options.apiKey as a literal value: every
+// OpenCode version reads that field, and a literal key (unlike the old env
+// placeholder) never resolves to empty. auth.json is still written for older
+// versions and for `/connect`. Because the config now holds the key, it is
+// written as a sensitive file (0600).
 // OpenCode merges several config files, and a `provider.freellmapi.options`
 // key in any of them beats the auth.json key written below: a global
 // opencode.jsonc or config.json, or a project opencode.json in the folder
@@ -328,12 +337,13 @@ function opencode(ctx: GenerateContext): Generation {
               name: 'FreeLLMAPI',
               options: {
                 baseURL: v1Url(ctx.url),
-                apiKey: undefined,
+                apiKey: ctx.apiKey,
               },
               models: modelEntries,
             },
           },
         },
+        sensitive: true,
       },
       {
         path: path.join(dataHome, 'opencode', 'auth.json'),
@@ -350,7 +360,8 @@ function opencode(ctx: GenerateContext): Generation {
       })),
     ],
     notes: [
-      'The key is stored in OpenCode\'s auth.json, so no environment variable is needed (CLI or desktop app).',
+      'The key is stored in OpenCode\'s config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.',
+      'If you start OpenCode inside a project folder that has its own opencode.json with a freellmapi entry, remove that entry: it overrides this setup.',
       `freellmapi/${model.id} is now the default model.`,
     ],
   };

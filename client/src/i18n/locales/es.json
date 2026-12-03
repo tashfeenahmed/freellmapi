@@ -1410,5 +1410,20 @@
     "tryConfidence": "{value} % de confianza",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Solicitud de ejemplo"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 clave está en pausa por límites gratuitos. Vuelve a las {time}.",
+    "manyWithTime": "{count} claves están en pausa por límites gratuitos. Vuelven a las {time}.",
+    "manyFirstWithTime": "{count} claves están en pausa por límites gratuitos. La primera vuelve a las {time}.",
+    "oneNoTime": "1 clave está en pausa por límites gratuitos. Volverá por sí sola.",
+    "manyNoTime": "{count} claves están en pausa por límites gratuitos. Volverán por sí solas.",
+    "allNoCountWithTime": "Tus claves están en pausa por límites gratuitos. La primera vuelve a las {time}.",
+    "allNoCount": "Tus claves están en pausa por límites gratuitos. Volverán por sí solas.",
+    "addMoreProviders": "Añadir más proveedores",
+    "moreProvidersHint": "Más proveedores significan menos pausas.",
+    "tryAdding": "Buenas opciones gratuitas:",
+    "keyPausedUntil": "En pausa hasta las {time}",
+    "keyPaused": "En pausa por límites gratuitos",
+    "groupPaused": "{count} en pausa"
   }
 }

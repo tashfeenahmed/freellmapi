@@ -4,12 +4,14 @@ import { meterCloudflare, roughTokens } from './cloudflare-neurons.js';
 import { proxyFetch } from '../lib/proxy.js';
 import { tanodTranslate, tanodStatus } from '../providers/tanod.js';
 import { BLAZE_BASE_URL } from '../providers/blaze.js';
+import { cohereTranslationModels } from '../lib/specialist-ids.js';
 import { z } from 'zod';
 import type { Request, Response } from 'express';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 const targets: Record<string,Record<string,string>>={
+  cohere:cohereTranslationModels,
   tanod:{'argos-translate':'translation'},
   blaze:{'free/hunyuan-mt-7b':'translation'},
   ovh:{'Olala-v1.0-translate':'translation','Olala-v1.0-summarise':'summarization'},
@@ -19,7 +21,8 @@ const targets: Record<string,Record<string,string>>={
 export const specialistTask=(id:string,platform='ovh')=>Object.hasOwn(targets,platform)&&Object.hasOwn(targets[platform],id)?targets[platform][id]:undefined;
 export interface SpecialistRow { platform: string; modelId: string; task: string; displayName: string; enabled: boolean; quotaLabel?: string }
 export function listSpecialists() {
-  return getDb().prepare("SELECT model_id AS id, platform, modality AS task FROM media_models WHERE platform IN ('ovh','cloudflare','xkiro','tanod','blaze') AND modality IN ('translation','summarization') AND enabled=1 ORDER BY model_id").all() as {id:string;platform:string;task:string}[];
+  const rows=getDb().prepare("SELECT model_id AS id, platform, modality AS task FROM media_models WHERE modality IN ('translation','summarization') AND enabled=1 ORDER BY model_id").all() as {id:string;platform:string;task:string}[];
+  return rows.filter(row=>specialistTask(row.id,row.platform)===row.task);
 }
 const language = z.string().regex(/^[a-zA-Z]{2,3}([-_][a-zA-Z0-9]{2,8})*$/).max(35);
 const base = z.object({model:z.string().min(1), input:z.string().trim().min(1).max(32000), stream:z.boolean().optional()}).strict();
@@ -45,6 +48,17 @@ export async function serveSpecialist(task:'translation'|'summarization',req:Req
         }
         const cf=row.platform==='cloudflare', indic=model.includes('indictrans2');
         const source=String(parsed.data.source_language),target=String(parsed.data.target_language);
+        if(row.platform==='cohere'){
+          const r=await proxyFetch('https://api.cohere.com/v2/chat',{method:'POST',redirect:'error',
+            headers:{Authorization:'Bearer '+credential.key,'Content-Type':'application/json'},
+            body:JSON.stringify({model,stream:false,messages:[{role:'user',content:'Translate from '+source+' to '+target+'. Return only the translation:\n'+input}]}),
+            signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)])},'cohere','chat',90000);
+          if(!r.ok){await r.body?.cancel();res.status(r.status===429?429:502).json({error:{message:'Cohere translation unavailable.'}});return;}
+          const j=await r.json() as {model?:string;message?:{content?:{type?:string;text?:string}[]}};
+          const output=j.message?.content?.filter(x=>x.type==='text').map(x=>x.text).join('').trim();
+          if(!output || (j.model!=null && j.model!==model))throw Error('Invalid Cohere translation');
+          res.json({model,task,output});return;
+        }
         if(indic&&!['en','eng_Latn'].includes(source)){res.status(400).json({error:{message:'This model translates from English only.'}});return;}
         const split=credential.key.indexOf(':');
         if(cf&&split<1)throw Error('Invalid Cloudflare credential');

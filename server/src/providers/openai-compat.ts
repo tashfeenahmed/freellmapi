@@ -1,3 +1,4 @@
+import { isToolcallDecision } from '../lib/specialist-ids.js';
 import type {
   ChatMessage,
   ChatCompletionResponse,
@@ -466,6 +467,7 @@ export class OpenAICompatProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
+    if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
     return this.chatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 
@@ -628,6 +630,7 @@ export class OpenAICompatProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
+    if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
     yield* this.streamChatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 

@@ -3,6 +3,7 @@ import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { getTool } from '../../cli/src/tools.js';
 import { applyGeneratedFiles } from '../../cli/src/config-files.js';
 import type { CatalogModel } from '../../cli/src/types.js';
+import { nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from '../../cli/src/opencode-credential.js';
 import { isTerminalAgent, type AgentSetupBridge, type SetupResult } from '../../shared/agent-setup.js';
 import { gatewayBaseUrl } from './base-urls.js';
 import { findAgentExecutable, launchAgent } from './agent-terminal.js';
@@ -57,6 +58,8 @@ export function registerAgentSetup(host: SetupHost): void {
       const { files } = tool.generate(ctx);
       if (action === 'details') return { ok: true, files: files.map(({ path }) => ({ path })) };
       const written = applyGeneratedFiles(files, false);
+      // OpenCode 2.4+ keeps its own stored copy of the key, which beats the files.
+      if (tool.id === 'opencode') syncOpencodeCredential(opencodeDbPath(homeDir), ctx.apiKey, await nodeSqliteOpener());
       configured.add(tool.id);
       return { ok: true, files: written.map(({ path, changed, backupPath }) => ({ path, changed, backupPath })) };
     } catch (err) {

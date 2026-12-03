@@ -76,7 +76,7 @@ For v0.16.55 we compared the release files with their sources:
 
 We report the detection to Microsoft as a false positive. Until Microsoft updates its definitions, the detection can come back.
 
-**Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the value that GitHub records for the release:
+**Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the **SHA-256 checksums** section on the release page, `SHA256SUMS.txt`, or the value that GitHub records for the release (see also the short [Windows security warnings and download verification](../install/04-windows-warnings.md) guide):
 
 ```powershell
 Get-FileHash .\FreeLLMAPI-Setup-0.16.55.exe -Algorithm SHA256
@@ -135,6 +135,17 @@ npx freellmapi launch --context-window max
 **Cause:** The message comes from Claude's skill or plugin upload screen, not from FreeLLMAPI. FreeLLMAPI is not a skill, plugin or extension, so none of its files is meant to be uploaded into Claude.
 
 **Fix:** Do not upload FreeLLMAPI into Claude. Connect Claude Desktop to it with a URL and a key, as in [Claude Desktop (third-party gateway)](../clients/01-agent-clients.md#claude-desktop-third-party-gateway). That section also has tips for your own skill zips.
+
+## Streaming requests time out waiting for headers (502 after ~15s)
+
+**Symptom:** Requests to slow reasoning models fail with a 502 or timeout after 10 to 15 seconds, and server logs show `client disconnected` with `ttfb: null`. (#2217)
+
+**Cause:** Some clients and local HTTP proxies enforce a short timeout waiting for the first HTTP response headers. Reasoning models can think for more than 15 seconds before producing their first visible token.
+
+**Fix:** Streaming keep-alive is off by default (`0`). Set `STREAM_KEEPALIVE_MS=10000` (10 seconds, recommended) so FreeLLMAPI sends HTTP 200 streaming headers before a 15-second client timeout fires (plus `: keepalive` or `ping` frames on SSE routes; non-SSE Ollama and Gemini JSON-array routes flush headers only). Keep-alive stops at the first real content, and provider failover before content still works.
+
+- If your client or proxy uses a response-header timeout shorter than 10 seconds, set `STREAM_KEEPALIVE_MS` below it (minimum `1000`, for example `STREAM_KEEPALIVE_MS=5000`).
+- Trade-off when enabled for requests with no content before the first tick: if every provider fails after early HTTP 200 headers were flushed, the error arrives as HTTP 200 with an in-stream error, so the client loses the non-200 HTTP status code and `Retry-After` header (SDK auto-retry on 429/5xx does not fire, though `retryAtMs` stays in the error body where supported). Keep `STREAM_KEEPALIVE_MS=0` if you run a router in front of FreeLLMAPI that depends on HTTP status codes (such as LiteLLM).
 
 ## Related
 

@@ -9,6 +9,7 @@ import { extendedBodyParams, resolveMaxTokens } from '../lib/sampling-params.js'
 import { flattenMessageContent } from '../lib/content.js';
 import { recordQuotaObservationsFromResponse, type QuotaObservationContext } from '../services/provider-quota.js';
 import { stripSchemaKeys } from '../lib/tool-args.js';
+import { cohereTranslationModels } from '../lib/specialist-ids.js';
 
 const API_BASE = 'https://api.cohere.ai/compatibility/v1';
 
@@ -41,6 +42,7 @@ export class CohereProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
+    if (Object.hasOwn(cohereTranslationModels, modelId)) throw new Error('Use the translation endpoint for this model');
     const body: Record<string, unknown> = {
       model: modelId,
       messages: flattenMessageContent(messages),
@@ -89,6 +91,7 @@ export class CohereProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
+    if (Object.hasOwn(cohereTranslationModels, modelId)) throw new Error('Use the translation endpoint for this model');
     const body: Record<string, unknown> = {
       model: modelId,
       messages: flattenMessageContent(messages),
