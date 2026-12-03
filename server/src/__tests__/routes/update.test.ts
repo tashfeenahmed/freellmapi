@@ -572,7 +572,6 @@ describe('Update API', () => {
       expect((await second).body.status).toBe('available');
       expect(fetchMock).toHaveBeenCalledOnce();
     });
-  });
 
     it('bypasses cached unknown and negative-cache TTLs when force=1 is passed (#2208)', async () => {
       const fetchMock = vi.fn()
@@ -605,6 +604,7 @@ describe('Update API', () => {
       expect(throttled.body).toMatchObject({ status: 'current', installation: 'desktop' });
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
+  });
 
   describe('GET /api/update/status', () => {
     it('reports disabled without resolving Git identity or making a network request', async () => {
