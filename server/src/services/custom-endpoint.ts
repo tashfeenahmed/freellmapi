@@ -48,9 +48,13 @@ function plaintextOf(row: StoredKeyRow): string | null {
   }
 }
 
-function touch(db: Db, id: number, label: string | undefined): void {
-  db.prepare("UPDATE api_keys SET label = COALESCE(?, label), status = 'unknown', enabled = 1 WHERE id = ?")
-    .run(label ?? null, id);
+// Re-binding an endpoint the operator already has never renames its key: the
+// add form's "Display name" names the MODEL and travels as the label too, so
+// adding a second model to a known endpoint must not rename the endpoint
+// (#2207). A label only names a key row when that row is created; renaming is
+// PATCH /api/keys/:id.
+function touch(db: Db, id: number): void {
+  db.prepare("UPDATE api_keys SET status = 'unknown', enabled = 1 WHERE id = ?").run(id);
 }
 
 /**
@@ -119,8 +123,8 @@ export function setCustomEndpointGroup(db: Db, keyId: number, label: string | nu
 /**
  * Resolve the api_keys row a custom-endpoint registration should bind to,
  * creating or updating it as needed. Never destroys a stored credential:
- *  - no key submitted        → reuse the endpoint's first key (label refresh only)
- *  - a key already on record  → update that row (label / re-enable)
+ *  - no key submitted        → reuse the endpoint's first key (re-enable only)
+ *  - a key already on record  → re-enable that row (label untouched, #2207)
  *  - a new key, placeholder-only endpoint → replace the placeholder in place
  *  - a new key, endpoint already has one → INSERT a second credential (#619)
  *
@@ -146,13 +150,13 @@ export function resolveCustomEndpointKey(
       : stored.find(s => s.row.id === pinnedKeyId);
     const first = pinned ?? stored[0];
     if (!first) return insertKey(db, baseUrl, NO_KEY, label);
-    touch(db, first.row.id, label);
+    touch(db, first.row.id);
     return { keyId: first.row.id, storedKey: first.secret ?? NO_KEY, created: false };
   }
 
   const same = stored.find(s => s.secret === providedKey);
   if (same) {
-    touch(db, same.row.id, label);
+    touch(db, same.row.id);
     return { keyId: same.row.id, storedKey: providedKey, created: false };
   }
 

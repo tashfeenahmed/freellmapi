@@ -501,7 +501,7 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
         <DiscoverModelsDialog
           open={discoverOpen}
           onOpenChange={setDiscoverOpen}
-          endpoint={{ baseUrl, apiKey: apiKey || undefined, label: displayName.trim() || undefined, groupLabel }}
+          endpoint={{ baseUrl, apiKey: apiKey || undefined, groupLabel }}
           onRegistered={onAdded}
         />
       )}

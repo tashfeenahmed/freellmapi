@@ -110,7 +110,8 @@ describe('multiple keys per custom endpoint (#619)', () => {
 
     const keys = customKeys();
     expect(keys).toHaveLength(1);
-    expect(keys[0]!.label).toBe('Relay renamed');
+    // A label names the key when it is created, not on a later add (#2207).
+    expect(keys[0]!.label).toBe('Relay A');
   });
 
   it('upgrades a keyless endpoint in place when a real key arrives', async () => {
