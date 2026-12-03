@@ -50,6 +50,9 @@ export interface GenerateContext {
    *  golden-output tests must avoid (the snapshot must not depend on the
    *  host's installed clients). */
   detectedClient?: DetectedClient;
+  /** Non-empty `$CODEX_HOME`, which Codex reads instead of ~/.codex for both
+   *  config.toml and .env. Injected by the CLI entry point. */
+  codexHome?: string;
 }
 
 export interface Generation {

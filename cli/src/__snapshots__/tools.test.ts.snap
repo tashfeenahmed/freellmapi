@@ -151,7 +151,7 @@ requires_openai_auth = false
   "notes": [
     "No Codex CLI detected on this machine.",
     "Install the CLI with: npm install -g @openai/codex",
-    "The key is in ~/.codex/.env (loaded by Codex at startup); config.toml references it via env_key.",
+    "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Selected fast-coder with a 131072 token context window.",
   ],
 }
@@ -188,7 +188,7 @@ model_provider = "freellmapi"
   "notes": [
     "No Codex CLI detected on this machine.",
     "Install the CLI with: npm install -g @openai/codex",
-    "The key is in ~/.codex/.env (loaded by Codex at startup); config.toml references it via env_key.",
+    "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Activate this profile with: codex --profile work",
     "Selected fast-coder with a 131072 token context window.",
   ],

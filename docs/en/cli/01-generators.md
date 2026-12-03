@@ -22,7 +22,7 @@ Every generator (`cli/src/tools.ts:52-622`) fetches the live catalog, resolves `
 | Command | Target file | Protocol | Notes |
 | --- | --- | --- | --- |
 | `setup-claude` | `~/.claude/settings.json` | Anthropic Messages | `ANTHROPIC_BASE_URL`/`AUTH_TOKEN`/`MODEL`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`, `launch` zero-persistence launcher |
-| `setup-codex` | `~/.codex/config.toml` | OpenAI Responses | `[model_providers.freellmapi]` `wire_api=responses`, `launch-codex` launcher |
+| `setup-codex` | `~/.codex/config.toml`, key in `~/.codex/.env` (0600; `$CODEX_HOME` when set) | OpenAI Responses | `[model_providers.freellmapi]` `wire_api=responses`, `launch-codex` launcher |
 | `setup-cline` | `~/.config/Code/User/settings.json` | OpenAI Chat | Cline VS Code extension |
 | `setup-continue` | `~/.continue/config.json` | OpenAI Chat | Continue ghost-text autocomplete |
 | `setup-aider` | `~/.aider.conf.yml` | OpenAI Chat | Aider pair-programmer |

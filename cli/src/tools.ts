@@ -104,6 +104,8 @@ function claude(ctx: GenerateContext): Generation {
 }
 
 function codex(ctx: GenerateContext): Generation {
+  const codexHome = ctx.codexHome ? path.resolve(ctx.codexHome) : path.join(ctx.homeDir, '.codex');
+  const envPath = path.join(codexHome, '.env');
   const model = primaryModel(ctx.models, ctx.requestedModelId);
   const compact = Math.max(16_000, Math.floor(contextWindow(model) * 0.9));
   const providerTable = [
@@ -142,7 +144,7 @@ function codex(ctx: GenerateContext): Generation {
     ];
   return {
     files: [{
-      path: path.join(ctx.homeDir, '.codex', 'config.toml'),
+      path: path.join(codexHome, 'config.toml'),
       format: 'toml',
       content: content.join('\n'),
     },
@@ -152,14 +154,14 @@ function codex(ctx: GenerateContext): Generation {
     // shell exports. Codex loads $CODEX_HOME/.env (~/.codex/.env) at startup
     // before resolving `env_key`, so the key lives there, out of config.toml.
     {
-      path: path.join(ctx.homeDir, '.codex', '.env'),
+      path: envPath,
       format: 'env',
       sensitive: true,
       content: `FREELLMAPI_API_KEY=${ctx.apiKey}\n`,
     }],
     notes: [
       ...clientNotes(ctx.detectedClient ?? detectChatGptClient()),
-      'The key is in ~/.codex/.env (loaded by Codex at startup); config.toml references it via env_key.',
+      `The key is stored in ${envPath} (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.`,
       ...(ctx.profile === 'default'
         ? []
         : [`Activate this profile with: codex --profile ${ctx.profile}`]),
