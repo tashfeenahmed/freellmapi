@@ -29,7 +29,9 @@ Structured app data syncs to the selected team. Owner accounts may save workspac
 
 ## Jarvis and local Ollama
 
-Jarvis uses a local Ollama model for open-ended German conversations and sends a compact context of the saved company data with each question. The Vite development and preview servers proxy requests only to `127.0.0.1:11434`, and reject non-local requests. No chat or company data is sent to a hosted AI provider. The model selector lists the Ollama models installed on the computer; the default preference is `qwen2.5:7b`, which is less demanding than the installed 14B models.
+By default, Jarvis uses a local Ollama model for open-ended German conversations and sends a compact context of saved company data with each question. The Vite development and preview servers proxy Ollama requests only to `127.0.0.1:11434`, and reject non-local requests. The model selector lists Ollama models installed on the computer; the default preference is `qwen2.5:7b`, which is less demanding than the installed 14B models.
+
+To optionally route Jarvis through a FreeLLMAPI instance, run FreeLLMAPI locally, configure its provider keys and fallback chain, and create a unified API key in its dashboard. Copy `.env.example` to `.env.local`, set `FREELLMAPI_API_KEY`, and restart Vite. `FREELLMAPI_BASE_URL` defaults to `http://127.0.0.1:3001`. Keep this key in `.env.local`; it is read only by the local Vite server and is never exposed to browser JavaScript. Jarvis prefers FreeLLMAPI when configured, otherwise it uses Ollama. The first FreeLLMAPI request asks for confirmation because the chat and relevant business context may be forwarded to the providers selected by that FreeLLMAPI instance. Choose **Ollama lokal** to keep prompts on this computer.
 
 Install Ollama and a model if needed:
 

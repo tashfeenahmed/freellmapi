@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 const isLoopback = (address?: string) =>
   address === '127.0.0.1' ||
@@ -381,9 +381,134 @@ function localOllamaProxy() {
   }
 }
 
+function freeLlmApi(env: Record<string, string>) {
+  const apiKey = process.env.FREELLMAPI_API_KEY || env.FREELLMAPI_API_KEY || ''
+  const configuredBaseUrl = process.env.FREELLMAPI_BASE_URL || env.FREELLMAPI_BASE_URL || 'http://127.0.0.1:3001'
+  let baseUrl: URL
+  try {
+    baseUrl = new URL(configuredBaseUrl)
+    if (!['http:', 'https:'].includes(baseUrl.protocol) || baseUrl.username || baseUrl.password) {
+      throw new Error('Unsupported FreeLLMAPI URL.')
+    }
+    baseUrl.pathname = baseUrl.pathname.replace(/\/v1\/?$/, '').replace(/\/$/, '')
+    baseUrl.search = ''
+    baseUrl.hash = ''
+  } catch {
+    throw new Error('FREELLMAPI_BASE_URL must be an HTTP(S) URL without embedded credentials.')
+  }
+
+  const handler = (
+    req: import('node:http').IncomingMessage,
+    res: import('node:http').ServerResponse,
+    next: (error?: Error) => void,
+  ) => {
+    const requestUrl = new URL(req.url || '/', 'http://localhost')
+    if (!requestUrl.pathname.startsWith('/api/freellmapi/')) {
+      next()
+      return
+    }
+    if (!isLoopback(req.socket.remoteAddress)) {
+      sendJson(res, 403, { error: 'The FreeLLMAPI proxy is only available from this computer.' })
+      return
+    }
+    if (requestUrl.pathname === '/api/freellmapi/health') {
+      if (req.method !== 'GET') {
+        sendJson(res, 405, { error: 'For FreeLLMAPI status, GET is required.' })
+        return
+      }
+      sendJson(res, 200, { configured: Boolean(apiKey) })
+      return
+    }
+    const isModelsRequest = requestUrl.pathname === '/api/freellmapi/models'
+    const isChatRequest = requestUrl.pathname === '/api/freellmapi/chat/completions'
+    if ((!isModelsRequest && !isChatRequest) || req.method !== (isModelsRequest ? 'GET' : 'POST')) {
+      sendJson(res, 404, { error: 'Unknown FreeLLMAPI endpoint.' })
+      return
+    }
+    if (!apiKey) {
+      sendJson(res, 503, { error: 'FreeLLMAPI ist nicht konfiguriert. Bitte FREELLMAPI_API_KEY in build-control-ai/.env.local setzen.' })
+      return
+    }
+
+    void (async () => {
+      let timeout: ReturnType<typeof setTimeout> | undefined
+      try {
+        let body: Record<string, unknown> | undefined
+        if (isChatRequest) {
+          const parsed = await readJsonBody(req, 2 * 1024 * 1024)
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            sendJson(res, 400, { error: 'Die FreeLLMAPI-Anfrage muss ein JSON-Objekt sein.' })
+            return
+          }
+          body = parsed as Record<string, unknown>
+          if (typeof body.model !== 'string' || !Array.isArray(body.messages)) {
+            sendJson(res, 400, { error: 'Die FreeLLMAPI-Anfrage benötigt model und messages.' })
+            return
+          }
+        }
+
+        const upstreamUrl = new URL(isModelsRequest ? '/v1/models?available=true' : '/v1/chat/completions', baseUrl)
+        const controller = new AbortController()
+        timeout = setTimeout(() => controller.abort(), isChatRequest ? 300_000 : 15_000)
+        const upstream = await fetch(upstreamUrl, {
+          method: isModelsRequest ? 'GET' : 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            Accept: isModelsRequest ? 'application/json' : 'text/event-stream, application/json',
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+          signal: controller.signal,
+        })
+        res.statusCode = upstream.status
+        res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-cache, no-transform')
+        res.setHeader('X-Accel-Buffering', 'no')
+        if (!upstream.body) {
+          res.end()
+          return
+        }
+        const reader = upstream.body.getReader()
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (!res.write(value)) await new Promise<void>(resolve => res.once('drain', resolve))
+        }
+        res.end()
+      } catch (error) {
+        if (res.headersSent) {
+          res.destroy(error instanceof Error ? error : undefined)
+          return
+        }
+        const status = Number((error as { statusCode?: number }).statusCode) || 502
+        sendJson(res, status, {
+          error: error instanceof Error && error.name === 'AbortError'
+            ? 'FreeLLMAPI antwortet nicht rechtzeitig.'
+            : error instanceof Error ? error.message : 'FreeLLMAPI ist nicht erreichbar.',
+        })
+      } finally {
+        if (timeout) clearTimeout(timeout)
+      }
+    })()
+  }
+
+  return {
+    name: 'local-freellmapi-proxy',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use(handler)
+    },
+    configurePreviewServer(server: import('vite').PreviewServer) {
+      server.middlewares.use(handler)
+    },
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), localOllamaProxy(), localPhotoAnalysis()],
-  server: { proxy: { '/api/ollama': ollamaProxy } },
-  preview: { proxy: { '/api/ollama': ollamaProxy } },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    plugins: [react(), localOllamaProxy(), localPhotoAnalysis(), freeLlmApi(env)],
+    server: { proxy: { '/api/ollama': ollamaProxy } },
+    preview: { proxy: { '/api/ollama': ollamaProxy } },
+  }
 })
