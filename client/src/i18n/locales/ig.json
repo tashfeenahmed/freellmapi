@@ -1344,7 +1344,10 @@
     "versionReady": "Ụdị {version} dị njikere maka itinye",
     "releaseNotes": "Ndetu mwepụta",
     "tryAgain": "Nwaa ọzọ",
-    "offline": "Lelee njikọ ịntanetị gị ma nwaa ọzọ."
+    "offline": "Lelee njikọ ịntanetị gị ma nwaa ọzọ.",
+    "storeTitle": "Mmelite na-abịa site na Microsoft Store",
+    "storeDetail": "Ejila setup .exe. Ọ na-etinye ngwa nke abụọ nwere data dị iche.",
+    "openStore": "Mepee Store"
   },
   "search": {
     "tab": "Search",

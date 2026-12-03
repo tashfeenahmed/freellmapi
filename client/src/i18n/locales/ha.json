@@ -1344,7 +1344,10 @@
     "versionReady": "Sigar {version} a shirye take don shigarwa",
     "releaseNotes": "Bayanan fitarwa",
     "tryAgain": "Sake gwadawa",
-    "offline": "Duba haɗin intanet ɗinka sannan ka sake gwadawa."
+    "offline": "Duba haɗin intanet ɗinka sannan ka sake gwadawa.",
+    "storeTitle": "Sabuntawa na zuwa daga Microsoft Store",
+    "storeDetail": "Kada ku yi amfani da setup .exe. Yana shigar da manhaja ta biyu mai bayanai daban.",
+    "openStore": "Buɗe Store"
   },
   "search": {
     "tab": "Search",

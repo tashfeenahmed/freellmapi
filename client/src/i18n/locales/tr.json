@@ -1344,7 +1344,10 @@
     "versionReady": "{version} sürümü yüklenmeye hazır",
     "releaseNotes": "Sürüm notları",
     "tryAgain": "Tekrar dene",
-    "offline": "İnternet bağlantınızı kontrol edip tekrar deneyin."
+    "offline": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "storeTitle": "Güncellemeler Microsoft Store'dan gelir",
+    "storeDetail": "Kurulum .exe dosyasını kullanmayın. Ayrı verilerle ikinci bir uygulama kurar.",
+    "openStore": "Store'u aç"
   },
   "search": {
     "tab": "Search",

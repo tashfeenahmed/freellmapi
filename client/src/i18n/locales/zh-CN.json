@@ -1344,7 +1344,10 @@
     "versionReady": "版本 {version} 已可安装",
     "releaseNotes": "发行说明",
     "tryAgain": "重试",
-    "offline": "请检查网络连接后重试。"
+    "offline": "请检查网络连接后重试。",
+    "storeTitle": "更新通过 Microsoft Store 提供",
+    "storeDetail": "请勿使用安装程序 .exe。它会安装第二个应用，数据彼此独立。",
+    "openStore": "打开应用商店"
   },
   "search": {
     "tab": "搜索",

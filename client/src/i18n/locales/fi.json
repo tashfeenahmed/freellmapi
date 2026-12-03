@@ -1344,7 +1344,10 @@
     "versionReady": "Versio {version} on valmis asennettavaksi",
     "releaseNotes": "Julkaisutiedot",
     "tryAgain": "Yritä uudelleen",
-    "offline": "Tarkista internetyhteys ja yritä uudelleen."
+    "offline": "Tarkista internetyhteys ja yritä uudelleen.",
+    "storeTitle": "Päivitykset tulevat Microsoft Storesta",
+    "storeDetail": "Älä käytä asennusohjelmaa .exe. Se asentaa toisen sovelluksen, jolla on erilliset tiedot.",
+    "openStore": "Avaa Store"
   },
   "search": {
     "tab": "Search",

@@ -1344,7 +1344,10 @@
     "versionReady": "Versi {version} sedia untuk dipasang",
     "releaseNotes": "Nota keluaran",
     "tryAgain": "Cuba lagi",
-    "offline": "Semak sambungan internet anda dan cuba lagi."
+    "offline": "Semak sambungan internet anda dan cuba lagi.",
+    "storeTitle": "Kemas kini datang daripada Microsoft Store",
+    "storeDetail": "Jangan gunakan setup .exe. Ia memasang aplikasi kedua dengan data berasingan.",
+    "openStore": "Buka Store"
   },
   "search": {
     "tab": "Search",

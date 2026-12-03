@@ -1344,7 +1344,10 @@
     "versionReady": "A(z) {version} verzió telepítésre kész",
     "releaseNotes": "Kiadási jegyzetek",
     "tryAgain": "Próbálja újra",
-    "offline": "Ellenőrizze az internetkapcsolatot, és próbálja újra."
+    "offline": "Ellenőrizze az internetkapcsolatot, és próbálja újra.",
+    "storeTitle": "A frissítések a Microsoft Store-ból érkeznek",
+    "storeDetail": "Ne használja a telepítő .exe fájlt. Egy második alkalmazást telepít külön adatokkal.",
+    "openStore": "Store megnyitása"
   },
   "search": {
     "tab": "Search",
