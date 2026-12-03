@@ -1344,7 +1344,10 @@
     "versionReady": "Versie {version} is klaar om te installeren",
     "releaseNotes": "Release-opmerkingen",
     "tryAgain": "Opnieuw proberen",
-    "offline": "Controleer je internetverbinding en probeer het opnieuw."
+    "offline": "Controleer je internetverbinding en probeer het opnieuw.",
+    "storeTitle": "Updates komen uit de Microsoft Store",
+    "storeDetail": "Gebruik de setup-.exe niet. Die installeert een tweede app met aparte gegevens.",
+    "openStore": "Store openen"
   },
   "search": {
     "tab": "Search",

@@ -1344,7 +1344,10 @@
     "versionReady": "Ẹ̀yà {version} ti ṣetán láti fi sí i",
     "releaseNotes": "Àkọsílẹ̀ ìtújáde",
     "tryAgain": "Gbìyànjú lẹ́ẹ̀kan sí i",
-    "offline": "Ṣàyẹ̀wò ìsopọ̀ íńtánẹ́ẹ̀tì rẹ kí o sì gbìyànjú lẹ́ẹ̀kan sí i."
+    "offline": "Ṣàyẹ̀wò ìsopọ̀ íńtánẹ́ẹ̀tì rẹ kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+    "storeTitle": "Àwọn àtúnṣe ń wá láti Microsoft Store",
+    "storeDetail": "Má ṣe lo setup .exe. Ó ń fi app kejì sí pẹ̀lú dátà tó yàtọ̀.",
+    "openStore": "Ṣí Store"
   },
   "search": {
     "tab": "Search",

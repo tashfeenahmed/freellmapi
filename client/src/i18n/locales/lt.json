@@ -1344,7 +1344,10 @@
     "versionReady": "Versija {version} paruošta įdiegti",
     "releaseNotes": "Leidimo pastabos",
     "tryAgain": "Bandyti dar kartą",
-    "offline": "Patikrinkite interneto ryšį ir bandykite dar kartą."
+    "offline": "Patikrinkite interneto ryšį ir bandykite dar kartą.",
+    "storeTitle": "Naujinimai gaunami iš Microsoft Store",
+    "storeDetail": "Nenaudokite diegimo .exe failo. Jis įdiegia antrą programą su atskirais duomenimis.",
+    "openStore": "Atidaryti Store"
   },
   "search": {
     "tab": "Search",

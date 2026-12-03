@@ -1344,7 +1344,10 @@
     "versionReady": "Handa nang i-install ang bersyon {version}",
     "releaseNotes": "Mga release note",
     "tryAgain": "Subukang muli",
-    "offline": "Tingnan ang iyong koneksyon sa internet at subukang muli."
+    "offline": "Tingnan ang iyong koneksyon sa internet at subukang muli.",
+    "storeTitle": "Galing sa Microsoft Store ang mga update",
+    "storeDetail": "Huwag gamitin ang setup .exe. Nag-i-install ito ng pangalawang app na may hiwalay na data.",
+    "openStore": "Buksan ang Store"
   },
   "search": {
     "tab": "Search",

@@ -1344,7 +1344,10 @@
     "versionReady": "Version {version} er klar til installation",
     "releaseNotes": "Udgivelsesnoter",
     "tryAgain": "Prøv igen",
-    "offline": "Tjek din internetforbindelse, og prøv igen."
+    "offline": "Tjek din internetforbindelse, og prøv igen.",
+    "storeTitle": "Opdateringer kommer fra Microsoft Store",
+    "storeDetail": "Brug ikke installationsfilen .exe. Den installerer en app nummer to med separate data.",
+    "openStore": "Åbn Store"
   },
   "search": {
     "tab": "Search",

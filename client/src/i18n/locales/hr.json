@@ -1344,7 +1344,10 @@
     "versionReady": "Verzija {version} spremna je za instalaciju",
     "releaseNotes": "Bilješke o izdanju",
     "tryAgain": "Pokušaj ponovno",
-    "offline": "Provjerite internetsku vezu i pokušajte ponovno."
+    "offline": "Provjerite internetsku vezu i pokušajte ponovno.",
+    "storeTitle": "Ažuriranja dolaze iz trgovine Microsoft Store",
+    "storeDetail": "Ne koristite instalacijski .exe. On instalira drugu aplikaciju s odvojenim podacima.",
+    "openStore": "Otvori Store"
   },
   "search": {
     "tab": "Search",

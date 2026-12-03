@@ -1344,7 +1344,10 @@
     "versionReady": "Verze {version} je připravena k instalaci",
     "releaseNotes": "Poznámky k vydání",
     "tryAgain": "Zkusit znovu",
-    "offline": "Zkontrolujte připojení k internetu a zkuste to znovu."
+    "offline": "Zkontrolujte připojení k internetu a zkuste to znovu.",
+    "storeTitle": "Aktualizace přicházejí z Microsoft Store",
+    "storeDetail": "Nepoužívejte instalátor .exe. Nainstaluje druhou aplikaci s oddělenými daty.",
+    "openStore": "Otevřít Store"
   },
   "search": {
     "tab": "Search",

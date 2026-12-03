@@ -1344,7 +1344,10 @@
     "versionReady": "Phiên bản {version} đã sẵn sàng để cài đặt",
     "releaseNotes": "Ghi chú phát hành",
     "tryAgain": "Thử lại",
-    "offline": "Kiểm tra kết nối internet rồi thử lại."
+    "offline": "Kiểm tra kết nối internet rồi thử lại.",
+    "storeTitle": "Bản cập nhật đến từ Microsoft Store",
+    "storeDetail": "Đừng dùng tệp cài đặt .exe. Tệp này cài một ứng dụng thứ hai với dữ liệu riêng.",
+    "openStore": "Mở Store"
   },
   "search": {
     "tab": "Search",

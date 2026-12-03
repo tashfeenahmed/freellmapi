@@ -1344,7 +1344,10 @@
     "versionReady": "バージョン {version} をインストールする準備ができました",
     "releaseNotes": "リリースノート",
     "tryAgain": "再試行",
-    "offline": "インターネット接続を確認して、もう一度お試しください。"
+    "offline": "インターネット接続を確認して、もう一度お試しください。",
+    "storeTitle": "アップデートは Microsoft Store から届きます",
+    "storeDetail": "セットアップ .exe は使わないでください。データが別の 2 つ目のアプリがインストールされます。",
+    "openStore": "Store を開く"
   },
   "search": {
     "tab": "Search",

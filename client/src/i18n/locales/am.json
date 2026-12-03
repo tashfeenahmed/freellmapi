@@ -1344,7 +1344,10 @@
     "versionReady": "ስሪት {version} ለመጫን ዝግጁ ነው",
     "releaseNotes": "የልቀት ማስታወሻዎች",
     "tryAgain": "እንደገና ሞክር",
-    "offline": "የበይነመረብ ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+    "offline": "የበይነመረብ ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+    "storeTitle": "ዝማኔዎች ከ Microsoft Store ይመጣሉ",
+    "storeDetail": "የማዋቀሪያውን .exe አይጠቀሙ። የተለየ ውሂብ ያለው ሁለተኛ መተግበሪያ ይጭናል።",
+    "openStore": "Store ክፈት"
   },
   "search": {
     "tab": "Search",

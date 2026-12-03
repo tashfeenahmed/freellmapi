@@ -1344,7 +1344,10 @@
     "versionReady": "{version} versiyası quraşdırmağa hazırdır",
     "releaseNotes": "Buraxılış qeydləri",
     "tryAgain": "Yenidən cəhd et",
-    "offline": "İnternet bağlantınızı yoxlayın və yenidən cəhd edin."
+    "offline": "İnternet bağlantınızı yoxlayın və yenidən cəhd edin.",
+    "storeTitle": "Yeniləmələr Microsoft Store-dan gəlir",
+    "storeDetail": "Quraşdırma .exe faylından istifadə etməyin. O, ayrı məlumatlı ikinci tətbiq quraşdırır.",
+    "openStore": "Store-u aç"
   },
   "search": {
     "tab": "Search",

@@ -1344,7 +1344,10 @@
     "versionReady": "Versi {version} siap dipasang",
     "releaseNotes": "Catatan rilis",
     "tryAgain": "Coba lagi",
-    "offline": "Periksa koneksi internet Anda lalu coba lagi."
+    "offline": "Periksa koneksi internet Anda lalu coba lagi.",
+    "storeTitle": "Pembaruan datang dari Microsoft Store",
+    "storeDetail": "Jangan gunakan setup .exe. File itu memasang aplikasi kedua dengan data terpisah.",
+    "openStore": "Buka Store"
   },
   "search": {
     "tab": "Search",
