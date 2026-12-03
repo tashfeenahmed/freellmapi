@@ -401,6 +401,8 @@ caller's `system` turn, exactly as on `/v1/chat/completions`.
 
 Claude model names map to your free pool on the **Keys → Anthropic** tab: each family (`default`, `opus`, `sonnet`, `haiku`) routes to `auto` (the router picks a free model) or a model you pin. `POST /v1/messages/count_tokens` and a content-negotiated `GET /v1/models` (Anthropic shape when `anthropic-version` is sent) are implemented too. Streaming, system prompts, tool use, and image input all translate across the same router as the OpenAI endpoints.
 
+> **Claude model names are labels.** Claude Code shows names such as "Opus" or "Sonnet", and the reply carries the `claude-*` name that the client asked for. With the default settings, a free model from your pool writes the answer, not a Claude model from Anthropic. You get a real Claude model only if you add a provider that serves one and pin a family to it on the **Keys → Anthropic** tab. To see which model answered, read the `X-Routed-Via` response header or look at **Recent calls** on the **Analytics** page of the dashboard.
+
 **Claude Code auto mode (#1589, #2011).** In auto mode, Claude Code asks the server to review tool calls: it sends a `safeguards` request field (type `dangerous_tool_use`) with an `anthropic-beta` value, and reads `safeguard_results` from the reply. Anthropic's server runs that review. FreeLLMAPI routes to non-Anthropic models, so the review cannot run here, and FreeLLMAPI does not invent verdicts.
 
 What the gateway does:

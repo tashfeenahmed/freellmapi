@@ -285,6 +285,8 @@ curl http://localhost:3001/v1/messages \
 
 Claude 的模型名在 **密钥 → Anthropic** 标签页里映射到你的免费池：每个系列（`default`、`opus`、`sonnet`、`haiku`）可以路由到 `auto`（由路由器挑一个免费模型），也可以固定到你指定的模型。`POST /v1/messages/count_tokens` 和一个按内容协商的 `GET /v1/models`（发送了 `anthropic-version` 时返回 Anthropic 的结构）也都实现了。流式、系统提示词、工具使用和图像输入，都经由和 OpenAI 端点相同的那套路由翻译。
 
+> **Claude 的模型名只是标签。** Claude Code 会显示 “Opus”、“Sonnet” 这样的名字，响应里也会带上客户端请求的 `claude-*` 名称。在默认设置下，回答来自你免费池里的模型，而不是 Anthropic 的 Claude 模型。只有当你添加了提供真实 Claude 模型的服务商，并在 **密钥 → Anthropic** 标签页把某个系列固定到它时，才会用到真实的 Claude 模型。想知道是哪个模型回答的，可以查看 `X-Routed-Via` 响应头，或者查看控制台 **分析** 页面里的 **最近调用**。
+
 **Claude Code** —— 把它指向你的服务器再启动：
 
 *在 macOS / Linux 上（Bash）：*
