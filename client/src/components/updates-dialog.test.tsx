@@ -85,4 +85,19 @@ describe('desktop update checks', () => {
     expect(document.body.textContent).toContain('Up to date')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/update/check', expect.any(Object))
   })
+
+  it('does not label a packaged desktop build as a custom build when status is unknown (#2208)', async () => {
+    updateResponse = Response.json({ installation: 'desktop', status: 'unknown', localSha: 'b41805b', version: '0.16.56' })
+    await render(unsupported)
+    expect(document.body.textContent).not.toContain('This custom build cannot be compared with official main.')
+    expect(document.body.textContent).toContain('Could not check for updates.')
+    expect(document.querySelector('a[href="https://github.com/tashfeenahmed/freellmapi/releases/latest"]')).not.toBeNull()
+    expect([...document.querySelectorAll('button')].some(button => button.textContent === 'Try again')).toBe(true)
+  })
+
+  it('keeps the custom build message for source checkouts when status is unknown', async () => {
+    updateResponse = Response.json({ installation: 'source', status: 'unknown', localSha: '1234567', version: '0.16.56' })
+    await render(unsupported)
+    expect(document.body.textContent).toContain('This custom build cannot be compared with official main.')
+  })
 })

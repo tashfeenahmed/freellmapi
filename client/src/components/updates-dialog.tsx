@@ -248,6 +248,9 @@ function UpdatesContent() {
       case 'diverged':
         return <Status icon="info" title={t('settings.buildDiverged')} />
       case 'unknown':
+        if (result.installation !== 'source') {
+          return <Status icon="info" title={t('settings.checkFailed')} detail={releaseNotes} action={retryButton} />
+        }
         return <Status icon="info" title={t('settings.buildUnknown')} detail={releaseNotes} />
       default:
         return <Status icon="info" title={t('settings.notGitInstall')} detail={releaseNotes} />
