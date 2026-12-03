@@ -21,6 +21,11 @@
 //   6. no id, no name, no (or unknown) index → argument fragment; extend the
 //      most recently opened call, or key 0 for backward compatibility.
 //
+// A name equal to the call's full name is a repeat, not a new fragment (#2241:
+// some relays send the full name on every delta, #2117). It is not appended,
+// and while that call's arguments are still incomplete JSON a repeat-name
+// entry without an id extends it instead of starting a new call.
+//
 // Keys stay numeric so the caller's existing Map<number, acc> ordering
 // (sorted by key at assembly time) is preserved: provider indexes come first
 // in index order, synthetic keys (1_000_000+) follow in array order.
@@ -46,8 +51,12 @@ export class ToolCallAccumulator {
   /** True once any tool_call delta frame arrived. */
   sawDeltas = false;
 
-  /** Process one entry of a delta's tool_calls array. */
-  add(tc: ToolCallDelta): void {
+  /**
+   * Process one entry of a delta's tool_calls array. Returns the call it was
+   * routed to (the same object for every entry of that call), so streaming
+   * callers can map entries to the output item they opened for it.
+   */
+  add(tc: ToolCallDelta): ToolCallAcc {
     this.sawDeltas = true;
     const hasId = typeof tc.id === 'string' && tc.id.length > 0;
     const name = tc.function?.name ?? '';
@@ -72,6 +81,12 @@ export class ToolCallAccumulator {
       const open = this.accs.get(idx)!;
       if (!open.name || (!hasId && !open.args)) key = idx;
     }
+    if (key == null && name && !hasId) {
+      // Repeat of the full name while the arguments are still streaming.
+      const openKey = idx ?? this.lastOpenKey;
+      const open = openKey != null ? this.accs.get(openKey) : undefined;
+      if (open && open.name === name && !isCompleteJson(open.args)) key = openKey;
+    }
     // A fresh id with no name AND no index while a call is open is an argument
     // fragment (providers that mint a new id per chunk), not a new call.
     const freshIdStartsCall = hasId && (idx != null || this.lastOpenKey == null);
@@ -82,8 +97,9 @@ export class ToolCallAccumulator {
     if (key == null) key = idx ?? this.lastOpenKey ?? 0;
     const acc = openOrCreate(key);
     if (tc.id && !acc.id) acc.id = tc.id;
-    if (name) acc.name += name;
+    if (name && name !== acc.name) acc.name += name;
     if (args) acc.args += args;
+    return acc;
   }
 
   /** Accumulated calls, ordered by key (provider indexes, then array order). */
@@ -94,5 +110,15 @@ export class ToolCallAccumulator {
   /** Same calls as entries() — alias for the previous Map.values() call sites. */
   values(): ToolCallAcc[] {
     return this.entries();
+  }
+}
+
+function isCompleteJson(text: string): boolean {
+  if (!text.trim()) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
   }
 }
