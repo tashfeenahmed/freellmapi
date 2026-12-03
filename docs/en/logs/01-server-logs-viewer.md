@@ -83,16 +83,6 @@ Cursor-based pagination built for a dashboard that polls every few seconds.
 - An already-caught-up caller (`sinceId >= lastId`) gets `entries: []` for the
   cost of one integer comparison.
 
-### `GET /api/logs/counts` — Level counts
-
-Returns the same `LogLevelCounts` object included in every poll response, so a
-page that only wants the badge numbers can fetch them once without the full
-entry payload.
-
-```json
-{ "debug": 12, "info": 145, "warn": 8, "error": 2 }
-```
-
 ### `POST /api/logs/clear` — Clear both tiers
 
 Empties the ring buffer **and** truncates the `server_logs` table. The id

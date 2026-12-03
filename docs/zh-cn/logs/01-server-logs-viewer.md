@@ -65,14 +65,6 @@
 - `entries` 数组在返回页内是 **最旧 → 最新**。
 - 已追上来的调用者（`sinceId >= lastId`）只需一次整数比较就拿到 `entries: []`。
 
-### `GET /api/logs/counts` —— 级别计数
-
-返回每次轮询响应里都带的同一个 `LogLevelCounts` 对象，所以只想要徽章数字的页面能一次性取走，不用拉完整条目载荷。
-
-```json
-{ "debug": 12, "info": 145, "warn": 8, "error": 2 }
-```
-
 ### `POST /api/logs/clear` —— 清空两层
 
 清空环形缓冲区**并**截断 `server_logs` 表。id 计数器**不重置**——不然拿着游标的仪表盘标签页会收到它已经见过的 id。

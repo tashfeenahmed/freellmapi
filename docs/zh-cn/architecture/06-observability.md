@@ -100,7 +100,9 @@ levelCounts(): { debug: number; info: number; warn: number; error: number }
 | `ttfb_ms` | 首词元（内容**或**推理） |
 | `error` | 脱敏提供方消息 |
 | `created_at_ms` | 时间戳 |
-| `client_info` | User agent、IP 哈希 |
+| `client_ip` | 调用方 IP 地址，按原样存储（不做哈希），显示在仪表盘的最近调用中。`REQUEST_ANALYTICS_LOG_CLIENT=false` 时改存 `NULL` |
+| `client_user_agent` | 调用方 `User-Agent`，取前 256 个字符（同一开关） |
+| `client_agent` | 从请求识别出的客户端类别（同一开关） |
 | `served_model` | 上游报的模型（可观测性） |
 | `attempt_error_summary` | 本请求聚合的失败类别 |
 | `caller` | 产生该请求的网关通路 |
@@ -315,7 +317,8 @@ CREATE TABLE requests (
   input_tokens INTEGER, output_tokens INTEGER, total_tokens INTEGER,
   latency_ms INTEGER, ttfb_ms INTEGER,
   error TEXT, created_at_ms INTEGER,
-  client_info TEXT, served_model TEXT, attempt_error_summary TEXT
+  client_ip TEXT, client_user_agent TEXT, client_agent TEXT,
+  served_model TEXT, attempt_error_summary TEXT
 );
 
 -- 逐尝试轨迹

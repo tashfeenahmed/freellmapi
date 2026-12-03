@@ -6,7 +6,7 @@
 
 ## 1. Server Logs Viewer (`server-logs.ts`)
 
-> **User-facing guide:** the dashboard viewer, its two-tier store, the polling API (`/api/logs`, `/api/logs/counts`, `/api/logs/clear`), environment variables, and the React client implementation are documented in **[`logs/01-server-logs-viewer.md`](../logs/01-server-logs-viewer.md)**. This section covers the internals that guide deliberately omits.
+> **User-facing guide:** the dashboard viewer, its two-tier store, the polling API (`/api/logs`, which also returns the level counts, and `/api/logs/clear`), environment variables, and the React client implementation are documented in **[`logs/01-server-logs-viewer.md`](../logs/01-server-logs-viewer.md)**. This section covers the internals that guide deliberately omits.
 
 The store keeps a 1000-entry in-memory ring (all levels) plus a persisted `server_logs` SQLite table (warn/error only) behind a single `sinceId`-based id space. For the operator-facing contract (tier capacities, retention, cursor semantics, request/response shape) see the [Server Logs Viewer guide](../logs/01-server-logs-viewer.md#two-tier-store) and its [API contract](../logs/01-server-logs-viewer.md#api-contract).
 
@@ -71,7 +71,9 @@ The desktop app has no terminal attached, so it tees every console line to a **f
 | `ttfb_ms` | First token (content OR reasoning) |
 | `error` | Redacted provider message |
 | `created_at_ms` | Timestamp |
-| `client_info` | User agent, IP hash |
+| `client_ip` | Caller IP address, stored as is (not hashed) and shown on the dashboard's recent calls. `REQUEST_ANALYTICS_LOG_CLIENT=false` stores `NULL` instead |
+| `client_user_agent` | Caller `User-Agent`, first 256 characters (same opt-out) |
+| `client_agent` | Client family classified from the request (same opt-out) |
 | `served_model` | Upstream-reported model (observability) |
 | `attempt_error_summary` | Aggregated failure classes for this request |
 | `caller` | Which gateway pathway produced the request |
@@ -293,7 +295,8 @@ CREATE TABLE requests (
   input_tokens INTEGER, output_tokens INTEGER, total_tokens INTEGER,
   latency_ms INTEGER, ttfb_ms INTEGER,
   error TEXT, created_at_ms INTEGER,
-  client_info TEXT, served_model TEXT, attempt_error_summary TEXT
+  client_ip TEXT, client_user_agent TEXT, client_agent TEXT,
+  served_model TEXT, attempt_error_summary TEXT
 );
 
 -- Per-attempt trail

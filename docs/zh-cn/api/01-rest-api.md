@@ -98,8 +98,12 @@ stream = client.chat.completions.create(
     stream=True,
 )
 for chunk in stream:
+    if not chunk.choices:  # 最后一个分块只带 `usage`
+        continue
     print(chunk.choices[0].delta.content or "", end="", flush=True)
 ```
+
+每个流都以一个 `choices: []` 的用量分块结束，即使请求没有设置 `stream_options.include_usage` 也是如此。像上面那样跳过 `choices` 为空的分块，或者从中读取 `chunk.usage`。
 
 ## 工具调用
 
