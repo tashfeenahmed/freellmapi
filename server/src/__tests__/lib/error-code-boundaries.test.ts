@@ -66,3 +66,37 @@ describe('HTTP error codes in free-form provider errors', () => {
     expect(isModelAccessForbiddenError(Object.assign(new Error('response mentioned 403'), { status: 500 }))).toBe(false);
   });
 });
+
+describe('isModelNotFoundError gates its wording on the status (#2242)', () => {
+  it.each([500, 502, 503, 429])('does not classify a structured %s whose message says not found / no endpoints', status => {
+    expect(isModelNotFoundError(Object.assign(new Error('upstream route not found'), { status }))).toBe(false);
+    expect(isModelNotFoundError(Object.assign(new Error('No endpoints found for this request'), { status }))).toBe(false);
+    expect(isModelNotFoundError(Object.assign(new Error('model not found in cache, retry later'), { status }))).toBe(false);
+  });
+
+  it.each([500, 503, 429])('does not classify a status-less error that states %s', status => {
+    expect(isModelNotFoundError(new Error(`Provider API error ${status}: backend not found`))).toBe(false);
+    expect(isModelNotFoundError(new Error(`Provider API error ${status}: upstream returned 404`))).toBe(false);
+    expect(isModelNotFoundError(new Error(`Provider key validation inconclusive (HTTP ${status}): not found`))).toBe(false);
+  });
+
+  it('still classifies a real 404/410 with such a message, structured or stated', () => {
+    expect(isModelNotFoundError(Object.assign(new Error('Not Found'), { status: 404 }))).toBe(true);
+    expect(isModelNotFoundError(Object.assign(new Error('Gone'), { status: 410 }))).toBe(true);
+    expect(isModelNotFoundError(new Error('Provider API error 404: model not found'))).toBe(true);
+    expect(isModelNotFoundError(new Error('Provider API error 410: Gone'))).toBe(true);
+  });
+
+  it('still classifies the 400 model-not-found phrasings, structured or stated', () => {
+    expect(isModelNotFoundError(Object.assign(new Error('Groq API error 400: model not found'), { status: 400 }))).toBe(true);
+    expect(isModelNotFoundError(Object.assign(new Error('unknown model'), { status: 400 }))).toBe(true);
+    expect(isModelNotFoundError(new Error('API error 400: No endpoints found for x/y:free'))).toBe(true);
+  });
+
+  it('no longer reads the bare word "gone" as a removed model', () => {
+    expect(isModelNotFoundError(new Error('socket gone'))).toBe(false);
+    expect(isModelNotFoundError(new Error('the model has undergone maintenance'))).toBe(false);
+    expect(isModelNotFoundError(Object.assign(new Error('connection gone'), { status: 400 }))).toBe(false);
+    expect(isModelNotFoundError(Object.assign(new Error('upstream gone'), { status: 503 }))).toBe(false);
+  });
+});

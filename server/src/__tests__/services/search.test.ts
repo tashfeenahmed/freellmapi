@@ -228,6 +228,20 @@ describe('search service', () => {
       expect(await brave.validateKey('good')).toBe(true);
       expect(brave.supportsKeyPolling).toBe(false);
     });
+
+    it('throws on a 5xx or a transport error instead of calling the key invalid (#2242)', async () => {
+      // A returned {valid:false} is stored as status 'invalid' and counts toward
+      // auto-disable; a throw is a transport error that leaves the key alone.
+      const brave = new BraveProvider();
+      mockFetch(() => json({ error: 'upstream' }, 503));
+      await expect(brave.validateKey('k')).rejects.toThrow(/inconclusive \(HTTP 503\)/);
+      mockFetch(() => { throw Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }); });
+      await expect(brave.validateKey('k')).rejects.toThrow(/inconclusive: The operation was aborted/);
+      mockFetch(() => json({}, 401));
+      expect(await brave.validateKey('k')).toMatchObject({ valid: false });
+      mockFetch(() => json({ error: { code: 'QUOTA_LIMITED' } }, 429));
+      expect(await brave.validateKey('k')).toBe(true);
+    });
   });
 
   describe('TinyFish', () => {
