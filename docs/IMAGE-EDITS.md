@@ -1,5 +1,13 @@
 # Plan: image editing (img2img) through `/v1/images/generations`
 
+**Status: implemented and live-verified.** All planned changes landed;
+6491 server tests green, `tsc` clean, eslint clean. Live smoke against the
+real Cloudflare credential (2026-12-03): `input_image_0` + prompt on
+`flux-2-dev` returned a 1024x1024 edited JPEG in ~10s. One deviation:
+source inputs are validated by magic bytes only, not a sharp decode —
+keeps Cloudflare edits working on sharp-less installs (its txt2img path
+never required sharp); garbage bytes get upstream's honest 400.
+
 Motivation: free img2img already exists on two registered providers — the only
 gap is that no request field can carry a source image to them.
 

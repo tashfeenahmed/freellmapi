@@ -123,7 +123,7 @@ export interface VideoResult {
   video: Buffer;
   contentType: string;
 }
-export interface ImageParams { prompt: string; n?: number; size?: string }
+export interface ImageParams { prompt: string; n?: number; size?: string; image?: string[] }
 export interface SpeechParams { input: string; voice?: string; format?: string }
 export interface VideoParams {
   prompt: string;
@@ -458,6 +458,52 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
+/** Adapters that can take a source image for editing. Cloudflare's FLUX.2
+ *  deployments accept `input_image_N` on their multipart flavor only; AI
+ *  Horde takes `source_image` on its native v2 API. */
+function canEditImageRow(row: MediaModelRow): boolean {
+  if (row.platform === 'aihorde') return true;
+  if (row.platform === 'cloudflare') return mediaRequestStyle(row) === 'multipart';
+  return false;
+}
+
+function imageMime(bytes: Buffer): string | null {
+  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
+  if (bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 && bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217) return 'image/jpeg';
+  if (bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** Normalize `image` inputs to bytes: data-URL and bare base64 decode inline;
+ *  http(s) URLs are fetched through the assessed-download path so a hostile
+ *  reference image address can't reach metadata or private space. */
+async function resolveImageInputs(
+  inputs: string[],
+  platform: string,
+  clientSignal?: AbortSignal,
+): Promise<{ bytes: Buffer; mime: string }[]> {
+  const out: { bytes: Buffer; mime: string }[] = [];
+  for (const input of inputs) {
+    let bytes: Buffer;
+    let mime: string | null = null;
+    if (/^https?:\/\//i.test(input)) {
+      const dl = await downloadCheckedMedia(input, platform, 'image', 8 * 1024 * 1024,
+        () => FETCH_TIMEOUT_MS, clientSignal);
+      bytes = dl.body;
+      mime = dl.contentType;
+    } else {
+      const b64 = input.startsWith('data:') ? input.slice(input.indexOf(',') + 1) : input;
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new MediaError('image input is not valid base64', 400);
+      bytes = Buffer.from(b64, 'base64');
+    }
+    // Magic bytes decide the type — the transport label is untrusted.
+    mime = imageMime(bytes) ?? mime;
+    if (!mime || !mime.startsWith('image/')) throw new MediaError('image input is not a recognized image', 400);
+    out.push({ bytes, mime });
+  }
+  return out;
+}
+
 async function callImageProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
@@ -619,6 +665,14 @@ async function callImageProvider(
         form.append('prompt', p.prompt);
         form.append('width', String(w));
         form.append('height', String(h));
+        // FLUX.2 takes up to 4 reference images (each ≤512x512) as
+        // input_image_0..3 for editing; the chain gate keeps this to the
+        // multipart deployments that accept them.
+        if (p.image?.length) {
+          for (const [i, img] of (await resolveImageInputs(p.image.slice(0, 4), 'cloudflare', clientSignal)).entries()) {
+            form.append(`input_image_${i}`, new Blob([img.bytes], { type: img.mime }));
+          }
+        }
         init = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form };
       } else {
         // Cloudflare's FLUX.1 Schnell schema is prompt-only; dimensions that
@@ -697,7 +751,14 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
   const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
-  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+  // Horde img2img: one source image rides inside params; keep the adapter's
+  // 512 square output (non-square sources stretch — strength/mask knobs are
+  // out of scope for now). xKiro's OpenAI shape has no edit field at all.
+  if(horde&&p.image&&p.image.length>1)throw new MediaError('AI Horde img2img accepts one source image',400);
+  const source=horde&&p.image?.length
+    ?await resolveImageInputs(p.image.slice(0,1),'aihorde',clientSignal).then(i=>i[0])
+    :undefined;
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1,...(source?{source_image:source.bytes.toString('base64'),source_processing:'img2img'}:{})},nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
   try { for(;;){
     await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
@@ -1361,7 +1422,18 @@ function chainError(modality: MediaModality, lastError: MediaError | null, hints
 
 /** Generate image(s), failing over across providers serving the modality. */
 export async function runImageGeneration(model: string | undefined, params: ImageParams, clientSignal?: AbortSignal): Promise<ImageResult> {
-  const chain = resolveMediaChain(model, 'image');
+  const all = resolveMediaChain(model, 'image');
+  // Editing requests only reach adapters that accept source images; the rest
+  // would 400 one by one anyway, so the chain is trimmed up front.
+  let chain = all;
+  if (params.image?.length) {
+    chain = all.filter(canEditImageRow);
+    if (!chain.length) {
+      throw model && model !== 'auto'
+        ? new MediaError(`Image model '${model}' cannot edit images`, 400)
+        : new MediaError('No image providers that can edit a source image are configured.', 503);
+    }
+  }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
   const hints = new RetryHintTracker();

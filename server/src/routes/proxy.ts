@@ -1159,6 +1159,10 @@ const ImageBody = z.object({
   prompt: z.string().min(1),
   n: z.number().int().positive().max(4).optional(),
   size: z.string().optional(),
+  // Source image(s) for editing: base64, data: URL, or https:// URL. Editing
+  // rides the generations endpoint (JSON body) rather than OpenAI's
+  // multipart /images/edits surface.
+  image: z.union([z.string().max(16 * 1024 * 1024), z.array(z.string().max(16 * 1024 * 1024)).max(4)]).optional(),
   response_format: z.enum(['url', 'b64_json']).optional(),
 });
 
@@ -1190,6 +1194,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   try {
     const result = await runImageGeneration(parsed.data.model, {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
+      image: parsed.data.image === undefined ? undefined : [parsed.data.image].flat(),
     }, clientAbort.signal);
     res.json({
       created: Math.floor(Date.now() / 1000),
