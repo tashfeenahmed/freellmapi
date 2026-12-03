@@ -289,13 +289,15 @@ describe('Custom Provider Endpoints', () => {
       expect((qwenRoute.provider as any).baseUrl).toBe('http://127.0.0.1:1234/v1');
     });
 
-    it('re-submitting an existing endpoint updates it instead of adding a third', async () => {
+    it('re-submitting an existing endpoint reuses it instead of adding a third', async () => {
       const { status } = await post(app, '/api/keys/custom', { baseUrl: 'http://127.0.0.1:11434/v1', model: 'mistral:7b', label: 'Ollama box renamed' });
       expect(status).toBe(201);
       const db = getDb();
       expect((db.prepare("SELECT COUNT(*) AS n FROM api_keys WHERE platform = 'custom'").get() as any).n).toBe(2);
+      // The label names the key when it is created; a later add does not rename
+      // it (#2207). Renaming is PATCH /api/keys/:id.
       const key = db.prepare("SELECT label FROM api_keys WHERE platform = 'custom' AND base_url = 'http://127.0.0.1:11434/v1'").get() as any;
-      expect(key.label).toBe('Ollama box renamed');
+      expect(key.label).toBe('Ollama box');
     });
 
     it('deleting one endpoint removes only ITS models from catalog and chain', async () => {
@@ -542,6 +544,57 @@ describe('Custom Provider Endpoints', () => {
         supportsTools: 'yes',
       });
       expect(status).toBe(400);
+    });
+  });
+
+  // #2207: the add form sends its "Display name" as the endpoint label too. It
+  // must name a NEW endpoint, but adding another named model to an endpoint
+  // that already exists must not rename the endpoint.
+  describe('endpoint label from the add form (#2207)', () => {
+    const labelOf = (baseUrl: string) => (getDb()
+      .prepare("SELECT label FROM api_keys WHERE platform = 'custom' AND base_url = ?")
+      .all(baseUrl) as { label: string }[]).map(r => r.label);
+    const displayNameOf = (baseUrl: string, model: string) => (getDb().prepare(`
+      SELECT m.display_name FROM models m JOIN api_keys k ON k.id = m.key_id
+       WHERE m.platform = 'custom' AND k.base_url = ? AND m.model_id = ?
+    `).get(baseUrl, model) as { display_name: string }).display_name;
+
+    it('names a new endpoint with the typed display name', async () => {
+      const baseUrl = 'https://relay-2207.example.com/v1';
+      const { status } = await post(app, '/api/keys/custom', {
+        baseUrl, models: ['gpt-4o'], displayName: 'My Relay', label: 'My Relay', apiKey: 'sk-2207',
+      });
+      expect(status).toBe(201);
+      expect(labelOf(baseUrl)).toEqual(['My Relay']);
+      expect(displayNameOf(baseUrl, 'gpt-4o')).toBe('My Relay');
+    });
+
+    it('a second named model on the same endpoint keeps the endpoint label', async () => {
+      const baseUrl = 'https://relay-2207.example.com/v1';
+      const { status } = await post(app, '/api/keys/custom', {
+        baseUrl, models: ['gpt-4o-mini'], displayName: 'Mini', label: 'Mini', apiKey: 'sk-2207',
+      });
+      expect(status).toBe(201);
+      expect(labelOf(baseUrl)).toEqual(['My Relay']);
+      expect(displayNameOf(baseUrl, 'gpt-4o-mini')).toBe('Mini');
+      expect(displayNameOf(baseUrl, 'gpt-4o')).toBe('My Relay');
+    });
+
+    it('the same holds when no key is sent with the second model', async () => {
+      const baseUrl = 'https://relay-2207.example.com/v1';
+      const { status } = await post(app, '/api/keys/custom', {
+        baseUrl, models: ['o3-mini'], displayName: 'O3', label: 'O3',
+      });
+      expect(status).toBe(201);
+      expect(labelOf(baseUrl)).toEqual(['My Relay']);
+      expect(displayNameOf(baseUrl, 'o3-mini')).toBe('O3');
+    });
+
+    it('without a display name a new endpoint is still named after its host', async () => {
+      const baseUrl = 'https://unnamed-2207.example.com:8443/v1';
+      const { status } = await post(app, '/api/keys/custom', { baseUrl, models: ['gpt-4o'], apiKey: 'sk-unnamed' });
+      expect(status).toBe(201);
+      expect(labelOf(baseUrl)).toEqual(['unnamed-2207.example.com:8443']);
     });
   });
 });
