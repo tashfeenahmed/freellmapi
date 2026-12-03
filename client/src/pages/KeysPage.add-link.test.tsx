@@ -17,7 +17,8 @@ vi.mock('@/components/keys/add-key-dialog', () => ({
 }))
 vi.mock('@/components/keys/quota-signals-section', () => ({ QuotaSignalsSection: () => null }))
 vi.mock('@/components/keys/unified-key-section', () => ({ UnifiedKeySection: () => null }))
-vi.mock('@/components/keys/client-profiles-section', () => ({ ClientProfilesSection: () => null }))
+vi.mock('@/components/keys/client-profiles-section', () => ({ ClientProfilesSection: () => <div data-testid="client-keys" /> }))
+vi.mock('@/components/keys/api-key-usage-section', () => ({ ApiKeyUsageSection: () => <div data-testid="key-usage" /> }))
 vi.mock('@/components/keys/proxy-settings-section', () => ({ ProxySettingsSection: () => null }))
 vi.mock('@/components/keys/backups-section', () => ({ BackupsSection: () => null }))
 vi.mock('@/components/keys/anthropic-section', () => ({ AnthropicSection: () => null }))
@@ -67,4 +68,19 @@ it('ignores an unknown or removed provider', async () => {
 it('stays closed without the param', async () => {
   await mount('/keys')
   expect(dialog()).toBe('closed')
+})
+
+const has = (id: string) => container.querySelector(`[data-testid="${id}"]`) !== null
+
+it('opens the API keys tab from ?tab=apiKey, with key creation and usage', async () => {
+  await mount('/keys?tab=apiKey')
+  expect(has('client-keys')).toBe(true)
+  expect(has('key-usage')).toBe(true)
+})
+
+it('shows Providers for a missing or unknown tab', async () => {
+  await mount('/keys?tab=nope')
+  expect(has('client-keys')).toBe(false)
+  await mount('/keys')
+  expect(has('client-keys')).toBe(false)
 })

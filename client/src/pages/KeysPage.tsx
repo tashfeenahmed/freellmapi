@@ -37,11 +37,15 @@ const KEYS_TABS: { id: KeysTab; labelKey: string }[] = [
 export default function KeysPage() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<KeysTab>('providers')
   // `/keys?add=<platform>` opens Add key preselected to that provider, so other
   // pages can send the user straight to the one key they need (e.g. the
   // Decision routing setup guide, #1354). Unknown values are ignored.
   const [searchParams, setSearchParams] = useSearchParams()
+  // The open tab lives in the URL (`/keys?tab=apiKey`), so the nav menu and
+  // other pages can link straight to it. Unknown or missing values show Providers.
+  const tab: KeysTab = KEYS_TABS.find(tb => tb.id === searchParams.get('tab'))?.id ?? 'providers'
+  const setTab = (next: KeysTab) =>
+    setSearchParams(prev => { prev.set('tab', next); return prev }, { replace: true })
   const linkedPlatform = LISTED_PLATFORMS.find(p => p.value === searchParams.get('add'))?.value
   const [addOpen, setAddOpen] = useState(linkedPlatform !== undefined)
   // Provider the Add key dialog opens preselected to, when the add flow was

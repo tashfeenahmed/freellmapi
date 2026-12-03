@@ -16,7 +16,11 @@
     "switchToEnglish": "Switch to English",
     "modelsMenu": "Browse model types",
     "logs": "Logs",
-    "analyticsMenu": "Analytics pages"
+    "analyticsMenu": "Analytics pages",
+    "apiDocs": "API docs",
+    "keysMenu": "Keys pages",
+    "providerKeys": "Provider keys",
+    "apiKeysUsage": "API keys & usage"
   },
   "auth": {
     "createYourAccount": "Create your account",
@@ -419,7 +423,7 @@
     "checklistSignupLink": "Open {provider} to create an account and get a key",
     "checklistKeylessTip": "Works without a key.",
     "tabQuotaSignals": "Quota signals",
-    "tabApiKey": "Unified API key",
+    "tabApiKey": "API keys",
     "tabAnthropic": "Anthropic",
     "tabAgents": "Agents",
     "unifiedKey": "Your unified API key",

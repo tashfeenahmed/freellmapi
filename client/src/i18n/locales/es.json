@@ -16,7 +16,11 @@
     "modelsMenu": "Explorar tipos de modelos",
     "agents": "Agentes",
     "logs": "Registros",
-    "analyticsMenu": "Páginas de analíticas"
+    "analyticsMenu": "Páginas de analíticas",
+    "apiDocs": "Docs de la API",
+    "keysMenu": "Páginas de claves",
+    "providerKeys": "Claves de proveedores",
+    "apiKeysUsage": "API keys y consumo"
   },
   "auth": {
     "createYourAccount": "Crea tu cuenta",
@@ -419,7 +423,7 @@
     "checklistSignupLink": "Abre {provider} para crear una cuenta y obtener una clave",
     "checklistKeylessTip": "Funciona sin clave.",
     "tabQuotaSignals": "Señales de cuota",
-    "tabApiKey": "Clave de API unificada",
+    "tabApiKey": "API keys",
     "tabAnthropic": "Anthropic",
     "unifiedKey": "Tu clave API unificada",
     "regenerate": "Regenerar",
