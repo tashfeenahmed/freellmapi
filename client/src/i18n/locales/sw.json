@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Bajeti ya tokeni ya kila mwezi",
     "remaining": "iliyobaki",
     "used": "kutumika",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Maombi ya gumzo tangu mwanzo wa mwezi huu wa kalenda, kwenye miundo yenye mgao wa kila mwezi uliochapishwa pekee. Miundo yote kwa pamoja ilitumia {total}. Trafiki unayotuma kwa mtoa huduma nje ya FreeLLMAPI haihesabiwi.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

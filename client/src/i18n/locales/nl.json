@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Maandelijks tokenbudget",
     "remaining": "Overblijft",
     "used": "Gebruikt",
-    "usedScopeHint": "Alleen chatverzoeken, vanaf het begin van deze kalendermaand, opgeteld over alle modellen in de actieve keten — aangepaste endpoints inbegrepen. Verkeer dat je buiten FreeLLMAPI om naar een provider stuurt, telt niet mee.",
+    "usedScopeHint": "Chatverzoeken sinds het begin van deze kalendermaand, alleen op modellen met een gepubliceerd maandquotum. Alle modellen samen gebruikten {total}. Verkeer dat u buiten FreeLLMAPI naar een provider stuurt, wordt niet meegeteld.",
     "legendRemainingTitle": "Resterend / maandbudget voor {name} ({platform})",
     "noPublishedQuota": "+{count} zonder gepubliceerd quotum",
     "noPublishedQuotaTitle": "Voor deze modellen is geen maandelijks tokenbudget gedocumenteerd, dus er is geen resterend bedrag te tonen.",

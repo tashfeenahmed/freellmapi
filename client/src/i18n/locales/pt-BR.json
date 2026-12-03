@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Orçamento mensal de tokens",
     "remaining": "restante",
     "used": "usados",
-    "usedScopeHint": "Somente requisições de chat, desde o início deste mês civil, somadas em todos os modelos da cadeia ativa, incluindo endpoints personalizados. O tráfego enviado a um provedor fora do FreeLLMAPI não é contado.",
+    "usedScopeHint": "Solicitações de chat desde o início deste mês do calendário, apenas em modelos com cota mensal publicada. Todos os modelos juntos usaram {total}. O tráfego que você envia a um provedor fora do FreeLLMAPI não é contado.",
     "legendRemainingTitle": "Restante / orçamento mensal de {name} ({platform})",
     "noPublishedQuota": "+{count} sem cota publicada",
     "noPublishedQuotaTitle": "Esses modelos não têm orçamento mensal de tokens documentado, então não há restante a exibir.",

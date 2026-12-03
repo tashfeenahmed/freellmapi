@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Aylık token bütçesi",
     "remaining": "kalan",
     "used": "kullanılan",
-    "usedScopeHint": "Yalnızca bu takvim ayının başından bu yana yapılan sohbet istekleri; etkin zincirdeki tüm modeller (özel uç noktalar dâhil) toplanır. FreeLLMAPI dışından sağlayıcıya gönderdiğiniz trafik sayılmaz.",
+    "usedScopeHint": "Bu takvim ayının başından beri sohbet istekleri, yalnızca yayımlanmış aylık kotası olan modellerde. Tüm modeller birlikte {total} kullandı. FreeLLMAPI dışında bir sağlayıcıya gönderdiğiniz trafik sayılmaz.",
     "legendRemainingTitle": "{name} ({platform}) için kalan / aylık bütçe",
     "noPublishedQuota": "+{count} yayımlanmış kotası olmayan",
     "noPublishedQuotaTitle": "Bu modellerin belgelenmiş aylık token bütçesi yok; bu nedenle gösterilecek bir kalan miktar bulunmuyor.",

@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "월간 토큰 예산",
     "remaining": "남은",
     "used": "사용됨",
-    "usedScopeHint": "이번 달(달력 기준) 시작 이후의 채팅 요청만, 활성 체인의 모든 모델(사용자 지정 엔드포인트 포함)에 대해 합산한 값입니다. FreeLLMAPI를 거치지 않고 제공자에 직접 보낸 트래픽은 포함되지 않습니다.",
+    "usedScopeHint": "이번 달력상 월 초부터의 채팅 요청으로, 월간 할당량이 공개된 모델만 집계합니다. 모든 모델을 합하면 {total}를 사용했습니다. FreeLLMAPI를 거치지 않고 제공업체로 보낸 트래픽은 포함되지 않습니다.",
     "legendRemainingTitle": "{name}({platform})의 남은 양 / 월 예산",
     "noPublishedQuota": "공개 할당량이 없는 모델 {count}개",
     "noPublishedQuotaTitle": "이 모델들은 공개된 월 토큰 예산이 없어 남은 양을 표시할 수 없습니다.",

@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Μηνιαίος προϋπολογισμός token",
     "remaining": "υπόλοιπο",
     "used": "μεταχειρισμένο",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Αιτήματα συνομιλίας από την αρχή αυτού του ημερολογιακού μήνα, μόνο σε μοντέλα με δημοσιευμένο μηνιαίο όριο. Όλα τα μοντέλα μαζί χρησιμοποίησαν {total}. Η κίνηση που στέλνετε σε πάροχο εκτός FreeLLMAPI δεν μετράται.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "每月词元额度",
     "remaining": "剩余",
     "used": "已用",
-    "usedScopeHint": "仅统计本自然月内的聊天请求，覆盖当前链路中的所有模型（包括自定义端点）。绕过 FreeLLMAPI 直接发往服务商的流量不计入。",
+    "usedScopeHint": "自本日历月开始以来的聊天请求，仅统计公布了月度配额的模型。所有模型合计使用了 {total}。您在 FreeLLMAPI 之外发送给提供商的流量不计入。",
     "legendRemainingTitle": "{name}（{platform}）的剩余量 / 每月额度",
     "noPublishedQuota": "另有 {count} 个未公布额度",
     "noPublishedQuotaTitle": "这些模型没有公布每月词元额度，因此无法显示剩余量。",

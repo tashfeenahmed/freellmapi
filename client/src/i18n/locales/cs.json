@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "Měsíční rozpočet žetonů",
     "remaining": "Zbývající",
     "used": "Používané",
-    "usedScopeHint": "Chat requests only, since the start of this calendar month, summed over every model in the active chain — custom endpoints included. Traffic you send to a provider outside FreeLLMAPI is not counted.",
+    "usedScopeHint": "Požadavky chatu od začátku tohoto kalendářního měsíce, pouze u modelů se zveřejněnou měsíční kvótou. Všechny modely dohromady použily {total}. Provoz, který posíláte poskytovateli mimo FreeLLMAPI, se nezapočítává.",
     "legendRemainingTitle": "Remaining / monthly budget for {name} ({platform})",
     "noPublishedQuota": "+{count} with no published quota",
     "noPublishedQuotaTitle": "These models have no documented monthly token budget, so there is no remaining figure to show.",

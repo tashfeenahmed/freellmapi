@@ -135,8 +135,10 @@ export type Row = FallbackEntry & Partial<RoutingScore>
 export interface TokenUsageData {
   totalBudget: number
   totalUsed: number
-  /** Usage from models that contribute to totalBudget (budget > 0). Used for the
-   *  remaining-calculation so unmetered providers don't subtract from the capped pool. */
+  /** Usage from models that contribute to totalBudget (budget > 0), not clamped
+   *  per model. The bar does not read it: summarizeBudget (lib/budget-legend)
+   *  derives used/remaining from the clamped per-model rows, so it also works
+   *  against an older API that does not send this field. */
   cappedUsed?: number
   /** Served smartest-first (intelligenceRank 1 = smartest); the bar and its
    *  legend keep that order. */

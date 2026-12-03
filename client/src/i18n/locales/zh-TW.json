@@ -210,7 +210,7 @@
     "monthlyTokenBudget": "每月 Token 額度",
     "remaining": "剩餘",
     "used": "已用",
-    "usedScopeHint": "僅統計本月內的聊天請求，涵蓋目前鏈路中的所有模型（包含自訂端點）。繞過 FreeLLMAPI 直接送往服務商的流量不計入。",
+    "usedScopeHint": "自本月（日曆月）開始以來的聊天請求，僅統計有公布每月配額的模型。所有模型合計使用了 {total}。您在 FreeLLMAPI 以外傳送給供應商的流量不計入。",
     "legendRemainingTitle": "{name}（{platform}）的剩餘量 / 每月額度",
     "noPublishedQuota": "另有 {count} 個未公布額度",
     "noPublishedQuotaTitle": "這些模型未公布每月權杖額度，因此無法顯示剩餘量。",
