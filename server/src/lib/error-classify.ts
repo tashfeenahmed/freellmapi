@@ -680,8 +680,23 @@ export function isModelNotFoundError(err: any): boolean {
   // added for #339 (Ollama Cloud "Gone"); prefer the structured status when present.
   if (err?.status === 404 || err?.status === 410) return true;
   const msg = (err?.message ?? '').toLowerCase();
-  return ((typeof err?.status !== 'number' || err.status === 0) && /\b(?:404|410)\b/.test(msg))
-    || msg.includes('not found') || msg.includes('no endpoints found') || msg.includes('gone')
+  // #2242: the status decides before the wording does. A structured status
+  // wins; a status-less error may still state one ("API error 503: ...").
+  let status = typeof err?.status === 'number' ? err.status : 0;
+  if (status === 0) {
+    const stated = msg.match(STATED_STATUS);
+    if (stated) status = Number(stated[1] ?? stated[2]);
+  }
+  if (status === 404 || status === 410) return true;
+  // The phrases below only count on a 4xx (some providers answer a stale model
+  // with a 400) or when no status is known. A 5xx or a 429 whose body happens
+  // to say "not found" is a provider or rate-limit failure, not a dead model,
+  // and must not skip the whole model (nor feed modelRetirementSignal).
+  if (status !== 0 && (status < 400 || status >= 500 || status === 429)) return false;
+  return (status === 0 && /\b(?:404|410)\b/.test(msg))
+    // No bare 'gone' substring: a 410 Gone is caught by its status above, and
+    // the word alone matched transport errors such as "socket gone".
+    || msg.includes('not found') || msg.includes('no endpoints found')
     // Some aggregators report a removed/stale model with a 400 (not a 404) whose
     // body reads "No model found: <id>", "model not found", "unknown model" or
     // "model does not exist" (#: Routeway 400 "No model found: llama-3.3-70b-instruct:free").
