@@ -1,9 +1,9 @@
 {
   "name": "freellmapi-desktop",
-  "version": "0.16.57",
-  "description": "FreeLLMAPI menu-bar app — local OpenAI-compatible LLM router",
+  "version": "0.16.60",
+  "description": "FreeLLMAPI desktop app: local OpenAI-compatible LLM router",
   "author": {
-    "name": "tashfeenahmed",
+    "name": "Tash Ahmed",
     "email": "tashfene@gmail.com",
     "url": "https://github.com/tashfeenahmed"
   },

@@ -48,6 +48,7 @@ import { TestModelsDialog } from './test-models-dialog'
 import { AddModelDialog } from './add-model-dialog'
 import { groupHandle } from '@/lib/endpoint-groups'
 import { invalidateSearchQueries, SEARCH_PROVIDERS, isSearchPlatform } from '@/lib/search'
+import { formatPauseReturnTime, keyPausedUntil } from '@/lib/paused-keys'
 
 type StatusFilter = 'all' | 'healthy' | 'issues' | 'disabled'
 
@@ -505,7 +506,8 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
             // a Keys page without any reads exactly as it always has.
             const showSections = visibleGroups.some(g => g.search)
             const sectionStart = showSections && (i === 0 || !!visibleGroups[i - 1].search !== !!group.search)
-            const healthyCount = group.keys.filter(k => statusOf(k) === 'healthy').length
+            const pausedCount = group.keys.filter(k => keyPausedUntil(k) !== null).length
+            const healthyCount = group.keys.filter(k => statusOf(k) === 'healthy' && keyPausedUntil(k) === null).length
             const issueCount = group.keys.filter(k => isIssue(statusOf(k))).length
             // #787: once a selection exists in this group the checkboxes stay
             // visible, so the rest of the selection can be built without hunting.
@@ -553,6 +555,12 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                         <span className="inline-flex items-center gap-1">
                           <span className="size-1.5 rounded-full bg-emerald-500" />
                           {t('keys.summaryHealthy', { count: healthyCount })}
+                        </span>
+                      )}
+                      {pausedCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                          <span className="size-1.5 rounded-full bg-amber-500" />
+                          {t('pausedKeys.groupPaused', { count: pausedCount })}
                         </span>
                       )}
                       {issueCount > 0 && (
@@ -697,6 +705,8 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                       const isExpanded = expandedKeyIds.has(k.id)
                       const isChecking = checkKey.isPending && checkKey.variables === k.id
                       const checkinRequired = k.platform === 'apinex' && k.cooldowns?.some(c => c.source === 'checkin')
+                      const pausedUntilMs = keyPausedUntil(k)
+                      const pausedUntilLabel = pausedUntilMs !== null ? formatPauseReturnTime(pausedUntilMs) : ''
                       const apiUrl = k.apiUrl ?? k.baseUrl ?? null
                       return (
                         <div key={k.id} className="bg-card">
@@ -736,7 +746,7 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                               disabled={setKeyEnabled.isPending && setKeyEnabled.variables?.id === k.id}
                               aria-label={t('keys.enable')}
                             />
-                            <span className={`size-1.5 rounded-full flex-shrink-0 ${statusDot[status] ?? statusDot.unknown}`} />
+                            <span className={`size-1.5 rounded-full flex-shrink-0 ${pausedUntilMs !== null ? 'bg-amber-500' : (statusDot[status] ?? statusDot.unknown)}`} />
                             {hasCustomModels && (
                               <Button
                                 type="button"
@@ -765,7 +775,18 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                                 {k.baseUrl}
                               </code>
                             )}
-                            <span className={`text-xs text-muted-foreground ${k.enabled ? '' : 'opacity-50'}`}>{statusLabelKey[status] ? t(statusLabelKey[status]) : status}</span>
+                            {pausedUntilMs !== null ? (
+                              <span
+                                className={`inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-amber-300 ${k.enabled ? '' : 'opacity-50'}`}
+                                data-testid="key-paused-badge"
+                              >
+                                {pausedUntilLabel
+                                  ? t('pausedKeys.keyPausedUntil', { time: pausedUntilLabel })
+                                  : t('pausedKeys.keyPaused')}
+                              </span>
+                            ) : (
+                              <span className={`text-xs text-muted-foreground ${k.enabled ? '' : 'opacity-50'}`}>{statusLabelKey[status] ? t(statusLabelKey[status]) : status}</span>
+                            )}
                             {/* Only a SCOPED key shows anything (#657); an unscoped one stays as it always was. */}
                             {(k.modelScope?.length ?? 0) > 0 && (
                               <Badge
@@ -1097,6 +1118,10 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
           platform={testTarget.platform}
           keyId={testTarget.keyId}
           label={testTarget.label}
+          onAddProvider={(platform) => {
+            setTestTarget(null)
+            onAddKey(platform)
+          }}
           onOpenChange={(open) => { if (!open) setTestTarget(null) }}
         />
       )}

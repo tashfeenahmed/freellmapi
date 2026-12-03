@@ -1410,5 +1410,20 @@
     "tryConfidence": "Tabbaci {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Misalin buƙata"
+  },
+  "pausedKeys": {
+    "oneWithTime": "An dakatar da maɓalli 1 saboda iyakar kyauta. Zai dawo da {time}.",
+    "manyWithTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Za su dawo da {time}.",
+    "manyFirstWithTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Na farko zai dawo da {time}.",
+    "oneNoTime": "An dakatar da maɓalli 1 saboda iyakar kyauta. Zai dawo da kansa.",
+    "manyNoTime": "An dakatar da maɓallai {count} saboda iyakar kyauta. Za su dawo da kansu.",
+    "allNoCountWithTime": "An dakatar da maɓallanka saboda iyakar kyauta. Na farko zai dawo da {time}.",
+    "allNoCount": "An dakatar da maɓallanka saboda iyakar kyauta. Za su dawo da kansu.",
+    "addMoreProviders": "Ƙara masu samarwa",
+    "moreProvidersHint": "Ƙarin masu samarwa yana rage dakatarwa.",
+    "tryAdding": "Zaɓuɓɓukan kyauta masu kyau:",
+    "keyPausedUntil": "Dakatarwa har {time}",
+    "keyPaused": "An dakatar da iyakar kyauta",
+    "groupPaused": "{count} an dakatar"
   }
 }

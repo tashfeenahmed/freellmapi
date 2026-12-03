@@ -1,4 +1,5 @@
 import { getDb } from '../db/index.js';
+import { isToolcallDecision } from '../lib/specialist-ids.js';
 import { BEATAPI_BASE_URL } from '../providers/beatapi.js';
 import { APINEX_BASE_URL } from '../providers/apinex.js';
 import { BLOCKRUN_BASE_URL } from '../providers/blockrun.js';
@@ -275,7 +276,34 @@ function cloudflareKey(key: string): { accountId: string; token: string } {
   return { accountId: key.slice(0, sep), token: key.slice(sep + 1) };
 }
 
+// The provider selects a tool. Never execute it, or invent probabilities that
+// the model did not report. Other question shapes belong to System One routes.
+function toolcallAdapter(platform: 'kilo' | 'openrouter'): Adapter {
+  return async (cred, model, body, signal) => {
+    const entries = Object.entries(body.questions);
+    if (!isToolcallDecision(platform,model) || typeof body.state !== 'string' || entries.length !== 1)
+      throw new DecisionError('Toolcall requires text and a single choice question',400);
+    const [id,q] = entries[0]!;
+    if (q.type !== 'choice' || typeof q.instructions !== 'string' || !q.criteria || typeof q.criteria !== 'object' || Array.isArray(q.criteria))
+      throw new DecisionError('Toolcall requires named choice criteria',400);
+    const options = Object.entries(q.criteria);
+    if (options.length<2 || options.length>32 || options.some(([k,v])=>!k || k.length>128 || (v!=null && typeof v!=='string')))
+      throw new DecisionError('Toolcall requires 2–32 named text choices',400);
+    const choices=options.map(([label,description],i)=>({label,name:'option_'+i,description:description ? label+': '+description : label}));
+    const tools=choices.map(c=>({type:'function',function:{name:c.name,description:c.description,parameters:{type:'object',properties:{},additionalProperties:false}}}));
+    const or=platform==='openrouter';
+    const j=await upstream(or?'https://openrouter.ai/api/v1/chat/completions':'https://api.kilo.ai/api/gateway/v1/chat/completions',platform,{
+      method:'POST',redirect:'error',headers:{'Content-Type':'application/json',...(or?{Authorization:'Bearer '+cred.key}:{})},
+      body:JSON.stringify({model,tools,tool_choice:'required',messages:[{role:'user',content:q.instructions+'\n'+body.state}],...(or?{provider:{max_price:{prompt:0,completion:0}}}:{})}),
+    },signal) as {model?:string;error?:unknown;choices?:{message?:{tool_calls?:{type?:string;function?:{name?:string;arguments?:string}}[]}}[];usage?:{cost?:number;prompt_tokens?:number;completion_tokens?:number}};
+    const calls=j.choices?.[0]?.message?.tool_calls,call=calls?.[0],selected=choices.find(c=>c.name===call?.function?.name);
+    if (j.error || ![model,model.replace(/:free$/,'')].includes(j.model??'') || (j.usage?.cost??0)!==0 || calls?.length!==1 || !selected || call?.type!=='function')
+      throw new DecisionError('Invalid zero-price tool selection',502);
+    return {answers:{[id]:{type:'choice',choice:selected.label}},usage:usageOf({input_tokens:j.usage?.prompt_tokens,output_tokens:j.usage?.completion_tokens})};
+  };
+}
 const ADAPTERS: Record<string, Adapter> = {
+  kilo: toolcallAdapter('kilo'),
   nutrient: async (cred, modelId, body, signal) => {
     if (!['nutrient-document-decision','nutrient-systemone'].includes(modelId)) throw new DecisionError('Unsupported Nutrient decision model', 400);
     const json = await upstream('https://api.nutrient.io/ai/v1/systemone', 'nutrient', {
@@ -528,6 +556,7 @@ const ADAPTERS: Record<string, Adapter> = {
   // OpenRouter serves decision models on its alpha decisions endpoint (not
   // under /api/v1), same System One body with the full model id.
   openrouter: async (cred, modelId, body, signal) => {
+    if (isToolcallDecision('openrouter',modelId)) return toolcallAdapter('openrouter')(cred,modelId,body,signal);
     const json = await upstream(
       'https://openrouter.ai/api/alpha/decisions',
       'openrouter',

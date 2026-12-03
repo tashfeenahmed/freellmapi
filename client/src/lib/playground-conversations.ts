@@ -33,6 +33,13 @@ export interface ChatMessage {
   // Request-level failure rendered as a distinct error bubble, not a fake
   // assistant reply.
   isError?: boolean
+  // Ephemeral paused-keys metadata attached to a 429 rate-limit error bubble;
+  // stripped before saving to /api/conversations (whose schema is strict).
+  pauseInfo?: {
+    pausedKeyCount?: number
+    retryAtMs?: number | null
+    allReturnSameMinute?: boolean
+  }
   // Thinking tokens (`delta.reasoning_content`) accumulated separately from the
   // answer, shown as a collapsible aside above it.
   reasoning?: string
@@ -123,6 +130,7 @@ export function toStoredMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map(message => {
     const stored: ChatMessage = { ...message }
     delete stored.streaming
+    delete stored.pauseInfo
     if (stored.meta && stored.meta.fusionStreaming !== undefined) {
       stored.meta = { ...stored.meta }
       delete stored.meta.fusionStreaming

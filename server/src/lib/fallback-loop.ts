@@ -18,7 +18,16 @@ import { benchCloudflareAccount } from '../services/cloudflare-daily-quota.js';
 // the fire-and-forget key revalidation kicked off on an upstream 401 (below).
 
 import type { RouteResult } from '../services/router.js';
-import { recordRateLimitHit, recordModelFailure, recordSuccess, hasOtherUsableKey, routableKeyIdsForModel, formatResetEta, isProviderMomentAttributionEnabled } from '../services/router.js';
+import {
+  recordRateLimitHit,
+  recordModelFailure,
+  recordSuccess,
+  hasOtherUsableKey,
+  routableKeyIdsForModel,
+  formatResetEta,
+  formatPausedKeysMessage,
+  isProviderMomentAttributionEnabled,
+} from '../services/router.js';
 import { safeHeaderValue } from './header-value.js';
 import { logVisionBlocked } from './vision-gate.js';
 import { blockCause } from './block-cause.js';
@@ -30,6 +39,7 @@ import {
   getActiveCooldownsForKeys,
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
+  getPausedKeysSummary,
   getPaymentRequiredCooldownMs,
   getModelForbiddenCooldownMs,
   learnLimitFromError,
@@ -987,10 +997,11 @@ export function formatAttemptTrail(attempts: AttemptRecord[]): string {
  * knowable while headers are still open, on either path.
  */
 export function setFallbackHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   failedAttempts: number,
   trail: AttemptRecord[] | undefined,
 ): void {
+  if (res.headersSent) return;
   if (failedAttempts > 0) res.setHeader('X-Fallback-Attempts', String(failedAttempts));
   if (trail && trail.length > 0) {
     const value = trail
@@ -1026,6 +1037,11 @@ export interface ExhaustionBody {
   // becomes available again (soonest cooldown expiry). Rendered in the error
   // body and as a Retry-After header (seconds, ceil) by setExhaustionHeaders.
   retryAtMs?: number;
+  // 429 exhaustions only: distinct enabled keys currently paused by provider
+  // free-limit cooldowns, when > 0.
+  pausedKeyCount?: number;
+  // 429 exhaustions only: whether all paused keys return in the same minute.
+  allReturnSameMinute?: boolean;
   // Blocking cause, set on 429 exhaustions only (never on the 422
   // no_vision_model gate). Additive only: existing clients keep reading the
   // unchanged `code` and `type`.
@@ -1038,13 +1054,15 @@ export interface ExhaustionBody {
  * OpenAI-shaped surface so the wire shape (message/type/code/retryAtMs) cannot
  * drift between them.
  */
-export function exhaustionErrorPayload(body: ExhaustionBody): { message: string; type: string; code?: string; retryAtMs?: number; cause?: BlockCause; cause_detail?: BaseBlockCause } {
-  const payload: { message: string; type: string; code?: string; retryAtMs?: number; cause?: BlockCause; cause_detail?: BaseBlockCause } = {
+export function exhaustionErrorPayload(body: ExhaustionBody): { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; allReturnSameMinute?: boolean; cause?: BlockCause; cause_detail?: BaseBlockCause } {
+  const payload: { message: string; type: string; code?: string; retryAtMs?: number; pausedKeyCount?: number; allReturnSameMinute?: boolean; cause?: BlockCause; cause_detail?: BaseBlockCause } = {
     message: body.message,
     type: body.type,
   };
   if (body.code) payload.code = body.code;
   if (body.retryAtMs != null) payload.retryAtMs = body.retryAtMs;
+  if (body.pausedKeyCount != null) payload.pausedKeyCount = body.pausedKeyCount;
+  if (body.allReturnSameMinute != null) payload.allReturnSameMinute = body.allReturnSameMinute;
   if (body.cause) payload.cause = body.cause;
   if (body.causeDetail) payload.cause_detail = body.causeDetail;
   return payload;
@@ -1057,10 +1075,11 @@ export function exhaustionErrorPayload(body: ExhaustionBody): { message: string;
  * never on a committed SSE stream).
  */
 export function setExhaustionHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   body: ExhaustionBody,
   now = Date.now(),
 ): void {
+  if (res.headersSent) return;
   // These must be stamped before the early return: a route with no concrete
   // retry time still has a distinct blocking cause to report.
   if (body.cause) res.setHeader('X-Block-Cause', body.cause);
@@ -1125,7 +1144,7 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   const attempts = ctx?.attempts ?? [];
   const trail = attempts.length > 0 ? ` Attempt trail: ${formatAttemptTrail(attempts)}.` : '';
   const budgetNote = ctx?.timedOut
-    ? ` (stopped early: retry time budget ${Math.round((ctx.budgetMs ?? 0) / 1000)}s exceeded — one failover hop is always allowed, and past that the budget stops starting further retries and cancels an attempt still waiting on its first byte; raise FALLBACK_TIME_BUDGET_MS or the fallback_time_budget_ms setting to allow a longer failover chain)`
+    ? ` (stopped early: retry time budget ${Math.round((ctx.budgetMs ?? 0) / 1000)}s exceeded)`
     : '';
   const everyAttempt = (cls: AttemptErrorClass | ReadonlySet<AttemptErrorClass>): boolean =>
     attempts.length > 0 && attempts.every(a => (cls instanceof Set ? cls.has(a.errorClass) : a.errorClass === cls));
@@ -1160,8 +1179,8 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
       type: 'invalid_request_error',
       code: 'context_length_exceeded',
       message: `The request is too large for every routed candidate: all ${attempts.length} attempt(s) were rejected as ` +
-        `over the model's context/size limit${budgetNote}. Retrying will not help — reduce the prompt/history size or ` +
-        `enable a larger-context model.${trail} Last error: ${safeLastError}`,
+        `over the model's context/size limit${budgetNote}. Shorten the prompt or history, or ` +
+        `add keys from more providers in Keys.${trail} Last error: ${safeLastError}`,
     };
   }
 
@@ -1222,7 +1241,7 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
       type: 'provider_error',
       code: 'upstream_failed',
       message: `All ${attempts.length} routed attempt(s) were refused with HTTP 405 (Method Not Allowed) by their ` +
-        `upstream entrance${budgetNote}. The relay's chat endpoint — or a gateway in front of it — does not accept ` +
+        `upstream entrance${budgetNote}. The relay's chat endpoint or a gateway in front of it does not accept ` +
         `this POST (a login/WAF page or a wrong base path), not a problem with the request payload. ` +
         `Switch the relay or check its base URL.${trail} Last error: ${safeLastError}`,
     };
@@ -1248,20 +1267,21 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   // 429 only when EVERY candidate is unavailable until a known time (or the
   // caller gave us no per-attempt classes to aggregate — the legacy shape).
   if (attempts.length === 0 || everyAttempt(UNAVAILABLE_UNTIL_KNOWN_TIME)) {
-    const attemptCount = attempts.length > 0 ? attempts.length : maxRetries;
-    const scope = attemptCount == null
-      ? 'All models rate-limited'
-      : `All models rate-limited after ${attemptCount} attempt${attemptCount === 1 ? '' : 's'}`;
-    const retryAtMs = getSoonestCooldownExpiry() ?? undefined;
-    const eta = formatResetEta(retryAtMs);
-    const etaNote = eta ? ` Soonest cooldown reset ${eta}.` : '';
+    const paused = getPausedKeysSummary();
+    const retryAtMs = paused.soonestResumeAtMs ?? getSoonestCooldownExpiry() ?? undefined;
+    const message = formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
+      timedOut: ctx?.timedOut,
+      budgetMs: ctx?.budgetMs,
+      allReturnSameMinute: paused.allReturnSameMinute,
+    });
     return {
       kind: 'rate_limit',
       status: 429,
       type: 'rate_limit_error',
       code: 'rate_limit_exceeded',
       ...(retryAtMs != null ? { retryAtMs } : {}),
-      message: `${scope}${budgetNote}.${etaNote}${trail} Last error: ${safeLastError}`,
+      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount, allReturnSameMinute: paused.allReturnSameMinute } : {}),
+      message,
     };
   }
 
@@ -1278,8 +1298,8 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   const someBadRequest = attempts.some(a => a.errorClass === 'provider_bad_request');
   const verdict = someBadRequest
     ? 'Most of these failures are provider-side (stale models, exhausted credits or quotas), but some providers ' +
-      'also rejected the request shape — check the attempt trail for which ones before changing your request.'
-    : 'This is a provider-side failure, not a problem with your request; retry, or check provider status.';
+      'also rejected the request shape. Check the attempt trail before changing your request.'
+    : 'This is a provider-side failure, not a problem with your request. Retry or check provider status.';
   return {
     kind: 'upstream',
     status: 502,
@@ -1316,12 +1336,14 @@ function formatClassBreakdown(attempts: readonly AttemptRecord[]): string {
 //     expiry as retryAtMs.
 //   - anything else (capability filters like vision/tools, mixed reasons) →
 //     the router's status (429) with a generic routing_exhausted code.
-type RoutingDiagClass = 'config' | 'too_large' | 'time_bound' | 'monthly_budget' | 'no_vision' | 'other';
+type RoutingDiagClass = 'config' | 'too_large' | 'time_bound' | 'monthly_budget' | 'no_vision' | 'no_tools' | 'no_structured' | 'other';
 
 function classifyRoutingDiagLine(line: string): RoutingDiagClass {
   const l = line.toLowerCase();
   // First: a model id may itself contain 'rpm'/'tpm'-like substrings.
   if (l.endsWith(': no vision support')) return 'no_vision';
+  if (l.endsWith(': no tool-calling support')) return 'no_tools';
+  if (l.endsWith(': platform drops response_format')) return 'no_structured';
   // "< estimated" first: the tpm_limit-too-small line also contains 'tpm',
   // which would otherwise misread as a transient window.
   if (l.includes('< estimated')) return 'too_large';
@@ -1388,8 +1410,8 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       type: 'service_unavailable',
       code: 'no_providers_configured',
       message: diag.length === 0
-        ? `No models are enabled/configured to serve this request. Add provider API keys and enable models in the dashboard. ${message}`
-        : `No candidate model has a configured, usable provider key. Add provider API keys in the dashboard. ${message}`,
+        ? 'No provider key or enabled model is set up for this request yet. Add keys from more providers in Keys.'
+        : 'No provider key is set up for any provider that has this model. Add keys from more providers in Keys.',
     };
   }
 
@@ -1407,10 +1429,28 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       status: 422,
       type: 'invalid_request_error',
       code: 'no_vision_model',
-      message: 'This request includes an image (in the latest message or in earlier conversation history), '
-        + `but no vision-capable model in its routing chain can serve it (${skipped} text-only model${skipped === 1 ? '' : 's'} skipped). `
-        + 'Enable a vision model with a usable API key in the Fallback Chain (or in the profile or model group the request routes to), '
-        + 'or remove the image from the conversation.',
+      message: `This request includes an image, but none of your available models support vision (${skipped} text-only model${skipped === 1 ? '' : 's'} skipped). `
+        + 'Add keys from more providers in Keys or remove the image.',
+    };
+  }
+
+  if (classes.includes('no_tools') && classes.every(c => c === 'no_tools' || c === 'config')) {
+    return {
+      kind: 'bad_request',
+      status: 422,
+      type: 'invalid_request_error',
+      code: 'no_tools_model',
+      message: 'This request needs tool calling, but none of your available models support tools. Add keys from more providers in Keys.',
+    };
+  }
+
+  if (classes.includes('no_structured') && classes.every(c => c === 'no_structured' || c === 'config')) {
+    return {
+      kind: 'bad_request',
+      status: 422,
+      type: 'invalid_request_error',
+      code: 'routing_exhausted',
+      message: 'This request needs structured JSON output, but none of your available providers support it. Add keys from more providers in Keys.',
     };
   }
 
@@ -1420,8 +1460,17 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       status: 413,
       type: 'invalid_request_error',
       code: 'context_length_exceeded',
-      message: `The request is too large for every available candidate's context/token window. ` +
-        `Reduce the prompt/history size or enable a larger-context model. ${message}`,
+      message: 'This request is too large for your available models. Shorten the conversation or add keys from more providers in Keys.',
+    };
+  }
+
+  if (classes.every(c => c === 'no_vision' || c === 'no_tools' || c === 'no_structured' || c === 'too_large' || c === 'config')) {
+    return {
+      kind: 'bad_request',
+      status: 422,
+      type: 'invalid_request_error',
+      code: 'routing_exhausted',
+      message: 'None of your available models support all requirements for this request (vision, tools, or context size). Add keys from more providers in Keys.',
     };
   }
 
@@ -1429,19 +1478,27 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
     return {
       kind: 'rate_limit', status: 429, type: 'rate_limit_error', code: 'quota_exceeded',
       retryAtMs: Date.parse(nextMonthResetAt()),
-      message: `Monthly key budget exhausted. Raise the cap or wait until the next UTC month. ${message}`,
+      message: 'Monthly key budget is used up. Raise the cap or add keys from more providers in Keys.',
     };
   }
 
   if (classes.some(c => c === 'time_bound') && classes.every(c => c !== 'other')) {
-    const retryAtMs = getSoonestCooldownExpiry() ?? undefined;
+    const paused = getPausedKeysSummary();
+    const retryAtMs = paused.soonestResumeAtMs ?? getSoonestCooldownExpiry() ?? undefined;
+    const prefix = classes.includes('no_vision')
+      ? 'All vision-capable models are rate-limited:'
+      : undefined;
     return {
       kind: 'rate_limit',
       status: 429,
       type: 'rate_limit_error',
       code: 'rate_limit_exceeded',
       ...(retryAtMs != null ? { retryAtMs } : {}),
-      message,
+      ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount, allReturnSameMinute: paused.allReturnSameMinute } : {}),
+      message: formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
+        prefix,
+        allReturnSameMinute: paused.allReturnSameMinute,
+      }),
     };
   }
 
@@ -1728,10 +1785,22 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         : routingExhaustionBody(routeErr);
       // The trail alone reads as "failover never moved to another provider"
       // (#2080). Say why it stopped: no other route was left to try.
+      // For rate-limit exhaustions, the concise paused-keys message already
+      // explains why nothing else ran (avoid appending "N models skipped" noise),
+      // so only add the pinned-model note when relevant.
       if (lastError) {
         const base = exhaustion.message.trimEnd();
         const sep = /[.!?]$/.test(base) ? '' : '.';
-        exhaustion = { ...exhaustion, message: base + sep + failoverDeadEndNote(routeErr, hooks.strictPinnedModel) };
+        if (exhaustion.kind === 'rate_limit') {
+          if (hooks.strictPinnedModel) {
+            exhaustion = {
+              ...exhaustion,
+              message: `${base}${sep} This request pinned model '${sanitizeProviderErrorMessage(hooks.strictPinnedModel)}'; use "auto" to allow other models.`,
+            };
+          }
+        } else {
+          exhaustion = { ...exhaustion, message: base + sep + failoverDeadEndNote(routeErr, hooks.strictPinnedModel) };
+        }
       }
       // Zero attempts ran: log the router's per-candidate disposition, the only
       // record of why the pool was empty. With prior attempts the trail in the

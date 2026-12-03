@@ -10,6 +10,7 @@ import { ArtifactPanel, ARTIFACT_PANEL_TRANSITION_MS } from '@/components/playgr
 import { ARTIFACT_WIDTH_STORAGE_KEY, clampArtifactWidth, readArtifactWidth } from '@/lib/artifact-panel-size'
 import { extractArtifacts, type Artifact, type ArtifactKind } from '@/lib/artifacts'
 import { CopyButton } from '@/components/copy-button'
+import { PausedKeysBanner } from '@/components/paused-keys-banner'
 import { toast } from '@/lib/toast'
 import {
   ACCEPT_ATTRIBUTE,
@@ -955,12 +956,24 @@ export default function PlaygroundPage() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: { message: `HTTP ${res.status}` } }))
+        const isPausedRateLimit =
+          res.status === 429 &&
+          (err.error?.code === 'rate_limit_exceeded' ||
+            typeof err.error?.pausedKeyCount === 'number' ||
+            typeof err.error?.retryAtMs === 'number')
         // A refused request still ends an exchange, and the question that
         // provoked it is worth keeping — save the error bubble along with it.
         const failed: ChatMessage[] = [...newMessages, {
           role: 'assistant',
           isError: true,
           content: err.error?.message ?? t('common.unknownError'),
+          ...(isPausedRateLimit ? {
+            pauseInfo: {
+              pausedKeyCount: typeof err.error?.pausedKeyCount === 'number' ? err.error.pausedKeyCount : undefined,
+              retryAtMs: typeof err.error?.retryAtMs === 'number' ? err.error.retryAtMs : null,
+              allReturnSameMinute: typeof err.error?.allReturnSameMinute === 'boolean' ? err.error.allReturnSameMinute : undefined,
+            },
+          } : {}),
         }]
         setMessages(failed)
         await persistConversation(failed)
@@ -1138,9 +1151,11 @@ export default function PlaygroundPage() {
                           className={`group relative text-sm leading-relaxed ${
                             msg.role === 'user'
                               ? 'rounded-2xl bg-primary px-4 py-2.5 text-primary-foreground'
-                              : msg.isError
-                                ? 'rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-2.5 text-destructive'
-                                : 'w-full'
+                              : msg.isError && msg.pauseInfo
+                                ? 'w-full'
+                                : msg.isError
+                                  ? 'rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-2.5 text-destructive'
+                                  : 'w-full'
                           }`}
                         >
                           {msg.images && msg.images.length > 0 && (
@@ -1150,7 +1165,16 @@ export default function PlaygroundPage() {
                               ))}
                             </div>
                           )}
-                          {msg.isError ? (
+                          {msg.isError && msg.pauseInfo ? (
+                            <PausedKeysBanner
+                              compact
+                              override={{
+                                pausedCount: msg.pauseInfo.pausedKeyCount,
+                                soonestResumeAtMs: msg.pauseInfo.retryAtMs ?? null,
+                                allReturnSameMinute: msg.pauseInfo.allReturnSameMinute,
+                              }}
+                            />
+                          ) : msg.isError ? (
                             <div className="flex items-start gap-2">
                               <CircleAlert className="mt-0.5 size-4 shrink-0" />
                               <div className="min-w-0">

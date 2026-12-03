@@ -17,6 +17,7 @@ This is the user entry point — start here to install the gateway, call the Ope
 ## More
 
 - [Android with Termux](install/02-android-termux.md) — experimental local installation using Node's built-in SQLite driver.
+- [Windows security warnings and download verification](install/04-windows-warnings.md): why Windows SmartScreen or Defender may warn on unsigned builds, and how to check the SHA-256 hash.
 - [Fallback chains](fallback/01-named-chains.md) — named fallback-chain lifecycle, empty-chain authoritative 400, `auto:<name>` routing, and catalog-sync backfill.
 - [Docker deployment](../../docker/README.md) — container configuration and persistent storage.
 - [Desktop app](../../desktop/README.md) — build and package the Electron application.

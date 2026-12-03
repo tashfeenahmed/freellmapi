@@ -1410,5 +1410,20 @@
     "tryConfidence": "Istota {value} %",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Ukážková požiadavka"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 kľúč je pozastavený pre bezplatné limity. Vráti sa o {time}.",
+    "manyWithTime": "{count} kľúčov je pozastavených pre bezplatné limity. Vrátia sa o {time}.",
+    "manyFirstWithTime": "{count} kľúčov je pozastavených pre bezplatné limity. Prvý sa vráti o {time}.",
+    "oneNoTime": "1 kľúč je pozastavený pre bezplatné limity. Vráti sa automaticky.",
+    "manyNoTime": "{count} kľúčov je pozastavených pre bezplatné limity. Vrátia sa automaticky.",
+    "allNoCountWithTime": "Vaše kľúče sú pozastavené pre bezplatné limity. Prvý sa vráti o {time}.",
+    "allNoCount": "Vaše kľúče sú pozastavené pre bezplatné limity. Vrátia sa automaticky.",
+    "addMoreProviders": "Pridať ďalších poskytovateľov",
+    "moreProvidersHint": "Viac poskytovateľov znamená menej páuz.",
+    "tryAdding": "Dobré bezplatné možnosti:",
+    "keyPausedUntil": "Pozastavené do {time}",
+    "keyPaused": "Pozastavené pre limity",
+    "groupPaused": "{count} pozastavené"
   }
 }

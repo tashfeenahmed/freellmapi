@@ -66,6 +66,17 @@
 
 **修复：** 单个反向代理（与宿主机同机的 Caddy / nginx / Traefik）设为 `TRUST_PROXY=1`，或使用 CIDR 列表（`TRUST_PROXY=100.64.0.0/10,192.168.1.10`）。参见 `env/01-variables.md` 中 `TRUST_PROXY` 与 `server/src/lib/config.ts:95-110` 的 `parseTrustProxy()`。
 
+## 流式请求等待响应头超时（约 15 秒后返回 502）
+
+**现象：** 访问较慢的推理模型时，请求在 10 到 15 秒左右超时或报错 502，服务器日志出现 `client disconnected` 且 `ttfb: null`。（#2217）
+
+**原因：** 部分客户端或本地 HTTP 代理对首个 HTTP 响应头设有较短的硬超时，而推理模型在输出首个可见 token 前可能思考超过 15 秒。
+
+**修复：** 流式保活默认关闭（`0`）。设置 `STREAM_KEEPALIVE_MS=10000`（10 秒，推荐值），让 FreeLLMAPI 在 15 秒客户端超时前刷出 HTTP 200 流式响应头（SSE 接口发送 `: keepalive` 或 `ping`，非 SSE 的 Ollama / Gemini JSON 数组接口仅刷出响应头）。保活在首个真实内容提交时立即停止，内容开始前仍支持自动故障转移。
+
+- 如果你的客户端或代理的响应头超时短于 10 秒，将 `STREAM_KEEPALIVE_MS` 设到该超时以下（下限 `1000`，例如 `STREAM_KEEPALIVE_MS=5000`）。
+- 开启后对首个间隔内无内容的请求的权衡：如果提前刷出 HTTP 200 响应头后所有提供方都失败，错误会以 HTTP 200 附带流内错误返回，客户端不会收到非 200 状态码和 `Retry-After` 响应头（SDK 基于 429/5xx 的自动重试不会触发，但支持该字段的错误体中仍保留 `retryAtMs`）。如果前置了依赖 HTTP 状态码的路由器（例如 LiteLLM），保持 `STREAM_KEEPALIVE_MS=0`。
+
 ## 相关
 
 - [桌面端](../desktop/OVERVIEW.md) — `freeapi.log` 轮转。

@@ -327,8 +327,17 @@ function ollamaWire(model: string): InboundChatWire {
       });
     },
     startStream: (res) => {
-      res.setHeader('Content-Type', 'application/x-ndjson');
-      res.setHeader('Cache-Control', 'no-cache');
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
+    flushEarlyHeaders: (res) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.flushHeaders();
+      }
     },
     sendTextDelta: (res, _route, text) => {
       res.write(`${JSON.stringify({

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { DatabaseSync } from 'node:sqlite';
 import { app, BrowserWindow } from 'electron';
 import catalog from '../../client/src/data/agent-tools.json';
 import { registerAgentSetup } from '../src/agent-setup.js';
@@ -49,6 +50,16 @@ async function smoke() {
   window.webContents.selectAll();
   window.webContents.delete();
   await wait(async () => await cardCount() === catalog.length, 'clearing search did not restore the full catalog');
+  // OpenCode 2.4 copies auth.json into opencode.db once and then prefers that
+  // stored row over every file. Seed a stale row (a licence key typed earlier)
+  // so Connect has to replace it.
+  const opencodeDb = path.join(process.env.XDG_DATA_HOME!, 'opencode', 'opencode.db');
+  fs.mkdirSync(path.dirname(opencodeDb), { recursive: true });
+  const seeded = new DatabaseSync(opencodeDb);
+  seeded.exec('CREATE TABLE credential (id TEXT PRIMARY KEY, integration_id TEXT NOT NULL, label TEXT, value TEXT NOT NULL, connector_id TEXT, method_id TEXT, active INTEGER, time_created INTEGER, time_updated INTEGER)');
+  seeded.prepare("INSERT INTO credential (id, integration_id, label, value, active, time_created, time_updated) VALUES ('c1', 'freellmapi', 'API key', ?, 1, 1, 1)")
+    .run(JSON.stringify({ type: 'key', key: 'fla_stale_licence_key' }));
+  seeded.close();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   const claude = path.join(home, '.claude/settings.json');
   fs.writeFileSync(claude, '{"unrelated":"keep"}');
@@ -90,6 +101,13 @@ async function smoke() {
       // Re-running the real IPC action must be a no-op on every file.
       const again = await js('window.__FREEAPI_AGENT_SETUP__.connect(' + JSON.stringify(tool.id) + ')');
       assert.ok(again.ok && again.files.every((file: { changed: boolean }) => !file.changed), tool.id + ' was not idempotent');
+    }
+    if (tool.id === 'opencode') {
+      const stored = new DatabaseSync(opencodeDb);
+      const row = stored.prepare("SELECT value FROM credential WHERE integration_id = 'freellmapi'").all()[0] as { value: string };
+      stored.close();
+      assert.deepEqual(JSON.parse(row.value), { type: 'key', key }, 'OpenCode stored credential not updated');
+      assert.ok(JSON.parse(fs.readFileSync(path.join(process.env.XDG_CONFIG_HOME!, 'opencode', 'opencode.json'), 'utf8')).provider.freellmapi.options.apiKey === key);
     }
     console.log('[agent setup] passed ' + tool.name);
   }

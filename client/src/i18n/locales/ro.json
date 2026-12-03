@@ -1410,5 +1410,20 @@
     "tryConfidence": "Încredere {value}%",
     "tryServedBy": "{model} · {latency} ms",
     "exampleTitle": "Exemplu de cerere"
+  },
+  "pausedKeys": {
+    "oneWithTime": "1 cheie este în pauză din cauza limitelor gratuite. Revine la {time}.",
+    "manyWithTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Revin la {time}.",
+    "manyFirstWithTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Prima revine la {time}.",
+    "oneNoTime": "1 cheie este în pauză din cauza limitelor gratuite. Va reveni singură.",
+    "manyNoTime": "{count} chei sunt în pauză din cauza limitelor gratuite. Vor reveni singure.",
+    "allNoCountWithTime": "Cheile tale sunt în pauză din cauza limitelor gratuite. Prima revine la {time}.",
+    "allNoCount": "Cheile tale sunt în pauză din cauza limitelor gratuite. Vor reveni singure.",
+    "addMoreProviders": "Adaugă mai mulți furnizori",
+    "moreProvidersHint": "Mai mulți furnizori înseamnă mai puține pauze.",
+    "tryAdding": "Opțiuni gratuite bune:",
+    "keyPausedUntil": "În pauză până la {time}",
+    "keyPaused": "În pauză (limite gratuite)",
+    "groupPaused": "{count} în pauză"
   }
 }
