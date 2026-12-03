@@ -10,6 +10,10 @@ export interface ClientContext {
   /** The preset a decision model picked for this request (#1354), read by the
    *  router while the 'decision' strategy is active. Unset = Balanced. */
   routingStrategy?: PresetStrategy;
+  /** Which gateway API key authenticated this request: 0 = unified key,
+   *  n = client_profiles.id, unset = none (yet). Set by resolveAuth and
+   *  written to requests.client_api_key_id by logRequest. */
+  apiKeyId?: number;
 }
 
 // Request-scoped caller identity, readable from anywhere below the middleware
@@ -58,4 +62,12 @@ export function getClientContext(): ClientContext {
 export function setRequestRoutingStrategy(strategy: PresetStrategy | undefined): void {
   const store = storage.getStore();
   if (store) store.routingStrategy = strategy;
+}
+
+/** Record which gateway API key authenticated this request. Recorded even when
+ *  client IP logging is opted out: it is the caller's own credential, not
+ *  personal data, and per-key usage depends on it. No-op outside a request. */
+export function setRequestApiKey(apiKeyId: number): void {
+  const store = storage.getStore();
+  if (store) store.apiKeyId = apiKeyId;
 }

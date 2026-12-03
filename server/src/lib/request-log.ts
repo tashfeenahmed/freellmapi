@@ -121,11 +121,12 @@ export function logRequest(
     // Caller identity from the request-scoped context (set by the express
     // middleware); null when logging happens outside an HTTP request.
     const client = getClientContext();
+    const apiKeyId = client.apiKeyId ?? null;
     const tx = db.transaction(() => {
       const insert = db.prepare(`
-        INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, ttfb_ms, requested_model, served_model, client_ip, client_user_agent, client_agent, caller, model_db_id, failure_attribution)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(platform, modelId, keyId, status, inputTokens, outputTokens, latencyMs, error, ttfbMs, requestedModel, servedModel, client.ip, client.userAgent, client.agent, caller, resolveModelDbId(db, platform, modelId, keyId), failureAttribution);
+        INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, ttfb_ms, requested_model, served_model, client_ip, client_user_agent, client_agent, caller, model_db_id, failure_attribution, client_api_key_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(platform, modelId, keyId, status, inputTokens, outputTokens, latencyMs, error, ttfbMs, requestedModel, servedModel, client.ip, client.userAgent, client.agent, caller, resolveModelDbId(db, platform, modelId, keyId), failureAttribution, apiKeyId);
 
       // Report the row id back to the fallback loop's attempt trace (if one is
       // active): the LAST id noted during a loop run is the terminal row the
@@ -147,6 +148,19 @@ export function logRequest(
           input_tokens   = input_tokens + ?,
           output_tokens  = output_tokens + ?
       `).run(hour, isSuccess, isError, inputTokens, outputTokens, isSuccess, isError, inputTokens, outputTokens);
+
+      if (apiKeyId != null) {
+        db.prepare(`
+          INSERT INTO api_key_usage_hourly (hour, client_api_key_id, total_requests, success_count, error_count, input_tokens, output_tokens)
+          VALUES (?, ?, 1, ?, ?, ?, ?)
+          ON CONFLICT(hour, client_api_key_id) DO UPDATE SET
+            total_requests = total_requests + 1,
+            success_count  = success_count + excluded.success_count,
+            error_count    = error_count + excluded.error_count,
+            input_tokens   = input_tokens + excluded.input_tokens,
+            output_tokens  = output_tokens + excluded.output_tokens
+        `).run(hour, apiKeyId, isSuccess, isError, inputTokens, outputTokens);
+      }
 
       incrementSetting(db, 'total_requests', 1);
       incrementSetting(db, 'total_input_tokens', inputTokens);

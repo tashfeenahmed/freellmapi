@@ -47,6 +47,8 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/\balv2_[A-Za-z0-9]{16,}/g, REDACTED],              // Aion Labs
   [/\brqsty-sk-[A-Za-z0-9_\-/+=]{16,}/g, REDACTED],    // Requesty
   [/\bfreellmapi-[A-Za-z0-9_\-]{8,}/g, REDACTED],      // Keys this gateway issues
+  [/\bvic_[A-Za-z0-9_\-]{8,}/g, REDACTED],             // Keys this gateway issues (default prefix)
+  [/\b[A-Za-z0-9][A-Za-z0-9_\-]{0,15}[0-9a-f]{48}\b/g, REDACTED], // Any API_KEY_PREFIX + 48 hex
 
   // Authorization headers, in prose or serialised objects. The (?!\[redacted)
   // guard keeps a value an earlier pattern already replaced from being matched a

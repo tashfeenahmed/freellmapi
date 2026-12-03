@@ -7,6 +7,10 @@ const REDACTIONS: Array<[RegExp, string]> = [
   [/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
   [/\bgsk_[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
   [/\bfreellmapi-[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
+  // Gateway keys: vic_ by default, or any API_KEY_PREFIX followed by the 48 hex
+  // chars mintApiKey() appends (lib/api-key-prefix.ts).
+  [/\bvic_[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
+  [/\b[A-Za-z0-9][A-Za-z0-9_-]{0,15}[0-9a-f]{48}\b/g, '[redacted-key]'],
   [/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted-key]'],
   [/\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g, '[redacted-token]'],
   // Bare high-entropy tokens with no known prefix: any unbroken alphanumeric

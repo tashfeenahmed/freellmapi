@@ -1,3 +1,4 @@
+import { mintApiKey } from '../../lib/api-key-prefix.js';
 import crypto from 'crypto';
 import type { Db } from '../types.js';
 
@@ -2289,7 +2290,7 @@ function backfillFallback(db: Db) {
 function ensureUnifiedKey(db: Db) {
   const existing = db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string } | undefined;
   if (!existing) {
-    const key = `freellmapi-${crypto.randomBytes(24).toString('hex')}`;
+    const key = mintApiKey();
     db.prepare("INSERT INTO settings (key, value) VALUES ('unified_api_key', ?)").run(key);
     // A direct stdout write bypasses the process-wide console redaction, so it
     // is only safe for a deliberate local-development session with an attached

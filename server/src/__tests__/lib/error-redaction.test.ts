@@ -2,6 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from '../../lib/error-redaction.js';
 
 describe('sanitizeProviderErrorMessage', () => {
+  it('redacts gateway keys with the vic_ or a custom prefix', () => {
+    const hex = Array.from({ length: 48 }, (_, i) => '0123456789abcdef'[(i * 7 + 3) % 16]).join('');
+    for (const prefix of ['vic_', 'acme-']) {
+      const out = sanitizeProviderErrorMessage(`bad key ${prefix}${hex} rejected`);
+      expect(out).not.toContain(hex);
+      expect(out).toContain('[redacted');
+    }
+  });
+
   it('redacts Bearer tokens', () => {
     expect(sanitizeProviderErrorMessage('auth failed: Bearer abc.def-123')).toBe(
       'auth failed: Bearer [redacted]',

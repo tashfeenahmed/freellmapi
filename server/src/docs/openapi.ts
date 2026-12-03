@@ -58,6 +58,15 @@ export const openapiSpec = {
           content: {
             'application/json': {
               schema: { $ref: '#/components/schemas/ChatCompletionRequest' },
+              example: {
+                model: 'auto',
+                messages: [
+                  { role: 'system', content: 'You are a concise assistant.' },
+                  { role: 'user', content: 'Say hello in Spanish.' },
+                ],
+                max_tokens: 64,
+                stream: false,
+              },
             },
           },
         },
@@ -662,9 +671,13 @@ export const openapiSpec = {
       get: {
         tags: ['Models'],
         operationId: 'getUsage',
-        summary: 'Month-to-date consumption for this gateway',
+        summary: 'Month-to-date consumption (this key, or the whole gateway)',
         description:
-          'Unified API key only (client-profile keys get 403). ' +
+          'With a client API key: that key\'s own month-to-date usage only — `apiKey` {id, name, kind}, ' +
+          '`requests`, `successCount`, `errorCount`, `inputTokens`, `outputTokens`, `totalTokens`, `lastUsedHour` — ' +
+          'and nothing about other keys or the provider accounts. ' +
+          'With the unified API key: the gateway-wide view below plus `byApiKey[]`, the month-to-date usage of ' +
+          'every gateway API key (unified + client keys). ' +
           'Returns the current calendar month\'s successful requests and tokens, split by provider ' +
           'platform, plus the UTC instant when the monthly window resets. Read from the same ledger ' +
           'the per-key monthly caps enforce, so these numbers always agree with a 429 quota_exceeded ' +
@@ -672,7 +685,7 @@ export const openapiSpec = {
         responses: {
           '200': { description: 'Usage roll-up: month, resetsAt, requests, tokens, byPlatform[], byKey[] (per provider key: label, enabled, requests, tokens, requestCap, tokenCap; null cap = unlimited).' },
           '401': { $ref: '#/components/responses/Unauthorized' },
-          '403': { description: 'Called with a client-profile key; usage is install-wide, so only the unified key may read it.' },
+          '403': { description: 'Called through a URL token; usage is only available to API keys sent in a header.' },
         },
       },
     },
@@ -897,13 +910,13 @@ export const openapiSpec = {
       bearerAuth: {
         type: 'http',
         scheme: 'bearer',
-        description: 'Unified API key as `Authorization: Bearer <key>`.',
+        description: 'Gateway API key (unified or client key, `vic_...`) as `Authorization: Bearer <key>`.',
       },
       apiKeyAuth: {
         type: 'apiKey',
         in: 'header',
         name: 'x-api-key',
-        description: 'Unified API key as `x-api-key: <key>` (Anthropic-style clients).',
+        description: 'Gateway API key as `x-api-key: <key>` (Anthropic-style clients).',
       },
       googleApiKeyHeader: {
         type: 'apiKey',

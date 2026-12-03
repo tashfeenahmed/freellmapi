@@ -5,6 +5,7 @@ import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
+import { getApiKeyUsage } from '../services/api-key-usage.js';
 
 export const analyticsRouter = Router();
 
@@ -126,6 +127,14 @@ function readLifetimeTotals() {
 // Web searches (#1174) live in their own log (search_requests), so they never
 // show up in the chat totals above; the dashboard's search cards read this.
 const SEARCH_RANGES: readonly SearchAnalyticsRange[] = ['24h', '7d', '30d', '90d', 'all'];
+
+// Usage per gateway API key (unified key + client keys) and their combined
+// total, for the dashboard's "Usage by API key" view. Same `range` values as
+// the other analytics routes (24h, 7d, 30d, 90d, all).
+analyticsRouter.get('/api-keys', (req: Request, res: Response) => {
+  const range = firstParam(req.query.range) ?? '7d';
+  res.json({ range, ...getApiKeyUsage(getSinceTimestamp(range)) });
+});
 
 analyticsRouter.get('/search', (req: Request, res: Response) => {
   const raw = typeof req.query.range === 'string' ? req.query.range : '7d';

@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import type { ChatMessage } from '@freellmapi/shared/types.js';
 import { getDb, getUnifiedApiKey } from '../db/index.js';
+import { getApiKeyPrefix, hasClientKeyPrefix, mintApiKey } from './api-key-prefix.js';
+import { setRequestApiKey } from './client-context.js';
 
 // Per-client API keys with server-enforced system prompts (#411). A client
 // profile is a second kind of inference credential: it authenticates ONLY the
@@ -8,6 +10,7 @@ import { getDb, getUnifiedApiKey } from '../db/index.js';
 // those require a dashboard session (middleware/requireAuth). The unified key
 // keeps today's behavior exactly: full inference access, no injected prompt.
 
+// Legacy prefix of client keys minted before API_KEY_PREFIX (still accepted).
 export const CLIENT_PROFILE_KEY_PREFIX = 'sk-cp-';
 
 // Constant-time string comparison for inference credentials. Plain `===` leaks
@@ -25,7 +28,7 @@ export function timingSafeStringEqual(provided: string, expected: string): boole
 }
 
 export function mintClientProfileKey(): string {
-  return `${CLIENT_PROFILE_KEY_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
+  return mintApiKey();
 }
 
 // Profile keys are stored and looked up by SHA-256 digest, so the DB never
@@ -35,6 +38,10 @@ export function mintClientProfileKey(): string {
 export function hashClientProfileKey(key: string): string {
   return crypto.createHash('sha256').update(key).digest('hex');
 }
+
+// requests.client_api_key_id value for the unified key; client keys use their
+// client_profiles.id (always >= 1).
+export const UNIFIED_API_KEY_ID = 0;
 
 export type ResolvedAuth =
   | { kind: 'unified'; systemPrompt: null }
@@ -63,7 +70,7 @@ interface ProfileRow {
 export function invalidApiKeyMessage(token: string | undefined): string {
   if (token?.trim().toLowerCase().startsWith('fla_')) {
     return 'Invalid API key: this is your FreeLLMAPI licence key (fla_...). It unlocks Premium and is not an API key. '
-      + 'Use the Unified API key from the Keys page (it starts with "freellmapi-"), or click "Connect to FreeLLMAPI" on the Agents page.';
+      + `Use the Unified API key or a client key from the Keys page (they start with "${getApiKeyPrefix()}"), or click "Connect to FreeLLMAPI" on the Agents page.`;
   }
   return 'Invalid API key';
 }
@@ -71,9 +78,11 @@ export function invalidApiKeyMessage(token: string | undefined): string {
 export function resolveAuth(token: string | undefined): ResolvedAuth | null {
   if (!token) return null;
   if (timingSafeStringEqual(token, getUnifiedApiKey())) {
+    // Attribute this request's usage to the unified key (lib/request-log.ts).
+    setRequestApiKey(UNIFIED_API_KEY_ID);
     return { kind: 'unified', systemPrompt: null };
   }
-  if (!token.startsWith(CLIENT_PROFILE_KEY_PREFIX)) return null;
+  if (!hasClientKeyPrefix(token)) return null;
   const row = getDb().prepare(
     'SELECT id, name, system_prompt, enabled FROM client_profiles WHERE token_hash = ?',
   ).get(hashClientProfileKey(token)) as ProfileRow | undefined;
@@ -81,6 +90,7 @@ export function resolveAuth(token: string | undefined): ResolvedAuth | null {
   const prompt = row.system_prompt != null && row.system_prompt.trim().length > 0
     ? row.system_prompt
     : null;
+  setRequestApiKey(row.id);
   return { kind: 'profile', profileId: row.id, name: row.name, systemPrompt: prompt };
 }
 
