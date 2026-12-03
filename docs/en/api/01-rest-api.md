@@ -132,8 +132,12 @@ stream = client.chat.completions.create(
     stream=True,
 )
 for chunk in stream:
+    if not chunk.choices:  # the last chunk carries only `usage`
+        continue
     print(chunk.choices[0].delta.content or "", end="", flush=True)
 ```
+
+Every stream ends with one usage chunk that has `choices: []`, also when the request does not set `stream_options.include_usage`. Skip chunks with an empty `choices` list, as above, or read `chunk.usage` from them.
 
 ## Tool calling
 

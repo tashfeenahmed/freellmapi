@@ -1,8 +1,9 @@
 // Self-contained API reference page served at `GET /v1/docs`.
 //
 // No CDN, no external scripts/styles/fonts, no `node_modules` served from disk:
-// the whole viewer is inline and fetches the spec from `openapi.json` (relative
-// to `/v1/docs`, which resolves to `/v1/openapi.json`). This is deliberate. The
+// the whole viewer (the page plus its script, `docs.js`) lives in this module
+// and fetches the spec from `openapi.json` (relative to `/v1/docs`, which
+// resolves to `/v1/openapi.json`). This is deliberate. The
 // server ships as a `tsc` build, a `tsx` dev process, and an esbuild single-file
 // bundle for the desktop app that carries no server `node_modules` — so pulling
 // Swagger UI from `node_modules` at runtime would 404 in the desktop build, and
@@ -92,8 +93,15 @@ export const DOCS_HTML = `<!DOCTYPE html>
 <body>
   <header class="top"><div class="wrap" style="padding:0;"><h1 id="doc-title">FreeLLMAPI</h1><span class="ver" id="doc-ver"></span></div></header>
   <main class="wrap"><div id="root"><p class="loading">Loading API reference…</p></div></main>
-  <script>
-  (function () {
+  <script src="docs.js"></script>
+</body>
+</html>`;
+
+// The viewer script, served from `GET /v1/docs.js`. It is a separate
+// same-origin file, not an inline <script>, because the app-wide CSP
+// (`script-src 'self'` plus one hash for the dashboard's theme bootstrap, see
+// app.ts) blocks inline scripts, which left the page stuck on "Loading" (#2243).
+export const DOCS_JS = `  (function () {
     var root = document.getElementById('root');
     var spec = null;
 
@@ -314,6 +322,4 @@ export const DOCS_HTML = `<!DOCTYPE html>
         root.appendChild(el('p', 'error', 'Failed to load the API spec: ' + err.message));
       });
   })();
-  </script>
-</body>
-</html>`;
+`;
