@@ -49,6 +49,11 @@ describe('isAnthropicEndpoint', () => {
     expect(isAnthropicEndpoint('https://API.ANTHROPIC.COM/v1/')).toBe(true);
     expect(isAnthropicEndpoint('https://anthropic.com/v1')).toBe(false);
     expect(isAnthropicEndpoint('https://api.anthropic.com.example.org/v1')).toBe(false);
+    expect(isAnthropicEndpoint('https://api.anthropic.com.evil.test/v1')).toBe(false);
+    expect(isAnthropicEndpoint('https://evil.test/api.anthropic.com/v1')).toBe(false);
+    expect(isAnthropicEndpoint('https://api.anthropic.com@evil.test/v1')).toBe(false);
+    expect(isAnthropicEndpoint('https://evil.test/v1?host=api.anthropic.com')).toBe(false);
+    expect(isAnthropicEndpoint('https://xapi.anthropic.com/v1')).toBe(false);
     expect(isAnthropicEndpoint('https://relay.example.com/anthropic/v1')).toBe(false);
     expect(isAnthropicEndpoint('not a url')).toBe(false);
   });
@@ -68,6 +73,8 @@ describe('Anthropic catalog headers', () => {
     expect(calls[0].url).toBe(`${ANTHROPIC_BASE}/models?limit=1000`);
     expect(calls[0].headers['anthropic-version']).toBe('2023-06-01');
     expect(calls[0].headers.Authorization).toBe('Bearer sk-ant-test');
+    // x-api-key is Anthropic's documented auth header for its native routes.
+    expect(calls[0].headers['x-api-key']).toBe('sk-ant-test');
   });
 
   it('sends anthropic-version on the health check too', async () => {
@@ -76,6 +83,7 @@ describe('Anthropic catalog headers', () => {
 
     await expect(provider.validateKey('sk-ant-test')).resolves.toBe(true);
     expect(calls[0].headers['anthropic-version']).toBe('2023-06-01');
+    expect(calls[0].headers['x-api-key']).toBe('sk-ant-test');
   });
 
   it('keeps modelsUrl bare, since callers strip /models off it', () => {
@@ -89,6 +97,7 @@ describe('Anthropic catalog headers', () => {
 
     expect(calls[0].url).toBe('https://api.openai.com/v1/models');
     expect(calls[0].headers['anthropic-version']).toBeUndefined();
+    expect(calls[0].headers['x-api-key']).toBeUndefined();
   });
 
   it('does not add the header to chat completions', async () => {
@@ -101,5 +110,6 @@ describe('Anthropic catalog headers', () => {
 
     await provider.chatCompletion('sk-ant-test', [{ role: 'user', content: 'hi' }], 'claude-opus-5-5');
     expect(calls[0].headers['anthropic-version']).toBeUndefined();
+    expect(calls[0].headers['x-api-key']).toBeUndefined();
   });
 });

@@ -17,7 +17,7 @@ import type { QuotaMetric } from '@freellmapi/shared/types.js';
 import { providerTimeoutMs } from '../lib/provider-timeout.js';
 import { isAbortLikeError } from '../lib/error-classify.js';
 import { contentToString } from '../lib/content.js';
-import { bearerAuthHeader } from '../lib/credential.js';
+import { bearerAuthHeader, isAnonymousCredential } from '../lib/credential.js';
 import { createHash } from 'node:crypto';
 
 // Shared with the media/embeddings custom-endpoint paths; re-exported so
@@ -259,12 +259,15 @@ export class OpenAICompatProvider extends BaseProvider {
     return options?.parallel_tool_calls;
   }
 
-  /** Headers a catalog route needs beyond auth. Anthropic's native
-   * `GET /models` rejects a request without `anthropic-version`. Empty for
-   * every other endpoint. */
-  private catalogHeaders(): Record<string, string> {
+  /** Headers a catalog route needs beyond the bearer. Anthropic's native
+   * `GET /models` rejects a request without `anthropic-version`, and its
+   * documented auth header is `x-api-key`, so the same key goes there too.
+   * Empty for every other endpoint. */
+  private catalogHeaders(apiKey: string): Record<string, string> {
     if (!isAnthropicEndpoint(this.baseUrl)) return {};
-    return { 'anthropic-version': ANTHROPIC_API_VERSION };
+    const headers: Record<string, string> = { 'anthropic-version': ANTHROPIC_API_VERSION };
+    if (!isAnonymousCredential(apiKey)) headers['x-api-key'] = apiKey.trim();
+    return headers;
   }
 
   /** Headers the endpoint requires beyond auth. OpenCode's gateway rejects chat
@@ -770,7 +773,7 @@ export class OpenAICompatProvider extends BaseProvider {
       method: 'GET',
       headers: {
         ...this.authHeader(apiKey),
-        ...this.catalogHeaders(),
+        ...this.catalogHeaders(apiKey),
         ...this.extraHeaders,
       },
       // 'request' bounds: a catalog body that hangs mid-transfer must not
