@@ -89,7 +89,7 @@ export function togglePopover(tray: Tray): void {
     return;
   }
 
- const b = tray.getBounds();
+  const b = tray.getBounds();
   const hasTrayBounds = b.width > 0 || b.height > 0;
   // Match the display holding the tray icon (or cursor when bounds are empty)
   // so multi-monitor setups and top/side taskbars stay inside workArea (#2210).
