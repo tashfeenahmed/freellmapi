@@ -98,8 +98,12 @@ stream = client.chat.completions.create(
     stream=True,
 )
 for chunk in stream:
+    if not chunk.choices:  # 最后一个分块只带 `usage`
+        continue
     print(chunk.choices[0].delta.content or "", end="", flush=True)
 ```
+
+每个流都以一个 `choices: []` 的用量分块结束，即使请求没有设置 `stream_options.include_usage` 也是如此。像上面那样跳过 `choices` 为空的分块，或者从中读取 `chunk.usage`。
 
 ## 工具调用
 
@@ -284,6 +288,8 @@ curl http://localhost:3001/v1/messages \
 **客户端档案密钥**（`sk-cp-…`，见仪表盘的档案页）同样可以通过 `/v1/messages` 鉴权：档案的服务端强制系统提示词会注入在调用方 `system` 轮之前，与 `/v1/chat/completions` 上的行为完全一致。
 
 Claude 的模型名在 **密钥 → Anthropic** 标签页里映射到你的免费池：每个系列（`default`、`opus`、`sonnet`、`haiku`）可以路由到 `auto`（由路由器挑一个免费模型），也可以固定到你指定的模型。`POST /v1/messages/count_tokens` 和一个按内容协商的 `GET /v1/models`（发送了 `anthropic-version` 时返回 Anthropic 的结构）也都实现了。流式、系统提示词、工具使用和图像输入，都经由和 OpenAI 端点相同的那套路由翻译。
+
+> **Claude 的模型名只是标签。** Claude Code 会显示 “Opus”、“Sonnet” 这样的名字，响应里也会带上客户端请求的 `claude-*` 名称。在默认设置下，回答来自你免费池里的模型，而不是 Anthropic 的 Claude 模型。只有当你添加了提供真实 Claude 模型的服务商，并在 **密钥 → Anthropic** 标签页把某个系列固定到它时，才会用到真实的 Claude 模型。想知道是哪个模型回答的，可以查看 `X-Routed-Via` 响应头，或者查看控制台 **分析** 页面里的 **最近调用**。
 
 **Claude Code** —— 把它指向你的服务器再启动：
 
