@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { MutationCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ChevronDown, KeyRound, LogOut, Menu, MoreHorizontal, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
+import { ChevronDown, ExternalLink, KeyRound, LogOut, Menu, MoreHorizontal, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -26,7 +26,7 @@ import { UpdateReminder } from '@/components/update-reminder'
 import { NewBuildPrompt } from '@/components/new-build-prompt'
 import { usePremium } from '@/hooks/use-premium'
 import { I18nProvider, useI18n } from '@/i18n'
-import { apiFetch, logout } from '@/lib/api'
+import { API_BASE, apiFetch, logout } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { ThemeProvider } from '@/theme'
 
@@ -72,12 +72,24 @@ const queryClient = new QueryClient({
   }),
 })
 
-const navItems = [
+interface NavEntry {
+  to: string
+  labelKey: string
+  /** Served by the API server, not a dashboard route: opens in a new tab. */
+  external?: boolean
+}
+
+// The interactive API reference lives on the API server (server/src/docs), not
+// in the SPA, so it is linked with the dashboard's base path.
+const API_DOCS_URL = `${API_BASE}/v1/docs`
+
+const navItems: NavEntry[] = [
   { to: '/models', labelKey: 'nav.models' },
   { to: '/playground', labelKey: 'nav.playground' },
   { to: '/keys', labelKey: 'nav.keys' },
   { to: '/agents', labelKey: 'nav.agents' },
   { to: '/analytics', labelKey: 'nav.analytics' },
+  { to: API_DOCS_URL, labelKey: 'nav.apiDocs', external: true },
   { to: '/premium', labelKey: 'nav.premium' },
 ]
 
@@ -102,6 +114,13 @@ const analyticsItems = [
   { to: '/logs', labelKey: 'nav.logs' },
 ]
 
+// The two halves of the Keys page: upstream provider keys, and the gateway's
+// own API keys (unified + client keys) with their usage.
+const keysItems = [
+  { to: '/keys?tab=providers', labelKey: 'nav.providerKeys' },
+  { to: '/keys?tab=apiKey', labelKey: 'nav.apiKeysUsage' },
+]
+
 // Nav entries rendered as a split control: the label still navigates, and a
 // chevron (desktop) / submenu (mobile) reveals the pages behind it. Keyed by the
 // nav entry's `to` so both branches below stay one lookup, not two hardcoded
@@ -115,6 +134,11 @@ const navMenus: Record<
     items: modelItems,
     isActive: (pathname) => pathname.startsWith('/models'),
   },
+  '/keys': {
+    ariaKey: 'nav.keysMenu',
+    items: keysItems,
+    isActive: (pathname) => pathname.startsWith('/keys'),
+  },
   '/analytics': {
     ariaKey: 'nav.analyticsMenu',
     items: analyticsItems,
@@ -124,7 +148,20 @@ const navMenus: Record<
 
 const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
 
-function NavItem({ to, children }: { to: string; children: React.ReactNode }) {
+function NavItem({ to, external, children }: { to: string; external?: boolean; children: React.ReactNode }) {
+  if (external) {
+    return (
+      <a
+        href={to}
+        target="_blank"
+        rel="noopener"
+        className="inline-flex items-center gap-1 whitespace-nowrap text-sm px-1 py-4 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        {children}
+        <ExternalLink className="size-3" aria-hidden />
+      </a>
+    )
+  }
   return (
     <NavLink
       to={to}
@@ -313,7 +350,7 @@ function Navbar() {
                   </DropdownMenu>
                 </div>
               ) : (
-                <NavItem key={item.to} to={item.to}>
+                <NavItem key={item.to} to={item.to} external={item.external}>
                   {t(item.labelKey)}
                 </NavItem>
               )
@@ -388,7 +425,7 @@ function Navbar() {
                     ) : (
                       <DropdownMenuItem
                         key={item.to}
-                        onClick={() => navigate(item.to)}
+                        onClick={() => (item.external ? window.open(item.to, '_blank', 'noopener') : navigate(item.to))}
                         className={location.pathname === item.to ? 'bg-accent text-accent-foreground font-medium' : undefined}
                       >
                         {t(item.labelKey)}
