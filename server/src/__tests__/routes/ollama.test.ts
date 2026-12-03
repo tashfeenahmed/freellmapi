@@ -121,6 +121,37 @@ describe('Ollama emulation', () => {
     expect(last.eval_duration).toBeGreaterThan(0);
   });
 
+  it('sends generate images and stop sequences upstream like chat does', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const originalFetch = global.fetch;
+    let upstream: any;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        upstream = JSON.parse(String(init?.body));
+        return new Response(JSON.stringify({
+          id: 'x', object: 'chat.completion', created: 1, model: 'x',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'a cat' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 2, completion_tokens: 2 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return originalFetch(url, init);
+    });
+    const response = await request(app, 'POST', '/api/generate', {
+      model: 'auto',
+      stream: false,
+      prompt: 'what is in this picture?',
+      images: ['iVBORw0KGgo='],
+      options: { stop: ['END'] },
+    });
+    expect(response.status).toBe(200);
+    const user = upstream.messages.at(-1);
+    expect(user.content).toEqual([
+      { type: 'text', text: 'what is in this picture?' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } },
+    ]);
+    expect(upstream.stop).toEqual(['END']);
+  });
+
   it('accepts the real legacy embeddings body ({model, prompt})', async () => {
     setSetting('ollama_emulation', 'open-loopback');
     const response = await request(app, 'POST', '/api/embeddings', { model: 'auto', prompt: 'embed me' });
