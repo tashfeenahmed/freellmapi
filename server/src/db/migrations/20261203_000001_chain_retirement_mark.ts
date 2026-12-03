@@ -10,12 +10,14 @@
 // row the retirement itself switched off, so a lifted retirement switches on
 // only those rows.
 //
-// Existing rows start unmarked. For a model that is retired when this runs,
-// nothing records whether its rows were switched off by the retirement or by
-// the user, so we do not guess: those rows stay off when the retirement is
-// lifted, and the user can switch them on in the dashboard. That never routes
-// to a model against the user's choice. Retirements recorded after this
-// migration are marked and come back on by themselves.
+// Rows that exist when this runs carry no record of who switched them off.
+// For a model that is retired right now, its switched-off rows are marked, so
+// a lifted retirement switches them back on. That is what every release before
+// this one did, and it matters: a false retirement (a 5xx that said "not
+// found", #2242) must not leave a live model off in every chain for good.
+// The cost is one last time that a row the user had switched off by hand, for
+// a model that is retired today, can come back on. Retirements recorded after
+// this migration mark only the rows they switch off themselves.
 //
 // The triggers clear the mark when anything switches a marked row back on (the
 // dashboard, the API, a config import). From then on the switch is the user's:
@@ -33,10 +35,28 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   return columns.some(col => col.name === column);
 }
 
+function hasTable(db: Db, table: string): boolean {
+  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
+}
+
 export function up(db: Db): void {
   for (const table of TABLES) {
     if (!hasColumn(db, table, 'disabled_by_retirement')) {
       db.prepare(`ALTER TABLE ${table} ADD COLUMN disabled_by_retirement INTEGER NOT NULL DEFAULT 0`).run();
+      // Only on the run that adds the column, so a re-run never re-marks a row
+      // the user has since switched off.
+      if (hasTable(db, 'catalog_model_tombstones')) {
+        db.prepare(`
+          UPDATE ${table} SET disabled_by_retirement = 1
+           WHERE enabled = 0
+             AND model_db_id IN (
+               SELECT m.id FROM models m
+                 JOIN catalog_model_tombstones t
+                   ON t.kind = 'chat' AND t.platform = m.platform AND t.model_id = m.model_id
+                WHERE t.source = 'upstream_eol' AND m.source != 'user'
+             )
+        `).run();
+      }
     }
     db.exec(`
       CREATE TRIGGER IF NOT EXISTS ${table}_clear_retirement_mark

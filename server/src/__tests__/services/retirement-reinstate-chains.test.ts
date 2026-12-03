@@ -107,17 +107,34 @@ describe('lifting an upstream retirement (#2240)', () => {
     expect(chainEnabled(chain, id)).toBe(1);
   });
 
-  it('marks no row on an existing install: rows already off stay off after reinstatement', () => {
+  it('existing install: rows of a model that is retired now come back on, other rows are not marked', () => {
     // Simulate a database from before the mark existed: a retired model whose
     // rows are all off, with no record of who switched them off.
     const id = seedCatalogModel('retire-f');
     const chain = addProfile('chain', id, 1);
+    // A model that is not retired, switched off by hand in its chain.
+    const live = seedCatalogModel('live-g');
+    const liveChain = addProfile('live chain', live, 0);
     retireCatalogModelUpstream(getDb(), id, PLATFORM, 'retire-f', 'gone');
     retirementMark.down(getDb());
     retirementMark.up(getDb());
 
+    const marked = (table: string, modelDbId: number) => (getDb()
+      .prepare(`SELECT disabled_by_retirement AS m FROM ${table} WHERE model_db_id = ?`)
+      .get(modelDbId) as { m: number }).m;
+    expect(marked('profile_models', id)).toBe(1);
+    expect(marked('fallback_config', id)).toBe(1);
+    expect(marked('profile_models', live)).toBe(0);
+
+    // A false retirement that is lifted must not leave the model off (#2242).
     reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-f');
-    expect(chainEnabled(chain, id)).toBe(0);
-    expect(globalEnabled(id)).toBe(0);
+    expect(chainEnabled(chain, id)).toBe(1);
+    expect(globalEnabled(id)).toBe(1);
+    expect(chainEnabled(liveChain, live)).toBe(0);
+
+    // A second run of the migration over the live schema marks nothing new.
+    setChainEnabled(chain, id, 0);
+    retirementMark.up(getDb());
+    expect(marked('profile_models', id)).toBe(0);
   });
 });
