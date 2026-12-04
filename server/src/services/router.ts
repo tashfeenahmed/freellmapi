@@ -344,7 +344,7 @@ const DECAY_AMOUNT = 1;            // remove this much penalty per decay interva
  * Record an upstream failure for a model — increases its penalty so it sinks in
  * priority. Default weight is the LIGHT one for ordinary upstream failures
  * (5xx/timeout/empty stream, +1); callers that know they saw a hard limit
- * signal (429/402) pass the heavier weight — a quota limit is the stronger,
+ * signal (a 429) pass the heavier weight — a quota limit is the stronger,
  * longer-lived health cue.
  */
 export function recordModelFailure(modelDbId: number, weight = PENALTY_PER_FAIL) {

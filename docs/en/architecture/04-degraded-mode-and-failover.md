@@ -199,7 +199,8 @@ interface FallbackHooks {
 | Error | Skip Scope | Cooldown | Model Penalty | Limit Learn |
 |-------|------------|----------|---------------|-------------|
 | 401 invalid key | key | 5 min | no | no |
-| 402 payment required | **key, every model of the platform** (#1239) | 24h | light (1)\* | no |
+| 402 payment required (also an empty wallet sent as 429/403) | **key, every model of the platform** (#1239) | 24h | no (#2271) | no |
+| 403 account suspended | **key, every model of the platform**; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | **model** | 24h | light (1)\* | no |
 | 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | **heavy (3)**\* | yes |
 | 429 transient (rpm/tpm) | key | 90s / ladder | heavy (3)\* | yes |
@@ -214,6 +215,7 @@ interface FallbackHooks {
 ### Model-Level Failure Benching (#806)
 
 - 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible).
+- Key- and account-scoped failures (401, 402, account suspended) and APINex check-in do not count: they say nothing about the model (#2271).
 - A served request clears the failure window.
 
 ### Empty-Completion Streak Limit (#751)

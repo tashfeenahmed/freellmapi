@@ -741,6 +741,16 @@ export function isAccountSuspendedError(err: any): boolean {
     || msg.includes('due to abuse');
 }
 
+// #2271: failures that are evidence about the KEY or its ACCOUNT, never about
+// the model: an empty wallet (402, or the same verdict worded under a 429 or
+// 403), a suspended plan, an invalid credential. A sibling key is a different
+// account and may serve the same model fine, so these must stay out of the
+// model's books (the model-level failure window and the scorer penalties).
+// A 403 that forbids the MODEL for this tier is not here: it is model evidence.
+export function isKeyScopedFailure(err: any): boolean {
+  return isPaymentRequiredError(err) || isAccountSuspendedError(err) || isKeyAuthError(err);
+}
+
 // A 403 Forbidden returned for a specific model behind an otherwise-valid key.
 // Drives the same whole-model skip as a 404: every key on this platform's tier
 // would be forbidden the same model, so rule it out for the rest of the request

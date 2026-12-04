@@ -211,7 +211,8 @@ The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/complet
 | Error | Skip | Cooldown | Model Penalty | Limit Learning |
 |-------|------|----------|---------------|----------------|
 | 401 invalid key | key only | 5 min (health cycle) | no | no |
-| 402 payment required | key only | 24h | light (1)\* | no |
+| 402 payment required (also an empty wallet sent as 429/403) | key only | 24h | no (#2271) | no |
+| 403 account suspended | key on every model of the platform; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | model | 24h | light (1)\* | no |
 | 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | heavy (3)\* | yes |
 | 429 transient (rpm/tpm) | key only | 90s / escalation ladder | heavy (3)\* | yes |
@@ -222,7 +223,7 @@ The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/complet
 
 \* Only when no other usable key of the model remains. With provider-moment attribution on (`routing_provider_moment_attribution`), 429 / 5xx / timeout / transport failures get no model penalty.
 
-- **Model-level failure benching** (#806): 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible).
+- **Model-level failure benching** (#806): 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible). Key- and account-scoped failures (401, 402, account suspended) and APINex check-in do not count (#2271).
 - **Empty-completion streak limit** (#751): 3 consecutive reasoning-truncated completions on same model+key lifts the exemption.
 
 ---
