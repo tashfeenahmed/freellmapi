@@ -36,7 +36,7 @@ Streaming requests (`stream: true`) **always bypass** idempotency (`const idemKe
 |--------|-----------|-----------------|
 | `miss` | No row `WHERE key_hash = ? AND expires_at_ms > now`, or corrupt stored body, or DB unavailable | Proceed normally; if the upstream later succeeds with `finish_reason !== 'length'`, persist the result for future replays. |
 | `replay` | Row exists **and** `request_fingerprint` matches | `X-Routed-Via: idempotency`, replay stored `response_status` + `response_body` verbatim. **No provider quota is consumed** — same zero-cost rationale as a `HIT` from the response cache, so request/usage bookkeeping is skipped. |
-| `conflict` | Row exists but fingerprints differ | `409` with `idempotency_key_conflict` (see §6) — the caller reused a key with different content. |
+| `conflict` | Row exists but fingerprints differ | `409` with `idempotency_key_conflict` (see §7) — the caller reused a key with different content. |
 
 Expired rows are treated as `miss`; a new successful completion with the same key **replaces** the previous claim (`INSERT ... ON CONFLICT(key_hash) DO UPDATE` in `storeIdempotencyResult`).
 

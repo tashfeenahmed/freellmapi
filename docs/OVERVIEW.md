@@ -11,7 +11,7 @@ For getting started as a user, see [en/README.md](en/README.md) (English entry p
 | File | Description |
 | --- | --- |
 | [en/](en/OVERVIEW.md) | **English** — all domains (api, architecture with 00-high-level-index, cli, clients, compression, deployment, desktop, env, fallback, glossary, install, logs, proxy, providers, testing, troubleshooting). |
-| [zh-cn/](zh-cn/OVERVIEW.md) | **简体中文** — Chinese translations, one file per English page with the same name (a few newer `providers/` pages exist only in `en/`; `en/` is authoritative where the two disagree). |
+| [zh-cn/](zh-cn/OVERVIEW.md) | **简体中文** — Chinese translations, one file per English page with the same name (`en/` is authoritative where the two disagree). |
 | [TRANSLATION.md](TRANSLATION.md) | Translating: rules for locale files, the validator, and the settled terminology table. |
 | [index.html](index.html) | Static website asset (not a doc): redirect page to freellmapi.co. |
 | [success.html](success.html) | Static website asset (not a doc): redirect page to freellmapi.co/success. |

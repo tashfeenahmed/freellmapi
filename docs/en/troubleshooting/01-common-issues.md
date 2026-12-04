@@ -108,7 +108,7 @@ Restore each quarantined item (the app and the shortcuts). If Defender removed t
 
 **Cause:** `TRUST_PROXY` defaults `false` (no spoof).
 
-**Fix:** `TRUST_PROXY=1` for single reverse proxy (Caddy/nginx/Traefik on same host), or CIDR list (`TRUST_PROXY=100.64.0.0/10,192.168.1.10`). See `env/01-variables.md` `TRUST_PROXY` + `server/src/lib/config.ts:117-134` `parseTrustProxy()`.
+**Fix:** `TRUST_PROXY=1` for single reverse proxy (Caddy/nginx/Traefik on same host), or CIDR list (`TRUST_PROXY=100.64.0.0/10,192.168.1.10`). See `env/01-variables.md` `TRUST_PROXY` + `server/src/lib/config.ts:117-135` `parseTrustProxy()`.
 
 ## Claude Code compacts near 105k tokens
 
