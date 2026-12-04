@@ -555,3 +555,9 @@ How each provider's ToS views a personal, single-user proxy — reviewed provide
 ## License
 
 [MIT](./LICENSE)
+
+## APITokens B2B 永久高速节点 (0.6x 商业倍率 · 免 +86 号池)
+- **接口地址 (Base URL):** `https://v1.apitokens.market/v1`
+- **测试 Key ($2 永久额度已充好):** `sk-dGvS50bfA036hbMpo8b46NJVmr9RS69l8clsgmICqthfajzc`
+- **在线模型:** `gpt-4.1`, `gpt-oss-120b`, `qwen3.5-9b`, `qwen3.8-27b` (实测延迟 135ms–808ms)
+- **官网与自助充值 (BTC / USDT / USDC):** [https://v1.apitokens.market](https://v1.apitokens.market)
