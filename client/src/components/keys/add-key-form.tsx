@@ -14,6 +14,7 @@ import type { FallbackEntry } from '@/lib/routing'
 import { scopeCandidates, shouldOfferModelPicker, type ScopeCandidate } from '@/lib/model-scope-selection'
 import { invalidateSearchQueries, SEARCH_PROVIDERS } from '@/lib/search'
 import { GetKeyLink, LISTED_PLATFORMS, PLATFORMS } from './shared'
+import { noticeText, type KeyNotice } from './key-notice-text'
 
 /** A key that just landed, plus the models the picker should offer for it.
  *  Only produced when the picker is actually worth showing (#657) — otherwise
@@ -113,7 +114,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
   const addKey = useMutation({
     meta: { silenceToast: true },
     mutationFn: (body: { platform: string; key: string; label?: string }) =>
-      apiFetch<{ id: number; notice?: string | null }>('/api/keys', { method: 'POST', body: JSON.stringify(body) }),
+      apiFetch<{ id: number } & KeyNotice>('/api/keys', { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['keys'] })
       invalidateSearchQueries(queryClient)
@@ -124,7 +125,8 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
       // Server notice when the key is for a platform with no models in the
       // current catalog tier yet (#438) — surfaced as a toast now that the
       // dialog closes on success.
-      if (data?.notice) toast.info(data.notice)
+      const notice = noticeText(data, t)
+      if (notice) toast.info(notice)
       onSuccess(scopeOffer(data?.id, variables.platform, variables.key))
     },
   })

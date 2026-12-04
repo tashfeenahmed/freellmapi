@@ -105,7 +105,8 @@
     "success": "Success",
     "failures": "Failures",
     "dismiss": "Dismiss",
-    "status": "Status"
+    "status": "Status",
+    "copyCode": "Copy code"
   },
   "settings": {
     "title": "Settings",
@@ -789,7 +790,16 @@
     "usageLastUsed": "Last used",
     "usageUnified": "Unified key",
     "usageDeleted": "deleted",
-    "usageDisabled": "disabled"
+    "usageDisabled": "disabled",
+    "notice": {
+      "searchEngineOff": "Key saved, but no {platform} search engine is turned on. Turn it on from Models → Search.",
+      "discoveryAuto": "Key saved. The catalog does not list {platform} models, so they are being fetched from {platform}'s own model list. Use Fetch models on the key to review them or add more.",
+      "discoveryManual": "Key saved. The catalog does not list {platform} models. Use Fetch models on the key to pick which ones to use.",
+      "premiumNoModels": "Key saved, but your Premium catalog does not list any {platform} models yet. Try Check for updates on the Premium page to pull the latest catalog.",
+      "premiumNoModelsCustom": "Key saved, but your Premium catalog does not list any {platform} models yet. Try Check for updates on the Premium page to pull the latest catalog, or add {platform} as a custom OpenAI-compatible provider with base URL {baseUrl}.",
+      "freeNoModels": "Key saved, but no {platform} models are in your current catalog yet. Newer providers are published to the premium catalog first and appear for free-tier installs once they age into the monthly catalog. Add a Premium license key to use them now.",
+      "freeNoModelsCustom": "Key saved, but no {platform} models are in your current catalog yet. Newer providers are published to the premium catalog first and appear for free-tier installs once they age into the monthly catalog. Add a Premium license key to use them now, or add {platform} as a custom OpenAI-compatible provider with base URL {baseUrl}."
+    }
   },
   "backups": {
     "title": "Backups",

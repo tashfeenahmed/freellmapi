@@ -326,42 +326,71 @@ function openAICompatBaseUrl(platform: string): string | null {
 // "with its base URL" without naming it — even for providers with no such
 // endpoint. The notice now matches the install's actual catalog tier, names
 // the base URL, and only offers the custom-provider route where it works.
-function noModelsNotice(platform: string): string | undefined {
+export type NoModelsNoticeCode =
+  | 'searchEngineOff'
+  | 'discoveryAuto'
+  | 'discoveryManual'
+  | 'premiumNoModels'
+  | 'premiumNoModelsCustom'
+  | 'freeNoModels'
+  | 'freeNoModelsCustom';
+
+export interface NoModelsNotice {
+  /** English text, kept for API clients that do not localize. */
+  text: string;
+  /** Stable code the dashboard translates (keys.notice.<code>). */
+  code: NoModelsNoticeCode;
+  params: { platform: string; baseUrl?: string };
+}
+
+function noModelsNotice(platform: string): NoModelsNotice | undefined {
   if (enabledModelCount(platform) > 0) return undefined;
+  const make = (code: NoModelsNoticeCode, text: string, baseUrl?: string): NoModelsNotice => ({
+    text, code, params: baseUrl ? { platform, baseUrl } : { platform },
+  });
   // Search keys have engines, not models (#1174): a key whose engine is off
   // or not in this catalog gets told where engines live instead of the chat
   // advice below.
   if (isSearchPlatform(platform)) {
-    return `Key saved, but no ${platform} search engine is turned on. Turn it on from Models → Search.`;
+    return make('searchEngineOff', `Key saved, but no ${platform} search engine is turned on. Turn it on from Models → Search.`);
   }
   // #1348: a built-in provider the catalog does not carry fills its model list
   // from its own /models, so the Premium and custom-provider advice below
   // would send the operator the wrong way.
   if (isBuiltinDiscoveryEligible(getDb(), platform)) {
     return builtinDiscoveryMode() === 'auto'
-      ? `Key saved. The catalog does not list ${platform} models, so they are being fetched from ${platform}'s own model list. ` +
-        `Use Fetch models on the key to review them or add more.`
-      : `Key saved. The catalog does not list ${platform} models. Use Fetch models on the key to pick which ones to use.`;
+      ? make('discoveryAuto',
+        `Key saved. The catalog does not list ${platform} models, so they are being fetched from ${platform}'s own model list. ` +
+        `Use Fetch models on the key to review them or add more.`)
+      : make('discoveryManual',
+        `Key saved. The catalog does not list ${platform} models. Use Fetch models on the key to pick which ones to use.`);
   }
-  const baseUrl = openAICompatBaseUrl(platform);
+  const baseUrl = openAICompatBaseUrl(platform) ?? undefined;
   const customRoute = baseUrl
     ? `add ${platform} as a custom OpenAI-compatible provider with base URL ${baseUrl}`
     : null;
   const premium = getSyncState().appliedTier === 'live';
   if (premium) {
-    return (
+    return make(baseUrl ? 'premiumNoModelsCustom' : 'premiumNoModels',
       `Key saved, but your Premium catalog does not list any ${platform} models yet. ` +
       `Try Check for updates on the Premium page to pull the latest catalog` +
-      (customRoute ? `, or ${customRoute}.` : '.')
-    );
+      (customRoute ? `, or ${customRoute}.` : '.'),
+      baseUrl);
   }
-  return (
+  return make(baseUrl ? 'freeNoModelsCustom' : 'freeNoModels',
     `Key saved, but no ${platform} models are in your current catalog yet. ` +
     `Newer providers are published to the premium catalog first and appear ` +
     `for free-tier installs once they age into the monthly catalog. ` +
     `Add a Premium license key to use them now` +
-    (customRoute ? `, or ${customRoute}.` : '.')
-  );
+    (customRoute ? `, or ${customRoute}.` : '.'),
+    baseUrl);
+}
+
+// Spreads into a key-add response: `notice` stays the English text existing
+// clients read; `noticeCode`/`noticeParams` let the dashboard translate it.
+function noticeFields(platform: string): { notice?: string; noticeCode?: NoModelsNoticeCode; noticeParams?: NoModelsNotice['params'] } {
+  const n = noModelsNotice(platform);
+  return n ? { notice: n.text, noticeCode: n.code, noticeParams: n.params } : {};
 }
 
 // Provider checklist (#543): every registered provider with whether the user
@@ -898,7 +927,7 @@ keysRouter.post('/', (req: Request, res: Response) => {
       status: 'unknown',
       enabled: true,
       modelsAvailable: enabledModelCount(platform),
-      notice: noModelsNotice(platform),
+      ...noticeFields(platform),
     });
 
     if (!rawKey) {
@@ -953,7 +982,7 @@ keysRouter.post('/', (req: Request, res: Response) => {
     status: 'unknown',
     enabled: true,
     modelsAvailable: enabledModelCount(platform),
-    notice: noModelsNotice(platform),
+    ...noticeFields(platform),
   });
 });
 

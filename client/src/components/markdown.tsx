@@ -59,6 +59,7 @@ function nodeText(node: ReactNode): string {
 
 function Pre({ children }: { children?: ReactNode }) {
   const host = useContext(ArtifactHostContext)
+  const { t } = useI18n()
   if (host) {
     const language = fenceLanguage(children)
     const code = nodeText(children).replace(/\n$/, '')
@@ -69,7 +70,7 @@ function Pre({ children }: { children?: ReactNode }) {
     <pre className="group relative my-2 overflow-x-auto rounded-lg border bg-background/60 p-3 first:mt-0 last:mb-0">
       <CopyButton
         text={nodeText(children).replace(/\n$/, '')}
-        label="Copy code"
+        label={t('common.copyCode')}
         className="absolute right-2 top-2 size-7 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
       />
       {children}

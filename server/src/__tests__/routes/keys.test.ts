@@ -159,6 +159,9 @@ describe('Keys API', () => {
     // Agnes is an OpenAI-compat provider: the notice must quote its actual
     // base URL, which is what the workaround tells the user to paste.
     expect(body.notice).toMatch(/base URL https:\/\/apihub\.agnes-ai\.com\/v1/);
+    // The dashboard translates the notice from its code and params.
+    expect(body.noticeCode).toBe('freeNoModelsCustom');
+    expect(body.noticeParams).toEqual({ platform: 'agnes', baseUrl: 'https://apihub.agnes-ai.com/v1' });
   });
 
   it('#1327: a non-OpenAI-compat provider gets no bogus custom-provider advice', async () => {
@@ -172,6 +175,8 @@ describe('Keys API', () => {
     // OpenAI-compatible path for it sends users into a dead end.
     expect(body.notice).toMatch(/no speechify models/i);
     expect(body.notice).not.toMatch(/custom OpenAI-compatible/);
+    expect(body.noticeCode).toBe('freeNoModels');
+    expect(body.noticeParams).toEqual({ platform: 'speechify' });
   });
 
   it('#1327: a media-only provider whose TTS models are in the catalog gets no notice', async () => {
