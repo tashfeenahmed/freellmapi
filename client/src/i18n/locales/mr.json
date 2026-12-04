@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "सेटअप कोड",
     "setupCodePlaceholder": "सर्व्हर लॉगमधील कोड",
-    "setupCodeHint": "दुसऱ्या डिव्हाइसवरून सेट अप करण्यासाठी स्टार्टअपवर सर्व्हर लॉगमध्ये मुद्रित केलेला एक-वेळ कोड आवश्यक आहे.",
+    "setupCodeHint": "सर्व्हर लॉगमधील एक-वेळ कोड टाका.",
     "changePassword": "पासवर्ड बदला",
     "changeEmail": "ईमेल बदला",
     "forgotPassword": "पासवर्ड विसरलात?",

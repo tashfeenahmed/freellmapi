@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod persediaan",
     "setupCodePlaceholder": "kod daripada log pelayan",
-    "setupCodeHint": "Penyediaan dari peranti lain memerlukan kod sekali sahaja dicetak dalam log pelayan semasa permulaan.",
+    "setupCodeHint": "Masukkan kod sekali sahaja daripada log pelayan.",
     "changePassword": "Tukar kata laluan",
     "changeEmail": "Tukar e-mel",
     "forgotPassword": "Lupa kata laluan?",

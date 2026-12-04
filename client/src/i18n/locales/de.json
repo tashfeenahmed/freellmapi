@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup-Code",
     "setupCodePlaceholder": "Code aus den Serverprotokollen",
-    "setupCodeHint": "Für die Einrichtung von einem anderen Gerät aus ist der beim Start in den Serverprotokollen abgedruckte Einmalcode erforderlich.",
+    "setupCodeHint": "Geben Sie den Einmalcode aus den Serverprotokollen ein.",
     "changePassword": "Passwort ändern",
     "changeEmail": "E-Mail ändern",
     "forgotPassword": "Passwort vergessen?",

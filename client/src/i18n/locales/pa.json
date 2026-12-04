@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "ਸੈੱਟਅੱਪ ਕੋਡ",
     "setupCodePlaceholder": "ਸਰਵਰ ਲੌਗਸ ਤੋਂ ਕੋਡ",
-    "setupCodeHint": "ਕਿਸੇ ਹੋਰ ਡਿਵਾਈਸ ਤੋਂ ਸੈੱਟਅੱਪ ਕਰਨ ਲਈ ਸ਼ੁਰੂਆਤੀ ਸਮੇਂ ਸਰਵਰ ਲੌਗਸ ਵਿੱਚ ਪ੍ਰਿੰਟ ਕੀਤੇ ਇੱਕ-ਵਾਰ ਕੋਡ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
+    "setupCodeHint": "ਸਰਵਰ ਲੌਗਸ ਤੋਂ ਇੱਕ-ਵਾਰ ਕੋਡ ਦਰਜ ਕਰੋ।",
     "changePassword": "ਪਾਸਵਰਡ ਬਦਲੋ",
     "changeEmail": "ਈਮੇਲ ਬਦਲੋ",
     "forgotPassword": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?",

@@ -23,7 +23,7 @@ Start the app:
 docker compose up -d
 ```
 
-To create the first dashboard account you need the one-time setup code from the log (`docker compose logs freellmapi`, line `First-run setup code: ...`). The server skips the code only for a request from a loopback address, and a browser on the Docker host reaches the container from a bridge address. Enter it in the **Setup code** field that the sign-up form shows after the first try, or create the account with the `admin` config entry below.
+With this compose file the port is published only on this machine (`127.0.0.1`, the `HOST_BIND` default), so a browser on this machine creates the first dashboard account with no code. With `HOST_BIND=0.0.0.0`, plain `docker run`, or a reverse proxy in front, you need the one-time setup code from the log (`docker compose logs freellmapi`, line `First-run setup code: ...`). Enter it in the **Setup code** field that the sign-up form shows after the first try, or create the account with the `admin` config entry below. A `docker-compose.yml` from before this change does not pass `FREELLMAPI_HOST_BIND`, so it asks for the code until you update it.
 
 Open http://localhost:3001, add provider keys on the **Keys** page, then use the generated `freellmapi-...` key with any OpenAI-compatible client.
 

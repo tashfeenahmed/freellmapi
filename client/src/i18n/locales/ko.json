@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "설정 코드",
     "setupCodePlaceholder": "code from the server logs",
-    "setupCodeHint": "다른 장치에서 설정하려면 시작 시 서버 로그에 인쇄된 일회성 코드가 필요합니다.",
+    "setupCodeHint": "서버 로그에 있는 일회성 코드를 입력하세요.",
     "changePassword": "비밀번호 변경",
     "changeEmail": "이메일 변경",
     "forgotPassword": "비밀번호를 잊으셨나요?",

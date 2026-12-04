@@ -175,7 +175,7 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 打开 http://localhost:3001 ，在 **密钥** 页添加你的提供方密钥，按喜好调整 **回退链** 的顺序，然后在 **密钥** 页顶部拿到你的统一 API 密钥。这个统一密钥就是你的 OpenAI SDK 要指向的东西。
 
-第一次打开时需要创建仪表盘账号。通过 Docker 发布的端口访问时，服务器会把你的浏览器视为远程设备，所以表单会要求输入一次性启动代码。服务器启动时会把它打印到日志里：用 `docker compose logs freellmapi` 查看。
+第一次打开时需要创建仪表盘账号。默认安装只在本机（`127.0.0.1`）发布端口，所以本机的浏览器无需代码即可创建账号。如果端口对局域网开放（`HOST_BIND=0.0.0.0`）、直接用 `docker run` 运行，或前面有反向代理，表单会要求输入一次性启动代码。服务器启动时会把它打印到日志里：用 `docker compose logs freellmapi` 查看。早前的安装仍使用旧的 `docker-compose.yml`，在更新这个文件之前仍需要启动代码。
 
 在 Windows 上，最省事的方式是下面提到的桌面版 **[Releases 里的 `.exe` 安装包](https://github.com/tashfeenahmed/freellmapi/releases/latest)**。Android 上可参考实验性的 [Termux 指南](docs/zh-cn/install/02-android-termux.md)。
 

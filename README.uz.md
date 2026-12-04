@@ -175,7 +175,7 @@ bash'ga yuborishdan oldin o'qib chiqmoqchimisiz? [Skript shu yerda](https://free
 
 http://localhost:3001 ni oching, **Kalitlar** (Keys) sahifasida provayder kalitlaringizni qo'shing, **Fallback Chain** tartibini xohishingizga ko'ra o'zgartiring va **Kalitlar** sahifasining yuqori qismidan birlashtirilgan API kalitingizni oling. OpenAI SDK'ingizga aynan shu birlashtirilgan kalitni berasiz.
 
-Birinchi kirishda dashboard akkaunti yaratiladi. Docker'ning e'lon qilingan (published) porti orqali server brauzeringizni masofadagi qurilma deb hisoblaydi, shuning uchun forma bir martalik sozlash kodini so'raydi. Server uni ishga tushganda logiga chiqaradi: uni `docker compose logs freellmapi` bilan o'qing.
+Birinchi kirishda dashboard akkaunti yaratiladi. Standart o'rnatish portni faqat shu kompyuterda (`127.0.0.1`) e'lon qiladi, shuning uchun shu kompyuterdagi brauzer akkauntni kodsiz yaratadi. Agar port lokal tarmoqqa ochiq bo'lsa (`HOST_BIND=0.0.0.0`), oddiy `docker run` ishlatsangiz yoki oldida reverse proxy bo'lsa, forma bir martalik sozlash kodini so'raydi. Server uni ishga tushganda logiga chiqaradi: uni `docker compose logs freellmapi` bilan o'qing. Avvalgi o'rnatish eski `docker-compose.yml` faylini saqlaydi va bu fayl yangilanmaguncha kodni so'raydi.
 
 Windows'da eng oson yo'l: desktop ilovani **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**'dan o'rnatish: u imzolangan (Smart App Control uni bloklamaydi) va o'zi yangilanadi. Imzolanmagan `.exe` o'rnatuvchisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)'da (quyida). Android uchun tajriba bosqichidagi [Termux qo'llanmasiga](docs/en/install/02-android-termux.md) qarang.
 

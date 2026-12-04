@@ -185,7 +185,7 @@ Bash’e aktarmadan önce okumak ister misiniz? [Betik burada](https://freellmap
 
 http://localhost:3001 adresini açın, **Anahtarlar (Keys)** sayfasına sağlayıcı anahtarlarınızı ekleyin, **Yedek Model Zinciri (Fallback Chain)** sırasını istediğiniz gibi düzenleyin ve **Anahtarlar** sayfasının üst kısmından birleşik API anahtarınızı alın. OpenAI SDK’nızda bu birleşik anahtarı kullanın.
 
-İlk ziyarette panel hesabı oluşturulur. Docker’ın yayımladığı bağlantı noktası üzerinden sunucu tarayıcınızı uzak bir cihaz olarak görür; bu nedenle form tek kullanımlık bir kurulum kodu ister. Sunucu bu kodu başlangıçta günlüğüne yazar: `docker compose logs freellmapi` ile okuyun.
+İlk ziyarette panel hesabı oluşturulur. Varsayılan kurulum bağlantı noktasını yalnızca bu bilgisayarda (`127.0.0.1`) yayımlar; bu nedenle bu bilgisayardaki tarayıcı hesabı kod olmadan oluşturur. Bağlantı noktası yerel ağa açıksa (`HOST_BIND=0.0.0.0`), düz `docker run` kullanıyorsanız veya önünde bir ters vekil sunucu varsa, form tek kullanımlık bir kurulum kodu ister. Sunucu bu kodu başlangıçta günlüğüne yazar: `docker compose logs freellmapi` ile okuyun. Daha önceki bir kurulum eski `docker-compose.yml` dosyasını korur ve bu dosya güncellenene kadar kodu ister.
 
 Windows’ta en kolay yol, masaüstü uygulamasını **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** üzerinden kurmaktır: imzalıdır (Smart App Control engellemez) ve kendini günceller. İmzasız `.exe` yükleyicisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) bölümündedir (aşağıda). Android için deneysel [Termux rehberine](docs/en/install/02-android-termux.md) bakın.
 

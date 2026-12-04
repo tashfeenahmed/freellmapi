@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "የማዋቀር ኮድ",
     "setupCodePlaceholder": "ኮድ ከአገልጋዩ ምዝግብ ማስታወሻዎች",
-    "setupCodeHint": "ከሌላ መሳሪያ ማዋቀር በሚነሳበት ጊዜ በአገልጋዩ ምዝግብ ማስታወሻዎች ውስጥ የታተመ የአንድ ጊዜ ኮድ ያስፈልገዋል።",
+    "setupCodeHint": "ከአገልጋዩ ምዝግብ ማስታወሻዎች የአንድ ጊዜ ኮዱን ያስገቡ።",
     "changePassword": "የይለፍ ቃል ይቀይሩ",
     "changeEmail": "ኢሜይል ይቀይሩ",
     "forgotPassword": "የይለፍ ቃል ረሱ?",

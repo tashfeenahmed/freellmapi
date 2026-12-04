@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "सेटअप कोड",
     "setupCodePlaceholder": "सर्वर लॉग से कोड",
-    "setupCodeHint": "किसी अन्य डिवाइस से सेट अप करने के लिए स्टार्टअप पर सर्वर लॉग में मुद्रित एक बार कोड की आवश्यकता होती है।",
+    "setupCodeHint": "सर्वर लॉग से एक बार का कोड दर्ज करें।",
     "changePassword": "पासवर्ड बदलें",
     "changeEmail": "ईमेल बदलें",
     "forgotPassword": "पासवर्ड भूल गए?",

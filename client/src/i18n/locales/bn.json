@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "সেটআপ কোড",
     "setupCodePlaceholder": "সার্ভার লগ থেকে কোড",
-    "setupCodeHint": "অন্য ডিভাইস থেকে সেট আপ করার জন্য স্টার্টআপের সময় সার্ভার লগগুলিতে প্রিন্ট করা এককালীন কোড প্রয়োজন৷",
+    "setupCodeHint": "সার্ভার লগ থেকে এককালীন কোড দিন।",
     "changePassword": "পাসওয়ার্ড পরিবর্তন",
     "changeEmail": "ইমেল পরিবর্তন",
     "forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",

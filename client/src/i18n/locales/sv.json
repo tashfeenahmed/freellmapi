@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup-kod",
     "setupCodePlaceholder": "kod från serverloggarna",
-    "setupCodeHint": "Att ställa in från en annan enhet kräver engångskoden som skrivs ut i serverloggarna vid uppstart.",
+    "setupCodeHint": "Ange engångskoden från serverloggarna.",
     "changePassword": "Byt lösenord",
     "changeEmail": "Byt e-post",
     "forgotPassword": "Glömt lösenordet?",
