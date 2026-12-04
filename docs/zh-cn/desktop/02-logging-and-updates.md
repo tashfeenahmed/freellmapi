@@ -39,7 +39,7 @@ installFileLogger(); // 在 createApp / 服务端启动之前
 
 ### macOS 签名 / 公证
 
-经 `electron-builder` 签名 + 公证（#373/#1035）：`CSC_*`、`APPLE_ID` 密钥位于 `desktop-release.yml`。票据钉装后经 `scripts/refresh-mac-update-metadata.mjs` 对 DMG 重戳（`latest-mac.yml` 的 `sha512` 必须匹配已钉装的 DMG，而非钉装前）。
+经 `electron-builder` 签名 + 公证（#373/#1035）：`CSC_*`、`APPLE_ID` 密钥位于 `desktop-release.yml`。票据钉装后经 `scripts/refresh-mac-update-metadata.mjs` 对 DMG 重戳（`latest-mac.yml` 的 `sha512` 必须匹配已钉装的 DMG，而非钉装前）。Linux `rpm` 自 `d8fae97` 起与 `deb` 并列。
 
 ### 为何未签名构建无法自动更新
 

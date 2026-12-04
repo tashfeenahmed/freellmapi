@@ -6,17 +6,9 @@
 
 ## 1. 服务器日志查看器 (`server-logs.ts`)
 
-### 双层存储
+> **面向用户的指南：** 仪表盘查看器、其双层存储、轮询 API（`/api/logs`，同时返回各级别计数，以及 `/api/logs/clear`）、环境变量和 React 客户端实现，记录在 **[`logs/01-server-logs-viewer.md`](../logs/01-server-logs-viewer.md)**。本节介绍该指南刻意略去的内部实现。
 
-| 层级 | 容量 | 持久化 | 级别 | 用途 |
-|------|----------|-------------|--------|---------|
-| **环形缓冲区** | 1000 条 | 仅内存 | 全部（trace、debug、info、warn、error） | 实时仪表盘视图、轮询 |
-| **SQLite 表** | 无界（经用量修剪 1 天留存） | 持久化 | **仅 warn、error** | 重启保留、历史分析 |
-
-- **单一 ID 空间**：`id` 在入口分配（不是 SQLite），启动时从 `MAX(id)` 种子，所以 ID 跨重启单调递增。仪表盘用 `sinceId` 游标轮询，两层通用。
-- **噪音过滤**：`NOISE_RE` 丢弃 `GET /api/logs` 和 `GET /api/ping` 的访问日志行（防自喂缓冲）。
-- **消息上限**：6000 字符，超出截断并加 `… [truncated]` 后缀。
-- **来源提取**：从消息里的 `[Tag]` 前缀推导（如 `[Health]`、`[CooldownProbe]`、`[Proxy]`）——无需调用点标注。
+存储在单一的、基于 `sinceId` 的 ID 空间之后，保有一个 1000 条的内存环（全部级别）和一张持久化的 `server_logs` SQLite 表（仅 warn/error）。面向运维的契约（各层容量、留存、游标语义、请求/响应形状）见[服务器日志查看器指南](../logs/01-server-logs-viewer.md#双层存储)及其 [API 契约](../logs/01-server-logs-viewer.md#api-契约)。
 
 ### 入口路径
 
@@ -55,34 +47,13 @@ providerLog(level, message, { provider, model, event, requestId })
 2. 预加载最近 200 条持久化行（最新优先，反转成最旧优先进环）。
 3. 把持久化最大 ID **之上**的任何启动前环条目**重打戳**（ID 跨层唯一）。
 
-### API (`GET /api/logs`)
+### 查询与维护
 
-```typescript
-queryLogs({
-  levels?: ServerLogLevel[],    // 过滤（trace 并入 debug）
-  q?: string,                   // 全文搜（message + provider + source + event）
-  provider?: string,            // 精确提供方过滤
-  sinceId?: number,             // 游标（返回 > sinceId 的条目）
-  limit?: number                // 1..500（默认 200）
-}): ServerLogEntry[]
-```
+公开查询 API（`queryLogs({ levels, q, provider, event, sinceId, limit })`）、级别计数徽章（`levelCounts()`）以及清空/重置行为（`clearLogs()`、`resetServerLogsForTest()`）在[服务器日志查看器 API 契约](../logs/01-server-logs-viewer.md#api-契约)中规定。ID 计数器在 `clearLogs()` 后保留，因此仪表盘游标永远不会看到重复的 ID。
 
-- **倒着走环**，这样 `limit` 真管用，不是只管结果集大小。
-- 返回最旧→最新。
-- `currentMaxId()` → 最高已发 ID（即使被过滤空也能给游标上界）。
+### 桌面端文件日志器
 
-### 级别计数（仪表盘徽章）
-
-```typescript
-levelCounts(): { debug: number; info: number; warn: number; error: number }
-```
-
-- `trace` 并入 `debug`（共 4 个徽章）。
-
-### 清空 / 重置
-
-- `clearLogs()` —— 清环 + `DELETE FROM server_logs`。**ID 计数器不重置**（不然仪表盘游标会收到重复 ID）。
-- `resetServerLogsForTest()` —— 测试缝：全清 + 计数器 + 种子态。
+桌面应用没有连接终端，所以它不依赖内存环，而是把每一行 console 输出分流到**文件日志器**（`desktop/src/logger.ts`，于 `90aaa5b` 加入）：`<数据目录>/logs/freeapi.log`，外加一个轮转出的 `freeapi.log.1`，各 1 MB。同一个脱敏包装器同时供给环（服务端）和文件（桌面端），所以机密也永远不会写进文件。桌面端的密码重置码就出现在这里——见[安装与部署](../install/01-install.md)的常见问题“日志在哪里？”。
 
 ---
 
@@ -115,9 +86,11 @@ levelCounts(): { debug: number; info: number; warn: number; error: number }
 的 id，而不是当初填充缓存那次的。流式帧不带它（那里由头部承载）。
 
 `requests.caller` 记录请求来自哪个面：目前所有推理通路都写 `http`（OpenAI 兼容
-代理、`/v1/responses`、`/v1/messages`、Ollama 与 Gemini 线路，以及 fusion 子调用）。
-`/mcp` 只做内省、不跑推理；仪表盘 playground 调的就是同一批 HTTP 端点，与其他
-客户端无从区分。该列是自由文本，新增一个面无需迁移。
+代理、`/v1/responses`、`/v1/messages`、Ollama 与 Gemini 线路、fusion 子调用，以及
+`ask_freellmapi`）。MCP 推理工具刻意绕回同一个本地 `/v1/chat/completions` 路由，因此
+继承完全相同的路由、回退、缓存、词元核算和错误处理，而不必维护第二套推理实现。其他
+`/mcp` 工具是本地的内省/控制调用。仪表盘试验台调用的也是与其他客户端相同的 HTTP 端点。
+该列是自由文本，新增一个面无需迁移。
 
 ### 尝试轨迹 (`request_attempts` 表)
 

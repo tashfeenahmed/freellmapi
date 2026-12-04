@@ -36,7 +36,7 @@ bundle:server → build:main / build:preload → stage:client → electron-build
 
 `installLogRedaction` → `installProcessSafetyNet` → `initDb` → `cleanupExpiredCooldowns` → `restoreProxySettings` → `trustSystemCertificates` → `loadCacheFromDb` → `createApp` → `listenWithScan`（端口 `31415`，冲突时从该端口起尝试 50 个端口；`main.ts` 把端口持久化到 `config.json`）→ `startHealthChecker` → `startCatalogSync` → `startCooldownProbe` → `startModelProbe` → `startBackupScheduler` → `startCustomModelSync` → `startBuiltinModelDiscovery` → `startWakeDetect`（唤醒时调用 `flushProxyCache`/`checkAllKeys`）。`ensureSessionToken` 由 `main.ts` 单独调用。
 
-刻意**未**镜像：`restoreDbBackupIfNeeded`/`startDbBackupPump`（`FREEAPI_DB_BACKUP_*` 仅环境变量， 已打包应用不继承 shell 环境）。
+刻意**未**镜像：`restoreDbBackupIfNeeded`/`startDbBackupPump`（`FREEAPI_DB_BACKUP_*` 仅环境变量，已打包应用不继承 shell 环境）。
 
 `listenWithScan` 默认绑定 `127.0.0.1`；`lanAccess` → `0.0.0.0`（需重启）。
 
