@@ -213,7 +213,7 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
-如果你的回退链里没有启用任何具备视觉能力的模型，带图片的请求会返回一个明确的 `422`（`code: "no_vision_model"`），而不是悄悄把图片丢掉。（`/v1/responses` 上的图像输入目前还不支持，请改用 `/v1/chat/completions`。）
+如果你的回退链里没有启用任何具备视觉能力的模型，带图片的请求会返回一个明确的 `422`（`code: "no_vision_model"`），而不是悄悄把图片丢掉。`/v1/responses` 也接受图像：使用带 `image_url`（https URL 或 base64 data URL）的 `input_image` 部分。Files API 的 `file_id` 引用会返回 `422`（`code: "unsupported_image_input"`）。
 
 ## 图像生成与文本转语音
 
