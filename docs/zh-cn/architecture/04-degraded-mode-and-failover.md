@@ -2,7 +2,9 @@
 
 # 降级模式与回退 —— 深度剖析
 
-> **源码：** `server/src/services/degradation.ts`、`server/src/lib/fallback-loop.ts`、`server/src/routes/proxy.ts`、`server/src/services/ratelimit.ts`
+> **源码：** `server/src/services/degradation.ts`、`server/src/lib/fallback-loop.ts`、`server/src/routes/proxy.ts`、`server/src/services/ratelimit.ts`、`server/src/services/idempotency.ts`
+
+> **交叉引用：** `Idempotency-Key` 面向客户端的契约（请求头、重放/409/未命中、指纹、TTL、curl 示例）见 [`../api/02-idempotency.md`](../api/02-idempotency.md)。本文件说明该重放如何与故障转移交互。
 
 ## 1. 降级模式状态机 (f412e97)
 
@@ -236,7 +238,7 @@ interface FallbackHooks {
 6. **全 method_not_allowed**（中继入口返回 405） → 502 `provider_error` (`upstream_failed`)，消息指向入口，而不是请求。
 7. **断路器** → 503 `service_unavailable` (`upstream_unhealthy`)。
 8. **全 UNAVAILABLE_UNTIL_KNOWN_TIME**（rate_limited、daily_quota_exhausted、out_of_credits、forbidden） → 429 `rate_limit_error` (`rate_limit_exceeded`) 带 `retryAtMs` + `Retry-After`。
-9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。
+9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。消息带有按类别的计数（`provider_bad_request ×5, out_of_credits ×3`），并且只有在没有任何一跳是提供方侧的请求拒绝时，才会说“not a problem with your request”。
 
 **同步耗尽（零尝试）：** `routingExhaustionBody(routeErr)` 把 diagnostics 映射到同一分类：
 - 全配置（无密钥、无提供方） → 503 `no_providers_configured`
@@ -321,3 +323,46 @@ request → /v1/chat/completions
   │   └─ onExhausted() → 429 带 X-Fallback-Detail + Retry-After
   └─ 响应头：X-Fallback-Attempts、X-Fallback-Trail、X-Fallback-Detail
 ```
+
+---
+
+## 10. Idempotency-Key 重放 —— 与故障转移的交互
+
+> 完整客户端契约：[`../api/02-idempotency.md`](../api/02-idempotency.md)。本节是架构侧的交叉引用。
+
+### 在请求路径中的位置
+
+```
+request → /v1/chat/completions
+  ├─ [路由之前、响应缓存查找之后] 幂等查找  (proxy.ts:~2488-2535)
+  │   ├─ 命中 + 指纹匹配  → 重放 200，带 X-Routed-Via: idempotency（零成本、不路由）
+  │   ├─ 命中 + 指纹不同 → 409 idempotency_key_conflict（快速失败、不打提供方）
+  │   └─ 未命中 / 流式 / 无键 → runFallbackLoop() → 提供方
+  └─ [成功之后，仅非流式] 若 finish_reason !== 'length' 则持久化响应
+      └─ storeIdempotencyResult(keyHash, fingerprint, 200, body)  (proxy.ts:~3461-3476)
+```
+
+查找发生在响应缓存查找**之后**（缓存 `HIT` 先返回；缓存按请求内容做键，幂等按调用方的键哈希划分作用域），并在 `newFallbackState()` **之前**——重放从不进入回退循环、从不触碰 `routeRequest`，也从不消耗额度租约。
+
+### 存储与重放的内容
+
+- 只持久化 `SHA-256(key)` 与 `SHA-256(规范化的 model+messages+temperature/top_p/max_tokens/tools/tool_choice + 生成选项：stop、parallel_tool_calls、采样参数)` 指纹；原始键从不存储（`server/src/services/idempotency.ts:46-70` 中的 `hashIdempotencyKey`、`computeIdempotencyFingerprint`）。
+- `response_status` + `response_body`（客户端收到的、经净化的 `outboundBody`）原样重放。重放不带 `X-Fallback-*` 头，也不写分析行——与缓存 `HIT` 同样的零成本语义。
+- 流式（`stream: true`）与被截断的轮次（`finish_reason === 'length'`）从不存储——与响应缓存一致。
+
+### 在途请求**不**去重（95bc46f）
+
+第一个请求**仍在途时**到达的、带同一 `Idempotency-Key` 的第二个请求**不会**合并：只有**已完成**的认领可被认领，所以两者都会执行。第二次 `storeIdempotencyResult` 会替换第一次。要守住这个窗口，需要一个短 TTL 的 `pending` 认领，以免崩溃把某个键卡住 24 小时——这刻意不在范围内（`idempotency.ts:17-20`）。
+
+### TTL 与过期
+
+- `IDEMPOTENCY_TTL_MS`（默认 `24 h`，`idempotency.ts:40-42` 中的 `idempotencyTtlMs()`，带 `envNum` 防护）设置 `expires_at_ms = now + ttl`。
+- 过期行在下一次 `storeIdempotencyResult` 时按 `key_hash` 惰性清扫（`DELETE WHERE key_hash = ? AND expires_at_ms <= ?`），并借助 `idx_idempotency_claims_expires` 索引；`expires_at_ms <= now` 的查找视为 `miss`。
+
+### 与降级模式和对冲的交互
+
+- `idempotency` 重放完全绕过 `isDegraded()`——它本身已是成功，不会查询路由器的探索闸门。
+- 未命中（`miss`）后进入回退循环的请求，遵守正常的降级模式规则（探索禁用、重试预算、经 `abortInFlight` 的对冲）。`409` 路径从不进入循环。
+- `HedgeAbortError` 及其他导致 `timedOut` 耗尽的非提供方健康失败，不会为该 `Idempotency-Key` 持久化认领——该尝试并未成功。
+
+请求头契约、指纹细节、`409` 响应体、逐字段 TDD 以及完整的 `curl` 重试示例，见 [`../api/02-idempotency.md`](../api/02-idempotency.md)。

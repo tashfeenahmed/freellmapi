@@ -68,7 +68,7 @@ headerSent = false
    - `undecided` + `!wantsTools` OR `!couldBecomeDialectMarker` OR `heldText > 256` → `passthrough`，刷头部、流式转发
    - `passthrough` → 即时转发（从 delta 剥 tool_calls，末尾补全重发）
    - `dialect` / `json` → 继续缓冲
-9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。
+9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。推理持续超过 `REASONING_HOLD_MAX_MS`（15s）时会提前刷出头部，随后实时流式输出，让带空闲看门狗的客户端保持连接（#1642）；此后的失败属于流中错误。
 
 **流正常结束：**
 
@@ -213,9 +213,9 @@ Codex CLI 和 Agents SDK 说 **Responses API**。适配层是无状态的：不�
 |--------|-------|
 | `X-Request-ID` | UUID（或客户端 `x-request-id`） |
 | `X-Routed-Via` | `platform/model` (safeHeaderValue) |
-| `X-Fallback-Attempts` | 成功/耗尽前的失败跳数 |
-| `X-Fallback-Trail` | `platform/model keyN=class; …`（最多 10，1KB） |
-| `X-Fallback-Detail` | **可选**：`platform/model keyN=outcome t=start+dur msg=summary; …`（2KB） |
+| `X-Fallback-Attempts` | 本响应之前失败的跳数 |
+| `X-Fallback-Trail` | `platform/model keyN=class; …`（最多 10） |
+| `X-Fallback-Detail` | **可选**：`platform/model keyN=outcome t=start+durationMs msg=summary; …` |
 | `Retry-After` | 到最近冷却过期的秒数（429 耗尽） |
 | `X-FreeLLM-Cache` | `HIT` / `MISS` / `OFF`（响应缓存） |
 | `X-FreeLLM-Compress` | 压缩管线元数据 |

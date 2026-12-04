@@ -38,6 +38,7 @@
 - [安装与部署](../install/01-install.md) —— 桌面端与 Docker/本地开发并列、数据位置表、卸载/FAQ。
 - [部署](../deployment/OVERVIEW.md) —— Docker 镜像/Compose 运维（另一种安装形态）。
 - [日志查看器](../logs/01-server-logs-viewer.md) 与 [可观测性](../architecture/06-observability.md) —— 桌面日志抽头所供给的轮询 API 与存储内部。
+- [提供方](../providers/OVERVIEW.md) —— 内嵌路由器运行后实际代理的内容。
 
 ## 导航
 

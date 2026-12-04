@@ -12,6 +12,7 @@ npx freellmapi setup-mimo          # 接入 MiMo Code
 npx freellmapi setup-atomcode      # 接入 AtomCode
 npx freellmapi --dry-run setup-claude  # 预览而不写入
 npx freellmapi setup-claude --model gpt-4o  # 固定模型
+npx freellmapi setup-claude --context-window max  # 按您最大的模型设定 Claude Code 的上下文
 ```
 
 每个生成器（`cli/src/tools.ts`）都会拉取实时目录、对照未过滤目录解析 `--model`（`c942352`）、对已有配置做带时间戳的备份，并在不覆盖无关键的前提下合并。含有 API 密钥的文件以 `0600` 权限写入；其他文件保留原有权限（新文件为 `0644`）。
@@ -21,7 +22,7 @@ npx freellmapi setup-claude --model gpt-4o  # 固定模型
 | 命令 | 目标文件 | 协议 | 备注 |
 | --- | --- | --- | --- |
 | `setup-claude` | `~/.claude/settings.json` | Anthropic Messages | `ANTHROPIC_BASE_URL`/`AUTH_TOKEN`/`MODEL`、`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`、`launch` 零持久化启动器 |
-| `setup-codex` | `~/.codex/config.toml` | OpenAI Responses | `[model_providers.freellmapi]` `wire_api=responses`、`launch-codex` 启动器 |
+| `setup-codex` | `~/.codex/config.toml`，密钥写入 `~/.codex/.env`（0600；设置了 `$CODEX_HOME` 时以其为准） | OpenAI Responses | `[model_providers.freellmapi]` `wire_api=responses`、`launch-codex` 启动器 |
 | `setup-cline` | `~/.cline/data/settings/providers.json` | OpenAI Chat | Cline |
 | `setup-continue` | `~/.continue/config.yaml`，密钥写入 `~/.continue/.env` | OpenAI Chat | Continue |
 | `setup-aider` | `~/.aider.conf.yml` | OpenAI Chat | Aider 结对编程 |
@@ -33,7 +34,7 @@ npx freellmapi setup-claude --model gpt-4o  # 固定模型
 | `setup-crush` | `~/.config/crush/crush.json` | OpenAI Chat | Crush（charmbracelet） |
 | `setup-dsh` | `~/.dsh/cordis.patch.yml`（旧版本另写 `settings.yaml`），密钥写入 `~/.dsh/.env`（设置了 `$DSH_HOME` 时以其为准） | OpenAI Chat | DeepSeek Harness（#995） |
 | `setup-mimo` | `~/.config/mimocode/config.json`（设置了 `$MIMOCODE_HOME` 时为 `$MIMOCODE_HOME/config`） | OpenAI Chat | MiMo Code：`provider.freellmapi`（`npm: @ai-sdk/openai-compatible`、`options.baseURL` = `/v1`、`options.apiKey` = `{env:FREELLMAPI_API_KEY}`、每个模型的 `limit.context`/`limit.output`）以及 `model: freellmapi/<id>`（#1003） |
-| `setup-atomcode` | `~/.atomcode/config.toml` | OpenAI Chat | `default_model=freellmapi` + `[provider_accounts.freellmapi]` + `[models.freellmapi]`；保留其他账户、模型和旧版提供方配置 |
+| `setup-atomcode` | `~/.atomcode/config.toml` | OpenAI Chat | `default_model=freellmapi` + `[provider_accounts.freellmapi]` + `[models.freellmapi]`；保留无关配置 |
 | `setup-openclaw` | `~/.openclaw/openclaw.json` + 密钥写入 `~/.openclaw/.env` | OpenAI Chat | OpenClaw |
 | `setup-hermes` | `~/.hermes/config.yaml` + `~/.hermes/.env`（Windows 上为 `%LOCALAPPDATA%\hermes`） | OpenAI Chat | Hermes Agent |
 | `setup-pi` | `~/.pi/agent/models.json` + `settings.json` | OpenAI Chat | Pi |
@@ -68,6 +69,7 @@ npx freellmapi doctor
 | `--dry-run` | 预览变更而不写入；显示 diff |
 | `--model <id>` | 固定到指定模型（对照未过滤目录解析） |
 | `--profile <name>` | 命名配置档（Codex `codex --profile NAME`、Claude `CLAUDE_CONFIG_DIR`） |
+| `--context-window max\|<tokens>` | 仅用于 `setup-claude` 和 `launch`。设置 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`。默认值：`auto` 的 `context_window`（您多数模型都具备的窗口）。`max`：`auto` 的 `max_context_window`（您最大的支持工具调用的模型）。见[常见问题](../troubleshooting/01-common-issues.md)中的“Claude Code 在约 105k 词元处压缩” |
 
 ## 相关
 
