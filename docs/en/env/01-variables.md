@@ -143,9 +143,9 @@ In Docker, `127.0.0.1` is the container, not your machine — see [03-outbound-p
 | `FREELLMAPI_COMMIT_SHA` | Injected by official builds | Build metadata identifying the exact commit. Normally should not be set in `.env`. |
 | `FREELLMAPI_INSTALL_METHOD` | Injected by official builds (the Docker image sets `docker`) | Install-type metadata used by the update checker. Normally should not be set in `.env`. |
 | `CLIENT_DIST` | Bundled client build | Path to a prebuilt client `dist` directory to serve. Set this only if you build the dashboard separately. |
-| `FREEAPI_ENV_PATH` | `.env` in the repository root |
+| `FREEAPI_ENV_PATH` | `.env` in the repository root | Explicit path to the `.env` file to load. Useful for embedders (e.g. the desktop app, where the code runs from inside a bundle); dotenv silently no-ops on a missing file. |
 
-Retention note: the analytics, server-log, quota-observation, search-log and decision-log bounds above are applied by one prune pass (`pruneRequestAnalytics` in `server/src/services/request-retention.ts`). It runs only after a request is written to request analytics, at most once every 60 seconds; the "daily" quota-observation and hourly-aggregate prunes are gated inside that same pass. A server that receives no requests does not prune these tables. Explicit path to the `.env` file to load. Useful for embedders (e.g. the desktop app, where the code runs from inside a bundle); dotenv silently no-ops on a missing file. |
+Retention note: the analytics, server-log, quota-observation, search-log and decision-log bounds above are applied by one prune pass (`pruneRequestAnalytics` in `server/src/services/request-retention.ts`). It runs only after a request is written to request analytics, at most once every 60 seconds; the "daily" quota-observation and hourly-aggregate prunes are gated inside that same pass. A server that receives no requests does not prune these tables.
 
 ## Idempotency
 
