@@ -34,7 +34,7 @@ bundle:server → build:main / build:preload → stage:client → electron-build
 
 Boot sequence mirrors `server/src/index.ts` step-for-step (`#949`); `__tests__/server-host-boot.test.ts` cross-checks the list so a new step added to `index.ts` fails a desktop test instead of silently never running (how `startBackupScheduler` was missed):
 
-`installLogRedaction` → `installProcessSafetyNet` → `initDb` → `cleanupExpiredCooldowns` → `restoreProxySettings` → `trustSystemCertificates` → `loadCacheFromDb` → `createApp` → `listenWithScan` (port `31415`, tries 50 ports from there on conflict; `main.ts` persists the port to `config.json`) → `startHealthChecker` → `startCatalogSync` → `startCooldownProbe` → `startModelProbe` → `startBackupScheduler` → `startCustomModelSync` → `startBuiltinModelDiscovery` → `startWakeDetect` (which calls `flushProxyCache`/`checkAllKeys` on wake). `main.ts` calls `ensureSessionToken` separately.
+`installLogRedaction` → `installProcessSafetyNet` → `initDb` → `cleanupExpiredCooldowns` → `restoreProxySettings` → `trustSystemCertificates` → `loadCacheFromDb` → `createApp` → `listenWithScan` (port `31415`, tries 50 ports from there on conflict; `main.ts` persists the port to `config.json`) → `startHealthChecker` → `startCatalogSync` → `startCooldownProbe` → `startModelProbe` → `startBackupScheduler` → `startCustomModelSync` → `startBuiltinModelDiscovery` → `startRetentionSweep` → `startWakeDetect` (which calls `flushProxyCache`/`checkAllKeys` on wake). `main.ts` calls `ensureSessionToken` separately.
 
 Deliberately NOT mirrored: `restoreDbBackupIfNeeded`/`startDbBackupPump` (`FREEAPI_DB_BACKUP_*` env-only, packaged app inherits no shell env).
 
