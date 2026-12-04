@@ -46,7 +46,7 @@ interface Catalog {
 | `monthlyTokenBudget` | 字符串标签（如 `"1M"`、`"2x"`）供余量护栏 |
 | `contextWindow` | 最大上下文（词元） |
 | `enabled` | 目录级启用（false 则强制禁用） |
-| `supportsVision` / `supportsTools` | 能力标记 |
+| `supportsVision` / `supportsTools` | 该平台上该模型的能力标记。`true` 或 `false` 为最终值。缺省或 `null` 表示未检查：仅当厂商文档写明该模型具备此能力时，应用才打开该标记（`server/src/lib/model-capabilities.ts`），否则关闭 |
 | `modality` | `'text'`（默认）→ `models` 表；`'image'`/`'audio'` → `media_models` |
 | `mediaNote` | 媒体模型的短显示文案 |
 | `requestStyle` | 适配器风格（如 Cloudflare 图像：`'json'` \| `'multipart'`） |

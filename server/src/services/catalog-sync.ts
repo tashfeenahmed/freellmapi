@@ -20,6 +20,7 @@ import {
 } from './model-state.js';
 import { ensureAllModelsInProfiles } from './profile-models.js';
 import { applyKeylessDefaults } from './keyless-defaults.js';
+import { resolveCatalogCapabilities } from '../lib/model-capabilities.js';
 
 // Generative-media modalities are routed into the separate media_models table
 // (see services/media.ts), never into the chat `models` table.
@@ -157,8 +158,11 @@ interface CatalogModel {
   monthlyTokenBudget: string | null;
   contextWindow: number | null;
   enabled: boolean;
-  supportsVision: boolean;
-  supportsTools: boolean;
+  /** Per platform+model. Absent/null = not checked for this row (#2260): the
+   *  app then fills it from lib/model-capabilities.ts, true only where the
+   *  vendor documents it. An explicit false always stays false. */
+  supportsVision?: boolean | null;
+  supportsTools?: boolean | null;
   /** 'text' (default/absent) routes to the chat `models` table; 'image'/'audio'
    *  route to the separate `media_models` table. */
   modality?: string;
@@ -710,8 +714,7 @@ function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['co
         tpd: m.limits.tpd,
         monthlyTokenBudget: m.monthlyTokenBudget,
         contextWindow: m.contextWindow,
-        supportsVision: m.supportsVision ? 1 : 0,
-        supportsTools: m.supportsTools ? 1 : 0,
+        ...resolveCatalogCapabilities(m),
       };
       if (row) {
         // Catalog disable wins (dead upstream); local disable also wins.
