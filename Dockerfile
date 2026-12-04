@@ -43,6 +43,7 @@ WORKDIR /app
 # Apply available Debian security updates; package managers are build-only.
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
+  && chmod u-s /usr/bin/mount \
   && rm -rf /var/lib/apt/lists/* \
     /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
   && rm -f /usr/local/bin/npm /usr/local/bin/npx \
