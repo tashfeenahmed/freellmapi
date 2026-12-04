@@ -35,6 +35,8 @@ On boot, after the database is initialized, the key is resolved in this order:
 3. **Legacy settings row** — older installs kept the key in a `settings` table row; it is migrated to the file on first boot, then deleted from the table.
 4. **Freshly generated key** — written to the key file (outside production only; see below).
 
+Steps 2 to 4 apply only outside production. With `NODE_ENV=production` and no valid `ENCRYPTION_KEY`, the server stops at boot and does not read the key file.
+
 ## The dev auto-generated key file
 
 Outside production, `ENCRYPTION_KEY` is optional: when unset, a key is auto-generated and written to a file named `.encryption-key` next to the SQLite database — not inside it — with `0600` permissions. This exists so a fresh clone boots under `npm run dev` without manual setup; otherwise the placeholder in `.env.example` would crash the server on boot, which surfaces in the client as "Can't reach the server".
@@ -73,4 +75,4 @@ An operator pointing `FREEAPI_DB_PATH` at a dedicated pre-existing directory can
 
 ## First-run setup code
 
-The first dashboard account is created through the UI. A browser on the same machine as the server can do this with no extra step. If the server is reachable from other devices, creating that first account also requires a one-time setup code, printed in the server logs at startup while no account exists — this stops a stranger from claiming a freshly exposed install.
+The first dashboard account is created through the UI. A request whose connection comes from a loopback address (`127.0.0.0/8` or `::1`) can do this with no extra step. Every other request also needs a one-time setup code, printed in the server logs at startup while no account exists — this stops a stranger from claiming a freshly exposed install. In Docker with a published port, a browser on the host does not connect from loopback, so it needs the code. Behind a reverse proxy, the right-most `X-Forwarded-For` address decides; if it is not loopback, the code is needed. There is no setting to turn the code off.

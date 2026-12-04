@@ -39,7 +39,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` | 未设置——自定义提供方仍然允许 localhost 和私有局域网地址 | 自定义提供方的 URL 策略。云元数据和链路本地地址（`169.254.169.254`、`metadata.google.internal`、`fe80::/10` 等）作为自定义提供方 base URL 时一律被阻止。设为 `true` 可以连环回地址和 RFC1918/ULA 私有网段一起阻止——把服务放在 VPS 或任何别人能访问到仪表盘的地方时建议开启。 |
 | `FREEAPI_DB_DIR_HARDENING` | 在安全的前提下自动启用 | 是否把存放数据库的目录限制为本账户可见，这样 SQLite 的 `-wal`/`-shm` 边车文件也能得到保护（它们在第一次写入时才创建，任何启动期的权限检查都来不及顾及）。对默认的 `server/data` 目录以及 FreeLLMAPI 自行创建的目录会自动执行；`FREEAPI_DB_PATH` 指向某个已存在的目录时会跳过，因为那里可能是共享位置。设为 `1` 强制启用，设为 `0` 彻底关闭。 |
 
-首次运行说明：第一个仪表盘账户通常在同一台机器的浏览器里创建，无需额外步骤。如果服务器能被其他设备访问到，创建这第一个账户还需要一个一次性的安装码，它会在尚无账户时的启动阶段打印到服务器日志中。
+首次运行说明：只有来自环回连接（`127.0.0.0/8` 或 `::1`）时，才能无需额外步骤地创建第一个仪表盘账户。其他所有请求（包括宿主机浏览器通过发布端口访问 Docker）还需要一个一次性的安装码，它会在尚无账户时的启动阶段打印到服务器日志中。见 [02-security-and-keys.md](02-security-and-keys.md#首次运行的安装码)。
 
 ## 限流
 
@@ -113,7 +113,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `REQUEST_ANALYTICS_LOG_CLIENT` | `true` | 把每次请求的调用者身份（客户端 IP + User-Agent）记入请求分析，并显示在仪表盘的「最近调用」表里。设为 `false` 则改存 null（聚合分析不受影响）。 |
 | `SERVER_LOGS_RETENTION_DAYS` | `7` | 仪表盘日志查看器后面的持久化服务器日志。只有 warn/error 行会写入数据库（实时视图是内存环），所以这些界限比上面的分析界限紧得多。设为 `0` 取消此限制。 |
 | `SERVER_LOGS_MAX_ROWS` | `50000` | 持久化服务器日志的行数上限。设为 `0` 取消此限制。 |
-| `FREEAPI_DB_PATH` | 默认位置，紧邻 server 构建产物 | 可选的 SQLite 位置覆盖。适合只有某一个目录做了持久化挂载的主机，或者想把数据库放到 `server/data` 之外的场景。示例：`/app/server/data/freellmapi.db`。 |
+| `FREEAPI_DB_PATH` | `server/data/freeapi.db` | 可选的 SQLite 位置覆盖。适合只有某一个目录做了持久化挂载的主机，或者想把数据库放到 `server/data` 之外的场景。示例：`/app/server/data/freellmapi.db`。 |
 | `FREEAPI_DB_BACKUP_PATH` | 未设置 | 可选的加密 SQLite 备份目标（文件路径）。启动时若配置的数据库文件缺失，FreeLLMAPI 会恢复这份备份；运行期间则定期上传新的备份。 |
 | `FREEAPI_DB_BACKUP_URL` | 未设置 | HTTP(S) 备份目标，上面路径的替代方案。 |
 | `FREEAPI_DB_BACKUP_TOKEN` | 未设置 | 向 `FREEAPI_DB_BACKUP_URL` 上传时可选的 bearer 令牌。 |
@@ -127,4 +127,6 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `FREELLMAPI_COMMIT_SHA` | 由官方构建注入 | 标识确切提交的构建元数据。一般不应写进 `.env`。 |
 | `FREELLMAPI_INSTALL_METHOD` | 由官方构建注入（Docker 镜像设为 `docker`） | 更新检查器使用的安装类型元数据。一般不应写进 `.env`。 |
 | `CLIENT_DIST` | 随附的客户端构建 | 指向要伺服的预构建客户端 `dist` 目录的路径。只有单独构建仪表盘时才需要设置。 |
-| `FREEAPI_ENV_PATH` | `./.env` | 要加载的 `.env` 文件的显式路径。对嵌入式场景有用（例如桌面应用，代码从打包内部运行）；dotenv 对缺失文件静默忽略。 |
+| `FREEAPI_ENV_PATH` | 仓库根目录下的 `.env` | 要加载的 `.env` 文件的显式路径。对嵌入式场景有用（例如桌面应用，代码从打包内部运行）；dotenv 对缺失文件静默忽略。 |
+
+留存说明：上面的请求分析和服务器日志界限由同一次清理执行（`server/src/services/request-retention.ts` 中的 `pruneRequestAnalytics`）。它只在一条请求写入请求分析之后运行，最多每 60 秒一次。收不到请求的服务器不会清理这些表。
