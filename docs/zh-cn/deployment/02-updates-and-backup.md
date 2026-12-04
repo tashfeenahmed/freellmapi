@@ -93,7 +93,7 @@ docker run --rm -v freellmapi-data:/data -v "$PWD":/backup alpine \
 }
 ```
 
-如果两个自定义端点提供同一个模型 id，就在 `models` 或 `fallback` 条目里加上 `"endpoint"` 说明你指的是哪一个——端点的 URL，或者仪表盘显示在它旁边的短名。缺省时，匹配到多个端点的条目会被拒绝，而不是随便应用到其中某一个：
+如果两个自定义端点提供同一个模型 id，就在 `models` 或 `fallback` 条目里加上 `"endpoint"` 说明你指的是哪一个——端点的 URL，或者仪表盘显示在它旁边的短名。缺省时，匹配到多个端点的条目会被跳过，并在服务器日志里写一条 `[config]` 警告，而不是随便应用到其中某一个：
 
 ```json
 {

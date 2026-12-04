@@ -22,6 +22,7 @@ import {
   upsertModelOverrides,
   type ModelOverridePatch,
 } from './model-state.js';
+import { customEndpointSecrets, NO_KEY } from './custom-endpoint.js';
 
 const modelEntrySchema = z.union([
   z.string().min(1),
@@ -45,6 +46,11 @@ const keySchema = z.object({
   label: z.string().optional(),
   baseUrl: z.string().url().optional(),
   enabled: z.boolean().optional(),
+}).refine(k => k.platform.trim() !== 'custom' || !!k.baseUrl, {
+  // Wrong whatever the database holds, so it is a schema error: it fails the
+  // whole apply before any write instead of being skipped at boot.
+  message: 'baseUrl is required for custom keys',
+  path: ['baseUrl'],
 });
 
 const customProviderSchema = z.object({
@@ -130,6 +136,8 @@ const declarativeConfigSchema = z.object({
       reliability: z.number().nonnegative(),
       speed: z.number().nonnegative(),
       intelligence: z.number().nonnegative(),
+    }).refine(w => w.reliability + w.speed + w.intelligence > 0, {
+      message: 'weights must not all be zero',
     }).optional(),
     // Which key of a platform to reach for (#919); orthogonal to `strategy`,
     // which ranks models. Omitted leaves the persisted value alone.
@@ -180,6 +188,18 @@ function readConfigFromEnv(): { source: string; value: unknown } | null {
   return null;
 }
 
+/**
+ * A problem with ONE entry that depends on state outside the config itself:
+ * what the database already holds (a second relay added in the dashboard makes
+ * a model edit ambiguous, a deleted endpoint leaves an `endpoint` ref dangling)
+ * or which providers this build knows (a platform can leave the catalog in a
+ * later release). The config was fine when written, so the entry is skipped
+ * with a warning instead of stopping the server at boot (#600, #2271).
+ * Problems visible in the config alone are schema errors and still fail the
+ * whole apply; any other error (a DB failure, a bug) still propagates.
+ */
+class DeclarativeEntryError extends Error {}
+
 function encryptedKey(raw: string) {
   const { encrypted, iv, authTag } = encrypt(raw);
   return { encrypted, iv, authTag };
@@ -210,29 +230,18 @@ function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
   const isCustom = platform === 'custom';
   const baseUrl = input.baseUrl?.trim().replace(/\/+$/, '') ?? null;
   const provider = !isCustom ? resolveProvider(platform as never) : null;
-  if (!isCustom && !provider) throw new Error(`unknown provider platform: ${platform}`);
-  const keyToStore = input.key?.trim() || (provider?.keyless ? 'no-key' : '');
-  if (!keyToStore) throw new Error(`key is required for ${platform}`);
+  if (!isCustom && !provider) throw new DeclarativeEntryError(`unknown provider platform: ${platform}`);
   const label = input.label?.trim() || (isCustom ? 'Custom' : 'env');
-  const key = encryptedKey(keyToStore);
 
   if (isCustom) {
+    // The schema already requires it; kept so a direct caller cannot slip past.
     if (!baseUrl) throw new Error('baseUrl is required for custom keys');
-    const existing = db.prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ?").get(baseUrl) as { id: number } | undefined;
-    if (existing) {
-      db.prepare(`
-        UPDATE api_keys
-           SET label = ?, encrypted_key = ?, iv = ?, auth_tag = ?, enabled = ?, status = 'unknown'
-         WHERE id = ?
-      `).run(label, key.encrypted, key.iv, key.authTag, enabled, existing.id);
-      return existing.id;
-    }
-    const inserted = db.prepare(`
-      INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url)
-      VALUES ('custom', ?, ?, ?, ?, 'unknown', ?, ?)
-    `).run(label, key.encrypted, key.iv, key.authTag, enabled, baseUrl);
-    return Number(inserted.lastInsertRowid);
+    return upsertCustomEndpointKey(db, baseUrl, input.key?.trim() || undefined, label, enabled);
   }
+
+  const keyToStore = input.key?.trim() || (provider?.keyless ? NO_KEY : '');
+  if (!keyToStore) throw new Error(`key is required for ${platform}`);
+  const key = encryptedKey(keyToStore);
 
   const existing = db.prepare('SELECT id FROM api_keys WHERE platform = ? AND label = ? AND base_url IS NULL LIMIT 1')
     .get(platform, label) as { id: number } | undefined;
@@ -248,6 +257,51 @@ function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
     VALUES (?, ?, ?, ?, ?, 'unknown', ?)
   `).run(platform, label, key.encrypted, key.iv, key.authTag, enabled);
+  return Number(inserted.lastInsertRowid);
+}
+
+/**
+ * The custom-endpoint half of upsertApiKey. Follows the dashboard's rules
+ * (services/custom-endpoint.ts) wherever the two can agree:
+ *  - no key declared: keep whatever credential the endpoint already has, or
+ *    store the NO_KEY sentinel when it has none (llama.cpp, Ollama, vLLM with
+ *    auth off). Never overwrite a real key with the sentinel (#2271).
+ *  - a key already in the endpoint's pool: update that row, not another one.
+ *  - a new key: replace the endpoint's first row in place. This is where the
+ *    config differs from the dashboard (which adds a second credential, #619):
+ *    the config declares the endpoint's key, so changing it is a rotation, and
+ *    a sentinel row is upgraded in place exactly as the dashboard does it.
+ * Matching on base_url keeps a re-applied config to one row per endpoint.
+ */
+function upsertCustomEndpointKey(
+  db: Db,
+  baseUrl: string,
+  providedKey: string | undefined,
+  label: string,
+  enabled: number,
+): number {
+  const stored = customEndpointSecrets(db, baseUrl);
+  const target = (providedKey ? stored.find(s => s.secret === providedKey) : undefined) ?? stored[0];
+
+  if (target && !providedKey) {
+    db.prepare("UPDATE api_keys SET label = ?, enabled = ?, status = 'unknown' WHERE id = ?")
+      .run(label, enabled, target.id);
+    return target.id;
+  }
+
+  const key = encryptedKey(providedKey ?? NO_KEY);
+  if (target) {
+    db.prepare(`
+      UPDATE api_keys
+         SET label = ?, encrypted_key = ?, iv = ?, auth_tag = ?, enabled = ?, status = 'unknown'
+       WHERE id = ?
+    `).run(label, key.encrypted, key.iv, key.authTag, enabled, target.id);
+    return target.id;
+  }
+  const inserted = db.prepare(`
+    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url)
+    VALUES ('custom', ?, ?, ?, ?, 'unknown', ?, ?)
+  `).run(label, key.encrypted, key.iv, key.authTag, enabled, baseUrl);
   return Number(inserted.lastInsertRowid);
 }
 
@@ -379,17 +433,17 @@ function resolveDeclaredModel(
     const named = rows.filter(r => r.endpoint_scope && endpointRefMatches(endpoint, r.endpoint_scope));
     if (named.length === 1) return named[0];
     if (named.length === 0) {
-      throw new Error(
+      throw new DeclarativeEntryError(
         `${platform}/${modelId}: no custom endpoint matching '${endpoint}' serves this model` +
         `${rows.length > 0 ? ` (known: ${rows.map(r => r.endpoint_scope || '(none)').join(', ')})` : ''}. ` +
         'A "models" entry edits a model that already exists — register it under "customProviders" first.',
       );
     }
-    throw new Error(`${platform}/${modelId}: endpoint '${endpoint}' matches more than one endpoint`);
+    throw new DeclarativeEntryError(`${platform}/${modelId}: endpoint '${endpoint}' matches more than one endpoint`);
   }
 
   if (rows.length > 1) {
-    throw new Error(
+    throw new DeclarativeEntryError(
       `${platform}/${modelId} exists on more than one endpoint — add an "endpoint" to say which one ` +
       `(${rows.map(r => r.endpoint_scope || '(none)').join(', ')})`,
     );
@@ -472,17 +526,14 @@ function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
   ensureFallbackRow(db, existing.id, input.fallbackEnabled ?? input.enabled !== false, input.fallbackEnabled !== undefined);
 }
 
-function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema>[]): number {
-  const update = db.prepare('UPDATE fallback_config SET priority = ?, enabled = ? WHERE model_db_id = ?');
-  let changed = 0;
-  entries.forEach((entry, i) => {
-    const row = resolveDeclaredModel(db, entry.platform, entry.modelId, entry.endpoint);
-    if (!row) return;
-    ensureFallbackRow(db, row.id, entry.enabled !== false);
-    update.run(entry.priority ?? i + 1, entry.enabled === false ? 0 : 1, row.id);
-    changed++;
-  });
-  return changed;
+/** Apply one fallback entry; false when it names no model. */
+function applyFallbackEntry(db: Db, entry: z.infer<typeof fallbackEntrySchema>, index: number): boolean {
+  const row = resolveDeclaredModel(db, entry.platform, entry.modelId, entry.endpoint);
+  if (!row) return false;
+  ensureFallbackRow(db, row.id, entry.enabled !== false);
+  db.prepare('UPDATE fallback_config SET priority = ?, enabled = ? WHERE model_db_id = ?')
+    .run(entry.priority ?? index + 1, entry.enabled === false ? 0 : 1, row.id);
+  return true;
 }
 
 export function applyDeclarativeConfig(input: unknown, source = 'inline'): DeclarativeConfigResult {
@@ -505,37 +556,53 @@ export function applyDeclarativeConfig(input: unknown, source = 'inline'): Decla
     warnings: [],
   };
 
+  const warn = (warning: string) => {
+    result.warnings.push(warning);
+    console.warn(`[config] ${warning}`);
+  };
+  // Each entry runs in its own savepoint, so an entry that cannot apply leaves
+  // no half-written rows behind and the rest of the config still applies.
+  const applyEntry = (where: string, fn: () => void): boolean => {
+    try {
+      db.transaction(fn)();
+      return true;
+    } catch (err) {
+      if (!(err instanceof DeclarativeEntryError)) throw err;
+      warn(`${where}: ${err.message}; entry skipped`);
+      return false;
+    }
+  };
+
   const apply = db.transaction(() => {
     if (parsed.data.admin) {
       if (userCount() === 0) {
         createUser(parsed.data.admin.email, parsed.data.admin.password);
         result.admin = true;
       } else {
-        const warning = 'admin: a dashboard account already exists — entry ignored';
-        result.warnings.push(warning);
-        console.warn(`[config] ${warning}`);
+        warn('admin: a dashboard account already exists — entry ignored');
       }
     }
-    for (const key of parsed.data.keys ?? []) {
+    (parsed.data.keys ?? []).forEach((key, i) => {
       const warning = missingKeyWarning(key);
       if (warning) {
-        result.warnings.push(warning);
-        console.warn(`[config] ${warning}`);
-        continue;
+        warn(warning);
+        return;
       }
-      upsertApiKey(db, key);
-      result.keys++;
-    }
-    for (const customProvider of parsed.data.customProviders ?? []) {
-      result.customModels += registerCustomProvider(db, customProvider);
-    }
-    for (const model of parsed.data.models ?? []) {
-      upsertModel(db, model);
-      result.models++;
-    }
-    if (parsed.data.fallback) {
-      result.fallback = applyFallback(db, parsed.data.fallback);
-    }
+      if (applyEntry(`keys[${i}]`, () => { upsertApiKey(db, key); })) result.keys++;
+    });
+    (parsed.data.customProviders ?? []).forEach((customProvider, i) => {
+      applyEntry(`customProviders[${i}]`, () => {
+        result.customModels += registerCustomProvider(db, customProvider);
+      });
+    });
+    (parsed.data.models ?? []).forEach((model, i) => {
+      if (applyEntry(`models[${i}]`, () => upsertModel(db, model))) result.models++;
+    });
+    (parsed.data.fallback ?? []).forEach((entry, i) => {
+      applyEntry(`fallback[${i}]`, () => {
+        if (applyFallbackEntry(db, entry, i)) result.fallback++;
+      });
+    });
     if (parsed.data.routing) {
       if (parsed.data.routing.weights) setCustomWeights(parsed.data.routing.weights);
       setRoutingStrategy(parsed.data.routing.strategy);

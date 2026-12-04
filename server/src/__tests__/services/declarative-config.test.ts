@@ -187,8 +187,8 @@ describe('declarative config import', () => {
   it('genuinely malformed config still fails loudly', () => {
     expect(() => applyDeclarativeConfig({ keys: [{ platform: 'groq' }], nonsense: true }))
       .toThrow(/invalid declarative config/);
-    expect(() => applyDeclarativeConfig({ keys: [{ platform: 'unknown-platform', key: 'x' }] }))
-      .toThrow(/unknown provider platform/);
+    // An unknown platform is no longer fatal (#2271): a provider can leave the
+    // catalog in a later release, so it is skipped with a warning instead.
     process.env.FREEAPI_CONFIG_JSON = '{ not json';
     expect(() => applyDeclarativeConfigFromEnv()).toThrow();
   });
@@ -233,11 +233,17 @@ describe('declarative config with two relays serving one model id', () => {
   }
 
   it('refuses an ambiguous model edit instead of patching an arbitrary relay', () => {
-    expect(() => applyDeclarativeConfig({
+    // Skipped with a warning rather than thrown (#2271): the ambiguity comes
+    // from what the database holds, and the apply runs at boot.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = applyDeclarativeConfig({
       models: [{ platform: 'custom', modelId: 'shared-model', displayName: 'Renamed' }],
-    })).toThrow(/more than one endpoint/i);
+    });
+    warn.mockRestore();
+    expect(result.models).toBe(0);
+    expect(result.warnings).toEqual([expect.stringMatching(/more than one endpoint/i)]);
 
-    // Nothing was written — the whole apply is one transaction.
+    // Nothing was written: the entry ran in its own savepoint.
     expect(rowOn(RELAY_A).display_name).toBe('shared-model');
     expect(rowOn(RELAY_B).display_name).toBe('shared-model');
   });
@@ -252,9 +258,15 @@ describe('declarative config with two relays serving one model id', () => {
   });
 
   it('rejects an endpoint that serves no such model', () => {
-    expect(() => applyDeclarativeConfig({
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = applyDeclarativeConfig({
       models: [{ platform: 'custom', modelId: 'shared-model', endpoint: 'http://127.0.0.1:9999/v1', displayName: 'x' }],
-    })).toThrow(/no custom endpoint/i);
+    });
+    warn.mockRestore();
+    expect(result.models).toBe(0);
+    expect(result.warnings).toEqual([expect.stringMatching(/no custom endpoint/i)]);
+    expect(rowOn(RELAY_A).display_name).toBe('shared-model');
+    expect(rowOn(RELAY_B).display_name).toBe('shared-model');
   });
 
   it('applies a fallback entry to the named endpoint only', () => {
