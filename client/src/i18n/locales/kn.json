@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "ಸೆಟಪ್ ಕೋಡ್",
     "setupCodePlaceholder": "ಸರ್ವರ್ ಲಾಗ್‌ಗಳಿಂದ ಕೋಡ್",
-    "setupCodeHint": "ಸರ್ವರ್ ಲಾಗ್‌ಗಳಿಂದ ಒಂದು-ಬಾರಿ ಕೋಡ್ ನಮೂದಿಸಿ. Docker ಜೊತೆಗೆ ಪ್ರತಿ ಬ್ರೌಸರ್‌ಗೂ ಇದು ಬೇಕು.",
+    "setupCodeHint": "ಸರ್ವರ್ ಲಾಗ್‌ಗಳಿಂದ ಒಂದು-ಬಾರಿ ಕೋಡ್ ನಮೂದಿಸಿ.",
     "changePassword": "ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ",
     "changeEmail": "ಇಮೇಲ್ ಬದಲಿಸಿ",
     "forgotPassword": "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?",

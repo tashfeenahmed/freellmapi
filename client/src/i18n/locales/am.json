@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "የማዋቀር ኮድ",
     "setupCodePlaceholder": "ኮድ ከአገልጋዩ ምዝግብ ማስታወሻዎች",
-    "setupCodeHint": "ከአገልጋዩ ምዝግብ ማስታወሻዎች የአንድ ጊዜ ኮዱን ያስገቡ። በDocker እያንዳንዱ አሳሽ ያስፈልገዋል።",
+    "setupCodeHint": "ከአገልጋዩ ምዝግብ ማስታወሻዎች የአንድ ጊዜ ኮዱን ያስገቡ።",
     "changePassword": "የይለፍ ቃል ይቀይሩ",
     "changeEmail": "ኢሜይል ይቀይሩ",
     "forgotPassword": "የይለፍ ቃል ረሱ?",

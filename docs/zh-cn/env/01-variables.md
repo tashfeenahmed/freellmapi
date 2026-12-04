@@ -23,6 +23,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `PORT` | `3001` | 服务器端口。 |
 | `HOST` | `::`（IPv4+IPv6 双栈） | 服务器监听的网络接口。禁用了 IPv6 的主机会自动回退到 IPv4。设为 `0.0.0.0` 表示仅 IPv4，设为 `127.0.0.1` 则只允许本机访问。注意与 `HOST_BIND` 区分：后者只影响 Docker 的端口发布。 |
 | `HOST_BIND` | `127.0.0.1` | 仅 Docker 有效：容器的端口发布在宿主机的哪个接口上。默认值让仪表盘/API 只能从运行 Docker 的那台机器访问；设为 `0.0.0.0` 可对局域网开放（例如树莓派上的 `http://192.168.1.x:3001`）——只在可信网络上这么做，因为这个代理是单用户的，唯一的防护就是统一 API 密钥。 |
+| `FREELLMAPI_HOST_BIND` | 由 `docker-compose.yml` 设置 | 由 Compose 设置，无需手动配置：Compose 把 `HOST_BIND`（默认 `127.0.0.1`）的值传入这里。它是环回地址时，Docker 宿主机上的浏览器无需启动代码即可创建第一个账户。未设置（直接 `docker run`、旧的 Compose 文件）或不是环回地址时，需要启动代码。 |
 | `DASHBOARD_ORIGINS` | 允许 `localhost:5173`、`127.0.0.1:5173`、`[::1]:5173` | 额外允许从浏览器调用 API 的来源，逗号分隔。只有当仪表盘部署在与 API 不同的主机上时才需要（例如 `http://my-server.local`）。 |
 | `CSP_UPGRADE_INSECURE_REQUESTS` | 自动（未设置） | 控制 Content-Security-Policy 的 `upgrade-insecure-requests` 指令（#682）。未设置：仅当请求经 TLS 到达、或位于 HTTPS 反向代理之后（`X-Forwarded-Proto: https`）时才输出该指令，纯 HTTP 的局域网安装仍可正常渲染。`true`：即使走纯 HTTP 也强制开启该指令（很少有用）。`false`：即使在 HTTPS 之后也强制关闭（例如存在混合内容的反向代理）。 |
 | `TRUST_PROXY` | `false` | 信任反向代理传来的转发头（`X-Forwarded-For` / `X-Forwarded-Proto`），让分析和基于 IP 的限流看到真实的客户端 IP（`server/src/lib/config.ts:117-135`，`.env.example:446-455`）。可取 `false`（默认——不信任；直连的调用者无法伪造）、`true`（信任每一跳——只在完全可信的网络上使用）、非负整数跳数，例如单个反向代理（同一主机上的 Caddy/nginx/Traefik，即 Express 的 `trust proxy: 1` 惯用法）设为 `1`，或者逗号分隔的代理地址/CIDR 列表，例如 `100.64.0.0/10,192.168.1.10`。由 `parseTrustProxy()` 解析后传给 Express 的 `trust proxy`；开启信任后，`client-context` 和按 IP 的限流器读取 `X-Forwarded-For` 中最左边的那个不受信任条目。见 [03-outbound-proxies.md](03-outbound-proxies.md) 中关于入站与出站的提示框。 |
@@ -41,7 +42,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` | 未设置——自定义提供方仍然允许 localhost 和私有局域网地址 | 自定义提供方的 URL 策略。云元数据和链路本地地址（`169.254.169.254`、`metadata.google.internal`、`fe80::/10` 等）作为自定义提供方 base URL 时一律被阻止。设为 `true` 可以连环回地址和 RFC1918/ULA 私有网段一起阻止——把服务放在 VPS 或任何别人能访问到仪表盘的地方时建议开启。 |
 | `FREEAPI_DB_DIR_HARDENING` | 在安全的前提下自动启用 | 是否把存放数据库的目录限制为本账户可见，这样 SQLite 的 `-wal`/`-shm` 边车文件也能得到保护（它们在第一次写入时才创建，任何启动期的权限检查都来不及顾及）。对默认的 `server/data` 目录以及 FreeLLMAPI 自行创建的目录会自动执行；`FREEAPI_DB_PATH` 指向某个已存在的目录时会跳过，因为那里可能是共享位置。设为 `1` 强制启用，设为 `0` 彻底关闭。 |
 
-首次运行说明：只有来自环回连接（`127.0.0.0/8` 或 `::1`）时，才能无需额外步骤地创建第一个仪表盘账户。其他所有请求（包括宿主机浏览器通过发布端口访问 Docker）还需要一个一次性的启动代码，它会在尚无账户时的启动阶段打印到服务器日志中。见 [02-security-and-keys.md](02-security-and-keys.md#首次运行的启动代码)。
+首次运行说明：来自环回连接（`127.0.0.0/8` 或 `::1`）时，可以无需额外步骤地创建第一个仪表盘账户；在 Docker 中，端口只发布在环回地址上时（见下方 `FREELLMAPI_HOST_BIND`），宿主机上的浏览器也可以。其他所有请求（包括 Docker 发布在 `0.0.0.0` 或局域网地址时的任何浏览器）还需要一个一次性的启动代码，它会在尚无账户时的启动阶段打印到服务器日志中。见 [02-security-and-keys.md](02-security-and-keys.md#首次运行的启动代码)。
 
 ## 限流
 

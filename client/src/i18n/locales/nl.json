@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setupcode",
     "setupCodePlaceholder": "Code uit de serverlogs",
-    "setupCodeHint": "Voer de eenmalige code uit de serverlogs in. Met Docker heeft elke browser hem nodig.",
+    "setupCodeHint": "Voer de eenmalige code uit de serverlogs in.",
     "changePassword": "Wachtwoord wijzigen",
     "changeEmail": "E-mail wijzigen",
     "forgotPassword": "Wachtwoord vergeten?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "کد راه اندازی",
     "setupCodePlaceholder": "کد از لاگ های سرور",
-    "setupCodeHint": "کد یکبار مصرف را از لاگ های سرور وارد کنید. با Docker، هر مرورگری به آن نیاز دارد.",
+    "setupCodeHint": "کد یکبار مصرف را از لاگ های سرور وارد کنید.",
     "changePassword": "تغییر رمز عبور",
     "changeEmail": "تغییر ایمیل",
     "forgotPassword": "رمز عبور را فراموش کرده‌اید؟",

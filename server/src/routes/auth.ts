@@ -31,6 +31,7 @@ import {
 } from '../services/oidc.js';
 import { setupCodeMatches, clearSetupCode } from '../lib/setup-code.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
+import { isLocalDockerSetupRequest } from '../lib/docker-local.js';
 import { generateResetCode, resetCodeMatches, clearResetCode } from '../lib/reset-code.js';
 
 export const authRouter = Router();
@@ -351,8 +352,11 @@ authRouter.post('/setup', (req: Request, res: Response) => {
   // Local/desktop first-run stays frictionless: a browser on this machine can
   // claim the dashboard without any code. A remote caller must present the
   // one-time setup code logged at boot, so an exposed fresh install can't be
-  // claimed by a stranger who finds it first.
-  if (!isLoopbackRemote(req) && !setupCodeMatches((req.body ?? {}).setupCode)) {
+  // claimed by a stranger who finds it first. A local-only Docker install (the
+  // default compose file publishes on the host's 127.0.0.1) counts as this
+  // machine for this one check; see lib/docker-local.ts.
+  const localSetup = isLoopbackRemote(req) || isLocalDockerSetupRequest(req);
+  if (!localSetup && !setupCodeMatches((req.body ?? {}).setupCode)) {
     res.status(403).json({
       error: {
         message: 'Enter the setup code from the server logs to create the first account. ' +

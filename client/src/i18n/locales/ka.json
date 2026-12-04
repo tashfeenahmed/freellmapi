@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "დაყენების კოდი",
     "setupCodePlaceholder": "კოდი სერვერის ჟურნალებიდან",
-    "setupCodeHint": "შეიყვანეთ ერთჯერადი კოდი სერვერის ჟურნალებიდან. Docker-ით ის ყველა ბრაუზერს სჭირდება.",
+    "setupCodeHint": "შეიყვანეთ ერთჯერადი კოდი სერვერის ჟურნალებიდან.",
     "changePassword": "პაროლის შეცვლა",
     "changeEmail": "ელფოსტის შეცვლა",
     "forgotPassword": "დაგავიწყდათ პაროლი?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup code",
     "setupCodePlaceholder": "ဆာဗာမှတ်တမ်းများမှ ကုဒ်",
-    "setupCodeHint": "ဆာဗာမှတ်တမ်းများမှ တစ်ကြိမ်သုံး ကုဒ်ကို ထည့်ပါ။ Docker ဖြင့် ဘရောက်ဇာတိုင်းတွင် လိုအပ်သည်။",
+    "setupCodeHint": "ဆာဗာမှတ်တမ်းများမှ တစ်ကြိမ်သုံး ကုဒ်ကို ထည့်ပါ။",
     "changePassword": "စကားဝှက်ပြောင်းရန်",
     "changeEmail": "အီးမေးလ်ပြောင်းရန်",
     "forgotPassword": "စကားဝှက်မေ့နေပါသလား?",

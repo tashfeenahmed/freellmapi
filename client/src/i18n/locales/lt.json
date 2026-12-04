@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Nustatymo kodas",
     "setupCodePlaceholder": "kodas iš serverio žurnalų",
-    "setupCodeHint": "Įveskite vienkartinį kodą iš serverio žurnalų. Naudojant Docker, jo reikia kiekvienai naršyklei.",
+    "setupCodeHint": "Įveskite vienkartinį kodą iš serverio žurnalų.",
     "changePassword": "Keisti slaptažodį",
     "changeEmail": "Keisti el. paštą",
     "forgotPassword": "Pamiršote slaptažodį?",

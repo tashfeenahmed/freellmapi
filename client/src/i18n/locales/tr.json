@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kurulum kodu",
     "setupCodePlaceholder": "sunucu günlüklerinden kod",
-    "setupCodeHint": "Sunucu günlüklerindeki tek seferlik kodu girin. Docker ile her tarayıcının buna ihtiyacı vardır.",
+    "setupCodeHint": "Sunucu günlüklerindeki tek seferlik kodu girin.",
     "changePassword": "Şifre değiştir",
     "changeEmail": "E-posta değiştir",
     "forgotPassword": "Şifrenizi mi unuttunuz?",

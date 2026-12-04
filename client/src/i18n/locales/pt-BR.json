@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Código de configuração",
     "setupCodePlaceholder": "código dos logs do servidor",
-    "setupCodeHint": "Digite o código único dos logs do servidor. Com Docker, todo navegador precisa dele.",
+    "setupCodeHint": "Digite o código único dos logs do servidor.",
     "changePassword": "Alterar senha",
     "changeEmail": "Alterar e-mail",
     "forgotPassword": "Esqueceu a senha?",

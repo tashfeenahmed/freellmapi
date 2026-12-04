@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "સેટઅપ કોડ",
     "setupCodePlaceholder": "સર્વર લોગમાંથી કોડ",
-    "setupCodeHint": "સર્વર લોગમાંથી એક-વખતનો કોડ દાખલ કરો. Docker સાથે દરેક બ્રાઉઝરને તેની જરૂર છે.",
+    "setupCodeHint": "સર્વર લોગમાંથી એક-વખતનો કોડ દાખલ કરો.",
     "changePassword": "પાસવર્ડ બદલો",
     "changeEmail": "ઈમેલ બદલો",
     "forgotPassword": "પાસવર્ડ ભૂલી ગયા?",

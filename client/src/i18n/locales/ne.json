@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "सङ्केत सेटअप गर्नुहोस्",
     "setupCodePlaceholder": "सर्भर लगबाट सङ्केत",
-    "setupCodeHint": "सर्भर लगबाट एक-पटके सङ्केत प्रविष्ट गर्नुहोस्। Docker मा हरेक ब्राउजरलाई यो चाहिन्छ।",
+    "setupCodeHint": "सर्भर लगबाट एक-पटके सङ्केत प्रविष्ट गर्नुहोस्।",
     "changePassword": "पासवर्ड परिवर्तन गर्नुहोस्",
     "changeEmail": "इमेल परिवर्तन गर्नुहोस्",
     "forgotPassword": "पासवर्ड बिर्सनुभयो?",

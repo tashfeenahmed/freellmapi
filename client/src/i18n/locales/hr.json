@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod za postavljanje",
     "setupCodePlaceholder": "Kod iz serverskih logova",
-    "setupCodeHint": "Unesite jednokratni kod iz serverskih logova. S Dockerom ga treba svaki preglednik.",
+    "setupCodeHint": "Unesite jednokratni kod iz serverskih logova.",
     "changePassword": "Promijeni lozinku",
     "changeEmail": "Promijeni e-poštu",
     "forgotPassword": "Zaboravili ste lozinku?",

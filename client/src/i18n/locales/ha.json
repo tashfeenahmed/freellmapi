@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Lambar saiti",
     "setupCodePlaceholder": "code daga uwar garken rajistan ayyukan",
-    "setupCodeHint": "Shigar da lambar lokaci ɗaya daga rajistan ayyukan sabar. Da Docker, kowace burauza tana buƙatar ta.",
+    "setupCodeHint": "Shigar da lambar lokaci ɗaya daga rajistan ayyukan sabar.",
     "changePassword": "Canza kalmar sirri",
     "changeEmail": "Canza imel",
     "forgotPassword": "Ka manta kalmar sirri?",

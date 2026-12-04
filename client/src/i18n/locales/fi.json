@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Asetuskoodi",
     "setupCodePlaceholder": "Koodi palvelinlokitiedostoista",
-    "setupCodeHint": "Anna kertakäyttöinen koodi palvelimen lokeista. Dockerissa jokainen selain tarvitsee sen.",
+    "setupCodeHint": "Anna kertakäyttöinen koodi palvelimen lokeista.",
     "changePassword": "Vaihda salasana",
     "changeEmail": "Vaihda sähköposti",
     "forgotPassword": "Unohditko salasanan?",

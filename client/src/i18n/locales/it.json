@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Codice di installazione",
     "setupCodePlaceholder": "codice dai log del server",
-    "setupCodeHint": "Inserisci il codice monouso dai log del server. Con Docker, ogni browser ne ha bisogno.",
+    "setupCodeHint": "Inserisci il codice monouso dai log del server.",
     "changePassword": "Cambia password",
     "changeEmail": "Cambia email",
     "forgotPassword": "Hai dimenticato la password?",

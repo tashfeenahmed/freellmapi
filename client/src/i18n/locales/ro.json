@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Cod de configurare",
     "setupCodePlaceholder": "Cod din jurnalele serverului",
-    "setupCodeHint": "Introduceți codul de unică folosință din jurnalele serverului. Cu Docker, fiecare browser are nevoie de el.",
+    "setupCodeHint": "Introduceți codul de unică folosință din jurnalele serverului.",
     "changePassword": "Schimbă parola",
     "changeEmail": "Schimbă e-mailul",
     "forgotPassword": "Ai uitat parola?",

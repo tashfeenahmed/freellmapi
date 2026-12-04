@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Сетуп цоде",
     "setupCodePlaceholder": "код из евиденције сервера",
-    "setupCodeHint": "Унесите једнократни код из евиденције сервера. Уз Docker, потребан је сваком прегледачу.",
+    "setupCodeHint": "Унесите једнократни код из евиденције сервера.",
     "changePassword": "Промени лозинку",
     "changeEmail": "Промени имејл",
     "forgotPassword": "Заборавили сте лозинку?",

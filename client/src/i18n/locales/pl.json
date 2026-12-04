@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod konfiguracyjny",
     "setupCodePlaceholder": "kod z logów serwera",
-    "setupCodeHint": "Wpisz jednorazowy kod z logów serwera. W Dockerze potrzebuje go każda przeglądarka.",
+    "setupCodeHint": "Wpisz jednorazowy kod z logów serwera.",
     "changePassword": "Zmień hasło",
     "changeEmail": "Zmień e-mail",
     "forgotPassword": "Nie pamiętasz hasła?",

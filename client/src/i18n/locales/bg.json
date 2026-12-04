@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Код за настройка",
     "setupCodePlaceholder": "код от логовете на сървъра",
-    "setupCodeHint": "Въведете еднократния код от логовете на сървъра. С Docker всеки браузър се нуждае от него.",
+    "setupCodeHint": "Въведете еднократния код от логовете на сървъра.",
     "changePassword": "Смяна на паролата",
     "changeEmail": "Смяна на имейла",
     "forgotPassword": "Забравена парола?",

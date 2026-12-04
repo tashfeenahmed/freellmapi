@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "รหัสการตั้งค่า",
     "setupCodePlaceholder": "รหัสจากบันทึกเซิร์ฟเวอร์",
-    "setupCodeHint": "ป้อนรหัสแบบใช้ครั้งเดียวจากบันทึกเซิร์ฟเวอร์ เมื่อใช้ Docker ทุกเบราว์เซอร์ต้องใช้รหัสนี้",
+    "setupCodeHint": "ป้อนรหัสแบบใช้ครั้งเดียวจากบันทึกเซิร์ฟเวอร์",
     "changePassword": "เปลี่ยนรหัสผ่าน",
     "changeEmail": "เปลี่ยนอีเมล",
     "forgotPassword": "ลืมรหัสผ่าน?",

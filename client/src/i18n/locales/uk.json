@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Код налаштування",
     "setupCodePlaceholder": "код із журналів сервера",
-    "setupCodeHint": "Введіть одноразовий код із журналів сервера. З Docker він потрібен кожному браузеру.",
+    "setupCodeHint": "Введіть одноразовий код із журналів сервера.",
     "changePassword": "Змінити пароль",
     "changeEmail": "Змінити e-mail",
     "forgotPassword": "Забули пароль?",

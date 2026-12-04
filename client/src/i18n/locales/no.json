@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Oppsettkode",
     "setupCodePlaceholder": "kode fra serverloggene",
-    "setupCodeHint": "Skriv inn engangskoden fra serverloggene. Med Docker trenger hver nettleser den.",
+    "setupCodeHint": "Skriv inn engangskoden fra serverloggene.",
     "changePassword": "Bytt passord",
     "changeEmail": "Bytt e-post",
     "forgotPassword": "Glemt passord?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Sozlash kodi",
     "setupCodePlaceholder": "server jurnallaridan olingan kod",
-    "setupCodeHint": "Server jurnallaridagi bir martalik kodni kiriting. Docker bilan har bir brauzerga u kerak.",
+    "setupCodeHint": "Server jurnallaridagi bir martalik kodni kiriting.",
     "changePassword": "Parolni o'zgartirish",
     "changeEmail": "E-pochtani o'zgartirish",
     "forgotPassword": "Parolni unutdingizmi?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Koodu nhazi",
     "setupCodePlaceholder": "koodu sitere na ndekọ ihe nkesa",
-    "setupCodeHint": "Tinye koodu otu oge sitere na ndekọ ihe nkesa. Na Docker, nchọgharị ọ bụla chọrọ ya.",
+    "setupCodeHint": "Tinye koodu otu oge sitere na ndekọ ihe nkesa.",
     "changePassword": "Gbanwee okwuntughe",
     "changeEmail": "Gbanwee ozi-e",
     "forgotPassword": "Chefuru okwuntughe?",

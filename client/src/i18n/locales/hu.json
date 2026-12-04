@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Beállítási kód",
     "setupCodePlaceholder": "Kód a szervernaplókból",
-    "setupCodeHint": "Adja meg az egyszeri kódot a szervernaplókból. Docker esetén minden böngészőnek kell.",
+    "setupCodeHint": "Adja meg az egyszeri kódot a szervernaplókból.",
     "changePassword": "Jelszó módosítása",
     "changeEmail": "E-mail módosítása",
     "forgotPassword": "Elfelejtette a jelszavát?",

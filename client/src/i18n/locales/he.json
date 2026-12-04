@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "קוד ההגדרה",
     "setupCodePlaceholder": "קוד מתוך יומני השרת",
-    "setupCodeHint": "הזינו את הקוד החד-פעמי מיומני השרת. עם Docker, כל דפדפן צריך אותו.",
+    "setupCodeHint": "הזינו את הקוד החד-פעמי מיומני השרת.",
     "changePassword": "שינוי סיסמה",
     "changeEmail": "שינוי דוא\"ל",
     "forgotPassword": "שכחת את הסיסמה?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "සැකසුම් කේතය",
     "setupCodePlaceholder": "සේවාදායක ලොග් වලින් කේතය",
-    "setupCodeHint": "සේවාදායක ලොග් වලින් එක්-වර කේතය ඇතුළත් කරන්න. Docker සමඟ සෑම බ්‍රව්සරයකටම එය අවශ්‍ය වේ.",
+    "setupCodeHint": "සේවාදායක ලොග් වලින් එක්-වර කේතය ඇතුළත් කරන්න.",
     "changePassword": "මුරපදය වෙනස් කරන්න",
     "changeEmail": "ඊමේල් වෙනස් කරන්න",
     "forgotPassword": "මුරපදය අමතකද?",

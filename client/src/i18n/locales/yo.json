@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "koodu iṣeto",
     "setupCodePlaceholder": "koodu lati awọn olupin àkọọlẹ",
-    "setupCodeHint": "Tẹ koodu-akoko kan sii lati awọn akọọlẹ olupin. Pẹlu Docker, gbogbo ẹ̀rọ aṣàwákiri nilo rẹ.",
+    "setupCodeHint": "Tẹ koodu-akoko kan sii lati awọn akọọlẹ olupin.",
     "changePassword": "Yí ọ̀rọ̀ aṣínà padà",
     "changeEmail": "Yí ìmẹ́lì padà",
     "forgotPassword": "Ṣé o gbàgbé ọ̀rọ̀ aṣínà?",

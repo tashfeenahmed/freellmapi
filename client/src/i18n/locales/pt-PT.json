@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Código de configuração",
     "setupCodePlaceholder": "Código dos registos do servidor",
-    "setupCodeHint": "Introduza o código de uso único dos registos do servidor. Com Docker, todos os navegadores precisam dele.",
+    "setupCodeHint": "Introduza o código de uso único dos registos do servidor.",
     "changePassword": "Alterar palavra-passe",
     "changeEmail": "Alterar e-mail",
     "forgotPassword": "Esqueceu-se da palavra-passe?",

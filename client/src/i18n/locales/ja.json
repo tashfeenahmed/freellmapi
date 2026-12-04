@@ -38,7 +38,7 @@
     "serverUnreachableAfter": "）。",
     "setupCode": "セットアップコード",
     "setupCodePlaceholder": "サーバーログからのコード",
-    "setupCodeHint": "サーバーログのワンタイムコードを入力してください。Docker では、どのブラウザでも必要です。",
+    "setupCodeHint": "サーバーログのワンタイムコードを入力してください。",
     "changePassword": "パスワードを変更",
     "changeEmail": "メールアドレスを変更",
     "forgotPassword": "パスワードをお忘れですか？",

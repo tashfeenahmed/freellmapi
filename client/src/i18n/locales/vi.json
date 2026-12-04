@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Mã cài đặt",
     "setupCodePlaceholder": "mã từ nhật ký máy chủ",
-    "setupCodeHint": "Nhập mã một lần từ nhật ký máy chủ. Với Docker, mọi trình duyệt đều cần mã này.",
+    "setupCodeHint": "Nhập mã một lần từ nhật ký máy chủ.",
     "changePassword": "Đổi mật khẩu",
     "changeEmail": "Đổi e-mail",
     "forgotPassword": "Quên mật khẩu?",

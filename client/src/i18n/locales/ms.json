@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod persediaan",
     "setupCodePlaceholder": "kod daripada log pelayan",
-    "setupCodeHint": "Masukkan kod sekali sahaja daripada log pelayan. Dengan Docker, setiap pelayar memerlukannya.",
+    "setupCodeHint": "Masukkan kod sekali sahaja daripada log pelayan.",
     "changePassword": "Tukar kata laluan",
     "changeEmail": "Tukar e-mel",
     "forgotPassword": "Lupa kata laluan?",

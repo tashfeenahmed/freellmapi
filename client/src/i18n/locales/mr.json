@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "सेटअप कोड",
     "setupCodePlaceholder": "सर्व्हर लॉगमधील कोड",
-    "setupCodeHint": "सर्व्हर लॉगमधील एक-वेळ कोड टाका. Docker सोबत प्रत्येक ब्राउझरला तो लागतो.",
+    "setupCodeHint": "सर्व्हर लॉगमधील एक-वेळ कोड टाका.",
     "changePassword": "पासवर्ड बदला",
     "changeEmail": "ईमेल बदला",
     "forgotPassword": "पासवर्ड विसरलात?",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "সেটআপ কোড",
     "setupCodePlaceholder": "সার্ভার লগ থেকে কোড",
-    "setupCodeHint": "সার্ভার লগ থেকে এককালীন কোড দিন। Docker-এ প্রতিটি ব্রাউজারের এটি প্রয়োজন।",
+    "setupCodeHint": "সার্ভার লগ থেকে এককালীন কোড দিন।",
     "changePassword": "পাসওয়ার্ড পরিবর্তন",
     "changeEmail": "ইমেল পরিবর্তন",
     "forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",

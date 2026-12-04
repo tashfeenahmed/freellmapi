@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup-kod",
     "setupCodePlaceholder": "kod från serverloggarna",
-    "setupCodeHint": "Ange engångskoden från serverloggarna. Med Docker behöver varje webbläsare den.",
+    "setupCodeHint": "Ange engångskoden från serverloggarna.",
     "changePassword": "Byt lösenord",
     "changeEmail": "Byt e-post",
     "forgotPassword": "Glömt lösenordet?",
