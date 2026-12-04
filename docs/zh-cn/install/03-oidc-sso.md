@@ -15,7 +15,7 @@ OIDC 完全是**可选功能**。未配置 `OIDC_ISSUER_URL` 与 `OIDC_CLIENT_ID
 - **默认拒绝（Fail-Closed）访问控制：** 控制台内的每个用户都拥有全部上游 API 密钥的完整管理权限。因此，除非配置了 `OIDC_ALLOWED_EMAILS` / `OIDC_ALLOWED_GROUPS`，或显式设置 `OIDC_ALLOW_ANY_USER=true`（由 IdP 侧控制应用访问权限），否则默认拒绝自动创建新账号。
 - **已有本地账号关联：** 若已存在本地控制台账号，通过 OIDC 使用相同且已验证的邮箱登录时，系统会自动关联你的 `(issuer, sub)` 身份。你可以保留密码登录作为备用，也可以用 `OIDC_DISABLE_PASSWORD_LOGIN=true` 仅允许 SSO。
 - **敏感操作（查看/导出密钥）：** 通过 OIDC 自动创建的无密码账号在查看或导出上游密钥时无法输入本地密码。弹窗会显示 **通过 \<提供商\> 重新验证** 按钮，触发一次即时 OIDC 校验（`prompt=login`、`max_age=60`），验证通过后 5 分钟内允许查看或导出密钥。
-- **应急恢复：** 如果 IdP 不可用且开启了 `OIDC_DISABLE_PASSWORD_LOGIN=true`，取消该环境变量（或运行 `npm run reset-password -w server`）即可恢复本地密码登录。
+- **应急恢复：** 如果 IdP 不可用且开启了 `OIDC_DISABLE_PASSWORD_LOGIN=true`，取消该环境变量即可恢复本地密码登录。
 
 ---
 
