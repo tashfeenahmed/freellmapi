@@ -58,7 +58,7 @@ docker compose logs -f freellmapi
   First-run setup code: <10 个字符>
 ```
 
-使用默认的 Compose 文件时，端口只发布在宿主机的 `127.0.0.1` 上，Compose 会把这个地址作为 `FREELLMAPI_HOST_BIND` 传入容器。此时 Docker 宿主机上的浏览器无需代码即可创建第一个账户。以下情况需要代码：端口发布在 `0.0.0.0` 或局域网地址上（`HOST_BIND`）、直接 `docker run`、在转发客户端地址的反向代理后面，或旧的 `docker-compose.yml` 没有设置 `FREELLMAPI_HOST_BIND`（更新这个文件即可获得新行为）。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。重启会生成新代码；第一个账户创建后，代码即失效。要跳过这一步，请用[声明式配置](../install/01-install.md#声明式启动配置)的 `admin` 条目创建账户，此时不会生成代码。
+使用默认的 Compose 文件时，端口只发布在宿主机的 `127.0.0.1` 上，Compose 会把这个地址作为 `FREELLMAPI_HOST_BIND` 传入容器。此时 Docker 宿主机上的浏览器无需代码即可创建第一个账户。以下情况需要代码：端口发布在 `0.0.0.0` 或局域网地址上（`HOST_BIND`）、直接 `docker run`、在转发客户端地址的反向代理后面，或旧的 `docker-compose.yml` 没有设置 `FREELLMAPI_HOST_BIND`（更新这个文件即可获得新行为）。请只通过 `HOST_BIND` 修改发布地址：如果手动修改 `ports:` 一行，也要把 `FREELLMAPI_HOST_BIND` 设为同一个地址，否则服务器会误以为端口只在本机发布。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。重启会生成新代码；第一个账户创建后，代码即失效。要跳过这一步，请用[声明式配置](../install/01-install.md#声明式启动配置)的 `admin` 条目创建账户，此时不会生成代码。
 
 打开 http://localhost:3001 ，在「密钥」页添加提供方密钥，并从该页顶部拿到你的统一 API 密钥——你的 OpenAI SDK 要指向的就是它。
 
