@@ -285,6 +285,21 @@ print(resp.choices[0].message.content)
 
 `POST /v1/images/generations`、`POST /v1/videos/generations` 和 `POST /v1/audio/speech` 会在提供媒体模型的提供方之间路由。图像和语音也接受自定义的 OpenAI 兼容媒体端点，视频不接受。可以在仪表盘的 **模型 → 图像 / 视频 / 音频** 标签页里浏览和开关它们。
 
+图像生成也可以编辑图像。在提示词之外发送 `image` 字段：一个字符串，或包含 1 到 4 个字符串的数组。每个字符串是 base64 图像、`data:` URL 或 `https://` URL。这是对生成端点的扩展。网关没有 OpenAI 的 multipart `POST /v1/images/edits`，所以 OpenAI SDK 的 `images.edit()` 不可用；请改为向 `/v1/images/generations` 发送 JSON：
+
+```bash
+curl http://localhost:3001/v1/images/generations \
+  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"make the sky orange","image":"https://example.com/photo.png","response_format":"b64_json"}'
+```
+
+- 只有接受源图像的提供方会收到编辑请求：Cloudflare FLUX.2 模型（最多 4 张，每张不大于 512x512，以 `input_image_0` 到 `input_image_3` 发送）和 AI Horde（1 张，以 `source_image` 加 `source_processing: "img2img"` 发送）。网关不会把编辑请求发给只做文生图的提供方，因为它会忽略图像。
+- 图像必须是 PNG、JPEG 或 WebP。网关根据字节判断类型，而不是根据 `data:` URL 或 `Content-Type` 头。每张图像上限 8 MB，所有图像合计上限 16 MB。
+- `https://` URL 由网关下载。每次重定向都会检查 URL，回环、私有、链路本地和云元数据地址都会被拒绝，即使没有设置 `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` 也是如此。`http://` URL 会被拒绝。
+- 错误：图像无效、下载被拒绝或失败，或者指定的 `model` 不能编辑，返回 `400`。没有任何能编辑的提供方有可用密钥时，返回 `503`。
+- `response_format` 对编辑与对生成的作用相同。
+
 图像生成接受 `response_format`，`data` 中的每一项总会带有你要求的字段：
 
 - `"b64_json"`：每一项都有 `b64_json`。提供方只返回 URL 时，网关会下载图像（每次重定向都检查 URL，上限 16 MB，超时 60 秒）并编码。下载失败时会尝试下一家提供方。

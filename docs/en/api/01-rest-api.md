@@ -300,7 +300,20 @@ Anthropic's `document` content blocks are accepted on `/v1/messages` when their 
 
 `POST /v1/images/generations`, `POST /v1/videos/generations`, and `POST /v1/audio/speech` route across the providers that serve media models. Images and speech also accept custom OpenAI-compatible media endpoints; video does not. Browse and toggle them on the dashboard's **Models → Image / Video / Audio** tabs.
 
-Image generation accepts an optional `image` field (a base64 string, `data:` URL, `https://` URL, or an array of up to four of those), which turns the request into an edit (img2img). Editing rides the generations endpoint rather than OpenAI's multipart `/v1/images/edits` surface, and routes only to providers that accept a source image: Cloudflare's FLUX.2 deployments (`input_image_0..3` on the multipart flavor) and AI Horde (`source_image`, one input). Pinning a text-to-image-only model with `image` set returns 400.
+Image generation also edits images. Send an `image` field with the prompt: one string, or an array of 1 to 4 strings. Each string is a base64 image, a `data:` URL, or an `https://` URL. This is an extension of the generations endpoint. The gateway does not have OpenAI's multipart `POST /v1/images/edits`, so the OpenAI SDK's `images.edit()` does not work; send JSON to `/v1/images/generations` instead:
+
+```bash
+curl http://localhost:3001/v1/images/generations \
+  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"make the sky orange","image":"https://example.com/photo.png","response_format":"b64_json"}'
+```
+
+- Only providers that accept a source image get an edit request: Cloudflare FLUX.2 models (up to 4 images, each 512x512 or smaller, sent as `input_image_0` to `input_image_3`) and AI Horde (1 image, sent as `source_image` with `source_processing: "img2img"`). The gateway never sends an edit to a text-to-image provider, because that provider would ignore the image.
+- The image must be PNG, JPEG or WebP. The gateway reads the type from the bytes, not from the `data:` URL or the `Content-Type` header. The limit is 8 MB for each image and 16 MB for all images together.
+- An `https://` URL is downloaded by the gateway. The URL is checked on every redirect, and loopback, private, link-local and cloud metadata addresses are refused, also when `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` is not set. `http://` URLs are refused.
+- Errors: a bad image, a refused or failed download, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
+- `response_format` works the same for edits as for generation.
 
 Image generation accepts `response_format`, and each item in `data` always has the field you ask for:
 
