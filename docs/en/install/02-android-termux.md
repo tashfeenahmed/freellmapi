@@ -95,6 +95,17 @@ The dependency installation did not complete. Run `npm install --no-audit --no-f
 
 Stop the process using port 3001 or 5173, or configure a different `PORT` in the repository's `.env` file.
 
+### `/usr/bin/env` is missing when running a script
+
+Termux keeps its tools under `/data/data/com.termux/files/usr`, so a script whose shebang is `#!/usr/bin/env bash` (or `node`) cannot be executed directly. Run it through the interpreter instead:
+
+```bash
+bash scripts/dev-bootstrap.sh
+node cli/dist/index.js   # after npm run build
+```
+
+`termux-fix-shebang` rewrites those first lines in place to the Termux path. Do not commit or push that change: the path only exists on Android and breaks CI and every other platform. If you use it for local convenience, run `git checkout -- <file>` before committing, or rely on the `npm run test:shebangs` guard.
+
 ### The process stops when the screen turns off
 
 Use `termux-wake-lock` and disable battery optimization for Termux in Android settings.

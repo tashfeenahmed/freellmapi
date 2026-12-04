@@ -95,6 +95,17 @@ pkg install -y nodejs-lts
 
 停止占用 3001 或 5173 端口的进程，或在仓库的 `.env` 文件中配置另一个 `PORT`。
 
+### 运行脚本时提示找不到 `/usr/bin/env`
+
+Termux 把工具安装在 `/data/data/com.termux/files/usr` 下，所以首行为 `#!/usr/bin/env bash`（或 `node`）的脚本无法直接执行。请通过解释器运行：
+
+```bash
+bash scripts/dev-bootstrap.sh
+node cli/dist/index.js   # 先运行 npm run build
+```
+
+`termux-fix-shebang` 会把首行原地改写为 Termux 路径。不要提交或推送这一改动：该路径只存在于 Android，会破坏 CI 和其他所有平台。如果只是本地图方便使用了它，请在提交前运行 `git checkout -- <file>`，或者依赖 `npm run test:shebangs` 检查。
+
 ### 屏幕关闭后进程停止
 
 使用 `termux-wake-lock`，并在 Android 设置中为 Termux 关闭电池优化。
