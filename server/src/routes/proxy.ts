@@ -1188,9 +1188,10 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   const clientAbort = new AbortController();
   res.once('close', () => { if (!res.writableEnded) clientAbort.abort(); });
   try {
+    // OpenAI's default is `url`: a client that sends no response_format reads data[0].url.
     const result = await runImageGeneration(parsed.data.model, {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
-    }, clientAbort.signal);
+    }, clientAbort.signal, parsed.data.response_format ?? 'url');
     res.json({
       created: Math.floor(Date.now() / 1000),
       data: result.images,

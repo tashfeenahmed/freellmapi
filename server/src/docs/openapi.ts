@@ -159,7 +159,10 @@ export const openapiSpec = {
         },
         responses: {
           '200': {
-            description: 'Generated image(s), as URLs or base64 depending on `response_format`.',
+            description:
+              'Generated image(s). Every item has the field `response_format` asks for: `b64_json`, or `url` ' +
+              '(the default; a `data:` URL when the provider returned base64). Fields the provider returned are kept, ' +
+              'so an item can have both.',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ImageResponse' },
@@ -1148,7 +1151,14 @@ export const openapiSpec = {
           prompt: { type: 'string', minLength: 1 },
           n: { type: 'integer', minimum: 1, maximum: 4 },
           size: { type: 'string', example: '1024x1024' },
-          response_format: { type: 'string', enum: ['url', 'b64_json'] },
+          response_format: {
+            type: 'string',
+            enum: ['url', 'b64_json'],
+            default: 'url',
+            description:
+              '`b64_json`: a provider URL is downloaded (guarded, 16 MB limit) and encoded; if that fails the next ' +
+              'provider is tried. `url`: a base64 result is also sent as a `data:` URL. Provider URLs can expire.',
+          },
         },
       },
       ImageResponse: {
@@ -1160,7 +1170,7 @@ export const openapiSpec = {
             items: {
               type: 'object',
               properties: {
-                url: { type: 'string' },
+                url: { type: 'string', description: 'Provider URL, or a `data:<mime>;base64,...` URL.' },
                 b64_json: { type: 'string' },
               },
             },
