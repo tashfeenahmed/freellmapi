@@ -123,7 +123,15 @@ export interface VideoResult {
   video: Buffer;
   contentType: string;
 }
-export interface ImageParams { prompt: string; n?: number; size?: string }
+export interface ImageParams {
+  prompt: string;
+  n?: number;
+  size?: string;
+  image?: string[];
+  /** `image` inputs already decoded + validated by runImageGeneration, so
+   *  the bytes resolve once per request rather than once per chain row. */
+  inputImages?: { bytes: Buffer; mime: string }[];
+}
 /** OpenAI's image `response_format` (see applyImageResponseFormat). */
 export type ImageResponseFormat = 'url' | 'b64_json';
 export interface SpeechParams { input: string; voice?: string; format?: string }
@@ -321,10 +329,14 @@ async function downloadCheckedMedia(
   maxBytes: number,
   remaining: () => number,
   clientSignal?: AbortSignal,
+  // A URL the API caller sent (not one a provider returned): loopback and
+  // private addresses are refused on every hop whatever the env flag says,
+  // and an error body is not read or echoed back.
+  callerSupplied = false,
 ): Promise<{ body: Buffer; contentType: string | null }> {
   let url = rawUrl;
   for (let hop = 0; ; hop++) {
-    const verdict = await assessProviderUrl(url);
+    const verdict = await assessProviderUrl(url, callerSupplied ? { blockPrivate: true } : {});
     if (!verdict.allowed) {
       throw new MediaError(`${platform} returned an unusable ${modality} URL: ${verdict.reason}`, 502);
     }
@@ -346,6 +358,10 @@ async function downloadCheckedMedia(
       continue;
     }
     if (!res.ok) {
+      if (callerSupplied) {
+        await res.body?.cancel().catch(() => {});
+        throw new MediaError(`${platform} URL returned HTTP ${res.status}`, 502);
+      }
       const text = await res.text().catch(() => '');
       throw new MediaError(`${platform} ${res.status}: ${text.slice(0, 200)}`, res.status, undefined,
         parseRetryAfterMs(res.headers?.get('retry-after') ?? null));
@@ -458,6 +474,66 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   header.write('data', 36);
   header.writeUInt32LE(pcm.length, 40);
   return Buffer.concat([header, pcm]);
+}
+
+/** Adapters that can take a source image for editing. Cloudflare's FLUX.2
+ *  deployments accept `input_image_N` on their multipart flavor only; AI
+ *  Horde takes `source_image` on its native v2 API. */
+function canEditImageRow(row: MediaModelRow): boolean {
+  if (row.platform === 'aihorde') return true;
+  if (row.platform === 'cloudflare') return mediaRequestStyle(row) === 'multipart';
+  return false;
+}
+
+/** Caps on caller-supplied source images: each one, and all of them together. */
+const MAX_EDIT_INPUT_BYTES = 8 * 1024 * 1024;
+const MAX_EDIT_INPUTS_TOTAL_BYTES = 16 * 1024 * 1024;
+/** Formats every edit-capable adapter accepts as a source image. */
+const EDIT_INPUT_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/** Normalize `image` inputs to bytes, once for the whole chain: data-URL and
+ *  bare base64 decode inline; https URLs go through the assessed-download
+ *  path (URL check on every redirect, loopback/private/link-local refused,
+ *  byte cap, one shared timeout). Every failure here is the caller's bad
+ *  input, never a provider fault, so it always surfaces as 400. */
+async function resolveImageInputs(
+  inputs: string[],
+  clientSignal?: AbortSignal,
+): Promise<{ bytes: Buffer; mime: string }[]> {
+  const out: { bytes: Buffer; mime: string }[] = [];
+  const deadline = Date.now() + FETCH_TIMEOUT_MS;
+  let total = 0;
+  for (const [i, input] of inputs.entries()) {
+    const which = inputs.length > 1 ? `image input ${i + 1}` : 'image input';
+    const budget = Math.min(MAX_EDIT_INPUT_BYTES, MAX_EDIT_INPUTS_TOTAL_BYTES - total);
+    let bytes: Buffer;
+    if (/^https:\/\//i.test(input)) {
+      const remaining = () => {
+        const left = deadline - Date.now();
+        if (left <= 0) throw new MediaError('image input download timed out', 504);
+        return left;
+      };
+      try {
+        bytes = (await downloadCheckedMedia(input, 'image input', 'image', budget, remaining, clientSignal, true)).body;
+      } catch (e) {
+        throwIfClientGone(clientSignal);
+        const detail = e instanceof MediaError ? e.message : 'download failed';
+        if (/too large/.test(detail)) throw new MediaError(`${which} is too large`, 400);
+        throw new MediaError(`could not load ${which}: ${detail}`, 400);
+      }
+    } else {
+      const b64 = input.startsWith('data:') ? input.slice(input.indexOf(',') + 1) : input;
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new MediaError(`${which} is not valid base64, a data: URL or an https:// URL`, 400);
+      bytes = Buffer.from(b64, 'base64');
+      if (bytes.length > budget) throw new MediaError(`${which} is too large`, 400);
+    }
+    total += bytes.length;
+    // Magic bytes decide the type; a content-type header is not proof.
+    const mime = sniffImageMime(bytes);
+    if (!mime || !EDIT_INPUT_MIMES.has(mime)) throw new MediaError(`${which} is not a PNG, JPEG or WebP image`, 400);
+    out.push({ bytes, mime });
+  }
+  return out;
 }
 
 async function callImageProvider(
@@ -621,6 +697,14 @@ async function callImageProvider(
         form.append('prompt', p.prompt);
         form.append('width', String(w));
         form.append('height', String(h));
+        // FLUX.2 takes up to 4 reference images (each ≤512x512) as
+        // input_image_0..3 for editing; the chain gate keeps this to the
+        // multipart deployments that accept them.
+        if (p.inputImages?.length) {
+          for (const [i, img] of p.inputImages.slice(0, 4).entries()) {
+            form.append(`input_image_${i}`, new Blob([img.bytes], { type: img.mime }));
+          }
+        }
         init = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form };
       } else {
         // Cloudflare's FLUX.1 Schnell schema is prompt-only; dimensions that
@@ -688,6 +772,7 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
   const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art']:['sensenova/sensenova-u1.5-lite'];
   if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
+  if(horde&&p.image&&p.image.length>1)throw new MediaError('AI Horde img2img accepts one source image',400);
   if(!horde&&!key)throw new MediaError('xKiro key required',401);
   if(!cpuCanRunSharp())throw new MediaError('Image decoder unavailable',502);
   const sharp=(await import('sharp')).default,base=horde?'https://aihorde.net/api/v2/generate/':'https://api.xkiro.com/v1/images/generations';
@@ -699,7 +784,21 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
   const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
-  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+  // Horde img2img: source_image/source_processing are top-level job fields
+  // (GenerationInputStable), NOT inside params. Keep the adapter's 512
+  // square output; non-square sources stretch, strength/mask knobs are out
+  // of scope for now. xKiro's OpenAI shape has no edit field at all.
+  const source=horde?p.inputImages?.[0]:undefined;
+  let sourceB64:string|undefined;
+  if(source){
+    // The Horde contract names a base64-encoded webp; transcode whatever the
+    // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
+    let webp:Buffer;
+    try{webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
+    catch{throw new MediaError('image input could not be decoded (corrupt, or over 16 megapixels)',400);}
+    sourceB64=webp.toString('base64');
+  }
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
   try { for(;;){
     await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
@@ -1445,7 +1544,19 @@ export async function runImageGeneration(
   clientSignal?: AbortSignal,
   responseFormat?: ImageResponseFormat,
 ): Promise<ImageResult> {
-  const chain = resolveMediaChain(model, 'image');
+  const all = resolveMediaChain(model, 'image');
+  // Editing requests only reach adapters that accept source images; the rest
+  // would 400 one by one anyway, so the chain is trimmed up front.
+  let chain = all;
+  if (params.image?.length) {
+    chain = all.filter(canEditImageRow);
+    if (!chain.length) {
+      throw model && model !== 'auto'
+        ? new MediaError(`Image model '${model}' cannot edit images`, 400)
+        : new MediaError('No image providers that can edit a source image are configured.', 503);
+    }
+    params.inputImages = await resolveImageInputs(params.image, clientSignal);
+  }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
   const hints = new RetryHintTracker();
@@ -1504,6 +1615,9 @@ export async function runImageGeneration(
         credential.release();
       }
     } while (row.platform === 'custom' || hordeAnonymousRetry);
+  }
+  if (params.image?.length && !lastError) {
+    throw new MediaError('No image provider that can edit a source image (Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
   }
   throw chainError('image', lastError, hints);
 }
