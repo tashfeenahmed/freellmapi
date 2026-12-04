@@ -4,7 +4,9 @@
 
 O FreeLLMAPI é um roteador de modelos de inteligência artificial que você executa localmente. Ele reúne provedores e endpoints personalizados em uma única API, escolhe um modelo disponível para cada solicitação e pode tentar outro quando houver falhas ou limites de uso. As chaves dos provedores são armazenadas criptografadas.
 
-[English](README.md) · **Português (Brasil)** · [Catálogo de modelos](https://freellmapi.co/models.html) · [Documentação completa em inglês](docs/en/README.md)
+[English](README.md) · **Português (Brasil)** · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md)
+
+[Catálogo de modelos](https://freellmapi.co/models.html) · [Documentação completa em inglês](docs/en/README.md)
 
 ![Painel de modelos do FreeLLMAPI](repo-assets/github-hero.png)
 
@@ -15,7 +17,7 @@ O FreeLLMAPI é um roteador de modelos de inteligência artificial que você exe
 - Roteamento automático, estratégias configuráveis e alternativas quando um provedor falha ou atinge um limite.
 - Controle de uso por chave e painel para administrar provedores, modelos e estatísticas.
 - Suporte a endpoints personalizados compatíveis com OpenAI, incluindo servidores locais.
-- Catálogo de modelos atualizado por um feed assinado; a versão gratuita recebe um retrato mensal, enquanto o plano premium recebe atualizações mais recentes.
+- Catálogo de modelos atualizado por um feed assinado; as instalações gratuitas recebem o snapshot mensal, no qual cada modelo entra 30 dias depois de chegar ao feed ao vivo, enquanto os roteadores Premium recebem o modelo no mesmo dia.
 - Integração com clientes e agentes de programação, incluindo Claude Code, Codex CLI, Gemini CLI, Cursor e outros.
 
 A disponibilidade dos modelos e seus limites dependem de cada provedor e das chaves configuradas. Consulte o [catálogo](https://freellmapi.co/models.html) para conhecer as opções.
@@ -53,10 +55,12 @@ Se você já estiver no diretório do projeto, comece em `npm install`. Preserve
 
 ## Primeiros passos
 
-1. Abra [http://localhost:3001](http://localhost:3001).
+1. Abra [http://localhost:3001](http://localhost:3001). Com `npm run dev`, o painel de desenvolvimento fica em [http://localhost:5173](http://localhost:5173).
 2. Na página **Keys**, adicione as chaves dos provedores que deseja usar.
 3. Ajuste a ordem da **Fallback Chain**, se desejar.
-4. Copie a chave unificada exibida na página **Keys** e use-a nos seus aplicativos.
+4. Copie a chave unificada exibida no topo da página **Keys** e use-a nos seus aplicativos.
+
+O primeiro acesso cria a conta do painel. A instalação padrão publica a porta somente neste computador (`127.0.0.1`), então um navegador neste computador cria a conta sem código. Se a porta estiver aberta para a sua rede local (`HOST_BIND=0.0.0.0`), se você usar `docker run` diretamente ou se houver um proxy reverso na frente, o formulário pedirá um código de configuração de uso único. O servidor mostra esse código no log ao iniciar: leia-o com `docker compose logs freellmapi`. Uma instalação anterior mantém o `docker-compose.yml` antigo e pede o código até que esse arquivo seja atualizado.
 
 O painel oferece português entre os idiomas disponíveis; a opção pode ser alterada nas configurações.
 
