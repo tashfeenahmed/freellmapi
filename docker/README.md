@@ -94,6 +94,9 @@ mounts must already be writable by that user; back up existing data before
 changing ownership. The entrypoint does not attempt privileged repairs on normal
 startup.
 
+The Dockerfile builds on Alpine Linux; custom `NODE_IMAGE` build arguments must
+use a compatible Node Alpine image.
+
 Some PaaS platforms mount persistent storage as root-owned. Only when needed,
 explicitly override the container user with `--user root` (or `user: root` in a
 local Compose override). The existing entrypoint then makes a best-effort

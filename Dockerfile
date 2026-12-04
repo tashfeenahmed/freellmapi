@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_IMAGE=node:24.22.2-bookworm-slim
+ARG NODE_IMAGE=node:24.22.2-alpine3.24
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
@@ -9,9 +9,7 @@ WORKDIR /app
 # binary (notably the linux/arm64 leg under QEMU) it compiles from source via
 # node-gyp, which needs Python + a C++ toolchain. These live only in the build
 # stages — the runtime image copies the already-compiled node_modules.
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache python3 make g++
 
 COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
@@ -40,12 +38,11 @@ RUN npm run build
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 
-# Apply available Debian security updates; package managers are build-only.
-RUN apt-get update \
-  && apt-get upgrade -y --no-install-recommends \
-  && chmod u-s /usr/bin/mount \
-  && rm -rf /var/lib/apt/lists/* \
-    /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
+# Apply Alpine security updates and retain setpriv for the explicit-root
+# volume repair fallback; Node package managers are build-only.
+RUN apk upgrade --no-cache \
+  && apk add --no-cache setpriv \
+  && rm -rf /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
   && rm -f /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
@@ -71,9 +68,30 @@ COPY --from=build --chown=node:node /app/client/dist ./client/dist
 
 RUN mkdir -p /app/server/data && chown -R node:node /app/server/data
 
+RUN --network=none setpriv --reuid=node --regid=node --init-groups -- node --input-type=module -e "\
+  import { createRequire } from 'node:module'; \
+  import { unlinkSync } from 'node:fs'; \
+  const require = createRequire('/app/server/package.json'); \
+  const Database = require('better-sqlite3'); \
+  const db = new Database('/app/server/data/.build-check.db'); \
+  if (db.prepare('select 1 as ok').get().ok !== 1) throw new Error('sqlite check failed'); \
+  db.close(); \
+  unlinkSync('/app/server/data/.build-check.db'); \
+  const sharp = require('sharp'); \
+  await sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } }).png().toBuffer(); \
+  require('undici'); \
+"
+
 # An explicit --user root override lets the entrypoint repair root-owned PaaS
 # volumes before dropping privileges. Normal startup never needs root.
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+RUN --network=none chown root:root /app/server/data \
+  && touch /app/server/data/.ownership-check \
+  && test "$(/usr/local/bin/docker-entrypoint.sh id -u)" = "1000" \
+  && test "$(stat -c %u /app/server/data/.ownership-check)" = "1000" \
+  && rm /app/server/data/.ownership-check \
+  && test "$(setpriv --reuid=node --regid=node --init-groups -- /usr/local/bin/docker-entrypoint.sh id -u)" = "1000"
 
 # Deliberately last of the runtime layers: the SHA changes on every commit, and
 # an ARG/ENV above the COPYs invalidates the cache for all of them on each build.
