@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod konfiguracyjny",
     "setupCodePlaceholder": "kod z logów serwera",
-    "setupCodeHint": "Konfiguracja z innego urządzenia wymaga jednorazowego kodu wydrukowanego w logach serwera przy uruchomieniu.",
+    "setupCodeHint": "Wpisz jednorazowy kod z logów serwera.",
     "changePassword": "Zmień hasło",
     "changeEmail": "Zmień e-mail",
     "forgotPassword": "Nie pamiętasz hasła?",

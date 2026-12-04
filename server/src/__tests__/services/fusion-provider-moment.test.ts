@@ -111,4 +111,64 @@ describe('provider-moment attribution in the fusion retry path (#1347)', () => {
     expect(cooldowns.n).toBe(0);
     expect(penaltyFor(route.modelDbId)).toBeUndefined();
   });
+
+  // #2271: an empty wallet or a suspended account is the KEY's state, not the
+  // model's health. The key is benched; the model is not demoted.
+  it.each([
+    ['402 payment required', () => Object.assign(new Error('API error 402: Payment required'), { status: 402 })],
+    ['403 account suspended', () => Object.assign(new Error('API error 403: Your account has been suspended'), { status: 403 })],
+  ])('a %s benches the key but leaves the model penalty untouched', async (_name, mk) => {
+    const { route } = fakeRoute(mk());
+    await runSlot(route);
+    const cooldowns = getDb().prepare('SELECT COUNT(*) AS n FROM rate_limit_cooldowns WHERE key_id = ?')
+      .get(route.keyId) as { n: number };
+    expect(cooldowns.n).toBe(1);
+    expect(penaltyFor(route.modelDbId)).toBeUndefined();
+  });
+
+  it('a 403 that forbids the model for this tier still demotes the model', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 403: model not available on the free tier'), { status: 403 }));
+    await runSlot(route);
+    expect(penaltyFor(route.modelDbId)).toBeDefined();
+  });
+
+  // Follow-up to #2271: fusion books a failure through the fallback loop's own
+  // helper, so an account verdict costs the key the same on both surfaces: the
+  // 'credit' bench (not the 'tier' one) on every model of the platform.
+  it.each([
+    ['403 account suspended', () => Object.assign(new Error('API error 403: Your account has been suspended'), { status: 403 })],
+    ['402 payment required', () => Object.assign(new Error('API error 402: Payment required'), { status: 402 })],
+  ])('a %s benches the key across the platform with the credit source', async (_name, mk) => {
+    const { route } = fakeRoute(mk());
+    const platformRoute: RouteResult = { ...route, platform: 'groq' };
+    const groqModels = (getDb().prepare(
+      'SELECT COUNT(*) AS n FROM models WHERE platform = ? AND enabled = 1 AND key_id IS NULL',
+    ).get('groq') as { n: number }).n;
+    expect(groqModels).toBeGreaterThan(1);
+    await runSlot(platformRoute);
+    const rows = getDb().prepare('SELECT source FROM rate_limit_cooldowns WHERE key_id = ?')
+      .all(route.keyId) as { source: string }[];
+    expect(rows.length).toBeGreaterThanOrEqual(groqModels);
+    expect(new Set(rows.map(r => r.source))).toEqual(new Set(['credit']));
+  });
+
+  it('a 403 that says the key is invalid gets the short auth bench, not the day-long tier bench', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 403: Invalid API key'), { status: 403 }));
+    await runSlot(route);
+    const row = getDb().prepare('SELECT expires_at_ms, source FROM rate_limit_cooldowns WHERE key_id = ?')
+      .get(route.keyId) as { expires_at_ms: number; source: string };
+    expect(row.source).toBe('heuristic');
+    expect(row.expires_at_ms - Date.now()).toBeLessThanOrEqual(5 * 60 * 1000);
+    expect(penaltyFor(route.modelDbId)).toBeUndefined();
+  });
+
+  it('a daily-quota 429 holds the key until the daily reset', async () => {
+    const { route } = fakeRoute(Object.assign(
+      new Error('API error 429: you have used up your daily free allocation of 10,000 neurons'), { status: 429 },
+    ));
+    await runSlot(route);
+    const row = getDb().prepare('SELECT expires_at_ms, source FROM rate_limit_cooldowns WHERE key_id = ?')
+      .get(route.keyId) as { expires_at_ms: number; source: string };
+    expect(row.source).toBe('authoritative');
+  });
 });

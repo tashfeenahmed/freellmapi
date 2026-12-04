@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Asetuskoodi",
     "setupCodePlaceholder": "Koodi palvelinlokitiedostoista",
-    "setupCodeHint": "Toisen laitteen asentaminen vaatii kertaluonteisen koodin, joka on tulostettu palvelimen lokeihin käynnistyksen yhteydessä.",
+    "setupCodeHint": "Anna kertakäyttöinen koodi palvelimen lokeista.",
     "changePassword": "Vaihda salasana",
     "changeEmail": "Vaihda sähköposti",
     "forgotPassword": "Unohditko salasanan?",

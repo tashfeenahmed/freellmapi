@@ -1,4 +1,4 @@
-# Apify video and images
+# Apify video, images and embeddings
 
 In **Keys**, add your [Apify token](https://console.apify.com/settings/integrations) and sync the catalog. The adapter calls community-maintained Actors on your own Apify account; prompts are sent to the selected Actor for generation.
 
@@ -10,6 +10,9 @@ In **Keys**, add your [Apify token](https://console.apify.com/settings/integrati
 | `wan-video/wan-2.2-fast` | [Wan Video Generator](https://apify.com/pnda/wan-video-generator) | Video: 5 seconds, 480p, Actor-chosen aspect ratio |
 | `LTX-2.5` | [LTX Video Generator (deAPI)](https://apify.com/deapi/ltx-video-generator) | Video: 5 seconds, 16:9 |
 | `black-forest-labs/flux-schnell` | [FLUX Image Generator](https://apify.com/pnda/flux-image-generator) | Image: one PNG at the Actor's default size |
+| `nomic-embed-text-v1.5` | [Vector Embeddings Generator](https://apify.com/mhamas/vector-embeddings-generator) | Text embeddings: 768 dimensions, pinned Actor build |
+
+For embeddings, send `model: "apify/nomic-embed-text-v1.5"` and a string or array of strings to `/v1/embeddings`. Use `input_type: "query"` when searching an index; documents are the default. Input text is sent to the community Actor and stored in the run on your Apify account. The adapter verifies its pricing and requests limited permissions before submission. Each run draws from the same monthly credit as the media routes.
 
 For video, POST a model ID and a `prompt` to `/v1/videos/generations`. A successful response contains the MP4 bytes. Use a client timeout of at least six minutes. Other durations, image input, audio and seeds are rejected. `aspect_ratio` is accepted only as `16:9` on the routes that list it, and is rejected for Seedance and Wan.
 

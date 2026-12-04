@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "کد راه اندازی",
     "setupCodePlaceholder": "کد از لاگ های سرور",
-    "setupCodeHint": "راه‌اندازی از دستگاهی دیگر به کد یکبار مصرفی نیاز دارد که هنگام راه‌اندازی در گزارش‌های سرور چاپ شده است.",
+    "setupCodeHint": "کد یکبار مصرف را از لاگ های سرور وارد کنید.",
     "changePassword": "تغییر رمز عبور",
     "changeEmail": "تغییر ایمیل",
     "forgotPassword": "رمز عبور را فراموش کرده‌اید؟",

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Opsætningskode",
     "setupCodePlaceholder": "kode fra serverloggene",
-    "setupCodeHint": "Opsætning fra en anden enhed kræver engangskoden trykt i serverloggene ved opstart.",
+    "setupCodeHint": "Indtast engangskoden fra serverloggene.",
     "changePassword": "Skift adgangskode",
     "changeEmail": "Skift e-mail",
     "forgotPassword": "Glemt adgangskode?",

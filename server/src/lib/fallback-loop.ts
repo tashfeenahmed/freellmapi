@@ -69,6 +69,7 @@ import {
   isStreamTruncatedError,
   isMethodNotAllowedError,
   isHostConnectionError,
+  isKeyScopedFailure,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
@@ -88,9 +89,11 @@ import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 export const FALLBACK_MAX_RETRIES = 20;
 
 // ── Model-level failure benching ─────────────────────────────────────────────
-// A model that keeps failing upstream (401/429/5xx/empty-stream/timeout) must
-// not keep being picked by auto-routing: every dead-end attempt wastes seconds
-// of user-visible latency. The per-key cooldown above benches the *key*; this
+// A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
+// its tier) must not keep being picked by auto-routing. Key- and
+// account-scoped failures (402, a suspended plan, an invalid key) never count:
+// they say nothing about the model (#2271). Every dead-end attempt wastes
+// seconds of user-visible latency. The per-key cooldown above benches the *key*; this
 // is the model-level counterpart — a sliding window of failures *across keys*
 // that benches the whole MODEL once the streak is convincing. The window counts
 // across keys, so the bench must span keys too: benching only the key that
@@ -145,7 +148,7 @@ function clearModelFailure(route: RouteResult): void {
  *  route's own model is benched by the caller). For KEY-level verdicts only —
  *  an account suspension, an empty balance — never for a model-level one.
  *  Also rules the key out on those models for the rest of THIS request via
- *  state.skipKeys, so the loop's next hop cannot land on the same account.
+ *  skipKeys, so the next hop cannot land on the same account.
  *  Never throws: an unreadable catalog leaves the narrower per-route bench in
  *  place.
  */
@@ -153,7 +156,7 @@ function benchKeyAcrossPlatform(
   route: RouteResult,
   durationMs: number,
   source: CooldownSource,
-  state: FallbackState,
+  skipKeys: Set<string>,
   reason: string,
 ): void {
   let modelIds: string[] = [];
@@ -169,10 +172,43 @@ function benchKeyAcrossPlatform(
   for (const modelId of modelIds) {
     if (modelId === route.modelId) continue;
     setCooldown(route.platform, modelId, route.keyId, durationMs, source);
-    state.skipKeys.add(`${route.platform}:${modelId}:${route.keyId}`);
+    skipKeys.add(`${route.platform}:${modelId}:${route.keyId}`);
     benched++;
   }
   console.warn(`[FallbackLoop] ${route.platform} key ${route.keyId} ${reason}; benched it on ${benched + 1} model(s) for ${durationMs < 120_000 ? `${Math.round(durationMs / 1000)}s` : `${Math.round(durationMs / 60_000)}min`}`);
+}
+
+/**
+ * The cooldown for one failed attempt, shared by the fallback loop and the
+ * fusion panel so both book a failure the same way: bench the model+key with
+ * cooldownDecisionForError, extend a Workers AI daily-neurons verdict to the
+ * whole Cloudflare account, and extend an ACCOUNT verdict (a suspended plan, an
+ * empty wallet) to the key's other models on the platform. Returns the
+ * decision so the caller can reuse its duration and provenance.
+ */
+export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Set<string>): CooldownDecision {
+  const decision = cooldownDecisionForError(route, err);
+  setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
+  // Workers AI's daily neurons pool is per ACCOUNT: bench every model on every
+  // token of the same account with this route's own duration and provenance.
+  if (route.platform === 'cloudflare') benchCloudflareAccount(route.apiKey, err, decision.durationMs, decision.source);
+  // A suspended ACCOUNT fails every model behind the key identically. The
+  // per-route cooldown above benches only the model that happened to be
+  // tried, so the next request picks the platform's next model and pays the
+  // same round trip again — on a platform with a large catalog that is the
+  // whole failover budget, every request, until each model has tripped
+  // separately. Bench the key across the platform's catalog in one go.
+  if (isAccountSuspendedError(err)) {
+    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys, 'reports the account suspended');
+  } else if (isPaymentRequiredError(err)) {
+    // A 402 is the ACCOUNT's balance, not one model's (#1239: one broke
+    // HuggingFace key answered three different models with 402 in a single
+    // request, three hops spent rediscovering the same empty wallet). Bench
+    // the key on every model of the platform for the credit window.
+    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
+      isApinexCheckinRequired(route.platform, err) ? 'requires daily website check-in' : 'is out of credits (402)');
+  }
+  return decision;
 }
 
 // ── Wall-clock retry budget ──────────────────────────────────────────────────
@@ -393,6 +429,11 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
   // Never clear a proven 402 merely because /balance validated the key.
   if (isApinexCheckinRequired(route.platform, err)) return { durationMs: 15 * 60_000, source: 'checkin' };
   if (isPaymentRequiredError(err)) return { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' };
+  // An invalid key (401, or a 403 that says so): the loop books it through
+  // recordAuthFailure and never gets here, but fusion books every retryable
+  // failure through this function, and a key-invalid 403 is retryable (403s
+  // are). Same bench as recordAuthFailure, not the day-long tier bench.
+  if (isKeyAuthError(err)) return { durationMs: AUTH_FAILURE_COOLDOWN_MS, source: 'heuristic' };
   // Before the model-forbidden check: a suspended account is a 403 too, but
   // it is the KEY that is out, for as long as an empty balance would be — and
   // under the same operator ceiling (#952).
@@ -526,7 +567,10 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // same tier ceiling), so it would reject the same request identically.
   // A model-scoped overload also affects sibling keys: skip directly to a
   // different model while keeping the rest of the provider available.
-  if (isModelNotFoundError(err) || isModelAccessForbiddenError(err) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
+  // A 403 that is really the ACCOUNT (an empty wallet worded as a 403, a
+  // suspended plan) is not the model's tier: a sibling key is another account
+  // and may serve this model, so it must not rule the model out (#2271).
+  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
     state.skipModels.add(route.modelDbId);
   }
   // A stale CATALOG (not a single dead model) answers model-not-found on every
@@ -659,11 +703,9 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
     return false;
   }
   if (consumeSkipBenchExemption(route, err)) return true;
-  const decision = cooldownDecisionForError(route, err);
-  setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
-  // Workers AI's daily neurons pool is per ACCOUNT: bench every model on every
-  // token of the same account with this route's own duration and provenance.
-  if (route.platform === 'cloudflare') benchCloudflareAccount(route.apiKey, err, decision.durationMs, decision.source);
+  // Also benches the key across the platform for an account verdict (a
+  // suspended plan, an empty wallet): see applyCooldownForError.
+  const decision = applyCooldownForError(route, err, state.skipKeys);
   // A truncated stream (200 + partial SSE, no [DONE]/finish_reason) on the
   // SAME route repeatedly is a sick edge, not bad luck — but a single one is
   // common enough on flaky free gateways that benching on first sight would
@@ -699,30 +741,16 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
       noteToolRejection(tk, now);
     }
   }
-  // A suspended ACCOUNT fails every model behind the key identically. The
-  // per-route cooldown above benches only the model that happened to be
-  // tried, so the next request picks the platform's next model and pays the
-  // same round trip again — on a platform with a large catalog that is the
-  // whole failover budget, every request, until each model has tripped
-  // separately. Bench the key across the platform's catalog in one go, and
-  // rule the platform out for the rest of this request: a sibling key would
-  // be a different account, but with the budget already spent on this one
-  // the next PROVIDER is the better hop.
+  // A suspended account (benched across the platform above) also rules the
+  // platform out for the rest of this request: a sibling key would be a
+  // different account, but with the budget already spent on this one the next
+  // PROVIDER is the better hop. An empty wallet (402) leaves the platform in
+  // play: a sibling key is a different wallet and may well have credits.
   if (isAccountSuspendedError(err)) {
     if (route.platform !== 'custom') {
       state.skipPlatforms.add(route.platform);
     }
-    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, state, 'reports the account suspended');
-  } else if (isPaymentRequiredError(err)) {
-    // A 402 is the ACCOUNT's balance, not one model's (#1239: one broke
-    // HuggingFace key answered three different models with 402 in a single
-    // request, three hops spent rediscovering the same empty wallet). Bench
-    // the key on every model of the platform for the credit window. Unlike a
-    // suspension the platform itself stays in play: a sibling key is a
-    // different wallet and may well have credits, so only THIS key is out.
-    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, state,
-      isApinexCheckinRequired(route.platform, err) ? 'requires daily website check-in' : 'is out of credits (402)');
-  } else if (isHostConnectionError(err) && route.platform !== 'custom') {
+  } else if (!isPaymentRequiredError(err) && isHostConnectionError(err) && route.platform !== 'custom') {
     // #2080: a reset / refused / unresolvable connection is the provider's
     // HOST, and every model of the platform sits behind that host. The platform
     // is already ruled out for THIS request above (isProviderLevelError), but
@@ -735,7 +763,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
     // the cooldown probe lifts the bench early once the host answers again.
     // Custom relays are exempt like the platform skip above (#2023): every
     // relay shares the platform id 'custom', so this would bench other hosts.
-    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, state,
+    benchKeyAcrossPlatform(route, decision.durationMs, decision.source, state.skipKeys,
       `could not connect (${summarizeAttemptError(err?.message) || 'network error'})`);
   }
   // #1347 (PR 1): a provider-moment failure (429 / 5xx / timeout / transport)
@@ -745,19 +773,24 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // stops sinking a healthy model out of routing.
   // APINex check-in is a key/account eligibility gate, not a sick model.
   // Do not sink model reliability or rank merely because nobody visited the site.
-  const providerMoment = isApinexCheckinRequired(route.platform, err) ||
+  // #2271: the same holds for every KEY- or ACCOUNT-scoped failure (an empty
+  // wallet, a suspended plan, an invalid key). Counting them let three broke
+  // keys bench the model on a healthy fourth key for MODEL_FAILURE_COOLDOWN_MS,
+  // and demote it in the scorer. The key benches above still apply.
+  const notModelEvidence = isKeyScopedFailure(err) || isApinexCheckinRequired(route.platform, err) ||
     (isProviderMomentAttributionEnabled() && isProviderMomentFailure(err));
-  if (!providerMoment) {
+  if (!notModelEvidence) {
     // Model-level failure benching: a model failing across keys (or repeatedly
     // on one key) must sink out of routing instead of being re-picked every
     // request.
     noteModelFailure(route, now);
   }
   // Model-level penalty only when no sibling key can still serve (#454).
-  if (!providerMoment && !hasOtherUsableKey(route.modelDbId, route.keyId, state.skipKeys)) {
-    // Hard limit signals (429/402) carry the heavier demotion; ordinary
-    // upstream failures (5xx/timeout/empty stream) get a lighter one so the
-    // model sinks gradually instead of being banished on a single blip.
+  if (!notModelEvidence && !hasOtherUsableKey(route.modelDbId, route.keyId, state.skipKeys)) {
+    // A 429 rate limit carries the heavier demotion; ordinary upstream
+    // failures (5xx/timeout/empty stream) get a lighter one so the model sinks
+    // gradually instead of being banished on a single blip. A 402 never gets
+    // here: it is the account's balance, not the model's health.
     if (isRateLimitSignal(err)) {
       recordRateLimitHit(route.modelDbId);
     } else {

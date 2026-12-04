@@ -21,6 +21,8 @@ gate.
 - [Waterfall](https://getwaterfall.org): community free `-free` routes
   (`waterfall::community-free`). The response echoed the requested id exactly
   on every tested route.
+  The Keys page no longer offers Waterfall to new users, because users report
+  that they cannot create new keys (#1768). An existing key keeps working.
 - [Logfare](https://logfare.ai): fair-use free models (`logfare::fair-use`).
   `logfare/auto` echoes `logfare/auto` and `gemma-4-26b` echoes itself.
 

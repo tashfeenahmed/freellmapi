@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Code de configuration",
     "setupCodePlaceholder": "code des journaux du serveur",
-    "setupCodeHint": "La configuration à partir d'un autre appareil nécessite le code à usage unique imprimé dans les journaux du serveur au démarrage.",
+    "setupCodeHint": "Saisissez le code à usage unique des journaux du serveur.",
     "changePassword": "Changer le mot de passe",
     "changeEmail": "Changer l'adresse e-mail",
     "forgotPassword": "Mot de passe oublié ?",

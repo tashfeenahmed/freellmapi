@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup code",
     "setupCodePlaceholder": "code from the server logs",
-    "setupCodeHint": "Setting up from another device needs the one-time code printed in the server logs at startup.",
+    "setupCodeHint": "Enter the one-time code from the server logs.",
     "changePassword": "Change password",
     "changeEmail": "Change email",
     "forgotPassword": "Forgot password?",

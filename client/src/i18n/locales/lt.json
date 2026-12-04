@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Nustatymo kodas",
     "setupCodePlaceholder": "kodas iš serverio žurnalų",
-    "setupCodeHint": "Nustatymui iš kito įrenginio reikia vienkartinio kodo, atspausdinto serverio žurnaluose paleidimo metu.",
+    "setupCodeHint": "Įveskite vienkartinį kodą iš serverio žurnalų.",
     "changePassword": "Keisti slaptažodį",
     "changeEmail": "Keisti el. paštą",
     "forgotPassword": "Pamiršote slaptažodį?",

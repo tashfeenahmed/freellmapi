@@ -3,7 +3,7 @@ import { BaseProvider, providerHttpError, type KeyValidationResult } from './bas
 
 export const APIFY_ORIGIN = 'https://api.apify.com';
 
-/** Video and images only. Never start a paid-per-event Actor to validate a token. */
+/** Media and embeddings only. Never start a paid-per-event Actor to validate a token. */
 export class ApifyProvider extends BaseProvider {
   readonly platform = 'apify' as const;
   readonly name = 'Apify';
@@ -19,7 +19,7 @@ export class ApifyProvider extends BaseProvider {
     throw providerHttpError(res, 'Apify credential check unavailable');
   }
 
-  async chatCompletion(): Promise<ChatCompletionResponse> { throw new Error('Apify serves video and images only'); }
+  async chatCompletion(): Promise<ChatCompletionResponse> { throw new Error('Apify does not serve chat'); }
   // eslint-disable-next-line require-yield
-  async *streamChatCompletion(): AsyncGenerator<ChatCompletionChunk> { throw new Error('Apify serves video and images only'); }
+  async *streamChatCompletion(): AsyncGenerator<ChatCompletionChunk> { throw new Error('Apify does not serve chat'); }
 }

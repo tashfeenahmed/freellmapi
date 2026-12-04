@@ -28,7 +28,7 @@ import {
   observedSpeedRank, TIMEOUT_LATENCY_CAP_MS,
   type HeadroomThresholds,
 } from './scoring.js';
-import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure } from '../lib/error-classify.js';
+import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure } from '../lib/error-classify.js';
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
 import { applyModelWeightOverride, getModelWeightOverrides } from './model-weight-overrides.js';
@@ -344,7 +344,7 @@ const DECAY_AMOUNT = 1;            // remove this much penalty per decay interva
  * Record an upstream failure for a model — increases its penalty so it sinks in
  * priority. Default weight is the LIGHT one for ordinary upstream failures
  * (5xx/timeout/empty stream, +1); callers that know they saw a hard limit
- * signal (429/402) pass the heavier weight — a quota limit is the stronger,
+ * signal (a 429) pass the heavier weight — a quota limit is the stronger,
  * longer-lived health cue.
  */
 export function recordModelFailure(modelDbId: number, weight = PENALTY_PER_FAIL) {
@@ -579,10 +579,19 @@ export function setProviderMomentAttribution(enabled: boolean): void {
   refreshStatsCache(getDb(), true);
 }
 
-// The failure_attribution value for one attempt error, or null when the
-// feature is off or the error is not a provider-moment failure. Route call
-// sites pass this straight through to logRequest.
+// The failure_attribution value for one attempt error. Route call sites pass
+// this straight through to logRequest.
+//   'key_scoped'      — the key or its account failed (an empty wallet, a
+//                       suspended plan, an invalid key; isKeyScopedFailure).
+//                       Always tagged, whatever the switch below says: the
+//                       fallback loop already keeps these out of the model's
+//                       failure window unconditionally (#2271), and the stats
+//                       cache keeps them out of the MODEL's reliability while
+//                       still counting them against the key.
+//   'provider_moment' — only with the #1347 switch on.
+//   null              — everything else.
 export function failureAttributionFor(err: any): string | null {
+  if (isKeyScopedFailure(err)) return 'key_scoped';
   if (!isProviderMomentAttributionEnabled()) return null;
   return isProviderMomentFailure(err) ? 'provider_moment' : null;
 }
@@ -977,11 +986,19 @@ export function refreshStatsCache(db: Db, force = false): void {
   const pmExcluded = isProviderMomentAttributionEnabled()
     ? " AND (failure_attribution IS NULL OR failure_attribution <> 'provider_moment')"
     : '';
+  // #2271 follow-up: 'key_scoped' failures (an empty wallet, a suspended plan,
+  // an invalid key) are evidence about the KEY: counted apart so the per-key
+  // aggregate keeps them and the per-model one drops them. Rows logged before
+  // the tag existed are NULL and keep counting against the model until they
+  // age out of the 7-day window. No backfill: it would fix at most a week of
+  // rows, and the stored text is a sanitized message without the structured
+  // status the classifier trusts first.
   const buckets = db.prepare(`
     SELECT platform, model_id, key_id,
       CAST((julianday('now') - julianday(created_at)) AS INTEGER) AS age_days,
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
+      SUM(CASE WHEN status <> 'success' AND failure_attribution = 'key_scoped' THEN 1 ELSE 0 END) AS key_scoped,
       SUM(CASE WHEN status = 'success' THEN output_tokens ELSE 0 END) AS succ_out,
       SUM(CASE WHEN status = 'success' THEN latency_ms ELSE 0 END) AS succ_lat,
       SUM(CASE WHEN status = 'success' AND ttfb_ms IS NOT NULL THEN ttfb_ms ELSE 0 END) AS succ_ttfb_sum,
@@ -993,7 +1010,7 @@ export function refreshStatsCache(db: Db, force = false): void {
     GROUP BY platform, model_id, key_id, age_days
   `).all(since) as Array<{
     platform: string; model_id: string; key_id: number | null; age_days: number; total: number; successes: number;
-    succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
+    key_scoped: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
     timeouts: number; timeout_lat: number;
   }>;
 
@@ -1008,9 +1025,11 @@ export function refreshStatsCache(db: Db, force = false): void {
   // its handful of successes were quick.
   interface Acc { wSucc: number; wFail: number; wOut: number; wLat: number; wTtfbSum: number; wTtfbCnt: number; wTimeouts: number }
   const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
-  const addBucket = (a: Acc, w: number, b: (typeof buckets)[number]): void => {
+  // keyLevel: the per-key aggregate also counts key-scoped failures; the
+  // per-model one does not (they say nothing about the model).
+  const addBucket = (a: Acc, w: number, b: (typeof buckets)[number], keyLevel: boolean): void => {
     a.wSucc += w * b.successes;
-    a.wFail += w * (b.total - b.successes);
+    a.wFail += w * (b.total - b.successes - (keyLevel ? 0 : b.key_scoped));
     a.wOut += w * b.succ_out;
     a.wLat += w * (b.succ_lat + b.timeout_lat);
     a.wTtfbSum += w * (b.succ_ttfb_sum + b.timeout_lat);
@@ -1033,12 +1052,12 @@ export function refreshStatsCache(db: Db, force = false): void {
     const w = decayWeight(b.age_days);
     let a = acc.get(key);
     if (!a) acc.set(key, a = emptyAcc());
-    addBucket(a, w, b);
+    addBucket(a, w, b, false);
     if (b.key_id != null) {
       const kk = `${key}:${b.key_id}`;
       let ka = keyAcc.get(kk);
       if (!ka) keyAcc.set(kk, ka = emptyAcc());
-      addBucket(ka, w, b);
+      addBucket(ka, w, b, true);
     }
   }
 

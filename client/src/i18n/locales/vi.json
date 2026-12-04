@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Mã cài đặt",
     "setupCodePlaceholder": "mã từ nhật ký máy chủ",
-    "setupCodeHint": "Thiết lập từ thiết bị khác cần có mã một lần được in trong nhật ký máy chủ khi khởi động.",
+    "setupCodeHint": "Nhập mã một lần từ nhật ký máy chủ.",
     "changePassword": "Đổi mật khẩu",
     "changeEmail": "Đổi e-mail",
     "forgotPassword": "Quên mật khẩu?",

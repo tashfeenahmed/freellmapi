@@ -34,6 +34,8 @@ import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { apifyEmbed } from './apify-embeddings.js';
+import { ApifyRunError } from './apify-run.js';
 
 const ROBOFLOW_CLIP_DIMS = new Map<string, number>([
   ['clip/ViT-B-16', 512], ['clip/ViT-B-32', 512], ['clip/RN50', 1024], ['clip/RN101', 512],
@@ -207,6 +209,7 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
 export const EMBEDDING_PLATFORMS = new Set([
+  'apify',
   'roboflow',
   'tanod',
   'freeinference',
@@ -532,6 +535,13 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
 async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
+    case 'apify':
+      if (row.dimensions !== 768) throw new EmbeddingsError('Invalid Apify catalog dimensions', 400);
+      try { return await apifyEmbed(row.model_id, key, inputs, dimensions ?? row.dimensions, (inputType ?? row.input_type) === 'query'); }
+      catch (err) {
+        if (err instanceof ApifyRunError) throw new EmbeddingsError(err.message, err.status);
+        throw new EmbeddingsError('Apify embedding request did not complete', 502);
+      }
     case 'roboflow': {
       const checkpoint = row.model_id;
       const expected = ROBOFLOW_CLIP_DIMS.get(checkpoint);

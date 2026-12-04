@@ -38,7 +38,7 @@
     "serverUnreachableAfter": "）。",
     "setupCode": "設定代碼",
     "setupCodePlaceholder": "伺服器日誌中的代碼",
-    "setupCodeHint": "從其他裝置進行設定時，需要伺服器啟動時印出的一次性代碼。",
+    "setupCodeHint": "請輸入伺服器日誌中的一次性代碼。",
     "changePassword": "變更密碼",
     "changeEmail": "變更電子郵件",
     "forgotPassword": "忘記密碼？",

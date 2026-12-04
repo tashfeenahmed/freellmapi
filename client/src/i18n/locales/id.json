@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kode pengaturan",
     "setupCodePlaceholder": "kode dari log server",
-    "setupCodeHint": "Menyiapkan dari perangkat lain memerlukan kode satu kali yang dicetak di log server saat startup.",
+    "setupCodeHint": "Masukkan kode satu kali dari log server.",
     "changePassword": "Ubah kata sandi",
     "changeEmail": "Ubah e-mail",
     "forgotPassword": "Lupa kata sandi?",

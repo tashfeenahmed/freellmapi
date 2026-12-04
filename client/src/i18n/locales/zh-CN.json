@@ -38,7 +38,7 @@
     "serverUnreachableAfter": "）。",
     "setupCode": "启动代码",
     "setupCodePlaceholder": "来自服务器日志的代码",
-    "setupCodeHint": "从另一台设备完成设置，需要服务器启动时日志中显示的一次性代码。",
+    "setupCodeHint": "请输入服务器日志中的一次性启动代码。",
     "changePassword": "修改密码",
     "changeEmail": "修改邮箱",
     "forgotPassword": "忘记密码？",

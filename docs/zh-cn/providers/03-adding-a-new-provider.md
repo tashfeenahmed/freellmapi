@@ -2,7 +2,7 @@
 
 # 添加新提供方
 
-一篇贡献者走查，与现有 37 个内置平台的接入方式如出一辙。阅读时请把 [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 放在手边——它既是注册表，也是各平台取舍判断的最好文档。
+一篇贡献者走查，与现有 105 个内置平台的接入方式如出一辙。阅读时请把 [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 放在手边——它既是注册表，也是各平台取舍判断的最好文档。
 
 ## 1. 声明平台
 
@@ -10,7 +10,7 @@
 
 ## 2. 选择适配器
 
-- **OpenAI 兼容端点** → 无需新类。带着平台 base URL 注册 `OpenAICompatProvider`，groq、cerebras、openrouter 以及另外约 27 家都是这么做的。
+- **OpenAI 兼容端点** → 无需新类。带着平台 base URL 注册 `OpenAICompatProvider`，groq、cerebras、openrouter 以及另外约 32 家都是这么做的。
 - **线上格式有分歧** → 在独立文件里子类化 `BaseProvider` 并注册。现有先例：
   - `GoogleProvider` —— 原生 Gemini 线上格式；
   - `CohereProvider` / `CloudflareProvider` / `ZhipuProvider` —— 兼容聊天路由外加密钥形状或控制台探测行为；
@@ -35,7 +35,7 @@ register(new OpenAICompatProvider({
 
 | 选项 | 何时使用 | 示例 |
 | --- | --- | --- |
-| `timeoutMs` | 冷启动或隐藏推理超过默认的 15s；按调用覆盖仍然优先。 | google 60s, nvidia 180s, ollama/custom 120s |
+| `timeoutMs` | 冷启动或隐藏推理超过默认值（`OpenAICompatProvider` 为 60s，`BaseProvider` 的 fetch 为 15s）；按调用覆盖仍然优先。 | google 60s, nvidia 180s, ollama/custom 120s |
 | `keyless: true` | 免费档可以匿名使用。提供方省略 Authorization；密钥页会存一行哨兵记录，让路由把该平台视为已配置。 | kilo, ovh |
 | `extraHeaders` | 提供方要求特定请求头。 | openrouter referer/title; routeway/navy browser-style User-Agent behind Cloudflare |
 | `forceSingleToolCall` | 上游拒绝并行工具调用。 | nvidia (#255) |
@@ -45,7 +45,7 @@ register(new OpenAICompatProvider({
 
 ## 4. 把密钥校验做对
 
-`validateKey` 返回布尔值或 `{ valid: false, error }`。用继承来的 `validationResult(res)` 助手把 401/403 变成携带上游原因的诊断性失败。两条从生产中学到的铁律：
+`validateKey` 返回布尔值或 `{ valid: false, error }`。用继承来的 `validationResult(res)` 助手把 401/403 变成携带上游原因的诊断性失败。三条从生产中学到的铁律：
 
 1. **绝不要把公开的模型列表端点当成密钥有效的证据**（pollinations #608、modelscope）：如果 `GET /v1/models` 未鉴权也返回 200，就改为探测某个需要鉴权的东西。
 2. **如果校验消耗计量额度，就缓存它或找一条免费探测** ——见 [#882](02-quotas-and-cooldowns.md#健康检查不得燃烧计量额度882)。健康检查每约 5 分钟对每条已存密钥跑一轮（可用 `HEALTH_CHECK_INTERVAL_MS` 为整个实例调整）。

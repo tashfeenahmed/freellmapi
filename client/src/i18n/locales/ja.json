@@ -38,7 +38,7 @@
     "serverUnreachableAfter": "）。",
     "setupCode": "セットアップコード",
     "setupCodePlaceholder": "サーバーログからのコード",
-    "setupCodeHint": "別のデバイスからセットアップするには、起動時にサーバー ログに出力されるワンタイム コードが必要です。",
+    "setupCodeHint": "サーバーログのワンタイムコードを入力してください。",
     "changePassword": "パスワードを変更",
     "changeEmail": "メールアドレスを変更",
     "forgotPassword": "パスワードをお忘れですか？",

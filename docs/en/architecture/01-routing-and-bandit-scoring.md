@@ -28,7 +28,7 @@ The enabled fallback chain is sourced from (in priority order):
 3. **Global sort alias** — `auto:smart`, `auto:fast`, `auto:cheap`, `auto:reliable`, `auto:balanced`
 4. **Profile by name** — `auto:my-profile`
 
-Each chain row (`ChainRow`) carries the model's static metadata (`intelligence_rank`, `size_label`, `monthly_token_budget`, rate limits, capabilities) plus the **endpoint scope** (`''` for catalog models, `'custom:<base_url_hash>'` for relay models) so two relays serving the same `model_id` are scored and rate-limited independently.
+Each chain row (`ChainRow`) carries the model's static metadata (`intelligence_rank`, `size_label`, `monthly_token_budget`, rate limits, capabilities) plus the **endpoint scope** (`''` for catalog models, the relay's normalized `base_url` for relay models) so two relays serving the same `model_id` are scored and rate-limited independently.
 
 ### Match Tier
 
@@ -47,6 +47,8 @@ weight(age_days) = 0.5^(age_days / 2)
 ```
 
 Each request bucket (grouped by `platform, model_id, key_id, age_days`) contributes decay-weighted pseudo-counts to `successes` and `failures`. Timeouts count as **failures for reliability** but **contribute to speed** (wall-clock latency, zero tokens).
+
+Key- and account-scoped failures (402 or an empty wallet, a suspended account, an invalid key) are logged with `failure_attribution = 'key_scoped'`. They count against the key's own reliability (in-model key selection) but not against the model's. Rows logged before this tag existed keep counting until they leave the 7-day window.
 
 ### Posterior & Sampling
 
@@ -116,7 +118,7 @@ else:                       factor = floor + (1 - floor) * (remaining / rampStar
 - `budgetTokens` = `monthly_token_budget` × `usableKeyCount(platform)` — pools N keys' free tiers.
 - Unknown budget (0 or NULL) → factor = 1 (no opinion).
 
-### Tunable Headroom Thresholds (env / settings: `routing_headroom_ramp_start`, `routing_headroom_floor`)
+### Tunable Headroom Thresholds (settings: `routing_headroom_ramp_start`, `routing_headroom_floor`)
 
 The ramp is now operator-tunable via `GET/PUT /api/settings/headroom` (#989, #899). The thresholds are read **once per chain** instead of per model:
 
@@ -174,10 +176,10 @@ During an operator-declared peak window, free relays are congested, so a model's
 ## 7. Per-Model Weight Overrides (env: `MODEL_ROUTING_OVERRIDES`)
 
 ```
-MODEL_ROUTING_OVERRIDES='{"gpt-4o": {"weight": 0.5}, "llama-3.3-70b": {"weight": 1.5}}'
+MODEL_ROUTING_OVERRIDES='{"gpt-4o": 0.5, "llama-3.3-70b": 1.5}'
 ```
 
-Scales the **final effective score** (after guardrails) so a slow/poor model is demoted without being disabled. A manual `priority` chain can still select it.
+Each value is a plain multiplier from 0 to 2; other values are ignored. Scales the **final effective score** (after guardrails) so a slow/poor model is demoted without being disabled. A manual `priority` chain can still select it.
 
 ---
 
@@ -191,7 +193,7 @@ keySpeed       = speedScore(keyStats.tokPerSec, keyStats.avgTtfbMs)
 keyScore       = 0.75·keyReliability + 0.25·keySpeed
 ```
 
-Returns `null` (fall back to round-robin) when <2 keys have recorded data. Catches expired/drained/region-blocked keys that the rolled-up model bucket cannot see.
+Returns `null` (fall back to round-robin) when the model has fewer than 2 keys or no key has recorded data. Catches expired/drained/region-blocked keys that the rolled-up model bucket cannot see.
 
 ---
 
@@ -199,7 +201,7 @@ Returns `null` (fall back to round-robin) when <2 keys have recorded data. Catch
 
 The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, legacy `/completions`):
 
-- **Max 20 retries** (configurable).
+- **Max 20 attempts** per request (`FALLBACK_MAX_RETRIES`, fixed).
 - **Wall-clock retry budget** (default 45s, setting `fallback_time_budget_ms`). Stops starting new attempts after budget; first retry always allowed.
 - **Hedging** (1d2226a): when budget expires mid-attempt, `abortInFlight()` cancels the upstream fetch instead of waiting for a stall.
 - **Circuit breaker**: `max_consecutive_upstream_fails` (default 0 = off) stops the loop with 503 when the pool looks unhealthy.
@@ -210,24 +212,27 @@ The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/complet
 
 | Error | Skip | Cooldown | Model Penalty | Limit Learning |
 |-------|------|----------|---------------|----------------|
-| 401 invalid key | key only | 5 min (health cycle) | no | no |
-| 402 payment required | key only | 24h | no | no |
-| 403 model forbidden | model | 24h | no | no |
-| 429 daily exhausted | model+key | until UTC midnight / Retry-After | heavy (3) | yes |
-| 429 transient (rpm/tpm) | key only | 90s / escalation ladder | light (1) | yes |
-| 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1) | no |
-| empty completion (reasoning) | key only | **exempt** (streak ≤3) | no | no |
-| context too large | model | — | no | no |
+| 401 invalid key (also a 403 that says the API key is invalid) | key only | 5 min (health cycle) | no | no |
+| 402 payment required (also an empty wallet sent as 429/403) | key only | 24h | no (#2271) | no |
+| 403 account suspended | key on every model of the platform; platform for this request | 24h | no (#2271) | no |
+| 403 model forbidden | model | 24h | light (1)\* | no |
+| 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | heavy (3)\* | yes |
+| 429 transient (rpm/tpm) | key only | 90s / escalation ladder | heavy (3)\* | yes |
+| 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1)\* | no |
+| empty completion (reasoning) | key only | **exempt** (until 3 in a row) | no | no |
+| context too large | model | — | no | yes (context window) |
 | response_format ignored | model | — | no | no |
 
-- **Model-level failure benching** (#806): 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible).
+\* Only when no other usable key of the model remains. With provider-moment attribution on (`routing_provider_moment_attribution`), 429 / 5xx / timeout / transport failures get no model penalty.
+
+- **Model-level failure benching** (#806): 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible). Key- and account-scoped failures (401, 402, account suspended) and APINex check-in do not count (#2271).
 - **Empty-completion streak limit** (#751): 3 consecutive reasoning-truncated completions on same model+key lifts the exemption.
 
 ---
 
 ## 10. Sticky Sessions
 
-- Key = SHA-1(first user message [:: strategyKey]), TTL 30 min.
+- Key = the `x-session-id` header when the client sends one, else SHA-1(first user message [:: strategyKey]). TTL 30 min.
 - Prevents mid-conversation model switches → hallucination spike.
 - Session-affine reasoning trace memory (#797): restores `reasoning_content` stripped by clients on replay, scoped to the model that produced it.
 
@@ -267,7 +272,7 @@ Independent of the routing strategy on purpose — model ranking and key selecti
 
 | Strategy | Behavior |
 |----------|----------|
-| `auto` (default) | Per-key bandit score when ≥2 keys have recorded data, else round-robin |
+| `auto` (default) | Per-key bandit score when the model has ≥2 keys and at least one has recorded data, else round-robin |
 | `least-remaining` | Additionally rank by observed remaining quota — roomiest key first, so the key nearest its cap is held back instead of being the next to 429 |
 | `round-robin` | Strict rotation over the model's keys from the live cursor, one request each, ignoring per-key scores; cooldowns, rate limits, caps and benches still skip a key (#2022) |
 

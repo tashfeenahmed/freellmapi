@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "ಸೆಟಪ್ ಕೋಡ್",
     "setupCodePlaceholder": "ಸರ್ವರ್ ಲಾಗ್‌ಗಳಿಂದ ಕೋಡ್",
-    "setupCodeHint": "ಮತ್ತೊಂದು ಸಾಧನದಿಂದ ಹೊಂದಿಸಲು ಪ್ರಾರಂಭದಲ್ಲಿ ಸರ್ವರ್ ಲಾಗ್‌ಗಳಲ್ಲಿ ಮುದ್ರಿಸಲಾದ ಒಂದು-ಬಾರಿ ಕೋಡ್ ಅಗತ್ಯವಿದೆ.",
+    "setupCodeHint": "ಸರ್ವರ್ ಲಾಗ್‌ಗಳಿಂದ ಒಂದು-ಬಾರಿ ಕೋಡ್ ನಮೂದಿಸಿ.",
     "changePassword": "ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ",
     "changeEmail": "ಇಮೇಲ್ ಬದಲಿಸಿ",
     "forgotPassword": "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?",

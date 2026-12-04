@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Código de configuração",
     "setupCodePlaceholder": "código dos logs do servidor",
-    "setupCodeHint": "A configuração a partir de outro dispositivo precisa do código único impresso nos logs do servidor na inicialização.",
+    "setupCodeHint": "Digite o código único dos logs do servidor.",
     "changePassword": "Alterar senha",
     "changeEmail": "Alterar e-mail",
     "forgotPassword": "Esqueceu a senha?",

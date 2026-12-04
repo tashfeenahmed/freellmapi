@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kurulum kodu",
     "setupCodePlaceholder": "sunucu günlüklerinden kod",
-    "setupCodeHint": "Başka bir cihazdan kurulum, başlangıçta sunucu günlüklerine yazdırılan tek seferlik kodu gerektirir.",
+    "setupCodeHint": "Sunucu günlüklerindeki tek seferlik kodu girin.",
     "changePassword": "Şifre değiştir",
     "changeEmail": "E-posta değiştir",
     "forgotPassword": "Şifrenizi mi unuttunuz?",

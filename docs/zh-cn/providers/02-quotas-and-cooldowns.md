@@ -6,7 +6,7 @@
 
 ## 限流窗口（RPM/RPD）
 
-每条目录模型行都带有 `rpm_limit` / `rpd_limit` 列。派发一次尝试之前，路由器检查以 `platform:modelId:keyId:rpm`（分钟）或 `...:rpd`（天）为键的滑动窗口：
+每条目录模型行都带有 `rpm_limit` / `rpd_limit` 列。派发一次尝试之前，路由器检查以 `platform:modelId:keyId:rpm`（分钟）或 `...:rpd`（天）为键的滑动窗口。天窗口是滑动的 24 小时，但 Google 例外，它的每日窗口在太平洋时间午夜重置：
 
 - 只有当 `recorded + in-flight < limit` 时请求才被放行——把进行中的租约计入，堵住了 N 个并发请求都读到同一个未消耗计数器的竞态。
 - 窗口同时存在于内存和持久化存储中；数据库不可用时路由器回退为累加内存窗口键。
@@ -35,14 +35,15 @@
 | 未知限额的天花板 | 上限 10min | 当耗尽是猜测而非实测时，停用时长要有封顶，因为这个结论只是猜的。 |
 | 需要付款（402） | 1 天 | 额度用光。 |
 | 模型被禁（403 档位门槛） | 1 天 | 密钥有效，模型被划到更高档位。 |
+| 每日额度耗尽（明确的错误） | 到下一个 UTC 午夜 | 提供方的 Retry-After 优先。Google 等到太平洋时间午夜。 |
 | 本地端点错误 | 5s | 绝不进入阶梯。 |
+| 鉴权失败（401） | 停用到下一轮健康周期 | 约 5 分钟。 |
 
 **运维上限（#952）。** 中转站常因临时原因返回“繁忙”或“余额不足”，每个密钥几次这样的错误就可能让整个池子被停用一整天。回退页 → 路由选项 → *自动冷却上限*（`routing_cooldown_ceiling_ms`，`PUT /api/fallback/routing {"cooldownCeilingMs"}`）把升级阶梯和 402/403 停用封顶在 10 分钟、1 小时或 6 小时。提供方明确给出的重试时间（Retry-After、每日额度重置）不会被缩短。*路由压力*面板的**全部清除**（`DELETE /api/fallback/penalty-inspector`）一次性解除所有冷却、评分惩罚、阶梯计数和跨密钥失败计数；按密钥的重置（`DELETE /api/keys/:id/cooldowns`）仍可用于精细处理。
-| 鉴权失败（401） | 停用到下一轮健康周期 | 约 5 分钟。 |
 
 ### 来源与基于探测的提前恢复
 
-冷却会记录它存在的原因（`heuristic`、`authoritative`、`credit`、`tier`）。只有 `heuristic` 类的停用属于猜测、常常比故障本身活得更久；提供方明说的事实（显式的 Retry-After 到期时间、每日额度的重置）以及 credit/tier 类停用绝不会被探测，因为一次通过的密钥校验对它们证明不了任何事。
+冷却会记录它存在的原因（`heuristic`、`authoritative`、`credit`、`tier`、`checkin`；`checkin` 指 APINex 的每日网站签到）。只有 `heuristic` 类的停用属于猜测、常常比故障本身活得更久；提供方明说的事实（显式的 Retry-After 到期时间、每日额度的重置）以及 credit/tier 类停用绝不会被探测，因为一次通过的密钥校验对它们证明不了任何事。
 
 冷却探测任务每 60 秒扫描一轮，重新校验探测时机成熟的密钥，提前解除启发式冷却：
 
@@ -63,12 +64,17 @@
 
 只保留数字——正文从不保留——因此没有任何多余的东西进入日志或尝试轨迹。测试：[`server/src/__tests__/providers/stated-retry.test.ts`](../../../server/src/__tests__/providers/stated-retry.test.ts)。
 
+## 轮询提供方自报的额度（#1403）
+
+响应头和错误正文只在某个请求恰好携带时才显示额度。带有**密钥信息端点**的提供方（OpenRouter 的 `GET /api/v1/key` 返回密钥的 `limit` / `limit_remaining` 额度余额；SiliconFlow 的 `GET /v1/user/info` 以数字字符串返回账户的人民币 `totalBalance`/`balance`）可以直接询问，现在也确实会问：`BaseProvider.fetchQuota()` 是一个可选探测，把提供方自己报告的数字记录为 `source: 'quota_api'` 观测（置信度 1.0）。健康检查只在判定为**健康**时顺带发出这个探测，每个密钥最多每 15 分钟一次（`QUOTA_POLL_INTERVAL_MS`），发出即不管、失败也不报错：额度探测出错或超时并不说明密钥有任何问题，也绝不会改变健康判定。提供方以 `quotaProbe` 规格登记自己的端点（URL + 承载 limit/remaining 的 JSON 字段）；只报告余额的提供方可以省略 `limitFields`。没有规格的提供方不产生任何网络开销。对于不发送词元级限流响应头的池，仪表盘上的实时余额正是靠它填充的，而不是靠 `parseBudget` 对目录文案做的文本标签猜测。
+
 ## 健康检查不得燃烧计量额度（#882）
 
 健康检查每 5 分钟跑一轮计划任务（±20% 抖动，3.5 分钟内校验过的密钥跳过，默认并发 8，同提供方探测之间间隔 ≥1s）。这个节奏对免费的校验端点没问题，在校验本身就耗费额度的地方却是毒药。`HEALTH_CHECK_INTERVAL_MS`（毫秒，最小 60000，启动时读取）可以为整个实例调整该节奏（#1593）：
 
-- ModelScope 用一次消耗额度的单词元聊天补全校验密钥（`GET /v1/models` 不做鉴权），花费魔粒额度——按默认节奏约合每密钥每天 288 次付费探测。修复（#882）：不带 `ms-` 前缀的令牌在本地直接拒绝、零网络调用，校验成功后按密钥缓存 `MODELSCOPE_VALIDATE_CACHE_MS`（默认 24 小时）。
+- ModelScope 用一次消耗额度的单词元聊天补全校验密钥（`GET /v1/models` 不做鉴权），花费魔粒额度——按默认节奏约合每密钥每天 288 次付费探测。修复（#882）：校验成功后按密钥缓存 `MODELSCOPE_VALIDATE_CACHE_MS`（默认 24 小时）。
 - Pollinations 的公开 `/v1/models` 对已撤销的密钥也返回 200，所以校验指向需鉴权的 `/account/key`；AI Horde 则把任何可达的端点视为健康，而不去占用队列名额。
-- SerpSearch、Exa 和带密钥的 Parallel 没有账户端点，它们的密钥校验就是一次不带查询的搜索。SerpSearch 因为每 5 分钟收到这类空搜索而撤销了一位用户的免费账户（#1599）。这类提供方设置 `supportsKeyPolling = false`：计划任务只校验一次密钥（从未校验过时），停在 `error` 的密钥最多每小时重问一次，冷却探测直接跳过。手动"立即检查"/"全部检查"仍会校验。
+- AI Horde 图像在配置了 Horde 密钥时使用该密钥，否则走匿名队列。如果按名称请求 `AIO Pixel Art`，请预留最多 20 分钟等待志愿者工作节点。自动图像路由保持两分钟超时，并改试其他符合条件的提供方；断开连接会取消待处理的 Horde 任务。
+- SerpSearch、Exa 和带密钥的 Parallel 没有账户端点，它们的密钥校验就是一次不带查询的搜索。SerpSearch 因为每 5 分钟收到这类空搜索而撤销了一位用户的免费账户（#1599）。这类提供方设置 `supportsKeyPolling = false`：计划任务只校验一次密钥（从未校验过时），停在 `error` 的密钥最多每小时重问一次，冷却探测直接跳过。手动“立即检查”/“检查全部”仍会校验。
 
 给贡献者的规则：**如果 `validateKey` 会消耗计量额度，就需要缓存或一条免费的探测路径** ——见 [03-adding-a-new-provider.md](03-adding-a-new-provider.md)。

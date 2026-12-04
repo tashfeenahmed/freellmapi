@@ -13,8 +13,9 @@ import type { Db } from '../db/types.js';
 
 // Stored for endpoints that need no credential (llama.cpp / LM Studio / vLLM
 // with auth off). It is a placeholder, not a secret, so a real key may replace
-// it in place instead of piling up a second row.
-const NO_KEY = 'no-key';
+// it in place instead of piling up a second row. Shared with the declarative
+// config (#2271), so both registration paths store and recognise the same value.
+export const NO_KEY = 'no-key';
 
 interface StoredKeyRow {
   id: number;
@@ -46,6 +47,14 @@ function plaintextOf(row: StoredKeyRow): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Every credential row of one custom endpoint, oldest first, with its
+ * decrypted secret (null when the ciphertext cannot be decrypted).
+ */
+export function customEndpointSecrets(db: Db, baseUrl: string): Array<{ id: number; secret: string | null }> {
+  return endpointKeyRows(db, baseUrl).map(row => ({ id: row.id, secret: plaintextOf(row) }));
 }
 
 // Re-binding an endpoint the operator already has never renames its key: the

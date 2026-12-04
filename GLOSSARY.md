@@ -35,8 +35,9 @@ dive wins; fix this file.
 - **Chain**: the ordered list of model rows tried for one request.
   Source, in priority order: active profile → global fallback config →
   `auto:` sort alias → profile by name.
-- **`auto:<name>`**: a named chain exposed as a selectable model
-  (`auto:fast`, `auto:smart`, …).
+- **`auto:<name>`**: a model name that picks the chain: a named profile
+  (`auto:coding`) or a sort alias (`auto:fast`, `auto:smart`, …) that
+  ranks every enabled model.
 - **Profile**: a named chain saved in the `profile_models` table
   (e.g. "coding", "long-context").
 - **Pool key**: the shared quota bucket keys draw from
@@ -61,7 +62,9 @@ dive wins; fix this file.
   `least-remaining` / `round-robin`) is independent of it.
 - **Headroom**: remaining quota as a 0–1 factor. Steers traffic away
   before a cap hits; it never lets a request through a real limit.
-- **Quota windows**: RPM / TPM (sliding minute) and RPD / TPD (UTC day).
+- **Quota windows**: RPM / TPM (sliding minute) and RPD / TPD (sliding
+  24 hours; Google counts from midnight Pacific, see `dailyWindowMs` in
+  `server/src/services/ratelimit.ts`).
   Plus provider-wide pools (one account-wide cap across many models)
   and in-flight leases (in-flight requests count before they finish).
 - **Hard gate vs steering**: `canMakeRequest` / `canUseTokens` say
@@ -74,15 +77,17 @@ dive wins; fix this file.
 - **Fallback loop**: the shared retry driver every route uses
   (`server/src/lib/fallback-loop.ts`). Up to ~20 attempts inside one
   wall-clock budget; a stalled first byte cancels the attempt.
-- **Degraded mode**: quota exhausted at the top of the chain, so the
-  endpoint serves the next healthy tier instead of failing. Resets at
-  UTC midnight.
+- **Degraded mode**: too few providers have a usable key (below
+  `DEGRADED_HEALTHY_RATIO`, default 0.5, for a grace period), so the
+  router stops exploring and keeps to the scored order of the healthy
+  providers. It exits when the ratio recovers
+  (`server/src/services/degradation.ts`).
 - **Tool-call rescue**: models that emit tool calls as plain text are
   converted to real `tool_calls`. Tool requests route only to models
   that support tools.
-- **Health**: background probe keeping key status fresh. `UNKEYED` =
-  no key yet; `KEYED-NO-ROWS` = key stored but zero routable rows;
-  `serving` = key + rows + traffic.
+- **Health**: background probe keeping key status fresh. Key status is
+  one of `healthy`, `rate_limited`, `invalid`, `error` or `unknown`
+  (not probed yet; routed as usable). See `KeyStatus` in `shared/types.ts`.
 
 ## Repo map
 

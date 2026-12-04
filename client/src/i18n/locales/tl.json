@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setup code",
     "setupCodePlaceholder": "code mula sa server logs",
-    "setupCodeHint": "Ang pag-set up mula sa ibang device ay nangangailangan ng one-time code na naka-print sa server logs sa pagsisimula.",
+    "setupCodeHint": "Ilagay ang one-time code mula sa server logs.",
     "changePassword": "Palitan ang password",
     "changeEmail": "Palitan ang e-mail",
     "forgotPassword": "Nakalimutan ang password?",

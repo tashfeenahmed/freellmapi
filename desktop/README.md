@@ -14,7 +14,7 @@ installer and a ZIP containing the app.
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 20.18 or later, below 25 (the root `package.json` `engines`)
 - A native build toolchain for `better-sqlite3`:
   - **macOS** — Xcode Command Line Tools (`xcode-select --install`) and Python 3
   - **Windows** — Visual Studio Build Tools ("Desktop development with C++")
@@ -66,8 +66,9 @@ open for real-screen captures.
 
 - DB + config live in `~/Library/Application Support/FreeLLMAPI/` (macOS) /
   `%APPDATA%/FreeLLMAPI/` (Windows).
-- The server binds loopback only; default port 31415, scan-up on conflict,
-  resolved port persisted.
+- The server binds loopback only (`0.0.0.0` when **Allow LAN access** is on in
+  the tray menu); default port 31415, scan-up on conflict, resolved port
+  persisted.
 - Do not run plain `npm rebuild` here — it rebuilds better-sqlite3 for the
   system Node ABI and breaks the Electron dev loop (`npm run rebuild:native`
   fixes it). Packaging rebuilds natives itself.

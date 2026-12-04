@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Sozlash kodi",
     "setupCodePlaceholder": "server jurnallaridan olingan kod",
-    "setupCodeHint": "Boshqa qurilmadan sozlash uchun ishga tushirilganda server jurnallarida chop etilgan bir martalik kod kerak bo'ladi.",
+    "setupCodeHint": "Server jurnallaridagi bir martalik kodni kiriting.",
     "changePassword": "Parolni o'zgartirish",
     "changeEmail": "E-pochtani o'zgartirish",
     "forgotPassword": "Parolni unutdingizmi?",

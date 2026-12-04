@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "සැකසුම් කේතය",
     "setupCodePlaceholder": "සේවාදායක ලොග් වලින් කේතය",
-    "setupCodeHint": "වෙනත් උපාංගයකින් පිහිටුවීමට ආරම්භයේදී සේවාදායක ලොගවල මුද්‍රණය කර ඇති එක්-වර කේතය අවශ්‍ය වේ.",
+    "setupCodeHint": "සේවාදායක ලොග් වලින් එක්-වර කේතය ඇතුළත් කරන්න.",
     "changePassword": "මුරපදය වෙනස් කරන්න",
     "changeEmail": "ඊමේල් වෙනස් කරන්න",
     "forgotPassword": "මුරපදය අමතකද?",

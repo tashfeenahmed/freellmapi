@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Kod za postavljanje",
     "setupCodePlaceholder": "Kod iz serverskih logova",
-    "setupCodeHint": "Postavljanje s drugog uređaja zahtijeva jednokratni kod ispisan u serverskim logovima pri pokretanju.",
+    "setupCodeHint": "Unesite jednokratni kod iz serverskih logova.",
     "changePassword": "Promijeni lozinku",
     "changeEmail": "Promijeni e-poštu",
     "forgotPassword": "Zaboravili ste lozinku?",

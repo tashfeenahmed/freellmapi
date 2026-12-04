@@ -99,10 +99,10 @@ handed ids it has already seen.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SERVER_LOGS_RETENTION_DAYS` | `7` | Rows older than this many days are deleted by a daily maintenance job (see `server/src/jobs/prune-logs.ts`). |
-| `SERVER_LOGS_MAX_ROWS` | `50000` | Hard cap on the `server_logs` table. When exceeded, oldest rows are deleted on the next insert. |
+| `SERVER_LOGS_RETENTION_DAYS` | `7` | Rows older than this many days are deleted by the next prune pass. `0` disables the age limit. |
+| `SERVER_LOGS_MAX_ROWS` | `50000` | Row cap on the `server_logs` table. When exceeded, the oldest rows are deleted by the next prune pass, not on insert. `0` disables the cap. |
 
-Both are read at server boot; changing them requires a restart.
+The prune pass (`pruneServerLogs` in `server/src/services/request-retention.ts`) runs after a request is written to request analytics (`server/src/lib/request-log.ts`) and also on a 5-minute timer (`startRetentionSweep`), at most once every 60 seconds. A server that receives no requests still prunes `server_logs`. As a guard against a log storm, at most 50 warn/error rows per second are written to the table. Both values are read from the environment on each prune pass; a change in `.env` applies after a restart.
 
 ---
 
@@ -135,9 +135,9 @@ see exactly the same lines in the dashboard that they would see in the terminal.
 - **Tail-follow:** The view auto-scrolls only while the user is parked at the
   bottom (within 40 px). Scrolling up detaches; a "Jump to latest" pill appears
   when new lines arrive while detached.
-- **Entry buffer:** Capped at 500 entries (`LOG_BUFFER_LIMIT`) in component
+- **Entry buffer:** Capped at 2,000 entries (`LOG_BUFFER_LIMIT`) in component
   state; oldest evicted as new pages arrive.
-- **Expandable rows:** Long messages (> 300 chars) are clamped with a
+- **Expandable rows:** Long messages (> 400 chars, `LOG_MESSAGE_CLAMP`) are clamped with a
   "Show more/less" toggle.
 - **Level badges:** Color-coded per severity (error=red, warn=amber, info=blue,
   debug=muted) with live counts from the `counts` payload.
@@ -155,6 +155,6 @@ see exactly the same lines in the dashboard that they would see in the terminal.
 ## Navigation
 
 The Logs page is linked from the **Analytics** nav menu
-(`client/src/pages/AnalyticsPage.tsx` → sidebar). It sits alongside the
+(`analyticsItems` in `client/src/App.tsx`). It sits alongside the
 analytics charts as a diagnostic companion: the charts show *what* happened
 (request volumes, latencies, errors); the logs show *why*.

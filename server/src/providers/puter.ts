@@ -56,6 +56,8 @@ const pinned: Record<string,string> = {
   "kimi-k2.6": "moonshotai:moonshotai/kimi-k2.6",
   "gemini-4-hydrogen": "google:google/gemini-4-hydrogen",
   "qwen4-max": "alibaba:qwen/qwen4-max",
+  "qwen3.8-max-0902": "alibaba:qwen/qwen3.8-max-0902",
+  "kimi-k3.1-pro-highspeed": "moonshotai:moonshotai/kimi-k3.1-pro-highspeed",
   "qwen3.8-max": "alibaba:qwen/qwen3.8-max",
   "qwen3.7-max-2026-05-17": "alibaba:qwen/qwen3.7-max-2026-05-17",
   "qwen3.7-max": "alibaba:qwen/qwen3.7-max",
@@ -107,6 +109,7 @@ function usage(raw?: {prompt_tokens?:number; completion_tokens?:number}) {
   const p=count(raw?.prompt_tokens), c=count(raw?.completion_tokens);
   return {prompt_tokens:p,completion_tokens:c,total_tokens:p+c};
 }
+const chatTimeoutMs=(opts?:CompletionOptions)=>opts?.timeoutMs??90000;
 export class PuterProvider extends BaseProvider {
   readonly platform='puter' as const;
   readonly name='Puter';
@@ -122,7 +125,9 @@ export class PuterProvider extends BaseProvider {
     if(opts.tools?.length || opts.tool_choice)throw new Error('Puter tool calls are not supported');
     const r=await this.fetchWithTimeout(origin+'/drivers/call',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
       body:JSON.stringify({interface:'puter-chat-completion',driver:'ai-chat',method:'complete',args:{model:pinned[model],messages,stream,normalize:true,refusalFallback:false,
-        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},opts.timeoutMs??90000,{signal:opts.signal,timeoutBounds:'request'});
+        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},chatTimeoutMs(opts),
+      // A stream outlives any fixed deadline: its body is bounded by the stall watchdog instead (#2271).
+      {signal:opts.signal,timeoutBounds:stream?'headers':'request'});
     if(!r.ok){await r.body?.cancel();throw providerHttpError(r,'Puter native request returned HTTP '+r.status);}
     return r;
   }
@@ -138,10 +143,11 @@ export class PuterProvider extends BaseProvider {
     const r=await this.call(key,messages,model,opts,true);
     if(!r.body)throw new Error('Missing Puter stream');
     const reader=r.body.getReader(),decoder=new TextDecoder(),id=randomUUID(),created=Math.floor(Date.now()/1000);
+    const read=this.watchedStreamRead(reader,chatTimeoutMs(opts));
     let buf='',finished=false,sawText=false;
     try{
       for(;;){
-        const {done,value}=await reader.read();buf+=decoder.decode(value,{stream:!done});
+        const {done,value}=await read();buf+=decoder.decode(value,{stream:!done});
         const lines=buf.split('\n');buf=done?'':lines.pop()!;
         if(buf.length>2_000_000)throw new Error('Oversized Puter stream frame');
         for(const raw of lines){

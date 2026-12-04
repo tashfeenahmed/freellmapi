@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Oppsettkode",
     "setupCodePlaceholder": "kode fra serverloggene",
-    "setupCodeHint": "Oppsett fra en annen enhet krever engangskoden skrevet ut i serverloggene ved oppstart.",
+    "setupCodeHint": "Skriv inn engangskoden fra serverloggene.",
     "changePassword": "Bytt passord",
     "changeEmail": "Bytt e-post",
     "forgotPassword": "Glemt passord?",
