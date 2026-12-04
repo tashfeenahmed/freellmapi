@@ -355,8 +355,8 @@ authRouter.post('/setup', (req: Request, res: Response) => {
   if (!isLoopbackRemote(req) && !setupCodeMatches((req.body ?? {}).setupCode)) {
     res.status(403).json({
       error: {
-        message: 'A setup code is required to create the first account from a remote device. ' +
-          'Check the server logs for the code, or open the dashboard from a browser on the machine running FreeLLMAPI.',
+        message: 'Enter the setup code from the server logs to create the first account. ' +
+          'With Docker, run: docker compose logs freellmapi',
         type: 'setup_code_required',
       },
     });
