@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
+import { clearAllCooldowns, recordRequest } from '../../services/ratelimit.js';
 
 // #2271 item 3: /v1/providers marked a whole platform rate_limited when ANY
 // one (model, key) route was cooling down, although other routes could serve.
@@ -24,22 +25,42 @@ async function getProviders(app: Express, unifiedKey: string) {
   };
 }
 
-function insertKey(platform: string, opts: { enabled?: number; scope?: string[]; baseUrl?: string } = {}): number {
+async function getModels(app: Express, unifiedKey: string) {
+  const server = app.listen(0, '127.0.0.1');
+  if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+  const addr = server.address() as { port: number };
+  const res = await fetch(`http://127.0.0.1:${addr.port}/v1/models?execution_status=all`, {
+    headers: { Authorization: `Bearer ${unifiedKey}` },
+  });
+  const body = await res.json() as { data: Array<{ id: string; execution_status?: string }> };
+  server.close();
+  return body.data;
+}
+
+function insertKey(
+  platform: string,
+  opts: { enabled?: number; scope?: string[]; baseUrl?: string; status?: string } = {},
+): number {
   const secret = encrypt(`${platform}-${Math.random()}`);
   return Number(getDb().prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, model_scope_json, base_url)
-    VALUES (?, 'test', ?, ?, ?, 'healthy', ?, ?, ?)
+    VALUES (?, 'test', ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    platform, secret.encrypted, secret.iv, secret.authTag,
+    platform, secret.encrypted, secret.iv, secret.authTag, opts.status ?? 'healthy',
     opts.enabled ?? 1, opts.scope ? JSON.stringify(opts.scope) : null, opts.baseUrl ?? null,
   ).lastInsertRowid);
 }
 
-function insertModel(platform: string, modelId: string, opts: { enabled?: number; keyId?: number } = {}): void {
+function insertModel(
+  platform: string,
+  modelId: string,
+  opts: { enabled?: number; keyId?: number; rpm?: number; rpd?: number } = {},
+): void {
   getDb().prepare(`
-    INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, context_window, enabled, key_id)
-    VALUES (?, ?, ?, 50, 50, 32000, ?, ?)
-  `).run(platform, modelId, modelId, opts.enabled ?? 1, opts.keyId ?? null);
+    INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, context_window, enabled, key_id,
+                        rpm_limit, rpd_limit)
+    VALUES (?, ?, ?, 50, 50, 32000, ?, ?, ?, ?)
+  `).run(platform, modelId, modelId, opts.enabled ?? 1, opts.keyId ?? null, opts.rpm ?? null, opts.rpd ?? null);
 }
 
 function cool(platform: string, modelId: string, keyId: number, expiresAtMs: number): void {
@@ -67,6 +88,9 @@ describe('/v1/providers rate_limited means the provider cannot serve now (#2271)
     // would otherwise be free routes for the platform under test.
     initDb(':memory:');
     getDb().prepare('UPDATE models SET enabled = 0').run();
+    // isOnCooldown keeps an in-memory copy of each row it reads; key ids
+    // restart at 1 in every fresh DB, so drop that copy between cases.
+    clearAllCooldowns();
     unifiedKey = getUnifiedApiKey();
   });
 
@@ -189,5 +213,89 @@ describe('/v1/providers rate_limited means the provider cannot serve now (#2271)
     const p = find(await getProviders(app, unifiedKey), PLATFORM)!;
     expect(p.status).toBe('healthy');
     expect(p.cooling_routes).toBeUndefined();
+  });
+
+  // Follow-up to #2287: the router's own rate windows (rpm/rpd/tpm/tpd,
+  // provider caps, monthly budget) skip a key WITHOUT writing a cooldown row.
+  // A provider whose every route is window-blocked cannot serve, and
+  // /v1/models already lists its models as exhausted.
+  describe('window-blocked routes with no cooldown row', () => {
+    it('every route over its daily window marks the provider rate_limited, no resume_at', async () => {
+      const k1 = insertKey(PLATFORM);
+      insertModel(PLATFORM, 'model-a', { rpd: 1 });
+      recordRequest(PLATFORM, 'model-a', k1);
+
+      const body = await getProviders(app, unifiedKey);
+      const p = find(body, PLATFORM)!;
+      expect(p.status).toBe('rate_limited');
+      expect(p.resume_at).toBeUndefined();
+      expect(p.cooling_routes).toBeUndefined();
+      expect(body.counts).toMatchObject({ healthy: 0, rate_limited: 1 });
+
+      // The two endpoints agree.
+      const models = await getModels(app, unifiedKey);
+      expect(models.find(m => m.id.endsWith('model-a'))?.execution_status).toBe('exhausted');
+    });
+
+    it('one window-blocked model next to a free one leaves the provider healthy', async () => {
+      const k1 = insertKey(PLATFORM);
+      insertModel(PLATFORM, 'model-a', { rpm: 1 });
+      insertModel(PLATFORM, 'model-b');
+      recordRequest(PLATFORM, 'model-a', k1);
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('healthy');
+    });
+
+    it('a window-blocked key next to a free sibling key leaves the provider healthy', async () => {
+      const k1 = insertKey(PLATFORM);
+      insertKey(PLATFORM);
+      insertModel(PLATFORM, 'model-a', { rpd: 1 });
+      recordRequest(PLATFORM, 'model-a', k1);
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('healthy');
+    });
+
+    it('cooling and window-blocked routes together mark it rate_limited, resume_at from the cooldown', async () => {
+      const k1 = insertKey(PLATFORM);
+      insertModel(PLATFORM, 'model-a');
+      insertModel(PLATFORM, 'model-b', { rpd: 1 });
+      const expires = Date.now() + 90_000;
+      cool(PLATFORM, 'model-a', k1, expires);
+      recordRequest(PLATFORM, 'model-b', k1);
+
+      const p = find(await getProviders(app, unifiedKey), PLATFORM)!;
+      expect(p.status).toBe('rate_limited');
+      expect(p.resume_at).toBe(new Date(expires).toISOString());
+      expect(p.cooling_routes).toBe(1);
+    });
+
+    it('a provider with keys but no enabled models is not rate_limited', async () => {
+      insertKey(PLATFORM);
+      insertModel(PLATFORM, 'model-off', { enabled: 0 });
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('healthy');
+    });
+
+    it('a key scoped away from every enabled model is not rate_limited', async () => {
+      insertKey(PLATFORM, { scope: ['some-other-model'] });
+      insertModel(PLATFORM, 'model-a');
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('healthy');
+    });
+
+    it('a provider whose keys are all invalid stays invalid', async () => {
+      insertKey(PLATFORM, { status: 'invalid' });
+      insertModel(PLATFORM, 'model-a');
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('invalid');
+    });
+
+    it('a never-probed key whose only model is window-blocked is rate_limited', async () => {
+      const k1 = insertKey(PLATFORM, { status: 'unknown' });
+      insertModel(PLATFORM, 'model-a', { rpd: 1 });
+      recordRequest(PLATFORM, 'model-a', k1);
+
+      expect(find(await getProviders(app, unifiedKey), PLATFORM)!.status).toBe('rate_limited');
+    });
   });
 });

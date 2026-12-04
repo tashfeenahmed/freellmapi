@@ -184,8 +184,8 @@ interface AttemptTraceRecord {
 | 端点 | 用途 |
 |----------|---------|
 | `GET /livez` | 进程活着：DB 可达且加密密钥已加载，否则 503（k8s 存活探针） |
-| `GET /readyz` | 可服务：DB 可达且至少一个启用的密钥状态为 `healthy` 或 `unknown`，否则 503 带 `reason` |
-| `GET /v1/providers` | 需统一密钥。供元网关使用的逐提供方状态：`{providers: [{platform, name, status, keys, resume_at?, cooling_routes?, last_error?, requests_remaining_pct?}], counts}`。仅当该提供方没有任何启用的模型此刻有可用密钥时（与路由和 `/v1/models` 的 `execution_status` 使用同一检查），`status` 才为 `rate_limited`；单个模型或密钥冷却不会标记整个提供方。`resume_at`（仅在 `rate_limited` 时出现）是最早一条冷却路由恢复的时间。`cooling_routes`（可选）统计此刻处于冷却的 (模型, 密钥) 路由数，让部分路由冷却的 `healthy` 提供方也可见。 |
+| `GET /readyz` | 可服务：DB 可达且至少一个启用的密钥状态为 `healthy` 或 `unknown`，否则 503 带 `reason`。它不看冷却和速率窗口：提供方暂时全部被限速时网关仍算就绪，编排器不会重启或摘除它。该状态请看 `/v1/providers` |
+| `GET /v1/providers` | 需统一密钥。供元网关使用的逐提供方状态：`{providers: [{platform, name, status, keys, resume_at?, cooling_routes?, last_error?, requests_remaining_pct?}], counts}`。仅当该提供方没有任何启用的模型此刻有可用密钥时（与路由和 `/v1/models` 的 `execution_status` 使用同一检查），`status` 才为 `rate_limited`；单个模型或密钥冷却不会标记整个提供方。速率窗口用满（rpm/rpd/tpm/tpd、提供方级上限、月度预算用完）与冷却同样计入，因为路由也会跳过该密钥。`resume_at`（仅在 `rate_limited` 时出现）是最早一条冷却路由恢复的时间；若没有任何路由处于冷却、只是速率窗口用满，则不返回该字段。`cooling_routes`（可选）统计此刻处于冷却的 (模型, 密钥) 路由数，让部分路由冷却的 `healthy` 提供方也可见。 |
 | `GET /api/health` | 需仪表盘鉴权。完整状态：`{platforms: [{platform, hasProvider, totalKeys, healthyKeys, rateLimitedKeys, invalidKeys, errorKeys, unknownKeys, enabledKeys}], keys: [...], quotaStates, degradation, keyStore: {decryptable}}` |
 
 - 降级模式经 `degradation.getDegradationStatus()` 上报。
