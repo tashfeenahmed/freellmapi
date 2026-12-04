@@ -5,6 +5,7 @@ import { getDb, getUnifiedApiKey, isKeyStoreDecryptable } from '../db/index.js';
 import { isEncryptionKeyInitialized } from '../lib/crypto.js';
 import { extractApiToken, timingSafeStringEqual } from './proxy.js';
 import { getProvider } from '../providers/index.js';
+import { hasUsableKeyForModel } from '../services/router.js';
 import { getSoonestCooldownExpiry } from '../services/ratelimit.js';
 import { getQuotaStateForKeys } from '../services/provider-quota.js';
 import { visibleHealthError } from '../services/health.js';
@@ -137,17 +138,53 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
     GROUP BY platform
   `).all() as PlatformKeyRow[];
 
-  // Active cooldowns (rate limiting) rolled up to the platform, with the soonest
-  // resume time. rate_limit_cooldowns is per (platform, model, key); the MIN is
-  // the earliest moment any of that platform's routes frees up.
+  // Active cooldowns (rate limiting) rolled up to the platform. A cooldown row
+  // is per (platform, model, key), so it blocks one route, not the provider.
+  // Only rows on a route that could otherwise serve count: an enabled,
+  // healthy/unprobed key and an enabled model. The MIN is the earliest moment
+  // one of those cooling routes frees up.
   const now = Date.now();
   const cooldownRows = db.prepare(`
-    SELECT platform, MIN(expires_at_ms) AS resume_ms
-    FROM rate_limit_cooldowns
-    WHERE expires_at_ms > ?
-    GROUP BY platform
-  `).all(now) as Array<{ platform: string; resume_ms: number }>;
-  const resumeByPlatform = new Map(cooldownRows.map(r => [r.platform, r.resume_ms]));
+    SELECT c.platform, MIN(c.expires_at_ms) AS resume_ms, COUNT(*) AS routes
+    FROM rate_limit_cooldowns c
+    JOIN api_keys k ON k.id = c.key_id AND k.enabled = 1 AND k.status IN ('healthy', 'unknown')
+    WHERE c.expires_at_ms > ?
+      AND EXISTS (
+        SELECT 1 FROM models m
+        WHERE m.platform = c.platform AND m.model_id = c.model_id AND m.enabled = 1
+      )
+    GROUP BY c.platform
+  `).all(now) as Array<{ platform: string; resume_ms: number; routes: number }>;
+  const coolingByPlatform = new Map(cooldownRows.map(r => [r.platform, r]));
+
+  // #2271: a provider is rate_limited only when it cannot serve now, i.e. no
+  // enabled model of it has a usable key. "Usable" is the router's own test
+  // (hasUsableKeyForModel: key enabled + healthy/unknown, in the key's model
+  // scope, on the model's own custom endpoint, not cooling, inside its rate
+  // and token windows), the same one /v1/models uses for execution_status.
+  // Only platforms with an active cooldown are checked, and models with no
+  // cooldown row go first, so the usual answer comes from the first model.
+  const unservable = new Set<string>();
+  if (coolingByPlatform.size > 0) {
+    const platforms = [...coolingByPlatform.keys()];
+    const candidates = db.prepare(`
+      SELECT m.id, m.platform
+      FROM models m
+      WHERE m.enabled = 1 AND m.platform IN (${platforms.map(() => '?').join(', ')})
+      ORDER BY EXISTS (
+        SELECT 1 FROM rate_limit_cooldowns c
+        WHERE c.platform = m.platform AND c.model_id = m.model_id AND c.expires_at_ms > ?
+      ), m.id
+    `).all(...platforms, now) as Array<{ id: number; platform: string }>;
+    const servable = new Set<string>();
+    for (const m of candidates) {
+      if (servable.has(m.platform)) continue;
+      if (hasUsableKeyForModel(m.id)) servable.add(m.platform);
+    }
+    for (const platform of platforms) {
+      if (!servable.has(platform)) unservable.add(platform);
+    }
+  }
 
   // Most recent probe error per platform (enabled keys, newest first).
   const errorRows = db.prepare(`
@@ -182,7 +219,8 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
   const providers = platformRows
     .filter(p => p.enabled_keys > 0)
     .map(p => {
-      const onCooldown = resumeByPlatform.has(p.platform);
+      const onCooldown = unservable.has(p.platform);
+      const cooling = coolingByPlatform.get(p.platform);
       let status: 'healthy' | 'rate_limited' | 'invalid' | 'unknown';
       if (p.healthy_keys > 0 && !onCooldown) {
         status = 'healthy';
@@ -204,10 +242,13 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
         status,
         keys: p.enabled_keys,
       };
-      if (status === 'rate_limited') {
-        const resumeMs = resumeByPlatform.get(p.platform);
-        if (resumeMs != null) entry.resume_at = new Date(resumeMs).toISOString();
+      if (status === 'rate_limited' && cooling) {
+        entry.resume_at = new Date(cooling.resume_ms).toISOString();
       }
+      // Additive: how many (model, key) routes are cooling right now. Present
+      // only when some are, so a healthy provider with some benched routes is
+      // visible without a new status value.
+      if (cooling && cooling.routes > 0) entry.cooling_routes = cooling.routes;
       if (status === 'invalid') {
         const lastError = lastErrorByPlatform.get(p.platform);
         if (lastError) entry.last_error = lastError;
