@@ -102,7 +102,7 @@ handed ids it has already seen.
 | `SERVER_LOGS_RETENTION_DAYS` | `7` | Rows older than this many days are deleted by the next prune pass. `0` disables the age limit. |
 | `SERVER_LOGS_MAX_ROWS` | `50000` | Row cap on the `server_logs` table. When exceeded, the oldest rows are deleted by the next prune pass, not on insert. `0` disables the cap. |
 
-There is no scheduled log-prune job. The prune pass (`pruneServerLogs` in `server/src/services/request-retention.ts`) runs only after a request is written to request analytics (`server/src/lib/request-log.ts`), at most once every 60 seconds. A server that receives no requests does not prune `server_logs`. As a guard, at most 50 warn/error rows per second are written to the table. Both values are read from the environment on each prune pass; a change in `.env` applies after a restart.
+The prune pass (`pruneServerLogs` in `server/src/services/request-retention.ts`) runs after a request is written to request analytics (`server/src/lib/request-log.ts`) and also on a 5-minute timer (`startRetentionSweep`), at most once every 60 seconds. A server that receives no requests still prunes `server_logs`. As a guard against a log storm, at most 50 warn/error rows per second are written to the table. Both values are read from the environment on each prune pass; a change in `.env` applies after a restart.
 
 ---
 

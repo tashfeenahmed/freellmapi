@@ -132,6 +132,7 @@ In Docker, `127.0.0.1` is the container, not your machine — see [03-outbound-p
 | `FREEAPI_DB_PATH` | `server/data/freeapi.db` | Optional SQLite location override. Useful on hosts where only one directory is mounted persistently, or to keep the DB outside `server/data`. Example: `/app/server/data/freellmapi.db`. |
 | `FREEAPI_DB_BACKUP_PATH` | Unset | Optional encrypted SQLite backup target (file path). On startup, FreeLLMAPI restores this backup if the configured DB file is missing; while running, it uploads a fresh backup periodically. |
 | `FREEAPI_DB_BACKUP_URL` | Unset | HTTP(S) backup target, alternative to the path above. |
+| `FREEAPI_DB_BACKUP_TARGET` | Unset | Generic name for the backup target: takes a file path or an HTTP(S) URL. All three target variables accept either form. If more than one is set, `FREEAPI_DB_BACKUP_TARGET` wins, then `FREEAPI_DB_BACKUP_URL`, then `FREEAPI_DB_BACKUP_PATH`. A variable that is set but empty counts as set and turns backups off. |
 | `FREEAPI_DB_BACKUP_TOKEN` | Unset | Optional bearer token for uploads to `FREEAPI_DB_BACKUP_URL`. |
 | `FREEAPI_DB_BACKUP_KEY` | Uses `ENCRYPTION_KEY` if omitted | Separate 64-char hex key for the backup envelope. |
 | `FREEAPI_DB_BACKUP_INTERVAL_MS` | `300000` (5 min) | Period between background backups. |
@@ -145,7 +146,7 @@ In Docker, `127.0.0.1` is the container, not your machine — see [03-outbound-p
 | `CLIENT_DIST` | Bundled client build | Path to a prebuilt client `dist` directory to serve. Set this only if you build the dashboard separately. |
 | `FREEAPI_ENV_PATH` | `.env` in the repository root | Explicit path to the `.env` file to load. Useful for embedders (e.g. the desktop app, where the code runs from inside a bundle); dotenv silently no-ops on a missing file. |
 
-Retention note: the analytics, server-log, quota-observation, search-log and decision-log bounds above are applied by one prune pass (`pruneRequestAnalytics` in `server/src/services/request-retention.ts`). It runs only after a request is written to request analytics, at most once every 60 seconds; the "daily" quota-observation and hourly-aggregate prunes are gated inside that same pass. A server that receives no requests does not prune these tables.
+Retention note: the analytics, server-log, quota-observation, search-log and decision-log bounds above are applied by one prune pass (`pruneRequestAnalytics` in `server/src/services/request-retention.ts`). It runs after a request is written to request analytics and also on a 5-minute timer (`startRetentionSweep`), so a server that receives no requests still prunes these tables. Both callers share one gate: the pass runs at most once every 60 seconds, and the "daily" quota-observation and hourly-aggregate prunes are gated inside that same pass.
 
 ## Idempotency
 
