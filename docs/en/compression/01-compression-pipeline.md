@@ -55,8 +55,6 @@ The pipeline is fail-open. Every engine runs independently, and its output is di
 > already known to be preserved, avoiding redundant work in the per-line hot path.
 
 - all distinct numeric literals and diff hunks to survive;
-
-- all distinct numeric literals and diff hunks to survive;
 - every explicit constraint, security instruction, and error line to survive;
 - at least 90% of JSON keys to survive;
 - at least 95% of other protected spans to survive;
