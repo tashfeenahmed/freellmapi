@@ -28,7 +28,7 @@
 
 ## docs 目录里的站点资源
 
-- [`index.html`](../index.html) —— 项目落地页。
-- [`install.sh`](../install.sh) —— Unix 下的 Docker 引导脚本。
-- [`install.ps1`](../install.ps1) —— PowerShell 引导脚本。
-- [`success.html`](../success.html) —— 安装成功页。
+- [`index.html`](../index.html) —— 跳转到 freellmapi.co 的页面。
+- [`install.sh`](../install.sh) —— 转发脚本，运行 freellmapi.co/install.sh 上的 Unix 安装程序。
+- [`install.ps1`](../install.ps1) —— 转发脚本，运行 freellmapi.co/install.ps1 上的 PowerShell 安装程序。
+- [`success.html`](../success.html) —— 跳转到 freellmapi.co/success 的页面。

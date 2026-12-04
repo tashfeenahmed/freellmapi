@@ -26,7 +26,7 @@ This is the user entry point — start here to install the gateway, call the Ope
 
 ## Website assets in this directory
 
-- [`index.html`](../index.html) — project landing page.
-- [`install.sh`](../install.sh) — Unix Docker bootstrap script.
-- [`install.ps1`](../install.ps1) — PowerShell bootstrap script.
-- [`success.html`](../success.html) — post-install success page.
+- [`index.html`](../index.html) — redirect page to freellmapi.co.
+- [`install.sh`](../install.sh) — shim that runs the Unix installer from freellmapi.co/install.sh.
+- [`install.ps1`](../install.ps1) — shim that runs the PowerShell installer from freellmapi.co/install.ps1.
+- [`success.html`](../success.html) — redirect page to freellmapi.co/success.
