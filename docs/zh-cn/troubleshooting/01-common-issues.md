@@ -108,7 +108,7 @@ Get-FileHash .\FreeLLMAPI-Setup-0.16.55.exe -Algorithm SHA256
 
 **原因：** `TRUST_PROXY` 默认 `false`（防伪造）。
 
-**修复：** 单个反向代理（与宿主机同机的 Caddy / nginx / Traefik）设为 `TRUST_PROXY=1`，或使用 CIDR 列表（`TRUST_PROXY=100.64.0.0/10,192.168.1.10`）。参见 `env/01-variables.md` 中 `TRUST_PROXY` 与 `server/src/lib/config.ts:117-134` 的 `parseTrustProxy()`。
+**修复：** 单个反向代理（与宿主机同机的 Caddy / nginx / Traefik）设为 `TRUST_PROXY=1`，或使用 CIDR 列表（`TRUST_PROXY=100.64.0.0/10,192.168.1.10`）。参见 `env/01-variables.md` 中 `TRUST_PROXY` 与 `server/src/lib/config.ts:117-135` 的 `parseTrustProxy()`。
 
 ## Claude Code 在约 105k 词元时压缩上下文
 
