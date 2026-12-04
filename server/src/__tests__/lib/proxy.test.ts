@@ -669,7 +669,9 @@ describe('local and LAN destinations bypass the proxy (#951)', () => {
     // npm-undici fetch (#2155) so the global spy does not see them.
     if (new URL(url).hostname.replace(/\.$/, '').endsWith('.localhost')) {
       expect(fetchSpy).not.toHaveBeenCalled();
-      expect(String((fetchError as Error)?.message ?? '')).toMatch(/fetch failed|ECONNREFUSED/i);
+      // The name must bypass the proxy and go direct. Whether the connection
+      // then succeeds depends on what (if anything) is listening on the port —
+      // a local Ollama would accept it — so only the route is asserted here.
       return 'direct';
     }
     expect(fetchError).toBeUndefined();
