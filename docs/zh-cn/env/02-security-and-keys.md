@@ -22,7 +22,7 @@ FreeLLMAPI 如何保护你存进来的提供方 API 密钥，以及让这层保�
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-（或者用 Compose 快速开始里的 `openssl rand -hex 32`）。`.env.example` 中的占位值（`your-64-char-hex-key-here`)永远不会被当成真密钥接受。
+（或者用 Compose 快速开始里的 `openssl rand -hex 32`）。`.env.example` 中的占位值（`your-64-char-hex-key-here`）永远不会被当成真密钥接受。
 
 打错或过短的密钥会快速失败并给出可操作的错误信息，而不是被悄悄截断，直到第一次加密调用才以一条莫名其妙的 `node:crypto` 错误浮出水面。
 
