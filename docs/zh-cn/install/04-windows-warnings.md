@@ -63,4 +63,4 @@ Get-FileHash .\FreeLLMAPI-Setup-<version>.exe -Algorithm SHA256
 ## 相关文档
 
 - [安装与部署](01-install.md#桌面应用)：桌面应用安装与更新说明。
-- [常见问题](../troubleshooting/01-common-issues.md#windows-microsoft-defender-reports-trojanwin32wacatacbml)：Defender 与智能应用控制排查详情。
+- [常见问题](../troubleshooting/01-common-issues.md#windowsmicrosoft-defender-报告-trojanwin32wacatacbml)：Defender 与智能应用控制排查详情。
