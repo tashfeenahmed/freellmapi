@@ -14,7 +14,7 @@
 | cli | `npm run test -w cli` | Setup-CLI tests (tools, config-file merging, index). |
 | client | `npm run test -w client --if-present` | Client vitest suite plus i18n parity check. |
 
-The desktop workspace has its own small suite (`desktop/src/__tests__/window-chrome.test.ts`) but is not part of the root chain; it runs with its own tooling via `npm --prefix desktop`.
+The desktop app has its own vitest suite under `desktop/src/__tests__/` but is not part of the root chain; run it with `npm --prefix desktop test`.
 
 ## Per-workspace commands
 
@@ -51,9 +51,10 @@ npm run check:i18n -w client      # scripts/check-i18n.mjs
 [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) runs on `ubuntu-24.04`, on pushes and PRs targeting `main`, as a single `test` job across a Node matrix of **20, 22 and 24**, the supported engines range (`>=20.18 <25`). Node 20 is the baseline that historically caught crashes newer local Node hid; 22 is the LTS most contributors run; 24 is what the Docker image ships. Steps, in order:
 
 1. checkout + setup-node (with npm cache)
-2. `npm install`
+2. `npm ci`
 3. **Check migration round trip**: `npm run test:migrations` (before the main suite, so schema drift fails fast)
 4. `npm test` (the root chain above)
-5. `npm run build`
+5. `npm run lint` (server and cli)
+6. `npm run build`
 
 `fail-fast: false` keeps one Node version's failure from hiding the other's results.

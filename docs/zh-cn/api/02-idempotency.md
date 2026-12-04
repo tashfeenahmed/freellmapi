@@ -2,7 +2,7 @@
 
 # Idempotency-Key —— 非流式聊天补全的安全重试
 
-> **来源：** `server/src/services/idempotency.ts`、`server/src/routes/proxy.ts:1793-1835`（入口）+ `2640-2656`（持久化）、`server/src/db/migrations/20260901_000001_idempotency_claims.ts`、提交 `36b877d`（功能）、`95bc46f`（在途请求说明），环境变量 `IDEMPOTENCY_TTL_MS` 记录在 [`docs/en/env/01-variables.md#idempotency`](../../en/env/01-variables.md#idempotency)。
+> **来源：** `server/src/services/idempotency.ts`、`server/src/routes/proxy.ts:2488-2533`（入口）+ `3461-3477`（持久化）、`server/src/db/migrations/20260901_000001_idempotency_claims.ts`、提交 `36b877d`（功能）、`95bc46f`（在途请求说明），环境变量 `IDEMPOTENCY_TTL_MS` 记录在 [`docs/en/env/01-variables.md#idempotency`](../../en/env/01-variables.md#idempotency)。
 
 非流式的 `POST /v1/chat/completions` 支持可选的 `Idempotency-Key` 请求头：客户端超时后重试时，不会为一个已经收到过的答案再消耗一次免费额度。在重放窗口内再次看到相同的键与相同的请求内容时，网关以**零提供方成本**重放已存储的响应；相同的键配上不同的内容则返回 `409`，而不是悄悄给出错误答案。
 
@@ -16,7 +16,7 @@
 Idempotency-Key: <opaque client token>
 ```
 
-规范化（`server/src/services/idempotency.ts:176-182` 中的 `normalizeIdempotencyKey`）：
+规范化（`server/src/services/idempotency.ts:177-184` 中的 `normalizeIdempotencyKey`）：
 
 - 去掉首尾空白；去掉后为空 → 忽略（不启用幂等）。
 - 必须 `≤ 255` 个 UTF-8 字节（`Buffer.byteLength(..., 'utf8')`）；更长 → 忽略。
@@ -24,13 +24,13 @@ Idempotency-Key: <opaque client token>
 
 只存储键的 `SHA-256` 十六进制摘要（`hashIdempotencyKey`）—— 原始键永远不会进入 SQLite，与管理令牌、运行时令牌的处理方式相同。
 
-流式请求（`stream: true`）**始终绕过**幂等（`proxy.ts:1805` 中的 `const idemKey = !stream ? normalize... : null`）。一个流无法作为整体用于*重试*重放，而打开的连接本身就是重试信号。（响应缓存已不再沿用这一策略：它会重放流，只是以请求内容而非调用方提供的键为准。）
+流式请求（`stream: true`）**始终绕过**幂等（`proxy.ts:2497` 中的 `const idemKey = !stream ? normalize... : null`）。一个流无法作为整体用于*重试*重放，而打开的连接本身就是重试信号。（响应缓存已不再沿用这一策略：它会重放流，只是以请求内容而非调用方提供的键为准。）
 
 ---
 
 ## 2. 状态 —— `miss` / `replay` / `409 conflict`
 
-`server/src/services/idempotency.ts:91-119` 中的 `lookupIdempotencyReplay(keyHash, fingerprint)` 在 `idempotency_claims` 表中查询同一 `key_hash` 的**未过期**行，并比较其存储的 `request_fingerprint`：
+`server/src/services/idempotency.ts:93-121` 中的 `lookupIdempotencyReplay(keyHash, fingerprint)` 在 `idempotency_claims` 表中查询同一 `key_hash` 的**未过期**行，并比较其存储的 `request_fingerprint`：
 
 | 结果 | 条件 | 网关行为 |
 |--------|-----------|-----------------|
@@ -47,13 +47,13 @@ Idempotency-Key: <opaque client token>
 ## 3. 仅限非流式
 
 - **仅**适用于 `stream` 为假值的 `POST /v1/chat/completions`。流式、`/v1/responses`、`/v1/messages`（Anthropic）、`/v1/completions`、`/v1/embeddings` 以及媒体端点均不覆盖。
-- 被截断的回合（`finish_reason === 'length'`）**不会存储**也不会重放 —— 重放一个被截断的答案比重新生成更糟。这与响应缓存的策略一致（`proxy.ts:2644-2648` 检查 `result.choices?.[0]?.finish_reason !== 'length'`）。
+- 被截断的回合（`finish_reason === 'length'`）**不会存储**也不会重放 —— 重放一个被截断的答案比重新生成更糟。这与响应缓存的策略一致（`proxy.ts:3466-3469` 检查 `result.choices?.[0]?.finish_reason !== 'length'`）。
 
 ---
 
 ## 4. 指纹的构成
 
-`computeIdempotencyFingerprint`（`server/src/services/idempotency.ts:51-70`）对下列字段的 JSON 序列化结果计算规范化的 `SHA-256`，且只包含这些字段：
+`computeIdempotencyFingerprint`（`server/src/services/idempotency.ts:51-72`）对下列字段的 JSON 序列化结果计算规范化的 `SHA-256`，且只包含这些字段：
 
 ```typescript
 {
@@ -64,12 +64,13 @@ Idempotency-Key: <opaque client token>
   max_tokens:  input.max_tokens ?? null,
   tools:       input.tools ?? null,
   tool_choice: input.tool_choice ?? null,
+  generationOptions: input.generationOptions,  // { stop, parallel_tool_calls, ...other sampling params }
 }
 ```
 
-`model` 原样取自客户端的 `model` 字段（例如 `auto`、`auto:fast`、`gemini-2.5-flash`）；`messages` 是经过 `developer`→`system` 规范化后的完整 OpenAI 形态数组。`tools`/`tool_choice` 包含其 schema，因此改变了工具绑定的重试会正确地产生冲突。
+`model` 原样取自客户端的 `model` 字段（例如 `auto`、`auto:fast`、`gemini-2.5-flash`），但 `claude-sonnet-4-5` 这类 Claude 别名按其映射到的模型或 `auto` 计算；`messages` 是经过 `developer`→`system` 规范化后的完整 OpenAI 形态数组。`tools`/`tool_choice` 包含其 schema，因此改变了工具绑定的重试会正确地产生冲突。
 
-取默认值的采样参数会被规范化（缺省时为 `null`），所以 `top_p: 1` 与省略 `top_p` 不会为同一个逻辑请求产生两个指纹 —— 与缓存键 `v4` 一致。
+缺省的字段记为 `null`。默认值不会被规范化，所以 `top_p: 1` 与省略 `top_p` 会产生两个不同的指纹。重试时请发送相同的请求体。
 
 ---
 
@@ -107,7 +108,8 @@ Content-Type: application/json
   "error": {
     "message": "idempotency_key_conflict",
     "type": "invalid_request_error"
-  }
+  },
+  "execution_id": "<id of this request>"
 }
 ```
 
@@ -116,7 +118,7 @@ Content-Type: application/json
 1. 为真正的新内容生成一个**新的** `Idempotency-Key`，或
 2. 逐字节重发**原始**请求体以获得重放。
 
-`409` 不消耗任何提供方额度 —— 它直接由查询返回（`proxy.ts:1827-1835`）。把它当作程序错误处理，而不是可重试的状态码。
+`409` 不消耗任何提供方额度 —— 它直接由查询返回（`proxy.ts:2520-2530`）。把它当作程序错误处理，而不是可重试的状态码。
 
 ---
 
@@ -145,6 +147,7 @@ curl -i http://localhost:3001/v1/chat/completions \
   }'
 # Response headers include: X-Routed-Via: idempotency
 # Body is the exact JSON from the first success, including usage/model fields.
+# Only execution_id changes: it names this request.
 
 # 3. Same key with DIFFERENT content → 409
 curl -i http://localhost:3001/v1/chat/completions \
