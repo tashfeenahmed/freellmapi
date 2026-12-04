@@ -390,7 +390,14 @@ export function isAbortLikeError(err: any): boolean {
 //     could exhaust into a client-blaming 400 "rejected the request as invalid".
 //     Generic auth wording (unauthorized etc.) stays excluded on a 400 so
 //     ordinary payload rejections never classify as key-auth.
-//   - any other status → not key-auth (e.g. a 403 stays model-forbidden).
+//   - 403 → key-auth ONLY when the body says the KEY itself is invalid
+//     ("Invalid API key", invalid_api_key, "Incorrect API key"). Some relays
+//     answer a bad key with 403 (LLMTR: `403 {"type":"auth_error","message":
+//     "Invalid API key"}`); read as model-forbidden, that skipped the model for
+//     the request and gave it a day-long tier bench, so a sibling key on the
+//     same model was never tried. Any other 403 (forbidden, a tier or plan
+//     gate, a suspended account, an empty wallet) keeps its own handling.
+//   - any other status → not key-auth.
 //   - no status at all → key-specific OR generic auth substrings.
 export function isKeyAuthError(err: any): boolean {
   const status = typeof err?.status === 'number' ? err.status : 0;
@@ -400,13 +407,15 @@ export function isKeyAuthError(err: any): boolean {
     || msg.includes('api key expired')
     || msg.includes('api_key_invalid');
   if (status === 400) return keySpecific;
-  if (status !== 0) return false;
-  return keySpecific
-    || msg.includes('401')
-    || msg.includes('unauthorized')
+  const keyInvalid = keySpecific
     || msg.includes('invalid api key')
     || msg.includes('invalid_api_key')
-    || msg.includes('incorrect api key')
+    || msg.includes('incorrect api key');
+  if (status === 403) return keyInvalid;
+  if (status !== 0) return false;
+  return keyInvalid
+    || msg.includes('401')
+    || msg.includes('unauthorized')
     || msg.includes('authentication failed');
 }
 

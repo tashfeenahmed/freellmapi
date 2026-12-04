@@ -7,11 +7,10 @@ import {
 } from './router.js';
 import {
   recordRequest, recordTokens, setCooldown, getCooldownDurationForLimit,
-  getCooldownDecisionForLimit,
-  getPaymentRequiredCooldownMs, getModelForbiddenCooldownMs,
   learnLimitFromError, learnContextWindowFromError,
 } from './ratelimit.js';
 import { logRequest } from '../lib/request-log.js';
+import { applyCooldownForError } from '../lib/fallback-loop.js';
 import {
   isRetryableError, isRateLimitSignal, isPaymentRequiredError,
   isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure,
@@ -380,15 +379,11 @@ export async function runModelCall(
           skipModels.add(route.modelDbId);
           continue;
         }
-        // Provenance mirrors cooldownDecisionForError (lib/fallback-loop.ts):
-        // credit/tier benches are never probe-recovered, Retry-After-backed
-        // ones only when our heuristic outlasted the provider's own retry time.
-        const decision = isPaymentRequiredError(err)
-          ? { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' as const }
-          : isModelAccessForbiddenError(err)
-          ? { durationMs: getModelForbiddenCooldownMs(), source: 'tier' as const }
-          : getCooldownDecisionForLimit(route.platform, route.modelId, route.keyId, { rpd: route.rpdLimit, tpd: route.tpdLimit }, err.retryAfterMs, { quotaSignal: isRateLimitSignal(err) });
-        setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
+        // The fallback loop's own cooldown booking, so a failure costs the key
+        // the same here as on any other surface: a suspended account or an
+        // empty wallet benches the key on the platform's other models too,
+        // a daily quota holds until its reset.
+        applyCooldownForError(route, err, skipKeys);
         // #2271: an empty wallet or a suspended account is the KEY, not the
         // model: the key bench above is the whole answer, no model demotion.
         if (attribution !== 'provider_moment' && !isKeyScopedFailure(err)) recordRateLimitHit(route.modelDbId);
@@ -496,13 +491,8 @@ async function runJudgeStreaming(
           skipModels.add(route.modelDbId);
           continue;
         }
-        // Same provenance mapping as the non-stream path above.
-        const decision = isPaymentRequiredError(err)
-          ? { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' as const }
-          : isModelAccessForbiddenError(err)
-          ? { durationMs: getModelForbiddenCooldownMs(), source: 'tier' as const }
-          : getCooldownDecisionForLimit(route.platform, route.modelId, route.keyId, { rpd: route.rpdLimit, tpd: route.tpdLimit }, err.retryAfterMs, { quotaSignal: isRateLimitSignal(err) });
-        setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
+        // Same cooldown booking as the non-stream path above.
+        applyCooldownForError(route, err, skipKeys);
         if (attribution !== 'provider_moment' && !isKeyScopedFailure(err)) recordRateLimitHit(route.modelDbId);
         continue;
       }
