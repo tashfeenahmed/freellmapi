@@ -285,6 +285,13 @@ print(resp.choices[0].message.content)
 
 `POST /v1/images/generations`、`POST /v1/videos/generations` 和 `POST /v1/audio/speech` 会在提供媒体模型的提供方之间路由。图像和语音也接受自定义的 OpenAI 兼容媒体端点，视频不接受。可以在仪表盘的 **模型 → 图像 / 视频 / 音频** 标签页里浏览和开关它们。
 
+图像生成接受 `response_format`，`data` 中的每一项总会带有你要求的字段：
+
+- `"b64_json"`：每一项都有 `b64_json`。提供方只返回 URL 时，网关会下载图像（每次重定向都检查 URL，上限 16 MB，超时 60 秒）并编码。下载失败时会尝试下一家提供方。
+- `"url"`，或不传 `response_format`（OpenAI 的默认值）：每一项都有 `url`。提供方只返回 base64 时，`url` 是一个 `data:image/png;base64,...` URL（MIME 类型由图像字节判断）。提供方给出的 URL 原样返回。提供方的 URL 可能会过期，需要保存图像时请要求 `b64_json`。
+
+网关不会删除提供方返回的字段。同一项可能同时带有 `url` 和 `b64_json`；把 base64 图像也作为 `url` 发送，会让响应大约变成两倍大。
+
 视频生成由 `VIDEO_PLATFORMS` 中的平台提供：**`pollinations`**、**`huggingface`**、**`novai`**、**`varosity`** 和 **`apify`**。它接受一个 JSON 请求正文，包含 `prompt`、可选的 `model`（默认 `auto`），以及因提供方而异的 `duration`、`aspect_ratio`、`image`、`seed` 和 `audio` 选项。一个视频任务要跑好几分钟，所以整个接口**有 5 分钟的超时上限**（`VIDEO_FETCH_TIMEOUT_MS`）；到时提供方还没完成，请求就返回 `504`。客户端在生成中途断开时，会通过套接字的 `close` 事件被检测到，随即中止工作，网关就不会为一个没人等待的响应继续轮询（以及转移到第二家提供方）。
 
 HuggingFace 的模型经由 **fal 队列**（`router.huggingface.co/fal-ai/…`）路由：请求以排队任务的形式提交，每 500 ms 轮询一次，直到 `COMPLETED`，再取回生成的视频 URL 并以流式传回。Pollinations 的模型直接请求。响应是生成视频的二进制数据（默认 MP4），带有 `X-Provider` 和 `X-Model` 响应头：

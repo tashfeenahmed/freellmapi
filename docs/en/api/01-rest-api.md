@@ -300,6 +300,13 @@ Anthropic's `document` content blocks are accepted on `/v1/messages` when their 
 
 `POST /v1/images/generations`, `POST /v1/videos/generations`, and `POST /v1/audio/speech` route across the providers that serve media models. Images and speech also accept custom OpenAI-compatible media endpoints; video does not. Browse and toggle them on the dashboard's **Models → Image / Video / Audio** tabs.
 
+Image generation accepts `response_format`, and each item in `data` always has the field you ask for:
+
+- `"b64_json"`: every item has `b64_json`. When a provider returns only a URL, the gateway downloads the image (URL check on every redirect, 16 MB limit, 60-second timeout) and encodes it. If the download fails, the next provider is tried.
+- `"url"`, or no `response_format` (the OpenAI default): every item has `url`. When a provider returns only base64, `url` is a `data:image/png;base64,...` URL (the MIME type comes from the image bytes). A provider URL is sent as it is. Provider URLs can expire, so ask for `b64_json` when you need to keep the image.
+
+The gateway does not remove a field that the provider returned. An item can have both `url` and `b64_json`; a base64 image sent as `url` makes the response approximately two times larger.
+
 Video generation is served by the platforms in `VIDEO_PLATFORMS`: **`pollinations`**, **`huggingface`**, **`novai`**, **`varosity`** and **`apify`**. It accepts a JSON body with `prompt`, optional `model` (`auto` by default), and provider-dependent `duration`, `aspect_ratio`, `image`, `seed`, and `audio` options. A video job runs for minutes, so the whole surface is **bounded to a 5-minute timeout** (`VIDEO_FETCH_TIMEOUT_MS`); if the provider hasn't finished by then the request returns `504`. A client that hangs up mid-generation is detected via the socket `close` event, which aborts the work so the gateway does not keep polling (and fail over to a second provider) for a response nobody is waiting for.
 
 HuggingFace models route through the **fal queue** (`router.huggingface.co/fal-ai/…`): the request is submitted as a queued job, polled every 500 ms until `COMPLETED`, and the resulting video URL is fetched and streamed back. Pollinations models are requested directly. The response is the generated video as binary data (MP4 by default) with `X-Provider` and `X-Model` response headers:

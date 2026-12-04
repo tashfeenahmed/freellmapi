@@ -124,6 +124,8 @@ export interface VideoResult {
   contentType: string;
 }
 export interface ImageParams { prompt: string; n?: number; size?: string }
+/** OpenAI's image `response_format` (see applyImageResponseFormat). */
+export type ImageResponseFormat = 'url' | 'b64_json';
 export interface SpeechParams { input: string; voice?: string; format?: string }
 export interface VideoParams {
   prompt: string;
@@ -1359,8 +1361,90 @@ function chainError(modality: MediaModality, lastError: MediaError | null, hints
   );
 }
 
-/** Generate image(s), failing over across providers serving the modality. */
-export async function runImageGeneration(model: string | undefined, params: ImageParams, clientSignal?: AbortSignal): Promise<ImageResult> {
+const MAX_IMAGE_DOWNLOAD_BYTES = 16 * 1024 * 1024;
+
+/** MIME type of encoded image bytes from their magic number, or null. */
+export function sniffImageMime(bytes: Buffer): string | null {
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (bytes.length >= 6 && /^GIF8[79]a$/.test(bytes.toString('ascii', 0, 6))) return 'image/gif';
+  if (bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp' && /^avi[fs]$/.test(bytes.toString('ascii', 8, 12))) return 'image/avif';
+  return null;
+}
+
+/** Base64 image as a `data:` URL; the MIME type comes from the bytes. */
+function imageDataUrl(b64: string): string {
+  // The first 24 base64 characters decode to 18 bytes: enough for every magic number above.
+  const mime = sniffImageMime(Buffer.from(b64.slice(0, 24), 'base64')) ?? 'application/octet-stream';
+  return `data:${mime};base64,${b64}`;
+}
+
+/** Bytes of a provider image URL as base64. A `data:` URL is decoded in place;
+ *  an http(s) URL goes through downloadCheckedMedia (URL guard on every hop,
+ *  outbound proxy, size cap, timeout, no credentials). */
+async function imageUrlToBase64(rawUrl: string, platform: string, clientSignal?: AbortSignal): Promise<string> {
+  const inline = /^data:[^,]*;base64,(.*)$/s.exec(rawUrl);
+  let bytes: Buffer;
+  if (inline) {
+    bytes = Buffer.from(inline[1], 'base64');
+    if (bytes.length > MAX_IMAGE_DOWNLOAD_BYTES) throw new MediaError(`${platform} image output is too large`, 502);
+  } else {
+    const deadline = Date.now() + FETCH_TIMEOUT_MS;
+    const remaining = () => {
+      const left = deadline - Date.now();
+      if (left <= 0) throw new MediaError(`${platform} image download timed out`, 504);
+      return left;
+    };
+    try {
+      bytes = (await downloadCheckedMedia(rawUrl, platform, 'image', MAX_IMAGE_DOWNLOAD_BYTES, remaining, clientSignal)).body;
+    } catch (err: any) {
+      // A failed result download says nothing about the key: report it as an
+      // upstream failure so it does not cool the key down or retry on another.
+      if (err instanceof MediaError && err.status === 504) throw err;
+      throw new MediaError(err instanceof MediaError ? err.message : `${platform} image download failed`, 502);
+    }
+  }
+  if (!sniffImageMime(bytes)) throw new MediaError(`${platform} image URL did not return a recognized image`, 502);
+  return bytes.toString('base64');
+}
+
+/**
+ * Give every image the field the client asked for, without removing what the
+ * adapter returned (clients written against earlier releases read those):
+ * - `b64_json`: an image that came back only as a URL is downloaded.
+ * - `url`: an image that came back only as base64 also gets a `data:` URL.
+ * - absent: the adapter's output unchanged. The HTTP route passes `url` when
+ *   the client sent no response_format, since that is OpenAI's default.
+ */
+async function applyImageResponseFormat(
+  images: Array<{ b64_json?: string; url?: string }>,
+  format: ImageResponseFormat | undefined,
+  platform: string,
+  clientSignal?: AbortSignal,
+): Promise<Array<{ b64_json?: string; url?: string }>> {
+  if (!format) return images;
+  const shaped: Array<{ b64_json?: string; url?: string }> = [];
+  for (const image of images) {
+    if (format === 'b64_json') {
+      shaped.push(!image.b64_json && image.url
+        ? { ...image, b64_json: await imageUrlToBase64(image.url, platform, clientSignal) }
+        : image);
+    } else {
+      shaped.push(image.b64_json && !image.url ? { ...image, url: imageDataUrl(image.b64_json) } : image);
+    }
+  }
+  return shaped;
+}
+
+/** Generate image(s), failing over across providers serving the modality.
+ *  `responseFormat` is the client's `response_format`; see applyImageResponseFormat. */
+export async function runImageGeneration(
+  model: string | undefined,
+  params: ImageParams,
+  clientSignal?: AbortSignal,
+  responseFormat?: ImageResponseFormat,
+): Promise<ImageResult> {
   const chain = resolveMediaChain(model, 'image');
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
@@ -1394,10 +1478,13 @@ export async function runImageGeneration(model: string | undefined, params: Imag
       if (credential.id != null) tried.add(credential.id);
       const started = Date.now();
       try {
-        const images = await callImageProvider(row, credential, params, model === row.model_id, clientSignal);
-        if (!images.length || images.every(i => !i.b64_json && !i.url)) {
+        const raw = await callImageProvider(row, credential, params, model === row.model_id, clientSignal);
+        if (!raw.length || raw.every(i => !i.b64_json && !i.url)) {
           throw new MediaError('upstream returned no image', 502);
         }
+        // Inside the try: a result that cannot be delivered in the requested
+        // format counts as this provider failing, so the chain moves on.
+        const images = await applyImageResponseFormat(raw, responseFormat, row.platform, clientSignal);
         logMedia(row, credential.id, 'success', Date.now() - started, null);
         return { platform: row.platform, modelId: row.model_id, images };
       } catch (err: any) {
