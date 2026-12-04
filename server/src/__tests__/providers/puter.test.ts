@@ -1,4 +1,7 @@
-import {afterEach,describe,expect,it,vi} from 'vitest';
+import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import type {ChatCompletionChunk} from '@freellmapi/shared/types.js';
+import {classifyAttemptError} from '../../lib/fallback-loop.js';
+import {isClientAbortError,isRetryableError,newClientAbortError} from '../../lib/error-classify.js';
 import {PuterProvider} from '../../providers/puter.js';
 import {autoRegistrable} from '../../services/builtin-model-discovery.js';
 import {specialistTask} from '../../services/specialist-text.js';
@@ -55,6 +58,8 @@ describe('native Puter wire protocol',()=>{
     ['kimi-k2.6', 'moonshotai:moonshotai/kimi-k2.6'],
     ['gemini-4-hydrogen', 'google:google/gemini-4-hydrogen'],
     ['qwen4-max', 'alibaba:qwen/qwen4-max'],
+    ['qwen3.8-max-0902', 'alibaba:qwen/qwen3.8-max-0902'],
+    ['kimi-k3.1-pro-highspeed', 'moonshotai:moonshotai/kimi-k3.1-pro-highspeed'],
     ['qwen3.8-max', 'alibaba:qwen/qwen3.8-max'],
     ['qwen3.7-max-2026-05-17', 'alibaba:qwen/qwen3.7-max-2026-05-17'],
     ['qwen3.7-max', 'alibaba:qwen/qwen3.7-max'],
@@ -120,5 +125,92 @@ describe('native Puter wire protocol',()=>{
       expect(autoRegistrable([{id,ownedBy:null}],platform).accepted).toHaveLength(0);
     }
     expect(isClairic('@cf/cloudflare/clairic-flash')).toBe(true);expect(isClairic('other')).toBe(false);
+  });
+});
+
+// Issue #2271 item 4: a Puter stream must outlive the 90 s chat timeout while
+// tokens arrive, and stop on a mid-stream stall like every other stream.
+describe('Puter stream deadlines',()=>{
+  const enc=new TextEncoder(),frame=(o:unknown)=>enc.encode(JSON.stringify(o)+'\n');
+  const ENV=['PROVIDER_STREAM_STALL_TIMEOUT_MS','PROVIDER_STREAM_STALL_TIMEOUT_PUTER','PROVIDER_TIMEOUT_PUTER'];
+  const saved:Record<string,string|undefined>={};
+  beforeEach(()=>{vi.useFakeTimers();for(const k of ENV){saved[k]=process.env[k];delete process.env[k];}});
+  afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();for(const k of ENV){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}});
+  /** A fetch whose body errors with the request signal's reason, as undici does. */
+  function wiredFetch(produce:(c:ReadableStreamDefaultController<Uint8Array>)=>void){
+    return vi.fn(async(_url:string,init:RequestInit)=>new Response(new ReadableStream<Uint8Array>({start(c){
+      init.signal?.addEventListener('abort',()=>{try{c.error(init.signal!.reason);}catch{/* closed */}},{once:true});
+      produce(c);
+    }})));
+  }
+  /** One text frame every 10 s for `count` frames, then usage (unless `stallAfter`). */
+  function ticking(count:number,stallAfter=false){
+    return wiredFetch(c=>{
+      for(let i=0;i<count;i++)setTimeout(()=>{try{c.enqueue(frame({type:'text',text:'t'+i}));}catch{/* errored */}},i*10_000);
+      if(!stallAfter)setTimeout(()=>{try{c.enqueue(frame({type:'usage',finish_reason:'stop'}));c.close();}catch{/* errored */}},count*10_000);
+    });
+  }
+  const settle=<T,>(p:Promise<T>)=>p.then(v=>({ok:true as const,v}),(e:unknown)=>({ok:false as const,e:e as Error}));
+  const collect=async(it:AsyncGenerator<ChatCompletionChunk>)=>{const out:ChatCompletionChunk[]=[];for await(const c of it)out.push(c);return out;};
+
+  it('does not cut a stream that keeps sending past the 90 s chat timeout',async()=>{
+    vi.stubGlobal('fetch',ticking(15));
+    const done=settle(collect(new PuterProvider().streamChatCompletion('test',messages,model)));
+    await vi.advanceTimersByTimeAsync(160_000);
+    const r=await done;
+    if(!r.ok)throw r.e;
+    expect(r.v.filter(c=>c.choices[0].delta.content).length).toBe(15);
+    expect(r.v.at(-1)?.choices[0].finish_reason).toBe('stop');
+  });
+  it('aborts a stream that stalls mid-way at the stall timeout, as a retryable timeout',async()=>{
+    vi.stubGlobal('fetch',ticking(2,true));
+    // A long chat timeout so only the stall watchdog can end this stream.
+    const done=settle(collect(new PuterProvider().streamChatCompletion('test',messages,model,{timeoutMs:300_000})));
+    let finished=false;void done.then(()=>{finished=true;});
+    await vi.advanceTimersByTimeAsync(10_000+89_000);
+    expect(finished).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(finished).toBe(true);
+    const r=await done;
+    expect(r.ok).toBe(false);
+    if(r.ok)return;
+    expect(r.e.message).toMatch(/Puter stream stalled: no data for 90000ms/);
+    expect(classifyAttemptError(r.e)).toBe('timeout');
+    expect(isRetryableError(r.e)).toBe(true);
+  });
+  it('gives the first byte the chat timeout when it is longer than the stall budget',async()=>{
+    vi.stubGlobal('fetch',wiredFetch(()=>{}));
+    const done=settle(collect(new PuterProvider().streamChatCompletion('test',messages,model,{timeoutMs:120_000})));
+    let finished=false;void done.then(()=>{finished=true;});
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(finished).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(finished).toBe(true);
+    const r=await done;
+    expect(r.ok).toBe(false);
+    if(!r.ok){expect(r.e.message).toMatch(/first-byte timeout/);expect(classifyAttemptError(r.e)).toBe('timeout');}
+  });
+  it('still stops the stream when the client goes away',async()=>{
+    vi.stubGlobal('fetch',ticking(15));
+    const client=new AbortController();
+    const done=settle(collect(new PuterProvider().streamChatCompletion('test',messages,model,{signal:client.signal})));
+    await vi.advanceTimersByTimeAsync(25_000);
+    client.abort(newClientAbortError());
+    await vi.advanceTimersByTimeAsync(0);
+    const r=await done;
+    expect(r.ok).toBe(false);
+    if(!r.ok)expect(isClientAbortError(r.e)).toBe(true);
+  });
+  it('keeps the whole-request deadline on a non-stream body that never finishes',async()=>{
+    vi.stubGlobal('fetch',wiredFetch(c=>c.enqueue(enc.encode('{"result":'))));
+    const done=settle(new PuterProvider().chatCompletion('test',messages,model));
+    let finished=false;void done.then(()=>{finished=true;});
+    await vi.advanceTimersByTimeAsync(89_000);
+    expect(finished).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(finished).toBe(true);
+    const r=await done;
+    expect(r.ok).toBe(false);
+    if(!r.ok)expect(classifyAttemptError(r.e)).toBe('timeout');
   });
 });

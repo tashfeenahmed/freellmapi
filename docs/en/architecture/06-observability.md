@@ -38,7 +38,7 @@ providerLog(level, message, { provider, model, event, requestId })
 ```
 
 - Recorded with metadata for dashboard filtering **AND** mirrored to stdout (redacted).
-- Used by: Health checker, Cooldown probe, Router, Fallback loop, Catalog sync.
+- Used by: Health checker, Cooldown probe, Model probe, Model retirement, Budget alerts.
 
 ### Boot Preload
 
@@ -64,18 +64,18 @@ The desktop app has no terminal attached, so it tees every console line to a **f
 | Column | Source |
 |--------|--------|
 | `platform`, `model_id`, `key_id` | RouteResult |
-| `request_type` | `'chat' \| 'embeddings' \| 'image' \| 'speech' \| 'transcription' \| 'fusion'` |
+| `request_type` | `'chat'` (default), `'embedding'`, `'moderation'`, `'rerank'`, `'search'`, or the media row's modality (for example `'image'`, `'transcription'`) |
 | `status` | `'success' \| 'error' \| 'canceled'` |
-| `input_tokens`, `output_tokens`, `total_tokens` | Provider usage + estimates |
+| `input_tokens`, `output_tokens` | Provider usage + estimates |
 | `latency_ms` | Wall-clock |
 | `ttfb_ms` | First token (content OR reasoning) |
 | `error` | Redacted provider message |
-| `created_at_ms` | Timestamp |
+| `created_at` | Timestamp (SQLite `datetime('now')`, UTC) |
 | `client_ip` | Caller IP address, stored as is (not hashed) and shown on the dashboard's recent calls. `REQUEST_ANALYTICS_LOG_CLIENT=false` stores `NULL` instead |
 | `client_user_agent` | Caller `User-Agent`, first 256 characters (same opt-out) |
 | `client_agent` | Client family classified from the request (same opt-out) |
 | `served_model` | Upstream-reported model (observability) |
-| `attempt_error_summary` | Aggregated failure classes for this request |
+| `attempts_request_id` | On a mid-ladder failure row: the terminal row that holds the attempt trail |
 | `caller` | Which gateway pathway produced the request |
 
 ### `execution_id` and the `caller` dimension
@@ -99,25 +99,24 @@ so a new surface needs no migration.
 
 ### Attempt Trail (`request_attempts` table)
 
-One row per dispatched-and-failed attempt:
+One row per attempt:
 
 | Column | Purpose |
 |--------|---------|
-| `request_id` | FK to `requests` |
-| `attempt_ordinal` | 0-based |
-| `platform`, `model_id`, `key_id` | What was tried |
-| `error_class` | `AttemptErrorClass` (auth, rate_limited, upstream_error, ...) |
+| `request_id` | FK to the terminal `requests` row |
+| `ordinal` | 0-based |
+| `platform`, `model_id` | What was tried |
+| `key_ordinal`, `key_label` | Per-request key ordinal and the key's label at attempt time (never the key id) |
+| `outcome` | `ok` / `committed` / `client_abort` or an `AttemptErrorClass` (auth, rate_limited, upstream_error, ...) |
+| `start_offset_ms`, `duration_ms` | Offset from the ladder start, per-attempt wall-clock |
 | `error_summary` | Redacted provider message (≤200 chars) |
-| `latency_ms` | Per-attempt wall-clock |
-| `ttfb_ms` | Per-attempt TTFB |
-| `input_tokens`, `output_tokens` | Per-attempt estimates |
 
-- Powers `X-Fallback-Trail` / `X-Fallback-Detail` headers.
+- Written once per request after the response finishes, including the successful final attempt. The `X-Fallback-Trail` / `X-Fallback-Detail` headers come from the same in-memory trace, not from this table.
 - Enables per-request drill-down in dashboard.
 
-### Aggregates (`request_aggregates` materialized view)
+### Aggregates (`request_hourly` table + lifetime totals in `settings`)
 
-Pre-computed rollups for dashboard charts (24h / 7d / 30d / 90d windows):
+`logRequest()` updates one `request_hourly` row per hour (requests, success/error counts, input/output tokens) and the lifetime `total_requests` / `total_input_tokens` / `total_output_tokens` settings in the same transaction, so totals survive the raw-row prune. Dashboard charts (24h / 7d / 30d / 90d windows):
 - Latency p50 / p95 / p99
 - TTFB p50 / p95
 - Token throughput
@@ -133,13 +132,12 @@ Pre-computed rollups for dashboard charts (24h / 7d / 30d / 90d windows):
 
 | Pattern | Replacement |
 |---------|-------------|
-| `Bearer <token>` | `Bearer [REDACTED]` |
-| `x-api-key: <key>` | `x-api-key: [REDACTED]` |
-| `x-goog-api-key: <key>` | `x-goog-api-key: [REDACTED]` |
-| `Authorization: Basic <creds>` | `Authorization: Basic [REDACTED]` |
-| API keys in JSON bodies | `[REDACTED]` |
-| URLs with embedded credentials | `[REDACTED]` |
-| SQLite encryption keys | `[REDACTED]` |
+| `Bearer <token>` | `Bearer [redacted]` |
+| `x-api-key: <key>` | `x-api-key: [redacted-key]` |
+| `x-goog-api-key: <key>` | `x-goog-api-key: [redacted-key]` |
+| Known provider key prefixes (`sk-`, `gsk_`, `AIza…`, `hf_`, `freellmapi-`, …) | `[redacted-key]` |
+| `api_key=`, `token=`, `secret=`, `password=`, `encryption_key=`, … in query strings, env dumps and JSON bodies | `<name>=[redacted-key]` |
+| JWTs, dotted composite keys, 32+ character alphanumeric runs | `[redacted-token]` |
 
 - Single pass at console wrapper → **all** log paths (console, providerLog, boot lines) are redacted.
 - Idempotent: already-redacted text passes through unchanged.
@@ -154,45 +152,46 @@ Each request gets an `AsyncLocalStorage<RequestTrace>` scope:
 
 ```typescript
 interface RequestTrace {
-  requestId: string;
-  startedAtMs: number;
   records: AttemptTraceRecord[];
+  requestRowIds: number[]; // `requests` rows logged in this run; the last is the terminal row
 }
 
 interface AttemptTraceRecord {
+  ordinal: number;         // 0-based position in the ladder
   platform: string;
   modelId: string;
   keyOrdinal: number;      // 1-based per request
-  outcome: AttemptOutcome; // 'success' | 'retryable_failure' | 'auth_failure' | 'fatal' | 'hedge_abort'
+  keyLabel: string | null; // api_keys.label at attempt time
+  outcome: AttemptOutcome; // 'ok' | 'committed' | 'client_abort' | AttemptErrorClass
   startOffsetMs: number;   // relative to request start
   durationMs: number;
   errorSummary: string | null; // redacted, ≤200 chars
 }
 ```
 
-- `runWithRequestTrace(fn)` wraps the fallback loop.
-- `dispatch()` records start offset, runs attempt, records duration + outcome + summary.
+- `runWithRequestTrace(trace, fn)` wraps the fallback loop.
+- `runFallbackLoop()` records each attempt's start offset, duration, outcome and summary.
 - `getRequestTrace()` reads current scope (for `X-Fallback-Detail` header).
 
 ### Outcomes
 
 | Outcome | Meaning |
 |---------|---------|
-| `success` | Attempt completed, response sent |
-| `retryable_failure` | 429/5xx/timeout/empty → failover |
-| `auth_failure` | 401 → key revalidation triggered |
-| `fatal` | Non-retryable (400, 404 model gone, etc.) |
-| `hedge_abort` | Budget expired mid-attempt (1d2226a) |
+| `ok` | Attempt produced the client's response |
+| `committed` | Stream flushed real bytes, then ended without a clean finish |
+| `client_abort` | Client hung up mid-attempt; no failure bookkeeping ran |
+| an `AttemptErrorClass` (`rate_limited`, `timeout`, `auth`, …) | Attempt failed and the loop failed over |
 
 ---
 
-## 5. Health Endpoint (`/api/health`, `/livez`, `/readyz`)
+## 5. Health Endpoint (`/api/health`, `/livez`, `/readyz`, `/v1/providers`)
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /livez` | Process alive (k8s liveness) |
-| `GET /readyz` | Ready to serve (DB + at least one healthy provider) |
-| `GET /api/health` | Full status: `{status, degraded, providers: [{platform, healthy, totalKeys, usableKeys, status}], catalog: {version, tier, lastSync}}` |
+| `GET /livez` | Process alive: DB reachable and encryption key loaded, else 503 (k8s liveness) |
+| `GET /readyz` | Ready to serve: DB reachable and at least one enabled key with status `healthy` or `unknown`, else 503 with a `reason`. It does not look at cooldowns or rate windows: a gateway whose providers are all rate limited for a while stays ready, so an orchestrator does not restart or drain it. Use `/v1/providers` for that state |
+| `GET /v1/providers` | Unified API key. Per-provider state for a meta-gateway: `{providers: [{platform, name, status, keys, resume_at?, cooling_routes?, last_error?, requests_remaining_pct?}], counts}`. `status` is `rate_limited` only when no enabled model of the provider has a usable key now (the same check routing and `/v1/models` `execution_status` use); one cooling model or key does not mark the provider. A full rate window (rpm/rpd/tpm/tpd, a provider-wide cap, a spent monthly budget) counts the same as a cooldown, because routing skips that key too. `resume_at` (only with `rate_limited`) is the earliest moment a cooling route frees up; it is absent when no route has a cooldown, i.e. when only rate windows block the provider. `cooling_routes` (optional) counts the (model, key) routes cooling now, so a `healthy` provider with some cooling routes is visible. |
+| `GET /api/health` | Dashboard auth. Full status: `{platforms: [{platform, hasProvider, totalKeys, healthyKeys, rateLimitedKeys, invalidKeys, errorKeys, unknownKeys, enabledKeys}], keys: [...], quotaStates, degradation, keyStore: {decryptable}}` |
 
 - Degraded mode reported via `degradation.getDegradationStatus()`.
 - Provider health from `api_keys` statuses (healthy/unknown/rate_limited/invalid/error).
@@ -209,7 +208,7 @@ interface AttemptTraceRecord {
 | `X-Fallback-Trail` | `platform/model keyN=class; …` (max 10, 1KB) |
 | `X-Fallback-Detail` | **Opt-in**: `platform/model keyN=outcome t=start+dur msg=summary; …` (2KB) |
 | `Retry-After` | Seconds until soonest cooldown expiry (429 exhaustions) |
-| `X-FreeLLM-Cache` | `HIT` / `MISS` (response cache) |
+| `X-FreeLLM-Cache` | `HIT` / `MISS` / `OFF` (response cache) |
 | `X-FreeLLM-Compress` | Compression pipeline metadata |
 
 ---
@@ -218,12 +217,10 @@ interface AttemptTraceRecord {
 
 | Page | Data Source |
 |------|-------------|
-| **Overview** | `request_aggregates` (24h/7d/30d/90d) |
+| **Analytics** | `requests` + `request_hourly` + lifetime totals; response-cache stats from `GET /api/cache/stats` |
 | **Models** | Per-model latency, tokens, success rate, cost savings |
-| **Providers** | Per-provider breakdown + quota usage |
 | **Keys** | Per-key health, usage, cooldowns, revalidation history |
 | **Logs** | `server_logs` ring + persisted (filter by level, provider, search) |
-| **Cache** | Hit rate, token savings, LRU stats |
 
 ---
 
@@ -247,10 +244,8 @@ interface AttemptTraceRecord {
 
 | Function | Purpose |
 |----------|---------|
-| `logRequest(platform, modelId, keyId, status, inTokens, outTokens, latencyMs, error, ttfbMs, pinnedModelId)` | Insert request row |
-| `persistRequestAttempts(requestId, attempts)` | Batch insert attempt trail |
-| `getRequestAnalytics(window)` | Aggregated rollups for dashboard |
-| `getRequestAttempts(requestId)` | Per-request drill-down |
+| `logRequest(platform, modelId, keyId, status, inTokens, outTokens, latencyMs, error, ttfbMs, requestedModel, servedModel, caller, failureAttribution)` | Insert request row + update `request_hourly` and lifetime totals |
+| `persistRequestAttempts(trace)` | Batch insert attempt trail, keyed to the terminal row |
 
 ---
 
@@ -262,7 +257,7 @@ interface AttemptTraceRecord {
 | `REQUEST_MAX_TOKENS_BUDGET` | `0` (off) | Per-request token ceiling |
 | `FALLBACK_TIME_BUDGET_MS` | `45000` | Retry budget (affects exhaustion) |
 | `MAX_CONSECUTIVE_UPSTREAM_FAILS` | `0` (off) | Circuit breaker threshold |
-| `EXPOSE_FALLBACK_DETAIL_HEADER` | `0` | Opt-in X-Fallback-Detail |
+| `FALLBACK_DETAIL_HEADER` | `0` | Opt-in X-Fallback-Detail |
 | `COOLDOWN_PROBE_DISABLED` | `0` | Kill switch for probe job |
 
 ---
@@ -282,7 +277,7 @@ interface AttemptTraceRecord {
 -- Server logs (warn/error only, persists across restarts)
 CREATE TABLE server_logs (
   id INTEGER PRIMARY KEY,
-  level TEXT CHECK(level IN ('trace','debug','info','warn','error')),
+  level TEXT CHECK(level IN ('warn','error')),
   source TEXT, provider TEXT, model TEXT, event TEXT, request_id TEXT,
   message TEXT, created_at_ms INTEGER
 );
@@ -292,24 +287,28 @@ CREATE TABLE requests (
   id INTEGER PRIMARY KEY,
   platform TEXT, model_id TEXT, key_id INTEGER,
   request_type TEXT, status TEXT,
-  input_tokens INTEGER, output_tokens INTEGER, total_tokens INTEGER,
+  input_tokens INTEGER, output_tokens INTEGER,
   latency_ms INTEGER, ttfb_ms INTEGER,
-  error TEXT, created_at_ms INTEGER,
+  error TEXT, created_at TEXT,
+  requested_model TEXT, served_model TEXT,
   client_ip TEXT, client_user_agent TEXT, client_agent TEXT,
-  served_model TEXT, attempt_error_summary TEXT
+  caller TEXT, model_db_id INTEGER, media_model_db_id INTEGER,
+  failure_attribution TEXT, attempts_request_id INTEGER
 );
 
 -- Per-attempt trail
 CREATE TABLE request_attempts (
   id INTEGER PRIMARY KEY,
-  request_id INTEGER, attempt_ordinal INTEGER,
-  platform TEXT, model_id TEXT, key_id INTEGER,
-  error_class TEXT, error_summary TEXT,
-  latency_ms INTEGER, ttfb_ms INTEGER,
-  input_tokens INTEGER, output_tokens INTEGER,
-  FOREIGN KEY(request_id) REFERENCES requests(id)
+  request_id INTEGER REFERENCES requests(id) ON DELETE CASCADE, ordinal INTEGER,
+  platform TEXT, model_id TEXT, key_ordinal INTEGER, key_label TEXT,
+  outcome TEXT, start_offset_ms INTEGER, duration_ms INTEGER,
+  error_summary TEXT
 );
 
--- Materialized aggregates (refreshed periodically)
-CREATE VIEW request_aggregates AS ...;
+-- Hourly aggregates (updated by logRequest in the same transaction)
+CREATE TABLE request_hourly (
+  hour TEXT PRIMARY KEY,
+  total_requests INTEGER, success_count INTEGER, error_count INTEGER,
+  input_tokens INTEGER, output_tokens INTEGER
+);
 ```

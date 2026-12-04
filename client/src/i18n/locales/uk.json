@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Код налаштування",
     "setupCodePlaceholder": "код із журналів сервера",
-    "setupCodeHint": "Для налаштування з іншого пристрою потрібен одноразовий код, надрукований у журналах сервера під час запуску.",
+    "setupCodeHint": "Введіть одноразовий код із журналів сервера.",
     "changePassword": "Змінити пароль",
     "changeEmail": "Змінити e-mail",
     "forgotPassword": "Забули пароль?",

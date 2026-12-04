@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Inštalačný kód",
     "setupCodePlaceholder": "kód zo serverových logov",
-    "setupCodeHint": "Nastavenie z iného zariadenia vyžaduje, aby bol jednorazový kód vytlačený v serverových logoch pri štarte.",
+    "setupCodeHint": "Zadajte jednorazový kód zo serverových logov.",
     "changePassword": "Zmeniť heslo",
     "changeEmail": "Zmeniť e-mail",
     "forgotPassword": "Zabudli ste heslo?",

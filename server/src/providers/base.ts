@@ -499,6 +499,35 @@ export abstract class BaseProvider {
   }
 
   /**
+   * The watchdog every streaming body reader shares, whatever its frame format
+   * (SSE in readSseStream, Gemini's frames in google.ts, Puter's NDJSON): the
+   * first read gets the first-byte budget (#584), every later read the
+   * mid-stream stall budget (#553), and the fallback loop's silent-window watch
+   * (#1960) is told the stream opened and sees every non-empty read as activity.
+   * `chatTimeoutMs` is the timeout the adapter gave fetchWithTimeout for this
+   * request. The fetch for a stream must use 'headers' bounds: a whole-request
+   * deadline would cut a healthy stream that is still sending tokens.
+   */
+  protected watchedStreamRead(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    chatTimeoutMs: number,
+    stallTimeoutMs: number = streamStallTimeoutMs(this.platform),
+  ): () => ReturnType<ReadableStreamDefaultReader<Uint8Array>['read']> {
+    const firstByteMs = this.firstByteBudgetMs(chatTimeoutMs, stallTimeoutMs);
+    let awaitingFirstByte = true;
+    const watch = currentUpstreamWatch();
+    watch?.opened(chatTimeoutMs);
+    return async () => {
+      const result = awaitingFirstByte
+        ? await this.readWithStallTimeout(() => reader.read(), firstByteMs, this.firstByteTimeoutMessage(firstByteMs))
+        : await this.readWithStallTimeout(() => reader.read(), stallTimeoutMs);
+      awaitingFirstByte = false;
+      if (!result.done && result.value && result.value.byteLength > 0) watch?.activity();
+      return result;
+    };
+  }
+
+  /**
    * Shared SSE reader for OpenAI-wire streaming endpoints (#231 audit).
    *
    * Hardened against the upstream failure modes observed live:
@@ -549,25 +578,18 @@ export abstract class BaseProvider {
     // adapters that never tuned either stay on max(15s-or-env, stall) — i.e.
     // exactly the stall budget they had before.
     const chatTimeoutMs = opts?.firstByteTimeoutMs ?? providerTimeoutMs(this.platform, 15000);
-    const firstByteMs = this.firstByteBudgetMs(chatTimeoutMs, inactivityTimeoutMs);
 
     const decoder = new TextDecoder();
     let buffer = '';
     let sawFinishReason = false;
-    let awaitingFirstByte = true;
-    // Fallback silent-window cap (#1960): report the open stream with this
-    // call's declared first-byte patience, then every body read as activity.
-    const watch = currentUpstreamWatch();
-    watch?.opened(chatTimeoutMs);
+    // First-byte grace, stall watchdog and the fallback silent-window watch
+    // (#1960), shared with the adapters that parse their own frames.
+    const read = this.watchedStreamRead(reader, chatTimeoutMs, inactivityTimeoutMs);
 
     try {
       while (true) {
-        const { done, value } = awaitingFirstByte
-          ? await this.readWithStallTimeout(() => reader.read(), firstByteMs, this.firstByteTimeoutMessage(firstByteMs))
-          : await this.readWithStallTimeout(() => reader.read(), inactivityTimeoutMs);
-        awaitingFirstByte = false;
+        const { done, value } = await read();
         if (done) break;
-        if (value && value.byteLength > 0) watch?.activity();
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');

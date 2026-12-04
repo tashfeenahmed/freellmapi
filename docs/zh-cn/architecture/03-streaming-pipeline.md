@@ -38,15 +38,15 @@
         └─ 耗尽 → exhaustedRetryError() → onExhausted() (429/502/413/404/503)
 ```
 
-### 流式泵 (`proxy.ts` 行 ~1873–2150)
+### 流式泵 (`proxy.ts` 行 ~2810–3160)
 
 **每尝试状态机：**
 
 ```
-mode = 'undecided' | 'passthrough' | 'dialect'
+mode = 'undecided' | 'passthrough' | 'dialect' | 'json'
 heldText = ''
 preamble = []          // 角色/保活块，持有到模式定夺
-toolCallAcc = Map<index, {id, name, args}>
+toolCallAcc = new ToolCallAccumulator()
 ttfbMs = null          // 任意类型的首词元（内容或推理）
 headerSent = false
 ```
@@ -64,10 +64,11 @@ headerSent = false
 7. **TTFB**（#764）：在**任意类型首词元**（内容**或**推理）上记录。
 8. **模式裁决**：
    - `undecided` + `wantsTools` + `startsWithDialectMarker(heldText)` → `dialect`（全缓冲）
+   - `undecided` + 设置了 `response_format` → `json`（全缓冲，末尾强制 JSON，#933）
    - `undecided` + `!wantsTools` OR `!couldBecomeDialectMarker` OR `heldText > 256` → `passthrough`，刷头部、流式转发
    - `passthrough` → 即时转发（从 delta 剥 tool_calls，末尾补全重发）
-   - `dialect` → 继续缓冲
-9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。
+   - `dialect` / `json` → 继续缓冲
+9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。推理持续超过 `REASONING_HOLD_MAX_MS`（15s）时会提前刷出头部，随后实时流式输出，让带空闲看门狗的客户端保持连接（#1642）；此后的失败属于流中错误。
 
 **流正常结束：**
 
@@ -101,7 +102,7 @@ headerSent = false
 | content 里的 `tool_use` 块 | `tool_calls` 数组 |
 | `tool_result` 块 | `tool` 消息 |
 | `stop_reason: 'tool_use'` | `finish_reason: 'tool_calls'` |
-| `thinking` budget/type | `reasoning_effort` / `max_completion_tokens` |
+| `thinking` budget/type | `reasoning_effort` |
 
 **流式**：上游 OpenAI SSE → 逐块翻译成 Anthropic SSE 事件（`message_start`、`content_block_start`、`content_block_delta`、`content_block_stop`、`message_delta`、`message_stop`）。tool-use 块渲染成结构化 `tool_use` 内容块，不是内联文本。
 
@@ -111,7 +112,7 @@ headerSent = false
 |--------------|----------------|
 | `auth` | `api_error` |
 | `bad_request` | `invalid_request_error` |
-| `rate_limit` | `overloaded_error` (429) |
+| `rate_limit` | `rate_limit_error` (429) |
 | `unavailable` | `overloaded_error` (503) |
 | `context_too_large` | `request_too_large` |
 | `model_not_found` | `not_found_error` |
@@ -121,17 +122,17 @@ headerSent = false
 
 ## 4. Gemini (`/v1beta` 经由 `/v1/chat/completions`)
 
-### 请求翻译 (`providers/gemini.ts`)
+### 请求翻译 (`providers/google.ts`)
 
-- **基于 part 的内容**：`content: [{text:...}, {inline_data:...}, {function_call:...}]`
-- **系统提示词**：注入为首个 `user` 轮，`role: 'user'` + `parts: [{text: system}]`，再一个 `model` 确认（Gemini 要求角色交替）。
-- **工具调用**：`function_call` parts → 转发时变 OpenAI `tool_calls`；`function_response` parts ← OpenAI `tool` 消息。
+- **基于 part 的内容**：`parts: [{text:...}, {inlineData:...}, {functionCall:...}]`
+- **系统提示词**：作为 `systemInstruction` 发送。仅 Gemma 模型例外：并入首个 `user` 轮（#500）。
+- **工具调用**：`functionCall` parts → 转发时变 OpenAI `tool_calls`；`functionResponse` parts ← OpenAI `tool` 消息。
 - **结构化输出**：`response_format: json_schema` → Gemini 原生 `responseSchema` + `responseMimeType: 'application/json'`。
-- **Thinking**：`thinking_config: {thinking_budget: N}` 从 `reasoning_effort` / `max_completion_tokens` 来。
+- **Thinking**：`generationConfig.thinkingConfig.thinkingBudget` 从 `reasoning_effort` 或 `reasoning.max_tokens` 来。
 
 ### 流式
 
-- 原生 Gemini SSE → `base.ts` `streamChatCompletion()` 里归一化成 OpenAI 块形状。
+- 原生 Gemini SSE（`streamGenerateContent?alt=sse`）→ `google.ts` `streamChatCompletion()` 里归一化成 OpenAI 块形状。
 - 内联工具调用方言（文本里的 `function_call`）被同一方言探测器救回。
 - `thought_signature` 随工具调用保留（#13）。
 
@@ -143,24 +144,24 @@ headerSent = false
 
 ### 目的
 
-Codex CLI 和 Agents SDK 说 **Responses API**（有状态、`previous_response_id` 链式）。适配层双向翻译到/自 chat completions，这样同一套路由/额度/回退机制服务两者。
+Codex CLI 和 Agents SDK 说 **Responses API**。适配层是无状态的：不保存响应，也不按 `previous_response_id` 串联，所以客户端必须在 `input` 里发送完整对话。它双向翻译到/自 chat completions，这样同一套路由/额度/回退机制服务两者。
 
 ### 翻译
 
 | Responses API | Chat Completions |
 |---------------|------------------|
-| `input`（字符串或数组） | `messages[]` |
-| `previous_response_id` | 粘性会话（sessionId = response_id） |
-| `tools`（function + `type: 'function'`） | `tools` + `tool_choice` |
+| `input`（字符串或数组）、`instructions` | `messages[]`（`instructions` → system 消息） |
+| `previous_response_id` | 接受但忽略。粘性会话使用 `x-codex-session-id`、`session-id` 或 `x-session-id` 头，没有时用首条用户消息 |
+| `tools`（仅 `type: 'function'`，其他工具类型被丢弃）、`tool_choice` | `tools` + `tool_choice` |
 | `text.format` (json_schema) | `response_format: json_schema` |
-| `reasoning` (effort/summary) | `reasoning_effort` + `max_completion_tokens` |
-| `stream: true` | 带工具调用的加法式 `_fusion` 帧的 SSE |
+| `reasoning`（`effort` / `max_tokens`；忽略 `summary`） | `reasoning_effort` + 思考预算 |
+| `stream: true` | Responses SSE 事件（`response.created` … `response.completed`） |
 
 ### 流式
 
-- 即刻开 SSE。
-- 工具调用作为加法式 `_fusion` 帧发（无 `choices`，标准客户端跳过） → 最终答案作为正常内容增量流出。
-- 非流响应上有 `response.output_text` 便利字段。
+- SSE 骨架保留到首个真实内容才发出，所以内容前的失败会无感回退。
+- 文本以 `response.output_text.delta` 流出；工具调用以 `function_call` 输出项流出（`response.output_item.added`、`response.function_call_arguments.delta` / `.done`）。
+- 最终响应对象上有 `output_text` 便利字段。
 
 ### 回退
 
@@ -212,11 +213,11 @@ Codex CLI 和 Agents SDK 说 **Responses API**（有状态、`previous_response_
 |--------|-------|
 | `X-Request-ID` | UUID（或客户端 `x-request-id`） |
 | `X-Routed-Via` | `platform/model` (safeHeaderValue) |
-| `X-Fallback-Attempts` | 成功/耗尽前的失败跳数 |
-| `X-Fallback-Trail` | `platform/model keyN=class; …`（最多 10，1KB） |
-| `X-Fallback-Detail` | **可选**：`platform/model keyN=outcome t=start+dur msg=summary; …`（2KB） |
+| `X-Fallback-Attempts` | 本响应之前失败的跳数 |
+| `X-Fallback-Trail` | `platform/model keyN=class; …`（最多 10） |
+| `X-Fallback-Detail` | **可选**：`platform/model keyN=outcome t=start+durationMs msg=summary; …` |
 | `Retry-After` | 到最近冷却过期的秒数（429 耗尽） |
-| `X-FreeLLM-Cache` | `HIT` / `MISS`（响应缓存） |
+| `X-FreeLLM-Cache` | `HIT` / `MISS` / `OFF`（响应缓存） |
 | `X-FreeLLM-Compress` | 压缩管线元数据 |
 
 ---
@@ -232,16 +233,16 @@ Codex CLI 和 Agents SDK 说 **Responses API**（有状态、`previous_response_
 | `rememberReasoning(sessionKey, modelKey, reasoning)` | 按会话存轨迹 |
 | `rescueInlineToolCalls(text, tools)` | 内联方言 → 结构化 `tool_calls` |
 | `repairToolArguments(args, schemas)` | 对请求 schema 修双重编码 JSON |
-| `normalizeOutboundContent(chunk)` | 提供方专属响应归一化 |
-| `sanitizeResponse(chunk)` | 从流式帧脱敏机密 |
+| `normalizeOutboundContent(chunk)` | 把数组形式的 `content` 转成字符串 |
+| `sanitizeResponse(chunk)` | 强制 OpenAI 形状：`model` 为字符串，`finish_reason` 默认 `null`，删除 `tool_calls: null` |
 
 ---
 
 ## 11. 并发与取消
 
 - **客户端断开**：`res.on('close')` → `clientGone = true`、`clientAbort.abort()` → 在途取获取消、租约即刻释放。
-- **对冲**（1d2226a）：`hedgeAbort` 控制器，挂钟预算中途过期时调 `abortInFlight()`。`HedgeAbortError` 是**非提供方健康** → 无冷却/惩罚、渲染 `timedOut` 耗尽。
-- **租约释放**：`dispatch()` 的 `finally` 块里，幂等。在 `RouteResult` 上可选，这样 `finally` 里的 `TypeError` 不能替换上游错误。
+- **对冲**（1d2226a）：`hedgeAbort` 控制器，挂钟预算中途过期时调 `abortInFlight()`。`HedgeAbortError` 是**非提供方健康** → 无冷却/惩罚（除非该尝试单独占用了 ≥75% 的预算）、渲染 `timedOut` 耗尽。
+- **租约释放**：`runFallbackLoop()` 每次尝试的 `finally` 块里（`route.release()`），幂等。在 `RouteResult` 上可选，这样 `finally` 里的 `TypeError` 不能替换上游错误。
 
 ---
 

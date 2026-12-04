@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Cod de configurare",
     "setupCodePlaceholder": "Cod din jurnalele serverului",
-    "setupCodeHint": "Configurarea de pe un alt dispozitiv necesită ca codul de o singură dată să fie imprimat în jurnalele serverului la pornire.",
+    "setupCodeHint": "Introduceți codul de unică folosință din jurnalele serverului.",
     "changePassword": "Schimbă parola",
     "changeEmail": "Schimbă e-mailul",
     "forgotPassword": "Ai uitat parola?",

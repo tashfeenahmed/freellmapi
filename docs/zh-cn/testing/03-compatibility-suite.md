@@ -22,7 +22,7 @@
 
 ### Setup CLI
 
-`cli/` 工作区（同一提交加入，由根链测试）为 Claude Code、Codex CLI、Cline、Continue、OpenCode、Goose、Qwen Code、Roo/Kilo/Crush 和 Cursor 生成各自的配置——13 个数据驱动的生成器，带保留注释的结构化合并（TOML 能在已有 MCP 表之下存活）、备份、dry run、凭据安全的启动器，以及 Claude Code 发现别名。测试：`cli/src/tools.test.ts`、`cli/src/config-files.test.ts`（含快照）、`cli/src/index.test.ts`。
+`cli/` 工作区（同一提交加入，由根链测试）为 Claude Code、Codex CLI、Cline、Continue、OpenCode、Goose、Qwen Code、Roo/Kilo/Crush 和 Cursor 生成各自的配置——13 个数据驱动的生成器，带保留注释的结构化合并（TOML 能在已有 MCP 表之下存活）、备份、dry run、凭据安全的启动器，以及 Claude Code 发现别名。测试：`cli/src/tools.test.ts`（含快照）、`cli/src/config-files.test.ts`、`cli/src/index.test.ts`。
 
 ### 客户端分类与 URL 令牌
 

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "קוד ההגדרה",
     "setupCodePlaceholder": "קוד מתוך יומני השרת",
-    "setupCodeHint": "הגדרה ממכשיר אחר דורשת את הקוד החד-פעמי מודפס ביומני השרת בעת ההפעלה.",
+    "setupCodeHint": "הזינו את הקוד החד-פעמי מיומני השרת.",
     "changePassword": "שינוי סיסמה",
     "changeEmail": "שינוי דוא\"ל",
     "forgotPassword": "שכחת את הסיסמה?",

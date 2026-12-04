@@ -43,15 +43,15 @@
 </table>
 </div>
 
-下列智能体都连接同一个本地网关。大多数只需一条命令即可完成配置：它读取你实时的
-`/v1/models` 目录，先备份现有配置再合并写入，你的其他服务商配置保持不变：
+下列智能体都连接同一个本地网关。大多数只需一条命令即可完成配置：它读取您实时的
+`/v1/models` 目录，先备份现有配置再合并写入，您的其他提供方配置保持不变：
 
 ```bash
 npx freellmapi setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 ```
 
 加 `--dry-run` 先查看差异，`--profile <name>` 新增一个条目而不改动默认设置，
-`--model <id>` 固定使用某个模型。控制台的 Agents 页面会显示同样的命令，并自动填入你的密钥。
+`--model <id>` 固定使用某个模型。仪表盘的**智能体**页面会显示同样的命令，并自动填入您的密钥。
 
 | 智能体 | 配置方式 | Base URL |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ npx freellmapi setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 | ZCode | `setup-zcode` | `/v1` |
 | Zero | `setup-zero` | `/v1` |
 | Zed, JetBrains AI | [Ollama 模拟](01-agent-clients.md#ollama-客户端) | Ollama `/api` |
-| Dyad | `setup-dyad` 输出自定义提供商配置值 | `/v1` |
+| Dyad | `setup-dyad` 输出自定义提供方配置值 | `/v1` |
 | Cursor | `setup-cursor` 输出配置指南 | 公网 `https://…/v1` |
 | 其他客户端 | `setup-generic` 输出可直接使用的配置 | `/v1` |
 

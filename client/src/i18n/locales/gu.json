@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "સેટઅપ કોડ",
     "setupCodePlaceholder": "સર્વર લોગમાંથી કોડ",
-    "setupCodeHint": "બીજા ઉપકરણમાંથી સેટઅપ કરવા માટે સ્ટાર્ટઅપ સમયે સર્વર લોગમાં પ્રિન્ટ થયેલ એક-વખતના કોડની જરૂર છે.",
+    "setupCodeHint": "સર્વર લોગમાંથી એક-વખતનો કોડ દાખલ કરો.",
     "changePassword": "પાસવર્ડ બદલો",
     "changeEmail": "ઈમેલ બદલો",
     "forgotPassword": "પાસવર્ડ ભૂલી ગયા?",

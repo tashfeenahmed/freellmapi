@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Beállítási kód",
     "setupCodePlaceholder": "Kód a szervernaplókból",
-    "setupCodeHint": "Egy másik eszközről való beállításhoz az egyszeri kód a szervernaplókban megjelent a kezdetekor szükséges.",
+    "setupCodeHint": "Adja meg az egyszeri kódot a szervernaplókból.",
     "changePassword": "Jelszó módosítása",
     "changeEmail": "E-mail módosítása",
     "forgotPassword": "Elfelejtette a jelszavát?",

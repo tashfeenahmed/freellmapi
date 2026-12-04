@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "رمز الإعداد",
     "setupCodePlaceholder": "رمز من سجلات الخادم",
-    "setupCodeHint": "يتطلب الإعداد من جهاز آخر رمزًا لمرة واحدة مطبوعًا في سجلات الخادم عند بدء التشغيل.",
+    "setupCodeHint": "أدخل الرمز لمرة واحدة من سجلات الخادم.",
     "changePassword": "تغيير كلمة المرور",
     "changeEmail": "تغيير البريد الإلكتروني",
     "forgotPassword": "نسيت كلمة المرور؟",

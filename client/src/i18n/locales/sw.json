@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ")",
     "setupCode": "Msimbo wa kuanzisha",
     "setupCodePlaceholder": "nambari kutoka kwa kumbukumbu za seva",
-    "setupCodeHint": "Kuweka mipangilio kutoka kwa kifaa kingine kunahitaji msimbo wa mara moja uliochapishwa kwenye kumbukumbu za seva wakati wa kuanza.",
+    "setupCodeHint": "Weka msimbo wa mara moja kutoka kwa kumbukumbu za seva.",
     "changePassword": "Badilisha nenosiri",
     "changeEmail": "Badilisha barua pepe",
     "forgotPassword": "Umesahau nenosiri?",

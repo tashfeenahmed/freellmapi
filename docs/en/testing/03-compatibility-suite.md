@@ -22,7 +22,7 @@ The coding-agent compatibility suite (commit `19168ac`, #629, 2026-07-27) proves
 
 ### Setup CLI
 
-The `cli/` workspace (added in the same commit, tested by the root chain) generates per-agent configuration for Claude Code, Codex CLI, Cline, Continue, OpenCode, Goose, Qwen Code, Roo/Kilo/Crush, and Cursor — 13 data-driven generators with comment-preserving structural merges (TOML that survives existing MCP tables), backups, dry runs, credential-safe launchers, and Claude Code discovery aliases. Tests: `cli/src/tools.test.ts`, `cli/src/config-files.test.ts` (with snapshots), `cli/src/index.test.ts`.
+The `cli/` workspace (added in the same commit, tested by the root chain) generates per-agent configuration for Claude Code, Codex CLI, Cline, Continue, OpenCode, Goose, Qwen Code, Roo/Kilo/Crush, and Cursor — 13 data-driven generators with comment-preserving structural merges (TOML that survives existing MCP tables), backups, dry runs, credential-safe launchers, and Claude Code discovery aliases. Tests: `cli/src/tools.test.ts` (with snapshots), `cli/src/config-files.test.ts`, `cli/src/index.test.ts`.
 
 ### Client classification and URL tokens
 

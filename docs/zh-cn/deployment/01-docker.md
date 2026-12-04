@@ -21,11 +21,11 @@ FreeLLMAPI 发布单个生产镜像，内含 Express 服务器和构建好的 Re
 docker pull ghcr.io/tashfeenahmed/freellmapi:latest   # 或固定到某个发布版本，如 :v1.2.3
 ```
 
-已发布的标签：`latest`（默认分支）、`v*.*.*`（git release 标签）和 `sha-<commit>`。镜像是多架构的（`linux/amd64` + `linux/arm64`，所以树莓派也能跑）。
+已发布的标签：`latest`（最新的稳定版本；`v1.2.3-rc1` 这类预发布标签不会移动它）、`main`（默认分支）、`v*.*.*`（git release 标签）和 `sha-<commit>`。镜像是多架构的（`linux/amd64` + `linux/arm64`，所以树莓派也能跑）。
 
 构建形态（[Dockerfile](../../../Dockerfile)）：
 
-- 基于 `node:24-bookworm-slim` 的三个阶段（`deps` → `build` → `runtime`）；只有已构建完成的产物会被复制进 runtime 阶段。
+- 基于 `node:24.22.1-bookworm-slim`（`NODE_IMAGE` 构建参数）的三个阶段（`deps` → `build` → `runtime`）；只有已构建完成的产物会被复制进 runtime 阶段。
 - runtime 阶段设置 `NODE_ENV=production`、`PORT=3001` 和 `FREELLMAPI_INSTALL_METHOD=docker`；进程为 `node server/dist/index.js`。
 - 一对 `FREELLMAPI_COMMIT_SHA` ARG/ENV 刻意放在所有 `COPY` 层之后：SHA 每次提交都会变，放得更高会让每次构建都使整个镜像的层缓存失效。
 - runtime 还会复制 `desktop/package.json`（一个约 400 字节的清单），让容器安装能报出自己的发布版本（#703）。
@@ -51,6 +51,14 @@ Windows PowerShell 版本和 curl 一行命令引导见 [docs/zh-cn/install/01-i
 ```bash
 docker compose logs -f freellmapi
 ```
+
+在还没有任何仪表盘账户时，每次启动日志都会显示一个一次性的启动代码：
+
+```
+  First-run setup code: <10 个字符>
+```
+
+使用默认的 Compose 文件时，端口只发布在宿主机的 `127.0.0.1` 上，Compose 会把这个地址作为 `FREELLMAPI_HOST_BIND` 传入容器。此时 Docker 宿主机上的浏览器无需代码即可创建第一个账户。以下情况需要代码：端口发布在 `0.0.0.0` 或局域网地址上（`HOST_BIND`）、直接 `docker run`、在转发客户端地址的反向代理后面，或旧的 `docker-compose.yml` 没有设置 `FREELLMAPI_HOST_BIND`（更新这个文件即可获得新行为）。请只通过 `HOST_BIND` 修改发布地址：如果手动修改 `ports:` 一行，也要把 `FREELLMAPI_HOST_BIND` 设为同一个地址，否则服务器会误以为端口只在本机发布。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。重启会生成新代码；第一个账户创建后，代码即失效。要跳过这一步，请用[声明式配置](../install/01-install.md#声明式启动配置)的 `admin` 条目创建账户，此时不会生成代码。
 
 打开 http://localhost:3001 ，在「密钥」页添加提供方密钥，并从该页顶部拿到你的统一 API 密钥——你的 OpenAI SDK 要指向的就是它。
 
@@ -85,7 +93,7 @@ Dockerfile 和 Compose 文件定义了同一个探针：一条 Node 单行命令
 
 ## 非 root 运行时
 
-runtime 阶段在 `EXPOSE 3001` 之前切换到 `USER node`。服务器数据目录 `/app/server/data` 在构建期间创建并 chown 给 `node:node`，保证运行用户拥有它；所有复制的产物都带 `--chown=node:node`。
+镜像以 `root` 启动，仅为了让 `docker-entrypoint.sh` 把数据目录 chown 给 `node`（PaaS 的卷常以 root 所有者挂载）。随后入口脚本用 `setpriv` 切换到 `node` 用户再启动服务器，所以服务器进程不以 root 运行。服务器数据目录 `/app/server/data` 在构建期间创建并 chown 给 `node:node`，保证运行用户拥有它；所有复制的产物都带 `--chown=node:node`。
 
 ## 为什么 better-sqlite3 要从源码编译
 

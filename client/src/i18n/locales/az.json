@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Quraşdırma kodu",
     "setupCodePlaceholder": "Server loglarından kod",
-    "setupCodeHint": "Başqa cihazdan quraşdırmaq üçün server loglarında bir dəfəlik kodun çap olunması lazımdır.",
+    "setupCodeHint": "Server loglarından bir dəfəlik kodu daxil edin.",
     "changePassword": "Parolu dəyiş",
     "changeEmail": "E-poçtu dəyiş",
     "forgotPassword": "Parolu unutmusunuz?",

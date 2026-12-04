@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Setupcode",
     "setupCodePlaceholder": "Code uit de serverlogs",
-    "setupCodeHint": "Voor het instellen vanaf een ander apparaat moet de eenmalige code in de serverlogs bij het opstarten worden afgedrukt.",
+    "setupCodeHint": "Voer de eenmalige code uit de serverlogs in.",
     "changePassword": "Wachtwoord wijzigen",
     "changeEmail": "E-mail wijzigen",
     "forgotPassword": "Wachtwoord vergeten?",

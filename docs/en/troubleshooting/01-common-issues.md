@@ -10,11 +10,11 @@
 
 **Fix:** Use `host.docker.internal` (Docker Desktop) or `172.17.0.1` / host's LAN IP (Linux), and ensure the proxy (Clash/v2rayN/sing-box) listens on `0.0.0.0` not `127.0.0.1`. Compose `host-gateway` mapping: `extra_hosts: ["host.docker.internal:host-gateway"]`.
 
-**Diagnose:** `docker exec freellmapi curl -v http://host.docker.internal:11434/api/tags`.
+**Diagnose:** the image has no `curl`, so use Node: `docker compose exec freellmapi node -e "fetch('http://host.docker.internal:11434/api/tags').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"`.
 
 ## Empty chain `400`
 
-**Symptom:** `POST /v1/chat/completions` returns `400 active chain is empty` (or fallback ladder empty).
+**Symptom:** `POST /v1/chat/completions` returns `400` "The active fallback chain '<name>' has no enabled models." (or `Profile '<name>' has no enabled models.` for `auto:<name>`).
 
 **Cause:** The active fallback chain exists but has no models enabled since `e852ff1`/`b3bf20f` — empty chains are now authoritative, not silently falling back to the catalog.
 
@@ -22,17 +22,17 @@
 
 ## Fetch-relay loopback guard
 
-**Symptom:** `fetchRelayUrlError` or `isLoopbackRelayHostname` 400 when using `PROXY_MODE=fetch-relay`.
+**Symptom:** Saving a Fetch Relay URL in the dashboard returns `400` "Fetch Relay URL must use https, or http only for a loopback relay."; with `PROXY_MODE=fetch-relay` from the environment the server logs the same text at boot.
 
-**Cause:** Loopback `PROXY_URL` (`127.0.0.1`, `::1`) is blocked by `enforceRelayUrlPolicy` unless explicitly allowed; SOCKS is rejected for fetch-relay (only `http`/`https`, `http` only for loopback).
+**Cause:** `fetchRelayUrlError` accepts `https://` URLs, and `http://` only for a loopback host (`localhost`, `127.x.x.x`, `::1`; `isLoopbackRelayHostname`), because the provider key and relay token travel inside the relayed request. At boot, `enforceRelayUrlPolicy` only warns about a plain-http remote relay, and a non-http(s) URL such as `socks5://` falls back to a forward proxy with a warning.
 
-**Fix:** Use a public `https://relay.example.workers.dev` URL. For local testing, check `server/src/lib/proxy.ts:339-350` policy. See `proxy/01-fetch-relay.md`.
+**Fix:** Use a public `https://relay.example.workers.dev` URL, or `http://127.0.0.1:<port>` for a local relay. See `server/src/lib/proxy.ts` (`fetchRelayUrlError`, `enforceRelayUrlPolicy`) and `proxy/01-fetch-relay.md`.
 
 ## Idempotency `409` conflict
 
-**Symptom:** `409 Idempotency-Key already used with different request` on retry.
+**Symptom:** `409` with error message `idempotency_key_conflict` on retry.
 
-**Cause:** The same `Idempotency-Key` was sent with a different fingerprint (`model`/`messages`/`temperature`/`top_p`/`max_tokens`/`tools`/`tool_choice` differ). See `api/02-idempotency.md`.
+**Cause:** The same `Idempotency-Key` was sent with a different fingerprint (`model`/`messages`/`temperature`/`top_p`/`max_tokens`/`tools`/`tool_choice` or other generation options such as `stop` differ). See `api/02-idempotency.md`.
 
 **Fix:** Use a fresh UUID per distinct request, or replay the identical body. In-flight window is NOT deduped (`95bc46f`) — a concurrent retry with the same key may still race.
 
@@ -108,7 +108,7 @@ Restore each quarantined item (the app and the shortcuts). If Defender removed t
 
 **Cause:** `TRUST_PROXY` defaults `false` (no spoof).
 
-**Fix:** `TRUST_PROXY=1` for single reverse proxy (Caddy/nginx/Traefik on same host), or CIDR list (`TRUST_PROXY=100.64.0.0/10,192.168.1.10`). See `env/01-variables.md` `TRUST_PROXY` + `server/src/lib/config.ts:95-110` `parseTrustProxy()`.
+**Fix:** `TRUST_PROXY=1` for single reverse proxy (Caddy/nginx/Traefik on same host), or CIDR list (`TRUST_PROXY=100.64.0.0/10,192.168.1.10`). See `env/01-variables.md` `TRUST_PROXY` + `server/src/lib/config.ts:117-135` `parseTrustProxy()`.
 
 ## Claude Code compacts near 105k tokens
 

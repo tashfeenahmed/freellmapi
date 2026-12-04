@@ -54,10 +54,11 @@ export const MAX_MESSAGE_LENGTH = 6000;
 const TRUNCATION_SUFFIX = '… [truncated]';
 
 /**
- * Ceiling on warn/error rows written per second. The table is pruned only on
- * the request path, so an idle server has no retention at all; a log storm (a
- * dead stdout feeding the safety net, a provider erroring in a tight loop) must
- * not be able to grow it without bound. Lines over the cap still reach the live
+ * Ceiling on warn/error rows written per second. The table is pruned at most
+ * once a minute (after a logged request, or by the 5-minute retention sweep on
+ * an idle server), so between passes a log storm (a dead stdout feeding the
+ * safety net, a provider erroring in a tight loop) must not be able to grow it
+ * without bound. Lines over the cap still reach the live
  * ring — only the row is skipped — and the next line after the window rolls
  * writes one summary row saying how many were dropped.
  */

@@ -38,7 +38,7 @@
     "serverUnreachableAfter": ").",
     "setupCode": "Codice di installazione",
     "setupCodePlaceholder": "codice dai log del server",
-    "setupCodeHint": "La configurazione da un altro dispositivo richiede il codice monouso stampato nei registri del server all'avvio.",
+    "setupCodeHint": "Inserisci il codice monouso dai log del server.",
     "changePassword": "Cambia password",
     "changeEmail": "Cambia email",
     "forgotPassword": "Hai dimenticato la password?",
