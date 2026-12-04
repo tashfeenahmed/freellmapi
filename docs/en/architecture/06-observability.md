@@ -184,12 +184,13 @@ interface AttemptTraceRecord {
 
 ---
 
-## 5. Health Endpoint (`/api/health`, `/livez`, `/readyz`)
+## 5. Health Endpoint (`/api/health`, `/livez`, `/readyz`, `/v1/providers`)
 
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /livez` | Process alive: DB reachable and encryption key loaded, else 503 (k8s liveness) |
 | `GET /readyz` | Ready to serve: DB reachable and at least one enabled key with status `healthy` or `unknown`, else 503 with a `reason` |
+| `GET /v1/providers` | Unified API key. Per-provider state for a meta-gateway: `{providers: [{platform, name, status, keys, resume_at?, cooling_routes?, last_error?, requests_remaining_pct?}], counts}`. `status` is `rate_limited` only when no enabled model of the provider has a usable key now (the same check routing and `/v1/models` `execution_status` use); one cooling model or key does not mark the provider. `resume_at` (only with `rate_limited`) is the earliest moment a cooling route frees up. `cooling_routes` (optional) counts the (model, key) routes cooling now, so a `healthy` provider with some cooling routes is visible. |
 | `GET /api/health` | Dashboard auth. Full status: `{platforms: [{platform, hasProvider, totalKeys, healthyKeys, rateLimitedKeys, invalidKeys, errorKeys, unknownKeys, enabledKeys}], keys: [...], quotaStates, degradation, keyStore: {decryptable}}` |
 
 - Degraded mode reported via `degradation.getDegradationStatus()`.
