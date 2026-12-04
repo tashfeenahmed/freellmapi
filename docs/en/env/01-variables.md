@@ -108,6 +108,7 @@ In Docker, `127.0.0.1` is the container, not your machine — see [03-outbound-p
 | `IMAGE_NORMALIZE_MAX_DIMENSION` | `2048` | Long-edge cap in pixels for normalized images. |
 | `IMAGE_NORMALIZE_THRESHOLD_KB` | `1024` | Images above this size (KB) are candidates for downscaling. |
 | `IMAGE_NORMALIZE_QUALITY` | `90` | Re-encode quality for normalized images. |
+| `IMAGE_NORMALIZE_MAX_PIXELS` | `67108864` | Largest image (width x height) that is decoded for normalization. A larger image is sent on unchanged. |
 
 ## Storage, cache, analytics & misc
 

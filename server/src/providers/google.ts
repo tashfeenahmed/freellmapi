@@ -373,6 +373,7 @@ async function fetchImageChecked(rawUrl: string): Promise<Response | null> {
     // classified as `image` for triage.
     const res = await proxyFetch(url, { signal, redirect: 'manual' }, 'google', 'image', 30_000);
     if (!IMAGE_REDIRECT_STATUSES.has(res.status)) return res;
+    await res.body?.cancel().catch(() => {});
     const location = res.headers.get('location');
     if (!location) return null;
     try {
@@ -402,11 +403,36 @@ async function imageUrlToInlineData(url: string): Promise<{ mimeType: string; da
   if (/^https?:\/\//i.test(url)) {
     try {
       const res = await fetchImageChecked(url);
-      if (!res || !res.ok) return null;
+      if (!res || !res.ok || !res.body) {
+        await res?.body?.cancel().catch(() => {});
+        return null;
+      }
       const declared = Number(res.headers.get('content-length'));
-      if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) return null;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) return null;
+      if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
+        await res.body.cancel().catch(() => {});
+        return null;
+      }
+      // Count while reading: a chunked response has no content-length, and
+      // must not be buffered whole before the cap applies (#2270).
+      const reader = res.body.getReader();
+      const chunks: Buffer[] = [];
+      let size = 0;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > MAX_IMAGE_BYTES) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          chunks.push(Buffer.from(value));
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const buf = Buffer.concat(chunks);
+      if (buf.length === 0) return null;
       const mimeType = res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg';
       return { mimeType, data: buf.toString('base64') };
     } catch {
