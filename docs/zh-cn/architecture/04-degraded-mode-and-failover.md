@@ -69,7 +69,7 @@ resetDegradationState()                  // 测试、启动后重探
 
 - **默认**：45 s（`FALLBACK_TIME_BUDGET_MS`、设置 `fallback_time_budget_ms`、0 = 关）。
 - **在每次重试**前检查（尝试 ≥ 1）。尝试 0 总跑；尝试 1 总跑（这样尝试 0 即使耗尽整个预算，回退在结构上也是可能的）。
-- **耗尽渲染**：`timedOut: true` + `budgetMs` 在 `ExhaustionContext` 里 → 消息含 "stopped early: retry time budget 45s exceeded — one failover hop is always allowed, and past that the budget stops starting further retries and cancels an attempt still waiting on its first byte"。
+- **耗尽渲染**：`timedOut: true` + `budgetMs` 在 `ExhaustionContext` 里 → 消息含 "(stopped early: retry time budget 45s exceeded)"（429 路径上为 "(retry time budget 45s exceeded)"）。
 
 ### 对冲（中止在途）
 
@@ -82,7 +82,7 @@ resetDegradationState()                  // 测试、启动后重探
 abortInFlight: () => hedgeAbort.abort(newHedgeAbortError())
 ```
 
-- `HedgeAbortError` 是**非提供方健康** → 无冷却、无惩罚、无限额学习。
+- `HedgeAbortError` 是**非提供方健康** → 无冷却、无惩罚、无限额学习。例外：被中止的尝试单独运行了 ≥75% 的预算（`HEDGE_BENCH_MIN_SILENT_FRACTION`）时，按普通可重试失败记账（冷却和惩罚）。
 - 渲染 `timedOut` 耗尽（不是提供方失败）。
 - 流式面在首字节/头部刷出时调 `ctx.disarmHedge()` —— 过了那点答案已经在路上了，杀掉它只会为了无回退收益而截断健康响应。
 
@@ -108,7 +108,7 @@ X-Fallback-Detail: platform/model keyN=outcome t=startOffset+durationMs msg=summ
 ```
 
 - **逐跳耗时** + 脱敏提供方消息。
-- **可选**：`EXPOSE_FALLBACK_DETAIL_HEADER=1` 或设置 `expose_fallback_detail_header`。
+- **可选**：`FALLBACK_DETAIL_HEADER=1` 或设置 `expose_fallback_detail_header`（设置优先）。
 - **预算**：总计 2048 字符，单条消息摘要 120 字符，最多显示 10 跳。
 - **仅失败跳**：当前服务的跳在头部开着时不可知（dispatch 返回后才记），所以不显示。
 
@@ -137,7 +137,7 @@ if (isFallbackDetailHeaderEnabled() && records?.length) {
 
 ### 问题
 
-某些中继模型（如 OpenCode Zen）把裸的 `"safe"` 或 `"unsafe"` 分类词作为**整个补全**吐出来，而不是被请求的答案。这是上游内容过滤器，不是模型输出。
+某些中继（目前只有 Kilo）把裸的 `"safe"` 或 `"unsafe"` 分类词作为**整个补全**吐出来，而不是被请求的答案。这是上游内容过滤器，不是模型输出。
 
 ### 修复
 
@@ -155,7 +155,7 @@ if (isUpstreamClassificationOutput(text, route.platform)) {
 }
 ```
 
-- `isUpstreamClassificationOutput(text, platform)` 在已知中继平台上检查精确的 `"safe"` / `"unsafe"`（大小写不敏感、去首尾空白）。
+- `isUpstreamClassificationOutput(text, platform)` 在 `CLASSIFICATION_RELAY_PLATFORMS` 中的平台（目前只有 `kilo`）上检查精确的 `"safe"` / `"unsafe"`（大小写不敏感、去首尾空白）。在任何平台上，它也匹配简短的中继内联额度通知（"to prevent abuse of free resources…"）。
 - 视同空补全：**回退**，`finish_reason === 'length'` 时 `skipBench: true`（推理吃光预算）。
 - 流式路径：流结束时对累积文本做同一检查。
 
@@ -197,15 +197,17 @@ interface FallbackHooks {
 | 错误 | 跳过范围 | 冷却 | 模型惩罚 | 限额学习 |
 |-------|------------|------|---------------|-------------|
 | 401 无效密钥 | 密钥 | 5 min | 否 | 否 |
-| 402 需付款 | **密钥，覆盖该平台全部模型** (#1239) | 24h | 否 | 否 |
-| 403 模型被禁 | **模型** | 24h | 否 | 否 |
-| 429 每日耗尽 | 模型+密钥 | 到午夜 / Retry-After | **重 (3)** | 是 |
-| 429 瞬时 (rpm/tpm) | 密钥 | 90s / 阶梯 | 轻 (1) | 是 |
-| 5xx / 超时 / 传输 | **平台** (#788) | 90s / 阶梯 | 轻 (1) | 否 |
-| 空补全（推理） | 密钥 | 豁免（连击 ≤3） | 否 | 否 |
-| 上下文过大 | 模型 | — | 否 | 否 |
+| 402 需付款 | **密钥，覆盖该平台全部模型** (#1239) | 24h | 轻 (1)\* | 否 |
+| 403 模型被禁 | **模型** | 24h | 轻 (1)\* | 否 |
+| 429 每日耗尽 | 模型+密钥 | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，不会更短） | **重 (3)**\* | 是 |
+| 429 瞬时 (rpm/tpm) | 密钥 | 90s / 阶梯 | 重 (3)\* | 是 |
+| 5xx / 超时 / 传输 | **平台** (#788) | 90s / 阶梯 | 轻 (1)\* | 否 |
+| 空补全（推理） | 密钥 | 豁免（直到连续 3 次） | 否 | 否 |
+| 上下文过大 | 模型 | — | 否 | 是（上下文窗口） |
 | response_format 被忽略 | 模型 | — | 否 | 否 |
 | 无效工具参数 | 密钥 | — | 否 | 否 |
+
+\* 仅当该模型没有其他可用密钥时。开启提供方时段归因（`routing_provider_moment_attribution`）后，429 / 5xx / 超时 / 传输失败不计模型惩罚。
 
 ### 模型级失败停用 (#806)
 
@@ -230,10 +232,11 @@ interface FallbackHooks {
 2. **全 context_too_large** → 413 `invalid_request_error` (`context_length_exceeded`)。
 3. **全 model_not_found** → 404 `invalid_request_error` (`model_not_found`)。
 4. **末尾错误 = degraded 400**（NVIDIA NIM） → 503 `service_unavailable` (`provider_degraded`)。
-5. **全 provider_bad_request**（或无 trail 的旧形态且末尾错误 = 提供方坏请求） → 400 `invalid_request_error` (`provider_rejected_request`)。混合 trail 中仅部分为坏请求时落到第 8 条——末尾一跳的形态不再单独归咎于调用方请求（#1239）。
-6. **断路器** → 503 `service_unavailable` (`upstream_unhealthy`)。
-7. **全 UNAVAILABLE_UNTIL_KNOWN_TIME**（rate_limited、daily_quota_exhausted、out_of_credits、forbidden） → 429 `rate_limit_error` 带 `retryAtMs` + `Retry-After`。
-8. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。
+5. **全 provider_bad_request**（或无 trail 的旧形态且末尾错误 = 提供方坏请求） → 400 `invalid_request_error` (`provider_rejected_request`)。混合 trail 中仅部分为坏请求时落到第 9 条——末尾一跳的形态不再单独归咎于调用方请求（#1239）。
+6. **全 method_not_allowed**（中继入口返回 405） → 502 `provider_error` (`upstream_failed`)，消息指向入口，而不是请求。
+7. **断路器** → 503 `service_unavailable` (`upstream_unhealthy`)。
+8. **全 UNAVAILABLE_UNTIL_KNOWN_TIME**（rate_limited、daily_quota_exhausted、out_of_credits、forbidden） → 429 `rate_limit_error` (`rate_limit_exceeded`) 带 `retryAtMs` + `Retry-After`。
+9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。
 
 **同步耗尽（零尝试）：** `routingExhaustionBody(routeErr)` 把 diagnostics 映射到同一分类：
 - 全配置（无密钥、无提供方） → 503 `no_providers_configured`
@@ -255,7 +258,7 @@ interface FallbackHooks {
 platform/model key1=class; platform/model key2=class; +N more
 ```
 
-- `class` ∈ `AttemptErrorClass`（auth、out_of_credits、daily_quota_exhausted、model_not_found、forbidden、context_too_large、provider_bad_request、empty_completion、format_ignored、invalid_tool_arguments、timeout、rate_limited、upstream_error、error）。
+- `class` ∈ `AttemptErrorClass`（auth、out_of_credits、daily_quota_exhausted、model_not_found、forbidden、context_too_large、provider_bad_request、method_not_allowed、empty_completion、format_ignored、invalid_tool_arguments、timeout、rate_limited、upstream_error、error）。
 - 最多显示 10 个，1024 字符上限。
 
 ### X-Fallback-Detail（可选）
@@ -290,11 +293,12 @@ platform/model key1=class; platform/model key2=class; +N more
 | `routingExhaustionBody(routeErr)` | 从 diagnostics 来的零尝试耗尽 |
 | `setFallbackHeaders(res, failedAttempts, trail)` | X-Fallback-Attempts + X-Fallback-Trail |
 | `setExhaustionHeaders(res, body)` | 从 `retryAtMs` 算 Retry-After |
-| `formatAttemptTrail(attempts)` | X-Fallback-Trail 值 |
+| `formatAttemptTrail(attempts)` | 耗尽消息里的尝试轨迹（`keyN: class`）；头部值在 `setFallbackHeaders` 里生成 |
 | `formatAttemptDetail(records)` | X-Fallback-Detail 值 |
 | `isFallbackDetailHeaderEnabled()` | 设置 → 环境 → false |
 | `getFallbackTimeBudgetMs()` | 设置 → 环境 → 45s |
-| `msUntilNextUtcMidnight()` | 每日额度重置边界 |
+| `msUntilNextUtcMidnight()` | 没有 Retry-After 时的每日额度停用时长（非 Google） |
+| `msUntilNextPacificMidnight()` | Google 的每日额度停用时长（Gemini 在太平洋时间午夜重置） |
 
 ---
 
@@ -307,8 +311,8 @@ request → /v1/chat/completions
   ├─ runFallbackLoop()
   │   ├─ 尝试 0: route() → 最佳健康模型
   │   ├─ dispatch() → 429 每日耗尽
-  │   │   └─ recordRetryableFailure() → 冷却（权威性、到午夜）
-  │   │   └─ skipKeys.add()、skipModels.add()（每日耗尽 = 模型级）
+  │   │   └─ recordRetryableFailure() → 冷却（权威性：Retry-After，否则到下一个 UTC 午夜；Gemini：太平洋时间午夜）
+  │   │   └─ skipKeys.add()（每日耗尽 = 该模型+密钥）
   │   ├─ 尝试 1: route() → 下一健康（遵守 skipKeys）
   │   ├─ ... 每次重试前预算检查 ...
   │   ├─ 预算中途过期于尝试 3

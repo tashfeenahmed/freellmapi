@@ -26,7 +26,7 @@ effective = base × headroomFactor × rateLimitFactor               （护栏乘
 3. **全局排序别名**——`auto:smart`、`auto:fast`、`auto:cheap`、`auto:reliable`、`auto:balanced`
 4. **按名配置档**——`auto:my-profile`
 
-每个链行（`ChainRow`）携带模型的静态元数据（`intelligence_rank`、`size_label`、`monthly_token_budget`、限流、能力）加上**端点作用域**（目录模型为 `''`，中继模型为 `'custom:<base_url_hash>'`），这样服务同一 `model_id` 的两个中继能独立评分、独立限流。
+每个链行（`ChainRow`）携带模型的静态元数据（`intelligence_rank`、`size_label`、`monthly_token_budget`、限流、能力）加上**端点作用域**（目录模型为 `''`，中继模型为该中继规范化后的 `base_url`），这样服务同一 `model_id` 的两个中继能独立评分、独立限流。
 
 ### 匹配层级
 
@@ -128,10 +128,10 @@ factor = 1 - (penalty / 10) * 0.6   # 最大惩罚时保留 40% 分数
 ## 7. 按模型权重覆盖（环境变量：`MODEL_ROUTING_OVERRIDES`）
 
 ```
-MODEL_ROUTING_OVERRIDES='{"gpt-4o": {"weight": 0.5}, "llama-3.3-70b": {"weight": 1.5}}'
+MODEL_ROUTING_OVERRIDES='{"gpt-4o": 0.5, "llama-3.3-70b": 1.5}'
 ```
 
-缩放**最终有效分数**（护栏之后），让又慢又烂的模型降级而不禁用。手动 `priority` 链仍可选它。
+每个值是 0 到 2 之间的普通乘数，其他值被忽略。缩放**最终有效分数**（护栏之后），让又慢又烂的模型降级而不禁用。手动 `priority` 链仍可选它。
 
 ---
 
@@ -145,7 +145,7 @@ keySpeed       = speedScore(keyStats.tokPerSec, keyStats.avgTtfbMs)
 keyScore       = 0.75·keyReliability + 0.25·keySpeed
 ```
 
-<2 个密钥有记录数据时返回 `null`（回退轮询）。捕捉汇总模型桶看不见的过期/耗尽/区域封锁密钥。
+模型少于 2 个密钥或没有任何密钥有记录数据时返回 `null`（回退轮询）。捕捉汇总模型桶看不见的过期/耗尽/区域封锁密钥。
 
 ---
 
@@ -153,8 +153,8 @@ keyScore       = 0.75·keyReliability + 0.25·keySpeed
 
 共享循环（`lib/fallback-loop.ts`）驱动所有面（`/v1/chat/completions`、`/v1/responses`、`/v1/messages`、旧版 `/completions`）：
 
-- **最多 20 次重试**（可配）。
-- **挂钟重试预算**（默认 45s，设置 `fallback_time_budget_ms`）。预算用完后不再**发起**新尝试，改返回耗尽错误（首次尝试总跑；进行中的尝试绝不中途截断）。
+- **每个请求最多 20 次尝试**（`FALLBACK_MAX_RETRIES`，固定）。
+- **挂钟重试预算**（默认 45s，设置 `fallback_time_budget_ms`）。预算用完后不再**发起**新尝试，改返回耗尽错误（首次尝试和第一次重试总会运行）。
 - **对冲**（1d2226a）：预算中途过期时，`abortInFlight()` 取消上游取获，而不是等停滞。
 - **断路器**：`max_consecutive_upstream_fails`（默认 0 = 关）在池看起来不健康时以 503 停下循环。
 - **逐尝试轨迹**：`X-Fallback-Trail` 头 + `X-Fallback-Detail`（可选）含耗时和脱敏错误摘要。
@@ -165,14 +165,16 @@ keyScore       = 0.75·keyReliability + 0.25·keySpeed
 | 错误 | 跳过范围 | 冷却 | 模型惩罚 | 限流学习 |
 |-------|----------|------|----------|----------|
 | 401 无效密钥 | 仅密钥 | 5 min（健康周期） | 否 | 否 |
-| 402 需付款 | 仅密钥 | 24h | 否 | 否 |
-| 403 模型被禁 | **模型** | 24h | 否 | 否 |
-| 429 每日耗尽 | 模型+密钥 | 到 UTC 午夜 / Retry-After | 重 (3) | 是 |
-| 429 瞬时 (rpm/tpm) | 仅密钥 | 90s / 升级阶梯 | 轻 (1) | 是 |
-| 5xx / 超时 / 传输 | **平台** (#788) | 90s / 阶梯 | 轻 (1) | 否 |
-| 空补全（推理） | 仅密钥 | **豁免**（连击 ≤3） | 否 | 否 |
-| 上下文过大 | 模型 | — | 否 | 否 |
+| 402 需付款 | 仅密钥 | 24h | 轻 (1)\* | 否 |
+| 403 模型被禁 | **模型** | 24h | 轻 (1)\* | 否 |
+| 429 每日耗尽 | 模型+密钥 | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，不会更短） | 重 (3)\* | 是 |
+| 429 瞬时 (rpm/tpm) | 仅密钥 | 90s / 升级阶梯 | 重 (3)\* | 是 |
+| 5xx / 超时 / 传输 | **平台** (#788) | 90s / 阶梯 | 轻 (1)\* | 否 |
+| 空补全（推理） | 仅密钥 | **豁免**（直到连续 3 次） | 否 | 否 |
+| 上下文过大 | 模型 | — | 否 | 是（上下文窗口） |
 | response_format 被忽略 | 模型 | — | 否 | 否 |
+
+\* 仅当该模型没有其他可用密钥时。开启提供方时段归因（`routing_provider_moment_attribution`）后，429 / 5xx / 超时 / 传输失败不计模型惩罚。
 
 - **模型级失败停用**（#806）：15 分钟内跨密钥 3 次可重试失败 → 模型在**其所有密钥**上停用 10 分钟（启发式、可探测）。
 - **空补全连击限制**（#751）：同一模型+密钥上连续 3 次推理截断补全 → 豁免取消 → 正常冷却/惩罚/限流学习生效。
@@ -181,7 +183,7 @@ keyScore       = 0.75·keyReliability + 0.25·keySpeed
 
 ## 10. 粘性会话
 
-- 键 = SHA-1(首条用户消息 [:: strategyKey])，TTL 30 分钟。
+- 键 = 客户端发送的 `x-session-id` 头；没有时为 SHA-1(首条用户消息 [:: strategyKey])。TTL 30 分钟。
 - 防止会话中途换模型 → 幻觉激增。
 - 会话亲和推理轨迹记忆（#797）：恢复客户端回放时剥离的 `reasoning_content`，作用域限定在生成它的模型。
 

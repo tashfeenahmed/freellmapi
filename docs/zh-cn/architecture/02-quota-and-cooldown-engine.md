@@ -17,11 +17,11 @@
 | 窗口 | 宽度 | 持久化列 | 内存兜底 |
 |--------|-------|------------------|-------------------|
 | RPM    | 60 s  | `rpm_limit`      | `timestamps[]`    |
-| RPD    | 24 h (UTC 午夜) | `rpd_limit` | `timestamps[]` |
+| RPD    | 滑动 24 h（Google：从太平洋时间午夜起） | `rpd_limit` | `timestamps[]` |
 | TPM    | 60 s  | `tpm_limit`      | `{ts, tokens}[]`  |
-| TPD    | 24 h (UTC 午夜) | `tpd_limit` | `{ts, tokens}[]` |
+| TPD    | 滑动 24 h（Google：从太平洋时间午夜起） | `tpd_limit` | `{ts, tokens}[]` |
 
-- RPM/TPM 用**滑动分钟**；RPD/TPD 用 **UTC 天边界**（提供方在午夜重置，不是 24h 滚动）。
+- RPM/TPM 用**滑动分钟**；RPD/TPD 用**滑动 24 h**（`dailyWindowMs`）。Google 例外：其 RPD/TPD 窗口从太平洋时间午夜开始，即 Gemini 额度重置的时间。下面的提供方级每日上限用另一种窗口：从最近一个 UTC 午夜起。
 - `rate_limit_usage` 表：每个请求/词元事件一行，`kind = 'request' | 'tokens'`，`created_at_ms`。
 - 留存：1 天（插入时修剪，节流到 1/分）。
 - **降级模式**：数据库写失败时，计数只进内存窗口（推入时修剪，长故障也不会无界增长）。
@@ -36,7 +36,7 @@ releaseLease(leaseId)  // finally 块里，幂等
 ```
 
 - 租约同时计入**分钟和天窗口**（一个在途请求属于本分钟也属于今天）。
-- 最大租约寿命：2 分钟（泄漏租约的兜底）。
+- 最大租约寿命（泄漏租约的兜底）：max(30 分钟, 2 × 平台聊天超时 + 2 分钟)。设置 `PROVIDER_TIMEOUT_<PLATFORM>=0` 的平台永不过期。
 - 按密钥并发上限（经 `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]` 可选开启）。
 
 ### 提供方级池
@@ -45,16 +45,16 @@ releaseLease(leaseId)  // finally 块里，幂等
 
 | 池 | 提供方 | 配置 |
 |------|-----------|--------|
-| 每日请求 | OpenRouter（免费 1000/天，<10 积分 50/天）、ModelScope（2000→1800 边际）、Requesty（200→180 边际） | `PROVIDER_DAILY_REQUEST_CAP_<PLATFORM>` |
-| 每日词元 | NavyAI（共享 150K/天，模型乘数） | `PROVIDER_DAILY_TOKEN_CAP_<PLATFORM>` |
-| 每分钟请求 | NVIDIA NIM（账号级 40 RPM） | `PROVIDER_MINUTE_REQUEST_CAP_<PLATFORM>` |
+| 每日请求（从 UTC 午夜起） | OpenRouter（免费 1000/天，<10 积分 50/天）、ModelScope（100，实测约 125/天）、Requesty（200→180 边际） | `PROVIDER_DAILY_REQUEST_CAP_<PLATFORM>` |
+| 每日词元（从 UTC 午夜起） | NavyAI（共享 150K/天，模型乘数） | `PROVIDER_DAILY_TOKEN_CAP_<PLATFORM>` |
+| 每分钟请求 | NVIDIA NIM（账号级 40 RPM）、APINex Free（每个密钥 5 RPM） | `PROVIDER_MINUTE_REQUEST_CAP_<PLATFORM>` |
 
 - 通过对同一 `platform + keyId` 的各模型窗口求和来计数。
 - NavyAI 词元乘数从 `monthly_token_budget` 标签（如 `2x`）解析或从 `tpd_limit` 推导。
 
 ### 提供方额度键（跨模型池化）
 
-`inferQuotaPoolKey(platform, modelId)` → 形如 `openrouter::free`、`google::project`、`nvidia::account` 的字符串。供分析把用量归到正确的共享桶。
+`inferQuotaPoolKey(platform, modelId)` → 形如 `openrouter::free`、`google::project`、`nvidia::credit-pool` 的字符串。供分析把用量归到正确的共享桶。
 
 ---
 
@@ -68,6 +68,7 @@ releaseLease(leaseId)  // finally 块里，幂等
 | `authoritative` | 有显式提供方 Retry-After 或每日额度重置支撑（事实） | 否 |
 | `credit` | 402 额度用光——密钥校验对充值证明不了任何事 | 否 |
 | `tier` | 403 模型不在档位——密钥校验通过但模型仍被档位门槛挡住 | 否 |
+| `checkin` | APINex Free 每日网站签到（402）。操作者可恢复该密钥 | 否 |
 
 ### 升级阶梯（按模型+密钥，滚动 24h）
 
@@ -98,7 +99,8 @@ else → our bench 维持, source = 'heuristic'
 |---------|----------|--------|
 | 402 需付款 | 24 h | `credit` |
 | 403 模型被禁 | 24 h | `tier` |
-| 每日额度耗尽（显式） | 到 UTC 午夜 / Retry-After | `authoritative` |
+| 每日额度耗尽（显式） | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，或更长的 Retry-After） | `authoritative` |
+| 需要 APINex 签到（402） | 15 min | `checkin` |
 | 鉴权失败 (401) | 5 min（健康周期） | `heuristic` |
 | 空补全连击（≥3） | 正常阶梯 | `heuristic` |
 
@@ -115,7 +117,7 @@ learnLimitFromError(modelDbId, err) → 写入 models.tpm_limit（如果 NULL �
 ```
 
 - **只收紧**：填 NULL 或**降低**现有限额。永不升高——撞上天花板意味着预检已经放行过量。
-- 轴优先级：TPD → TPM → RPD → RPM（天先于分钟，词元先于请求）。
+- 轴优先级：TPD → OTPM → ITPM → TPM → RPD → RPM（天先于分钟，词元先于请求）。ITPM 写入 `tpm_limit`；OTPM 没有对应列，不保存。
 - 要求**同时**有 "Limit N" 和自信的轴匹配——不猜。
 
 ---
@@ -151,11 +153,11 @@ learnLimitFromError(modelDbId, err) → 写入 models.tpm_limit（如果 NULL �
 | `canUseProvider(platform, keyId)` | 提供方级每日请求上限 |
 | `canUseProviderMinute(platform, keyId)` | 提供方级每分钟请求上限 |
 | `canUseProviderTokens(platform, keyId, modelId, estTokens)` | 提供方级每日词元上限 |
-| `recordRequest/recordTokens` | 成功后核算（DB + 在途释放） |
+| `recordRequest/recordTokens` | 成功后核算（DB；仅当 DB 写入失败时用内存窗口） |
 | `acquireLease/releaseLease` | 在途并发 + 暂存用量 |
 | `getCooldownDecisionForLimit(...)` | 完整阶梯 + Retry-After + 来源 |
 | `setCooldown(platform, modelId, keyId, durationMs, source)` | 持久化 + 内存 |
-| `isOnCooldown(platform, modelId, keyId)` | 查内存 → DB → 过期 |
+| `isOnCooldown(platform, modelId, keyId)` | 查 DB → 内存兜底 → 过期 |
 | `getProbeableCooldowns()` | 仅启发式，给探测任务 |
 | `clearCooldownEarly(platform, modelId, keyId)` | 探测恢复（保留升级历史） |
 | `parseProviderLimit(message)` | 从错误正文提取 `{kind, limit}` |
@@ -190,7 +192,7 @@ CREATE INDEX idx_rate_limit_usage_lookup
 -- 带来源的冷却
 CREATE TABLE rate_limit_cooldowns (
   platform TEXT, model_id TEXT, key_id INTEGER,
-  expires_at_ms INTEGER, source TEXT CHECK(source IN ('heuristic','authoritative','credit','tier')),
+  expires_at_ms INTEGER, source TEXT NOT NULL DEFAULT 'heuristic',  -- heuristic | authoritative | credit | tier | checkin
   set_at_ms INTEGER,
   PRIMARY KEY (platform, model_id, key_id)
 );
@@ -226,22 +228,25 @@ CREATE TABLE server_logs (
 
 ```
 routeRequest()
-  ├─ canMakeRequest()        → RPM + RPD + 在途租约
-  ├─ canUseTokens()          → TPM + TPD + 在途租约
+  ├─ isOnCooldown()          → 启发式/权威性停用
   ├─ canUseProvider()        → 提供方每日请求上限
   ├─ canUseProviderMinute()  → 提供方每分钟请求上限
-  ├─ canUseProviderTokens()  → 提供方每日词元上限
   ├─ canUseKeyConcurrency()  → 按密钥并发上限
-  └─ isOnCooldown()          → 启发式/权威性停用
+  ├─ canMakeRequest()        → RPM + RPD + 在途租约
+  ├─ canUseTokens()          → TPM + TPD + 在途租约
+  ├─ canUseProviderTokens()  → 提供方每日词元上限
+  └─ checkMonthlyBudget()    → 按密钥月度上限
         ↓
 acquireLease()  （暂存用量对下一个调用者可见）
         ↓
 派发给提供方
         ↓
 成功:
-  recordRequest()  → DB + releaseLease()
-  recordTokens()   → DB + releaseLease()
+  recordRequest()  → DB
+  recordTokens()   → DB
   清除冷却命中 / 空限额命中
+总是（循环的 finally）:
+  route.release()  → releaseLease()
 失败（可重试）:
   recordRetryableFailure() → cooldownDecisionForError() → setCooldown()
   recordRateLimitHit() / recordModelFailure() (模型惩罚)

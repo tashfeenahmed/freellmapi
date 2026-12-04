@@ -17,11 +17,11 @@ The quota engine is the **gatekeeper** between the router and upstream providers
 | Window | Width | Persisted Column | In-Memory Fallback |
 |--------|-------|------------------|-------------------|
 | RPM    | 60 s  | `rpm_limit`      | `timestamps[]`    |
-| RPD    | 24 h (UTC midnight) | `rpd_limit` | `timestamps[]` |
+| RPD    | sliding 24 h (Google: since midnight Pacific) | `rpd_limit` | `timestamps[]` |
 | TPM    | 60 s  | `tpm_limit`      | `{ts, tokens}[]`  |
-| TPD    | 24 h (UTC midnight) | `tpd_limit` | `{ts, tokens}[]` |
+| TPD    | sliding 24 h (Google: since midnight Pacific) | `tpd_limit` | `{ts, tokens}[]` |
 
-- **Sliding minute** for RPM/TPM; **UTC-day boundary** for RPD/TPD (providers reset at midnight, not 24h rolling).
+- **Sliding minute** for RPM/TPM; **sliding 24 h** for RPD/TPD (`dailyWindowMs`). Google is the exception: its RPD/TPD window starts at midnight Pacific, when Gemini quotas reset. The provider-wide daily caps below use a different window: since the last UTC midnight.
 - `rate_limit_usage` table: one row per request/token event with `kind = 'request' | 'tokens'`, `created_at_ms`.
 - Retention: 1 day (pruned on insert, throttled to 1/min).
 - **Degraded mode**: when DB write fails, counts go to in-memory windows only (pruned on push so a long outage can't grow unbounded).
@@ -36,7 +36,7 @@ releaseLease(leaseId)  // in finally block, idempotent
 ```
 
 - Leases count against **both minute and day windows** (a request in flight belongs to this minute and today).
-- Max lease age: 2 min (backstop for leaked leases).
+- Max lease age (backstop for leaked leases): max(30 min, 2 × the platform's chat timeout + 2 min). A platform with `PROVIDER_TIMEOUT_<PLATFORM>=0` is never aged out.
 - Per-key concurrency cap (opt-in via `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]`).
 
 ### Provider-Wide Pools
@@ -45,20 +45,20 @@ Some providers enforce **one quota across the whole account**, not per model:
 
 | Pool | Providers | Config |
 |------|-----------|--------|
-| Daily requests | OpenRouter (1000/day free, 50/day <10 credits), ModelScope (2000→1800 margin), Requesty (200→180 margin) | `PROVIDER_DAILY_REQUEST_CAP_<PLATFORM>` |
-| Daily tokens | NavyAI (150K/day shared, model multipliers) | `PROVIDER_DAILY_TOKEN_CAP_<PLATFORM>` |
+| Daily requests (since UTC midnight) | OpenRouter (1000/day free, 50/day <10 credits), ModelScope (100, about 125/day observed), Requesty (200→180 margin) | `PROVIDER_DAILY_REQUEST_CAP_<PLATFORM>` |
+| Daily tokens (since UTC midnight) | NavyAI (150K/day shared, model multipliers) | `PROVIDER_DAILY_TOKEN_CAP_<PLATFORM>` |
 | Daily neurons | Cloudflare Workers AI (10K/day per account; capped at 9K, metered locally per account and model from Cloudflare's published prices, aborted calls keep their estimate) | `CLOUDFLARE_DAILY_NEURON_CAP` |
-| Minute requests | NVIDIA NIM (40 RPM account-wide) | `PROVIDER_MINUTE_REQUEST_CAP_<PLATFORM>` |
+| Minute requests | NVIDIA NIM (40 RPM account-wide), APINex Free (5 RPM per key) | `PROVIDER_MINUTE_REQUEST_CAP_<PLATFORM>` |
 
 - Counted by summing per-model windows for the same `platform + keyId`.
 - NavyAI token multiplier parsed from `monthly_token_budget` label (e.g. `2x`) or derived from `tpd_limit`.
 
 ### Provider Quota Keys (pooling across models)
 
-`inferQuotaPoolKey(platform, modelId)` → string like `openrouter::free`, `google::project`, `nvidia::account`. Used by analytics and routing to attribute usage to the correct shared bucket.
+`inferQuotaPoolKey(platform, modelId)` → string like `openrouter::free`, `google::project`, `nvidia::credit-pool`. Used by analytics and routing to attribute usage to the correct shared bucket.
 
 - Per-platform `inferPoolForPlatform()` maps each platform to its pool key shape. Aggregators with a single shared free pool (`routeway`, `bazaarlink`, `unorouter`, `orcarouter`, `xkiro`, `anyapi`, `navy`, `nara`, `sealion`, `aion`, `requesty`) get one pool; `openrouter` distinguishes `:free` from `:account`; others default to `::account` or `::<modelId>`.
-- `isSharedPool(platform)` returns the list of platforms that enforce one quota across the whole account — used by analytics and the `least-remaining` key selection (which skips `::account` pools since every key reports the same number).
+- `isSharedPool(platform)` (internal) is true for platforms that enforce one quota across the whole account. The `least-remaining` key selection separately skips models whose pool key ends in `::account`, since every key reports the same number.
 - `provider-quota.ts` also exposes `getKeyQuotaHeadroom(platform)` → a cached, platform-filtered read of `provider_quota_state` (5s TTL, confidence ≥ 0.7 floor, expired windows treated as full) that the router's `least-remaining` strategy reads to rank keys by remaining budget.
 
 ---
@@ -95,6 +95,7 @@ A key metered on several windows takes the **worst** of them (the binding constr
 | `authoritative` | Backed by explicit provider Retry-After or daily-quota reset (a fact) | No |
 | `credit` | 402 out-of-credits — key validation proves nothing about top-up | No |
 | `tier` | 403 model-not-on-tier — key validates but model stays gated | No |
+| `checkin` | APINex Free daily website check-in (402). The operator can resume the key | No |
 
 ### Escalation Ladder (per model+key, rolling 24h)
 
@@ -125,7 +126,8 @@ Provider-stated reset wins; everything past it is our guess.
 |---------|----------|--------|
 | 402 Payment Required | 24 h | `credit` |
 | 403 Model Forbidden | 24 h | `tier` |
-| Daily quota exhausted (explicit) | until UTC midnight / Retry-After | `authoritative` |
+| Daily quota exhausted (explicit) | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, or a longer Retry-After) | `authoritative` |
+| APINex check-in required (402) | 15 min | `checkin` |
 | Auth failure (401) | 5 min (health cycle) | `heuristic` |
 | Empty completion streak (≥3) | normal ladder | `heuristic` |
 
@@ -142,7 +144,7 @@ learnLimitFromError(modelDbId, err) → writes to models.tpm_limit if NULL or lo
 ```
 
 - **Only tightens**: fills NULL or **lowers** an existing limit. Never raises — hitting a ceiling means our pre-check already let too much through.
-- Axis priority: TPD → TPM → RPD → RPM (day before minute, tokens before requests).
+- Axis priority: TPD → OTPM → ITPM → TPM → RPD → RPM (day before minute, tokens before requests). ITPM is written to `tpm_limit`; OTPM has no column and is not stored.
 - Requires BOTH "Limit N" and a confident axis match — no guessing.
 
 ---
@@ -178,11 +180,11 @@ Heuristic cooldowns are pessimistic. When the provider recovers sooner (minute w
 | `canUseProvider(platform, keyId)` | Provider-wide daily request cap |
 | `canUseProviderMinute(platform, keyId)` | Provider-wide minute request cap |
 | `canUseProviderTokens(platform, keyId, modelId, estTokens)` | Provider-wide daily token cap |
-| `recordRequest/recordTokens` | Post-success accounting (DB + in-flight release) |
+| `recordRequest/recordTokens` | Post-success accounting (DB; memory windows only when the DB write fails) |
 | `acquireLease/releaseLease` | In-flight concurrency + provisional usage |
 | `getCooldownDecisionForLimit(...)` | Full ladder + Retry-After + provenance |
 | `setCooldown(platform, modelId, keyId, durationMs, source)` | Persist + memory |
-| `isOnCooldown(platform, modelId, keyId)` | Check memory → DB → expiry |
+| `isOnCooldown(platform, modelId, keyId)` | Check DB → memory fallback → expiry |
 | `getProbeableCooldowns()` | Heuristic-only, for probe job |
 | `clearCooldownEarly(platform, modelId, keyId)` | Probe recovery (keeps escalation history) |
 | `parseProviderLimit(message)` | Extract `{kind, limit}` from error body |
@@ -219,7 +221,7 @@ CREATE INDEX idx_rate_limit_usage_lookup
 -- Cooldowns with provenance
 CREATE TABLE rate_limit_cooldowns (
   platform TEXT, model_id TEXT, key_id INTEGER,
-  expires_at_ms INTEGER, source TEXT CHECK(source IN ('heuristic','authoritative','credit','tier')),
+  expires_at_ms INTEGER, source TEXT NOT NULL DEFAULT 'heuristic',  -- heuristic | authoritative | credit | tier | checkin
   set_at_ms INTEGER,
   PRIMARY KEY (platform, model_id, key_id)
 );
@@ -256,22 +258,25 @@ CREATE TABLE server_logs (
 
 ```
 routeRequest()
-  ├─ canMakeRequest()        → RPM + RPD + in-flight leases
-  ├─ canUseTokens()          → TPM + TPD + in-flight leases
+  ├─ isOnCooldown()          → heuristic/authoritative bench
   ├─ canUseProvider()        → provider daily request cap
   ├─ canUseProviderMinute()  → provider minute request cap
-  ├─ canUseProviderTokens()  → provider daily token cap
   ├─ canUseKeyConcurrency()  → per-key concurrency cap
-  └─ isOnCooldown()          → heuristic/authoritative bench
+  ├─ canMakeRequest()        → RPM + RPD + in-flight leases
+  ├─ canUseTokens()          → TPM + TPD + in-flight leases
+  ├─ canUseProviderTokens()  → provider daily token cap
+  └─ checkMonthlyBudget()    → monthly key caps
         ↓
 acquireLease()  (provisional usage now visible to next caller)
         ↓
 dispatch to provider
         ↓
 success:
-  recordRequest()  → DB + releaseLease()
-  recordTokens()   → DB + releaseLease()
+  recordRequest()  → DB
+  recordTokens()   → DB
   clear cooldown hits / null-limit hits
+always (loop's finally):
+  route.release()  → releaseLease()
 failure (retryable):
   recordRetryableFailure() → cooldownDecisionForError() → setCooldown()
   recordRateLimitHit() / recordModelFailure() (model penalty)
