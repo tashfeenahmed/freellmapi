@@ -188,7 +188,9 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'cheapllm') return 'cheapllm::account';
   // LLM.kiwi: one 20-requests/minute window per account across `auto` and `hrllm`.
   if (platform === 'llmkiwi') return 'llmkiwi::account';
-  // ModelScope: one 2000-requests/day quota across the whole account.
+  // ModelScope: one daily allowance across the whole account (magic-grain
+  // metering since 2026-08, about 125 requests/day; the router caps it at 100,
+  // DEFAULT_PROVIDER_DAILY_REQUEST_CAPS in ratelimit.ts).
   if (platform === 'modelscope') return 'modelscope::account';
   return normalizedModelId ? `${platform}::${normalizedModelId}` : `${platform}::account`;
 }

@@ -198,7 +198,7 @@ interface FallbackHooks {
 
 | Error | Skip Scope | Cooldown | Model Penalty | Limit Learn |
 |-------|------------|----------|---------------|-------------|
-| 401 invalid key | key | 5 min | no | no |
+| 401 invalid key (also a 403 that says the API key is invalid) | key | 5 min | no | no |
 | 402 payment required (also an empty wallet sent as 429/403) | **key, every model of the platform** (#1239) | 24h | no (#2271) | no |
 | 403 account suspended | **key, every model of the platform**; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | **model** | 24h | light (1)\* | no |
