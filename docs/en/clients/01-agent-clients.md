@@ -222,6 +222,11 @@ this table—including Cline, Aider, Goose, Codex, Continue, OpenCode, Qwen,
 Roo, Kilo, Crush, MiMo Code, AtomCode, OpenClaw, Hermes Agent, Pi, Reasonix, ZCode, Zero, QwenPaw, and DeepSeek Harness—expect their configured
 base URL to include `/v1`.
 
+`setup-codex` writes the provider to `~/.codex/config.toml` (`$CODEX_HOME` when
+set). The key goes into `~/.codex/.env` (mode 0600) as `FREELLMAPI_API_KEY`,
+which Codex loads at startup, so nothing needs exporting; `config.toml` only
+names it with `env_key`.
+
 Codex prints "Model metadata for `auto` not found" on every run because it
 does not know the gateway's model ids. To give it real metadata (context
 window, image support), point the provider's `model_catalog_url` at
@@ -244,10 +249,14 @@ every provider as a route under `llm-pi-ai.providers` in
 `freellmapi` route there — `api: openai-completions`, the gateway's `/v1`
 base URL, and the live catalog as the route's `models` list, which DSH
 requires for a provider its installed catalog does not ship — and makes
-`freellmapi/auto` the default model. The key goes into `$DSH_HOME/.env`
-(mode 0600) as `FREELLMAPI_API_KEY`, the environment layer DSH reads on its
-own, so nothing needs exporting. Both writes are structural merges: other
-routes, comments, and settings in the file are left as they were.
+`freellmapi/auto` the default model. Current DSH releases apply
+`$DSH_HOME/cordis.patch.yml` to every profile instead, so the same settings
+also go there; `settings.yaml` is skipped once DSH has imported it
+(`settings.yaml.imported` exists and `settings.yaml` does not). The key goes
+into `$DSH_HOME/.env` (mode 0600) as `FREELLMAPI_API_KEY`, the environment
+layer DSH reads on its own, so nothing needs exporting. All writes are
+structural merges: other routes, comments, and settings in the file are left
+as they were.
 
 ```bash
 npx freellmapi setup-dsh --url http://localhost:3001 --api-key <unified-key>

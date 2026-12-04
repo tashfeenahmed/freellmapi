@@ -61,11 +61,13 @@ npx freellmapi setup-dsh --url http://localhost:3001 --api-key <统一密钥>
 
 根路径与 `/v1` 的区别很重要：Claude Code 期望服务器根路径，因为它会追加 Anthropic Messages 路径。本表中兼容 OpenAI 的客户端——包括 Cline、Aider、Goose、Codex、Continue、OpenCode、Qwen、Roo、Kilo、Crush、Pi、Reasonix、ZCode、Zero、QwenPaw 和 DeepSeek Harness——期望它们配置的 base URL 包含 `/v1`。
 
+`setup-codex` 把提供方写入 `~/.codex/config.toml`（设置了 `$CODEX_HOME` 时写到那里）。密钥作为 `FREELLMAPI_API_KEY` 写进 `~/.codex/.env`（权限 0600），Codex 启动时会加载它，所以无需导出；`config.toml` 只用 `env_key` 引用它的名字。
+
 ### DeepSeek Harness (`dsh`)
 
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 把每个提供方都作为一条路由放在
 `llm-pi-ai.providers` 下面，文件是 `$DSH_HOME/settings.yaml`（默认 `~/.dsh`）。
-`setup-dsh` 在那里添加一条 `freellmapi` 路由——`api: openai-completions`、网关的 `/v1` base URL、以及实时目录作为该路由的 `models` 列表（DSH 要求提供方在其自带目录里没有的模型也得列出来）——并把 `freellmapi/auto` 设为默认模型。密钥写进 `$DSH_HOME/.env`（权限 0600）作为 `FREELLMAPI_API_KEY`，这是 DSH 自己读取的环境层，所以无需导出。两次写入都是结构化合并：文件里其他的路由、注释、设置保持原样。
+`setup-dsh` 在那里添加一条 `freellmapi` 路由——`api: openai-completions`、网关的 `/v1` base URL、以及实时目录作为该路由的 `models` 列表（DSH 要求提供方在其自带目录里没有的模型也得列出来）——并把 `freellmapi/auto` 设为默认模型。当前的 DSH 版本改为把 `$DSH_HOME/cordis.patch.yml` 应用到每个配置，所以同样的设置也写到那里；DSH 导入过 `settings.yaml` 后（存在 `settings.yaml.imported` 而不存在 `settings.yaml`），就不再写 `settings.yaml`。密钥写进 `$DSH_HOME/.env`（权限 0600）作为 `FREELLMAPI_API_KEY`，这是 DSH 自己读取的环境层，所以无需导出。所有写入都是结构化合并：文件里其他的路由、注释、设置保持原样。
 
 ```bash
 npx freellmapi setup-dsh --url http://localhost:3001 --api-key <统一密钥>
