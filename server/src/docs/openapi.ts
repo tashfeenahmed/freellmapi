@@ -1148,6 +1148,14 @@ export const openapiSpec = {
           prompt: { type: 'string', minLength: 1 },
           n: { type: 'integer', minimum: 1, maximum: 4 },
           size: { type: 'string', example: '1024x1024' },
+          image: {
+            description:
+              'Source image(s) for editing (img2img): base64, data: URL, or https:// URL, up to four. Routes only to providers that accept a source image.',
+            oneOf: [
+              { type: 'string', maxLength: 16 * 1024 * 1024 },
+              { type: 'array', items: { type: 'string', maxLength: 16 * 1024 * 1024 }, maxItems: 4 },
+            ],
+          },
           response_format: { type: 'string', enum: ['url', 'b64_json'] },
         },
       },

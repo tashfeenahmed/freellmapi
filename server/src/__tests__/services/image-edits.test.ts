@@ -75,13 +75,15 @@ describe('image editing (source image inputs)', () => {
     await runImageGeneration('auto', { prompt: 'edit', image: [image] });
     expect(fetch.mock.calls.filter(([u]) => !String(u).includes('graphql')).map(([u]) => String(u))).toEqual([CF_URL]);
   });
-  it('passes source_image into the AI Horde job params', async () => {
+  it('passes source_image as a top-level AI Horde job field', async () => {
     getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','stable_diffusion','sd','image',1,1)").run();
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ id: '' }));
     await expect(runImageGeneration('stable_diffusion', { prompt: 'repaint', image: [image] })).rejects.toThrow('Invalid image job');
     const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
-    expect(body.params.source_image).toBe(image);
-    expect(body.params.source_processing).toBe('img2img');
+    // GenerationInputStable carries these at the job root, not inside params.
+    expect(body.source_image).toBe(image);
+    expect(body.source_processing).toBe('img2img');
+    expect('source_image' in body.params).toBe(false);
   });
   it('rejects multiple source images for AI Horde without calling upstream', async () => {
     getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','stable_diffusion','sd','image',1,1)").run();
@@ -89,10 +91,24 @@ describe('image editing (source image inputs)', () => {
     await expect(runImageGeneration('stable_diffusion', { prompt: 'repaint', image: [image, image] })).rejects.toMatchObject({ status: 400 });
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.each([['not b64 !!'], ['data:image/png;base64,bad data!!'], [Buffer.from('{}').toString('base64')]])('rejects undecodable image input %s with a 400', async bad => {
+  it.each([['not b64 !!'], ['data:image/png;base64,bad data!!'], [Buffer.from('{}').toString('base64')], ['http://93.184.216.34/pic.jpg']])('rejects undecodable image input %s with a 400', async bad => {
     seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
     const fetch = mockCloudflare();
     await expect(runImageGeneration('auto', { prompt: 'edit', image: [bad] })).rejects.toMatchObject({ status: 400 });
     expect(fetch.mock.calls.filter(([u]) => String(u).includes('ai/run'))).toHaveLength(0);
+  });
+  it('maps a failed or private image URL to a 400, once for the whole chain', async () => {
+    seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+    const fetch = mockCloudflare(u =>
+      u === 'https://93.184.216.34/missing.jpg' ? new Response('gone', { status: 404 }) : undefined);
+    await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://93.184.216.34/missing.jpg'] })).rejects.toMatchObject({ status: 400 });
+    expect(fetch.mock.calls.filter(([u]) => String(u).includes('ai/run'))).toHaveLength(0);
+    await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://169.254.169.254/latest/x'] })).rejects.toMatchObject({ status: 400 });
+  });
+  it('rejects a URL body whose bytes are not an image despite the content-type label', async () => {
+    seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+    mockCloudflare(u => u === 'https://93.184.216.34/page'
+      ? new Response('<html></html>', { headers: { 'Content-Type': 'image/png' } }) : undefined);
+    await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://93.184.216.34/page'] })).rejects.toMatchObject({ status: 400 });
   });
 });
