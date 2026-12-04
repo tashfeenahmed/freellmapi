@@ -2,7 +2,7 @@
 
 **Status: implemented and live-verified.** All planned changes landed; 6491 server tests green, `tsc` clean, eslint clean. Live smoke against the real Cloudflare credential (2026-12-03): `input_image_0` + prompt on `flux-2-dev` returned a 1024x1024 edited JPEG in ~10s. Deviations from the plan below, after review:
 
-- `source_image`/`source_processing` are **top-level** fields of the Horde job body (`GenerationInputStable`), not inside `params`; swagger confirmed, and inside `params` they are silently ignored so the job would serve plain txt2img.
+- `source_image`/`source_processing` are **top-level** fields of the Horde job body (`GenerationInputStable`), not inside `params`; swagger confirmed, and inside `params` they are silently ignored so the job would serve plain txt2img. The swagger names `source_image` a base64-encoded webp, so the adapter transcodes caller bytes to lossless webp through the already-required sharp decoder. Live-verified (2026-12-04): a real queued job on `stable_diffusion` returned `state: ok` with a valid 512x512 webp.
 - Inputs resolve once in `runImageGeneration`, not per adapter; normalized bytes ride `ImageParams.inputImages`. A URL that fails the guard or the download maps to 400 (caller's bad input), not 502.
 - Input MIME comes from magic bytes only (the Content-Type header is not trusted); no sharp decode on inputs, so Cloudflare edits still work on sharp-less installs. Garbage bytes get upstream's honest 400.
 - URL inputs are `https://` only; b64 and URL paths share one 8 MB cap.

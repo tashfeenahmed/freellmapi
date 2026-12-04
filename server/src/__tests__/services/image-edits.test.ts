@@ -81,7 +81,10 @@ describe('image editing (source image inputs)', () => {
     await expect(runImageGeneration('stable_diffusion', { prompt: 'repaint', image: [image] })).rejects.toThrow('Invalid image job');
     const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
     // GenerationInputStable carries these at the job root, not inside params.
-    expect(body.source_image).toBe(image);
+    // The contract names a base64 webp, so caller bytes are transcoded.
+    const raw = Buffer.from(body.source_image, 'base64');
+    expect(raw.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(raw.toString('ascii', 8, 12)).toBe('WEBP');
     expect(body.source_processing).toBe('img2img');
     expect('source_image' in body.params).toBe(false);
   });

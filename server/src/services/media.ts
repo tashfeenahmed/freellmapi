@@ -768,7 +768,14 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   // square output; non-square sources stretch, strength/mask knobs are out
   // of scope for now. xKiro's OpenAI shape has no edit field at all.
   const source=horde?p.inputImages?.[0]:undefined;
-  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(source?{source_image:source.bytes.toString('base64'),source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+  let sourceB64:string|undefined;
+  if(source){
+    // The Horde contract names a base64-encoded webp; transcode whatever the
+    // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
+    const webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();
+    sourceB64=webp.toString('base64');
+  }
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
   try { for(;;){
     await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
