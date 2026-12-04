@@ -1155,8 +1155,8 @@ export const openapiSpec = {
             description:
               'Source image(s) for editing (img2img): base64, data: URL, or https:// URL, up to four. Routes only to providers that accept a source image.',
             oneOf: [
-              { type: 'string', maxLength: 16 * 1024 * 1024 },
-              { type: 'array', items: { type: 'string', maxLength: 16 * 1024 * 1024 }, maxItems: 4 },
+              { type: 'string', minLength: 1, maxLength: 16 * 1024 * 1024 },
+              { type: 'array', items: { type: 'string', minLength: 1, maxLength: 16 * 1024 * 1024 }, minItems: 1, maxItems: 4 },
             ],
           },
           response_format: {

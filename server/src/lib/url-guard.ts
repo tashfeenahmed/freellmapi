@@ -269,7 +269,7 @@ export async function assessProviderUrl(rawUrl: string, opts: AssessOptions = {}
     if (blockPrivate && (cls === 'loopback' || cls === 'private')) {
       return {
         allowed: false,
-        reason: `resolves to a private address (${address}) and FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set`,
+        reason: `resolves to a private address (${address})${opts.blockPrivate === undefined ? ' and FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set' : ''}`,
       };
     }
   }

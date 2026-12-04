@@ -1162,7 +1162,10 @@ const ImageBody = z.object({
   // Source image(s) for editing: base64, data: URL, or https:// URL. Editing
   // rides the generations endpoint (JSON body) rather than OpenAI's
   // multipart /images/edits surface.
-  image: z.union([z.string().max(16 * 1024 * 1024), z.array(z.string().max(16 * 1024 * 1024)).max(4)]).optional(),
+  image: z.union([
+    z.string().min(1).max(16 * 1024 * 1024),
+    z.array(z.string().min(1).max(16 * 1024 * 1024)).min(1).max(4),
+  ]).optional(),
   response_format: z.enum(['url', 'b64_json']).optional(),
 });
 
@@ -1186,7 +1189,10 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   const parsed = ImageBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: 'Invalid request: `prompt` is required', type: 'invalid_request_error' } });
+    const message = parsed.error.issues.some(i => i.path[0] === 'image')
+      ? 'Invalid request: `image` must be a non-empty string or an array of 1 to 4 non-empty strings'
+      : 'Invalid request: `prompt` is required';
+    res.status(400).json({ error: { message, type: 'invalid_request_error' } });
     return;
   }
   const clientAbort = new AbortController();

@@ -329,10 +329,14 @@ async function downloadCheckedMedia(
   maxBytes: number,
   remaining: () => number,
   clientSignal?: AbortSignal,
+  // A URL the API caller sent (not one a provider returned): loopback and
+  // private addresses are refused on every hop whatever the env flag says,
+  // and an error body is not read or echoed back.
+  callerSupplied = false,
 ): Promise<{ body: Buffer; contentType: string | null }> {
   let url = rawUrl;
   for (let hop = 0; ; hop++) {
-    const verdict = await assessProviderUrl(url);
+    const verdict = await assessProviderUrl(url, callerSupplied ? { blockPrivate: true } : {});
     if (!verdict.allowed) {
       throw new MediaError(`${platform} returned an unusable ${modality} URL: ${verdict.reason}`, 502);
     }
@@ -354,6 +358,10 @@ async function downloadCheckedMedia(
       continue;
     }
     if (!res.ok) {
+      if (callerSupplied) {
+        await res.body?.cancel().catch(() => {});
+        throw new MediaError(`${platform} URL returned HTTP ${res.status}`, 502);
+      }
       const text = await res.text().catch(() => '');
       throw new MediaError(`${platform} ${res.status}: ${text.slice(0, 200)}`, res.status, undefined,
         parseRetryAfterMs(res.headers?.get('retry-after') ?? null));
@@ -477,41 +485,52 @@ function canEditImageRow(row: MediaModelRow): boolean {
   return false;
 }
 
-function imageMime(bytes: Buffer): string | null {
-  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
-  if (bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
-  if (bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
-}
+/** Caps on caller-supplied source images: each one, and all of them together. */
+const MAX_EDIT_INPUT_BYTES = 8 * 1024 * 1024;
+const MAX_EDIT_INPUTS_TOTAL_BYTES = 16 * 1024 * 1024;
+/** Formats every edit-capable adapter accepts as a source image. */
+const EDIT_INPUT_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 /** Normalize `image` inputs to bytes, once for the whole chain: data-URL and
  *  bare base64 decode inline; https URLs go through the assessed-download
- *  path so a hostile reference image address can't reach metadata or private
- *  space. Every failure here is the caller's bad input, never a provider
- *  fault, so it always surfaces as 400 regardless of what the download saw. */
+ *  path (URL check on every redirect, loopback/private/link-local refused,
+ *  byte cap, one shared timeout). Every failure here is the caller's bad
+ *  input, never a provider fault, so it always surfaces as 400. */
 async function resolveImageInputs(
   inputs: string[],
   clientSignal?: AbortSignal,
 ): Promise<{ bytes: Buffer; mime: string }[]> {
   const out: { bytes: Buffer; mime: string }[] = [];
-  for (const input of inputs) {
+  const deadline = Date.now() + FETCH_TIMEOUT_MS;
+  let total = 0;
+  for (const [i, input] of inputs.entries()) {
+    const which = inputs.length > 1 ? `image input ${i + 1}` : 'image input';
+    const budget = Math.min(MAX_EDIT_INPUT_BYTES, MAX_EDIT_INPUTS_TOTAL_BYTES - total);
     let bytes: Buffer;
     if (/^https:\/\//i.test(input)) {
+      const remaining = () => {
+        const left = deadline - Date.now();
+        if (left <= 0) throw new MediaError('image input download timed out', 504);
+        return left;
+      };
       try {
-        bytes = (await downloadCheckedMedia(input, 'image', 'image', 8 * 1024 * 1024,
-          () => FETCH_TIMEOUT_MS, clientSignal)).body;
+        bytes = (await downloadCheckedMedia(input, 'image input', 'image', budget, remaining, clientSignal, true)).body;
       } catch (e) {
-        throw new MediaError(`could not load image input: ${(e as MediaError)?.message ?? e}`, 400);
+        throwIfClientGone(clientSignal);
+        const detail = e instanceof MediaError ? e.message : 'download failed';
+        if (/too large/.test(detail)) throw new MediaError(`${which} is too large`, 400);
+        throw new MediaError(`could not load ${which}: ${detail}`, 400);
       }
     } else {
       const b64 = input.startsWith('data:') ? input.slice(input.indexOf(',') + 1) : input;
-      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new MediaError('image input is not valid base64', 400);
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new MediaError(`${which} is not valid base64, a data: URL or an https:// URL`, 400);
       bytes = Buffer.from(b64, 'base64');
-      if (bytes.length > 8 * 1024 * 1024) throw new MediaError('image input is too large', 400);
+      if (bytes.length > budget) throw new MediaError(`${which} is too large`, 400);
     }
+    total += bytes.length;
     // Magic bytes decide the type; a content-type header is not proof.
-    const mime = imageMime(bytes);
-    if (!mime) throw new MediaError('image input is not a recognized image', 400);
+    const mime = sniffImageMime(bytes);
+    if (!mime || !EDIT_INPUT_MIMES.has(mime)) throw new MediaError(`${which} is not a PNG, JPEG or WebP image`, 400);
     out.push({ bytes, mime });
   }
   return out;
@@ -774,7 +793,9 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   if(source){
     // The Horde contract names a base64-encoded webp; transcode whatever the
     // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
-    const webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();
+    let webp:Buffer;
+    try{webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
+    catch{throw new MediaError('image input could not be decoded (corrupt, or over 16 megapixels)',400);}
     sourceB64=webp.toString('base64');
   }
   const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
@@ -1594,6 +1615,9 @@ export async function runImageGeneration(
         credential.release();
       }
     } while (row.platform === 'custom' || hordeAnonymousRetry);
+  }
+  if (params.image?.length && !lastError) {
+    throw new MediaError('No image provider that can edit a source image (Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
   }
   throw chainError('image', lastError, hints);
 }

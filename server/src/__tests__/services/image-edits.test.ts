@@ -94,6 +94,13 @@ describe('image editing (source image inputs)', () => {
     await expect(runImageGeneration('stable_diffusion', { prompt: 'repaint', image: [image, image] })).rejects.toMatchObject({ status: 400 });
     expect(fetch).not.toHaveBeenCalled();
   });
+  it('maps an AI Horde source image that sharp cannot decode to a 400 without calling upstream', async () => {
+    getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','stable_diffusion','sd','image',1,1)").run();
+    const fetch = vi.spyOn(global, 'fetch');
+    const corrupt = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('not really a jpeg')]).toString('base64');
+    await expect(runImageGeneration('stable_diffusion', { prompt: 'repaint', image: [corrupt] })).rejects.toMatchObject({ status: 400 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it.each([['not b64 !!'], ['data:image/png;base64,bad data!!'], [Buffer.from('{}').toString('base64')], ['http://93.184.216.34/pic.jpg']])('rejects undecodable image input %s with a 400', async bad => {
     seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
     const fetch = mockCloudflare();
