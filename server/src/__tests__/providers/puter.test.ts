@@ -55,6 +55,8 @@ describe('native Puter wire protocol',()=>{
     ['kimi-k2.6', 'moonshotai:moonshotai/kimi-k2.6'],
     ['gemini-4-hydrogen', 'google:google/gemini-4-hydrogen'],
     ['qwen4-max', 'alibaba:qwen/qwen4-max'],
+    ['qwen3.8-max-0902', 'alibaba:qwen/qwen3.8-max-0902'],
+    ['kimi-k3.1-pro-highspeed', 'moonshotai:moonshotai/kimi-k3.1-pro-highspeed'],
     ['qwen3.8-max', 'alibaba:qwen/qwen3.8-max'],
     ['qwen3.7-max-2026-05-17', 'alibaba:qwen/qwen3.7-max-2026-05-17'],
     ['qwen3.7-max', 'alibaba:qwen/qwen3.7-max'],
