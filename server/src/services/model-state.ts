@@ -1,5 +1,6 @@
 import type { Db } from '../db/types.js';
 import type { applyCatalog } from './catalog-sync.js';
+import { resolveCatalogCapabilities } from '../lib/model-capabilities.js';
 
 export type CatalogModelKind = 'chat' | 'media';
 
@@ -104,10 +105,15 @@ function cachedCatalogDefaults(db: Db, platform: string, modelId: string): Store
       tpmLimit: model.limits.tpm, tpdLimit: model.limits.tpd,
       monthlyTokenBudget: model.monthlyTokenBudget ?? '',
       contextWindow: model.contextWindow,
-      supportsVision: model.supportsVision, supportsTools: model.supportsTools,
+      ...capabilityDefaults(model),
       enabled: model.enabled,
     };
   } catch { return {}; }
+}
+
+function capabilityDefaults(model: Parameters<typeof resolveCatalogCapabilities>[0]): Pick<StoredOverrides, 'supportsVision' | 'supportsTools'> {
+  const resolved = resolveCatalogCapabilities(model);
+  return { supportsVision: resolved.supportsVision === 1, supportsTools: resolved.supportsTools === 1 };
 }
 
 /** Called after catalog metadata is written, before local overrides are applied. */

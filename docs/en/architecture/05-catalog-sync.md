@@ -46,7 +46,7 @@ interface Catalog {
 | `monthlyTokenBudget` | String label (e.g. `"1M"`, `"2x"`) for headroom guardrail |
 | `contextWindow` | Max context (tokens) |
 | `enabled` | Catalog-level enable (force-disables if false) |
-| `supportsVision` / `supportsTools` | Capability flags |
+| `supportsVision` / `supportsTools` | Capability flags for this platform and model. `true` or `false` is final. Absent or `null` means not checked: the app turns the flag on only when the vendor documents it for that model (`server/src/lib/model-capabilities.ts`), else off |
 | `modality` | `'text'` (default) → `models` table; `'image'`/`'audio'` → `media_models` |
 | `mediaNote` | Short display for media models |
 | `requestStyle` | Adapter flavor (e.g. Cloudflare images: `'json'` \| `'multipart'`) |
