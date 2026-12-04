@@ -6,7 +6,7 @@ Free tiers fail in specific, metered ways: per-minute and per-day request caps, 
 
 ## Rate-limit windows (RPM/RPD)
 
-Every catalog model row carries `rpm_limit` / `rpd_limit` columns. Before dispatching an attempt, the router checks sliding windows keyed `platform:modelId:keyId:rpm` (minute) or `...:rpd` (day):
+Every catalog model row carries `rpm_limit` / `rpd_limit` columns. Before dispatching an attempt, the router checks sliding windows keyed `platform:modelId:keyId:rpm` (minute) or `...:rpd` (day). The day window is a sliding 24 hours, except for Google, whose daily window resets at midnight Pacific time:
 
 - A request is admitted only when `recorded + in-flight < limit` — counting in-flight leases (below) closes the race where N concurrent requests all read the same counter as unspent.
 - Windows exist both in memory and persisted; on DB unavailability the router falls back to summing the in-memory window keys.
@@ -35,14 +35,15 @@ A 429 blocks that model+key pair for a period:
 | Unknown-limit ceiling | capped at 10min | When exhaustion is guessed rather than measured, the bench is capped since the verdict is a guess. |
 | Payment required (402) | 1 day | Out-of-credits. |
 | Model forbidden (403 tier gate) | 1 day | Key valid, model gated to a higher tier. |
+| Daily quota exhausted (explicit error) | until the next UTC midnight | A provider Retry-After wins. Google waits until midnight Pacific time. |
 | Local endpoint errors | 5s | Never enters the ladder. |
+| Auth failure (401) | benched until the next health cycle | ~5 minutes. |
 
 **Operator ceiling (#952).** Relay endpoints often return "busy" or "insufficient balance" for transient reasons, and a few of those per key can walk a whole pool onto day-long benches. Fallback page → routing options → *Longest automatic cooldown* (`routing_cooldown_ceiling_ms`, `PUT /api/fallback/routing {"cooldownCeilingMs"}`) caps the escalation ladder and the 402/403 benches at 10 min, 1 h or 6 h. Provider-stated retry times (Retry-After, daily-quota resets) are never shortened. The *Router pressure* panel's **Clear all** (`DELETE /api/fallback/penalty-inspector`) lifts every cooldown, score penalty, ladder counter and cross-key failure streak at once; the per-key reset (`DELETE /api/keys/:id/cooldowns`) remains for the surgical case.
-| Auth failure (401) | benched until the next health cycle | ~5 minutes. |
 
 ### Provenance and probe-based early recovery
 
-Cooldowns record why they exist (`heuristic`, `authoritative`, `credit`, `tier`). Only `heuristic` benches are guesses that often outlive the outage; provider-stated facts (explicit Retry-After expiry, daily-quota reset) and credit/tier benches are never probed because a passing key-validation probe proves nothing about them.
+Cooldowns record why they exist (`heuristic`, `authoritative`, `credit`, `tier`, `checkin`; `checkin` is the APINex daily website check-in). Only `heuristic` benches are guesses that often outlive the outage; provider-stated facts (explicit Retry-After expiry, daily-quota reset) and credit/tier benches are never probed because a passing key-validation probe proves nothing about them.
 
 The cooldown-probe job scans every 60s and re-validates probe-ripe keys to clear heuristic cooldowns early:
 
@@ -71,7 +72,7 @@ Headers and error bodies only show quota when a request happens to carry them. P
 
 Health runs a scheduled pass every 5 minutes (±20% jitter, keys validated more recently than 3.5 minutes skipped, default concurrency 8, ≥1s spacing between same-provider probes). That cadence is fine for free validation endpoints but poisonous where validation itself costs quota. `HEALTH_CHECK_INTERVAL_MS` (milliseconds, minimum 60000, read at startup) changes it for the whole install (#1593):
 
-- ModelScope validates keys with a paid 1-token chat completion (`GET /v1/models` does not enforce auth), spending magic-grain quota — at the default cadence roughly 288 paid probes/key/day. Fix (#882): tokens not prefixed `ms-` are rejected locally with zero network calls, and a successful validation is cached per key for `MODELSCOPE_VALIDATE_CACHE_MS` (default 24h).
+- ModelScope validates keys with a paid 1-token chat completion (`GET /v1/models` does not enforce auth), spending magic-grain quota — at the default cadence roughly 288 paid probes/key/day. Fix (#882): a successful validation is cached per key for `MODELSCOPE_VALIDATE_CACHE_MS` (default 24h).
 - Pollinations' public `/v1/models` answers 200 even for revoked keys, so validation targets the authenticated `/account/key`; AI Horde treats any reachable endpoint as healthy rather than spending queue slots.
 - AI Horde images use a configured Horde key when available, or its anonymous queue otherwise. If you request `AIO Pixel Art` by name, allow up to 20 minutes for a volunteer worker. Automatic image routing keeps its two-minute timeout and tries another eligible provider; disconnecting cancels a pending Horde job.
 - SerpSearch, Exa and keyed Parallel have no account endpoint, so their key check is a search with no query. SerpSearch revoked a user's free account over those empty searches arriving every 5 minutes (#1599). Such providers set `supportsKeyPolling = false`: the scheduled pass validates a key once (when it has never been checked), re-asks about a key parked at `error` at most hourly, and the cooldown probe skips it. Manual "Check now" / "Check all" still validate.
