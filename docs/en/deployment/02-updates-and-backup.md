@@ -93,7 +93,7 @@ For repeatable Docker/server installs, FreeLLMAPI can apply a JSON config on eve
 }
 ```
 
-If two custom endpoints serve the same model id, add `"endpoint"` to a `models` or `fallback` entry to say which one you mean — the endpoint's URL, or the short handle the dashboard shows next to it. Without it, an entry that matches more than one endpoint is rejected rather than applied to an arbitrary one:
+If two custom endpoints serve the same model id, add `"endpoint"` to a `models` or `fallback` entry to say which one you mean — the endpoint's URL, or the short handle the dashboard shows next to it. Without it, an entry that matches more than one endpoint is skipped with a `[config]` warning in the server log, rather than applied to an arbitrary one:
 
 ```json
 {

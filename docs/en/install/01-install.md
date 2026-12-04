@@ -205,6 +205,12 @@ instead of duplicated.
 }
 ```
 
+A custom provider with no `apiKey`, like the Ollama entry above, is stored as a
+keyless endpoint, the same as leaving the key empty on the **Keys** page. A
+later config that adds an `apiKey` replaces that placeholder in place. If the
+endpoint already has a key, for example one added in the dashboard, a config
+entry with no `apiKey` keeps it.
+
 Two optional top-level fields cover first-run provisioning:
 
 - **`admin`** creates the first dashboard account, but only while no account
@@ -226,7 +232,7 @@ license key), so protect the file or env value exactly like `ENCRYPTION_KEY`.
 If two custom endpoints serve the same model id, add `"endpoint"` to a `models`
 or `fallback` entry to say which one you mean — the endpoint's URL, or the short
 handle the dashboard shows next to it. Without it, an entry that matches more
-than one endpoint is rejected rather than applied to an arbitrary one:
+than one endpoint is skipped rather than applied to an arbitrary one:
 
 ```json
 {
@@ -235,6 +241,16 @@ than one endpoint is rejected rather than applied to an arbitrary one:
   ]
 }
 ```
+
+A config file that is not valid JSON, or that does not match the format (an
+unknown field, a wrong type, a `custom` key with no `baseUrl`), stops the
+server at startup with the reason, and nothing from it is applied. An entry
+that is valid but cannot be applied to what the server has now is skipped, and
+the rest of the config still applies: a platform this version does not know, a
+`models` or `fallback` entry that now matches more than one endpoint or no
+endpoint, or a key entry for a platform that needs a key but has none. Each
+skipped entry writes a `[config]` warning to the server log, so check the log
+after you change the config.
 
 ## Docker image & operations
 
