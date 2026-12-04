@@ -99,7 +99,7 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 
 - `'catalog'` —— 目录同步建的
 - `'user'` —— 声明式配置、管理员添加、自定义端点
-- `'declarative'` —— 来自声明式配置文件
+- `'discovered'`：内置模型发现找到的（#1348）；目录列出时会接管该行，目录开始管理该平台后，平台上其他发现的行会被退役
 
 ---
 
@@ -110,7 +110,7 @@ syncCatalog(force=false)
   ├─ GET /v1/latest?since=<appliedVersion>（有授权则带 Bearer）
   ├─ 304 → up_to_date
   ├─ 验签（Ed25519）
-  ├─ 解析 + 结构校验 (isCatalog)
+  ├─ 解析 + 结构校验 (catalogShapeProblems)
   ├─ version < MIN_CATALOG_VERSION? → skipped_older（会回滚迁移）
   ├─ 同版本+同层已应用? → up_to_date
   ├─ applyCatalog(db, catalog) → 事务性 upsert/insert/delete
@@ -136,7 +136,7 @@ reapplyCachedCatalog()
 
 ## 6. 模型年龄闸（30 天）
 
-`generatedAt` 起算超 30 天的模型从 **Live 层排除**（免费层拖尾快照）。目录服务端强制；客户端只收到该层提供的东西。
+上线不满 30 天的模型从 **Monthly 层排除**（免费安装约 30 天后才收到）。Live（Premium）层立即收到。目录服务端强制；客户端只收到该层提供的东西。
 
 ---
 
@@ -219,10 +219,10 @@ startCatalogSync(scheduler: Scheduler)
 
 - **永不**来自目录。通过下列创建：
   - `POST /api/media/custom`（生成式媒体 / STT）
-  - `POST /api/custom-endpoint`（聊天中继）
+  - `POST /api/keys/custom`（聊天中继）
   - 声明式配置文件
 - 绑定到携带其端点的 `api_keys` 行（`models` 行上 `key_id`）。
-- `endpoint_scope = 'custom:<base_url_hash>'` 区分服务同一 `model_id` 的中继。
+- `endpoint_scope` = 中继规范化后的 `base_url`，区分服务同一 `model_id` 的中继。
 - 目录同步**跳过** `platform = 'custom'` 和未知平台（旧二进制）。
 
 ---
@@ -237,8 +237,7 @@ startCatalogSync(scheduler: Scheduler)
 | `refreshLicenseStatus()` | 对目录服务校验授权 |
 | `getSyncState()` | 仪表盘状态面板 |
 | `startCatalogSync(scheduler)` | 注册 12h 间隔 + 启动延迟 |
-| `isCatalog(value)` | 结构校验（畸形 body 大声报错） |
-| `routableContextWindow(platform, modelId, cw)` | GitHub gpt-4.1 覆盖（8000） |
+| `catalogShapeProblems(value)` | 结构校验（畸形 body 大声报错） |
 
 ---
 
