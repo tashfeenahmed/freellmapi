@@ -111,4 +111,24 @@ describe('provider-moment attribution in the fusion retry path (#1347)', () => {
     expect(cooldowns.n).toBe(0);
     expect(penaltyFor(route.modelDbId)).toBeUndefined();
   });
+
+  // #2271: an empty wallet or a suspended account is the KEY's state, not the
+  // model's health. The key is benched; the model is not demoted.
+  it.each([
+    ['402 payment required', () => Object.assign(new Error('API error 402: Payment required'), { status: 402 })],
+    ['403 account suspended', () => Object.assign(new Error('API error 403: Your account has been suspended'), { status: 403 })],
+  ])('a %s benches the key but leaves the model penalty untouched', async (_name, mk) => {
+    const { route } = fakeRoute(mk());
+    await runSlot(route);
+    const cooldowns = getDb().prepare('SELECT COUNT(*) AS n FROM rate_limit_cooldowns WHERE key_id = ?')
+      .get(route.keyId) as { n: number };
+    expect(cooldowns.n).toBe(1);
+    expect(penaltyFor(route.modelDbId)).toBeUndefined();
+  });
+
+  it('a 403 that forbids the model for this tier still demotes the model', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 403: model not available on the free tier'), { status: 403 }));
+    await runSlot(route);
+    expect(penaltyFor(route.modelDbId)).toBeDefined();
+  });
 });

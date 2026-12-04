@@ -14,7 +14,7 @@ import {
 import { logRequest } from '../lib/request-log.js';
 import {
   isRetryableError, isRateLimitSignal, isPaymentRequiredError,
-  isModelNotFoundError, isModelAccessForbiddenError,
+  isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure,
   isContextTooLargeError, isDailyQuotaExhaustedError,
 } from '../lib/error-classify.js';
 import { contentToString, stripImagesFromMessages } from '../lib/content.js';
@@ -372,7 +372,7 @@ export async function runModelCall(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || isModelAccessForbiddenError(err)) skipModels.add(route.modelDbId);
+        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         // An adapter's own capability/allow-list rejection is request-specific,
         // not evidence that the key hit a rate limit.
@@ -389,7 +389,9 @@ export async function runModelCall(
           ? { durationMs: getModelForbiddenCooldownMs(), source: 'tier' as const }
           : getCooldownDecisionForLimit(route.platform, route.modelId, route.keyId, { rpd: route.rpdLimit, tpd: route.tpdLimit }, err.retryAfterMs, { quotaSignal: isRateLimitSignal(err) });
         setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
-        if (attribution !== 'provider_moment') recordRateLimitHit(route.modelDbId);
+        // #2271: an empty wallet or a suspended account is the KEY, not the
+        // model: the key bench above is the whole answer, no model demotion.
+        if (attribution !== 'provider_moment' && !isKeyScopedFailure(err)) recordRateLimitHit(route.modelDbId);
         continue;
       }
       // Non-retryable (auth, validation) — this slot/judge is done.
@@ -488,7 +490,7 @@ async function runJudgeStreaming(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || isModelAccessForbiddenError(err)) skipModels.add(route.modelDbId);
+        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         if (err?.providerRejection === 'request' || err?.providerRejection === 'model') {
           skipModels.add(route.modelDbId);
@@ -501,7 +503,7 @@ async function runJudgeStreaming(
           ? { durationMs: getModelForbiddenCooldownMs(), source: 'tier' as const }
           : getCooldownDecisionForLimit(route.platform, route.modelId, route.keyId, { rpd: route.rpdLimit, tpd: route.tpdLimit }, err.retryAfterMs, { quotaSignal: isRateLimitSignal(err) });
         setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
-        if (attribution !== 'provider_moment') recordRateLimitHit(route.modelDbId);
+        if (attribution !== 'provider_moment' && !isKeyScopedFailure(err)) recordRateLimitHit(route.modelDbId);
         continue;
       }
       break;

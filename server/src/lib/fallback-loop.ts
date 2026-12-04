@@ -69,6 +69,7 @@ import {
   isStreamTruncatedError,
   isMethodNotAllowedError,
   isHostConnectionError,
+  isKeyScopedFailure,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
@@ -88,9 +89,11 @@ import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 export const FALLBACK_MAX_RETRIES = 20;
 
 // ── Model-level failure benching ─────────────────────────────────────────────
-// A model that keeps failing upstream (401/429/5xx/empty-stream/timeout) must
-// not keep being picked by auto-routing: every dead-end attempt wastes seconds
-// of user-visible latency. The per-key cooldown above benches the *key*; this
+// A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
+// its tier) must not keep being picked by auto-routing. Key- and
+// account-scoped failures (402, a suspended plan, an invalid key) never count:
+// they say nothing about the model (#2271). Every dead-end attempt wastes
+// seconds of user-visible latency. The per-key cooldown above benches the *key*; this
 // is the model-level counterpart — a sliding window of failures *across keys*
 // that benches the whole MODEL once the streak is convincing. The window counts
 // across keys, so the bench must span keys too: benching only the key that
@@ -526,7 +529,10 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // same tier ceiling), so it would reject the same request identically.
   // A model-scoped overload also affects sibling keys: skip directly to a
   // different model while keeping the rest of the provider available.
-  if (isModelNotFoundError(err) || isModelAccessForbiddenError(err) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
+  // A 403 that is really the ACCOUNT (an empty wallet worded as a 403, a
+  // suspended plan) is not the model's tier: a sibling key is another account
+  // and may serve this model, so it must not rule the model out (#2271).
+  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
     state.skipModels.add(route.modelDbId);
   }
   // A stale CATALOG (not a single dead model) answers model-not-found on every
@@ -745,19 +751,24 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // stops sinking a healthy model out of routing.
   // APINex check-in is a key/account eligibility gate, not a sick model.
   // Do not sink model reliability or rank merely because nobody visited the site.
-  const providerMoment = isApinexCheckinRequired(route.platform, err) ||
+  // #2271: the same holds for every KEY- or ACCOUNT-scoped failure (an empty
+  // wallet, a suspended plan, an invalid key). Counting them let three broke
+  // keys bench the model on a healthy fourth key for MODEL_FAILURE_COOLDOWN_MS,
+  // and demote it in the scorer. The key benches above still apply.
+  const notModelEvidence = isKeyScopedFailure(err) || isApinexCheckinRequired(route.platform, err) ||
     (isProviderMomentAttributionEnabled() && isProviderMomentFailure(err));
-  if (!providerMoment) {
+  if (!notModelEvidence) {
     // Model-level failure benching: a model failing across keys (or repeatedly
     // on one key) must sink out of routing instead of being re-picked every
     // request.
     noteModelFailure(route, now);
   }
   // Model-level penalty only when no sibling key can still serve (#454).
-  if (!providerMoment && !hasOtherUsableKey(route.modelDbId, route.keyId, state.skipKeys)) {
-    // Hard limit signals (429/402) carry the heavier demotion; ordinary
-    // upstream failures (5xx/timeout/empty stream) get a lighter one so the
-    // model sinks gradually instead of being banished on a single blip.
+  if (!notModelEvidence && !hasOtherUsableKey(route.modelDbId, route.keyId, state.skipKeys)) {
+    // A 429 rate limit carries the heavier demotion; ordinary upstream
+    // failures (5xx/timeout/empty stream) get a lighter one so the model sinks
+    // gradually instead of being banished on a single blip. A 402 never gets
+    // here: it is the account's balance, not the model's health.
     if (isRateLimitSignal(err)) {
       recordRateLimitHit(route.modelDbId);
     } else {
