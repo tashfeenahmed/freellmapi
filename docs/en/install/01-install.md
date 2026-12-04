@@ -63,6 +63,8 @@ $ENCRYPTION_KEY = -join ($Bytes | ForEach-Object { "{0:x2}" -f $_ })
 docker compose up -d
 ```
 
+> **Creating the first account under Docker needs a setup code.** While no dashboard account exists, the server prints a one-time code in its log at each start (`docker compose logs freellmapi`): `First-run setup code: <code>`. The server skips the code only for a request from a loopback address (`127.0.0.0/8` or `::1`), and a browser on the Docker host reaches the container through the published port from a bridge address, not loopback. Enter the code in the **Setup code** field that the sign-up form shows after the first try. An `admin` entry in the [declarative startup config](#declarative-startup-config) creates the account instead, and then no code is made.
+
 > **Reaching it from another machine?** By default the container is published only on `127.0.0.1`, so `http://<server-ip>:3001` won't load from another device (the page just hangs). To expose it on your LAN — e.g. a Raspberry Pi at `http://192.168.1.x:3001` — start it with `HOST_BIND=0.0.0.0`:
 >
 > ```bash
@@ -84,7 +86,7 @@ docker compose up -d
 
 ## Local development
 
-**Prerequisites:** Node.js 20+, npm.
+**Prerequisites:** Node.js 20.18 or later, below 25 (`>=20.18.0 <25.0.0` in `package.json` `engines`), npm 10+.
 
 *On macOS / Linux (Bash):*
 ```bash
@@ -137,10 +139,14 @@ ENCRYPTION_KEY=<old key> npm run rotate-encryption-key -- --new-key "$NEW_KEY"
 is written unless every value decrypts, so a wrong old key aborts with a
 non-zero exit and an untouched database.
 
-Then put the new key in `.env` (`ENCRYPTION_KEY=$NEW_KEY`) and restart. Under
-Docker, run the command inside the container against the mounted database and
-restart the container with the updated `.env`. Take a copy of the database file
-before rotating.
+Then put the new key in `.env` (`ENCRYPTION_KEY=$NEW_KEY`) and restart. The
+Docker image has no `tsx` and no TypeScript sources, so `npm run
+rotate-encryption-key` does not work there. Stop the container
+(`docker compose stop freellmapi`) and run the compiled script in a one-off
+container, which reads the old key from `.env` and uses the mounted database:
+`docker compose run --rm freellmapi node server/dist/scripts/rotate-encryption-key.js --new-key "$NEW_KEY"`.
+Then restart the container with the updated `.env`. Take a copy of the
+database file before rotating.
 
 Request analytics are retained for 90 days or 100000 request rows by default,
 whichever limit prunes first. Set `REQUEST_ANALYTICS_RETENTION_DAYS=0` or
@@ -253,7 +259,7 @@ docker compose logs -f freellmapi
 docker compose --profile autoupdate up -d
 ```
 
-Settings → **Check for updates** then shows **Update now** when a newer release exists: a [Watchtower](https://github.com/nicholas-fedor/watchtower) sidecar pulls the image and recreates the `freellmapi` container, and the dashboard reloads when it is back. Watchtower runs with only its token-protected update endpoint, never updates on a schedule, publishes no port and only touches the `freellmapi` container — but it mounts the Docker socket, which is root-equivalent on the host, so the profile stays off unless you start it.
+**⋯ → Check for updates** then shows **Update now** when a newer release exists: a [Watchtower](https://github.com/nicholas-fedor/watchtower) sidecar pulls the image and recreates the `freellmapi` container, and the dashboard reloads when it is back. Watchtower runs with only its token-protected update endpoint, never updates on a schedule, publishes no port and only touches the `freellmapi` container — but it mounts the Docker socket, which is root-equivalent on the host, so the profile stays off unless you start it.
 
 By default the container's port is bound to `127.0.0.1` (localhost only). To reach the dashboard/API from another machine on your network, publish it on all interfaces with `HOST_BIND=0.0.0.0 docker compose up -d` — only on a trusted LAN, since the proxy is single-user.
 
@@ -294,7 +300,7 @@ request stats.
 
 **Mac downloads:** choose `arm64` for Apple Silicon or `x64` for Intel. Both require macOS 12 Monterey or later and include DMG and ZIP downloads.
 
-**Updating:** the installed app updates itself on macOS, on Windows (the `Setup` installer) and from the Linux AppImage. **⋯ → Settings → Check for updates** (or the tray's **Check for Updates…**) downloads the new release and offers **Restart to update**; a full database backup, listed as *Pre-update* on the Backups page, is written before it installs. With **Automatic update check** on, new releases download in the background and install on the next restart or quit; the app never restarts on its own. The Linux `.deb`/`.rpm`/`.tar.xz` and the portable Windows `.zip` update by downloading the new release.
+**Updating:** the installed app updates itself on macOS, on Windows (the `Setup` installer) and from the Linux AppImage. **⋯ → Check for updates** (or the tray's **Check for Updates…**) downloads the new release and offers **Restart to update**; a full database backup, listed as *Pre-update* on the Backups page, is written before it installs. With **Automatic update check** on, new releases download in the background and install on the next restart or quit; the app never restarts on its own. The Linux `.deb`/`.rpm`/`.tar.xz` and the portable Windows `.zip` update by downloading the new release. The Microsoft Store build never updates itself: the Store installs each update, and the update dialog points to the Store.
 
 > **Note for Windows users building from source:** Building the desktop app requires compiling native SQLite modules for Electron. You must have [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) installed (specifically the "Desktop development with C++" workload) and Python installed before running `npm install`.
 

@@ -10,11 +10,11 @@
 
 **修复：** 在 Docker Desktop 上使用 `host.docker.internal`，Linux 上使用 `172.17.0.1` 或宿主机局域网 IP，并确保代理（Clash / v2rayN / sing-box）监听 `0.0.0.0` 而非 `127.0.0.1`。Compose 的 `host-gateway` 映射：`extra_hosts: ["host.docker.internal:host-gateway"]`。
 
-**诊断：** `docker exec freellmapi curl -v http://host.docker.internal:11434/api/tags`。
+**诊断：** 镜像里没有 `curl`，请用 Node：`docker compose exec freellmapi node -e "fetch('http://host.docker.internal:11434/api/tags').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"`。
 
 ## 空链 `400`
 
-**现象：** `POST /v1/chat/completions` 返回 `400 active chain is empty`（或 fallback ladder empty）。
+**现象：** `POST /v1/chat/completions` 返回 `400` "The active fallback chain '<name>' has no enabled models."（对 `auto:<name>` 则为 `Profile '<name>' has no enabled models.`）。
 
 **原因：** 活跃的回退链存在但未启用任何模型——自 `e852ff1` / `b3bf20f` 起，空链被视为权威配置，不再静默回退到目录全量。
 
@@ -22,17 +22,17 @@
 
 ## Fetch Relay 环回防护
 
-**现象：** 使用 `PROXY_MODE=fetch-relay` 时返回 `fetchRelayUrlError` 或 `isLoopbackRelayHostname` 400。
+**现象：** 在仪表盘保存 Fetch Relay URL 时返回 `400` "Fetch Relay URL must use https, or http only for a loopback relay."；通过环境变量设置 `PROXY_MODE=fetch-relay` 时，服务器在启动时把同样的文字记入日志。
 
-**原因：** 环回 `PROXY_URL`（`127.0.0.1`、`::1`）被 `enforceRelayUrlPolicy` 拦截，除非显式放行；fetch-relay 拒绝 SOCKS（仅支持 `http` / `https`，且 `http` 仅允许环回）。
+**原因：** `fetchRelayUrlError` 接受 `https://` URL，`http://` 只允许环回主机（`localhost`、`127.x.x.x`、`::1`；`isLoopbackRelayHostname`），因为提供方密钥和中继令牌都在被中继的请求里传输。启动时，`enforceRelayUrlPolicy` 对明文 http 的远程中继只给出警告，而 `socks5://` 这类非 http(s) URL 会带着警告回退为正向代理。
 
-**修复：** 使用公开的 `https://relay.example.workers.dev` URL。本地测试时检查 `server/src/lib/proxy.ts:339-350` 中的策略。参见 `proxy/01-fetch-relay.md`。
+**修复：** 使用公开的 `https://relay.example.workers.dev` URL，本地中继则用 `http://127.0.0.1:<端口>`。参见 `server/src/lib/proxy.ts`（`fetchRelayUrlError`、`enforceRelayUrlPolicy`）和 `proxy/01-fetch-relay.md`。
 
 ## 幂等 `409` 冲突
 
-**现象：** 重试时返回 `409 Idempotency-Key already used with different request`。
+**现象：** 重试时返回 `409`，错误消息为 `idempotency_key_conflict`。
 
-**原因：** 同一个 `Idempotency-Key` 携带了不同的指纹（`model` / `messages` / `temperature` / `top_p` / `max_tokens` / `tools` / `tool_choice` 有差异）。参见 `api/02-idempotency.md`。
+**原因：** 同一个 `Idempotency-Key` 携带了不同的指纹（`model` / `messages` / `temperature` / `top_p` / `max_tokens` / `tools` / `tool_choice` 或 `stop` 等其他生成选项有差异）。参见 `api/02-idempotency.md`。
 
 **修复：** 为每个不同的请求使用全新的 UUID，或重放完全相同的请求体。进行中窗口不会去重（`95bc46f`）—— 使用相同 key 的并发重试仍可能竞态。
 
@@ -64,7 +64,7 @@
 
 **原因：** `TRUST_PROXY` 默认 `false`（防伪造）。
 
-**修复：** 单个反向代理（与宿主机同机的 Caddy / nginx / Traefik）设为 `TRUST_PROXY=1`，或使用 CIDR 列表（`TRUST_PROXY=100.64.0.0/10,192.168.1.10`）。参见 `env/01-variables.md` 中 `TRUST_PROXY` 与 `server/src/lib/config.ts:95-110` 的 `parseTrustProxy()`。
+**修复：** 单个反向代理（与宿主机同机的 Caddy / nginx / Traefik）设为 `TRUST_PROXY=1`，或使用 CIDR 列表（`TRUST_PROXY=100.64.0.0/10,192.168.1.10`）。参见 `env/01-variables.md` 中 `TRUST_PROXY` 与 `server/src/lib/config.ts:117-134` 的 `parseTrustProxy()`。
 
 ## 流式请求等待响应头超时（约 15 秒后返回 502）
 

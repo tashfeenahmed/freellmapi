@@ -62,6 +62,8 @@ $ENCRYPTION_KEY = -join ($Bytes | ForEach-Object { "{0:x2}" -f $_ })
 docker compose up -d
 ```
 
+> **在 Docker 下创建第一个账户需要启动代码。** 在还没有任何仪表盘账户时，服务器每次启动都会在日志（`docker compose logs freellmapi`）里打印一个一次性代码：`First-run setup code: <代码>`。服务器只对来自回环地址（`127.0.0.0/8` 或 `::1`）的请求免除代码，而 Docker 主机上的浏览器经由发布的端口、以网桥地址访问容器，不是回环地址。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。[声明式启动配置](#声明式启动配置)中的 `admin` 条目可以直接创建账户，此时不会生成代码。
+
 > **想从另一台机器访问？** 默认情况下容器只发布在 `127.0.0.1` 上，所以从别的设备打开 `http://<服务器 IP>:3001` 是加载不出来的（页面会一直卡住）。想把它暴露到局域网，比如让树莓派在 `http://192.168.1.x:3001` 上可访问，就用 `HOST_BIND=0.0.0.0` 启动：
 >
 > ```bash
@@ -83,7 +85,7 @@ docker compose up -d
 
 ## 本地开发
 
-**前置条件：** Node.js 20+、npm。
+**前置条件：** Node.js 20.18 或更高、低于 25（`package.json` `engines` 中的 `>=20.18.0 <25.0.0`），npm 10+。
 
 *在 macOS / Linux 上（Bash）：*
 ```bash
@@ -126,7 +128,7 @@ ENCRYPTION_KEY=<旧密钥> npm run rotate-encryption-key -- --new-key "$NEW_KEY"
 
 `--old-key <hex>` 可以覆盖从 `ENCRYPTION_KEY` 读到的密钥，`--db <path>` 用来指向 `server/data` 以外的数据库。只有当每一个值都能解密时才会写入，所以旧密钥填错会以非零状态退出，数据库保持原样。
 
-之后把新密钥写进 `.env`（`ENCRYPTION_KEY=$NEW_KEY`）并重启。使用 Docker 时，在容器内对挂载的数据库执行这条命令，然后用更新后的 `.env` 重启容器。轮换前请先备份数据库文件。
+之后把新密钥写进 `.env`（`ENCRYPTION_KEY=$NEW_KEY`）并重启。Docker 镜像里没有 `tsx`，也没有 TypeScript 源码，所以 `npm run rotate-encryption-key` 在那里不能用。请先停止容器（`docker compose stop freellmapi`），再在一次性容器中运行编译后的脚本，它从 `.env` 读取旧密钥并使用挂载的数据库：`docker compose run --rm freellmapi node server/dist/scripts/rotate-encryption-key.js --new-key "$NEW_KEY"`。然后用更新后的 `.env` 重启容器。轮换前请先备份数据库文件。
 
 请求分析数据默认保留 90 天或 100000 条请求记录，以先触发的那个上限为准。在 `.env` 里设置 `REQUEST_ANALYTICS_RETENTION_DAYS=0` 或 `REQUEST_ANALYTICS_MAX_ROWS=0` 可以分别关掉对应的保留上限。
 
@@ -206,7 +208,7 @@ docker compose logs -f freellmapi
 docker compose --profile autoupdate up -d
 ```
 
-之后在 设置 → **检查更新** 中，有新版本时会出现 **立即更新**：一个 [Watchtower](https://github.com/nicholas-fedor/watchtower) 辅助容器会拉取镜像并重建 `freellmapi` 容器，仪表盘在服务恢复后自动重新加载。Watchtower 只开启受令牌保护的更新接口，不会定时更新，不对外暴露端口，也只处理 `freellmapi` 容器；但它需要挂载 Docker socket，这相当于宿主机的 root 权限，所以除非你主动启动该 profile，否则它不会运行。
+之后在 **⋯ → 检查更新** 中，有新版本时会出现 **立即更新**：一个 [Watchtower](https://github.com/nicholas-fedor/watchtower) 辅助容器会拉取镜像并重建 `freellmapi` 容器，仪表盘在服务恢复后自动重新加载。Watchtower 只开启受令牌保护的更新接口，不会定时更新，不对外暴露端口，也只处理 `freellmapi` 容器；但它需要挂载 Docker socket，这相当于宿主机的 root 权限，所以除非你主动启动该 profile，否则它不会运行。
 
 容器端口默认绑定在 `127.0.0.1`（仅本机）。想从网络里的另一台机器访问仪表盘或 API，用 `HOST_BIND=0.0.0.0 docker compose up -d` 把它发布到所有网卡上。只在可信的局域网里这么做，因为这个代理是单用户的。
 
@@ -239,7 +241,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 **Mac 下载：** Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`。两者都要求 macOS 12 Monterey 或更高版本，并提供 DMG 和 ZIP 下载。
 
-**更新：** 已安装的应用在 macOS、Windows（`Setup` 安装版）和 Linux AppImage 上可以自动更新。**⋯ → 设置 → 检查更新**（或托盘菜单的 **检查更新…**）会下载新版本并提供 **重启以更新**；安装前会先写入一份完整的数据库备份，在备份页面中标记为「更新前」。开启 **自动检查更新** 后，新版本会在后台下载，并在下次重启或退出时安装；应用不会自行重启。Linux 的 `.deb`/`.rpm`/`.tar.xz` 和 Windows 便携版 `.zip` 请下载新版本来更新。
+**更新：** 已安装的应用在 macOS、Windows（`Setup` 安装版）和 Linux AppImage 上可以自动更新。**⋯ → 检查更新**（或托盘菜单的 **检查更新…**）会下载新版本并提供 **重启以更新**；安装前会先写入一份完整的数据库备份，在备份页面中标记为「更新前」。开启 **自动检查更新** 后，新版本会在后台下载，并在下次重启或退出时安装；应用不会自行重启。Linux 的 `.deb`/`.rpm`/`.tar.xz` 和 Windows 便携版 `.zip` 请下载新版本来更新。Microsoft Store 版本从不自行更新：每次更新都由 Store 安装，更新对话框会指向 Store。
 
 > **Windows 用户从源码构建的注意事项：** 构建桌面应用需要为 Electron 编译原生 SQLite 模块。在执行 `npm install` 之前，你必须先装好 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)（具体来说是「使用 C++ 的桌面开发」工作负载）以及 Python。
 
