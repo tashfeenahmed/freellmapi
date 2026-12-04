@@ -175,6 +175,8 @@ bash'ga yuborishdan oldin o'qib chiqmoqchimisiz? [Skript shu yerda](https://free
 
 http://localhost:3001 ni oching, **Kalitlar** (Keys) sahifasida provayder kalitlaringizni qo'shing, **Fallback Chain** tartibini xohishingizga ko'ra o'zgartiring va **Kalitlar** sahifasining yuqori qismidan birlashtirilgan API kalitingizni oling. OpenAI SDK'ingizga aynan shu birlashtirilgan kalitni berasiz.
 
+Birinchi kirishda dashboard akkaunti yaratiladi. Docker'ning e'lon qilingan (published) porti orqali server brauzeringizni masofadagi qurilma deb hisoblaydi, shuning uchun forma bir martalik sozlash kodini so'raydi. Server uni ishga tushganda logiga chiqaradi: uni `docker compose logs freellmapi` bilan o'qing.
+
 Windows'da eng oson yo'l: desktop ilovani **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**'dan o'rnatish: u imzolangan (Smart App Control uni bloklamaydi) va o'zi yangilanadi. Imzolanmagan `.exe` o'rnatuvchisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)'da (quyida). Android uchun tajriba bosqichidagi [Termux qo'llanmasiga](docs/en/install/02-android-termux.md) qarang.
 
 Qolgan hamma narsa (Docker Compose, lokal ishlab chiqish, deklarativ ishga tushirish konfiguratsiyasi, production build'lar, LAN orqali kirish va zaxira nusxalar) **[docs/en/install/01-install.md](docs/en/install/01-install.md)** da.

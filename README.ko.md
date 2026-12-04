@@ -186,6 +186,8 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 <http://localhost:3001>에 접속해 **열쇠(Keys)** 페이지에 제공자 키를 추가하세요. **폴백 체인**에서 모델 순서를 바꿀 수 있습니다. OpenAI SDK에는 **열쇠** 페이지 상단의 통합 API 키를 복사해 넣으세요.
 
+처음 접속하면 대시보드 계정을 만듭니다. Docker가 공개한 포트로 접속하면 서버는 브라우저를 원격 기기로 보기 때문에, 화면에서 일회용 설정 코드를 입력하라고 합니다. 서버는 시작할 때 이 코드를 로그에 남깁니다. `docker compose logs freellmapi`로 확인하세요.
+
 Windows에서는 Microsoft Store 앱으로 시작하는 게 가장 쉽습니다. 서명된 앱이라 Smart App Control에 막히지 않고 자동으로 업데이트됩니다. GitHub Releases에 있는 `.exe`는 같은 앱의 서명 없는 설치 파일입니다. Android에서는 실험 단계인 Termux 설치를 써 볼 수 있습니다. **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** · [GitHub Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) · [Termux 설치 안내](docs/en/install/02-android-termux.md)
 
 Docker Compose, 로컬 개발, 선언형 시작 설정, 프로덕션 빌드, LAN 접속, 백업은 설치 문서에 정리되어 있습니다. **[설치 및 배포](docs/en/install/01-install.md)**

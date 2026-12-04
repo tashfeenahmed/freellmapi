@@ -176,6 +176,8 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 http://localhost:3001 を開き、**キー**ページでプロバイダーのキーを追加し、**Fallback Chain** をお好みに並べ替えて、**キー**ページのヘッダーから統合 API キーを取得します。この統合キーが、OpenAI SDK の向け先になります。
 
+初回アクセス時に、ダッシュボードのアカウントを作成します。Docker の公開ポート経由では、サーバーはブラウザーをリモートのデバイスとして扱うため、フォームはワンタイムのセットアップコードを求めます。サーバーは起動時にこのコードをログに出力します。`docker compose logs freellmapi` で確認してください。
+
 Windows では、**[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** のデスクトップアプリがもっとも簡単です。署名済みなので Smart App Control でも実行でき、自動で更新されます。[Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) にある `.exe` インストーラーは同じアプリの未署名版です(下記)。Android については、実験的な [Termux ガイド](docs/en/install/02-android-termux.md)をご覧ください。
 
 それ以外のすべて(Docker Compose、ローカル開発、宣言的な起動設定、本番ビルド、LAN アクセス、バックアップ)は **[docs/en/install/01-install.md](docs/en/install/01-install.md)** にあります。

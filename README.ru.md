@@ -176,6 +176,8 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 Откройте http://localhost:3001, добавьте ключи провайдеров на странице **Keys**, настройте порядок **Fallback Chain** и скопируйте единый API-ключ из заголовка страницы **Keys**. Именно его следует указывать в OpenAI SDK.
 
+При первом открытии создаётся учётная запись панели управления. При доступе через опубликованный порт Docker сервер считает ваш браузер удалённым устройством, поэтому форма запрашивает одноразовый код настройки. Сервер печатает его в журнал при запуске: прочитайте его командой `docker compose logs freellmapi`.
+
 Для Windows проще всего установить приложение из **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: оно подписано (Smart App Control его не блокирует) и обновляется автоматически. Неподписанный установщик `.exe` доступен в [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest). Для Android существует экспериментальное [руководство по Termux](docs/en/install/02-android-termux.md).
 
 Другие варианты, включая Docker Compose, локальную разработку, конфигурацию запуска, production-сборки, сетевой доступ и резервное копирование, описаны в **[руководстве по установке](docs/en/install/01-install.md)**.
