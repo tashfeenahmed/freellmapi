@@ -48,7 +48,7 @@ or name another one with "auto:<chain>".
 
 ## 注释，而非全局表
 
-`fallback_config` 现在**仅**是未配置任何配置档的安装的链。一旦存在配置档，其 `profile_models` 即为权威，全局表会被绕过。把全局表当作空 `profile_models` 集合的回退，正是 `e852ff1` 修复的错误——在此之前， freshly 创建的“从空开始”配置档会把整个目录渲染为已启用，因为每个消费者都把零行解读为“未配置链”并悄悄回落到 `fallback_config`。
+`fallback_config` 现在**仅**是未配置任何配置档的安装的链。一旦存在配置档，其 `profile_models` 即为权威，全局表会被绕过。把全局表当作空 `profile_models` 集合的回退，正是 `e852ff1` 修复的错误——在此之前，新创建的“从空开始”配置档会把整个目录渲染为已启用，因为每个消费者都把零行解读为“未配置链”并悄悄回落到 `fallback_config`。
 
 ## 提交
 

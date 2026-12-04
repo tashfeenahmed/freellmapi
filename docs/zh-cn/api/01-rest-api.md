@@ -8,6 +8,7 @@
 
 - [聊天补全](#聊天补全)
 - [路由策略 `auto:*`](#路由策略-auto)
+- [模型列表](#模型列表)
 - [流式输出](#流式输出)
 - [工具调用](#工具调用)
 - [Gemini 的 Google 搜索接地](#gemini-的-google-搜索接地)
@@ -15,11 +16,15 @@
 - [Ollama 模拟](#ollama-模拟)
 - [可撤销的 URL 令牌](#可撤销的-url-令牌)
 - [视觉与图像输入](#视觉与图像输入)
-- [图像生成与文本转语音](#图像生成与文本转语音)
+- [文档附件](#文档附件)
+- [图像与视频生成及文本转语音](#图像与视频生成及文本转语音)
 - [Fusion 多模型合成](#fusion-多模型合成)
 - [响应头](#响应头)
 - [嵌入](#嵌入)
 - [Anthropic 与 Claude 客户端](#anthropic-与-claude-客户端)
+- [用量 API `GET /v1/usage`](#用量-api-get-v1usage)
+- [免费档预算 API](#免费档预算-api)
+- [备份 API](#备份-api)
 
 ## 聊天补全
 
@@ -88,6 +93,35 @@ curl http://localhost:3001/v1/chat/completions \
 ```
 
 配置档名写错会返回一个明确的 `400`，而不是悄悄退回默认行为。配置档就是具名的回退链（见 [功能](../../../README.zh-cn.md#功能)），在仪表盘里创建和切换；当前生效的那条就是单写 `auto` 会用的。
+
+## 模型列表
+
+`GET /v1/models` 列出整个目录，包括你暂时还调用不了的模型，这样客户端既能展示有哪些模型，也能展示哪些已经接通。`?available=true`（别名 `?connected=true`、`?ready=true`）只保留此刻就能处理请求的模型。
+
+每个目录条目还带有 `execution_status`，实时回答「现在发请求能不能成功」：
+
+- `ready` —— 至少有一把密钥真的能处理它：已启用、健康或尚未探测、没有被限定到别的模型、不在限流冷却期内，并且处于速率窗口和词元窗口之内。`status` 仍为 `unknown` 的密钥也算 ready，因为探测是惰性的，新密钥在出现反证之前都视为可用。
+- `needsKey` —— 模型已禁用，或者根本没有任何已启用的密钥与它匹配。
+- `exhausted` —— 有密钥匹配这个模型，但此刻每一把都被挡住了，所以请求会立即失败。一连串 429 之后就是这个状态，冷却到期后会自行恢复。
+
+`?execution_status=ready`（也可以是 `needsKey`、`exhausted`；不区分大小写）把目录行筛到某一种状态，这样智能体不用读完整张列表就能拿到它能调用的模型。无法识别的值不做任何过滤。和 `?available=` 一样，这个过滤只作用于目录行：`auto`、`fusion` 和各条 `auto:<profile>` 链是路由入口，而不是自带密钥的模型，所以始终会列出。
+
+```bash
+curl "http://localhost:3001/v1/models?execution_status=ready" \
+  -H "Authorization: Bearer freellmapi-your-unified-key"
+```
+
+### 默认只列出可用的模型
+
+有些客户端（比如 Open WebUI）请求 `/v1/models` 时不带任何查询参数，自己没法要求只看 `ready`。打开 **设置 > 常规 > 仅列出当前可用的模型**，就能让所有没有指定过滤条件（`execution_status`、`available`、`connected` 或 `ready`）的列表请求默认这样做。新安装上它是关闭的。开启后：
+
+- 目录行就是 `ready` 的那些，再去掉上游已下线、且开关仍处于关闭状态的模型。冷却结束后，模型在下一次刷新时就会回来；这里没有缓存。
+- 只有当前生效的链里有 ready 的模型时才列出 `auto` 和 `fusion`；每个 `auto:<profile>` 也只在它那条链里有 ready 模型时才列出。
+- Claude 系列别名（`claude-sonnet-4-5`、`claude-haiku-4-5` 等）沿用原来的规则：只要有任何模型有密钥就一直列出，因为 Claude Desktop 和 Claude Code 靠它们发现网关。它们的路由方式和 `auto` 相同。
+- 没有任何模型有密钥时，列表为空。
+- Anthropic 形态的列表（带 `anthropic-version` 头的请求）遵循同样的规则。`GET /v1/models/{id}`、`/v1/codex/models`、Ollama 和 Gemini 的列表以及仪表盘都不受影响。
+
+单个请求仍然可以自己选择过滤条件。设置开启时，`?execution_status=all`（或任何不是状态名的值）会返回完整目录。
 
 ## 流式输出
 
@@ -160,6 +194,23 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
+## 网页搜索 `POST /v1/search`
+
+`POST /v1/search` 把查询交给已启用的搜索引擎（例如 Tavily、Exa、Brave Search、Outcrawl 或 TinyFish）执行，返回 `{ query, results, provider, engine }`。`GET /v1/search/engines` 列出这些引擎，以及每个引擎是否可用。
+
+**自定义搜索中继（#1777）。** 搜索也可以指向你自己的中继，而不是目录里的引擎：在仪表盘里打开 **密钥 → 添加密钥 → 自定义端点**，选择 **网页搜索**；或者用 `POST /api/media/custom` 注册，设置 `modality: "search"`，并提供中继的 `baseUrl`、一个 `model` id 和可选的 `apiKey`（无密钥的本地中继可以省略）。中继使用 Tavily 的协议格式：`POST {base_url}/search`，请求正文为 `{ query, max_results }`，返回 `{ results: [{ title, url, content, score? }] }`。已注册的中继排在所有目录引擎之前尝试，所以能用的中继总是最先应答；中继宕机时，会像任何引擎故障一样转移到目录引擎。
+
+## 决策 `POST /v1/decisions` 与 `POST /v1/systemone`
+
+决策模型针对一个 `state` 回答带类型的问题，而不是生成文本。发送 `{ model?, state, questions: { <id>: { type, instructions, criteria? } } }`，其中 `type` 为 `choice`、`noul`（是/否）或 `score`。回复为 `{ object: "decision", model, provider, answers: { <id>: … }, usage }`。`/v1/systemone` 是同一个端点，只是用了 System One 这个名字。`GET /v1/decisions/models` 列出可用的模型。
+
+**自定义决策端点（#1777、#2148）。** 决策也可以指向你自己的服务器：在仪表盘里打开 **密钥 → 添加密钥 → 自定义端点**，选择 **决策** 并设置 **格式**；或者用 `POST /api/media/custom` 注册，设置 `modality: "decision"`，并提供服务器的 `baseUrl`、一个 `model` id、可选的 `apiKey`，以及 `decisionFormat`：
+
+- `"decide"`（默认值，也是 #2148 之前添加的所有端点使用的格式）：`POST {base_url}/decide`，请求正文为 `{ model, prompt, choices, context }`，每个问题调用一次，应答为 `{ decision, confidence?, reasoning? }`。
+- `"systemone"`：`POST {base_url}/systemone`，请求正文为 `{ model, state, questions }`，所有问题一次调用完成，应答为 `{ model?, answers, usage? }`，与本端点返回的形态相同。llama.cpp server、Ollama（0.35.0 及以上）和 LM Studio 的决策模型使用这种格式，串接另一个 FreeLLMAPI 也用它。LM Studio 的 base URL 是 `http://localhost:1234/v1`。
+
+只有能按所选格式解析为决策的回复才算数。HTTP 200 但内容是别的东西时（LM Studio 对它不提供的路由也会返回 200 和一个错误正文），会转移到下一个决策模型，错误信息会提示检查 base URL 或切换格式。密钥检查发送的是同样的单问题决策：只提供决策的端点会显示为失败，并附上这条信息；同时提供聊天模型的端点保持原有状态，这条信息显示在密钥下方。提交的表单如果没有 `decisionFormat`，已登记过的模型会保留已存储的格式。`/decide` 的细节见 [无密钥决策与类型化抽取](../../decision-extraction.md)。
+
 ## 原生 Gemini API
 
 Gemini 系列 SDK 和 Gemini CLI 可以使用原生的 `/v1beta` 接口：
@@ -215,9 +266,36 @@ print(resp.choices[0].message.content)
 
 如果你的回退链里没有启用任何具备视觉能力的模型，带图片的请求会返回一个明确的 `422`（`code: "no_vision_model"`），而不是悄悄把图片丢掉。`/v1/responses` 也接受图像：使用带 `image_url`（https URL 或 base64 data URL）的 `input_image` 部分。Files API 的 `file_id` 引用会返回 `422`（`code: "unsupported_image_input"`）。
 
-## 图像生成与文本转语音
+## 文档附件
 
-`POST /v1/images/generations` 和 `POST /v1/audio/speech` 会在提供媒体模型的提供方之间路由，也包括自定义的 OpenAI 兼容媒体端点。可以在仪表盘的 **模型 → 图像 / 音频** 标签页里浏览和开关它们。
+`/v1/messages` 接受 Anthropic 的 `document` 内容块，前提是其来源已经是文本：
+
+```json
+{"type": "document", "title": "contract.txt",
+ "source": {"type": "text", "media_type": "text/plain", "data": "PAYMENT TERMS: net 30."}}
+```
+
+`text` 和 `content` 来源会内联进提示词，外面包一层围栏，围栏的标记取自文档正文的哈希，这样模型能分清引用的材料和你的指令。标记由内容派生而不是随机生成，所以重复发送的附件能让提示词前缀保持稳定，依然可以缓存。
+
+**二进制来源，即 `base64`（PDF、DOCX、XLSX 等）和 `url`，会返回 `400`。** 池里没有任何提供方接受它们，本地也没有转换器，所以诚实的做法是拒绝：转发请求会丢掉附件，然后对一份模型从没见过的文档给出一个自信的答案。拒绝发生在路由之前，不消耗任何提供方额度。请改为发送提取出来的文本。
+
+`url` 来源会被拒绝，而不是由代理替你抓取；让代理去取任意 URL，会把它变成一个替客户端转发任意请求的工具。
+
+## 图像与视频生成及文本转语音
+
+`POST /v1/images/generations`、`POST /v1/videos/generations` 和 `POST /v1/audio/speech` 会在提供媒体模型的提供方之间路由。图像和语音也接受自定义的 OpenAI 兼容媒体端点，视频不接受。可以在仪表盘的 **模型 → 图像 / 视频 / 音频** 标签页里浏览和开关它们。
+
+视频生成由 `VIDEO_PLATFORMS` 中的平台提供：**`pollinations`**、**`huggingface`**、**`novai`**、**`varosity`** 和 **`apify`**。它接受一个 JSON 请求正文，包含 `prompt`、可选的 `model`（默认 `auto`），以及因提供方而异的 `duration`、`aspect_ratio`、`image`、`seed` 和 `audio` 选项。一个视频任务要跑好几分钟，所以整个接口**有 5 分钟的超时上限**（`VIDEO_FETCH_TIMEOUT_MS`）；到时提供方还没完成，请求就返回 `504`。客户端在生成中途断开时，会通过套接字的 `close` 事件被检测到，随即中止工作，网关就不会为一个没人等待的响应继续轮询（以及转移到第二家提供方）。
+
+HuggingFace 的模型经由 **fal 队列**（`router.huggingface.co/fal-ai/…`）路由：请求以排队任务的形式提交，每 500 ms 轮询一次，直到 `COMPLETED`，再取回生成的视频 URL 并以流式传回。Pollinations 的模型直接请求。响应是生成视频的二进制数据（默认 MP4），带有 `X-Provider` 和 `X-Model` 响应头：
+
+```bash
+curl http://localhost:3001/v1/videos/generations \
+  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","prompt":"a sunrise over a quiet lake","duration":6}' \
+  --output video.mp4
+```
 
 ## Fusion 多模型合成
 
@@ -225,13 +303,34 @@ print(resp.choices[0].message.content)
 
 ## 响应头
 
-每个响应都带一个 `X-Routed-Via: <平台>/<模型>` 头，你可以据此看出每次调用实际是哪家提供方处理的。如果请求在提供方之间转移过，还会看到 `X-Fallback-Attempts: N`。
+每个响应都带一个 `X-Routed-Via: <平台>/<模型>` 头，你可以据此看出每次调用实际是哪家提供方处理的。如果请求在提供方之间转移过，还会看到 `X-Fallback-Attempts: N` 和 `X-Fallback-Trail`，后者列出每一个失败的跳转及其原因：
+
+```
+X-Fallback-Attempts: 2
+X-Fallback-Trail: groq/llama-3.3-70b key1=rate_limited; google/gemini-2.5-flash key2=timeout
+```
+
+`X-Fallback-Detail` 进一步给出这些跳转各自的**代价**，这部分从 trail 里还原不出来：一个 40 秒才得到应答的请求，无论是一家提供方卡了 39 秒，还是四家都迅速失败，trail 看起来都一模一样：
+
+```
+X-Fallback-Detail: groq/llama-3.3-70b key1=rate_limited t=0+39000ms msg=Groq API error 429: rate limit; google/gemini-2.5-flash key2=timeout t=39000+12ms
+```
+
+`t=<start>+<duration>ms` 是这一跳相对故障转移链起点的偏移量，以及它运行了多久。`msg=` 是提供方返回的错误，经过脱敏和截断；它总在每条记录的最后，其中的分号都会被换成逗号，这样 `; ` 始终是没有歧义的记录分隔符。
+
+这个详情头**默认关闭**，因为它会把各跳的耗时和提供方的错误文本放进响应。用 `FALLBACK_DETAIL_HEADER=1` 或设置项 `expose_fallback_detail_header` 打开，后者优先。两个头最多列出十跳，之后用 `; +N more` 标记。
+
+只有已经**失败**的跳转才会出现。真正为请求提供服务的那一跳要等它的响应结束后才记录（JSON 发送之后，或流关闭之后），所以在响应头还能写入的时候，它的耗时还不存在。要看是哪家提供方处理的，请用 `X-Routed-Via`。
 
 HTTP 头只能携带可打印的 ASCII 字符，所以模型 id 里超出这个范围的字符（比如中转目录里的中文名称）在响应头中会被百分号编码。把这个值丢给 `decodeURIComponent`（或 `urllib.parse.unquote`）就能还原。
 
 可选开启的响应缓存能按请求用 `X-FreeLLM-Cache: on|off` 开关。它是一个针对完全相同的请求（包括流式）做精确匹配的内存 LRU（流式命中会原样重放存储的 SSE）（以整个请求的规范化 SHA-256 为键，带 TTL 和温度门槛，节省量统计显示在仪表盘上）。默认关闭；缓存命中不消耗任何提供方额度。
 
 启用[提示词压缩](../compression/01-compression-pipeline.md)后，`X-FreeLLM-Compress: off|on|lossless|standard|aggressive` 可以对单次请求关闭或调低已配置的模式，但不能高于运维方配置的模式。响应会报告实际生效的模式和预估节省量，例如 `X-FreeLLM-Compress: standard; saved~=1840`。
+
+`X-FreeLLM-Task-Type: code|chat|auto` 告诉路由器这一轮是什么类型，让它据此调整路由权重：`code` 把一部分速度权重让给智能（答错的代价比答得慢更高），`chat` 则相反。它只是一个软偏好：能力门槛、故障转移链和模型目录都不受影响，默认偏移量是单个维度的 30%。默认值是 `auto`：带工具的请求，以及含有明确代码特征（围栏代码块、声明、堆栈帧、`file.ts:214` 这样的引用）的消息按 `code` 处理，其余请求完全保持配置好的预设权重。`fastest`、`reliable` 和 `custom` 这几种路由策略会忽略这个头，因为它们本身就是运维方对权重取舍的明确选择。
+
+偏移幅度可以由运维方调整：`GET /api/settings/task-weight-share` 读取当前比例，`PUT /api/settings/task-weight-share` 配合 `{"share": 0..1}` 设置它（默认 `0.3`）。`0` 关闭这种偏向，但请求头本身仍然被接受；`null` 把设置清回默认值。改动对下一个请求生效，无需重启。
 
 ## 嵌入
 
@@ -289,7 +388,29 @@ curl http://localhost:3001/v1/messages \
 
 Claude 的模型名在 **密钥 → Anthropic** 标签页里映射到你的免费池：每个系列（`default`、`opus`、`sonnet`、`haiku`）可以路由到 `auto`（由路由器挑一个免费模型），也可以固定到你指定的模型。`POST /v1/messages/count_tokens` 和一个按内容协商的 `GET /v1/models`（发送了 `anthropic-version` 时返回 Anthropic 的结构）也都实现了。流式、系统提示词、工具使用和图像输入，都经由和 OpenAI 端点相同的那套路由翻译。
 
-> **Claude 的模型名只是标签。** Claude Code 会显示 “Opus”、“Sonnet” 这样的名字，响应里也会带上客户端请求的 `claude-*` 名称。在默认设置下，回答来自你免费池里的模型，而不是 Anthropic 的 Claude 模型。只有当你添加了提供真实 Claude 模型的服务商，并在 **密钥 → Anthropic** 标签页把某个系列固定到它时，才会用到真实的 Claude 模型。想知道是哪个模型回答的，可以查看 `X-Routed-Via` 响应头，或者查看控制台 **分析** 页面里的 **最近调用**。
+> **Claude 的模型名只是标签。** Claude Code 会显示 “Opus”、“Sonnet” 这样的名字，响应里也会带上客户端请求的 `claude-*` 名称。在默认设置下，回答来自你免费池里的模型，而不是 Anthropic 的 Claude 模型。只有当你添加了提供真实 Claude 模型的提供方，并在 **密钥 → Anthropic** 标签页把某个系列固定到它时，才会用到真实的 Claude 模型。想知道是哪个模型回答的，可以查看 `X-Routed-Via` 响应头，或者查看仪表盘 **分析** 页面里的 **最近调用**。
+
+**Claude Code 自动模式（#1589、#2011）。** 在自动模式下，Claude Code 会请服务器审查工具调用：它发送一个 `safeguards` 请求字段（类型为 `dangerous_tool_use`）和一个 `anthropic-beta` 值，并从回复中读取 `safeguard_results`。这项审查由 Anthropic 的服务器执行。FreeLLMAPI 路由到的是非 Anthropic 模型，所以这里无法执行审查，FreeLLMAPI 也不会编造审查结论。
+
+网关的做法：
+
+- 接受 `safeguards` 和 `anthropic-beta`，但不把它们转发给兼容 OpenAI 的上游（上游会拒绝未知字段）。
+- 提供方返回了自己的 `safeguard_results` 时，原样传回：JSON 回复中放在顶层，流式回复中放在 `message_delta.delta` 里。
+- Claude Code 请求了审查而没有提供方作答时，回复会带上协议中明确表示「此处不支持」的状态 `[{"type":"dangerous_tool_use","status":{"type":"unsupported"}}]`。这不是审查结论。之后 Claude Code 会用它自己的分类器请求来检查操作，这些请求同样经过 FreeLLMAPI 发往你的免费池。
+
+这种情况下 Claude Code 仍会显示 "isn't eligible" 提示，并说明以后的版本会移除这个回退。要让自动模式在无人值守时继续工作，请在启动 Claude Code 时使用 Anthropic 为无法执行服务端审查的网关提供的文档化设置：
+
+```bash
+export CLAUDE_CODE_AUTO_MODE_SERVER=0
+```
+
+在 Windows PowerShell 上：
+
+```powershell
+$env:CLAUDE_CODE_AUTO_MODE_SERVER = "0"
+```
+
+`freellmapi setup-claude` 会把它写进生成的 `settings.json`；`freellmapi launch` 也会设置它，除非你的 shell 已经设置过。设置之后，Claude Code 不再询问服务器，不再显示该提示，而是用自己的分类器请求检查每一个操作。自动模式的安全检查和权限依然开启。这些分类器请求发往 FreeLLMAPI，消耗的是你免费提供方的额度，不会发给 Anthropic。Anthropic 在文档中说明这个变量是临时的（[auto mode classifier billing](https://code.claude.com/docs/en/auto-mode-classifier-billing#make-the-session-eligible)）。
 
 **Claude Code** —— 把它指向你的服务器再启动：
 
@@ -297,6 +418,7 @@ Claude 的模型名在 **密钥 → Anthropic** 标签页里映射到你的免�
 ```bash
 export ANTHROPIC_BASE_URL=http://localhost:3001
 export ANTHROPIC_AUTH_TOKEN=freellmapi-your-unified-key   # 不是 ANTHROPIC_API_KEY
+export CLAUDE_CODE_AUTO_MODE_SERVER=0   # 自动模式：见上文说明
 claude
 ```
 
@@ -304,7 +426,114 @@ claude
 ```powershell
 $env:ANTHROPIC_BASE_URL="http://localhost:3001"
 $env:ANTHROPIC_AUTH_TOKEN="freellmapi-your-unified-key"
+$env:CLAUDE_CODE_AUTO_MODE_SERVER="0"
 claude
 ```
 
 > 请用 `ANTHROPIC_AUTH_TOKEN`（作为 Bearer 令牌发送），**不要**用 `ANTHROPIC_API_KEY`。Claude Code 会把已设置的 `ANTHROPIC_API_KEY` 当成互相冲突的第一方凭据，从而拒绝启动。
+
+## 用量 API `GET /v1/usage`
+
+`GET /v1/usage` 回答「这个网关这个月到底用掉了多少」，数据来自持久化的 `key_monthly_usage` 账本，和每月密钥上限执行时用的是同一组数字，所以它永远不会和计算 `429 quota_exceeded` 的依据产生偏差。用统一代理密钥认证（和每个 `/v1` 路由一样的 `Authorization: Bearer`）。
+
+```bash
+curl http://localhost:3001/v1/usage -H "Authorization: Bearer $FREELLMAPI_KEY"
+```
+
+```json
+{
+  "object": "usage",
+  "month": "2026-10",
+  "resetsAt": "2026-11-01T00:00:00.000Z",
+  "requests": 152,
+  "tokens": 104000000,
+  "byPlatform": [{ "platform": "opencode", "requests": 90, "tokens": 80000000 }],
+  "byKey": [
+    { "keyId": 3, "platform": "opencode", "label": "work laptop", "enabled": true,
+      "requests": 90, "tokens": 80000000, "requestCap": null, "tokenCap": 50000000 }
+  ]
+}
+```
+
+`byKey` 是按提供方密钥的明细：当某台机器上的智能体配置吃掉了整月额度、而池里其他密钥毫发无损时，要看的就是这一行。`requestCap` / `tokenCap` 是[每月提供方密钥预算](#每月提供方密钥预算)里的上限（`null` 表示不限）；用量**不会**被截在上限处，所以一把密钥报告的数字可能超过上限，正是这一点让下一个请求得到 `429`。本月开始之后被删除的密钥归到平台 `removed` 下报告，不带上限。只有**统一**代理密钥能调用这个路由；客户端档案密钥和 URL 令牌会得到 `403`。
+
+## 免费档预算 API
+
+`GET /api/free-tier` 以**按额度池去重**的月度概览形式返回运维方的免费档预算。同一平台上的许多模型共享同一个免费池，把每个模型标注的额度相加会重复计算；这个端点把模型合并成额度池（`inferQuotaPoolKey`），**每个池只报告一个公开的预算**（池中见到的最大 `parseBudget` 值），再乘以该平台可用（已启用，且健康或状态未知）密钥的数量。在链中被禁用的行仍然计入所属的池，因为它们共享同一份提供方额度；它们只会被标记，从不被剔除，所以总数和仪表盘上按模型堆叠的柱状图一致。
+
+```json
+{
+  "generatedAt": "2026-08-25T12:00:00.000Z",
+  "summary": {
+    "poolCount": 18,
+    "documentedMonthlyTokens": 7400000000,
+    "creditsBasedPools": 2,
+    "unpublishedPools": 3
+  },
+  "pools": [
+    {
+      "poolKey": "google::project",
+      "platform": "google",
+      "memberModelIds": ["gemini-3.0-flash", "gemini-2.5-flash"],
+      "modelCount": 2,
+      "disabledModelCount": 0,
+      "keyCount": 1,
+      "documentedBudget": 120000000,
+      "bestLabel": "~120M",
+      "kind": "documented",
+      "quota": { "limit": 150000000, "remaining": 98000000, "resetAt": "2026-08-26T00:00:00.000Z", "metric": "tokens", "keyCount": 1 }
+    }
+  ]
+}
+```
+
+- `kind` ∈ `documented`（有可解析的月度预算）、`credits`（按点数计费）或 `unpublished`（没有公开的数字）。
+- 提供方报告实时观测值时，`quota` 会带上它们（limit / remaining / reset / metric）；`metric` 的优先顺序是 `tokens` → `credits` → `neurons` → `requests`。
+- 挂在仪表盘会话（`requireAuth`）之后；不使用统一的 `/v1` 密钥。
+
+## 备份 API
+
+`GET /api/backups` 列出网关生成的数据库快照（定时生成，或通过 `POST /api/backups` 手动生成）。每个备份都是一份普通的 SQL 转储；其中保存的提供方密钥仍以 `ENCRYPTION_KEY` 加密。转储头部带有一个 **sha256 密钥指纹**：`restore` 会拒绝在另一个 `ENCRYPTION_KEY` 下写出的转储（报告 `backup: <fingerprint>; server: <fingerprint>`）。磁盘上的布局以 `DUMP_FORMAT = 1` 标记版本；格式不同、schema 版本不同或密钥不同的转储会以 `409` 拒绝。
+
+```json
+{
+  "items": [
+    {
+      "id": 14,
+      "filename": "auto-backup-20260825-040000-a1b2c3.sql",
+      "filesize": 2418688,
+      "isFull": true,
+      "source": "scheduled",
+      "createdAt": "2026-08-25T04:00:00.000Z",
+      "tables": ["api_keys", "models", "fallback_config", "settings", "..."]
+    }
+  ],
+  "total": 14
+}
+```
+
+端点（全部在 `requireAuth` 之后）：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/api/backups` | 分页列表（`?page=&pageSize=`，最大 200） |
+| `POST` | `/api/backups` | 立即创建；可选的 `tables` 白名单（≤ 500 个表名） |
+| `GET` | `/api/backups/:id/download` | 下载 SQL 转储 |
+| `POST` | `/api/backups/:id/restore` | 恢复到正在使用的数据库（密钥、格式或 schema 不匹配时拒绝） |
+| `DELETE` | `/api/backups/:id` | 删除一个备份 |
+| `GET` | `/api/backups/tables` | 转储可以包含的表 |
+| `GET` / `PUT` | `/api/backups/schedule` | 读取 / 写入备份计划（HH:mm、间隔天数、路径） |
+
+## 每月提供方密钥预算
+
+已认证的仪表盘客户端可以通过 `PATCH /api/keys/:id` 设置 `monthlyRequestCap` 和 `monthlyTokenCap`。两者都是非负整数；`0` 表示不限。这些限制作用于一把上游提供方密钥，覆盖聊天、嵌入和带密钥的媒体请求，并在每月 1 日 00:00 UTC 重置。它们不会单独作用于下游的客户端档案。
+
+成功的请求数和上报的词元数保存在一个持久化的月度账本里。清理请求日志不会清空这个账本。升级时会回填现有保留的请求历史；升级之前已被清理掉的用量无法重建。进行中的请求在完成之前会预占额度，长时间运行的流也一样。失败的尝试会释放预占。
+
+词元预占使用路由时的估算值。提供方实际的词元用量可能不同，所以最终响应可能让记录的用量超过配置的词元上限；之后的请求就会被拒绝。这是一道用量防护，而不是精确的计费限额。媒体请求计入请求数上限；当前的媒体适配器不报告词元用量。预占只在单个网关进程内协调请求，不跨多个网关副本。
+
+当所有原本符合条件的密钥都用完了当月预算时，标准的聊天、嵌入和媒体路由会返回 HTTP `429`，并带有一个指向下一个 UTC 月份的 `Retry-After` 头。兼容 OpenAI 的端点还会返回 `error.code: "quota_exceeded"`；其他协议适配器保留各自原生的错误格式。Fusion 的子调用遵守这些上限，但保留 Fusion 的汇总错误格式。如果另一把密钥还有余量，正常的回退可以使用它。
+
+任一上限的用量越过 80%、以及再越过 100% 时，会记录一条软性预算提醒：仪表盘的日志页（和提供方日志是同一个查看器）里出现一条结构化的 `key_budget_threshold` 事件，写明密钥、上限类型、用量和重置时间。每个阈值对每把密钥每个 UTC 月只触发一次，所以一把密钥不会刷屏。这与 LiteLLM 的预算提醒和 OpenRouter 按密钥的消费上限提醒一致：警告在请求仍然通畅时就到达，早于硬性的 `429`。设置 `BUDGET_ALERT_WEBHOOK_URL` 后，每条提醒还会以 JSON（`type: freellmapi.key_budget_threshold`）POST 到一个 webhook，例如 Slack 或 Discord 的工作流。
+
+嵌入还会转达上游提供方自己的退避要求。返回 `429` 的提供方只是被跳过，换成同一系列中的下一家；只有当系列中的每一家都被限流、且每一家都给出了 `Retry-After` 时，网关的 `429` 才会带上一个：取其中最早的那个，以整秒计（上限 24 小时）。如果链中还遇到过非限流的失败，就不带 `Retry-After`，因为等待并不能保证成功。此时状态码为 `502`；如果最后一次失败是限流，则为 `429`。
