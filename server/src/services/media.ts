@@ -128,9 +128,13 @@ export interface ImageParams {
   n?: number;
   size?: string;
   image?: string[];
+  /** Inpainting mask for `image` (one input in the same accepted forms). */
+  mask?: string;
   /** `image` inputs already decoded + validated by runImageGeneration, so
    *  the bytes resolve once per request rather than once per chain row. */
   inputImages?: { bytes: Buffer; mime: string }[];
+  /** `mask`, decoded + validated the same way. */
+  inputMask?: { bytes: Buffer; mime: string };
 }
 /** OpenAI's image `response_format` (see applyImageResponseFormat). */
 export type ImageResponseFormat = 'url' | 'b64_json';
@@ -485,6 +489,13 @@ function canEditImageRow(row: MediaModelRow): boolean {
   return false;
 }
 
+/** Adapters that accept an inpainting mask. Only AI Horde does: its
+ *  `source_mask` (a base64 webp, as with `source_image`) selects the areas
+ *  to repaint when `source_processing` is 'inpainting'. */
+function canMaskImageRow(row: MediaModelRow): boolean {
+  return row.platform === 'aihorde';
+}
+
 /** Caps on caller-supplied source images: each one, and all of them together. */
 const MAX_EDIT_INPUT_BYTES = 8 * 1024 * 1024;
 const MAX_EDIT_INPUTS_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -499,12 +510,13 @@ const EDIT_INPUT_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 async function resolveImageInputs(
   inputs: string[],
   clientSignal?: AbortSignal,
+  label?: string,
 ): Promise<{ bytes: Buffer; mime: string }[]> {
   const out: { bytes: Buffer; mime: string }[] = [];
   const deadline = Date.now() + FETCH_TIMEOUT_MS;
   let total = 0;
   for (const [i, input] of inputs.entries()) {
-    const which = inputs.length > 1 ? `image input ${i + 1}` : 'image input';
+    const which = label ?? (inputs.length > 1 ? `image input ${i + 1}` : 'image input');
     const budget = Math.min(MAX_EDIT_INPUT_BYTES, MAX_EDIT_INPUTS_TOTAL_BYTES - total);
     let bytes: Buffer;
     if (/^https:\/\//i.test(input)) {
@@ -825,20 +837,23 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
   // Horde img2img: source_image/source_processing are top-level job fields
-  // (GenerationInputStable), NOT inside params. Keep the adapter's 512
-  // square output; non-square sources stretch, strength/mask knobs are out
-  // of scope for now. xKiro's OpenAI shape has no edit field at all.
+  // (GenerationInputStable), NOT inside params. With a `source_mask` the job
+  // becomes inpainting; the mask selects the areas to repaint and must be a
+  // base64 webp like the source. Keep the adapter's 512 square output;
+  // non-square sources stretch, the strength knob is out of scope. xKiro's
+  // OpenAI shape has no edit field at all.
   const source=horde?p.inputImages?.[0]:undefined;
-  let sourceB64:string|undefined;
-  if(source){
+  const toHordeB64=async(part:{bytes:Buffer;mime:string},which:string)=>{
     // The Horde contract names a base64-encoded webp; transcode whatever the
     // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
     let webp:Buffer;
-    try{webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
-    catch{throw new MediaError('image input could not be decoded (corrupt, or over 16 megapixels)',400);}
-    sourceB64=webp.toString('base64');
-  }
-  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+    try{webp=await sharp(part.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
+    catch{throw new MediaError(which+' could not be decoded (corrupt, or over 16 megapixels)',400);}
+    return webp.toString('base64');
+  };
+  const sourceB64=source?await toHordeB64(source,'image input'):undefined;
+  const maskB64=horde&&p.inputMask?await toHordeB64(p.inputMask,'mask input'):undefined;
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:maskB64?'inpainting':'img2img'}:{}),...(maskB64?{source_mask:maskB64}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
   try { for(;;){
     await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
@@ -1588,14 +1603,20 @@ export async function runImageGeneration(
   // Editing requests only reach adapters that accept source images; the rest
   // would 400 one by one anyway, so the chain is trimmed up front.
   let chain = all;
+  if (params.mask && !params.image?.length) {
+    throw new MediaError('`mask` requires a source `image`', 400);
+  }
   if (params.image?.length) {
-    chain = all.filter(canEditImageRow);
+    chain = all.filter(params.mask ? canMaskImageRow : canEditImageRow);
     if (!chain.length) {
       throw model && model !== 'auto'
-        ? new MediaError(`Image model '${model}' cannot edit images`, 400)
-        : new MediaError('No image providers that can edit a source image are configured.', 503);
+        ? new MediaError(`Image model '${model}' cannot ${params.mask ? 'edit images with a mask' : 'edit images'}`, 400)
+        : new MediaError(`No image providers that can ${params.mask ? 'edit images with a mask' : 'edit a source image'} are configured.`, 503);
     }
     params.inputImages = await resolveImageInputs(params.image, clientSignal);
+    if (params.mask) {
+      params.inputMask = (await resolveImageInputs([params.mask], clientSignal, 'mask input'))[0];
+    }
   }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).

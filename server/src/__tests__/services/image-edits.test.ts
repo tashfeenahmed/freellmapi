@@ -121,4 +121,48 @@ describe('image editing (source image inputs)', () => {
       ? new Response('<html></html>', { headers: { 'Content-Type': 'image/png' } }) : undefined);
     await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://93.184.216.34/page'] })).rejects.toMatchObject({ status: 400 });
   });
+
+  describe('inpainting masks', () => {
+    function seedHorde() {
+      getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','stable_diffusion','sd','image',1,1)").run();
+    }
+    it('rejects a mask without a source image, without calling upstream', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch');
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', mask: image })).rejects.toMatchObject({ status: 400 });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+    it('sends source_mask + inpainting as top-level AI Horde job fields', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ id: '' }));
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('Invalid image job');
+      const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+      expect(body.source_processing).toBe('inpainting');
+      const rawMask = Buffer.from(body.source_mask, 'base64');
+      expect(rawMask.toString('ascii', 0, 4)).toBe('RIFF');
+      expect(rawMask.toString('ascii', 8, 12)).toBe('WEBP');
+      expect('source_mask' in body.params).toBe(false);
+    });
+    it('auto routes a masked edit to Horde, skipping mask-incapable rows', async () => {
+      seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ id: '' }));
+      await expect(runImageGeneration('auto', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('Invalid image job');
+      const urls = fetch.mock.calls.map(([u]) => String(u));
+      expect(urls[0]).toBe('https://aihorde.net/api/v2/generate/async');
+      expect(urls.filter(u => u.includes('ai/run'))).toHaveLength(0);
+    });
+    it('a pinned mask-incapable model rejects masked edits without calling upstream', async () => {
+      seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+      const fetch = mockCloudflare();
+      await expect(runImageGeneration(CF_MODEL, { prompt: 'fill this', image: [image], mask: image })).rejects.toMatchObject({ status: 400 });
+      expect(fetch.mock.calls.filter(([u]) => String(u).includes('ai/run'))).toHaveLength(0);
+    });
+    it('rejects an undecodable mask with a 400', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch');
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', image: [image], mask: 'not b64 !!' })).rejects.toMatchObject({ status: 400 });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
 });
