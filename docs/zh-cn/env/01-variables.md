@@ -108,6 +108,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `IMAGE_NORMALIZE_MAX_DIMENSION` | `2048` | 归一化图片的长边像素上限。 |
 | `IMAGE_NORMALIZE_THRESHOLD_KB` | `1024` | 超过这个大小（KB）的图片才会进入降采样候选。 |
 | `IMAGE_NORMALIZE_QUALITY` | `90` | 归一化图片重新编码的质量。 |
+| `IMAGE_NORMALIZE_MAX_PIXELS` | `67108864` | 归一化时解码的图片最大像素数（宽 x 高）。更大的图片原样发送。 |
 
 ## 存储、缓存、分析与杂项
 
