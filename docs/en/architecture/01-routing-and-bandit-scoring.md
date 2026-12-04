@@ -48,6 +48,8 @@ weight(age_days) = 0.5^(age_days / 2)
 
 Each request bucket (grouped by `platform, model_id, key_id, age_days`) contributes decay-weighted pseudo-counts to `successes` and `failures`. Timeouts count as **failures for reliability** but **contribute to speed** (wall-clock latency, zero tokens).
 
+Key- and account-scoped failures (402 or an empty wallet, a suspended account, an invalid key) are logged with `failure_attribution = 'key_scoped'`. They count against the key's own reliability (in-model key selection) but not against the model's. Rows logged before this tag existed keep counting until they leave the 7-day window.
+
 ### Posterior & Sampling
 
 ```
@@ -210,7 +212,7 @@ The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/complet
 
 | Error | Skip | Cooldown | Model Penalty | Limit Learning |
 |-------|------|----------|---------------|----------------|
-| 401 invalid key | key only | 5 min (health cycle) | no | no |
+| 401 invalid key (also a 403 that says the API key is invalid) | key only | 5 min (health cycle) | no | no |
 | 402 payment required (also an empty wallet sent as 429/403) | key only | 24h | no (#2271) | no |
 | 403 account suspended | key on every model of the platform; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | model | 24h | light (1)\* | no |
