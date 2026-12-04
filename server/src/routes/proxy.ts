@@ -1166,6 +1166,8 @@ const ImageBody = z.object({
     z.string().min(1).max(16 * 1024 * 1024),
     z.array(z.string().min(1).max(16 * 1024 * 1024)).min(1).max(4),
   ]).optional(),
+  // Inpainting mask for a source image: one input in the same accepted forms.
+  mask: z.string().min(1).max(16 * 1024 * 1024).optional(),
   response_format: z.enum(['url', 'b64_json']).optional(),
 });
 
@@ -1189,8 +1191,8 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   const parsed = ImageBody.safeParse(req.body);
   if (!parsed.success) {
-    const message = parsed.error.issues.some(i => i.path[0] === 'image')
-      ? 'Invalid request: `image` must be a non-empty string or an array of 1 to 4 non-empty strings'
+    const message = parsed.error.issues.some(i => i.path[0] === 'image' || i.path[0] === 'mask')
+      ? 'Invalid request: `image` must be a non-empty string or an array of 1 to 4 non-empty strings, `mask` a single non-empty string'
       : 'Invalid request: `prompt` is required';
     res.status(400).json({ error: { message, type: 'invalid_request_error' } });
     return;
@@ -1202,6 +1204,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
     const result = await runImageGeneration(parsed.data.model, {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
       image: parsed.data.image === undefined ? undefined : [parsed.data.image].flat(),
+      mask: parsed.data.mask,
     }, clientAbort.signal, parsed.data.response_format ?? 'url');
     res.json({
       created: Math.floor(Date.now() / 1000),
