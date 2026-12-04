@@ -446,7 +446,8 @@ const generateSchema = z.object({
   prompt: z.string().default(''),
   system: z.string().optional(),
   suffix: z.string().optional(),
-  images: z.array(z.string()).optional(),
+  // Go's Ollama server takes `"images": null` as no images; keep accepting it.
+  images: z.array(z.string()).nullish(),
   stream: z.boolean().optional(),
   options: z.object({}).passthrough().optional(),
   format: z.union([z.literal('json'), z.record(z.string(), z.unknown())]).optional(),
@@ -540,7 +541,7 @@ ollamaRouter.post('/api/generate', (req, res) => {
     content: body.suffix
       ? `${body.prompt}\n\nComplete the text before this suffix:\n${body.suffix}`
       : body.prompt,
-    images: body.images,
+    images: body.images ?? undefined,
   }]));
   return runInboundChat(req, res, {
     model,
