@@ -50,6 +50,8 @@ FREEAPI_DB_BACKUP_KEY=64-char-hex-backup-key        # defaults to ENCRYPTION_KEY
 FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 ```
 
+`FREEAPI_DB_BACKUP_TARGET` is a third name for the same setting. It takes a file path or a URL and, if set, wins over `FREEAPI_DB_BACKUP_URL` and `FREEAPI_DB_BACKUP_PATH` (in that order).
+
 Restore semantics: when the configured database file is missing at startup, FreeLLMAPI restores the backup before migrations run; while the server is running it uploads a fresh encrypted backup periodically. On hosts with ephemeral disks this is the primary protection.
 
 Volume snapshot (plain Docker approach). The standard pattern works unchanged:

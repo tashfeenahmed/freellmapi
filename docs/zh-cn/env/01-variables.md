@@ -132,6 +132,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `FREEAPI_DB_PATH` | `server/data/freeapi.db` | 可选的 SQLite 位置覆盖。适合只有某一个目录做了持久化挂载的主机，或者想把数据库放到 `server/data` 之外的场景。示例：`/app/server/data/freellmapi.db`。 |
 | `FREEAPI_DB_BACKUP_PATH` | 未设置 | 可选的加密 SQLite 备份目标（文件路径）。启动时若配置的数据库文件缺失，FreeLLMAPI 会恢复这份备份；运行期间则定期上传新的备份。 |
 | `FREEAPI_DB_BACKUP_URL` | 未设置 | HTTP(S) 备份目标，上面路径的替代方案。 |
+| `FREEAPI_DB_BACKUP_TARGET` | 未设置 | 备份目标的通用名称：可以是文件路径，也可以是 HTTP(S) URL。三个目标变量都接受这两种形式。设置了多个时，`FREEAPI_DB_BACKUP_TARGET` 优先，其次 `FREEAPI_DB_BACKUP_URL`，最后 `FREEAPI_DB_BACKUP_PATH`。设置了但值为空的变量也算已设置，会关闭备份。 |
 | `FREEAPI_DB_BACKUP_TOKEN` | 未设置 | 向 `FREEAPI_DB_BACKUP_URL` 上传时可选的 bearer 令牌。 |
 | `FREEAPI_DB_BACKUP_KEY` | 省略时使用 `ENCRYPTION_KEY` | 备份信封专用的 64 位十六进制密钥，可与主密钥分开。 |
 | `FREEAPI_DB_BACKUP_INTERVAL_MS` | `300000`（5 分钟） | 后台备份之间的间隔。 |
@@ -145,7 +146,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `CLIENT_DIST` | 随附的客户端构建 | 指向要伺服的预构建客户端 `dist` 目录的路径。只有单独构建仪表盘时才需要设置。 |
 | `FREEAPI_ENV_PATH` | 仓库根目录下的 `.env` | 要加载的 `.env` 文件的显式路径。对嵌入式场景有用（例如桌面应用，代码从打包内部运行）；dotenv 对缺失文件静默忽略。 |
 
-留存说明：上面的请求分析、服务器日志、额度观测、搜索日志和决策日志界限由同一个清理轮次执行（`server/src/services/request-retention.ts` 中的 `pruneRequestAnalytics`）。它只在一条请求写入请求分析之后运行，最多每 60 秒一次；「每日」的额度观测清理和按小时聚合的清理也都在这同一个轮次里按闸门执行。收不到请求的服务器不会清理这些表。
+留存说明：上面的请求分析、服务器日志、额度观测、搜索日志和决策日志界限由同一个清理轮次执行（`server/src/services/request-retention.ts` 中的 `pruneRequestAnalytics`）。它在一条请求写入请求分析之后运行，也由一个 5 分钟的定时任务（`startRetentionSweep`）运行，所以收不到请求的服务器也会清理这些表。两个调用方共用同一个闸门：清理轮次最多每 60 秒运行一次；「每日」的额度观测清理和按小时聚合的清理也都在这同一个轮次里按闸门执行。
 
 ## 幂等性
 

@@ -34,7 +34,7 @@ bundle:server → build:main / build:preload → stage:client → electron-build
 
 启动序列与 `server/src/index.ts` 逐步骤镜像（#949）；`__tests__/server-host-boot.test.ts` 交叉校验该列表，使 `index.ts` 新增的步骤不会在桌面端静默遗漏（`startBackupScheduler` 曾被遗漏）：
 
-`installLogRedaction` → `installProcessSafetyNet` → `initDb` → `cleanupExpiredCooldowns` → `restoreProxySettings` → `trustSystemCertificates` → `loadCacheFromDb` → `createApp` → `listenWithScan`（端口 `31415`，冲突时从该端口起尝试 50 个端口；`main.ts` 把端口持久化到 `config.json`）→ `startHealthChecker` → `startCatalogSync` → `startCooldownProbe` → `startModelProbe` → `startBackupScheduler` → `startCustomModelSync` → `startBuiltinModelDiscovery` → `startWakeDetect`（唤醒时调用 `flushProxyCache`/`checkAllKeys`）。`ensureSessionToken` 由 `main.ts` 单独调用。
+`installLogRedaction` → `installProcessSafetyNet` → `initDb` → `cleanupExpiredCooldowns` → `restoreProxySettings` → `trustSystemCertificates` → `loadCacheFromDb` → `createApp` → `listenWithScan`（端口 `31415`，冲突时从该端口起尝试 50 个端口；`main.ts` 把端口持久化到 `config.json`）→ `startHealthChecker` → `startCatalogSync` → `startCooldownProbe` → `startModelProbe` → `startBackupScheduler` → `startCustomModelSync` → `startBuiltinModelDiscovery` → `startRetentionSweep` → `startWakeDetect`（唤醒时调用 `flushProxyCache`/`checkAllKeys`）。`ensureSessionToken` 由 `main.ts` 单独调用。
 
 刻意**未**镜像：`restoreDbBackupIfNeeded`/`startDbBackupPump`（`FREEAPI_DB_BACKUP_*` 仅环境变量，已打包应用不继承 shell 环境）。
 

@@ -84,7 +84,7 @@
 | `SERVER_LOGS_RETENTION_DAYS` | `7` | 超过这么多天的行会在下一次清理时删除。`0` 关闭按天数的限制。 |
 | `SERVER_LOGS_MAX_ROWS` | `50000` | `server_logs` 表的行数上限。超限时最旧的行在下一次清理时删除，而不是在插入时删除。`0` 关闭行数上限。 |
 
-没有定时的日志清理任务。清理（`server/src/services/request-retention.ts` 中的 `pruneServerLogs`）只在一条请求写入请求分析之后运行（`server/src/lib/request-log.ts`），最多每 60 秒一次。收不到请求的服务器不会清理 `server_logs`。作为保护，每秒最多写入 50 条 warn/error 行。两个值在每次清理时从环境变量读取；修改 `.env` 后需重启才生效。
+清理（`server/src/services/request-retention.ts` 中的 `pruneServerLogs`）在一条请求写入请求分析之后运行（`server/src/lib/request-log.ts`），也由一个 5 分钟的定时任务（`startRetentionSweep`）运行，最多每 60 秒一次。收不到请求的服务器也会清理 `server_logs`。作为防止日志风暴的保护，每秒最多写入 50 条 warn/error 行。两个值在每次清理时从环境变量读取；修改 `.env` 后需重启才生效。
 
 ---
 
