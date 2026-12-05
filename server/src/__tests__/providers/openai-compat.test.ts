@@ -607,6 +607,37 @@ describe('OpenAICompatProvider', () => {
     expect(body.messages[0]).toEqual({ role: 'assistant', content: 'replayed turn' });
   });
 
+  it('strips assistant reasoning_content before sending messages to custom endpoints (#2315)', async () => {
+    let body: any = null;
+    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      body = JSON.parse((init as any).body);
+      return {
+        ok: true,
+        json: () => Promise.resolve({
+          id: 'id', object: 'chat.completion', created: 1, model: 'm',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+      } as any;
+    });
+
+    const custom = new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl: 'https://1min.ai/v1' });
+    await custom.chatCompletion(
+      'k',
+      [{
+        role: 'assistant',
+        content: 'replayed turn',
+        reasoning_content: 'private chain from a prior thinking turn',
+      }],
+      'custom-model',
+    );
+
+    // Custom endpoints are strict about unknown fields: reasoning_content must
+    // NOT reach the wire (1min.ai returns HTTP 400 otherwise — #2315).
+    expect(body.messages[0]).not.toHaveProperty('reasoning_content');
+    expect(body.messages[0]).toEqual({ role: 'assistant', content: 'replayed turn' });
+  });
+
   it('folds reasoning into content when content is empty (Ollama style — bare `reasoning` field)', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
