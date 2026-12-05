@@ -67,6 +67,15 @@ import { OnomeoProvider } from './onomeo.js';
 import { IteraComputeProvider } from './iteracompute.js';
 import { SerpSearchProvider } from './serpsearch.js';
 import { BraveProvider } from './brave.js';
+import { SerpApiProvider } from './serpapi.js';
+import { SerperProvider } from './serper.js';
+import {
+  ElevenLabsProvider, FishProvider, UnrealSpeechProvider, SmallestAiProvider, CambAiProvider,
+  DeepgramProvider, GladiaProvider, AssemblyAiProvider, SpeechmaticsProvider, RevAiProvider,
+  PineconeProvider, JinaProvider,
+  OcrSpaceProvider, DatalabProvider, LlamaParseProvider, VeryfiProvider,
+  RetellProvider, ReplicateProvider,
+} from './media-providers.js';
 
 const providers = new Map<Platform, BaseProvider>();
 
@@ -133,6 +142,10 @@ register(new OnomeoProvider());
 register(new IteraComputeProvider());
 register(new SerpSearchProvider());
 register(new BraveProvider());
+// #2234: SerpApi and Serper.dev — no-probe search platforms; the first real
+// search confirms the key (same shape as SerpSearch).
+register(new SerpApiProvider());
+register(new SerperProvider());
 
 // Free-plan grants are shared wallets, not free credits per model. Eligibility
 // and tested model rows belong in Oracle, never in bundled DB migrations.
@@ -267,7 +280,121 @@ register(new OpenAICompatProvider({
 // SambaNova was dropped in V23 (June 2026): the free tier is permanently gone.
 // The always-free tier was retired in early 2025 for a one-time $5 trial
 // credit (expires in 3 months); once it lapses, every chat call 402s
-// "payment method required" with no recurring no-card path back.
+// "payment method required" with no recurring no-card path back. #2234 asked
+// for a SambaNova entry too, but the same caveat ("do not add a payment
+// method") and the 402 wall rule it out; noted in the #2234 PR.
+
+// ── #2234 OpenAI-compatible chat gateways ────────────────────────────
+// Plain OpenAI-compatible /chat/completions providers; model rows live in
+// the hosted catalog (premium now, free after the 30-day model-age gate).
+// No free-tier claims are made here, so none carry quota probes.
+
+// W&B Inference — Weights & Biases' OpenAI-compatible inference endpoint
+// (https://api.inference.wandb.ai/v1).
+register(new OpenAICompatProvider({
+  platform: 'wandb',
+  name: 'W&B Inference',
+  baseUrl: 'https://api.inference.wandb.ai/v1',
+}));
+
+// VoidAI — OpenAI-compatible gateway (https://api.voidai.app/v1).
+register(new OpenAICompatProvider({
+  platform: 'voidai',
+  name: 'VoidAI',
+  baseUrl: 'https://api.voidai.app/v1',
+}));
+
+// Regolo.ai — OpenAI-compatible gateway (https://api.regolo.ai/v1).
+register(new OpenAICompatProvider({
+  platform: 'regolo',
+  name: 'Regolo.ai',
+  baseUrl: 'https://api.regolo.ai/v1',
+}));
+
+// Runcrate — OpenAI-compatible gateway (https://api.runcrate.ai/v1).
+register(new OpenAICompatProvider({
+  platform: 'runcrate',
+  name: 'Runcrate',
+  baseUrl: 'https://api.runcrate.ai/v1',
+}));
+
+// Mixlayer — OpenAI-compatible gateway (https://models.mixlayer.ai/v1).
+register(new OpenAICompatProvider({
+  platform: 'mixlayer',
+  name: 'Mixlayer',
+  baseUrl: 'https://models.mixlayer.ai/v1',
+}));
+
+// Gonka Broker — OpenAI-compatible proxy (https://proxy.gonkabroker.com/v1).
+register(new OpenAICompatProvider({
+  platform: 'gonka',
+  name: 'Gonka Broker',
+  baseUrl: 'https://proxy.gonkabroker.com/v1',
+}));
+
+// MegaNova AI — OpenAI-compatible gateway (https://api.meganova.ai/v1).
+register(new OpenAICompatProvider({
+  platform: 'meganova',
+  name: 'MegaNova AI',
+  baseUrl: 'https://api.meganova.ai/v1',
+}));
+
+// Bluesminds — OpenAI-compatible gateway (https://api.bluesminds.com/v1).
+register(new OpenAICompatProvider({
+  platform: 'bluesminds',
+  name: 'Bluesminds',
+  baseUrl: 'https://api.bluesminds.com/v1',
+}));
+
+// MNN — OpenAI-compatible gateway (https://api.mnnai.ru/v1).
+register(new OpenAICompatProvider({
+  platform: 'mnn',
+  name: 'MNN',
+  baseUrl: 'https://api.mnnai.ru/v1',
+}));
+
+// NagaAI — OpenAI-compatible gateway (https://api.naga.ac/v1).
+register(new OpenAICompatProvider({
+  platform: 'nagaai',
+  name: 'NagaAI',
+  baseUrl: 'https://api.naga.ac/v1',
+}));
+
+// ── #2234 dedicated media platforms ────────────────────────────────────
+// Registration-only, no-probe: none of these documents a no-cost credential
+// probe that does not generate billable work, so key validity is established
+// by the first real request of the kind and model rows live in the signed
+// catalog. Base URLs: ElevenLabs https://api.elevenlabs.io/v1, Fish
+// https://api.fish.audio/v1, Unreal Speech https://api.v7.unrealspeech.com,
+// Smallest AI https://api.smallest.ai/waves/v1, Camb.ai
+// https://client.camb.ai/apis, Deepgram https://api.deepgram.com/v1, Gladia
+// https://api.gladia.io/audio/text/audio-transcription, AssemblyAI
+// https://api.assemblyai.com/v2, Speechmatics https://asr.api.speechmatics.com/v2,
+// Rev AI https://api.rev.ai/speechtotext/v1, Pinecone
+// https://api.pinecone.io/embed, Jina https://api.jina.ai/v1/embeddings,
+// OCR.space https://api.ocr.space/parse/image, Datalab
+// https://www.datalab.to/api/v1, LlamaParse https://api.cloud.llamaindex.ai/api/v1,
+// Veryfi https://api.veryfi.com/api/v7, Retell https://api.retellai.com,
+// Replicate https://api.replicate.com/v1.
+
+register(new ElevenLabsProvider());
+register(new FishProvider());
+register(new UnrealSpeechProvider());
+register(new SmallestAiProvider());
+register(new CambAiProvider());
+register(new DeepgramProvider());
+register(new GladiaProvider());
+register(new AssemblyAiProvider());
+register(new SpeechmaticsProvider());
+register(new RevAiProvider());
+register(new PineconeProvider());
+register(new JinaProvider());
+register(new OcrSpaceProvider());
+register(new DatalabProvider());
+register(new LlamaParseProvider());
+register(new VeryfiProvider());
+register(new RetellProvider());
+register(new ReplicateProvider());
 
 // NVIDIA NIM - OpenAI-compatible. Several NIM models reject parallel tool calls
 // ("This model only supports single tool-calls at once!"), so pin
