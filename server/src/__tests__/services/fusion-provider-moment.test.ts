@@ -135,11 +135,8 @@ describe('provider-moment attribution in the fusion retry path (#1347)', () => {
   // Follow-up to #2271: fusion books a failure through the fallback loop's own
   // helper, so an account verdict costs the key the same on both surfaces: the
   // 'credit' bench (not the 'tier' one) on every model of the platform.
-  it.each([
-    ['403 account suspended', () => Object.assign(new Error('API error 403: Your account has been suspended'), { status: 403 })],
-    ['402 payment required', () => Object.assign(new Error('API error 402: Payment required'), { status: 402 })],
-  ])('a %s benches the key across the platform with the credit source', async (_name, mk) => {
-    const { route } = fakeRoute(mk());
+  it('a 403 account suspended benches the key across the platform with the credit source', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 403: Your account has been suspended'), { status: 403 }));
     const platformRoute: RouteResult = { ...route, platform: 'groq' };
     const groqModels = (getDb().prepare(
       'SELECT COUNT(*) AS n FROM models WHERE platform = ? AND enabled = 1 AND key_id IS NULL',
@@ -150,6 +147,29 @@ describe('provider-moment attribution in the fusion retry path (#1347)', () => {
       .all(route.keyId) as { source: string }[];
     expect(rows.length).toBeGreaterThanOrEqual(groqModels);
     expect(new Set(rows.map(r => r.source))).toEqual(new Set(['credit']));
+  });
+
+  it('a HuggingFace 402 benches the key across the platform with the credit source', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 402: Payment required'), { status: 402 }));
+    const platformRoute: RouteResult = { ...route, platform: 'huggingface' };
+    const hfModels = (getDb().prepare(
+      'SELECT COUNT(*) AS n FROM models WHERE platform = ? AND enabled = 1 AND key_id IS NULL',
+    ).get('huggingface') as { n: number }).n;
+    expect(hfModels).toBeGreaterThan(1);
+    await runSlot(platformRoute);
+    const rows = getDb().prepare('SELECT source FROM rate_limit_cooldowns WHERE key_id = ?')
+      .all(route.keyId) as { source: string }[];
+    expect(rows.length).toBeGreaterThanOrEqual(hfModels);
+    expect(new Set(rows.map(r => r.source))).toEqual(new Set(['credit']));
+  });
+
+  it('a generic 402 benches only the failed route (#2309)', async () => {
+    const { route } = fakeRoute(Object.assign(new Error('API error 402: Payment required'), { status: 402 }));
+    const platformRoute: RouteResult = { ...route, platform: 'groq' };
+    await runSlot(platformRoute);
+    const rows = getDb().prepare('SELECT platform, model_id, source FROM rate_limit_cooldowns WHERE key_id = ?')
+      .all(route.keyId) as { platform: string; model_id: string; source: string }[];
+    expect(rows).toEqual([{ platform: 'groq', model_id: route.modelId, source: 'credit' }]);
   });
 
   it('a 403 that says the key is invalid gets the short auth bench, not the day-long tier bench', async () => {
