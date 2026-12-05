@@ -181,7 +181,8 @@ describe('Anthropic-compatible /v1/messages', () => {
     expect(status).toBe(200);
     expect(body.type).toBe('message');
     expect(body.role).toBe('assistant');
-    expect(body.model).toBe('claude-3-5-sonnet-20241022'); // echoes the requested id
+    expect(headers.get('x-routed-via')).toMatch(/^groq\//);
+    expect(body.model).toBe(headers.get('x-routed-via')!.slice('groq/'.length));
     expect(body.content).toEqual([{ type: 'text', text: 'Hello from a free model.' }]);
     expect(body.stop_reason).toBe('end_turn');
     expect(body.usage).toEqual({ input_tokens: 11, output_tokens: 7 });
@@ -374,6 +375,8 @@ describe('Anthropic-compatible /v1/messages', () => {
     expect(status).toBe(200);
     expect(headers.get('content-type')).toMatch(/text\/event-stream/);
     const events = sseEvents(text);
+    expect(headers.get('x-routed-via')).toMatch(/^groq\//);
+    expect(events[0].data.message.model).toBe(headers.get('x-routed-via')!.slice('groq/'.length));
     const order = events.map(e => e.event);
     expect(order[0]).toBe('message_start');
     expect(order).toContain('content_block_start');
@@ -737,12 +740,13 @@ describe('Anthropic-compatible /v1/messages', () => {
       const seen: string[] = [];
       mockTwoPlatforms(seen);
 
-      const { status, headers } = await request(app, '/v1/messages', {
+      const { status, body, headers } = await request(app, '/v1/messages', {
         model: 'claude-sonnet-4-5', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
       }, anthropicHeaders());
 
       expect(status).toBe(200);
       expect(headers.get('x-routed-via')).toBe(`cerebras/${UNRELATED}`);
+      expect(body.model).toBe(UNRELATED);
     });
 
     // #2090: a non-Claude id that cannot be served used to come back 200 from
