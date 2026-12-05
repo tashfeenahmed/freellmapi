@@ -481,6 +481,7 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
  *  Horde takes `source_image` on its native v2 API. */
 function canEditImageRow(row: MediaModelRow): boolean {
   if (row.platform === 'aihorde') return true;
+  if (row.platform === 'google') return row.model_id === 'gemini-2.5-flash-image';
   if (row.platform === 'cloudflare') return mediaRequestStyle(row) === 'multipart';
   return false;
 }
@@ -590,6 +591,69 @@ async function callImageProvider(
         images.push({ b64_json: image.b64_json });
       }
       return images;
+    }
+    case 'google': {
+      if (!key) throw new MediaError('Google API key required', 401);
+      if (row.model_id !== 'gemini-2.5-flash-image') {
+        throw new MediaError('Unknown Google image model', 400);
+      }
+      const parts: Array<Record<string, unknown>> = [];
+      if (p.inputImages?.length) {
+        for (const input of p.inputImages.slice(0, 4)) {
+          parts.push({ inlineData: { mimeType: input.mime, data: input.bytes.toString('base64') } });
+        }
+      }
+      parts.push({ text: p.prompt });
+      const [width, height] = parseSize(p.size);
+      const ratio = width / height;
+      const aspectRatio = Math.abs(ratio - 1) < 0.08 ? '1:1'
+        : Math.abs(ratio - 4 / 3) < 0.08 ? '4:3'
+          : Math.abs(ratio - 3 / 4) < 0.08 ? '3:4'
+            : Math.abs(ratio - 16 / 9) < 0.08 ? '16:9'
+              : Math.abs(ratio - 9 / 16) < 0.08 ? '9:16'
+                : undefined;
+      const r = await mediaFetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${row.model_id}:generateContent`,
+        'google',
+        'image',
+        {
+          method: 'POST',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+              ...(aspectRatio ? { imageConfig: { aspectRatio } } : {}),
+            },
+          }),
+        },
+      );
+      const body = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as {
+        candidates?: { content?: { parts?: { inlineData?: { data?: unknown; mimeType?: unknown } }[] }; finishReason?: unknown }[];
+        promptFeedback?: { blockReason?: unknown };
+        error?: unknown;
+      } | null;
+      if (!body || body.error || body.promptFeedback?.blockReason) {
+        throw new MediaError('Google returned an unsuccessful image response', 502);
+      }
+      const responseParts = body.candidates?.[0]?.content?.parts ?? [];
+      const images = responseParts
+        .map(part => part.inlineData)
+        .filter((part): part is { data: string; mimeType?: string } =>
+          !!part && typeof part.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(part.data));
+      if (!images.length || images.length !== (p.n ?? 1)) {
+        throw new MediaError('Google returned no inline image or an unexpected image count', 502);
+      }
+      const out: Array<{ b64_json: string }> = [];
+      for (const image of images) {
+        const bytes = Buffer.from(image.data, 'base64');
+        const mime = sniffImageMime(bytes);
+        if (!mime || !mime.startsWith('image/')) throw new MediaError('Google returned unrecognized image data', 502);
+        if (image.mimeType && image.mimeType !== mime) throw new MediaError('Google returned an image with mismatched MIME type', 502);
+        out.push({ b64_json: image.data });
+      }
+      return out;
     }
     case 'varosity':
       return nativeMediaResult(varosityImage(row.model_id, key, p));
