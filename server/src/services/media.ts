@@ -601,8 +601,8 @@ async function callImageProvider(
       if ((p.inputImages?.length ?? 0) > 3) {
         throw new MediaError('Gemini image editing accepts at most three source images', 400);
       }
-      if ((p.n ?? 1) < 1 || (p.n ?? 1) > 4) {
-        throw new MediaError('Gemini image generation accepts between one and four candidates', 400);
+      if ((p.n ?? 1) !== 1) {
+        throw new MediaError('Gemini image generation supports one image per request', 400);
       }
       if (p.inputImages?.length) {
         for (const input of p.inputImages) {
@@ -634,7 +634,6 @@ async function callImageProvider(
             contents: [{ parts }],
             generationConfig: {
               responseModalities: ['IMAGE'],
-              candidateCount: p.n ?? 1,
               ...(aspectRatio ? { imageConfig: { aspectRatio } } : {}),
             },
           }),
@@ -648,16 +647,16 @@ async function callImageProvider(
       if (!body || body.error || body.promptFeedback?.blockReason) {
         throw new MediaError('Google returned an unsuccessful image response', 502);
       }
-      const responseParts = body.candidates?.flatMap(candidate => candidate.content?.parts ?? []) ?? [];
+      const responseParts = body.candidates?.[0]?.content?.parts ?? [];
       const images = responseParts
         .map(part => part.inlineData)
         .filter((part): part is { data: string; mimeType?: string } =>
           !!part && typeof part.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(part.data));
-      if (images.length < (p.n ?? 1)) {
-        throw new MediaError('Google returned fewer inline images than requested', 502);
+      if (!images.length) {
+        throw new MediaError('Google returned no inline image', 502);
       }
       const out: Array<{ b64_json: string }> = [];
-      for (const image of images.slice(0, p.n ?? 1)) {
+      for (const image of images.slice(0, 1)) {
         const bytes = Buffer.from(image.data, 'base64');
         const mime = sniffImageMime(bytes);
         if (!mime || !mime.startsWith('image/')) throw new MediaError('Google returned unrecognized image data', 502);
