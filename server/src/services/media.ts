@@ -476,9 +476,9 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
-/** Adapters that can take a source image for editing. Cloudflare's FLUX.2
- *  deployments accept `input_image_N` on their multipart flavor only; AI
- *  Horde takes `source_image` on its native v2 API. */
+/** Adapters that can take a source image for editing. Google Gemini accepts
+ *  inlineData, Cloudflare FLUX.2 accepts input_image_N on multipart rows, and
+ *  AI Horde takes source_image on its native v2 API. */
 function canEditImageRow(row: MediaModelRow): boolean {
   if (row.platform === 'aihorde') return true;
   if (row.platform === 'google') return row.model_id === 'gemini-2.5-flash-image';
@@ -1731,7 +1731,7 @@ export async function runImageGeneration(
     } while (row.platform === 'custom' || hordeAnonymousRetry);
   }
   if (params.image?.length && !lastError) {
-    throw new MediaError('No image provider that can edit a source image (Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
+    throw new MediaError('No image provider that can edit a source image (Google Gemini, Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
   }
   throw chainError('image', lastError, hints);
 }
