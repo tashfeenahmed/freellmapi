@@ -598,20 +598,30 @@ async function callImageProvider(
         throw new MediaError('Unknown Google image model', 400);
       }
       const parts: Array<Record<string, unknown>> = [];
+      if ((p.inputImages?.length ?? 0) > 3) {
+        throw new MediaError('Gemini image editing accepts at most three source images', 400);
+      }
+      if ((p.n ?? 1) < 1 || (p.n ?? 1) > 4) {
+        throw new MediaError('Gemini image generation accepts between one and four candidates', 400);
+      }
       if (p.inputImages?.length) {
-        for (const input of p.inputImages.slice(0, 4)) {
+        for (const input of p.inputImages) {
           parts.push({ inlineData: { mimeType: input.mime, data: input.bytes.toString('base64') } });
         }
       }
       parts.push({ text: p.prompt });
       const [width, height] = parseSize(p.size);
       const ratio = width / height;
-      const aspectRatio = Math.abs(ratio - 1) < 0.08 ? '1:1'
-        : Math.abs(ratio - 4 / 3) < 0.08 ? '4:3'
-          : Math.abs(ratio - 3 / 4) < 0.08 ? '3:4'
-            : Math.abs(ratio - 16 / 9) < 0.08 ? '16:9'
-              : Math.abs(ratio - 9 / 16) < 0.08 ? '9:16'
-                : undefined;
+      const supportedRatios: Array<[string, number]> = [
+        ['1:1', 1], ['3:2', 3 / 2], ['2:3', 2 / 3], ['3:4', 3 / 4],
+        ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4],
+        ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9],
+      ];
+      const closestRatio = supportedRatios.reduce((closest, current) =>
+        Math.abs(current[1] - ratio) < Math.abs(closest[1] - ratio) ? current : closest);
+      const aspectRatio = Math.abs(closestRatio[1] - ratio) / closestRatio[1] <= 0.05
+        ? closestRatio[0]
+        : undefined;
       const r = await mediaFetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${row.model_id}:generateContent`,
         'google',
@@ -624,6 +634,7 @@ async function callImageProvider(
             contents: [{ parts }],
             generationConfig: {
               responseModalities: ['IMAGE'],
+              candidateCount: p.n ?? 1,
               ...(aspectRatio ? { imageConfig: { aspectRatio } } : {}),
             },
           }),
@@ -637,16 +648,16 @@ async function callImageProvider(
       if (!body || body.error || body.promptFeedback?.blockReason) {
         throw new MediaError('Google returned an unsuccessful image response', 502);
       }
-      const responseParts = body.candidates?.[0]?.content?.parts ?? [];
+      const responseParts = body.candidates?.flatMap(candidate => candidate.content?.parts ?? []) ?? [];
       const images = responseParts
         .map(part => part.inlineData)
         .filter((part): part is { data: string; mimeType?: string } =>
           !!part && typeof part.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(part.data));
-      if (!images.length || images.length !== (p.n ?? 1)) {
-        throw new MediaError('Google returned no inline image or an unexpected image count', 502);
+      if (images.length < (p.n ?? 1)) {
+        throw new MediaError('Google returned fewer inline images than requested', 502);
       }
       const out: Array<{ b64_json: string }> = [];
-      for (const image of images) {
+      for (const image of images.slice(0, p.n ?? 1)) {
         const bytes = Buffer.from(image.data, 'base64');
         const mime = sniffImageMime(bytes);
         if (!mime || !mime.startsWith('image/')) throw new MediaError('Google returned unrecognized image data', 502);
