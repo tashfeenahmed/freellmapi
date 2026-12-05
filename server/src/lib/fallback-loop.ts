@@ -146,7 +146,8 @@ function clearModelFailure(route: RouteResult): void {
 
 /** Bench one key on every enabled model of its platform it can route to (the
  *  route's own model is benched by the caller). For KEY-level verdicts only —
- *  an account suspension, an empty balance — never for a model-level one.
+ *  an account suspension, an empty shared wallet, a daily check-in — never for
+ *  a model-level one or a generic 402 (#2309).
  *  Also rules the key out on those models for the rest of THIS request via
  *  skipKeys, so the next hop cannot land on the same account.
  *  Never throws: an unreadable catalog leaves the narrower per-route bench in
@@ -178,13 +179,22 @@ function benchKeyAcrossPlatform(
   console.warn(`[FallbackLoop] ${route.platform} key ${route.keyId} ${reason}; benched it on ${benched + 1} model(s) for ${durationMs < 120_000 ? `${Math.round(durationMs / 1000)}s` : `${Math.round(durationMs / 60_000)}min`}`);
 }
 
+/** HuggingFace's free-tier router credit is one wallet for every model (#1239). */
+export function isSharedWallet402Platform(platform: string): boolean {
+  return platform === 'huggingface';
+}
+
+function shouldBenchPaymentRequiredAcrossPlatform(route: RouteResult, err: any): boolean {
+  return isApinexCheckinRequired(route.platform, err) || isSharedWallet402Platform(route.platform);
+}
+
 /**
  * The cooldown for one failed attempt, shared by the fallback loop and the
  * fusion panel so both book a failure the same way: bench the model+key with
  * cooldownDecisionForError, extend a Workers AI daily-neurons verdict to the
- * whole Cloudflare account, and extend an ACCOUNT verdict (a suspended plan, an
- * empty wallet) to the key's other models on the platform. Returns the
- * decision so the caller can reuse its duration and provenance.
+ * whole Cloudflare account, and extend an ACCOUNT verdict (a suspended plan,
+ * an empty shared wallet) to the key's other models on the platform. Returns
+ * the decision so the caller can reuse its duration and provenance.
  */
 export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Set<string>): CooldownDecision {
   const decision = cooldownDecisionForError(route, err);
@@ -200,11 +210,11 @@ export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Se
   // separately. Bench the key across the platform's catalog in one go.
   if (isAccountSuspendedError(err)) {
     benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys, 'reports the account suspended');
-  } else if (isPaymentRequiredError(err)) {
-    // A 402 is the ACCOUNT's balance, not one model's (#1239: one broke
-    // HuggingFace key answered three different models with 402 in a single
-    // request, three hops spent rediscovering the same empty wallet). Bench
-    // the key on every model of the platform for the credit window.
+  } else if (isPaymentRequiredError(err) && shouldBenchPaymentRequiredAcrossPlatform(route, err)) {
+    // Default: a 402 cools only the route that failed (#2309: ElectronHub
+    // "this request would exceed remaining balance" still serves a smaller
+    // prompt on sibling models). Cross-model bench is for account gates:
+    // APINex daily check-in, and shared-wallet providers (HuggingFace, #1239).
     benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
       isApinexCheckinRequired(route.platform, err) ? 'requires daily website check-in' : 'is out of credits (402)');
   }
@@ -704,7 +714,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   }
   if (consumeSkipBenchExemption(route, err)) return true;
   // Also benches the key across the platform for an account verdict (a
-  // suspended plan, an empty wallet): see applyCooldownForError.
+  // suspended plan, a shared-wallet empty 402): see applyCooldownForError.
   const decision = applyCooldownForError(route, err, state.skipKeys);
   // A truncated stream (200 + partial SSE, no [DONE]/finish_reason) on the
   // SAME route repeatedly is a sick edge, not bad luck — but a single one is
