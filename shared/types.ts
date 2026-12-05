@@ -174,6 +174,8 @@ export type Platform =
   // rotating public-model roster is free without consuming instance credits,
   // with recurring account-level allowance and request/concurrency controls.
   | 'radeon'
+  // AMD Tokenlab — OpenAI-compatible gateway (api.tokenlab.amd.com/v1).
+  | 'tokenlab'
   | 'nvidia'
   | 'mistral'
   | 'sambanova'
