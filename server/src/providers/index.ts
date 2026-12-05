@@ -709,6 +709,16 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://spark-api-open.xf-yun.com/v1',
 }));
 
+// W&B Inference — OpenAI-compatible. $100/mo spending cap, no card required.
+// 24 frontier models including GLM-5.3, DeepSeek-V4-Pro-0813, Kimi-K2.7-Code,
+// GPT-OSS-120B, Nemotron-3.5-Super-VL-120B-A12B, Qwen3.8-27B. Verified 2026-12-04.
+// Key format: wandb_v1_<random>. Key page: https://wandb.ai/authorize
+register(new OpenAICompatProvider({
+  platform: 'wandb',
+  name: 'W&B Inference',
+  baseUrl: 'https://api.inference.wandb.ai/v1',
+}));
+
 // AI Horde — free, community-powered inference (volunteer workers) via an
 // OpenAI-compatible proxy. Dedicated AIHordeProvider (not OpenAICompatProvider)
 // because the proxy is queue-based and diverges from the OpenAI contract:
