@@ -87,6 +87,7 @@ const PLATFORMS = [
   'apify',
   'varosity',
   'speechflow',
+  'sttai',
   'meldport',
   'rime',
   'typecast',

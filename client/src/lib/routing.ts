@@ -447,6 +447,7 @@ export const platformColors: Record<string, string> = {
   apify:       '#e45f2b',
   varosity:    '#a855f7',
   speechflow:  '#2563eb',
+  sttai:       '#2563eb',
   meldport:    '#256381',
   rime:        '#e96847',
   typecast:    '#6b46c1',
