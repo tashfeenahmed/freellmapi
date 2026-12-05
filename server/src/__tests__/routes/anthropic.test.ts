@@ -565,7 +565,8 @@ describe('Anthropic-compatible /v1/messages', () => {
       messages: [{ role: 'user', content: 'hello' }],
     }, anthropicHeaders());
     expect(response.status).toBe(200);
-    expect(response.body.model).toBe(alias.id);
+    expect(response.body.model).toBe(captured.body.model);
+    expect(response.body.model).not.toBe(alias.id);
     expect(captured.body.model).not.toContain('claude/');
   });
 
