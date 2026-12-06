@@ -354,6 +354,8 @@
     "fastestBlurb": "تفضل النموذج الأسرع الذي لا يزال يعمل. السرعة 55%، الموثوقية 35%، الذكاء 10%.",
     "reliable": "الأكثر موثوقية",
     "reliableBlurb": "تعظيم معدل النجاح قبل كل شيء. الموثوقية 70% والسرعة والذكاء 15% لكل منهما.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "مخصص",
     "customBlurb": "اضبط التوازن الخاص بك بين الموثوقية والسرعة والذكاء باستخدام أشرطة التمرير. نفس المحرك مثل الإعدادات المسبقة، فقط أوزانك.",
     "adjust": "ضبط",
@@ -362,6 +364,7 @@
     "weightReliability": "الموثوقية",
     "weightSpeed": "السرعة",
     "weightIntelligence": "الذكاء",
+    "weightCost": "Price",
     "weightRequired": "يجب أن يكون وزن واحد على الأقل أعلى من الصفر.",
     "scoreColumn": "النتيجة",
     "minReliabilityFloor": "الحد الأدنى للموثوقية",
@@ -894,7 +897,10 @@
     "sortHint": "يُطبَّق الترتيب على الصفوف المحمَّلة البالغ عددها {count}",
     "cacheHitRate": "معدل إصابات التخزين المؤقت",
     "cacheSavedTokens": "تم توفير {tokens} رمز",
-    "cacheHitRateHint": "{hits} إصابة مقابل {misses} إخفاق منذ تشغيل الخادم · تم تفادي {requests} طلب للمزوّد"
+    "cacheHitRateHint": "{hits} إصابة مقابل {misses} إخفاق منذ تشغيل الخادم · تم تفادي {requests} طلب للمزوّد",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "السجلات",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "الإصدار {version} متاح",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "متوقف حتى {time}",
     "keyPaused": "متوقف بسبب الحدود المجانية",
     "groupPaused": "{count} متوقف"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

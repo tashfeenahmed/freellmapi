@@ -26,17 +26,36 @@ export interface RoutingWeights {
   reliability: number;
   speed: number;
   intelligence: number;
+  /**
+   * Optional fourth axis: cost-efficiency. A model with no published price has
+   * no opinion on this axis, so it scores a neutral 0.5 (see costScore) rather
+   * than 0 — "unknown price" must never be ranked as "free". Presets other than
+   * 'cheapest' leave it at 0, which makes the whole axis a no-op for them.
+   */
+  cost?: number;
 }
 
-// Strategy is either the legacy manual chain ('priority'), one of the bandit
-// presets, 'custom' (a user-tuned weight vector persisted in settings — see
-// router.ts) or 'decision' (#1354: a decision model picks one of the four
-// presets per request — see services/routing-decision.ts). Each resolves to a
-// weight vector — the engine is identical.
-export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'custom' | 'decision';
+/**
+ * The bandit presets, as one list. Every enum, zod schema and count map in the
+ * codebase derives from it, which is the whole point: adding a preset used to
+ * mean editing eleven files and four tests, and missing one surfaced as a
+ * runtime 400 rather than a compile error.
+ */
+export const PRESET_STRATEGIES = ['balanced', 'smartest', 'fastest', 'reliable', 'cheapest'] as const;
+export type PresetStrategy = (typeof PRESET_STRATEGIES)[number];
 
-/** The presets a decision model may choose between, per request. */
-export type PresetStrategy = 'balanced' | 'smartest' | 'fastest' | 'reliable';
+/**
+ * Everything a `routing_strategy` value may be: the presets, the legacy manual
+ * chain ('priority'), a user-tuned weight vector ('custom', persisted in
+ * settings — see router.ts) and the decision model ('decision', #1354: picks
+ * one preset per request — see services/routing-decision.ts). Each resolves to
+ * a weight vector — the engine is identical.
+ */
+export const ROUTING_STRATEGIES = ['priority', ...PRESET_STRATEGIES, 'custom', 'decision'] as const;
+export type RoutingStrategy = (typeof ROUTING_STRATEGIES)[number];
+
+/** What a per-chain override may name: the presets plus the manual order. */
+export const CHAIN_STRATEGIES = ['priority', ...PRESET_STRATEGIES] as const;
 
 // How the router picks BETWEEN several keys of one platform, once a model has
 // been chosen. Deliberately not a RoutingStrategy: model ranking and key
@@ -57,6 +76,13 @@ export const BANDIT_PRESETS: Record<PresetStrategy, RoutingWeights> = {
   fastest: { reliability: 0.35, speed: 0.55, intelligence: 0.1 },
   // Reliability dominates — for clients that just want it to work.
   reliable: { reliability: 0.7, speed: 0.15, intelligence: 0.15 },
+  // Cost leads among the four axes: a cheap model that works beats an expensive
+  // one that also works. Intelligence keeps a real share (so the cheapest
+  // useless model cannot win every route) and reliability guards against
+  // burning the winner into a 429 wall. Every free-tier model scores the same
+  // cost on the [0,1] axis (see costScore), so on a pure free-tier install this
+  // preset behaves like a reliability-weighted 'balanced'.
+  cheapest: { reliability: 0.3, speed: 0.15, intelligence: 0.15, cost: 0.4 },
 };
 
 // Analytics-driven routing is on by default ('balanced'). Operators who want the
@@ -194,6 +220,7 @@ export function peakAdjustedWeights(
       reliability: base.reliability + shift,
       speed: base.speed - shift,
       intelligence: base.intelligence,
+      cost: base.cost,
     },
     adjusted: true,
   };
@@ -243,6 +270,7 @@ export function taskAdjustedWeights(
         reliability: base.reliability,
         speed: base.speed - shift,
         intelligence: base.intelligence + shift,
+        cost: base.cost,
       },
       adjusted: true,
     };
@@ -254,6 +282,7 @@ export function taskAdjustedWeights(
       reliability: base.reliability,
       speed: base.speed + shift,
       intelligence: base.intelligence - shift,
+      cost: base.cost,
     },
     adjusted: true,
   };
@@ -411,6 +440,33 @@ export function intelligenceScore(composite: number, min: number, max: number): 
   return (composite - min) / (max - min);
 }
 
+// ── Cost (price per million tokens → one [0,1] axis) ────────────────────────
+// Free-tier models all cost 0, so on a pure free-tier install this axis is
+// flat and the 'cheapest' preset degrades gracefully into a reliability-led
+// 'balanced'. The axis earns its keep for installs that mix in paid endpoints
+// (custom OpenAI-compatible providers, keyless-but-metered platforms) where
+// picking "the cheap one that works" is the whole point of the router.
+//
+// Normalization is min-max across the candidate chain, exactly like
+// intelligenceScore: with one priced model among free ones it scores 0 and the
+// free ones score 1. A model with no published price is NEUTRAL (0.5), not
+// free — an unknown must not beat a known-cheap model, and must not be punished
+// as if it were expensive.
+export const COST_UNKNOWN_SCORE = 0.5;
+
+/**
+ * Blend a model's own price (input+output per 1M, USD) with the target's.
+ * A model whose price is at or below the chain minimum scores 1 (best);
+ * cost is min-max normalized to [0,1] with 1 = cheapest.
+ */
+export function costScore(cost: number | null | undefined, min: number, max: number): number {
+  if (cost === null || cost === undefined || !Number.isFinite(cost)) return COST_UNKNOWN_SCORE;
+  // Single price point (all free, or all the same): every priced model is
+  // equally cheap, i.e. the top of the axis.
+  if (max <= min) return 1;
+  return 1 - (Math.max(min, Math.min(max, cost)) - min) / (max - min);
+}
+
 // ── Guardrail: free-quota headroom ──────────────────────────────────────────
 // Multiplier that stays at 1 while a model has comfortable monthly headroom and
 // ramps down to a floor as it approaches its free-tier cap, so we stop steering
@@ -523,6 +579,7 @@ export interface ScoreInputs {
   reliability: number;   // [0,1] — sampled (routing) or expected (display)
   speed: number;         // [0,1]
   intelligence: number;  // [0,1]
+  cost?: number;         // [0,1] — 1 = cheapest; absent/neutral when unpriced
   headroom: number;      // [floor,1] multiplier
   rateLimit: number;     // [floor,1] multiplier
 }
@@ -533,10 +590,13 @@ export interface ScoreInputs {
  * base never escapes [0,1].
  */
 export function combineScore(inputs: ScoreInputs, weights: RoutingWeights): number {
-  const wSum = weights.reliability + weights.speed + weights.intelligence || 1;
+  const wIntelligence = weights.intelligence;
+  const wCost = weights.cost ?? 0;
+  const wSum = weights.reliability + weights.speed + wIntelligence + wCost || 1;
   const base =
     (weights.reliability * inputs.reliability +
       weights.speed * inputs.speed +
-      weights.intelligence * inputs.intelligence) / wSum;
+      wIntelligence * inputs.intelligence +
+      wCost * (inputs.cost ?? COST_UNKNOWN_SCORE)) / wSum;
   return base * inputs.headroom * inputs.rateLimit;
 }

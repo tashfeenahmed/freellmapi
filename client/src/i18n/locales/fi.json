@@ -354,6 +354,8 @@
     "fastestBlurb": "Suosi nopeinta mallia, joka vielä toimii. Nopeus 55 %, luotettavuus 35 %, älykkyys 10 %.",
     "reliable": "Luotettavin",
     "reliableBlurb": "Maksimoi onnistumisprosentti ennen kaikkea. Luotettavuus 70 %, nopeus ja älykkyys 15 % kumpikin.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Tapana",
     "customBlurb": "Aseta oma tasapaino luotettavuuden, nopeuden ja älykkyyden välillä liukusäätimillä. Sama moottori kuin esiasetuksissa, vain painot.",
     "adjust": "Säädä",
@@ -362,6 +364,7 @@
     "weightReliability": "Luotettavuus",
     "weightSpeed": "Nopeus",
     "weightIntelligence": "Tiedustelu",
+    "weightCost": "Price",
     "weightRequired": "Vähintään yhden painon täytyy olla yli nollan.",
     "scoreColumn": "Musiikki",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Lajittelu koskee vain ladattuja {count} riviä",
     "cacheHitRate": "Välimuistin osumaprosentti",
     "cacheSavedTokens": "{tokens} tokenia säästetty",
-    "cacheHitRateHint": "{hits} osumaa vs. {misses} ohitusta palvelimen käynnistyksestä · {requests} palveluntarjoajan kutsua vältetty"
+    "cacheHitRateHint": "{hits} osumaa vs. {misses} ohitusta palvelimen käynnistyksestä · {requests} palveluntarjoajan kutsua vältetty",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Lokit",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Versio {version} on saatavilla",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "Tauolla klo {time} asti",
     "keyPaused": "Tauolla kiintiön vuoksi",
     "groupPaused": "{count} tauolla"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

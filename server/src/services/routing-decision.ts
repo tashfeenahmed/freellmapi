@@ -4,7 +4,7 @@ import { getSetting, setSetting } from '../db/index.js';
 import { setRequestRoutingStrategy } from '../lib/client-context.js';
 import { isClairic, DecisionError, listDecisionModels, runDecision } from './decision.js';
 import { getRoutingStrategy } from './router.js';
-import type { PresetStrategy } from './scoring.js';
+import { PRESET_STRATEGIES, type PresetStrategy } from './scoring.js';
 
 // Decision routing (#1354). With the 'decision' strategy on, a decision model
 // reads the request and picks which of the four presets (Smartest, Fastest,
@@ -17,7 +17,10 @@ import type { PresetStrategy } from './scoring.js';
 // One decision per user turn: the answer is cached on the text it was asked
 // about, so an agent's tool-call loop inside one turn asks once.
 
-export const DECISION_PRESETS: readonly PresetStrategy[] = ['smartest', 'fastest', 'balanced', 'reliable'];
+// The same list the criteria object below describes (`satisfies
+// Record<PresetStrategy, string>`), so the model can never be offered a preset
+// its answer is then rejected for. 'cheapest' reads its own criterion.
+export const DECISION_PRESETS: readonly PresetStrategy[] = PRESET_STRATEGIES;
 
 const DECISION_MODEL_KEY = 'routing_decision_model';
 const MIN_PROBABILITY_KEY = 'routing_decision_min_probability';
@@ -44,6 +47,7 @@ const QUESTION = {
     fastest: 'Simple or short: a quick answer matters most and a smaller model will do.',
     balanced: 'Ordinary request: a sensible mix of quality and speed.',
     reliable: 'Must work first time: strict formats, structured output or an automated step that cannot be retried by hand.',
+    cheapest: 'Cost matters most: bulk, cheap or background work where the price per token outweighs slight quality loss.',
   } satisfies Record<PresetStrategy, string>,
 };
 
@@ -106,7 +110,7 @@ function cachePut(key: string, pick: DecisionPick): void {
 
 export function resetDecisionRoutingCache(): void {
   cache.clear();
-  stats.counts = { smartest: 0, fastest: 0, balanced: 0, reliable: 0 };
+  stats.counts = { smartest: 0, fastest: 0, balanced: 0, reliable: 0, cheapest: 0 };
   stats.fallbacks = {};
   stats.recent = [];
 }
@@ -117,7 +121,7 @@ const stats: {
   counts: Record<PresetStrategy, number>;
   fallbacks: Partial<Record<DecisionPickSource, number>>;
   recent: Array<DecisionPick & { at: number }>;
-} = { counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0 }, fallbacks: {}, recent: [] };
+} = { counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0, cheapest: 0 }, fallbacks: {}, recent: [] };
 
 function record(pick: DecisionPick): void {
   stats.counts[pick.strategy]++;

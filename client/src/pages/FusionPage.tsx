@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, Layers, Search } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
@@ -43,6 +43,19 @@ interface FallbackEntry {
 const JUDGE_AUTO = '__auto__'
 const PROVIDER_ALL = '__all__'
 
+interface FusionForm {
+  mode: Mode
+  models: string[]
+  judge: string
+  k: number
+  strategy: Strategy
+  exposePanel: boolean
+}
+
+const EMPTY_FUSION_FORM: FusionForm = {
+  mode: 'auto', models: [], judge: JUDGE_AUTO, k: 4, strategy: 'synthesize', exposePanel: false,
+}
+
 export default function FusionPage() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
@@ -72,14 +85,28 @@ export default function FusionPage() {
   // best member. When off, one option per provider row, as before.
   const modelOptions = useMemo(() => buildModelOptions(availableModels, unifyOn), [availableModels, unifyOn])
 
-  const [mode, setMode] = useState<Mode>('auto')
-  const [models, setModels] = useState<string[]>([])
-  const [judge, setJudge] = useState<string>(JUDGE_AUTO)
-  const [k, setK] = useState<number>(4)
-  const [strategy, setStrategy] = useState<Strategy>('synthesize')
-  const [exposePanel, setExposePanel] = useState<boolean>(false)
   const [panelQuery, setPanelQuery] = useState('')
   const [panelProvider, setPanelProvider] = useState<string>(PROVIDER_ALL)
+
+  // Local edits travel with the server payload they were made against: a
+  // refetch (new object identity) discards them, exactly like the
+  // hydrate-on-load effect this replaces, but without writing state from an
+  // effect body (a cascading render React flags).
+  const serverForm: FusionForm | null = data ? {
+    mode: data.config.mode,
+    models: data.config.models,
+    judge: data.config.judge ?? JUDGE_AUTO,
+    k: data.config.k,
+    strategy: data.config.strategy,
+    exposePanel: data.config.expose_panel,
+  } : null
+  const [edits, setEdits] = useState<{ from: unknown; form: FusionForm } | null>(null)
+  const { mode, models, judge, k, strategy, exposePanel } =
+    edits && edits.from === data ? edits.form : (serverForm ?? EMPTY_FUSION_FORM)
+  const update = (patch: Partial<FusionForm>) => setEdits(prev => ({
+    from: data,
+    form: { ...(prev && prev.from === data ? prev.form : (serverForm ?? EMPTY_FUSION_FORM)), ...patch },
+  }))
 
   // Issue #872: the explicit panel can list hundreds of models, so support a
   // free-text search and a provider filter before showing the rows.
@@ -89,16 +116,6 @@ export default function FusionPage() {
     [modelOptions, panelQuery, panelProvider],
   )
 
-  // Hydrate local state from the server once it loads.
-  useEffect(() => {
-    if (!data) return
-    setMode(data.config.mode)
-    setModels(data.config.models)
-    setJudge(data.config.judge ?? JUDGE_AUTO)
-    setK(data.config.k)
-    setStrategy(data.config.strategy)
-    setExposePanel(data.config.expose_panel)
-  }, [data])
 
   const maxK = data?.maxK ?? 8
 
@@ -123,9 +140,10 @@ export default function FusionPage() {
   }) !== JSON.stringify(draft)
 
   const toggleModel = (modelId: string) => {
-    setModels(prev => prev.includes(modelId)
-      ? prev.filter(m => m !== modelId)
-      : (prev.length >= maxK ? prev : [...prev, modelId]))
+    const next = models.includes(modelId)
+      ? models.filter(m => m !== modelId)
+      : (models.length >= maxK ? models : [...models, modelId])
+    update({ models: next })
   }
 
   return (
@@ -152,7 +170,7 @@ export default function FusionPage() {
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMode(m)}
+                  onClick={() => update({ mode: m })}
                   className={`rounded-xl border p-3 text-left transition-colors ${
                     mode === m ? 'border-foreground bg-muted/50' : 'hover:bg-muted/30'
                   }`}
@@ -247,7 +265,7 @@ export default function FusionPage() {
               <p className="text-xs text-muted-foreground">{t('fusion.panelSizeHelp', { max: maxK })}</p>
               <Input
                 type="number" min={1} max={maxK} value={k}
-                onChange={e => setK(Number(e.target.value))}
+                onChange={e => update({ k: Number(e.target.value) })}
                 className="w-28"
               />
             </section>
@@ -257,7 +275,7 @@ export default function FusionPage() {
           <section className="space-y-2">
             <h2 className="text-sm font-medium">{t('fusion.judge')}</h2>
             <p className="text-xs text-muted-foreground">{t('fusion.judgeHelp')}</p>
-            <Select value={judge} onValueChange={v => setJudge(v ?? JUDGE_AUTO)}>
+            <Select value={judge} onValueChange={v => update({ judge: v ?? JUDGE_AUTO })}>
               <SelectTrigger className="w-full max-w-md">
                 <SelectValue>
                   {(v: string) => (!v || v === JUDGE_AUTO)
@@ -284,7 +302,7 @@ export default function FusionPage() {
           {/* Strategy */}
           <section className="space-y-2">
             <h2 className="text-sm font-medium">{t('fusion.strategy')}</h2>
-            <Select value={strategy} onValueChange={v => { if (v) setStrategy(v as Strategy) }}>
+            <Select value={strategy} onValueChange={v => { if (v) update({ strategy: v as Strategy }) }}>
               <SelectTrigger className="w-full max-w-md">
                 <SelectValue>
                   {(v: string) => v === 'best_of' ? t('fusion.strategyBestOfShort') : t('fusion.strategySynthesizeShort')}
@@ -303,7 +321,7 @@ export default function FusionPage() {
               <h2 className="text-sm font-medium">{t('fusion.exposePanel')}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{t('fusion.exposePanelHelp')}</p>
             </div>
-            <Switch checked={exposePanel} onCheckedChange={setExposePanel} />
+            <Switch checked={exposePanel} onCheckedChange={v => update({ exposePanel: v })} />
           </section>
 
           {/* Usage hint */}

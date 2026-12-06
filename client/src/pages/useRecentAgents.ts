@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 
@@ -32,16 +33,26 @@ const analyticsIds: Record<string, string> = {
   cursor: 'cursor',
 }
 
+const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
 export function useRecentAgents() {
-  const { data: byClient = [] } = useQuery<ClientAnalytics[]>({
+  const { data } = useQuery<{ rows: ClientAnalytics[]; cutoff: number }>({
     queryKey: ['analytics', 'by-client', '30d'],
-    queryFn: () => apiFetch('/api/analytics/by-client?range=30d'),
+    // "Seen recently" means traffic within the last 7 days, not merely any row
+    // in the fetched 30-day window. The cutoff is stamped when the answer
+    // arrives rather than during render: a render-time Date.now() makes the
+    // output depend on when React happens to paint, and Date.now is not a pure
+    // input the way the data is.
+    queryFn: async () => {
+      const rows = await apiFetch('/api/analytics/by-client?range=30d') as ClientAnalytics[]
+      return { rows, cutoff: Date.now() - RECENT_WINDOW_MS }
+    },
   })
-  // "Seen recently" means traffic within the last 7 days, not merely any row
-  // in the fetched 30-day window.
-  const seenCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-  const seen = new Map(byClient
-    .filter(row => row.lastSeenAt && Date.parse(row.lastSeenAt) >= seenCutoff)
-    .map(row => [row.clientAgent, row]))
+  const seen = useMemo(() => {
+    const cutoff = data?.cutoff ?? 0
+    return new Map((data?.rows ?? [])
+      .filter(row => row.lastSeenAt && Date.parse(row.lastSeenAt) >= cutoff)
+      .map(row => [row.clientAgent, row]))
+  }, [data])
   return (id: string) => seen.get(analyticsIds[id] ?? id)
 }

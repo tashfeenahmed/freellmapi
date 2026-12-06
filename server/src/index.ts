@@ -23,6 +23,8 @@ import { warnOnRoutingOverrideDrift } from './services/model-weight-overrides.js
 import { installLogRedaction } from './lib/log-redaction.js';
 import { cleanupExpiredCooldowns } from './services/ratelimit.js';
 import { loadCacheFromDb } from './services/cache.js';
+import { resumeBatches } from './services/batches.js';
+import { resumeSemanticCache } from './services/semantic-cache.js';
 import { installGracefulShutdown } from './lib/graceful-shutdown.js';
 
 // Before any other statement runs, so no provider key can reach stdout — users
@@ -55,6 +57,16 @@ async function main() {
   // survive a restart (the daily quota-reset re-run pattern). Best-effort:
   // a DB failure leaves the cache empty (memory-only), exactly as before.
   loadCacheFromDb();
+
+  // Re-queue batch items that were mid-flight when the process stopped, so a
+  // restart never silently drops work a caller already uploaded.
+  resumeBatches();
+
+  // The semantic cache persists the prompts (not the vectors) it has answered,
+  // so re-embedding them here restores the warm cache a restart would
+  // otherwise throw away. Cheap: the vectors are local hashed n-grams.
+  const semanticResumed = resumeSemanticCache();
+  if (semanticResumed > 0) console.log(`[Cache] resumed ${semanticResumed} semantic entries`);
 
   // Cooldowns persist across restarts on purpose, but their expiry is collected
   // lazily (isOnCooldown, per model+key). Rows for routes nothing asks about

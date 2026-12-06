@@ -354,6 +354,8 @@
     "fastestBlurb": "Föredrar den snabbaste modellen som fortfarande fungerar. Hastighet 55%, tillförlitlighet 35%, intelligens 10%.",
     "reliable": "Mest pålitlig",
     "reliableBlurb": "Maximera framgångsgraden framför allt. Tillförlitlighet 70%, hastighet och intelligens 15% vardera.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Sedvänja",
     "customBlurb": "Sätt din egen balans mellan pålitlighet, hastighet och intelligens med reglagen. Samma motor som förinställningarna, bara dina vikter.",
     "adjust": "Justera",
@@ -362,6 +364,7 @@
     "weightReliability": "Tillförlitlighet",
     "weightSpeed": "Hastighet",
     "weightIntelligence": "Underrättelse",
+    "weightCost": "Price",
     "weightRequired": "Minst en vikt måste vara över noll.",
     "scoreColumn": "Poäng",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Sorteringen gäller de {count} inlästa raderna",
     "cacheHitRate": "Cacheträffkvot",
     "cacheSavedTokens": "{tokens} tokens sparade",
-    "cacheHitRateHint": "{hits} träffar mot {misses} missar sedan servern startade · {requests} leverantörsanrop undvikna"
+    "cacheHitRateHint": "{hits} träffar mot {misses} missar sedan servern startade · {requests} leverantörsanrop undvikna",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Loggar",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Version {version} är tillgänglig",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "Pausad till {time}",
     "keyPaused": "Pausad av gratisgränser",
     "groupPaused": "{count} pausade"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

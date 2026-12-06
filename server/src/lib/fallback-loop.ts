@@ -31,6 +31,7 @@ import {
 import { safeHeaderValue } from './header-value.js';
 import { logVisionBlocked } from './vision-gate.js';
 import { blockCause } from './block-cause.js';
+import { noteAttemptFailure } from '../services/health-events.js';
 import type { BaseBlockCause, BlockCause } from './block-cause.js';
 import {
   recordRequest,
@@ -797,6 +798,17 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
       recordModelFailure(route.modelDbId);
     }
   }
+  // Operator alerting (A4): `key.exhausted` / `provider.down`. Classification
+  // reuses the same helpers used above, the dedupe window and the deferred
+  // delivery live in services/health-events.ts, and the whole call costs one
+  // map lookup for the (overwhelmingly common) ordinary failure.
+  noteAttemptFailure({
+    platform: route.platform,
+    keyId: route.keyId,
+    modelId: route.modelId,
+    errorClass: classifyAttemptError(err),
+    detail: summarizeAttemptError(err?.message),
+  }, err);
   learnLimitFromError(route.modelDbId, err);
   return false;
 }

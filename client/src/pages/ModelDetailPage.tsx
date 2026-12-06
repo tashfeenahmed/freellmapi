@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
@@ -210,8 +210,11 @@ export default function ModelDetailPage() {
   // #790: the aliases merged INTO this group. Every edit is expressed against
   // the full overrides list (see lib/alias-merge) — the visible rows are only
   // this group's slice, so editing by row position would hit other groups.
-  const merges = useMemo(() => unify?.overrides.merges ?? [], [unify])
-  const groupAliases = useMemo(() => aliasesFor(merges, label), [merges, label])
+  // Cheap derivations, left unmemoized on purpose: the compiler could not
+  // preserve the manual memo (the overrides object is replaced wholesale by
+  // the mutation), and it memoizes these itself.
+  const merges = unify?.overrides.merges ?? []
+  const groupAliases = aliasesFor(merges, label)
   const submitAlias = () => {
     if (!aliasInput.trim()) return
     mergeMutation.mutate(addAlias(merges, label, aliasInput))
@@ -401,7 +404,7 @@ function ProviderSettingsRow({
   // `members` is rebuilt on every render, so depend on the model's own values
   // rather than the object identity — otherwise the form resets mid-edit.
   const {
-    modelDbId, displayName, contextWindow, intelligenceRank, speedRank, sizeLabel,
+    displayName, contextWindow, intelligenceRank, speedRank, sizeLabel,
     rpmLimit, rpdLimit, tpmLimit, tpdLimit, supportsVision, supportsTools, enabled,
   } = model
   const source: ModelSettingsSource = useMemo(() => ({
@@ -410,8 +413,11 @@ function ProviderSettingsRow({
   }), [displayName, contextWindow, intelligenceRank, speedRank, sizeLabel, rpmLimit, rpdLimit,
     tpmLimit, tpdLimit, supportsVision, supportsTools, enabled])
 
+  // Seeded once per model: the row is keyed by modelDbId at the call site, so a
+  // different model remounts this component with a fresh form. Re-syncing from
+  // `source` here would reset the form on every poll, mid-edit — its own
+  // comment above asks for the opposite.
   const [form, setForm] = useState(() => modelSettingsForm(source))
-  useEffect(() => setForm(modelSettingsForm(source)), [modelDbId, source])
   const setField = <K extends keyof typeof form>(key: K, value: typeof form[K]) =>
     setForm(current => ({ ...current, [key]: value }))
 

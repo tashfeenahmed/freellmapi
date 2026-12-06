@@ -618,3 +618,156 @@ does the gateway's `429` carry one: the soonest of them, in whole seconds
 (clamped to 24h). A chain that also hit a non-rate-limit failure gets no
 `Retry-After`, since waiting would not be a promise. Its status is `502`, or
 `429` when the last failure was a rate limit.
+
+## Batch jobs
+
+`/v1/batches` is an OpenAI-compatible batch surface for work that does not need an
+answer immediately. A batch is a JSONL file of chat requests, exactly like
+OpenAI's: one `{"custom_id": ..., "method": "POST", "url": "/v1/chat/completions", "body": {...}}`
+object per line. The gateway stores the file, then runs each line through the same
+inbound pipeline as a direct request — same routing, failover, accounting, cache and
+PII behaviour — in the background. Items run one at a time by default (`BATCH_CONCURRENCY`
+raises it, 1–8), each under a per-item deadline (`BATCH_ITEM_TIMEOUT_MS`, default 10 min)
+that writes a `504` line and moves the queue on instead of letting one hung request hold
+the batch.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/v1/batches` | Upload a batch. Body is the raw JSONL (`Content-Type: application/json`) or `multipart/form-data` with a `file` part. Returns the batch object with `status: "validating"`. |
+| `GET` | `/v1/batches` | List batches, newest first (`?limit=`, max 100). |
+| `GET` | `/v1/batches/:id` | One batch with `request_counts {total, completed, failed}`. |
+| `POST` | `/v1/batches/:id/cancel` | Cancel a queued or running batch. Items already finished keep their results. |
+| `GET` | `/v1/batches/:id/output` | The result JSONL, one line per item, `Content-Type: application/jsonl`. `?status=completed\|failed` filters. |
+
+Statuses follow OpenAI's vocabulary: `validating`, `in_progress`, `completed`,
+`failed`, `cancelled`. Rows live in SQLite (`batch_jobs`), so a restart resumes a
+batch that was `in_progress`; a cancelled batch never resumes. Each item's failure
+is recorded per line and does not abort the batch. The batch endpoint requires
+inference credentials (`Authorization: Bearer <key>`) like the rest of `/v1`,
+and completion fires the `batch.completed` webhook.
+
+## Realtime (buffered)
+
+`POST /v1/realtime` accepts the OpenAI Realtime request envelope and answers with
+a buffered, non-streaming chat completion. It exists so clients that only speak
+the Realtime URL do not need a rewrite; it is deliberately **not** a duplex audio
+bridge. Requests asking for `audio` input or output are refused with `400`
+`{"error": {"type": "unsupported_modality"}}` rather than silently answering with
+text. Text and multimodal (image) content is supported and routed through the same
+pipeline as `/v1/chat/completions`.
+
+## Metrics
+
+`GET /api/metrics` renders Prometheus text exposition format (`version=0.0.4`):
+
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| `freellm_requests_total` | counter | Requests by `status` (2xx/4xx/5xx) and `surface`. |
+| `freellm_latency_ms` | histogram | End-to-end latency per surface. |
+| `freellm_tokens_total` | counter | Prompt and completion tokens by `direction`. |
+| `freellm_keys` | gauge | Configured provider keys by `platform`. |
+| `freellm_cooldowns_active` | gauge | Keys currently in cooldown. |
+| `freellm_cache_entries` / `freellm_cache_lookups_total` / `freellm_cache_tokens_saved_total` | gauge / counters | Exact cache occupancy, lookups, and tokens not spent. |
+| `freellm_batches` | gauge | Batch jobs by `status`. |
+| `freellm_up` | gauge | Always `1`; a liveness anchor for scrape alerts. |
+
+By default the endpoint is behind the dashboard session (`requireAuth`), like the
+rest of `/api`; it is not an unauthenticated public `/metrics`. Set `METRICS_TOKEN`
+to let a scraper authenticate instead, with `Authorization: Bearer <token>` or
+`X-Metrics-Token` (compared timing-safely); with the variable unset — or with a
+wrong header — the session requirement is unchanged, so the token only ever adds
+a second way in.
+
+## Webhook endpoints
+
+`GET /api/webhooks`, `POST /api/webhooks` (`{ "url": "https://...", "events": ["request.failed"] }`),
+and `DELETE /api/webhooks/:id` manage outbound webhook targets; `WEBHOOK_URL` seeds
+one when nothing is registered. The dashboard's Keys → API key tab edits the same
+list, including a delivery counter, so a receiver can be added without the API. Events are `request.failed` (a whole failover
+chain was exhausted), `key.exhausted`, `provider.down`, `batch.completed`, and
+`cache.milestone`. Each delivery is a single JSON `POST` with an OpenAI-style
+envelope:
+
+```json
+{
+  "id": "evt_1f0c9a4e",
+  "type": "request.failed",
+  "created": 1793000000,
+  "data": { "surface": "chat.completions", "status": 503, "code": "all_providers_failed", "attempts": 4 }
+}
+```
+
+`key.exhausted` and `provider.down` are emitted from the failover loop itself, and
+only for failures that are about the *account* rather than the moment: a key that
+is out of credit, rejected or suspended fires `key.exhausted`, while `provider.down`
+is reserved for the host genuinely not answering (connection-level failures on a
+non-custom platform). A 429 or a 5xx does not fire either — that is the provider
+having a bad minute, not an outage worth waking someone for. Both are deduplicated
+per (event, subject) for ten minutes and delivered off the request path.
+
+Delivery is fire-and-forget with a 5 s timeout and three attempts, drained on the
+event loop so a slow receiver never adds latency to a chat request; a failing
+webhook is logged and dropped, never retried into the request path. Only `http`
+and `https` targets are accepted — the endpoint list is dashboard-authenticated,
+so whoever can register a webhook can already run the server.
+
+## Declarative provisioning (`POST /api/settings/declarative-config`)
+
+The document that `FREEAPI_CONFIG_JSON` / `FREEAPI_CONFIG_PATH` apply at boot can
+also be applied to a running instance, behind the dashboard session:
+
+```bash
+curl -X POST http://localhost:3001/api/settings/declarative-config \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"keys":[{"platform":"groq","key":"gsk_...","label":"main"}],
+       "routing":{"strategy":"balanced"}}'
+```
+
+The body is the same schema as the boot-time loader — `admin`, `oidc`, `license`,
+`keys`, `customProviders`, `models`, `fallback` and `routing` — and the answer
+reports what landed: `keys`, `customModels`, `models`, `fallback`, `routing`,
+`admin`, `license`, and `warnings`. Warnings are entries that only clash with what
+the database already holds (an existing admin account, a second relay for the same
+endpoint); they are skipped, not fatal. Application is one transaction and
+idempotent, so re-posting the same document updates rows instead of duplicating
+them.
+
+A document that is wrong on its own terms — an unknown top-level key, a malformed
+URL, a `custom` key without `baseUrl` — is answered with `400` and
+`error.type: "invalid_declarative_config"`, naming the offending paths. Nothing is
+written in that case, so a typo cannot provision half an install.
+
+## PII redaction (`GET` / `PUT /api/settings/pii-redaction`)
+
+Redaction of structured personal identifiers in outbound prompts is opt-in, and
+the dashboard's Keys → API key tab flips the same switch as this pair of routes:
+
+```bash
+curl -X PUT http://localhost:3001/api/settings/pii-redaction \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"enabled":true}'
+```
+
+Both answer `{ "enabled": boolean, "source": "setting" | "env" | "default" }`.
+`source` says where the current value comes from: `setting` when the dashboard has
+stored one, `env` when only `PII_REDACTION` decides, `default` when nothing is set
+and redaction is off. The stored setting wins over the variable, so a deployment
+can export a default and still let an operator override it without a restart; the
+change applies to the next request. `PUT` rejects anything but a boolean `enabled`
+with `400`.
+
+`POST /api/settings/pii-redaction/preview` with `{"text": "..."}` runs the same
+redactor on demand and answers `{ "redacted": string, "count": number }`, so the
+lossy part can be inspected before the switch is trusted:
+
+```bash
+curl -X POST http://localhost:3001/api/settings/pii-redaction/preview \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"Write to anna@example.com about order 12345"}'
+# {"redacted":"Write to [EMAIL_1] about order 12345","count":1}
+```
+
+It works whether or not redaction is on, since it answers what redaction *would*
+do. The placeholder-to-original mapping never comes back — only the redacted text
+and a count — and the body is capped at 20 000 characters. The email is replaced;
+the five-digit order number matches no identifier shape and is left alone.

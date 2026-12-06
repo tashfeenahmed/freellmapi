@@ -354,6 +354,8 @@
     "fastestBlurb": "સૌથી ઝડપી મોડેલને પ્રાધાન્ય આપો જે હજી પણ કાર્ય કરે છે. ઝડપ 55%, વિશ્વસનીયતા 35%, બુદ્ધિ 10%.",
     "reliable": "સૌથી વિશ્વસનીય",
     "reliableBlurb": "બધા ઉપર સફળતા દર મહત્તમ. વિશ્વસનીયતા 70%, ઝડપ અને બુદ્ધિ 15% દરેક.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "કસ્ટમ",
     "customBlurb": "સ્લાઇડર્સ વડે વિશ્વસનીયતા, ઝડપ અને બુદ્ધિનું તમારું પોતાનું સંતુલન સેટ કરો. પ્રીસેટ્સ જેવું જ એન્જિન, ફક્ત તમારું વજન.",
     "adjust": "એડજસ્ટ કરો",
@@ -362,6 +364,7 @@
     "weightReliability": "વિશ્વસનીયતા",
     "weightSpeed": "ઝડપ",
     "weightIntelligence": "બુદ્ધિ",
+    "weightCost": "Price",
     "weightRequired": "ઓછામાં ઓછું એક વજન શૂન્યથી ઉપર હોવું જોઈએ.",
     "scoreColumn": "સ્કોર",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ગોઠવણી ફક્ત લોડ થયેલી {count} પંક્તિઓ પર લાગુ થાય છે",
     "cacheHitRate": "કૅશ હિટ રેટ",
     "cacheSavedTokens": "{tokens} ટોકન બચ્યા",
-    "cacheHitRateHint": "સર્વર શરૂ થયા પછી {hits} હિટ સામે {misses} મિસ · {requests} પ્રોવાઇડર કૉલ ટાળ્યા"
+    "cacheHitRateHint": "સર્વર શરૂ થયા પછી {hits} હિટ સામે {misses} મિસ · {requests} પ્રોવાઇડર કૉલ ટાળ્યા",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "લોગ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "સંસ્કરણ {version} ઉપલબ્ધ છે",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "{time} સુધી થોભેલું",
     "keyPaused": "મફત મર્યાદાથી થોભેલું",
     "groupPaused": "{count} થોભેલી"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

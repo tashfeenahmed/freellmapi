@@ -4,19 +4,17 @@ import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import { mintDashboardToken } from '../helpers/auth.js';
+import { fetchApp } from '../helpers/test-server.js';
 
 let dashToken = '';
 
+// Shared helper: it listens on a fetchable ephemeral port, retries the
+// transport-only `fetch failed` cases and always awaits the close.
 async function request(app: Express, path: string, withAuth = true) {
-  const server = app.listen(0, '127.0.0.1');
-  if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
-  const addr = server.address() as { port: number };
-  const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
+  const res = await fetchApp(app, path, {
     headers: withAuth ? { Authorization: `Bearer ${dashToken}` } : {},
   });
-  const data = await res.json().catch(() => null);
-  server.close();
-  return { status: res.status, body: data };
+  return { status: res.status, body: res.body };
 }
 
 function addKey(platform: string) {

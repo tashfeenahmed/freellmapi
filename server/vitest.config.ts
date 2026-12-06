@@ -9,6 +9,13 @@ export default defineConfig({
     // test's fetch mock. Its own tests switch it back on.
     env: { CLOUDFLARE_NEURON_ANALYTICS: '0' },
     include: ['src/__tests__/**/*.test.ts'],
+    // Both are about the loopback round trips every route test makes, not about
+    // the code under test: bind away from undici's blocked ports, then retry the
+    // teardown races that still surface as a bare `fetch failed`.
+    setupFiles: [
+      'src/__tests__/setup/ephemeral-ports.ts',
+      'src/__tests__/setup/fetch-retry.ts',
+    ],
     coverage: {
       enabled: process.env.COVERAGE === '1',
       provider: 'v8',

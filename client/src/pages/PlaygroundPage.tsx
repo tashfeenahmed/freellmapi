@@ -106,6 +106,16 @@ interface FallbackEntry {
 // Render a fusion panel/judge entry as "platform/model", but avoid doubling
 // the provider when the model id already carries it (e.g. openrouter/owl-alpha,
 // groq/compound) — those would otherwise read "openrouter/openrouter/owl-alpha".
+// One parsed JSON line from the streaming answer (chat deltas, fusion panel
+// events, or an error object). Only the fields this page reads are named, so
+// the chunk stops being `any` without inventing a schema the server never
+// promised — an unknown field is simply not read.
+type StreamChunk = {
+  _fusion?: { event?: 'panel' | 'judge'; platform: string; model: string; status?: 'ok' | 'failed'; content?: string; error?: string }
+  error?: { message?: string }
+  choices?: { delta?: { content?: string } }[]
+}
+
 function fusionRouteLabel(p: { platform: string; model: string }): string {
   return p.model.startsWith(`${p.platform}/`) ? p.model : `${p.platform}/${p.model}`
 }
@@ -725,8 +735,8 @@ export default function PlaygroundPage() {
         if (!tl.startsWith('data:')) continue
         const d = tl.slice(5).trim()
         if (d === '[DONE]') continue
-        let obj: any
-        try { obj = JSON.parse(d) } catch { continue }
+        let obj: StreamChunk
+        try { obj = JSON.parse(d) as StreamChunk } catch { continue }
         if (obj._fusion) {
           if (obj._fusion.event === 'panel') {
             panel.push({ platform: obj._fusion.platform, model: obj._fusion.model, status: obj._fusion.status, content: obj._fusion.content, error: obj._fusion.error })
@@ -918,7 +928,7 @@ export default function PlaygroundPage() {
 
       const isFusion = selectedModel === 'fusion'
       const sysPrompt = systemPrompt.trim()
-      const body: any = {
+      const body: Record<string, unknown> = {
         messages: [
           ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
           ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
@@ -1023,15 +1033,16 @@ export default function PlaygroundPage() {
       }]
       setMessages(answered)
       await persistConversation(answered)
-    } catch (err: any) {
+    } catch (err) {
+      const failure = err as { name?: string; message?: string }
       // Clearing the chat (or leaving the page) aborts the stream on purpose —
       // that is not a failure to report, and the transcript it belonged to is
       // already gone.
-      if (err?.name === 'AbortError') return
+      if (failure.name === 'AbortError') return
       const failed: ChatMessage[] = [...newMessages, {
         role: 'assistant',
         isError: true,
-        content: err.message,
+        content: failure.message ?? '',
       }]
       setMessages(failed)
       await persistConversation(failed)

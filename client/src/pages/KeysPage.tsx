@@ -9,12 +9,15 @@ import { PageHeader } from '@/components/page-header'
 import type { ApiKey, Platform } from '../../../shared/types'
 import { Plus, Download } from 'lucide-react'
 import { useI18n } from '@/i18n'
-import { LISTED_PLATFORMS, type HealthData } from '@/components/keys/shared'
+import { LISTED_PLATFORMS } from '@/components/keys/platform-data'
+import { type HealthData } from '@/components/keys/shared'
 import { QuotaSignalsSection } from '@/components/keys/quota-signals-section'
 import { UnifiedKeySection } from '@/components/keys/unified-key-section'
 import { ClientProfilesSection } from '@/components/keys/client-profiles-section'
 import { ProxySettingsSection } from '@/components/keys/proxy-settings-section'
 import { BackupsSection } from '@/components/keys/backups-section'
+import { WebhooksSection } from '@/components/keys/webhooks-section'
+import { PiiRedactionSection } from '@/components/keys/pii-section'
 import { AnthropicSection } from '@/components/keys/anthropic-section'
 import { ProviderList } from '@/components/keys/provider-list'
 import { ProviderChecklistSection } from '@/components/keys/provider-checklist-section'
@@ -121,6 +124,8 @@ export default function KeysPage() {
             <ClientProfilesSection />
             <ProxySettingsSection />
             <BackupsSection />
+            <WebhooksSection />
+            <PiiRedactionSection />
           </>
         )}
 

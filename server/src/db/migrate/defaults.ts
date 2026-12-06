@@ -59,6 +59,8 @@ import * as mediaSourceProvenance from '../migrations/20261125_000001_media_sour
 import * as customDecisionFormat from '../migrations/20261130_000001_custom_decision_format.js';
 import * as requestAttemptsPointer from '../migrations/20261201_000001_request_attempts_pointer.js';
 import * as chainRetirementMark from '../migrations/20261203_000001_chain_retirement_mark.js';
+import * as batchJobs from '../migrations/20261210_000001_batch_jobs.js';
+import * as semanticCache from '../migrations/20261212_000001_semantic_cache.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -129,6 +131,8 @@ export const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_pr
 export const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
 export const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
 export const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
+export const BATCH_JOBS_FILENAME = '20261210_000001_batch_jobs.ts';
+export const SEMANTIC_CACHE_FILENAME = '20261212_000001_semantic_cache.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -191,4 +195,6 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: CUSTOM_DECISION_FORMAT_FILENAME, module: customDecisionFormat },
   { filename: REQUEST_ATTEMPTS_POINTER_FILENAME, module: requestAttemptsPointer },
   { filename: CHAIN_RETIREMENT_MARK_FILENAME, module: chainRetirementMark },
+  { filename: BATCH_JOBS_FILENAME, module: batchJobs },
+  { filename: SEMANTIC_CACHE_FILENAME, module: semanticCache },
 ];

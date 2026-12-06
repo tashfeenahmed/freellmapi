@@ -8,7 +8,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { getAllPenalties, getRoutingScores, getRoutingStrategy, setRoutingStrategy, setCustomWeights, getExploreEnabled, setExploreEnabled, getPeakHoursConfig, setPeakHoursConfig, getActiveRoutingWeights, getKeySelectionStrategy, setKeySelectionStrategy } from '../services/router.js';
-import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
+import { BANDIT_PRESETS, ROUTING_STRATEGIES, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
@@ -36,6 +36,10 @@ fallbackRouter.get('/routing', (_req: Request, res: Response) => {
   const { peakHours, ...rest } = getRoutingScores();
   res.json({
     ...rest,
+    // The strategy names this server actually accepts, so the dashboard can
+    // render the picker from the server's list instead of hardcoding one that
+    // drifts the moment a preset is added.
+    strategies: ROUTING_STRATEGIES,
     peakHoursAdjust: peakHours.enabled,
     peakStartHour: peakHours.startHour,
     peakEndHour: peakHours.endHour,
@@ -59,13 +63,16 @@ fallbackRouter.delete('/penalty-inspector', (_req: Request, res: Response) => {
 });
 
 const routingSchema = z.object({
-  strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']),
+  strategy: z.enum(ROUTING_STRATEGIES),
   // Only meaningful with strategy 'custom': the user's weight vector. Any
   // non-negative vector is accepted; setCustomWeights renormalizes to sum 1.
   weights: z.object({
     reliability: z.number().nonnegative(),
     speed: z.number().nonnegative(),
     intelligence: z.number().nonnegative(),
+    // Optional price axis. Omitted by older dashboards, which keeps their
+    // three-axis vector meaning exactly what it did before.
+    cost: z.number().nonnegative().optional(),
   }).optional(),
   // Exploration toggle: give unmeasured models a guaranteed chance to be tried.
   exploreEnabled: z.boolean().optional(),
@@ -142,6 +149,7 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
   const peak = getPeakHoursConfig();
   res.json({
     strategy: getRoutingStrategy(),
+    strategies: ROUTING_STRATEGIES,
     exploreEnabled: getExploreEnabled(),
     keySelectionStrategy: getKeySelectionStrategy(),
     decision: getDecisionRoutingStatus(),

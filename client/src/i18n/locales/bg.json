@@ -354,6 +354,8 @@
     "fastestBlurb": "Предпочитам най-бързия модел, който все още работи. Скорост 55%, надеждност 35%, интелигентност 10%.",
     "reliable": "Най-надеждният",
     "reliableBlurb": "Максимизирай успеха над всичко. Надеждност 70%, скорост и интелигентност по 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Обичай",
     "customBlurb": "Задайте си собствен баланс между надеждност, скорост и интелигентност с плъзгачи. Същият двигател като пресетите, само тежестите ти.",
     "adjust": "Коригирай",
@@ -362,6 +364,7 @@
     "weightReliability": "Надеждност",
     "weightSpeed": "Скорост",
     "weightIntelligence": "Разузнаване",
+    "weightCost": "Price",
     "weightRequired": "Поне едно тегло трябва да е над нула.",
     "scoreColumn": "Партитура",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Сортирането се прилага за {count} заредени реда",
     "cacheHitRate": "Процент попадения в кеша",
     "cacheSavedTokens": "Спестени {tokens} токена",
-    "cacheHitRateHint": "{hits} попадения срещу {misses} пропуска от старта на сървъра · спестени {requests} заявки към доставчик"
+    "cacheHitRateHint": "{hits} попадения срещу {misses} пропуска от старта на сървъра · спестени {requests} заявки към доставчик",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Логове",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Версия {version} е налична",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "На пауза до {time}",
     "keyPaused": "На пауза (лимити)",
     "groupPaused": "{count} на пауза"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

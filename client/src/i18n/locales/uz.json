@@ -354,6 +354,8 @@
     "fastestBlurb": "Hali ham ishlaydigan eng tezkor modelga ustunlik bering. Tezlik 55%, ishonchlilik 35%, aql 10%.",
     "reliable": "Eng ishonchli",
     "reliableBlurb": "Muvaffaqiyat darajasini eng yuqori darajaga ko'taring. Ishonchlilik 70%, tezlik va aql 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Maxsus",
     "customBlurb": "Slayderlar yordamida ishonchlilik, tezlik va aqlning o'z balansini o'rnating. Oldindan o'rnatilgan dvigatel bilan bir xil, faqat sizning og'irliklaringiz.",
     "adjust": "Sozlang",
@@ -362,6 +364,7 @@
     "weightReliability": "Ishonchlilik",
     "weightSpeed": "Tezlik",
     "weightIntelligence": "Intellekt",
+    "weightCost": "Price",
     "weightRequired": "Kamida bitta vazn noldan yuqori bo'lishi kerak.",
     "scoreColumn": "Gol",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Saralash faqat yuklangan {count} ta qatorga qo‘llanadi",
     "cacheHitRate": "Kesh muvaffaqiyat darajasi",
     "cacheSavedTokens": "{tokens} token tejaldi",
-    "cacheHitRateHint": "Server ishga tushganidan beri {hits} muvaffaqiyat, {misses} o‘tkazib yuborish · {requests} ta provayder so‘rovi tejaldi"
+    "cacheHitRateHint": "Server ishga tushganidan beri {hits} muvaffaqiyat, {misses} o‘tkazib yuborish · {requests} ta provayder so‘rovi tejaldi",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Jurnal",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "{version} versiyasi mavjud",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "{time} gacha pauzada",
     "keyPaused": "Bepul limit sababli pauzada",
     "groupPaused": "{count} ta pauzada"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

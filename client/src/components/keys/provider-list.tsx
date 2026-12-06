@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { ConfirmButton } from '@/components/confirm-button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -24,15 +25,7 @@ import { useI18n } from '@/i18n'
 import { toast } from '@/lib/toast'
 import { keyMatchesQuery } from '@/lib/key-search'
 import { copyText } from '@/lib/clipboard'
-import {
-  PLATFORMS,
-  CUSTOM_GROUP,
-  CUSTOM_MODEL_KIND_LABEL,
-  customModelDeleteKey,
-  customModelDeletePath,
-  statusDot,
-  statusLabelKey,
-} from './shared'
+import { PLATFORMS, CUSTOM_GROUP, CUSTOM_MODEL_KIND_LABEL, customModelDeleteKey, customModelDeletePath, statusDot, statusLabelKey } from './platform-data'
 import { balanceByKey } from './quota-balance'
 import { ApinexCheckinNotice } from './apinex-checkin-notice'
 import { KeyCheckNotice } from './key-check-notice'

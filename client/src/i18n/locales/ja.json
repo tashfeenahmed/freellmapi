@@ -354,6 +354,8 @@
     "fastestBlurb": "まだ動作する最速のモデルを優先します。スピード 55%、信頼性 35%、知性 10%。",
     "reliable": "最も信頼できる",
     "reliableBlurb": "何よりも成功率を最大化します。信頼性 70%、スピードとインテリジェンスがそれぞれ 15%。",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "カスタム",
     "customBlurb": "スライダーを使用して、信頼性、スピード、インテリジェンスのバランスを独自に設定します。プリセットと同じエンジンを使用し、ウェイトのみを使用します。",
     "adjust": "調整する",
@@ -362,6 +364,7 @@
     "weightReliability": "信頼性",
     "weightSpeed": "速度",
     "weightIntelligence": "インテリジェンス",
+    "weightCost": "Price",
     "weightRequired": "少なくとも 1 つの重みがゼロより大きくなければなりません。",
     "scoreColumn": "スコア",
     "minReliabilityFloor": "最低信頼性しきい値",
@@ -894,7 +897,10 @@
     "sortHint": "並べ替えは読み込み済みの {count} 行にのみ適用されます",
     "cacheHitRate": "キャッシュヒット率",
     "cacheSavedTokens": "{tokens} トークンを節約",
-    "cacheHitRateHint": "サーバー起動以降 {hits} ヒット / {misses} ミス · プロバイダー呼び出し {requests} 回を回避"
+    "cacheHitRateHint": "サーバー起動以降 {hits} ヒット / {misses} ミス · プロバイダー呼び出し {requests} 回を回避",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ログ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "バージョン {version} が利用可能です",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "{time} まで一時停止",
     "keyPaused": "無料枠で一時停止中",
     "groupPaused": "{count} 件一時停止"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

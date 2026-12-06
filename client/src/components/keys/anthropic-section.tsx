@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -39,18 +39,22 @@ export function AnthropicSection() {
     queryFn: () => apiFetch('/api/fallback'),
   })
 
+  // The edit buffer is null until someone touches a picker; the server copy is
+  // the value in between, so a refetch (poll, another tab) wins without an
+  // effect writing state right after render.
   const [draft, setDraft] = useState<AnthropicMap | null>(null)
-  useEffect(() => { if (mapData?.map) setDraft(mapData.map) }, [mapData])
+  const effective = draft ?? mapData?.map ?? null
 
   const save = useMutation({
     mutationFn: (map: AnthropicMap) => apiFetch('/api/settings/anthropic-map', { method: 'PUT', body: JSON.stringify(map) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['anthropic-map'] }),
+    // Drop the buffer so the refetched server copy takes over.
+    onSuccess: () => { setDraft(null); queryClient.invalidateQueries({ queryKey: ['anthropic-map'] }) },
   })
 
   // Dedup catalog models by id; only enabled models can be pinned.
   const modelOptions = Array.from(new Map(models.filter(m => m.enabled).map(m => [m.modelId, m])).values())
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
-  const dirty = !!(draft && mapData?.map && JSON.stringify(draft) !== JSON.stringify(mapData.map))
+  const dirty = !!(effective && mapData?.map && JSON.stringify(effective) !== JSON.stringify(mapData.map))
 
   return (
     <section className="rounded-3xl border bg-card p-5">
@@ -59,7 +63,7 @@ export function AnthropicSection() {
           <h2 className="text-sm font-medium">{t('keys.anthropicTitle')}</h2>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-prose">{t('keys.anthropicDesc')}</p>
         </div>
-        <Button size="sm" disabled={!dirty || save.isPending} onClick={() => draft && save.mutate(draft)}>
+        <Button size="sm" disabled={!dirty || save.isPending} onClick={() => effective && save.mutate(effective)}>
           {save.isSuccess && !dirty ? t('keys.anthropicSaved') : t('keys.anthropicSave')}
         </Button>
       </div>
@@ -76,15 +80,15 @@ export function AnthropicSection() {
           <div key={key} className="flex items-center gap-3">
             <span className="w-40 text-xs font-medium shrink-0">{t(labelKey)}</span>
             <Select
-              value={draft?.[key] ?? 'auto'}
-              onValueChange={(v) => setDraft(d => (d ? { ...d, [key]: v } : d))}
+              value={effective?.[key] ?? 'auto'}
+              onValueChange={(v) => setDraft(prev => ({ ...(prev ?? mapData?.map ?? {}) as AnthropicMap, [key]: v }))}
             >
               <SelectTrigger className="w-[320px] max-w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('keys.anthropicAuto')}</SelectItem>
                 {/* Keep a currently-pinned-but-now-disabled model selectable. */}
-                {draft?.[key] && draft[key] !== 'auto' && !modelOptions.some(m => m.modelId === draft[key]) && (
-                  <SelectItem value={draft[key]}>{draft[key]}</SelectItem>
+                {effective?.[key] && effective[key] !== 'auto' && !modelOptions.some(m => m.modelId === effective[key]) && (
+                  <SelectItem value={effective[key]}>{effective[key]}</SelectItem>
                 )}
                 {modelOptions.map(m => (
                   <SelectItem key={m.modelId} value={m.modelId}>{m.displayName}</SelectItem>

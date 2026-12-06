@@ -35,6 +35,7 @@ import {
   type KeySelectionStrategy,
   type Row,
   type TokenUsageData,
+  CHAIN_STRATEGIES,
 } from '@/lib/routing'
 import { Button } from '@/components/ui/button'
 import { CustomWeightsPopover } from '@/components/custom-weights-popover'
@@ -57,14 +58,27 @@ import { ChainManager } from '@/components/chain-manager'
 
 // `tKey` is the i18n suffix under `strategies.*` (label) and `strategies.*Blurb`.
 // It differs from the routing `key` for Manual, whose strategy id is 'priority'.
+// Keyed by the strategy union, so adding a preset is a compile error here
+// rather than a card that silently never renders.
+const STRATEGY_TKEYS: Record<RoutingStrategy, string> = {
+  priority: 'manual',
+  balanced: 'balanced',
+  smartest: 'smartest',
+  fastest: 'fastest',
+  reliable: 'reliable',
+  // Cheapest prefers the model whose paid-equivalent price is lowest; free
+  // tiers stay free, so it is a tie-breaker until a budget is attached.
+  cheapest: 'cheapest',
+  custom: 'custom',
+  decision: 'decision',
+}
+
+// Manual first (the legacy chain order), then the scored presets in the order
+// the engine documents them, then the two non-bandit modes.
 const STRATEGIES: { key: RoutingStrategy; tKey: string }[] = [
-  { key: 'priority', tKey: 'manual' },
-  { key: 'balanced', tKey: 'balanced' },
-  { key: 'smartest', tKey: 'smartest' },
-  { key: 'fastest', tKey: 'fastest' },
-  { key: 'reliable', tKey: 'reliable' },
-  { key: 'custom', tKey: 'custom' },
-  { key: 'decision', tKey: 'decision' },
+  ...CHAIN_STRATEGIES.map(key => ({ key: key as RoutingStrategy, tKey: STRATEGY_TKEYS[key] })),
+  { key: 'custom', tKey: STRATEGY_TKEYS.custom },
+  { key: 'decision', tKey: STRATEGY_TKEYS.decision },
 ]
 
 // Minimum-context filter buckets for the Models page toolbar. `key` is the token
@@ -139,8 +153,13 @@ export default function FallbackPage() {
   // Staged edits are DISCARDED when the active chain changes, not just hidden
   // (#1047): merely masking them meant switching A→B→A resurrected A's stale
   // unsaved rows over freshly fetched data, with only a refresh clearing them.
+  //
+  // Deferred by a tick: clearing inside the effect body would be a synchronous
+  // setState there (a cascading render), and nothing reads the staged rows
+  // before the switch's own refetch lands anyway.
   useEffect(() => {
-    setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
+    const t = setTimeout(() => setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev)), 0)
+    return () => clearTimeout(t)
   }, [activeProfileId])
 
   const localEntries = staged && staged.profileId === activeProfileId ? staged.entries : null

@@ -11,6 +11,10 @@ const WEIGHT_AXES: { key: keyof RoutingWeights; tKey: string; color: string }[] 
   { key: 'reliability', tKey: 'weightReliability', color: '#22c55e' },
   { key: 'speed', tKey: 'weightSpeed', color: '#3b82f6' },
   { key: 'intelligence', tKey: 'weightIntelligence', color: '#a855f7' },
+  // Fourth axis, added with the 'cheapest' preset: price. Starts at 0 for a
+  // saved 3-axis vector, so opening the popover changes nothing until the
+  // slider is moved.
+  { key: 'cost', tKey: 'weightCost', color: '#f59e0b' },
 ]
 
 // Slider popover for the 'custom' strategy. Sliders are independent (0-100)
@@ -34,6 +38,7 @@ export function CustomWeightsPopover({ saved, onSave, saving }: {
       reliability: Math.round(safe.reliability * 100),
       speed: Math.round(safe.speed * 100),
       intelligence: Math.round(safe.intelligence * 100),
+      cost: Math.round((safe.cost ?? 0) * 100),
     }
   }
 
@@ -48,11 +53,12 @@ export function CustomWeightsPopover({ saved, onSave, saving }: {
       reliability: values.reliability / 100,
       speed: values.speed / 100,
       intelligence: values.intelligence / 100,
+      cost: (values.cost ?? 0) / 100,
     })
     setDirty(false)
   }
 
-  const sum = values.reliability + values.speed + values.intelligence
+  const sum = values.reliability + values.speed + values.intelligence + (values.cost ?? 0)
 
   return (
     <Popover onOpenChange={open => { if (open) { setValues(fromSaved(saved)); setDirty(false) } }}>
@@ -69,7 +75,8 @@ export function CustomWeightsPopover({ saved, onSave, saving }: {
             </p>
           </div>
           {WEIGHT_AXES.map(axis => {
-            const share = sum > 0 ? Math.round((values[axis.key] / sum) * 100) : 0
+            const axisValue = values[axis.key] ?? 0
+            const share = sum > 0 ? Math.round((axisValue / sum) * 100) : 0
             const axisLabel = t(`strategies.${axis.tKey}`)
             return (
               <div key={axis.key}>
@@ -85,7 +92,7 @@ export function CustomWeightsPopover({ saved, onSave, saving }: {
                   min={0}
                   max={100}
                   step={1}
-                  value={values[axis.key]}
+                  value={axisValue}
                   onChange={e => update(axis.key, Number(e.target.value))}
                   className="w-full cursor-pointer"
                   style={{ accentColor: axis.color }}

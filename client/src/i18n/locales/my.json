@@ -354,6 +354,8 @@
     "fastestBlurb": "အလုပ်လုပ်နေသေးတဲ့ အမြန်ဆုံးမော်ဒယ်ကို ပိုနှစ်သက်ပါတယ်။ အမြန်နှုန်း ၅၅%၊ ယုံကြည်စိတ်ချမှု ၃၅%၊ ဉာဏ်ရည် ၁၀%။",
     "reliable": "အလွန်ယုံကြည်စိတ်ချရသော",
     "reliableBlurb": "အောင်မြင်မှုနှုန်းကို အဓိကထားပါ။ ယုံကြည်စိတ်ချရမှု ၇၀%၊ အမြန်နှုန်းနှင့် ဉာဏ်ရည် ၁၅% တစ်ခုစီ။",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "စိတ်ကြိုက်",
     "customBlurb": "စလိုက်ဒါများဖြင့် ယုံကြည်စိတ်ချမှု၊ အမြန်နှုန်းနှင့် ဉာဏ်ရည်တို့ကို သင့်ကိုယ်ပိုင်ညီမျှမှုဖြင့် သတ်မှတ်ပါ။ Preset တွေနဲ့ တူတဲ့ engine ပါ၊ အလေးချိန်တွေကိုသာ သုံးပါတယ်။",
     "adjust": "ချိန်ညှိပါ",
@@ -362,6 +364,7 @@
     "weightReliability": "ယုံကြည်စိတ်ချရမှု",
     "weightSpeed": "အမြန်နှုန်း",
     "weightIntelligence": "ဉာဏ်ရည်",
+    "weightCost": "Price",
     "weightRequired": "အနည်းဆုံး အလေးချိန်တစ်ခုသည် သုညထက် မြင့်ရမည်။",
     "scoreColumn": "အမှတ်",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "စီစဉ်ခြင်းသည် ဖွင့်ပြီးသော အတန်း {count} ခုအတွက်သာ သက်ရောက်သည်",
     "cacheHitRate": "ကက်ရှ် ထိမှန်နှုန်း",
     "cacheSavedTokens": "တိုကင် {tokens} ချွေတာခဲ့သည်",
-    "cacheHitRateHint": "ဆာဗာစတင်ချိန်မှစ၍ ထိမှန် {hits} ကြိမ်၊ လွဲ {misses} ကြိမ် · ဝန်ဆောင်မှုပေးသူ ခေါ်ဆိုမှု {requests} ကြိမ် ရှောင်ရှားခဲ့သည်"
+    "cacheHitRateHint": "ဆာဗာစတင်ချိန်မှစ၍ ထိမှန် {hits} ကြိမ်၊ လွဲ {misses} ကြိမ် · ဝန်ဆောင်မှုပေးသူ ခေါ်ဆိုမှု {requests} ကြိမ် ရှောင်ရှားခဲ့သည်",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "မှတ်တမ်းများ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ဗားရှင်း {version} ရရှိနိုင်ပါပြီ",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "{time} အထိ ရပ်ထားသည်",
     "keyPaused": "အခမဲ့ကန့်သတ်ချက်ကြောင့် ရပ်ထားသည်",
     "groupPaused": "{count} ခု ရပ်ထားသည်"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

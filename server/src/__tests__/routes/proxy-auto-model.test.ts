@@ -3,28 +3,17 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
+import { fetchApp } from '../helpers/test-server.js';
 
 let dashToken = '';
 
 async function request(app: Express, method: string, path: string, body?: any, headers: Record<string, string> = {}) {
-  const server = app.listen(0, '127.0.0.1');
-  if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
-  const addr = server.address() as any;
-  const url = `http://127.0.0.1:${addr.port}${path}`;
-
-  const res = await fetch(url, {
+  const res = await fetchApp(app, path, {
     method,
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(isGatedApiPath(path) && !('Authorization' in headers) ? { Authorization: `Bearer ${dashToken}` } : {}), ...headers },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
-
-  const data = await res.text();
-  server.close();
-
-  let json: any = null;
-  try { json = JSON.parse(data); } catch {}
-
-  return { status: res.status, body: json, headers: res.headers, raw: data };
+  return { status: res.status, body: res.body, headers: res.headers, raw: res.text };
 }
 
 function authHeaders() {

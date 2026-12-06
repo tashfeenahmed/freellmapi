@@ -448,10 +448,19 @@ export function __resetMemoryForTests(): void {
  * past the TTL (expired entries are deleted lazily on read, in memory and on
  * disk). A hit bumps the entry's hit_count and moves it to most-recently-used.
  */
-export function getCachedResponse(cacheKey: string, now = Date.now()): CachedResponse | null {
+export function getCachedResponse(
+  cacheKey: string,
+  now = Date.now(),
+  opts: { peek?: boolean } = {},
+): CachedResponse | null {
+  // A peek (the semantic layer checking whether a matched key is still
+  // replayable) answers "is this here and fresh?" without counting a lookup or
+  // a hit: it is an internal probe, not a client request, and counting it
+  // would inflate the dashboard's hit rate with hits nobody received.
+  const peek = opts.peek === true;
   const entry = store.get(cacheKey);
   if (!entry) {
-    lookupMisses += 1;
+    if (!peek) lookupMisses += 1;
     return null;
   }
 
@@ -459,8 +468,19 @@ export function getCachedResponse(cacheKey: string, now = Date.now()): CachedRes
     store.delete(cacheKey);
     // The row would otherwise outlive its memory entry until the next restart.
     scheduleRowDelete(cacheKey);
-    lookupMisses += 1;
+    if (!peek) lookupMisses += 1;
     return null;
+  }
+
+  if (peek) {
+    return {
+      body: entry.body,
+      platform: entry.platform,
+      modelId: entry.modelId,
+      keyId: entry.keyId,
+      promptTokens: entry.promptTokens,
+      completionTokens: entry.completionTokens,
+    };
   }
 
   lookupHits += 1;

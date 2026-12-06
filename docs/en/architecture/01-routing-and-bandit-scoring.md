@@ -246,19 +246,28 @@ When enabled, logical models (e.g. `glm-4.7`) collapse multiple providers into o
 
 ## 12. Strategy Presets
 
-| Strategy | Reliability | Speed | Intelligence |
-|----------|-------------|-------|--------------|
-| balanced | 0.50 | 0.25 | 0.25 |
-| smartest | 0.35 | 0.10 | 0.55 |
-| fastest  | 0.35 | 0.55 | 0.10 |
-| reliable | 0.70 | 0.15 | 0.15 |
-| custom   | user-tuned (normalized) | | |
-| priority | manual order + 429 penalty (dense rank + penalty) | | |
-| decision | one of the four presets above, picked per request by a decision model | | |
+| Strategy | Reliability | Speed | Intelligence | Cost |
+|----------|-------------|-------|--------------|------|
+| balanced | 0.50 | 0.25 | 0.25 | – |
+| smartest | 0.35 | 0.10 | 0.55 | – |
+| fastest  | 0.35 | 0.55 | 0.10 | – |
+| reliable | 0.70 | 0.15 | 0.15 | – |
+| cheapest | 0.30 | 0.15 | 0.15 | 0.40 |
+| custom   | user-tuned (normalized, all four axes) | | | |
+| priority | manual order + 429 penalty (dense rank + penalty) | | | |
+| decision | one of the five presets above, picked per request by a decision model | | | |
+
+`cheapest` is the price-aware preset. It scores a model's **paid-equivalent**
+price (`paid_input_per_m` / `paid_output_per_m` from the catalog), not the
+operator's actual spend — free tiers cost nothing, so an unpriced model scores a
+neutral 0.5 and the preset degrades into a Balanced-like ranking until real
+prices are available. A missing `cost` weight means 0, which is why adding the
+axis left every other preset's scores bit-identical (`server/src/services/scoring.ts`,
+`router.ts`).
 
 ### Decision Routing (opt-in, #1354)
 
-With `decision` selected, a decision model (Models → Decision: Clef on Cloudflare, Mercury Decide on OpenRouter) reads each request and answers one `choice` question: which of `smartest` / `fastest` / `balanced` / `reliable` serves it best. That preset's weights score the chain for that one request. Nothing else changes: capability gates, guardrails and the keep-trying failover walk are the same as under any preset.
+With `decision` selected, a decision model (Models → Decision: Clef on Cloudflare, Mercury Decide on OpenRouter) reads each request and answers one `choice` question: which of `smartest` / `fastest` / `balanced` / `reliable` / `cheapest` serves it best. That preset's weights score the chain for that one request. Nothing else changes: capability gates, guardrails and the keep-trying failover walk are the same as under any preset.
 
 - **What it reads:** the opening of the system prompt (400 chars) and the latest user message (1,600 chars). Never the whole conversation.
 - **When it asks:** once per user turn. The answer is cached on the text it judged (30 min), so an agent's tool-call loop inside one turn costs one decision. Requests that pin a model, or that a sticky session already maps to one, are never asked about.

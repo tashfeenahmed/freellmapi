@@ -354,6 +354,8 @@
     "fastestBlurb": "უპირატესობა მიანიჭეთ უსწრაფეს მოდელს, რომელიც ჯერ კიდევ მუშაობს. სიჩქარე 55%, საიმედოობა 35%, ინტელექტი 10%.",
     "reliable": "ყველაზე საიმედო",
     "reliableBlurb": "მაქსიმალურად გაზარდეთ წარმატების მაჩვენებელი. საიმედოობა 70%, სიჩქარე და ინტელექტი თითო 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "საბაჟო",
     "customBlurb": "დააყენეთ სანდოობის, სიჩქარისა და ინტელექტის საკუთარი ბალანსი სლაიდერებით. იგივე ძრავა, როგორც წინასწარ დაყენებული, მხოლოდ თქვენი წონა.",
     "adjust": "მორგება",
@@ -362,6 +364,7 @@
     "weightReliability": "საიმედოობა",
     "weightSpeed": "სიჩქარე",
     "weightIntelligence": "დაზვერვა",
+    "weightCost": "Price",
     "weightRequired": "მინიმუმ ერთი წონა უნდა იყოს ნულის ზემოთ.",
     "scoreColumn": "ქულა",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "დალაგება ვრცელდება მხოლოდ ჩატვირთულ {count} სტრიქონზე",
     "cacheHitRate": "ქეშის მოხვედრის მაჩვენებელი",
     "cacheSavedTokens": "დაზოგილია {tokens} ტოკენი",
-    "cacheHitRateHint": "{hits} მოხვედრა {misses} აცდენის წინააღმდეგ სერვერის გაშვებიდან · თავიდან აცილებულია {requests} მოთხოვნა პროვაიდერთან"
+    "cacheHitRateHint": "{hits} მოხვედრა {misses} აცდენის წინააღმდეგ სერვერის გაშვებიდან · თავიდან აცილებულია {requests} მოთხოვნა პროვაიდერთან",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ჟურნალი",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ხელმისაწვდომია ვერსია {version}",
@@ -1428,5 +1435,31 @@
     "keyPausedUntil": "შეჩერებულია {time}-მდე",
     "keyPaused": "შეჩერებულია ლიმიტის გამო",
     "groupPaused": "{count} შეჩერებული"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override.",
+    "previewLabel": "Dry run",
+    "previewPlaceholder": "Paste a request: anna@example.com, +48 601 234 567, or a card number — the answer is what an upstream would receive.",
+    "previewAction": "Show what the model sees",
+    "previewCount": "{count} identifiers replaced",
+    "previewNone": "Nothing to replace; the text would leave unchanged."
   }
 }

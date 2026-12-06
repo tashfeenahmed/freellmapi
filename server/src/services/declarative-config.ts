@@ -9,6 +9,7 @@ import { ensureModelInProfiles } from './profile-models.js';
 import { customModelSeed } from './custom-model-seed.js';
 import { createUser, userCount } from './auth.js';
 import { setDeclarativeOidcConfig } from './oidc.js';
+import { ROUTING_STRATEGIES } from './scoring.js';
 import {
   SETTING_LICENSE_KEY,
   storeActivatedLicense,
@@ -131,12 +132,14 @@ const declarativeConfigSchema = z.object({
   models: z.array(modelSchema).optional(),
   fallback: z.array(fallbackEntrySchema).optional(),
   routing: z.object({
-    strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']),
+    strategy: z.enum(ROUTING_STRATEGIES),
     weights: z.object({
       reliability: z.number().nonnegative(),
       speed: z.number().nonnegative(),
       intelligence: z.number().nonnegative(),
-    }).refine(w => w.reliability + w.speed + w.intelligence > 0, {
+      // Optional price axis, same meaning as the dashboard's fourth slider.
+      cost: z.number().nonnegative().optional(),
+    }).refine(w => w.reliability + w.speed + w.intelligence + (w.cost ?? 0) > 0, {
       message: 'weights must not all be zero',
     }).optional(),
     // Which key of a platform to reach for (#919); orthogonal to `strategy`,
@@ -199,6 +202,14 @@ function readConfigFromEnv(): { source: string; value: unknown } | null {
  * whole apply; any other error (a DB failure, a bug) still propagates.
  */
 class DeclarativeEntryError extends Error {}
+
+/**
+ * The config is wrong on its own terms (a bad shape, an unknown key, a
+ * `custom` key without a baseUrl). Distinct from DeclarativeEntryError, which
+ * is a skippable entry, and from a database failure, which is a bug: the HTTP
+ * entry point answers this one with 400 and lets everything else bubble up.
+ */
+export class DeclarativeConfigValidationError extends Error {}
 
 function encryptedKey(raw: string) {
   const { encrypted, iv, authTag } = encrypt(raw);
@@ -539,7 +550,7 @@ function applyFallbackEntry(db: Db, entry: z.infer<typeof fallbackEntrySchema>, 
 export function applyDeclarativeConfig(input: unknown, source = 'inline'): DeclarativeConfigResult {
   const parsed = declarativeConfigSchema.safeParse(input);
   if (!parsed.success) {
-    throw new Error(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
+    throw new DeclarativeConfigValidationError(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
   }
 
   const db = getDb();
