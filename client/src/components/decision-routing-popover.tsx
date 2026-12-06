@@ -8,17 +8,15 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { PLATFORMS } from '@/components/keys/shared'
 import type { DecisionModel } from '@/lib/decision'
-import type { DecisionRoutingStatus } from '@/lib/routing'
+import { PRESET_STRATEGIES, type DecisionRoutingStatus } from '@/lib/routing'
 
 const AUTO = 'auto'
-// The presets a decision model picks between, in the order the pills show them.
-// `tKey` is the label suffix under `strategies.*`.
-const PICKS: { key: keyof DecisionRoutingStatus['counts']; tKey: string }[] = [
-  { key: 'smartest', tKey: 'smartest' },
-  { key: 'fastest', tKey: 'fastest' },
-  { key: 'balanced', tKey: 'balanced' },
-  { key: 'reliable', tKey: 'reliable' },
-]
+// The presets a decision model picks between, in the order the pills show them
+// (the same order as the strategy picker). Derived from the shared list, so a
+// new preset gets a pill instead of being silently uncounted.
+// `tKey` is the label suffix under `strategies.*` and matches the preset name.
+const PICKS: { key: keyof DecisionRoutingStatus['counts']; tKey: string }[] =
+  PRESET_STRATEGIES.map(key => ({ key, tKey: key }))
 
 // Settings for the 'decision' strategy (#1354): which decision model picks the
 // preset for each request, and how sure it must be before its pick is used.

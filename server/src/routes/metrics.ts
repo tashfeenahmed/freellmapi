@@ -19,13 +19,42 @@
 //     status (success/error) — never the model id or the key id, which would
 //     mint a new series per row and blow up a Prometheus instance.
 
+import crypto from 'crypto';
 import { Router } from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { getDb } from '../db/index.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 import { getCacheStats } from '../services/cache.js';
 import { getSemanticCacheStats } from '../services/semantic-cache.js';
 
 export const metricsRouter = Router();
+
+/**
+ * Gate for a scrape. A Prometheus sidecar, Vector or a shell cron job has no
+ * dashboard session, so the only workable option is a shared token: set
+ * METRICS_TOKEN and send it as `Authorization: Bearer <token>` (or
+ * `X-Metrics-Token`). Anything else — no token configured, a wrong token, a
+ * missing header — falls through to the normal session gate, so turning this
+ * on never widens access: it only adds a second way in.
+ *
+ * The comparison is timing-safe; a scrape endpoint answers an unauthenticated
+ * caller, which is exactly where a byte-by-byte compare leaks a token.
+ */
+export function metricsAuth(req: Request, res: Response, next: NextFunction): void {
+  const expected = process.env.METRICS_TOKEN?.trim();
+  if (expected) {
+    const header = req.headers.authorization ?? '';
+    const bearer = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+    const given = bearer || String(req.headers['x-metrics-token'] ?? '').trim();
+    const a = Buffer.from(given);
+    const b = Buffer.from(expected);
+    if (a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b)) {
+      next();
+      return;
+    }
+  }
+  requireAuth(req, res, next);
+}
 
 /**
  * Escape a label value for the exposition format: backslash, double quote and

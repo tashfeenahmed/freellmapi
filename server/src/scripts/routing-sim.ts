@@ -13,7 +13,7 @@ import { encrypt } from '../lib/crypto.js';
 import {
   routeRequest, refreshStatsCache, setRoutingStrategy, getRoutingScores,
 } from '../services/router.js';
-import type { RoutingStrategy } from '../services/scoring.js';
+import { CHAIN_STRATEGIES, type RoutingStrategy } from '../services/scoring.js';
 
 interface Profile {
   platform: string; modelId: string; name: string;
@@ -113,7 +113,7 @@ function main() {
     console.log(`    ${p.name.padEnd(22)} ${p.sizeLabel.padEnd(9)} success ${rate}%  ${tps} tok/s  ${p.ttfbMs}ms ttfb`);
   }
 
-  const strategies: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest'];
+  const strategies: readonly RoutingStrategy[] = CHAIN_STRATEGIES;
   for (const strat of strategies) {
     setRoutingStrategy(strat);
     refreshStatsCache(getDb(), true);

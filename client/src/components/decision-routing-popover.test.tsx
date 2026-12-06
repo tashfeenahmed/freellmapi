@@ -16,7 +16,7 @@ vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
 const status = (over: Partial<DecisionRoutingStatus> = {}): DecisionRoutingStatus => ({
   model: 'auto', minProbability: 0.5, ready: true, hasModels: true, keyPlatforms: ['cloudflare', 'openrouter'],
-  counts: { smartest: 3, fastest: 5, balanced: 2, reliable: 0 }, fallbacks: { low_confidence: 1 }, ...over,
+  counts: { smartest: 3, fastest: 5, balanced: 2, reliable: 0, cheapest: 1 }, fallbacks: { low_confidence: 1 }, ...over,
 })
 
 let root: Root
@@ -86,13 +86,13 @@ it('shows settings, enabled decision models and since-restart picks', async () =
   expect(body()).toContain('Decision routing')
   const select = document.body.querySelector('select') as HTMLSelectElement
   expect([...select.options].map(o => o.textContent)).toEqual(['Auto (first available)', 'Clef Flash'])
-  expect(body()).toContain('Picks since restart (10)')
+  expect(body()).toContain('Picks since restart (11)')
   expect(body()).toContain('1 routed as Balanced')
   expect(body()).not.toContain('No decision model is ready')
 })
 
 it('warns when no decision model can answer, with a button to the missing key', async () => {
-  await open(status({ ready: false, counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0 }, fallbacks: {} }))
+  await open(status({ ready: false, counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0, cheapest: 0 }, fallbacks: {} }))
   expect(body()).toContain('No decision model is ready')
   expect(body()).not.toContain('Picks since restart')
   await click('Add OpenRouter key')
@@ -120,7 +120,7 @@ it('saves the chosen model and minimum confidence only on Apply', async () => {
 })
 
 describe('Decision setup guide (pill without a usable key)', () => {
-  const notReady = status({ ready: false, counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0 }, fallbacks: {} })
+  const notReady = status({ ready: false, counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0, cheapest: 0 }, fallbacks: {} })
 
   it('opens a guide with one Add key button per provider instead of switching', async () => {
     await render(<DecisionSetupGuide status={notReady} className="pill">Decision</DecisionSetupGuide>)
