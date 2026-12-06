@@ -1,4 +1,5 @@
 import { proxyFetch } from '../lib/proxy.js';
+import { eligibleSpacesIdentity, SPACES_KEY_HINT } from '../providers/hfspaces.js';
 import { MediaError, sniffImageMime, type ImageParams, type VideoParams } from './media.js';
 
 type Route = { kind: 'image' | 'video'; space: string; host: string; endpoint: string; size: string; inputs: (prompt: string) => unknown[] };
@@ -28,20 +29,20 @@ async function generate(route: Route, key: string|null, prompt: string, caller?:
     if(!r.ok){await r.body?.cancel();return fail('Spaces returned HTTP '+r.status,r.status);}
     return bounded(r,max);
   }
-  let jwt='';
+  const queueHeaders = new Headers();
   if(key && key!=='no-key'){
-    // Raw personal tokens stay on the Hub. Never send them to a publisher's Space.
     const headers={Authorization:'Bearer '+key};
     const user=JSON.parse((await request(new URL('https://huggingface.co/api/whoami-v2'),{headers},128*1024)).toString());
-    if(user.type!=='user'||user.isPro!==false) return fail('Spaces needs a Free account to prevent paid overages',403);
-    const grant=JSON.parse((await request(new URL('https://huggingface.co/api/spaces/'+route.space+'/jwt'),{headers},32*1024)).toString());
-    if(typeof grant.token!=='string'||grant.token.length>12000||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(grant.token))return fail('Invalid scoped Space credential');
-    jwt=grant.token;
+    if(!eligibleSpacesIdentity(user))return fail(SPACES_KEY_HINT,403);
+    queueHeaders.set('Authorization',headers.Authorization);
   }
-  function spaceUrl(p:string){const u=new URL(origin+p);if(jwt)u.searchParams.set('__sign',jwt);return u;}
-  const submitted=JSON.parse((await request(spaceUrl(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:route.inputs(prompt)})},32768)).toString());
+  // The documented HTTP API attributes quota via Bearer on submit and poll, not __sign.
+  // Both requests use pinned hosts and paths; downloads receive no credentials.
+  const submitHeaders=new Headers(queueHeaders);submitHeaders.set('Content-Type','application/json');
+  const submitted=JSON.parse((await request(new URL(origin+path),{method:'POST',headers:submitHeaders,body:JSON.stringify({data:route.inputs(prompt)})},32768)).toString());
   if(typeof submitted.event_id!=='string'||!/^[-\w]{1,100}$/.test(submitted.event_id))return fail('Invalid Spaces event ID');
-  const stream=(await request(spaceUrl(path+'/'+submitted.event_id),{headers:{Accept:'text/event-stream'}},512*1024)).toString();
+  const pollHeaders=new Headers(queueHeaders);pollHeaders.set('Accept','text/event-stream');
+  const stream=(await request(new URL(origin+path+'/'+submitted.event_id),{headers:pollHeaders},512*1024)).toString();
   const event=stream.match(/^event: complete\r?\ndata: ([^\r\n]+)$/m);
   if(!event){if(/quota|rate.limit/i.test(stream))return fail('Spaces daily allowance exhausted',429);return fail('Space did not complete generation');}
   const result=JSON.parse(event[1])?.[0];
@@ -49,7 +50,7 @@ async function generate(route: Route, key: string|null, prompt: string, caller?:
   const url=typeof file?.url==='string'&&URL.canParse(file.url)?new URL(file.url):null;
   // Follow only a Gradio-generated file on this exact Space. Never follow redirects or forward upstream query strings.
   if(!url||url.origin!==origin||url.username||url.password||!/^\/gradio_api\/file=\/tmp\/gradio\/[a-fA-F0-9]+\/[\w. -]+\.(?:png|webp|jpe?g|mp4)$/i.test(url.pathname)||url.pathname.includes('..'))return fail('Invalid Space output file');
-  return request(spaceUrl(url.pathname),{},(route.kind==='video'?32:12)*1024*1024);
+  return request(new URL(origin+url.pathname),{},(route.kind==='video'?32:12)*1024*1024);
 }
 export async function spacesImage(model:string,key:string|null,p:ImageParams,signal?:AbortSignal) {
   const r=routes.get(model);
