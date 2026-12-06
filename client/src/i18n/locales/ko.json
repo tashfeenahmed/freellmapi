@@ -1435,5 +1435,20 @@
     "keyPausedUntil": "{time}까지 일시 중지",
     "keyPaused": "무료 한도로 일시 중지됨",
     "groupPaused": "{count}개 일시 중지"
+  },
+  "webhooks": {
+    "title": "Webhook endpoints",
+    "description": "Tell another system when a request fails, a key runs out or a batch finishes. Deliveries never sit in the request path.",
+    "empty": "No endpoints yet.",
+    "urlLabel": "Endpoint URL",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Events",
+    "allEvents": "All events",
+    "eventsHint": "Leave every box unchecked to receive all event types.",
+    "add": "Add endpoint",
+    "adding": "Adding…",
+    "invalidUrl": "Enter an http(s) URL.",
+    "stats": "{delivered} delivered · {failed} failed · {queued} queued",
+    "loadFailed": "Could not load endpoints."
   }
 }

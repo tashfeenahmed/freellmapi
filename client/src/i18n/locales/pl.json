@@ -1435,5 +1435,20 @@
     "keyPausedUntil": "Wstrzymany do {time}",
     "keyPaused": "Wstrzymany przez limity",
     "groupPaused": "{count} wstrzymane"
+  },
+  "webhooks": {
+    "title": "Adresy webhooków",
+    "description": "Powiadom inny system, gdy żądanie się nie powiedzie, skończy się limit klucza lub zakończy się batch. Wysyłka nigdy nie trafia na ścieżkę żądania.",
+    "empty": "Brak adresów.",
+    "urlLabel": "Adres URL punktu",
+    "urlPlaceholder": "https://example.com/hooks/llm",
+    "eventsLabel": "Zdarzenia",
+    "allEvents": "Wszystkie zdarzenia",
+    "eventsHint": "Zostaw wszystkie pola odznaczone, aby odbierać wszystkie typy zdarzeń.",
+    "add": "Dodaj punkt",
+    "adding": "Dodawanie…",
+    "invalidUrl": "Podaj adres http(s).",
+    "stats": "{delivered} dostarczonych · {failed} nieudanych · {queued} w kolejce",
+    "loadFailed": "Nie udało się wczytać punktów."
   }
 }

@@ -682,7 +682,8 @@ a second way in.
 
 `GET /api/webhooks`, `POST /api/webhooks` (`{ "url": "https://...", "events": ["request.failed"] }`),
 and `DELETE /api/webhooks/:id` manage outbound webhook targets; `WEBHOOK_URL` seeds
-one when nothing is registered. Events are `request.failed` (a whole failover
+one when nothing is registered. The dashboard's Keys → API key tab edits the same
+list, including a delivery counter, so a receiver can be added without the API. Events are `request.failed` (a whole failover
 chain was exhausted), `key.exhausted`, `provider.down`, `batch.completed`, and
 `cache.milestone`. Each delivery is a single JSON `POST` with an OpenAI-style
 envelope:

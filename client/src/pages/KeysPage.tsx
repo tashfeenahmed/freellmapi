@@ -16,6 +16,7 @@ import { UnifiedKeySection } from '@/components/keys/unified-key-section'
 import { ClientProfilesSection } from '@/components/keys/client-profiles-section'
 import { ProxySettingsSection } from '@/components/keys/proxy-settings-section'
 import { BackupsSection } from '@/components/keys/backups-section'
+import { WebhooksSection } from '@/components/keys/webhooks-section'
 import { AnthropicSection } from '@/components/keys/anthropic-section'
 import { ProviderList } from '@/components/keys/provider-list'
 import { ProviderChecklistSection } from '@/components/keys/provider-checklist-section'
@@ -122,6 +123,7 @@ export default function KeysPage() {
             <ClientProfilesSection />
             <ProxySettingsSection />
             <BackupsSection />
+            <WebhooksSection />
           </>
         )}
 
