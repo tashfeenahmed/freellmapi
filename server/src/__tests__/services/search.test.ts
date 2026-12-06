@@ -256,10 +256,9 @@ describe('search service', () => {
 
       mockFetch(() => json(badKey, 422));
       expect(await brave.validateKey('bad')).toMatchObject({ valid: false });
-      // A 422 that is not a bad token still means Brave accepted the key
-      // (parameter or quota), same as before the plan check.
+      // A generic parameter error does not establish Search entitlement.
       mockFetch(() => json({ error: { code: 'VALIDATION', detail: 'Unable to validate request parameter(s)', status: 422 } }, 422));
-      expect(await brave.validateKey('validation')).toBe(true);
+      await expect(brave.validateKey('validation')).rejects.toThrow(/inconclusive/);
     });
 
     it('rejects Answers, Autosuggest and Spellcheck keys that 200 without web or mixed, or with another plan limit (#2324)', async () => {
@@ -286,27 +285,11 @@ describe('search service', () => {
         error: expect.stringMatching(/Answers plan/),
       });
 
-      // Search shape, but the per-second limit is not Search's 50.
-      mockFetch(() => json(
-        { type: 'search', query: { original: 'ping' }, mixed: {}, web: { results: [] } },
-        200,
-        { 'X-RateLimit-Limit': '2, 0' },
-      ));
-      await expect(brave.validateKey('answers-shaped')).resolves.toMatchObject({
-        valid: false,
-        error: expect.stringMatching(/Answers plan/),
-      });
-
-      // First field is the whole per-second limit, not a string prefix of it.
-      mockFetch(() => json(
-        { type: 'search', query: { original: 'ping' }, mixed: {} },
-        200,
-        { 'X-RateLimit-Limit': '500, 0' },
-      ));
-      await expect(brave.validateKey('five-hundred')).resolves.toMatchObject({
-        valid: false,
-        error: expect.stringMatching(/X-RateLimit-Limit 500/),
-      });
+      // Traffic may have a different contract or pass through a header-stripping proxy.
+      for (const limit of ['2, 0', '500, 0', 'unknown']) {
+        mockFetch(() => json({ type: 'search', query: {}, mixed: {} }, 200, { 'X-RateLimit-Limit': limit }));
+        expect(await brave.validateKey('search')).toBe(true);
+      }
 
       // Search limit, but the body is the other-plan shape (no web, no mixed).
       mockFetch(() => json(otherPlan, 200, { 'X-RateLimit-Limit': '50, 0' }));
@@ -315,12 +298,10 @@ describe('search service', () => {
         error: expect.stringMatching(/no web or mixed/),
       });
 
-      // A 200 Search body with no rate-limit header is not a confirmed Search key.
       mockFetch(() => json({ type: 'search', query: { original: 'ping' }, mixed: {} }));
-      await expect(brave.validateKey('no-header')).resolves.toMatchObject({
-        valid: false,
-        error: expect.stringMatching(/X-RateLimit-Limit did not start with the Search plan limit \(50\)/),
-      });
+      expect(await brave.validateKey('no-header')).toBe(true);
+      mockFetch(() => json({ unexpected: 'gateway format changed' }));
+      await expect(brave.validateKey('bad-shape')).rejects.toThrow(/inconclusive/);
     });
 
     it('benches a non-Search key whose 200 has no web or mixed, and does not retry it on the next search (#2324)', async () => {
@@ -398,7 +379,7 @@ describe('search service', () => {
       mockFetch(() => json({}, 401));
       expect(await brave.validateKey('k')).toMatchObject({ valid: false });
       mockFetch(() => json({ error: { code: 'QUOTA_LIMITED' } }, 429));
-      expect(await brave.validateKey('k')).toBe(true);
+      await expect(brave.validateKey('k')).rejects.toThrow(/inconclusive/);
     });
   });
 
