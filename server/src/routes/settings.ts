@@ -39,7 +39,7 @@ import {
   setSystemDateMode,
 } from '../lib/system-date.js';
 import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
-import { isPiiRedactionEnabled, PII_REDACTION_SETTING } from '../lib/pii.js';
+import { isPiiRedactionEnabled, PII_REDACTION_SETTING, redactText } from '../lib/pii.js';
 import {
   applyDeclarativeConfig,
   DeclarativeConfigValidationError,
@@ -758,6 +758,26 @@ settingsRouter.put('/pii-redaction', (req: Request, res: Response) => {
   }
   setSetting(PII_REDACTION_SETTING, enabled ? '1' : '0');
   res.json(piiRedactionState());
+});
+
+// A dry run of the redactor, so the switch can be evaluated before it is trusted.
+// Only the redacted text and a count come back: the placeholder-to-original
+// mapping is the sensitive part of a redaction pass and never leaves the server.
+// Twenty thousand characters is far more than a prompt needs and keeps a paste
+// of a whole file from turning into a regex sweep over megabytes.
+settingsRouter.post('/pii-redaction/preview', (req: Request, res: Response) => {
+  const { text } = (req.body ?? {}) as { text?: unknown };
+  if (typeof text !== 'string') {
+    res.status(400).json({ error: { message: '`text` must be a string', type: 'invalid_request_error' } });
+    return;
+  }
+  if (text.length > 20_000) {
+    res.status(400).json({ error: { message: '`text` is limited to 20000 characters', type: 'invalid_request_error' } });
+    return;
+  }
+  const result = redactText(text);
+  const count = Object.values(result.counts).reduce((total, n) => total + (n ?? 0), 0);
+  res.json({ redacted: result.text, count });
 });
 
 settingsRouter.post('/declarative-config', (req: Request, res: Response) => {

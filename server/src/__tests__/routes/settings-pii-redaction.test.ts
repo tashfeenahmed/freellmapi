@@ -45,6 +45,35 @@ describe('/api/settings/pii-redaction', () => {
     expect((await call('GET')).body).toEqual({ enabled: false, source: 'setting' });
   });
 
+  it('previews the redacted text without returning the mapping', async () => {
+    const res = await fetchApp(app, '/api/settings/pii-redaction/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text: 'Write to anna@example.com, order 1234567890' }),
+    });
+    expect(res.status).toBe(200);
+    // The email is redacted; the ten-digit order number fails the NIP check
+    // digit and is deliberately left alone.
+    expect(res.body).toEqual({ redacted: 'Write to [EMAIL_1], order 1234567890', count: 1 });
+  });
+
+  it('rejects a non-string or oversized preview body', async () => {
+    const notString = await fetchApp(app, '/api/settings/pii-redaction/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text: 42 }),
+    });
+    expect(notString.status).toBe(400);
+
+    const tooLong = await fetchApp(app, '/api/settings/pii-redaction/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text: 'x'.repeat(20_001) }),
+    });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.error.message).toContain('20000');
+  });
+
   it('rejects a non-boolean payload', async () => {
     const res = await call('PUT', { enabled: 'yes' });
     expect(res.status).toBe(400);

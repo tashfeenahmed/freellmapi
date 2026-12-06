@@ -59,6 +59,38 @@ it('shows the stored state and flips it through the settings endpoint', async ()
   expect(toggle.getAttribute('aria-checked')).toBe('true')
 })
 
+async function typeSample(value: string) {
+  const textarea = container.querySelector<HTMLTextAreaElement>('#pii-sample')!
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+  act(() => {
+    setter.call(textarea, value)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+it('shows the text an upstream would receive, without the mapping', async () => {
+  vi.mocked(apiFetch).mockImplementation(async (path, init) => {
+    if (path === '/api/settings/pii-redaction/preview') {
+      return { redacted: 'Call [EMAIL_1] please', count: 1 }
+    }
+    return init?.method === 'PUT' ? { enabled: true, source: 'setting' } : { enabled: false, source: 'default' }
+  })
+  await render()
+
+  typeSample('Call anna@example.com please')
+  const run = [...container.querySelectorAll<HTMLButtonElement>('button')]
+    .find(button => button.textContent === 'Show what the model sees')!
+  expect(run.disabled).toBe(false)
+  await act(async () => { run.click() })
+  await flush()
+
+  const post = vi.mocked(apiFetch).mock.calls.find(([, init]) => init?.method === 'POST')
+  expect(post?.[0]).toBe('/api/settings/pii-redaction/preview')
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({ text: 'Call anna@example.com please' })
+  expect(container.textContent).toContain('1 identifiers replaced')
+  expect(container.querySelector('pre')?.textContent).toBe('Call [EMAIL_1] please')
+})
+
 it('explains when the environment provides the default', async () => {
   vi.mocked(apiFetch).mockImplementation(async () => ({ enabled: true, source: 'env' }))
   await render()
