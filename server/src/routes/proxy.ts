@@ -33,11 +33,14 @@ import { isFusionModel, runFusion, fusionConfigSchema, FusionError, FUSION_MODEL
 import { isRetryableError, isPaymentRequiredError, isModelNotFoundError, isModelAccessForbiddenError, isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { logRequest } from '../lib/request-log.js';
 import { observeServedModel } from '../lib/served-model.js';
-import { parseCacheDirective, cacheActive, isCacheableTemperature, computeCacheKey, getCachedResponse, storeCachedResponse, getCachedStreamResponse, storeCachedStreamResponse, STREAM_CACHE_MAX_BYTES } from '../services/cache.js';
+import { parseCacheDirective, cacheActive, isCacheableTemperature, computeCacheKey, getCachedResponse, storeCachedResponse, getCachedStreamResponse, storeCachedStreamResponse, STREAM_CACHE_MAX_BYTES, cacheTtlMs } from '../services/cache.js';
+import { semanticEligibility, storeSemanticEntry, findSemanticMatch, isSemanticCacheEnabled } from '../services/semantic-cache.js';
 import { normalizeIdempotencyKey, hashIdempotencyKey, computeIdempotencyFingerprint, lookupIdempotencyReplay, storeIdempotencyResult } from '../services/idempotency.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, exhaustedRetryError, setFallbackHeaders, exhaustionErrorPayload, setExhaustionHeaders, type AttemptRecord, REASONING_HOLD_MAX_MS } from '../lib/fallback-loop.js';
 import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
+import { isPiiRedactionEnabled, redactMessages, restoreText } from '../lib/pii.js';
+import { emitWebhookEvent } from '../services/webhooks.js';
 import { samplingParamSchemaFields, pickSamplingParams, supportedParametersForPlatforms } from '../lib/sampling-params.js';
 import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
@@ -2186,6 +2189,22 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // bytes (see lib/image-normalize.ts). Mutates the image blocks in place.
   await normalizeMessageImages(messages);
 
+  // Opt-in PII redaction (lib/pii.ts). Runs after every prompt-injection step
+  // (an enforced system prompt is not secret) and before estimation, so the
+  // token count, the cache key and what actually leaves the process all
+  // describe the redacted prompt. The mapping is request-local and is used
+  // once, on the way out, to put the caller's own values back in the answer.
+  let piiMapping = new Map<string, string>();
+  if (isPiiRedactionEnabled()) {
+    const redacted = redactMessages(messages);
+    piiMapping = redacted.mapping;
+    if (piiMapping.size > 0) {
+      // Tell the caller their prompt was transformed; the count of each kind
+      // is enough to debug without echoing the values back.
+      res.setHeader('X-FreeLLM-PII-Redacted', String(piiMapping.size));
+    }
+  }
+
   // Token estimation is intentionally a heuristic (~4 chars per token). Used
   // for routing decisions (skip a model whose budget is too small) and for
   // streaming bookkeeping where the provider doesn't echo a final usage count.
@@ -2466,33 +2485,72 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         compression: compressionResult.cacheKey,
       })
     : null;
+  // Near-duplicate layer (services/semantic-cache.ts): consulted only after an
+  // exact miss, and only for requests it considers safe to approximate. The
+  // replay itself goes through the exact store under the MATCHED key, so token
+  // accounting, TTL and eviction stay in one place.
+  let semanticLookup: { text: string } | null = null;
+  let semanticReplayKey: string | null = null;
+  let semanticSimilarity: number | null = null;
+  if (cacheKey && !stream && isSemanticCacheEnabled()) {
+    const eligible = semanticEligibility({
+      messages, temperature,
+      tools,
+      response_format: req.body?.response_format ?? undefined,
+    });
+    if (eligible.ok) {
+      // A matched entry may belong to a streaming store; only the JSON store
+      // has something to replay for a buffered request.
+      const match = findSemanticMatch(eligible.text, {
+        ttlMs: cacheTtlMs(),
+        // A matched key whose exact entry already expired (or was evicted)
+        // must not be replayed; the peek must also not count as a cache hit.
+        isExpired: key => getCachedResponse(key, undefined, { peek: true }) === null,
+      });
+      semanticLookup = { text: eligible.text };
+      if (match) {
+        semanticReplayKey = match.cacheKey;
+        semanticSimilarity = match.similarity;
+      }
+    }
+  }
   if (cacheKey) {
-    if (stream) {
+    const exactStreamHit = stream ? getCachedStreamResponse(cacheKey) : null;
+    if (stream && exactStreamHit) {
       // Streaming hit: replay the captured SSE frame sequence verbatim —
       // same zero-quota rationale as a JSON hit, with first-byte semantics
       // preserved (the frames include the leading content chunks, so the
       // first token arrives immediately).
-      const streamHit = getCachedStreamResponse(cacheKey);
-      if (streamHit) {
-        res.setHeader('Content-Type', 'text/event-stream');
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Connection', 'keep-alive');
-        res.setHeader('X-Routed-Via', 'cache');
-        res.setHeader('X-FreeLLM-Cache', 'HIT');
-        res.write(streamHit.sse);
-        res.end();
-        return;
-      }
-    } else {
-      const hit = getCachedResponse(cacheKey);
-      if (hit) {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Routed-Via', 'cache');
+      res.setHeader('X-FreeLLM-Cache', 'HIT');
+      res.write(exactStreamHit.sse);
+      res.end();
+      return;
+    }
+    if (!stream) {
+      const exactHit = getCachedResponse(cacheKey);
+      if (exactHit) {
         // A hit consumes NO provider quota, so recordRequest/recordTokens are
         // deliberately skipped and the reply is not re-logged as provider usage.
         // The savings are reported separately by GET /api/cache/stats.
         res.setHeader('X-Routed-Via', 'cache');
         res.setHeader('X-FreeLLM-Cache', 'HIT');
-        res.json(withExecutionId(hit.body, requestGroupId));
+        res.json(withExecutionId(exactHit.body, requestGroupId));
         return;
+      }
+      if (semanticReplayKey && semanticSimilarity !== null) {
+        const near = getCachedResponse(semanticReplayKey);
+        if (near) {
+          res.setHeader('X-Routed-Via', 'cache');
+          res.setHeader('X-FreeLLM-Cache', 'HIT');
+          res.setHeader('X-FreeLLM-Cache-Match', 'semantic');
+          res.setHeader('X-FreeLLM-Cache-Similarity', semanticSimilarity.toFixed(4));
+          res.json(withExecutionId(near.body, requestGroupId));
+          return;
+        }
       }
     }
   }
@@ -2830,7 +2888,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         // carries a structured-output request (→ 'json': buffer everything,
         // enforce JSON at end) or provably cannot (→ 'passthrough': flush and
         // stream normally).
-        let mode: 'undecided' | 'passthrough' | 'dialect' | 'json' = 'undecided';
+        let mode: 'undecided' | 'passthrough' | 'dialect' | 'json' | 'pii' = 'undecided';
         let heldText = '';
         const preamble: unknown[] = []; // role-only chunks held until flush
         const toolCallAcc = new ToolCallAccumulator();
@@ -3047,6 +3105,14 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               // response_format must be caught here, before any byte leaves —
               // the client asked for machine-readable output, not an essay.
               mode = 'json';
+            } else if (piiMapping.size > 0) {
+              // A redacted request's answer has to be restored before the
+              // client sees it, and a placeholder can straddle two deltas.
+              // Holding the text until the stream ends (the same buffer the
+              // JSON path uses) makes the restore a single pass over the
+              // complete answer; the cost is first-token latency for the one
+              // operator who turned redaction on.
+              mode = 'pii';
             } else if (!wantsTools || !couldBecomeDialectMarker(probe) || probe.length > 256) {
               mode = 'passthrough';
               flushHeaders();
@@ -3165,6 +3231,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           }
 
           flushHeaders();
+          if (mode === 'pii') {
+            heldText = restoreText(heldText, piiMapping);
+          }
           if (heldText.length > 0) {
             writeChunk(mkChunk({ content: heldText }, null));
           }
@@ -3454,6 +3523,14 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         setFallbackHeaders(res, attempt, attemptLog);
         // Normalize array-shaped message.content to a string on the way out (#166).
         const outboundBody = sanitizeResponse(normalizeOutboundContent(result));
+        // Put the caller's own identifiers back (lib/pii.ts). The upstream
+        // only ever saw placeholders; the client gets what it wrote.
+        if (piiMapping.size > 0) {
+          for (const choice of outboundBody.choices ?? []) {
+            const content = choice?.message?.content;
+            if (typeof content === 'string') choice.message.content = restoreText(content, piiMapping);
+          }
+        }
         res.setHeader('X-FreeLLM-Cache', cacheKey ? 'MISS' : 'OFF');
 
         // #1084: agents show zero context usage when the upstream omits
@@ -3506,6 +3583,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             promptTokens,
             completionTokens,
           });
+          // Index the prompt alongside the exact entry so a reworded repeat can
+          // hit the approximate layer (which replays through this entry).
+          if (semanticLookup) storeSemanticEntry(cacheKey, semanticLookup.text);
         }
 
         traceRouteEvent('Proxy', {
@@ -3554,7 +3634,15 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       res.status(502).json(body);
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
-      // No more models available.
+      // No more models available. A whole chain dying is the one failure an
+      // operator must hear about even when no dashboard is open; the payload
+      // carries counts and a code, never prompt text.
+      emitWebhookEvent('request.failed', {
+        surface: 'chat.completions',
+        status: exhaustion.status,
+        code: exhaustion.code,
+        attempts: info.attempts.length,
+      });
       const body = { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId };
       if (sseHeadersFlushed || res.headersSent) {
         writeOpenAiSseError(res, body);

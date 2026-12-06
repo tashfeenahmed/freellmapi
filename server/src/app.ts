@@ -32,6 +32,10 @@ import { mcpRouter } from './routes/mcp.js';
 import { statusRouter, providersRouter } from './routes/status.js';
 import { geminiRouter } from './routes/gemini.js';
 import { ollamaRouter } from './routes/ollama.js';
+import { batchesRouter } from './routes/batches.js';
+import { metricsRouter } from './routes/metrics.js';
+import { webhooksRouter } from './routes/webhooks.js';
+import { realtimeRouter } from './routes/realtime.js';
 import { urlTokenRouter } from './routes/url-tokens.js';
 import { updateRouter } from './routes/update.js';
 import { moderationRouter } from './routes/moderation.js';
@@ -245,6 +249,15 @@ export function createApp(config?: Config) {
     next();
   });
 
+  // Batch uploads are a JSONL FILE, not JSON: OpenAI's clients POST the raw
+  // lines with Content-Type: application/jsonl (or text/plain). Without this
+  // parser the body would arrive unparsed and every uploaded batch would look
+  // empty. Scoped to the one path and mounted first, so it cannot shadow the
+  // JSON parser that every other surface relies on.
+  app.use(
+    '/v1/batches',
+    express.text({ type: ['application/jsonl', 'text/plain', 'application/x-ndjson'], limit: cfg.requestBodyLimitBytes }),
+  );
   app.use(
     ['/v1', '/v1beta', '/mcp', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings'],
     express.json({ limit: cfg.requestBodyLimitBytes }),
@@ -335,6 +348,11 @@ export function createApp(config?: Config) {
   // must not open this surface.
   app.use('/api/backups', requireAuth, backupsRouter);
   app.use('/api/cache', requireAuth, cacheRouter);
+  // Prometheus scrape target (text exposition format). Dashboard-gated: the
+  // numbers are per-provider operational detail, not public status.
+  app.use('/api/metrics', requireAuth, metricsRouter);
+  // Outbound webhook endpoints (alerting), dashboard-gated like the rest.
+  app.use('/api/webhooks', requireAuth, webhooksRouter);
   app.use('/api/compression', requireAuth, compressionRouter);
   app.use('/api/update', requireAuth, updateRouter);
 
@@ -374,6 +392,10 @@ export function createApp(config?: Config) {
   app.use('/v1', moderationRouter);
   // OpenAI Responses API shim (Codex CLI requires wire_api="responses"; see #96)
   app.use('/v1', responsesRouter);
+  // OpenAI Batch API (async, quota-paced jobs) — see services/batches.ts.
+  app.use('/v1', batchesRouter);
+  // Buffered Realtime bridge: the Realtime event shapes answered over POST.
+  app.use('/v1', realtimeRouter);
 
   // Native Gemini wire surface for Gemini CLI and Gemini-lineage agents.
   app.use('/v1beta', createProxyRateLimiter(cfg.proxyRateLimitRpm));
