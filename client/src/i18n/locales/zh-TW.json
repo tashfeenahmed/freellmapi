@@ -569,6 +569,7 @@
     "pasteKeyPlaceholder": "在此貼上金鑰",
     "pasteSeveral": "貼上多個",
     "keyOptionalHint": "選填：留空則使用匿名免費方案（依 IP 限速），或貼上您自己的金鑰以使用您的帳戶。",
+    "spacesTokenHint": "選填：所選發布者的 Space 會收到你的權杖。請使用免費個人帳戶中僅允許推論的專用權杖，或留空以匿名存取。",
     "enable": "啟用",
     "noProviderKeys": "尚無提供者金鑰。在上方新增一個即可開始路由。",
     "filterPlaceholder": "篩選提供者或金鑰",

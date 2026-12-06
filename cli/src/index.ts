@@ -477,6 +477,8 @@ export function claudeLaunchEnv(
   return env;
 }
 
+const CLAUDE_ROUTING_NOTE = 'Claude names in the model picker are routing labels. The gateway may select a different model. Check the request log or the response model to see which one answered.\n';
+
 async function launchClaude(options: CliOptions): Promise<number> {
   const apiKey = options.apiKey ?? await promptForKey();
   const rosters = await catalogs(options.url, apiKey);
@@ -488,7 +490,11 @@ async function launchClaude(options: CliOptions): Promise<number> {
   const env = claudeLaunchEnv(
     options, apiKey, rosters.available, process.env, os.homedir(), rosters.full,
   );
+fix/issue-2313-claude-label-warning
   process.stderr.write(`Note: ${CLAUDE_LABELS_NOTE}\n`);
+=======
+  process.stderr.write(CLAUDE_ROUTING_NOTE);
+ main
   return runChild('claude', options.args, env);
 }
 
@@ -575,6 +581,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
   if (command.startsWith('setup-')) {
     await setup(command, options);
+    if (command === 'setup-claude') process.stderr.write(CLAUDE_ROUTING_NOTE);
     return 0;
   }
   if (command === 'doctor') return runDoctor(options);

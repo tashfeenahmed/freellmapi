@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "incolla la chiave qui",
     "pasteSeveral": "Incolla diverse",
     "keyOptionalHint": "Facoltativa: lascia vuoto per usare il livello gratuito anonimo (limitato per IP) oppure incolla la tua chiave per usare il tuo account.",
+    "spacesTokenHint": "Facoltativo: lo Space del fornitore selezionato riceve il tuo token. Usa un token dedicato alla sola inferenza di un account personale gratuito, oppure lascia vuoto per l’accesso anonimo.",
     "enable": "Abilita",
     "noProviderKeys": "Nessuna chiave fornitore ancora. Aggiungine una sopra per iniziare il routing.",
     "filterPlaceholder": "Filtra fornitori o chiavi",

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "dán chìa khóa vào đây",
     "pasteSeveral": "Dán nhiều khóa",
     "keyOptionalHint": "Tùy chọn: để trống để dùng gói miễn phí ẩn danh (giới hạn theo IP), hoặc dán khóa của bạn để dùng tài khoản của bạn.",
+    "spacesTokenHint": "Không bắt buộc: Space của nhà phát hành đã chọn sẽ nhận token của bạn. Dùng token riêng chỉ có quyền suy luận từ tài khoản cá nhân miễn phí, hoặc để trống để dùng ẩn danh.",
     "enable": "Kích hoạt",
     "noProviderKeys": "Chưa có khóa nhà cung cấp nào. Thêm một ở trên để bắt đầu định tuyến.",
     "filterPlaceholder": "Lọc nhà cung cấp hoặc khóa",

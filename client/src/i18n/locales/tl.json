@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "I-paste ang key dito",
     "pasteSeveral": "I-paste ang marami",
     "keyOptionalHint": "Opsyonal: iwanang blangko para sa anonymous na libreng tier (may rate limit bawat IP), o i-paste ang sarili mong key para gamitin ang iyong account.",
+    "spacesTokenHint": "Opsyonal: matatanggap ng Space ng napiling publisher ang iyong token. Gumamit ng hiwalay na token para lang sa inference mula sa libreng personal na account, o iwang blangko para sa anonymous na paggamit.",
     "enable": "paganahin",
     "noProviderKeys": "Wala pang provider keys. Magdagdag ng isa sa itaas para simulan ang routing.",
     "filterPlaceholder": "I-filter ang mga provider o key",
