@@ -34,8 +34,8 @@ const modelEntrySchema = z.union([
     sizeLabel: z.string().min(1).max(40).optional(),
     monthlyTokenBudget: z.string().max(80).optional(),
     contextWindow: z.number().int().positive().nullable().optional(),
-    supportsVision: z.boolean().optional(),
-    supportsTools: z.boolean().optional(),
+    supportsVision: z.boolean().nullable().optional(),
+    supportsTools: z.boolean().nullable().optional(),
     fallbackEnabled: z.boolean().optional(),
   }),
 ]);
@@ -78,8 +78,8 @@ const modelSchema = z.object({
   monthlyTokenBudget: z.string().max(80).optional(),
   contextWindow: z.number().int().positive().nullable().optional(),
   enabled: z.boolean().optional(),
-  supportsVision: z.boolean().optional(),
-  supportsTools: z.boolean().optional(),
+  supportsVision: z.boolean().nullable().optional(),
+  supportsTools: z.boolean().nullable().optional(),
   fallbackEnabled: z.boolean().optional(),
 });
 
@@ -173,8 +173,8 @@ interface NormalizedCustomModel {
   sizeLabel?: string;
   monthlyTokenBudget?: string;
   contextWindow?: number | null;
-  supportsVision?: boolean;
-  supportsTools?: boolean;
+  supportsVision?: boolean | null;
+  supportsTools?: boolean | null;
   fallbackEnabled?: boolean;
 }
 
@@ -374,8 +374,8 @@ function registerCustomProvider(db: Db, input: z.infer<typeof customProviderSche
       model.sizeLabel ?? seed.sizeLabel,
       model.monthlyTokenBudget ?? '',
       model.contextWindow ?? null,
-      model.supportsVision ? 1 : 0,
-      model.supportsTools ? 1 : 0,
+      model.supportsVision === null ? 0 : (model.supportsVision ? 1 : 0),
+      model.supportsTools === null ? 0 : (model.supportsTools ? 1 : 0),
       keyId,
       endpointScope,
     );
@@ -482,8 +482,8 @@ function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
       input.monthlyTokenBudget ?? '',
       input.contextWindow ?? null,
       input.enabled === false ? 0 : 1,
-      input.supportsVision ? 1 : 0,
-      input.supportsTools ? 1 : 0,
+      input.supportsVision === null ? 0 : (input.supportsVision ? 1 : 0),
+      input.supportsTools === null ? 0 : (input.supportsTools ? 1 : 0),
     );
     const created = db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId) as { id: number };
     ensureFallbackRow(db, created.id, input.fallbackEnabled ?? input.enabled !== false);
@@ -510,7 +510,12 @@ function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
   };
   for (const key of Object.keys(patch) as Array<keyof ModelOverridePatch>) {
     assignments.push(`${columnMap[key]} = ?`);
-    values.push(key === 'supportsVision' || key === 'supportsTools' ? (patch[key] ? 1 : 0) : patch[key]);
+    if (key === 'supportsVision' || key === 'supportsTools') {
+      const val = patch[key];
+      values.push(val === null ? 0 : (val ? 1 : 0));
+    } else {
+      values.push(patch[key]);
+    }
   }
   if (input.enabled !== undefined) {
     assignments.push('enabled = ?');

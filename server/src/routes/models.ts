@@ -52,8 +52,8 @@ const modelUpdateSchema = z.object({
   monthlyTokenBudget: z.string().max(80).optional(),
   contextWindow: z.number().int().positive().nullable().optional(),
   enabled: z.boolean().optional(),
-  supportsVision: z.boolean().optional(),
-  supportsTools: z.boolean().optional(),
+  supportsVision: z.boolean().nullable().optional(),
+  supportsTools: z.boolean().nullable().optional(),
   fallbackEnabled: z.boolean().optional(),
 }).strict();
 
@@ -82,7 +82,12 @@ type ModelRow = {
 };
 
 function dbValue(key: keyof typeof MODEL_FIELD_COLUMNS, value: unknown): unknown {
-  if (key === 'enabled' || key === 'supportsVision' || key === 'supportsTools') return value ? 1 : 0;
+  if (key === 'enabled') return value ? 1 : 0;
+  if (key === 'supportsVision' || key === 'supportsTools') {
+    // Columns are NOT NULL DEFAULT 0: null (unverified) collapses to 0 on
+    // write; the export script re-derives the "unverified" state.
+    return value === null ? 0 : (value ? 1 : 0);
+  }
   return value;
 }
 
@@ -102,8 +107,8 @@ const createModelSchema = z.object({
   tpmLimit: z.number().int().positive().nullable().optional(),
   tpdLimit: z.number().int().positive().nullable().optional(),
   monthlyTokenBudget: budgetInputSchema.optional(),
-  supportsVision: z.boolean().optional(),
-  supportsTools: z.boolean().optional(),
+  supportsVision: z.boolean().nullable().optional(),
+  supportsTools: z.boolean().nullable().optional(),
   keyId: z.number().int().positive().nullable().optional(),
   endpointScope: z.string().nullable().optional(),
 }).strict();
@@ -199,8 +204,8 @@ modelsRouter.post('/', (req: Request, res: Response) => {
       tpdLimit: data.tpdLimit ?? null,
       monthlyTokenBudget: data.monthlyTokenBudget?.trim() ?? '',
       contextWindow: data.contextWindow ?? null,
-      supportsVision: data.supportsVision ? 1 : 0,
-      supportsTools: data.supportsTools !== undefined ? (data.supportsTools ? 1 : 0) : 1,
+      supportsVision: data.supportsVision === null ? 0 : (data.supportsVision ? 1 : 0),
+      supportsTools: data.supportsTools === null ? 0 : (data.supportsTools !== undefined ? (data.supportsTools ? 1 : 0) : 1),
       keyId: boundKeyId,
       endpointScope,
     });
@@ -233,8 +238,8 @@ modelsRouter.post('/', (req: Request, res: Response) => {
       tpmLimit: data.tpmLimit ?? null,
       tpdLimit: data.tpdLimit ?? null,
       monthlyTokenBudget: data.monthlyTokenBudget?.trim() ?? '',
-      supportsVision: Boolean(data.supportsVision),
-      supportsTools: data.supportsTools ?? true,
+      supportsVision: data.supportsVision === null ? null : Boolean(data.supportsVision),
+      supportsTools: data.supportsTools === null ? null : (data.supportsTools ?? true),
       enabled: true,
       source: 'custom',
       endpointScope: endpointScope || null,
