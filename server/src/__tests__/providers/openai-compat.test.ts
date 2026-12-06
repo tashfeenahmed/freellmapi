@@ -607,35 +607,30 @@ describe('OpenAICompatProvider', () => {
     expect(body.messages[0]).toEqual({ role: 'assistant', content: 'replayed turn' });
   });
 
-  it('strips assistant reasoning_content before sending messages to custom endpoints (#2315)', async () => {
-    let body: any = null;
-    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
-      body = JSON.parse((init as any).body);
-      return {
-        ok: true,
-        json: () => Promise.resolve({
-          id: 'id', object: 'chat.completion', created: 1, model: 'm',
-          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
-          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
-        }),
-      } as any;
+  it.each([
+    ['https://api.1min.ai/v1', false], ['https://1min.ai/v1', false],
+    ['https://opencode.ai/zen/v1', true], ['https://api.deepseek.com/v1', true],
+    ['https://api.1min.ai.example/v1', true],
+  ])('preserves the correct follow-up wire format on %s (#2315)', async (url, replay) => {
+    const history = [
+      { role: 'user' as const, content: 'Weather?' },
+      { role: 'assistant' as const, content: '', reasoning_content: 'previous reasoning',
+        tool_calls: [{ id: 'tc', type: 'function' as const, function: { name: 'weather', arguments: '{}' } }] },
+      { role: 'tool' as const, content: 'sunny', tool_call_id: 'tc' },
+    ];
+    const upstream = vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.messages[1].reasoning_content).toBe(replay ? 'previous reasoning' : undefined);
+      expect(body.messages[1].tool_calls).toEqual(history[1].tool_calls);
+      expect(body.messages[2]).toEqual(history[2]);
+      if (body.stream) return new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+      return Response.json({ id: 'id', model: 'm', choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }] });
     });
-
-    const custom = new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl: 'https://1min.ai/v1' });
-    await custom.chatCompletion(
-      'k',
-      [{
-        role: 'assistant',
-        content: 'replayed turn',
-        reasoning_content: 'private chain from a prior thinking turn',
-      }],
-      'custom-model',
-    );
-
-    // Custom endpoints are strict about unknown fields: reasoning_content must
-    // NOT reach the wire (1min.ai returns HTTP 400 otherwise — #2315).
-    expect(body.messages[0]).not.toHaveProperty('reasoning_content');
-    expect(body.messages[0]).toEqual({ role: 'assistant', content: 'replayed turn' });
+    const provider = new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl: String(url) });
+    await provider.chatCompletion('test', history, 'm');
+    for await (const _chunk of provider.streamChatCompletion('test', history, 'm')) { /* drain stream */ }
+    expect(upstream).toHaveBeenCalledTimes(2);
+    expect(history[1].reasoning_content).toBe('previous reasoning');
   });
 
   it('folds reasoning into content when content is empty (Ollama style — bare `reasoning` field)', async () => {
