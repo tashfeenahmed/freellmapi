@@ -9,6 +9,8 @@ export default defineConfig({
     // test's fetch mock. Its own tests switch it back on.
     env: { CLOUDFLARE_NEURON_ANALYTICS: '0' },
     include: ['src/__tests__/**/*.test.ts'],
+    // Transport-level retry for the loopback round trips every route test makes.
+    setupFiles: ['src/__tests__/setup/fetch-retry.ts'],
     coverage: {
       enabled: process.env.COVERAGE === '1',
       provider: 'v8',
