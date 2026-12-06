@@ -18,6 +18,7 @@
  * bytes served.
  */
 import fs from 'fs';
+import { capabilityExporter } from '../services/catalog-export-capabilities.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDb, getDb } from '../db/index.js';
@@ -93,6 +94,7 @@ function main() {
     .map((p) => ({ id: p.platform, name: p.name }))
     .sort((a, b) => a.id.localeCompare(b.id));
 
+  const capability = capabilityExporter(db);
   const catalogModels = models.map((m) => ({
     platform: m.platform,
     modelId: m.model_id,
@@ -109,8 +111,8 @@ function main() {
     monthlyTokenBudget: m.monthly_token_budget,
     contextWindow: m.context_window,
     enabled: m.enabled === 1,
-    supportsVision: m.supports_vision === 1,
-    supportsTools: m.supports_tools === 1,
+    supportsVision: capability(m.platform, m.model_id, 'supportsVision', m.supports_vision),
+    supportsTools: capability(m.platform, m.model_id, 'supportsTools', m.supports_tools),
     quirks: quirksByModel.get(quirkKey(m.platform, m.model_id)) ?? [],
   }));
 
