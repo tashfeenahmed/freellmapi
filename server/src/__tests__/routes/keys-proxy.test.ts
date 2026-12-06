@@ -5,16 +5,15 @@ import { initDb, getDb } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import { decryptProxyUrl } from '../../lib/key-proxy.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
+import { fetchApp } from '../helpers/test-server.js';
 
 let dashToken = '';
 
+// One-shot request through the shared helper: it retries the transport-only
+// failures (`fetch failed` with a bad port or a refused socket) that used to
+// make this file flake, and it always awaits the listener's close.
 async function request(app: Express, method: string, path: string, body?: any) {
-  const server = app.listen(0, '127.0.0.1');
-  if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
-  const addr = server.address() as any;
-  const url = `http://127.0.0.1:${addr.port}${path}`;
-
-  const res = await fetch(url, {
+  const res = await fetchApp(app, path, {
     method,
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -22,10 +21,7 @@ async function request(app: Express, method: string, path: string, body?: any) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-
-  const data = await res.json().catch(() => null);
-  server.close();
-  return { status: res.status, body: data };
+  return { status: res.status, body: res.body };
 }
 
 const PROXY_WITH_CREDS = 'socks5h://alice:hunter2@proxy.internal:1080';
