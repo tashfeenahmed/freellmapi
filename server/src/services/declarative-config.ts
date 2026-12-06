@@ -202,6 +202,14 @@ function readConfigFromEnv(): { source: string; value: unknown } | null {
  */
 class DeclarativeEntryError extends Error {}
 
+/**
+ * The config is wrong on its own terms (a bad shape, an unknown key, a
+ * `custom` key without a baseUrl). Distinct from DeclarativeEntryError, which
+ * is a skippable entry, and from a database failure, which is a bug: the HTTP
+ * entry point answers this one with 400 and lets everything else bubble up.
+ */
+export class DeclarativeConfigValidationError extends Error {}
+
 function encryptedKey(raw: string) {
   const { encrypted, iv, authTag } = encrypt(raw);
   return { encrypted, iv, authTag };
@@ -541,7 +549,7 @@ function applyFallbackEntry(db: Db, entry: z.infer<typeof fallbackEntrySchema>, 
 export function applyDeclarativeConfig(input: unknown, source = 'inline'): DeclarativeConfigResult {
   const parsed = declarativeConfigSchema.safeParse(input);
   if (!parsed.success) {
-    throw new Error(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
+    throw new DeclarativeConfigValidationError(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
   }
 
   const db = getDb();

@@ -39,6 +39,10 @@ import {
   setSystemDateMode,
 } from '../lib/system-date.js';
 import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
+import {
+  applyDeclarativeConfig,
+  DeclarativeConfigValidationError,
+} from '../services/declarative-config.js';
 
 export const settingsRouter = Router();
 
@@ -714,4 +718,26 @@ settingsRouter.post('/proxy/test', async (req: Request, res: Response) => {
       : getFetchRelayToken(),
   });
   res.json(result);
+});
+
+// ── Declarative config ─────────────────────────────────────────────────────
+//
+// The boot-time loader reads FREEAPI_CONFIG_JSON / FREEAPI_CONFIG_PATH and
+// stops there. This is the same schema applied on demand, so an IaC pipeline
+// can provision keys, custom endpoints, models, the fallback chain and routing
+// without restarting the process. Entries that depend on what the database
+// already holds (a second relay, an existing admin account) are skipped with a
+// warning the caller can read; a config that is wrong on its own terms changes
+// nothing and comes back as 400. Only a bug (a database failure) escapes as 500.
+settingsRouter.post('/declarative-config', (req: Request, res: Response) => {
+  try {
+    const result = applyDeclarativeConfig(req.body ?? {}, 'api');
+    res.json({ ok: true, result });
+  } catch (err) {
+    if (err instanceof DeclarativeConfigValidationError) {
+      res.status(400).json({ error: { type: 'invalid_declarative_config', message: err.message } });
+      return;
+    }
+    throw err;
+  }
 });
