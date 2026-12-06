@@ -354,6 +354,8 @@
     "fastestBlurb": "ഇപ്പോഴും പ്രവർത്തിക്കുന്ന ഏറ്റവും വേഗതയേറിയ മോഡൽ തിരഞ്ഞെടുക്കുക. വേഗത 55%, വിശ്വാസ്യത 35%, ബുദ്ധി 10%.",
     "reliable": "ഏറ്റവും വിശ്വസനീയമായ",
     "reliableBlurb": "എല്ലാറ്റിനുമുപരിയായി വിജയ നിരക്ക് വർദ്ധിപ്പിക്കുക. വിശ്വാസ്യത 70%, വേഗതയും ബുദ്ധിയും 15% വീതം.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "കസ്റ്റം",
     "customBlurb": "സ്ലൈഡറുകൾ ഉപയോഗിച്ച് വിശ്വാസ്യത, വേഗത, ബുദ്ധി എന്നിവയുടെ നിങ്ങളുടെ സ്വന്തം ബാലൻസ് സജ്ജമാക്കുക. പ്രീസെറ്റുകളുടെ അതേ എഞ്ചിൻ, നിങ്ങളുടെ ഭാരം മാത്രം.",
     "adjust": "ക്രമീകരിക്കുക",
@@ -362,6 +364,7 @@
     "weightReliability": "വിശ്വാസ്യത",
     "weightSpeed": "വേഗത",
     "weightIntelligence": "ഇൻ്റലിജൻസ്",
+    "weightCost": "Price",
     "weightRequired": "കുറഞ്ഞത് ഒരു ഭാരമെങ്കിലും പൂജ്യത്തിന് മുകളിലായിരിക്കണം.",
     "scoreColumn": "സ്കോർ",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ക്രമീകരണം ലോഡ് ചെയ്ത {count} വരികൾക്ക് മാത്രമേ ബാധകമാകൂ",
     "cacheHitRate": "കാഷ് ഹിറ്റ് നിരക്ക്",
     "cacheSavedTokens": "{tokens} ടോക്കണുകൾ ലാഭിച്ചു",
-    "cacheHitRateHint": "സെർവർ ആരംഭിച്ചതിനുശേഷം {hits} ഹിറ്റുകൾ, {misses} മിസ്സുകൾ · {requests} ദാതാവ് കോളുകൾ ഒഴിവാക്കി"
+    "cacheHitRateHint": "സെർവർ ആരംഭിച്ചതിനുശേഷം {hits} ഹിറ്റുകൾ, {misses} മിസ്സുകൾ · {requests} ദാതാവ് കോളുകൾ ഒഴിവാക്കി",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ലോഗുകൾ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "പതിപ്പ് {version} ലഭ്യമാണ്",

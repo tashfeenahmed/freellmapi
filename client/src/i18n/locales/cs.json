@@ -354,6 +354,8 @@
     "fastestBlurb": "Raději nejrychlejší model, který stále funguje. Rychlost 55 %, spolehlivost 35 %, inteligence 10 %.",
     "reliable": "Nejspolehlivější",
     "reliableBlurb": "Maximalizujte především úspěšnost. Spolehlivost 70 %, rychlost a inteligence 15 % každý.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Zvyk",
     "customBlurb": "Nastavte si vlastní rovnováhu spolehlivosti, rychlosti a inteligence pomocí posuvníků. Stejný engine jako přednastavení, jen váhy.",
     "adjust": "Upravit",
@@ -362,6 +364,7 @@
     "weightReliability": "Spolehlivost",
     "weightSpeed": "Rychlost",
     "weightIntelligence": "Zpravodajství",
+    "weightCost": "Price",
     "weightRequired": "Alespoň jedno závaží musí být nad nulou.",
     "scoreColumn": "Hudba",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Řazení se vztahuje na {count} načtených řádků",
     "cacheHitRate": "Úspěšnost cache",
     "cacheSavedTokens": "Ušetřeno {tokens} tokenů",
-    "cacheHitRateHint": "{hits} zásahů proti {misses} minutím od spuštění serveru · ušetřeno {requests} volání poskytovatele"
+    "cacheHitRateHint": "{hits} zásahů proti {misses} minutím od spuštění serveru · ušetřeno {requests} volání poskytovatele",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Logy",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Je k dispozici verze {version}",

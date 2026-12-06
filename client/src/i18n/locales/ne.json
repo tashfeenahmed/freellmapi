@@ -354,6 +354,8 @@
     "fastestBlurb": "अझै पनि काम गर्ने सब भन्दा छिटो मोडेललाई प्राथमिकता दिनुहोस्। गति 55%, विश्वसनीयता 35%, बुद्धि 10%।",
     "reliable": "सबैभन्दा भरपर्दो",
     "reliableBlurb": "सबै भन्दा माथि सफलता दर अधिकतम गर्नुहोस्। विश्वसनीयता 70%, गति र बुद्धि 15% प्रत्येक।",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "अनुकूलन गर्नुहोस्",
     "customBlurb": "स्लाइडरहरूको साथ विश्वसनीयता, गति र बुद्धिमत्ताको आफ्नै सन्तुलन सेट गर्नुहोस्। प्रिसेटको रूपमा एउटै इन्जिन, केवल तपाईंको वजन।",
     "adjust": "समायोजन गर्नुहोस्",
@@ -362,6 +364,7 @@
     "weightReliability": "विश्वसनीयता[सम्पादन गर्ने]",
     "weightSpeed": "गति",
     "weightIntelligence": "इन्टेलिजेन्स",
+    "weightCost": "Price",
     "weightRequired": "कम्तीमा एउटा तौल शून्यभन्दा माथि हुनुपर्छ ।",
     "scoreColumn": "प्राप्ताङ्क",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "क्रमबद्धता लोड गरिएका {count} पङ्क्तिहरूमा मात्र लागू हुन्छ",
     "cacheHitRate": "क्यास हिट दर",
     "cacheSavedTokens": "{tokens} टोकन बचत",
-    "cacheHitRateHint": "सर्भर सुरु भएदेखि {hits} हिट बनाम {misses} मिस · {requests} प्रदायक कल बचाइयो"
+    "cacheHitRateHint": "सर्भर सुरु भएदेखि {hits} हिट बनाम {misses} मिस · {requests} प्रदायक कल बचाइयो",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "लग",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "संस्करण {version} उपलब्ध छ",

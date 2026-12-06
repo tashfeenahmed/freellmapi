@@ -63,6 +63,9 @@ const STRATEGIES: { key: RoutingStrategy; tKey: string }[] = [
   { key: 'smartest', tKey: 'smartest' },
   { key: 'fastest', tKey: 'fastest' },
   { key: 'reliable', tKey: 'reliable' },
+  // Cheapest prefers the model whose paid-equivalent price is lowest; free
+  // tiers stay free, so it is a tie-breaker until a budget is attached.
+  { key: 'cheapest', tKey: 'cheapest' },
   { key: 'custom', tKey: 'custom' },
   { key: 'decision', tKey: 'decision' },
 ]

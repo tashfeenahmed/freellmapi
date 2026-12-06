@@ -354,6 +354,8 @@
     "fastestBlurb": "ଦ୍ରୁତତମ ମଡେଲକୁ ଅଗ୍ରାଧିକାର ଦିଅନ୍ତୁ ଯାହା ଏପର୍ଯ୍ୟନ୍ତ କାର୍ଯ୍ୟ କରେ। ବେଗ 55%, ବିଶ୍ୱସନୀୟତା 35%, ବୁଦ୍ଧି 10% ।",
     "reliable": "ସବୁଠାରୁ ନିର୍ଭରଯୋଗ୍ୟ",
     "reliableBlurb": "ସର୍ବୋପରି ସଫଳତା ହାରକୁ ସର୍ବାଧିକ କରନ୍ତୁ । ବିଶ୍ୱସନୀୟତା 70%, ଗତି ଏବଂ ବୁଦ୍ଧି 15% ପ୍ରତ୍ୟେକ।",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "କଷ୍ଟମ୍",
     "customBlurb": "ସ୍ଲାଇଡର୍ ସହ ବିଶ୍ୱସନୀୟତା, ବେଗ ଏବଂ ବୁଦ୍ଧିମତାର ଆପଣଙ୍କ ନିଜ ବାଲାନ୍ସ ସେଟ୍ କରନ୍ତୁ। ପ୍ରିସେଟ୍ ପରି ସମାନ ଇଞ୍ଜିନ୍, କେବଳ ଆପଣଙ୍କର ଓଜନ ।",
     "adjust": "ଆଡଜଷ୍ଟ କରନ୍ତୁ",
@@ -362,6 +364,7 @@
     "weightReliability": "ବିଶ୍ୱସନୀୟତା",
     "weightSpeed": "ବେଗ",
     "weightIntelligence": "ବୁଦ୍ଧିମତା",
+    "weightCost": "Price",
     "weightRequired": "ଅତିକମରେ ଗୋଟିଏ ଓଜନ ଶୂନ୍ୟରୁ ଅଧିକ ହେବା ଆବଶ୍ୟକ।",
     "scoreColumn": "ସ୍କୋର",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ସଜାଣି କେବଳ ଲୋଡ୍ ହୋଇଥିବା {count} ଧାଡ଼ି ପାଇଁ ପ୍ରଯୁଜ୍ୟ",
     "cacheHitRate": "କ୍ୟାଶ୍ ହିଟ୍ ହାର",
     "cacheSavedTokens": "{tokens} ଟୋକେନ୍ ସଞ୍ଚୟ",
-    "cacheHitRateHint": "ସର୍ଭର ଆରମ୍ଭ ହେବା ପରଠାରୁ {hits} ହିଟ୍ ବନାମ {misses} ମିସ୍ · {requests} ପ୍ରଦାତା କଲ୍ ଏଡ଼ାଯାଇଛି"
+    "cacheHitRateHint": "ସର୍ଭର ଆରମ୍ଭ ହେବା ପରଠାରୁ {hits} ହିଟ୍ ବନାମ {misses} ମିସ୍ · {requests} ପ୍ରଦାତା କଲ୍ ଏଡ଼ାଯାଇଛି",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ଲଗ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ସଂସ୍କରଣ {version} ଉପଲବ୍ଧ",

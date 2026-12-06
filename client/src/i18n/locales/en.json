@@ -359,14 +359,20 @@
     "fastestBlurb": "Prefer the fastest model that still works. Speed 55%, reliability 35%, intelligence 10%.",
     "reliable": "Most reliable",
     "reliableBlurb": "Maximize success rate above all. Reliability 70%, speed and intelligence 15% each.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Custom",
-    "customBlurb": "Set your own balance of reliability, speed and intelligence with sliders. Same engine as the presets, just your weights.",
+    "customBlurb": "Set your own balance of reliability, speed, intelligence and price with sliders. Same engine as the presets, just your weights.",
     "adjust": "Adjust",
     "customWeights": "Custom weights",
     "customWeightsHelp": "Sliders are independent; shares auto-balance to 100%.",
     "weightReliability": "Reliability",
     "weightSpeed": "Speed",
     "weightIntelligence": "Intelligence",
+    "weightCost": "Price",
+    "weightCost": "Price",
     "weightRequired": "At least one weight must be above zero.",
     "scoreColumn": "Score",
     "decision": "Decision",
@@ -953,7 +959,13 @@
     "sortHint": "Sorting applies to the {count} loaded rows",
     "cacheHitRate": "Cache hit rate",
     "cacheSavedTokens": "{tokens} tokens saved",
-    "cacheHitRateHint": "{hits} hits vs {misses} misses since the server started · {requests} provider calls avoided"
+    "cacheHitRateHint": "{hits} hits vs {misses} misses since the server started · {requests} provider calls avoided",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Logs",
@@ -1337,7 +1349,9 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Version {version} is available",

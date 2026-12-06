@@ -354,6 +354,8 @@
     "fastestBlurb": "Labiau mėgstu greičiausią modelį, kuris vis dar veikia. Greitis 55%, patikimumas 35%, intelektas 10%.",
     "reliable": "Patikimiausia",
     "reliableBlurb": "Svarbiausia – maksimaliai padidinti sėkmės rodiklį. Patikimumas 70%, greitis ir intelektas po 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Paprotys",
     "customBlurb": "Nustatykite savo patikimumo, greičio ir intelekto balansą su slankikliais. Tas pats variklis kaip ir su nustatymais, tik svoriai.",
     "adjust": "Prisitaikyti",
@@ -362,6 +364,7 @@
     "weightReliability": "Patikimumas",
     "weightSpeed": "Greitis",
     "weightIntelligence": "Intelektas",
+    "weightCost": "Price",
     "weightRequired": "Bent vienas svoris turi būti virš nulio.",
     "scoreColumn": "Muzika",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Rikiavimas taikomas {count} įkeltoms eilutėms",
     "cacheHitRate": "Podėlio pataikymų dalis",
     "cacheSavedTokens": "Sutaupyta {tokens} žetonų",
-    "cacheHitRateHint": "{hits} pataikymai prieš {misses} praleidimus nuo serverio paleidimo · išvengta {requests} tiekėjo užklausų"
+    "cacheHitRateHint": "{hits} pataikymai prieš {misses} praleidimus nuo serverio paleidimo · išvengta {requests} tiekėjo užklausų",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Žurnalas",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Galima versija {version}",

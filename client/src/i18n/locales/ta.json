@@ -354,6 +354,8 @@
     "fastestBlurb": "இன்னும் வேலை செய்யும் வேகமான மாடலைத் தேர்ந்தெடுக்கவும். வேகம் 55%, நம்பகத்தன்மை 35%, நுண்ணறிவு 10%.",
     "reliable": "மிகவும் நம்பகமானது",
     "reliableBlurb": "எல்லாவற்றிற்கும் மேலாக வெற்றி விகிதத்தை அதிகரிக்கவும். நம்பகத்தன்மை 70%, வேகம் மற்றும் நுண்ணறிவு ஒவ்வொன்றும் 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "தனிப்பயன்",
     "customBlurb": "ஸ்லைடர்கள் மூலம் நம்பகத்தன்மை, வேகம் மற்றும் நுண்ணறிவு ஆகியவற்றின் உங்கள் சொந்த சமநிலையை அமைக்கவும். முன்னமைவுகளின் அதே இயந்திரம், உங்கள் எடைகள் மட்டுமே.",
     "adjust": "சரிசெய்யவும்",
@@ -362,6 +364,7 @@
     "weightReliability": "நம்பகத்தன்மை",
     "weightSpeed": "வேகம்",
     "weightIntelligence": "உளவுத்துறை",
+    "weightCost": "Price",
     "weightRequired": "குறைந்தபட்சம் ஒரு எடை பூஜ்ஜியத்திற்கு மேல் இருக்க வேண்டும்.",
     "scoreColumn": "மதிப்பெண்",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "வரிசைப்படுத்தல் ஏற்றப்பட்ட {count} வரிசைகளுக்கு மட்டுமே பொருந்தும்",
     "cacheHitRate": "தற்காலிக சேமிப்பு வெற்றி விகிதம்",
     "cacheSavedTokens": "{tokens} டோக்கன்கள் சேமிக்கப்பட்டன",
-    "cacheHitRateHint": "சேவையகம் தொடங்கியதிலிருந்து {hits} வெற்றி, {misses} தோல்வி · {requests} வழங்குநர் அழைப்புகள் தவிர்க்கப்பட்டன"
+    "cacheHitRateHint": "சேவையகம் தொடங்கியதிலிருந்து {hits} வெற்றி, {misses} தோல்வி · {requests} வழங்குநர் அழைப்புகள் தவிர்க்கப்பட்டன",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "பதிவுகள்",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "பதிப்பு {version} கிடைக்கிறது",

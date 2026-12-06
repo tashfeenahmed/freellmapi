@@ -261,6 +261,7 @@ export function ChainManager() {
                     <option value="smartest">{t('chains.strategySmartest')}</option>
                     <option value="fastest">{t('chains.strategyFastest')}</option>
                     <option value="reliable">{t('chains.strategyReliable')}</option>
+                    <option value="cheapest">{t('chains.strategyCheapest')}</option>
                   </select>
                   <span className="flex-1" />
                   {!isActive && (

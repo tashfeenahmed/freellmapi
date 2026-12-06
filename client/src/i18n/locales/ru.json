@@ -354,6 +354,8 @@
     "fastestBlurb": "Отдавайте предпочтение самой быстрой модели, которая еще работает. Скорость 55%, надежность 35%, интеллект 10%.",
     "reliable": "Самый надежный",
     "reliableBlurb": "Максимизируйте уровень успеха прежде всего. Надежность 70%, скорость и интеллект по 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Пользовательский",
     "customBlurb": "Установите свой собственный баланс надежности, скорости и интеллекта с помощью ползунков. Тот же движок, что и пресеты, только ваши веса.",
     "adjust": "Отрегулировать",
@@ -362,6 +364,7 @@
     "weightReliability": "Надежность",
     "weightSpeed": "Скорость",
     "weightIntelligence": "Интеллект",
+    "weightCost": "Price",
     "weightRequired": "Хотя бы один вес должен быть больше нуля.",
     "scoreColumn": "Оценка",
     "minReliabilityFloor": "Минимальный порог надёжности",
@@ -894,7 +897,10 @@
     "sortHint": "Сортировка применяется к {count} загруженным строкам",
     "cacheHitRate": "Доля попаданий в кэш",
     "cacheSavedTokens": "Сэкономлено {tokens} токенов",
-    "cacheHitRateHint": "{hits} попаданий против {misses} промахов с момента запуска сервера · сэкономлено {requests} запросов к провайдеру"
+    "cacheHitRateHint": "{hits} попаданий против {misses} промахов с момента запуска сервера · сэкономлено {requests} запросов к провайдеру",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Журнал",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Доступна версия {version}",

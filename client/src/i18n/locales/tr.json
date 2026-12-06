@@ -354,6 +354,8 @@
     "fastestBlurb": "Çalışır durumdaki en hızlı modeli tercih eder. Hız %55, güvenilirlik %35, zekâ %10.",
     "reliable": "En güvenilir",
     "reliableBlurb": "Her şeyden önce başarı oranını en üst düzeye çıkarır. Güvenilirlik %70, hız ve zekâ %15'er.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Özel",
     "customBlurb": "Kaydırıcılarla kendi güvenilirlik, hız ve zekâ dengenizi belirleyin. Ön ayarlarla aynı motoru kullanır, yalnızca ağırlıklar farklıdır.",
     "adjust": "Ayarla",
@@ -362,6 +364,7 @@
     "weightReliability": "Güvenilirlik",
     "weightSpeed": "Hız",
     "weightIntelligence": "Zekâ",
+    "weightCost": "Price",
     "weightRequired": "En az bir ağırlık sıfırın üzerinde olmalıdır.",
     "scoreColumn": "Puan",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Sıralama yalnızca yüklenen {count} satıra uygulanır",
     "cacheHitRate": "Önbellek isabet oranı",
     "cacheSavedTokens": "{tokens} token tasarruf edildi",
-    "cacheHitRateHint": "Sunucu başlatıldığından beri {hits} isabet, {misses} ıskalama · {requests} sağlayıcı çağrısından kaçınıldı"
+    "cacheHitRateHint": "Sunucu başlatıldığından beri {hits} isabet, {misses} ıskalama · {requests} sağlayıcı çağrısından kaçınıldı",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Günlükler",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "{version} sürümü kullanılabilir",

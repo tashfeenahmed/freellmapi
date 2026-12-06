@@ -354,6 +354,8 @@
     "fastestBlurb": "ਸਭ ਤੋਂ ਤੇਜ਼ ਮਾਡਲ ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜੋ ਅਜੇ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ। ਸਪੀਡ 55%, ਭਰੋਸੇਯੋਗਤਾ 35%, ਇੰਟੈਲੀਜੈਂਸ 10%।",
     "reliable": "ਸਭ ਭਰੋਸੇਯੋਗ",
     "reliableBlurb": "ਸਭ ਤੋਂ ਵੱਧ ਸਫਲਤਾ ਦਰ ਨੂੰ ਵੱਧ ਤੋਂ ਵੱਧ ਕਰੋ. ਭਰੋਸੇਯੋਗਤਾ 70%, ਗਤੀ ਅਤੇ ਬੁੱਧੀ 15% ਹਰੇਕ।",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "ਕਸਟਮ",
     "customBlurb": "ਸਲਾਈਡਰਾਂ ਨਾਲ ਭਰੋਸੇਯੋਗਤਾ, ਗਤੀ ਅਤੇ ਬੁੱਧੀ ਦਾ ਆਪਣਾ ਸੰਤੁਲਨ ਸੈੱਟ ਕਰੋ। ਪ੍ਰੀਸੈਟਸ ਵਾਂਗ ਹੀ ਇੰਜਣ, ਸਿਰਫ਼ ਤੁਹਾਡਾ ਵਜ਼ਨ।",
     "adjust": "ਵਿਵਸਥਿਤ ਕਰੋ",
@@ -362,6 +364,7 @@
     "weightReliability": "ਭਰੋਸੇਯੋਗਤਾ",
     "weightSpeed": "ਗਤੀ",
     "weightIntelligence": "ਬੁੱਧੀ",
+    "weightCost": "Price",
     "weightRequired": "ਘੱਟੋ-ਘੱਟ ਇੱਕ ਭਾਰ ਜ਼ੀਰੋ ਤੋਂ ਉੱਪਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "scoreColumn": "ਸਕੋਰ",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ਕ੍ਰਮਬੱਧਤਾ ਸਿਰਫ਼ ਲੋਡ ਕੀਤੀਆਂ {count} ਕਤਾਰਾਂ 'ਤੇ ਲਾਗੂ ਹੁੰਦੀ ਹੈ",
     "cacheHitRate": "ਕੈਸ਼ ਹਿੱਟ ਦਰ",
     "cacheSavedTokens": "{tokens} ਟੋਕਨ ਬਚਾਏ",
-    "cacheHitRateHint": "ਸਰਵਰ ਚਾਲੂ ਹੋਣ ਤੋਂ ਬਾਅਦ {hits} ਹਿੱਟ ਬਨਾਮ {misses} ਮਿਸ · {requests} ਪ੍ਰਦਾਤਾ ਕਾਲਾਂ ਬਚਾਈਆਂ"
+    "cacheHitRateHint": "ਸਰਵਰ ਚਾਲੂ ਹੋਣ ਤੋਂ ਬਾਅਦ {hits} ਹਿੱਟ ਬਨਾਮ {misses} ਮਿਸ · {requests} ਪ੍ਰਦਾਤਾ ਕਾਲਾਂ ਬਚਾਈਆਂ",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ਲੌਗ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ਸੰਸਕਰਣ {version} ਉਪਲਬਧ ਹੈ",

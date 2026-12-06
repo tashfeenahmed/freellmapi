@@ -354,6 +354,8 @@
     "fastestBlurb": "Prefiro o modelo mais rápido que ainda funcione. Velocidade 55%, fiabilidade 35%, inteligência 10%.",
     "reliable": "Mais fiável",
     "reliableBlurb": "Maximize a taxa de sucesso acima de tudo. Fiabilidade 70%, velocidade e inteligência 15% cada.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Costume",
     "customBlurb": "Define o teu próprio equilíbrio entre fiabilidade, velocidade e inteligência com sliders. O mesmo motor dos presets, só os pesos.",
     "adjust": "Ajustar",
@@ -362,6 +364,7 @@
     "weightReliability": "Fiabilidade",
     "weightSpeed": "Velocidade",
     "weightIntelligence": "Inteligência",
+    "weightCost": "Price",
     "weightRequired": "Pelo menos um peso deve estar acima de zero.",
     "scoreColumn": "Banda sonora",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "A ordenação aplica-se às {count} linhas carregadas",
     "cacheHitRate": "Taxa de acerto da cache",
     "cacheSavedTokens": "{tokens} tokens poupados",
-    "cacheHitRateHint": "{hits} acertos contra {misses} falhas desde o arranque do servidor · {requests} chamadas ao fornecedor evitadas"
+    "cacheHitRateHint": "{hits} acertos contra {misses} falhas desde o arranque do servidor · {requests} chamadas ao fornecedor evitadas",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Registos",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "A versão {version} está disponível",

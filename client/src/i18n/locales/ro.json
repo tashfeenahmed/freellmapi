@@ -354,6 +354,8 @@
     "fastestBlurb": "Prefer cel mai rapid model care încă funcționează. Viteză 55%, fiabilitate 35%, inteligență 10%.",
     "reliable": "Cel mai de încredere",
     "reliableBlurb": "Maximizează rata de succes mai presus de toate. Fiabilitate 70%, viteză și inteligență 15% fiecare.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Obiceiuri",
     "customBlurb": "Stabilește-ți singur echilibrul între fiabilitate, viteză și inteligență cu glisoare. Același motor ca și presetările, doar greutățile.",
     "adjust": "Ajustează",
@@ -362,6 +364,7 @@
     "weightReliability": "Fiabilitate",
     "weightSpeed": "Viteză",
     "weightIntelligence": "Inteligență",
+    "weightCost": "Price",
     "weightRequired": "Cel puțin o greutate trebuie să fie peste zero.",
     "scoreColumn": "Scorul",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Sortarea se aplică celor {count} rânduri încărcate",
     "cacheHitRate": "Rata de succes a cache-ului",
     "cacheSavedTokens": "{tokens} tokenuri economisite",
-    "cacheHitRateHint": "{hits} accesări reușite față de {misses} ratări de la pornirea serverului · {requests} apeluri către furnizor evitate"
+    "cacheHitRateHint": "{hits} accesări reușite față de {misses} ratări de la pornirea serverului · {requests} apeluri către furnizor evitate",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Jurnale",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Versiunea {version} este disponibilă",

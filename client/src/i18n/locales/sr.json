@@ -354,6 +354,8 @@
     "fastestBlurb": "Преферирајте најбржи модел који још увек ради. Брзина 55%, поузданост 35%, интелигенција 10%.",
     "reliable": "Најпоузданији",
     "reliableBlurb": "Максимизирајте стопу успеха изнад свега. Поузданост 70%, брзина и интелигенција по 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Цустом",
     "customBlurb": "Поставите сопствену равнотежу поузданости, брзине и интелигенције помоћу клизача. Исти мотор као унапред подешени, само ваше тежине.",
     "adjust": "Подесите",
@@ -362,6 +364,7 @@
     "weightReliability": "Поузданост",
     "weightSpeed": "Брзина",
     "weightIntelligence": "Интелигенција",
+    "weightCost": "Price",
     "weightRequired": "Најмање једна тежина мора бити изнад нуле.",
     "scoreColumn": "Резултат",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Сортирање важи за {count} учитаних редова",
     "cacheHitRate": "Стопа погодака кеша",
     "cacheSavedTokens": "Уштеђено {tokens} токена",
-    "cacheHitRateHint": "{hits} погодака наспрам {misses} промашаја од покретања сервера · избегнуто {requests} позива провајдеру"
+    "cacheHitRateHint": "{hits} погодака наспрам {misses} промашаја од покретања сервера · избегнуто {requests} позива провајдеру",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Логови",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Доступна је верзија {version}",

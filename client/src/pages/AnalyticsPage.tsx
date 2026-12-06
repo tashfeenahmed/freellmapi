@@ -170,6 +170,17 @@ interface CacheStatsResponse {
   lookupHits: number
   lookupMisses: number
   hitRate: number
+  // Opt-in approximate layer (server/src/services/semantic-cache.ts). Absent
+  // on an older server, and `enabled: false` on one that never opted in, so
+  // the card below only renders when there is something to show.
+  semantic?: {
+    enabled: boolean
+    entries: number
+    threshold: number
+    lookups: number
+    hits: number
+    hitRate: number
+  }
 }
 
 interface ByPlatformRow {
@@ -760,7 +771,7 @@ export default function AnalyticsPage() {
           {summaryLoading ? (
             // Same count as the cards below, cache card included, so the row
             // does not reflow when the summary lands.
-            Array.from({ length: cacheStats?.enabled ? 9 : 8 }).map((_, i) => <Skeleton key={i} className="h-[74px] rounded-3xl" />)
+            Array.from({ length: 8 + (cacheStats?.enabled ? 1 : 0) + (cacheStats?.semantic?.enabled ? 1 : 0) }).map((_, i) => <Skeleton key={i} className="h-[74px] rounded-3xl" />)
           ) : (
             <>
               <Stat icon={Activity} label={t('analytics.requests')} value={summary?.totalRequests ?? 0} hint={requestsHint} />
@@ -786,6 +797,23 @@ export default function AnalyticsPage() {
                   value={`${Math.round(cacheStats.hitRate * 100)}%`}
                   sub={t('analytics.cacheSavedTokens', { tokens: formatTokens(cacheStats.savedTokens) })}
                   hint={t('analytics.cacheHitRateHint', { hits: cacheStats.lookupHits, misses: cacheStats.lookupMisses, requests: cacheStats.estimatedRequestsSaved })}
+                />
+              )}
+              {/* Semantic layer, its own card: an approximate hit is a
+                  different claim from an exact one ("a similar prompt was
+                  answered" vs "this exact prompt was"), so mixing the two
+                  into one percentage would overstate the exact cache. */}
+              {cacheStats?.semantic?.enabled && (
+                <Stat
+                  icon={Archive}
+                  label={t('analytics.semanticCacheHitRate')}
+                  value={`${Math.round(cacheStats.semantic.hitRate * 100)}%`}
+                  sub={t('analytics.semanticCacheEntries', { entries: cacheStats.semantic.entries })}
+                  hint={t('analytics.semanticCacheHint', {
+                    hits: cacheStats.semantic.hits,
+                    misses: Math.max(0, cacheStats.semantic.lookups - cacheStats.semantic.hits),
+                    threshold: cacheStats.semantic.threshold,
+                  })}
                 />
               )}
             </>

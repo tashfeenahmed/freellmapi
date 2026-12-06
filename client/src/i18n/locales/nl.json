@@ -354,6 +354,8 @@
     "fastestBlurb": "Ik geef de voorkeur aan het snelste model dat nog werkt. Snelheid 55%, betrouwbaarheid 35%, intelligentie 10%.",
     "reliable": "Meest betrouwbaar",
     "reliableBlurb": "Maximaliseer vooral het slagingspercentage. Betrouwbaarheid 70%, snelheid en intelligentie 15% elk.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Gewoonte",
     "customBlurb": "Stel je eigen balans in tussen betrouwbaarheid, snelheid en intelligentie met schuifregelaars. Dezelfde engine als de presets, alleen je gewichten.",
     "adjust": "Aanpassen",
@@ -362,6 +364,7 @@
     "weightReliability": "Betrouwbaarheid",
     "weightSpeed": "Snelheid",
     "weightIntelligence": "Intelligentie",
+    "weightCost": "Price",
     "weightRequired": "Minstens één gewicht moet boven nul liggen.",
     "scoreColumn": "Partituur",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "De sortering geldt voor de {count} geladen rijen",
     "cacheHitRate": "Cache-hitratio",
     "cacheSavedTokens": "{tokens} tokens bespaard",
-    "cacheHitRateHint": "{hits} hits tegenover {misses} missers sinds de serverstart · {requests} provideraanroepen vermeden"
+    "cacheHitRateHint": "{hits} hits tegenover {misses} missers sinds de serverstart · {requests} provideraanroepen vermeden",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Logs",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Versie {version} is beschikbaar",

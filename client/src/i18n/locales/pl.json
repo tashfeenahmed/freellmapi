@@ -354,6 +354,8 @@
     "fastestBlurb": "Preferuj najszybszy model, który nadal działa. Szybkość 55%, niezawodność 35%, inteligencja 10%.",
     "reliable": "Najbardziej niezawodny",
     "reliableBlurb": "Przede wszystkim maksymalizuj wskaźnik sukcesu. Niezawodność 70%, szybkość i inteligencja po 15%.",
+    "cheapest": "Najtańszy",
+    "cheapestBlurb": "Preferuj model o najniższej cenie równoważnej płatnej. Koszt 40%, niezawodność 30%, szybkość i inteligencja po 15%.",
     "custom": "Niestandardowe",
     "customBlurb": "Ustawiaj własną równowagę pomiędzy niezawodnością, szybkością i inteligencją za pomocą suwaków. Ten sam silnik co ustawienia wstępne, tylko Twoje ciężary.",
     "adjust": "Dostosuj",
@@ -362,6 +364,7 @@
     "weightReliability": "Niezawodność",
     "weightSpeed": "Prędkość",
     "weightIntelligence": "Inteligencja",
+    "weightCost": "Cena",
     "weightRequired": "Przynajmniej jedna waga musi być powyżej zera.",
     "scoreColumn": "Wynik",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Sortowanie dotyczy {count} załadowanych wierszy",
     "cacheHitRate": "Współczynnik trafień pamięci podręcznej",
     "cacheSavedTokens": "Zaoszczędzono {tokens} tokenów",
-    "cacheHitRateHint": "{hits} trafień wobec {misses} chybień od startu serwera · uniknięto {requests} wywołań dostawcy"
+    "cacheHitRateHint": "{hits} trafień wobec {misses} chybień od startu serwera · uniknięto {requests} wywołań dostawcy",
+    "semanticCacheHitRate": "Trafienia semantyczne",
+    "semanticCacheHint": "{hits} trafień podobnych zapytań vs {misses} pudeł · próg {threshold}",
+    "semanticCacheEntries": "{entries} zaindeksowanych promptów"
   },
   "logs": {
     "title": "Logi",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Najtańszy"
   },
   "updates": {
     "versionAvailable": "Dostępna jest wersja {version}",

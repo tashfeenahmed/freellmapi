@@ -354,6 +354,8 @@
     "fastestBlurb": "Prefiere el modelo más rápido que siga funcionando. Velocidad 55 %, fiabilidad 35 %, inteligencia 10 %.",
     "reliable": "El más fiable",
     "reliableBlurb": "Maximizar la tasa de éxito por encima de todo. Fiabilidad 70 %, velocidad e inteligencia 15 % cada una.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Personalizado",
     "customBlurb": "Define tu propio equilibrio entre fiabilidad, velocidad e inteligencia con controles deslizantes. El mismo motor que los preajustes, pero con tus pesos.",
     "adjust": "Ajustar",
@@ -362,6 +364,7 @@
     "weightReliability": "Fiabilidad",
     "weightSpeed": "Velocidad",
     "weightIntelligence": "Inteligencia",
+    "weightCost": "Price",
     "weightRequired": "Al menos un peso debe ser mayor que cero.",
     "scoreColumn": "Puntuación",
     "minReliabilityFloor": "Umbral mínimo de fiabilidad",
@@ -894,7 +897,10 @@
     "sortHint": "La ordenación se aplica a las {count} filas cargadas",
     "cacheHitRate": "Tasa de aciertos de caché",
     "cacheSavedTokens": "{tokens} tokens ahorrados",
-    "cacheHitRateHint": "{hits} aciertos frente a {misses} fallos desde el arranque del servidor · {requests} llamadas al proveedor evitadas"
+    "cacheHitRateHint": "{hits} aciertos frente a {misses} fallos desde el arranque del servidor · {requests} llamadas al proveedor evitadas",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Registros",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "La versión {version} está disponible",

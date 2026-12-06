@@ -354,6 +354,8 @@
     "fastestBlurb": "Foretrekker den raskeste modellen som fortsatt fungerer. Hastighet 55 %, pålitelighet 35 %, intelligens 10 %.",
     "reliable": "Mest pålitelig",
     "reliableBlurb": "Maksimer suksessraten over alt annet. Pålitelighet 70 %, hastighet og intelligens 15 % hver.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Skikk",
     "customBlurb": "Sett din egen balanse mellom pålitelighet, fart og intelligens med skyveknapper. Samme motor som forhåndsinnstillingene, bare vektene dine.",
     "adjust": "Juster",
@@ -362,6 +364,7 @@
     "weightReliability": "Pålitelighet",
     "weightSpeed": "Hastighet",
     "weightIntelligence": "Etterretning",
+    "weightCost": "Price",
     "weightRequired": "Minst én vekt må være over null.",
     "scoreColumn": "Poengsum",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Sorteringen gjelder de {count} innlastede radene",
     "cacheHitRate": "Cache-treffrate",
     "cacheSavedTokens": "{tokens} tokens spart",
-    "cacheHitRateHint": "{hits} treff mot {misses} bom siden serveren startet · {requests} leverandørkall unngått"
+    "cacheHitRateHint": "{hits} treff mot {misses} bom siden serveren startet · {requests} leverandørkall unngått",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Logg",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Versjon {version} er tilgjengelig",

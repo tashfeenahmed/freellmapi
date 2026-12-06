@@ -59,7 +59,7 @@ export interface FallbackEntry {
   groupLabel?: string
 }
 
-export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'custom' | 'decision'
+export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'cheapest' | 'custom' | 'decision'
 
 /** The 'decision' strategy's settings and since-restart picks (#1354): a
  *  decision model picks one of four presets per request, Balanced when unsure. */
@@ -81,7 +81,11 @@ export interface DecisionRoutingStatus {
 // two are independent knobs and the Fallback page sets them side by side.
 export type KeySelectionStrategy = 'auto' | 'least-remaining' | 'round-robin'
 
-export type RoutingWeights = { reliability: number; speed: number; intelligence: number }
+// `cost` is the fourth, optional axis: how much of the blend should reward
+// the cheaper model. Presets that do not care about price leave it out (the
+// server treats an absent axis as zero), so adding it did not change what any
+// existing preset scores.
+export type RoutingWeights = { reliability: number; speed: number; intelligence: number; cost?: number }
 
 /** Presets the peak-hours adjustment (#760) leaves alone: they already sit at
  *  the two ends of the speed↔reliability axis, so reweighting them would make

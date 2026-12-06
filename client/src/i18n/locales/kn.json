@@ -354,6 +354,8 @@
     "fastestBlurb": "ಇನ್ನೂ ಕಾರ್ಯನಿರ್ವಹಿಸುವ ವೇಗವಾದ ಮಾದರಿಗೆ ಆದ್ಯತೆ ನೀಡಿ. ವೇಗ 55%, ವಿಶ್ವಾಸಾರ್ಹತೆ 35%, ಬುದ್ಧಿವಂತಿಕೆ 10%.",
     "reliable": "ಅತ್ಯಂತ ವಿಶ್ವಾಸಾರ್ಹ",
     "reliableBlurb": "ಎಲ್ಲಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿ ಯಶಸ್ಸಿನ ಪ್ರಮಾಣವನ್ನು ಹೆಚ್ಚಿಸಿ. ವಿಶ್ವಾಸಾರ್ಹತೆ 70%, ವೇಗ ಮತ್ತು ಬುದ್ಧಿವಂತಿಕೆ 15% ಪ್ರತಿ.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "ಕಸ್ಟಮ್",
     "customBlurb": "ಸ್ಲೈಡರ್‌ಗಳೊಂದಿಗೆ ನಿಮ್ಮ ಸ್ವಂತ ವಿಶ್ವಾಸಾರ್ಹತೆ, ವೇಗ ಮತ್ತು ಬುದ್ಧಿವಂತಿಕೆಯ ಸಮತೋಲನವನ್ನು ಹೊಂದಿಸಿ. ಪೂರ್ವನಿಗದಿಗಳಂತೆಯೇ ಅದೇ ಎಂಜಿನ್, ನಿಮ್ಮ ತೂಕ ಮಾತ್ರ.",
     "adjust": "ಹೊಂದಿಸಿ",
@@ -362,6 +364,7 @@
     "weightReliability": "ವಿಶ್ವಾಸಾರ್ಹತೆ",
     "weightSpeed": "ವೇಗ",
     "weightIntelligence": "ಗುಪ್ತಚರ",
+    "weightCost": "Price",
     "weightRequired": "ಕನಿಷ್ಠ ಒಂದು ತೂಕವು ಶೂನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬೇಕು.",
     "scoreColumn": "ಸ್ಕೋರ್",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ವಿಂಗಡಣೆ ಲೋಡ್ ಆದ {count} ಸಾಲುಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ",
     "cacheHitRate": "ಕ್ಯಾಶ್ ಹಿಟ್ ದರ",
     "cacheSavedTokens": "{tokens} ಟೋಕನ್‌ಗಳ ಉಳಿತಾಯ",
-    "cacheHitRateHint": "ಸರ್ವರ್ ಪ್ರಾರಂಭವಾದಾಗಿನಿಂದ {hits} ಹಿಟ್‌ಗಳು ಮತ್ತು {misses} ಮಿಸ್‌ಗಳು · {requests} ಪೂರೈಕೆದಾರ ಕರೆಗಳನ್ನು ತಪ್ಪಿಸಲಾಗಿದೆ"
+    "cacheHitRateHint": "ಸರ್ವರ್ ಪ್ರಾರಂಭವಾದಾಗಿನಿಂದ {hits} ಹಿಟ್‌ಗಳು ಮತ್ತು {misses} ಮಿಸ್‌ಗಳು · {requests} ಪೂರೈಕೆದಾರ ಕರೆಗಳನ್ನು ತಪ್ಪಿಸಲಾಗಿದೆ",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ಲಾಗ್‌ಗಳು",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ಆವೃತ್ತಿ {version} ಲಭ್ಯವಿದೆ",

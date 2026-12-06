@@ -354,6 +354,8 @@
     "fastestBlurb": "አሁንም የሚሰራውን በጣም ፈጣኑ ሞዴል ይምረጡ. ፍጥነት 55% ፣ አስተማማኝነት 35% ፣ ብልህነት 10%.",
     "reliable": "በጣም አስተማማኝ",
     "reliableBlurb": "ከሁሉም በላይ የስኬት መጠንን ከፍ ያድርጉ። አስተማማኝነት 70%, ፍጥነት እና ብልህነት እያንዳንዳቸው 15%.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "ብጁ",
     "customBlurb": "በተንሸራታቾች የራስዎን አስተማማኝነት፣ ፍጥነት እና የማሰብ ችሎታ ሚዛን ያዘጋጁ። ከቅድመ-ቅምጦች ጋር ተመሳሳይ ሞተር፣ ክብደቶችዎ ብቻ።",
     "adjust": "አስተካክል",
@@ -362,6 +364,7 @@
     "weightReliability": "አስተማማኝነት",
     "weightSpeed": "ፍጥነት",
     "weightIntelligence": "አእምሮ",
+    "weightCost": "Price",
     "weightRequired": "ቢያንስ አንድ ክብደት ከዜሮ በላይ መሆን አለበት.",
     "scoreColumn": "ውጤት",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "መደርደሩ የሚሠራው በተጫኑት {count} ረድፎች ላይ ብቻ ነው",
     "cacheHitRate": "የመሸጎጫ ግኝት መጠን",
     "cacheSavedTokens": "{tokens} ቶከን ተቆጥቧል",
-    "cacheHitRateHint": "አገልጋዩ ከተጀመረ ወዲህ {hits} ግኝት እና {misses} ስህተት · {requests} የአቅራቢ ጥሪዎች ተስወግደዋል"
+    "cacheHitRateHint": "አገልጋዩ ከተጀመረ ወዲህ {hits} ግኝት እና {misses} ስህተት · {requests} የአቅራቢ ጥሪዎች ተስወግደዋል",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "መዝገቦች",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "ስሪት {version} ይገኛል",

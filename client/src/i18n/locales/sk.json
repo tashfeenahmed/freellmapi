@@ -354,6 +354,8 @@
     "fastestBlurb": "Uprednostňujem najrýchlejší model, ktorý stále funguje. Rýchlosť 55 %, spoľahlivosť 35 %, inteligencia 10 %.",
     "reliable": "Najspoľahlivejší",
     "reliableBlurb": "Maximalizujte mieru úspešnosti nadovšetko. Spoľahlivosť 70 %, rýchlosť a inteligencia 15 % každý.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Zvyk",
     "customBlurb": "Nastavte si vlastnú rovnováhu spoľahlivosti, rýchlosti a inteligencie pomocou posuvníkov. Rovnaký engine ako prednastavenia, len váhy.",
     "adjust": "Upraviť",
@@ -362,6 +364,7 @@
     "weightReliability": "Spoľahlivosť",
     "weightSpeed": "Rýchlosť",
     "weightIntelligence": "Spravodajstvo",
+    "weightCost": "Price",
     "weightRequired": "Aspoň jedno závažie musí byť nad nulou.",
     "scoreColumn": "Hudba",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "Zoradenie sa vzťahuje na {count} načítaných riadkov",
     "cacheHitRate": "Úspešnosť vyrovnávacej pamäte",
     "cacheSavedTokens": "Ušetrených {tokens} tokenov",
-    "cacheHitRateHint": "{hits} zásahov oproti {misses} minutiam od spustenia servera · ušetrených {requests} volaní poskytovateľa"
+    "cacheHitRateHint": "{hits} zásahov oproti {misses} minutiam od spustenia servera · ušetrených {requests} volaní poskytovateľa",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Logy",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "K dispozícii je verzia {version}",

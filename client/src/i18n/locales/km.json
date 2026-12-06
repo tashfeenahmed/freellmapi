@@ -354,6 +354,8 @@
     "fastestBlurb": "ខ្ញុំចូលចិត្តម៉ូដែលលឿនបំផុតដែលនៅតែដំណើរការ។ ល្បឿន ៥៥%, ភាពទុកចិត្ត ៣៥%, បញ្ញា ១០%។",
     "reliable": "ទុកចិត្តបានបំផុត",
     "reliableBlurb": "បង្កើនអត្រាជោគជ័យជាមុនសិន។ ភាពទុកចិត្ត 70%, ល្បឿន និងបញ្ញា 15% មួយៗ។",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "បុគ្គលិក",
     "customBlurb": "កំណត់សមតុល្យផ្ទាល់ខ្លួនរវាងភាពទុកចិត្ត ល្បឿន និងបញ្ញា ដោយប្រើស្លាយឌ័រ។ ម៉ាស៊ីនដូចគ្នានឹងការកំណត់ជាមុន គ្រាន់តែទម្ងន់របស់អ្នក។",
     "adjust": "កែសម្រួល",
@@ -362,6 +364,7 @@
     "weightReliability": "ភាពទុកចិត្តបាន",
     "weightSpeed": "ល្បឿន",
     "weightIntelligence": "បញ្ញា",
+    "weightCost": "Price",
     "weightRequired": "យ៉ាងហោចណាស់ទម្ងន់មួយត្រូវតែខ្ពស់ជាងសូន្យ។",
     "scoreColumn": "ពិន្ទុ",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "ការតម្រៀបអនុវត្តតែលើជួរ {count} ដែលបានផ្ទុកប៉ុណ្ណោះ",
     "cacheHitRate": "អត្រាជោគជ័យនៃឃ្លាំងសម្ងាត់",
     "cacheSavedTokens": "សន្សំបាន {tokens} តូខឹន",
-    "cacheHitRateHint": "{hits} ជោគជ័យ ធៀបនឹង {misses} បរាជ័យ តាំងពីម៉ាស៊ីនមេចាប់ផ្ដើម · ជៀសវាងការហៅអ្នកផ្ដល់សេវា {requests}"
+    "cacheHitRateHint": "{hits} ជោគជ័យ ធៀបនឹង {misses} បរាជ័យ តាំងពីម៉ាស៊ីនមេចាប់ផ្ដើម · ជៀសវាងការហៅអ្នកផ្ដល់សេវា {requests}",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "កំណត់ហេតុ",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "កំណែ {version} មានហើយ",

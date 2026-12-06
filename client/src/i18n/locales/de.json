@@ -354,6 +354,8 @@
     "fastestBlurb": "Bevorzugen Sie das schnellste Modell, das noch funktioniert. Geschwindigkeit 55 %, Zuverlässigkeit 35 %, Intelligenz 10 %.",
     "reliable": "Am zuverlässigsten",
     "reliableBlurb": "Maximieren Sie vor allem die Erfolgsquote. Zuverlässigkeit 70 %, Geschwindigkeit und Intelligenz jeweils 15 %.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "Benutzerdefiniert",
     "customBlurb": "Stellen Sie mit Schiebereglern Ihr eigenes Gleichgewicht zwischen Zuverlässigkeit, Geschwindigkeit und Intelligenz ein. Gleicher Motor wie die Voreinstellungen, nur Ihre Gewichte.",
     "adjust": "Anpassen",
@@ -362,6 +364,7 @@
     "weightReliability": "Zuverlässigkeit",
     "weightSpeed": "Geschwindigkeit",
     "weightIntelligence": "Intelligenz",
+    "weightCost": "Price",
     "weightRequired": "Mindestens ein Gewicht muss über Null liegen.",
     "scoreColumn": "Punktzahl",
     "minReliabilityFloor": "Minimale Zuverlässigkeitsschwelle",
@@ -894,7 +897,10 @@
     "sortHint": "Die Sortierung gilt für die {count} geladenen Zeilen",
     "cacheHitRate": "Cache-Trefferquote",
     "cacheSavedTokens": "{tokens} Tokens gespart",
-    "cacheHitRateHint": "{hits} Treffer gegenüber {misses} Fehlschlägen seit dem Serverstart · {requests} Anbieteraufrufe vermieden"
+    "cacheHitRateHint": "{hits} Treffer gegenüber {misses} Fehlschlägen seit dem Serverstart · {requests} Anbieteraufrufe vermieden",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "Protokoll",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "Version {version} ist verfügbar",

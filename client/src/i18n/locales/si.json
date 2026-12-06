@@ -354,6 +354,8 @@
     "fastestBlurb": "තවමත් ක්‍රියාත්මක වන වේගවත්ම මාදිලියට කැමති වන්න. වේගය 55%, විශ්වසනීයත්වය 35%, බුද්ධිය 10%.",
     "reliable": "වඩාත්ම විශ්වසනීය",
     "reliableBlurb": "සියල්ලටම වඩා සාර්ථකත්ව අනුපාතය උපරිම කරන්න. විශ්වසනීයත්වය 70%, වේගය සහ බුද්ධිය 15% බැගින්.",
+    "cheapest": "Cheapest",
+    "cheapestBlurb": "Prefer the model with the lowest paid-equivalent price. Cost 40%, reliability 30%, speed and intelligence 15% each.",
     "custom": "අභිරුචි",
     "customBlurb": "ස්ලයිඩර් සමඟ ඔබේම විශ්වසනීයත්වය, වේගය සහ බුද්ධිය සකසන්න. පෙරසිටුවම් මෙන් එකම එන්ජිම, ඔබේ බර පමණි.",
     "adjust": "සකස් කරන්න",
@@ -362,6 +364,7 @@
     "weightReliability": "විශ්වසනීයත්වය",
     "weightSpeed": "වේගය",
     "weightIntelligence": "බුද්ධිය",
+    "weightCost": "Price",
     "weightRequired": "අවම වශයෙන් එක් බරක් බිංදුවට වඩා වැඩි විය යුතුය.",
     "scoreColumn": "ලකුණු",
     "minReliabilityFloor": "Minimum reliability floor",
@@ -894,7 +897,10 @@
     "sortHint": "පෙළගැස්වීම පූරණය කළ පේළි {count} ට පමණක් අදාළ වේ",
     "cacheHitRate": "හැඹිලි පහර අනුපාතය",
     "cacheSavedTokens": "ටෝකන {tokens}ක් ඉතිරි විය",
-    "cacheHitRateHint": "සේවාදායකය ආරම්භ වූ දා සිට පහරවල් {hits}ක්, මගහැරීම් {misses}ක් · සැපයුම්කරු ඇමතුම් {requests}ක් වළක්වා ගැනිණි"
+    "cacheHitRateHint": "සේවාදායකය ආරම්භ වූ දා සිට පහරවල් {hits}ක්, මගහැරීම් {misses}ක් · සැපයුම්කරු ඇමතුම් {requests}ක් වළක්වා ගැනිණි",
+    "semanticCacheHitRate": "Semantic hit rate",
+    "semanticCacheHint": "{hits} near-duplicate hits vs {misses} misses · threshold {threshold}",
+    "semanticCacheEntries": "{entries} indexed prompts"
   },
   "logs": {
     "title": "ලොග",
@@ -1337,7 +1343,8 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "strategyCheapest": "Cheapest"
   },
   "updates": {
     "versionAvailable": "අනුවාදය {version} ලබා ගත හැක",
