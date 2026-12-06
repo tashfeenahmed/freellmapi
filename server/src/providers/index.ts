@@ -258,6 +258,14 @@ register(new OpenAICompatProvider({
   timeoutMs: 600_000,
 }));
 
+// AMD Tokenlab — OpenAI-compatible gateway (https://api.tokenlab.amd.com/v1).
+// Free tier with per-key rate limiting; model rows live in the hosted catalog.
+register(new OpenAICompatProvider({
+  platform: 'tokenlab',
+  name: 'AMD Tokenlab',
+  baseUrl: 'https://api.tokenlab.amd.com/v1',
+}));
+
 // SambaNova was dropped in V23 (June 2026): the free tier is permanently gone.
 // The always-free tier was retired in early 2025 for a one-time $5 trial
 // credit (expires in 3 months); once it lapses, every chat call 402s
