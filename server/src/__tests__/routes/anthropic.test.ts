@@ -686,6 +686,12 @@ describe('Anthropic-compatible /v1/messages', () => {
         }
         if (u.includes('api.cerebras.ai')) {
           seen.push(`cerebras/${sent.model}`);
+          if (sent.stream) {
+            const data = { id: 'fallback', model: sent.model,
+              choices: [{ index: 0, delta: { content: 'from fallback' }, finish_reason: 'stop' }] };
+            return new Response(`data: ${JSON.stringify(data)}\n\ndata: [DONE]\n\n`,
+              { headers: { 'content-type': 'text/event-stream' } });
+          }
           return new Response(JSON.stringify({
             id: 'chatcmpl-c', object: 'chat.completion', created: 1, model: sent.model,
             choices: [{ index: 0, message: { role: 'assistant', content: `answer from cerebras ${sent.model}` }, finish_reason: 'stop' }],
@@ -748,6 +754,20 @@ describe('Anthropic-compatible /v1/messages', () => {
       expect(status).toBe(200);
       expect(headers.get('x-routed-via')).toBe(`cerebras/${UNRELATED}`);
       expect(body.model).toBe(UNRELATED);
+    });
+
+    it('sends one message_start identifying the winning fallback on an alias stream (#2257)', async () => {
+      const seen: string[] = [];
+      mockTwoPlatforms(seen);
+      const { status, headers, text } = await request(app, '/v1/messages', {
+        model: 'claude-fable-5-2', stream: true, max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+      }, anthropicHeaders());
+      expect(status).toBe(200);
+      expect(seen.some(route => route.startsWith('groq/'))).toBe(true);
+      expect(seen.at(-1)).toBe(`cerebras/${UNRELATED}`);
+      expect(headers.get('x-routed-via')).toBe(seen.at(-1));
+      const starts = sseEvents(text).filter(e => e.event === 'message_start');
+      expect(starts.map(e => e.data.message.model)).toEqual([UNRELATED]);
     });
 
     // #2090: a non-Claude id that cannot be served used to come back 200 from
