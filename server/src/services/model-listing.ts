@@ -23,10 +23,10 @@ export interface NormalizedModel {
   // platform otherwise) + tool capability — feeds /v1/models
   // `supported_parameters` so agents can pick knobs per model.
   platforms: string[];
-  supportsTools: boolean;
+  supportsTools: boolean | null;
   // Accepts image input (any member, under unify — the router can steer an
   // image request to a vision-capable member). Feeds /v1/codex/models.
-  supportsVision: boolean;
+  supportsVision: boolean | null;
   // Dynamic execution status for agents: `ready` (a key can serve it right
   // now), `needsKey` (disabled, or no enabled key matches it — available=0's
   // breakdown), or `exhausted` (keys exist but every one is currently blocked,
@@ -217,6 +217,10 @@ export function buildModelListing(): ModelListing {
     allListed = getModelGroups().map(g => {
       const infos = g.members.map(m => byId.get(m.model_db_id)).filter(Boolean) as AvailRow[];
       const available = infos.some(i => i.available === 1) ? 1 : 0;
+      const hasTools = infos.some(i => i.supports_tools === 1);
+      const hasNoTools = infos.some(i => i.supports_tools === 0);
+      const hasVision = infos.some(i => i.supports_vision === 1);
+      const hasNoVision = infos.some(i => i.supports_vision === 0);
       return {
         id: g.canonicalId,
         name: g.groupLabel,
@@ -226,8 +230,8 @@ export function buildModelListing(): ModelListing {
         contextWindow: advertisedContextWindow(servableContextWindow(infos.map(i => i.context_window))),
         intel: infos.length ? Math.min(...infos.map(i => i.intelligence_rank)) : Number.MAX_SAFE_INTEGER,
         platforms: [...new Set(infos.map(i => i.platform))],
-        supportsTools: infos.some(i => i.supports_tools === 1),
-        supportsVision: infos.some(i => i.supports_vision === 1),
+        supportsTools: hasTools && !hasNoTools ? true : hasNoTools && !hasTools ? false : null,
+        supportsVision: hasVision && !hasNoVision ? true : hasNoVision && !hasVision ? false : null,
         // A group is ready when ANY member can serve it — that is exactly the
         // choice the router has when it dispatches the group.
         executionStatus: executionStatusFor(g.members.map(m => m.model_db_id), available),
@@ -256,8 +260,8 @@ export function buildModelListing(): ModelListing {
       available: m.available, enabled: m.enabled, contextWindow: advertisedContextWindow(m.context_window),
       intel: m.intelligence_rank,
       platforms: [m.platform],
-      supportsTools: m.supports_tools === 1,
-      supportsVision: m.supports_vision === 1,
+      supportsTools: m.supports_tools === 1 ? true : m.supports_tools === 0 ? false : null,
+      supportsVision: m.supports_vision === 1 ? true : m.supports_vision === 0 ? false : null,
       executionStatus: executionStatusFor([m.id], m.available),
       dbIds: [m.id],
     }));

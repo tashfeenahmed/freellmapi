@@ -350,8 +350,8 @@ export interface Model {
   monthlyTokenBudget: string;
   contextWindow: number | null;
   enabled: boolean;
-  supportsVision: boolean;
-  supportsTools: boolean;
+  supportsVision: boolean | null;
+  supportsTools: boolean | null;
   /** 'discovered': fetched from a built-in provider's own /models because the
    *  catalog carries no models for it (#1348). */
   source?: 'catalog' | 'custom' | 'discovered';
