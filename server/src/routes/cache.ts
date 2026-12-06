@@ -10,6 +10,7 @@ import {
   cacheMaxTemperature,
   CACHE_ENABLED_SETTING,
 } from '../services/cache.js';
+import { getSemanticCacheStats, clearSemanticCache } from '../services/semantic-cache.js';
 
 export const cacheRouter = Router();
 
@@ -24,6 +25,9 @@ cacheRouter.get('/stats', (_req: Request, res: Response) => {
     maxTemperature: cacheMaxTemperature(),
     ...stats,
     savedTokens: stats.savedPromptTokens + stats.savedCompletionTokens,
+    // The approximate (near-duplicate) layer, reported alongside the exact one
+    // so the dashboard can show how much of the traffic each half served.
+    semantic: getSemanticCacheStats(),
   });
 });
 
@@ -46,5 +50,8 @@ cacheRouter.put('/config', (req: Request, res: Response) => {
 // Flush the cache (e.g. after changing keys/models, or to force fresh answers).
 cacheRouter.delete('/', (_req: Request, res: Response) => {
   const removed = clearCache();
-  res.json({ cleared: removed });
+  // A flush means "forget my prompts": the approximate layer holds derived
+  // vectors of the same prompts, so it goes too.
+  const removedSemantic = clearSemanticCache();
+  res.json({ cleared: removed, clearedSemantic: removedSemantic });
 });
