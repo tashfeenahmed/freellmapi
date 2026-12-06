@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
@@ -18,9 +18,11 @@ export function ReliabilityFloorControl() {
   const { data } = useQuery({ queryKey: ['settings', 'min-reliability-floor'], queryFn: fetchFloor })
   const floor = data ?? null
 
-  const [text, setText] = useState(floor == null ? '' : String(floor))
-  // Re-sync when the server value changes under us (poll, or another tab).
-  useEffect(() => { setText(floor == null ? '' : String(floor)) }, [floor])
+  // The edit buffer remembers which server value it was seeded from, so a poll
+  // or another tab wins over a stale draft without an effect re-syncing state.
+  const serverText = floor == null ? '' : String(floor)
+  const [buffer, setBuffer] = useState<{ from: string; value: string } | null>(null)
+  const text = buffer && buffer.from === serverText ? buffer.value : serverText
 
   const mutation = useMutation({
     mutationFn: (value: number | null) =>
@@ -34,7 +36,7 @@ export function ReliabilityFloorControl() {
   const invalid = text !== '' && (!/^0?\.\d+$|^1(\.0+)?$|^0$/.test(text) || Number(text) > 1)
 
   function commit(next: string) {
-    setText(next)
+    setBuffer({ from: serverText, value: next })
     if (next === '') { mutation.mutate(null); return }
     const n = Number(next)
     if (Number.isFinite(n) && n >= 0 && n <= 1) mutation.mutate(n)

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -30,8 +30,11 @@ function hostOf(url: string): string {
 export function ProxySettingsSection() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
-  const [proxyUrl, setProxyUrl] = useState('')
-  const [proxyMode, setProxyMode] = useState<ProxyMode>('forward')
+  // Drafts are null until the user types; the server copy is the value in
+  // between, so a poll or another tab updates the form without an effect
+  // writing state right after render (and without losing a half-typed value).
+  const [draftUrl, setDraftUrl] = useState<string | null>(null)
+  const [draftMode, setDraftMode] = useState<ProxyMode | null>(null)
   const [fetchRelayToken, setFetchRelayToken] = useState('')
   const [fetchRelayTokenChanged, setFetchRelayTokenChanged] = useState(false)
 
@@ -51,14 +54,8 @@ export function ProxySettingsSection() {
     queryFn: () => apiFetch('/api/keys'),
   })
 
-  // Sync from server when the query refetches; keep the user's typed value
-  // in between (controlled input).
-  useEffect(() => {
-    if (data) {
-      setProxyUrl(data.proxyUrl)
-      setProxyMode(data.proxyMode)
-    }
-  }, [data?.proxyUrl, data?.proxyMode])
+  const proxyUrl = draftUrl ?? data?.proxyUrl ?? ''
+  const proxyMode = draftMode ?? data?.proxyMode ?? 'forward'
 
   const saveProxy = useMutation({
     meta: { silenceToast: true },
@@ -66,8 +63,10 @@ export function ProxySettingsSection() {
       apiFetch<ProxySettings>('/api/settings/proxy', { method: 'PUT', body: JSON.stringify(body) }),
     onSuccess: (result: ProxySettings) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-url'] })
-      setProxyUrl(result.proxyUrl)
-      setProxyMode(result.proxyMode)
+      // Seed the drafts with what the server stored (it normalises the URL),
+      // so the form shows the saved value instead of the typed one.
+      setDraftUrl(result.proxyUrl)
+      setDraftMode(result.proxyMode)
       setFetchRelayToken('')
       setFetchRelayTokenChanged(false)
     },
@@ -141,7 +140,7 @@ export function ProxySettingsSection() {
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs">{t('keys.proxyMode')}</Label>
-            <Select value={proxyMode} onValueChange={value => setProxyMode(value as ProxyMode)}>
+            <Select value={proxyMode} onValueChange={value => setDraftMode(value as ProxyMode)}>
               <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="forward" label={t('keys.proxyModeForward')}>{t('keys.proxyModeForward')}</SelectItem>
@@ -153,7 +152,7 @@ export function ProxySettingsSection() {
             <Label className="text-xs">{t('keys.proxyUrl')}</Label>
             <Input
               value={proxyUrl}
-              onChange={e => setProxyUrl(e.target.value)}
+              onChange={e => setDraftUrl(e.target.value)}
               placeholder={proxyMode === 'fetch-relay' ? 'https://relay.example.workers.dev' : 'socks5://127.0.0.1:1080'}
               className="font-mono text-xs"
             />

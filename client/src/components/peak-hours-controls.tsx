@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useI18n } from '@/i18n'
 import { Tooltip } from '@/components/tooltip'
 import { PEAK_EXEMPT_STRATEGIES, type RoutingData, type RoutingStrategy } from '@/lib/routing'
@@ -41,20 +41,23 @@ export function PeakHoursControls({ routing, strategy, saving, onSave }: {
   onSave: (patch: PeakHoursPatch) => void
 }) {
   const { t } = useI18n()
-  const [tz, setTz] = useState(routing.peakTimezone)
-  const [tzError, setTzError] = useState(false)
-
-  // Re-sync when the server's value changes under us (poll, or another tab).
-  useEffect(() => { setTz(routing.peakTimezone); setTzError(false) }, [routing.peakTimezone])
+  // The edit buffer remembers which server value it was seeded from, so a poll
+  // or another tab (changed peakTimezone) wins over a stale draft without an
+  // effect re-syncing state after render.
+  const serverTz = routing.peakTimezone
+  const [buffer, setBuffer] = useState<{ from: string; value: string; error: boolean } | null>(null)
+  const current = buffer && buffer.from === serverTz ? buffer : null
+  const tz = current ? current.value : serverTz
+  const tzError = current ? current.error : false
 
   const enabled = routing.peakHoursAdjust
   const exempt = PEAK_EXEMPT_STRATEGIES.includes(strategy)
 
   function commitTimezone(value: string) {
     const next = value.trim()
-    if (next === routing.peakTimezone) { setTzError(false); return }
-    if (!isKnownTimezone(next)) { setTzError(true); return }
-    setTzError(false)
+    if (next === serverTz) { setBuffer(null); return }
+    if (!isKnownTimezone(next)) { setBuffer({ from: serverTz, value: next, error: true }); return }
+    setBuffer(null)
     onSave({ peakTimezone: next })
   }
 
@@ -101,7 +104,7 @@ export function PeakHoursControls({ routing, strategy, saving, onSave }: {
             value={tz}
             disabled={saving}
             aria-label={t('strategies.peakTimezoneLabel')}
-            onChange={e => setTz(e.target.value)}
+            onChange={e => setBuffer({ from: serverTz, value: e.target.value, error: false })}
             onBlur={e => commitTimezone(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') commitTimezone((e.target as HTMLInputElement).value) }}
             className={`w-40 rounded-lg border bg-card px-1.5 py-0.5 outline-none focus:border-foreground/30 ${tzError ? 'border-destructive' : ''}`}
@@ -111,7 +114,7 @@ export function PeakHoursControls({ routing, strategy, saving, onSave }: {
             disabled={saving}
             onClick={() => {
               const local = Intl.DateTimeFormat().resolvedOptions().timeZone
-              if (local) { setTz(local); commitTimezone(local) }
+              if (local) { setBuffer({ from: serverTz, value: local, error: false }); commitTimezone(local) }
             }}
             className="underline decoration-dotted underline-offset-2 hover:text-foreground"
           >

@@ -142,8 +142,13 @@ export default function FallbackPage() {
   // Staged edits are DISCARDED when the active chain changes, not just hidden
   // (#1047): merely masking them meant switching A→B→A resurrected A's stale
   // unsaved rows over freshly fetched data, with only a refresh clearing them.
+  //
+  // Deferred by a tick: clearing inside the effect body would be a synchronous
+  // setState there (a cascading render), and nothing reads the staged rows
+  // before the switch's own refetch lands anyway.
   useEffect(() => {
-    setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
+    const t = setTimeout(() => setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev)), 0)
+    return () => clearTimeout(t)
   }, [activeProfileId])
 
   const localEntries = staged && staged.profileId === activeProfileId ? staged.entries : null
