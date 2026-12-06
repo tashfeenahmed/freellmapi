@@ -7,7 +7,12 @@ import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
 import { getSavedFusionConfig, setSavedFusionConfig, savedFusionConfigSchema, getFusionMaxK } from '../services/fusion.js';
 import { isUnifyEnabled, setUnifyEnabled, getUnifyOverrides, setUnifyOverrides, unifyOverridesSchema } from '../services/model-groups.js';
-import { getClaudeModelMap, setClaudeModelMap } from '../services/anthropic-map.js';
+import {
+  getClaudeModelMap,
+  setClaudeModelMap,
+  isRejectUnmappedClaudeModelsEnabled,
+  setRejectUnmappedClaudeModelsEnabled,
+} from '../services/anthropic-map.js';
 import { getGeminiModelMap, setGeminiModelMap } from '../services/gemini-map.js';
 import { getOllamaEmulationMode } from './ollama.js';
 import { MIN_CONTEXT_WINDOW_SETTING, MIN_CONTEXT_WINDOW_PRESETS } from '../lib/min-context-window.js';
@@ -212,8 +217,14 @@ settingsRouter.put('/enable-mcp', (req: Request, res: Response) => {
 // Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).
 // Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
 // model names against the free pool.
+// Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).
+// Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
+// model names against the free pool.
 settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
-  res.json({ map: getClaudeModelMap() });
+  res.json({
+    map: getClaudeModelMap(),
+    rejectUnmappedClaudeModels: isRejectUnmappedClaudeModelsEnabled(),
+  });
 });
 
 // Update the Claude Code model map. Partial: send just the families you want to
@@ -222,7 +233,18 @@ settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
 // capability tier instead of one model.
 settingsRouter.put('/anthropic-map', (req: Request, res: Response) => {
   try {
-    res.json({ map: setClaudeModelMap(req.body) });
+    const { rejectUnmappedClaudeModels, ...mapPatch } = req.body ?? {};
+    if (rejectUnmappedClaudeModels !== undefined) {
+      if (typeof rejectUnmappedClaudeModels !== 'boolean') {
+        res.status(400).json({ error: { message: 'Invalid anthropic model map: rejectUnmappedClaudeModels must be a boolean', type: 'invalid_request_error' } });
+        return;
+      }
+      setRejectUnmappedClaudeModelsEnabled(rejectUnmappedClaudeModels);
+    }
+    res.json({
+      map: setClaudeModelMap(mapPatch),
+      rejectUnmappedClaudeModels: isRejectUnmappedClaudeModelsEnabled(),
+    });
   } catch (err: any) {
     const detail = err?.issues
       ? err.issues.map((e: any) => (e.path?.length ? `${e.path.join('.')}: ${e.message}` : e.message)).slice(0, 5).join(', ')

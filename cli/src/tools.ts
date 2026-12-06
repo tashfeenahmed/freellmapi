@@ -52,6 +52,8 @@ function outputLimit(model: CatalogModel): number {
 function yamlString(value: string): string {
   return JSON.stringify(value);
 }
+export const CLAUDE_LABELS_NOTE = 
+  'Claude model names are labels: a free model from your pool writes the answer unless you pin a family on Keys -> Anthropic.';
 
 function claude(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
@@ -99,6 +101,7 @@ function claude(ctx: GenerateContext): Generation {
             + ` (prompts above ${window} then go only to those larger models).`
           : ''),
       'For zero-persistence credentials, prefer: freellmapi launch',
+      CLAUDE_LABELS_NOTE,
     ],
   };
 }

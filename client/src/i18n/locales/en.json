@@ -447,7 +447,13 @@
     "anthropicAuto": "Auto — router picks the best model",
     "anthropicSave": "Save mapping",
     "anthropicSaved": "Saved",
+fix/issue-2313-claude-label-warning
+    "anthropicNote": "Anthropic clients keep their built-in Claude model names; the mapping above decides how each one routes into your pool.",
+    "rejectUnmappedClaude": "Reject unmapped Claude model names",
+    "rejectUnmappedClaudeHint": "Return an error when a Claude model name's family is still on Auto instead of answering with a free model.",
+=======
     "anthropicNote": "These family names are routing aliases, not a promise that Anthropic-hosted Claude models are available. Auto selects from your enabled pool; pinning selects the catalog model above. The response model field shows the actual model that answered, and X-Routed-Via shows its provider/model when the response header is available.",
+main
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",

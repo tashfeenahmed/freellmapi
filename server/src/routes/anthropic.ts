@@ -30,7 +30,7 @@ import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstrea
 import { routedViaValue } from '../lib/header-value.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
-import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries } from '../services/anthropic-map.js';
+import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries, unmappedClaudeModelError } from '../services/anthropic-map.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
 import type { ReasoningEffort } from '../lib/sampling-params.js';
 import { buildModelListing, readyNowFilter, wantsReadyOnlyListing } from '../services/model-listing.js';
@@ -733,6 +733,11 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // Resolve the model through the operator's Claude-family map (opus/sonnet/
   // haiku/default → auto | a pinned catalog model). A concrete catalog id pins
   // directly. `pinned` drives the analytics requested-model label.
+  const unmappedError = unmappedClaudeModelError(routedModel);
+  if (unmappedError) {
+    sendError(res, 400, 'invalid_request_error', unmappedError);
+    return;
+  }
   const resolved = resolveAnthropicModel(routedModel);
 
   // A non-Claude id that resolveAnthropicModel could not pin to an enabled
