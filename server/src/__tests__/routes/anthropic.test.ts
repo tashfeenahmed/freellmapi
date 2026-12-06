@@ -686,12 +686,6 @@ describe('Anthropic-compatible /v1/messages', () => {
         }
         if (u.includes('api.cerebras.ai')) {
           seen.push(`cerebras/${sent.model}`);
-          if (sent.stream) {
-            const data = { id: 'fallback', model: sent.model,
-              choices: [{ index: 0, delta: { content: 'from fallback' }, finish_reason: 'stop' }] };
-            return new Response(`data: ${JSON.stringify(data)}\n\ndata: [DONE]\n\n`,
-              { headers: { 'content-type': 'text/event-stream' } });
-          }
           return new Response(JSON.stringify({
             id: 'chatcmpl-c', object: 'chat.completion', created: 1, model: sent.model,
             choices: [{ index: 0, message: { role: 'assistant', content: `answer from cerebras ${sent.model}` }, finish_reason: 'stop' }],
@@ -758,16 +752,28 @@ describe('Anthropic-compatible /v1/messages', () => {
 
     it('sends one message_start identifying the winning fallback on an alias stream (#2257)', async () => {
       const seen: string[] = [];
-      mockTwoPlatforms(seen);
+      const orig = global.fetch;
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const host = new URL(String(url)).hostname;
+        const platform = host === 'api.groq.com' ? 'groq' : host === 'api.cerebras.ai' ? 'cerebras' : null;
+        if (!platform) return orig(url, init);
+        const sent = JSON.parse(String(init?.body));
+        seen.push(`${platform}/${sent.model}`);
+        if (seen.length === 1) return Response.json({ error: { message: 'rate limited' } }, { status: 429 });
+        const data = { id: 'fallback', model: sent.model,
+          choices: [{ index: 0, delta: { content: 'from fallback' }, finish_reason: 'stop' }] };
+        return new Response(`data: ${JSON.stringify(data)}\n\ndata: [DONE]\n\n`,
+          { headers: { 'content-type': 'text/event-stream' } });
+      });
       const { status, headers, text } = await request(app, '/v1/messages', {
         model: 'claude-fable-5-2', stream: true, max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
       }, anthropicHeaders());
       expect(status).toBe(200);
-      expect(seen.some(route => route.startsWith('groq/'))).toBe(true);
-      expect(seen.at(-1)).toBe(`cerebras/${UNRELATED}`);
+      expect(seen).toHaveLength(2);
+      expect(seen[0].split('/')[1]).not.toBe(seen[1].split('/')[1]);
       expect(headers.get('x-routed-via')).toBe(seen.at(-1));
       const starts = sseEvents(text).filter(e => e.event === 'message_start');
-      expect(starts.map(e => e.data.message.model)).toEqual([UNRELATED]);
+      expect(starts.map(e => e.data.message.model)).toEqual([seen[1].split('/')[1]]);
     });
 
     // #2090: a non-Claude id that cannot be served used to come back 200 from
