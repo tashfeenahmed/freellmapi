@@ -448,6 +448,8 @@
     "anthropicSave": "Save mapping",
     "anthropicSaved": "Saved",
     "anthropicNote": "Anthropic clients keep their built-in Claude model names; the mapping above decides how each one routes into your pool.",
+    "rejectUnmappedClaude": "Reject unmapped Claude model names",
+    "rejectUnmappedClaudeHint": "Return an error when a Claude model name's family is still on Auto instead of answering with a free model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",

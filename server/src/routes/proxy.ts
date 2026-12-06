@@ -1530,6 +1530,10 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   const requestedModelLabel = clientModel ?? 'auto';
   // Claude alias from GET /v1/models → the Claude family map, as on /v1/chat/completions.
   const claudeAlias = resolveListedClaudeAlias(clientModel);
+  if (claudeAlias?.kind === 'rejected') {
+  res.status(400).json({ error: { message: claudeAlias.message, type: 'invalid_request_error' } });
+  return;
+}
   const requestedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : clientModel;
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
   const max_tokens = parsed.data.max_tokens != null && parsed.data.max_tokens > 0
