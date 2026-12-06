@@ -39,6 +39,7 @@ import {
   setSystemDateMode,
 } from '../lib/system-date.js';
 import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
+import { isPiiRedactionEnabled, PII_REDACTION_SETTING } from '../lib/pii.js';
 import {
   applyDeclarativeConfig,
   DeclarativeConfigValidationError,
@@ -729,6 +730,36 @@ settingsRouter.post('/proxy/test', async (req: Request, res: Response) => {
 // already holds (a second relay, an existing admin account) are skipped with a
 // warning the caller can read; a config that is wrong on its own terms changes
 // nothing and comes back as 400. Only a bug (a database failure) escapes as 500.
+// ── PII redaction ───────────────────────────────────────────────────────────
+//
+// Opt-in and deliberate: redaction is lossy, so it has to be a switch a person
+// flips rather than something that quietly starts rewriting prompts. The DB
+// setting wins over the environment (lib/pii.ts reads them in that order), so
+// this toggle still means something on a deployment that exports
+// PII_REDACTION=1 as its default.
+function piiRedactionState() {
+  const setting = getSetting(PII_REDACTION_SETTING);
+  const env = process.env.PII_REDACTION;
+  return {
+    enabled: isPiiRedactionEnabled(),
+    source: setting ? 'setting' : env ? 'env' : 'default',
+  };
+}
+
+settingsRouter.get('/pii-redaction', (_req: Request, res: Response) => {
+  res.json(piiRedactionState());
+});
+
+settingsRouter.put('/pii-redaction', (req: Request, res: Response) => {
+  const { enabled } = (req.body ?? {}) as { enabled?: unknown };
+  if (typeof enabled !== 'boolean') {
+    res.status(400).json({ error: { message: '`enabled` must be a boolean', type: 'invalid_request_error' } });
+    return;
+  }
+  setSetting(PII_REDACTION_SETTING, enabled ? '1' : '0');
+  res.json(piiRedactionState());
+});
+
 settingsRouter.post('/declarative-config', (req: Request, res: Response) => {
   try {
     const result = applyDeclarativeConfig(req.body ?? {}, 'api');

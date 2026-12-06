@@ -1457,5 +1457,11 @@
     "invalidUrl": "Enter an http(s) URL.",
     "stats": "{delivered} delivered · {failed} failed · {queued} queued",
     "loadFailed": "Could not load endpoints."
+  },
+  "pii": {
+    "title": "PII redaction",
+    "description": "Replace emails, phone numbers, card numbers, IBANs, IP addresses and national IDs with stable placeholders before a prompt leaves the process, then put them back in the answer. Redaction is lossy: the model sees the placeholder, not the value.",
+    "toggleLabel": "Redact outbound prompts",
+    "envDefault": "PII_REDACTION provides this default; flipping the switch stores an override."
   }
 }

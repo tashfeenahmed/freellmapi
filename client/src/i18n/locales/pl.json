@@ -1450,5 +1450,11 @@
     "invalidUrl": "Podaj adres http(s).",
     "stats": "{delivered} dostarczonych · {failed} nieudanych · {queued} w kolejce",
     "loadFailed": "Nie udało się wczytać punktów."
+  },
+  "pii": {
+    "title": "Redakcja danych osobowych",
+    "description": "Zastąp e-maile, numery telefonów, karty, IBAN-y, adresy IP i numery identyfikacyjne stałymi symbolami zastępczymi, zanim prompt opuści proces, i przywróć je w odpowiedzi. Redakcja jest stratna: model widzi symbol, nie wartość.",
+    "toggleLabel": "Redaguj wychodzące prompty",
+    "envDefault": "Zmienna PII_REDACTION ustawia tę wartość domyślną; przełączenie zapisuje nadpisanie."
   }
 }

@@ -736,3 +736,22 @@ A document that is wrong on its own terms — an unknown top-level key, a malfor
 URL, a `custom` key without `baseUrl` — is answered with `400` and
 `error.type: "invalid_declarative_config"`, naming the offending paths. Nothing is
 written in that case, so a typo cannot provision half an install.
+
+## PII redaction (`GET` / `PUT /api/settings/pii-redaction`)
+
+Redaction of structured personal identifiers in outbound prompts is opt-in, and
+the dashboard's Keys → API key tab flips the same switch as this pair of routes:
+
+```bash
+curl -X PUT http://localhost:3001/api/settings/pii-redaction \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"enabled":true}'
+```
+
+Both answer `{ "enabled": boolean, "source": "setting" | "env" | "default" }`.
+`source` says where the current value comes from: `setting` when the dashboard has
+stored one, `env` when only `PII_REDACTION` decides, `default` when nothing is set
+and redaction is off. The stored setting wins over the variable, so a deployment
+can export a default and still let an operator override it without a restart; the
+change applies to the next request. `PUT` rejects anything but a boolean `enabled`
+with `400`.
