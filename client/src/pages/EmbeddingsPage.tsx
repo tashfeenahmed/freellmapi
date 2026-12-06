@@ -14,7 +14,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, Layers } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
-import { dragDots } from '@/components/model-table'
+import { DragDots } from '@/components/drag-dots'
 import { Button } from '@/components/ui/button'
 import { ConfirmButton } from '@/components/confirm-button'
 import { EmptyState } from '@/components/empty-state'
@@ -125,7 +125,7 @@ function SortableProviderRow({
           aria-label={t('embeddings.dragToReorder')}
           className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground transition-colors"
         >
-          {dragDots}
+          <DragDots />
         </button>
       )}
       <span className="w-5 text-center font-mono text-xs text-muted-foreground tabular-nums">{i + 1}</span>
