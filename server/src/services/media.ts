@@ -478,11 +478,12 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
-/** Adapters that can take a source image for editing. Cloudflare's FLUX.2
- *  deployments accept `input_image_N` on their multipart flavor only; AI
- *  Horde takes `source_image` on its native v2 API. */
+/** Adapters that can take a source image for editing. Google Gemini accepts
+ *  inlineData, Cloudflare FLUX.2 accepts input_image_N on multipart rows, and
+ *  AI Horde takes source_image on its native v2 API. */
 function canEditImageRow(row: MediaModelRow): boolean {
   if (row.platform === 'aihorde') return true;
+  if (row.platform === 'google') return row.model_id === 'gemini-2.5-flash-image';
   if (row.platform === 'cloudflare') return mediaRequestStyle(row) === 'multipart';
   return false;
 }
@@ -594,6 +595,79 @@ async function callImageProvider(
         images.push({ b64_json: image.b64_json });
       }
       return images;
+    }
+    case 'google': {
+      if (!key) throw new MediaError('Google API key required', 401);
+      if (row.model_id !== 'gemini-2.5-flash-image') {
+        throw new MediaError('Unknown Google image model', 400);
+      }
+      const parts: Array<Record<string, unknown>> = [];
+      if ((p.inputImages?.length ?? 0) > 3) {
+        throw new MediaError('Gemini image editing accepts at most three source images', 400);
+      }
+      if ((p.n ?? 1) !== 1) {
+        throw new MediaError('Gemini image generation supports one image per request', 400);
+      }
+      if (p.inputImages?.length) {
+        for (const input of p.inputImages) {
+          parts.push({ inlineData: { mimeType: input.mime, data: input.bytes.toString('base64') } });
+        }
+      }
+      parts.push({ text: p.prompt });
+      const [width, height] = parseSize(p.size);
+      const ratio = width / height;
+      const supportedRatios: Array<[string, number]> = [
+        ['1:1', 1], ['3:2', 3 / 2], ['2:3', 2 / 3], ['3:4', 3 / 4],
+        ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4],
+        ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9],
+      ];
+      const closestRatio = supportedRatios.reduce((closest, current) =>
+        Math.abs(current[1] - ratio) < Math.abs(closest[1] - ratio) ? current : closest);
+      const aspectRatio = Math.abs(closestRatio[1] - ratio) / closestRatio[1] <= 0.05
+        ? closestRatio[0]
+        : undefined;
+      const r = await mediaFetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${row.model_id}:generateContent`,
+        'google',
+        'image',
+        {
+          method: 'POST',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+              ...(aspectRatio ? { imageConfig: { aspectRatio } } : {}),
+            },
+          }),
+        },
+      );
+      const body = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as {
+        candidates?: { content?: { parts?: { inlineData?: { data?: unknown; mimeType?: unknown } }[] }; finishReason?: unknown }[];
+        promptFeedback?: { blockReason?: unknown };
+        error?: unknown;
+      } | null;
+      if (!body || body.error || body.promptFeedback?.blockReason) {
+        throw new MediaError('Google returned an unsuccessful image response', 502);
+      }
+      const responseParts = body.candidates?.[0]?.content?.parts ?? [];
+      const images = responseParts
+        .map(part => part.inlineData)
+        .filter((part): part is { data: string; mimeType?: string } =>
+          !!part && typeof part.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(part.data));
+      if (!images.length) {
+        throw new MediaError('Google returned no inline image', 502);
+      }
+      const out: Array<{ b64_json: string }> = [];
+      for (const image of images.slice(0, 1)) {
+        const bytes = Buffer.from(image.data, 'base64');
+        const mime = sniffImageMime(bytes);
+        if (!mime || !mime.startsWith('image/')) throw new MediaError('Google returned unrecognized image data', 502);
+        if (image.mimeType && image.mimeType !== mime) throw new MediaError('Google returned an image with mismatched MIME type', 502);
+        out.push({ b64_json: image.data });
+      }
+      return out;
     }
     case 'varosity':
       return nativeMediaResult(varosityImage(row.model_id, key, p));
@@ -1663,7 +1737,7 @@ export async function runImageGeneration(
     } while (row.platform === 'custom' || hordeAnonymousRetry);
   }
   if (params.image?.length && !lastError) {
-    throw new MediaError('No image provider that can edit a source image (Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
+    throw new MediaError('No image provider that can edit a source image (Google Gemini, Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
   }
   throw chainError('image', lastError, hints);
 }

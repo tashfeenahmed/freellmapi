@@ -122,3 +122,84 @@ describe('image editing (source image inputs)', () => {
     await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://93.184.216.34/page'] })).rejects.toMatchObject({ status: 400 });
   });
 });
+
+describe('Google Gemini image generation and editing', () => {
+  const model = 'gemini-2.5-flash-image';
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    Buffer.from('synthetic-png-payload'),
+  ]);
+  const pngBase64 = png.toString('base64');
+  const googleResponse = (data = pngBase64) => Response.json({
+    candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }],
+  });
+  function seedGoogle() {
+    getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('google',?,?,'image',1,1)")
+      .run(model, model);
+    addKey('google', 'google-test-key');
+  }
+
+  it('routes text-to-image through generateContent with Google API-key auth', async () => {
+    seedGoogle();
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(googleResponse());
+    const result = await runImageGeneration(model, { prompt: 'a blue glass sphere', size: '1024x1024' });
+    expect(result).toMatchObject({ platform: 'google', modelId: model, images: [{ b64_json: pngBase64 }] });
+    const [url, init] = fetch.mock.calls[0];
+    expect(String(url)).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`);
+    expect(init?.redirect).toBe('error');
+    expect(new Headers(init?.headers).get('x-goog-api-key')).toBe('google-test-key');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      contents: [{ parts: [{ text: 'a blue glass sphere' }] }],
+      generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } },
+    });
+  });
+
+  it('passes validated source images as inlineData for image editing', async () => {
+    seedGoogle();
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(googleResponse());
+    const result = await runImageGeneration(model, { prompt: 'turn the object red', image: [pngBase64] });
+    expect(result.platform).toBe('google');
+    const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+    expect(body.contents[0].parts).toEqual([
+      { inlineData: { mimeType: 'image/png', data: pngBase64 } },
+      { text: 'turn the object red' },
+    ]);
+    expect(body.generationConfig.responseModalities).toEqual(['IMAGE']);
+  });
+
+  it('maps requested dimensions to a supported Gemini aspect ratio', async () => {
+    seedGoogle();
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(googleResponse());
+    await runImageGeneration(model, { prompt: 'portrait', size: '768x1024' });
+    const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+    expect(body.generationConfig.imageConfig.aspectRatio).toBe('3:4');
+  });
+
+  it('rejects multiple images before calling Gemini', async () => {
+    seedGoogle();
+    const fetch = vi.spyOn(global, 'fetch');
+    await expect(runImageGeneration(model, { prompt: 'test', n: 2 })).rejects.toMatchObject({ status: 400 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed or missing inline image response', async () => {
+    seedGoogle();
+    vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ candidates: [{ content: { parts: [{ text: 'no image' }] } }] }));
+    await expect(runImageGeneration(model, { prompt: 'test' })).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('rejects inline data whose bytes are not a supported image', async () => {
+    seedGoogle();
+    vi.spyOn(global, 'fetch').mockResolvedValue(googleResponse(Buffer.from('not image').toString('base64')));
+    await expect(runImageGeneration(model, { prompt: 'test' })).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('preserves Google quota/rate-limit errors as 429', async () => {
+    seedGoogle();
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      error: { message: 'quota exhausted', status: 'RESOURCE_EXHAUSTED' },
+    }), { status: 429, headers: { 'Retry-After': '30', 'Content-Type': 'application/json' } }));
+    await expect(runImageGeneration(model, { prompt: 'test' })).rejects.toMatchObject({ status: 429, retryAfterMs: 30_000 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
