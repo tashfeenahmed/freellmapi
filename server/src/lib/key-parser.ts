@@ -227,6 +227,7 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   'api.apify.com': 'apify',
   varosity: 'varosity',
   speechflow: 'speechflow',
+  sttai: 'sttai',
   meldport: 'meldport',
   'meldport.com': 'meldport',
   rime: 'rime',
