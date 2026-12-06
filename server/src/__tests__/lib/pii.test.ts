@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   redactText, restoreText, redactMessages, isPiiRedactionEnabled, piiPlaceholder,
+  isValidNip, isValidRegon, isValidPesel, isValidPolishIdCard,
 } from '../../lib/pii.js';
 
 const ORIGINAL = process.env.PII_REDACTION;
@@ -77,5 +78,45 @@ describe('PII redaction', () => {
   it('leaves an unknown placeholder in an answer alone', () => {
     const { mapping } = redactText('a@x.io');
     expect(restoreText('ok [EMAIL_9] and [EMAIL_1]', mapping)).toBe('ok [EMAIL_9] and a@x.io');
+  });
+
+  // Polish business and identity numbers. Each has a check digit, and the
+  // validator is what keeps a random ten-digit order id out of the net.
+  it('validates the check digit of NIP, REGON, PESEL and the ID card', () => {
+    expect(isValidNip('1234563218')).toBe(true);
+    expect(isValidNip('123-456-32-18')).toBe(true);
+    expect(isValidNip('1234563219')).toBe(false);
+    expect(isValidNip('123456321')).toBe(false);
+    expect(isValidRegon('123456785')).toBe(true);
+    expect(isValidRegon('123456786')).toBe(false);
+    expect(isValidRegon('12345678901235')).toBe(true);
+    expect(isValidRegon('12345678901234')).toBe(false);
+    expect(isValidPesel('44051401359')).toBe(true);
+    expect(isValidPesel('44051401358')).toBe(false);
+    expect(isValidPolishIdCard('ABA300000')).toBe(true);
+    expect(isValidPolishIdCard('aba300000')).toBe(true);
+    expect(isValidPolishIdCard('ABA300001')).toBe(false);
+  });
+
+  it('redacts Polish identifiers as their own kinds', () => {
+    const { text, counts, mapping } = redactText(
+      'NIP 123-456-32-18, REGON 123456785, PESEL 44051401359, dowód ABA300000',
+    );
+    expect(text).toContain('[NIP_1]');
+    expect(text).toContain('[REGON_1]');
+    expect(text).toContain('[PESEL_1]');
+    expect(text).toContain('[ID_CARD_1]');
+    expect(counts).toMatchObject({ nip: 1, regon: 1, pesel: 1, id_card: 1 });
+    // Restoring is what makes the feature usable: the client sees its data.
+    expect(restoreText(text, mapping)).toBe(
+      'NIP 123-456-32-18, REGON 123456785, PESEL 44051401359, dowód ABA300000',
+    );
+  });
+
+  it('leaves a shape match with a bad check digit for the generic passes', () => {
+    // Not a NIP (bad check digit), so the NIP pass must not claim it.
+    expect(redactText('NIP 1234563219').counts.nip).toBeUndefined();
+    // Not a valid ID card either.
+    expect(redactText('dowód ABC123456').counts.id_card).toBeUndefined();
   });
 });
