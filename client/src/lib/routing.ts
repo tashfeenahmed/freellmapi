@@ -29,8 +29,8 @@ export interface FallbackEntry {
   // Max context length in tokens (catalog value), or null when unrecorded.
   // Drives the catalog context-window filter on the Models page.
   contextWindow?: number | null
-  supportsVision: boolean
-  supportsTools: boolean
+  supportsVision: boolean | null
+  supportsTools: boolean | null
   source?: 'catalog' | 'custom' | 'discovered'
   keyId?: number | null
   keyLabel?: string | null

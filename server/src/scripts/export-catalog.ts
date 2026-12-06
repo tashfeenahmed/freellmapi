@@ -23,6 +23,7 @@ import { fileURLToPath } from 'url';
 import { initDb, getDb } from '../db/index.js';
 import { getAllProviders } from '../providers/index.js';
 import { resolveQuirksByModel, quirkKey, listQuirkDefinitions } from '../services/quirks.js';
+import { DOCUMENTED_CAPABILITY_FAMILIES, modelIdentity } from '../lib/model-capabilities.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SUITE_ROOT = path.resolve(__dirname, '../../../..'); // freeapi/server/src/scripts -> suite root
@@ -40,6 +41,56 @@ function dateVersion(d = new Date()): string {
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
   const dd = String(d.getUTCDate()).padStart(2, '0');
   return `${yyyy}.${mm}.${dd}`;
+}
+
+/**
+ * Checks if a model has an explicit override in model_overrides for a capability.
+ * This is used to determine if a 0 value is an explicit user choice vs. a default.
+ */
+function hasExplicitOverride(db: any, platform: string, modelId: string, capability: 'supports_vision' | 'supports_tools'): boolean {
+  const row = db.prepare(
+    `SELECT overrides_json FROM model_overrides WHERE platform = ? AND model_id = ?`
+  ).get(platform, modelId) as { overrides_json: string } | undefined;
+  if (!row) return false;
+  try {
+    const overrides = JSON.parse(row.overrides_json);
+    return overrides && typeof overrides === 'object' && capability in overrides;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Determines if a capability flag value (0 or 1) is "verified" (explicit) or
+ * "unverified" (default from migration).
+ * A flag is unverified if:
+ * - The stored value is 0 (false)
+ * - AND the model does NOT match any pattern in DOCUMENTED_CAPABILITY_FAMILIES
+ * - AND there's no explicit override in model_overrides for that capability
+ */
+function isCapabilityVerified(
+  db: any,
+  platform: string,
+  modelId: string,
+  capability: 'supports_vision' | 'supports_tools',
+  storedValue: number
+): boolean {
+  // Explicit true (1) is always verified
+  if (storedValue === 1) return true;
+
+  // Explicit override in model_overrides means user set it intentionally
+  if (hasExplicitOverride(db, platform, modelId, capability)) return true;
+
+  // Check if model matches any documented capability family
+  const identity = modelIdentity(modelId);
+  for (const family of DOCUMENTED_CAPABILITY_FAMILIES) {
+    if (!family.pattern.test(identity)) continue;
+    if (capability === 'supports_vision' && family.vision) return true;
+    if (capability === 'supports_tools' && family.tools) return true;
+  }
+
+  // Not in documented families and no override -> unverified
+  return false;
 }
 
 interface ModelRow {
@@ -93,26 +144,31 @@ function main() {
     .map((p) => ({ id: p.platform, name: p.name }))
     .sort((a, b) => a.id.localeCompare(b.id));
 
-  const catalogModels = models.map((m) => ({
-    platform: m.platform,
-    modelId: m.model_id,
-    displayName: m.display_name,
-    intelligenceRank: m.intelligence_rank,
-    speedRank: m.speed_rank,
-    sizeLabel: m.size_label,
-    limits: {
-      rpm: m.rpm_limit,
-      rpd: m.rpd_limit,
-      tpm: m.tpm_limit,
-      tpd: m.tpd_limit,
-    },
-    monthlyTokenBudget: m.monthly_token_budget,
-    contextWindow: m.context_window,
-    enabled: m.enabled === 1,
-    supportsVision: m.supports_vision === 1,
-    supportsTools: m.supports_tools === 1,
-    quirks: quirksByModel.get(quirkKey(m.platform, m.model_id)) ?? [],
-  }));
+  const catalogModels = models.map((m) => {
+    const visionVerified = isCapabilityVerified(db, m.platform, m.model_id, 'supports_vision', m.supports_vision);
+    const toolsVerified = isCapabilityVerified(db, m.platform, m.model_id, 'supports_tools', m.supports_tools);
+
+    return {
+      platform: m.platform,
+      modelId: m.model_id,
+      displayName: m.display_name,
+      intelligenceRank: m.intelligence_rank,
+      speedRank: m.speed_rank,
+      sizeLabel: m.size_label,
+      limits: {
+        rpm: m.rpm_limit,
+        rpd: m.rpd_limit,
+        tpm: m.tpm_limit,
+        tpd: m.tpd_limit,
+      },
+      monthlyTokenBudget: m.monthly_token_budget,
+      contextWindow: m.context_window,
+      enabled: m.enabled === 1,
+      supportsVision: visionVerified ? (m.supports_vision === 1) : null,
+      supportsTools: toolsVerified ? (m.supports_tools === 1) : null,
+      quirks: quirksByModel.get(quirkKey(m.platform, m.model_id)) ?? [],
+    };
+  });
 
   const catalog = {
     version,
