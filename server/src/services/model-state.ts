@@ -15,8 +15,8 @@ export interface ModelOverridePatch {
   tpdLimit?: number | null;
   monthlyTokenBudget?: string;
   contextWindow?: number | null;
-  supportsVision?: boolean | null;
-  supportsTools?: boolean | null;
+  supportsVision?: boolean;
+  supportsTools?: boolean;
   enabled?: boolean;
 }
 

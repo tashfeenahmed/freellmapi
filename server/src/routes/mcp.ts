@@ -85,8 +85,8 @@ function listModels(args: Record<string, unknown>): unknown {
     context_window: m.contextWindow,
     available: m.available === 1,
     platforms: m.platforms,
-    supports_tools: m.supportsTools ?? false,
-    supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools ?? false }),
+    supports_tools: m.supportsTools,
+    supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools }),
   }));
   return {
     auto: { id: 'auto', description: 'router picks the best available model', context_window: autoContextWindow },

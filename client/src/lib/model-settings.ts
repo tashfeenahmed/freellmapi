@@ -56,8 +56,8 @@ export type ModelSettingsPatch = {
   rpdLimit?: number | null
   tpmLimit?: number | null
   tpdLimit?: number | null
-  supportsVision?: boolean | null
-  supportsTools?: boolean | null
+  supportsVision?: boolean
+  supportsTools?: boolean
   fallbackEnabled?: boolean
 }
 
@@ -72,8 +72,8 @@ export type ModelSettingsSource = {
   rpdLimit: number | null
   tpmLimit?: number | null
   tpdLimit?: number | null
-  supportsVision: boolean | null
-  supportsTools: boolean | null
+  supportsVision: boolean
+  supportsTools: boolean
   enabled: boolean
 }
 
@@ -120,8 +120,8 @@ export function modelSettingsForm(model: ModelSettingsSource): ModelSettingsForm
     rpdLimit: countText(model.rpdLimit),
     tpmLimit: countText(model.tpmLimit),
     tpdLimit: countText(model.tpdLimit),
-    supportsVision: model.supportsVision ?? false,
-    supportsTools: model.supportsTools ?? false,
+    supportsVision: model.supportsVision,
+    supportsTools: model.supportsTools,
     fallbackEnabled: model.enabled,
   }
 }
@@ -167,11 +167,8 @@ export function reviewModelSettings(
   if (parsed.rpdLimit !== (model.rpdLimit ?? null)) changes.rpdLimit = parsed.rpdLimit
   if (parsed.tpmLimit !== (model.tpmLimit ?? null)) changes.tpmLimit = parsed.tpmLimit
   if (parsed.tpdLimit !== (model.tpdLimit ?? null)) changes.tpdLimit = parsed.tpdLimit
-  // An unknown capability (null on the wire) reads as off in the switch; an
-  // untouched switch then produces no diff, so "unknown" is not frozen into an
-  // explicit false (#2260).
-  if (form.supportsVision !== (model.supportsVision ?? false)) changes.supportsVision = form.supportsVision
-  if (form.supportsTools !== (model.supportsTools ?? false)) changes.supportsTools = form.supportsTools
+  if (form.supportsVision !== model.supportsVision) changes.supportsVision = form.supportsVision
+  if (form.supportsTools !== model.supportsTools) changes.supportsTools = form.supportsTools
   if (form.fallbackEnabled !== model.enabled) changes.fallbackEnabled = form.fallbackEnabled
 
   const anyInvalid = Object.values(invalid).some(Boolean)
