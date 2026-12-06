@@ -106,6 +106,7 @@ export type Platform =
   // Daily-free video route; signed catalog only.
   | 'novai'
   | 'apify'
+  | 'hfspaces'
   | 'varosity'
   // Native TTS and transcription; one shared renewable monthly credit grant.
   | 'speechflow'

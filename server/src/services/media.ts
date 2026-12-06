@@ -31,6 +31,7 @@ import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js'
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
 import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
+import { spacesImage, spacesVideo } from './media-hfspaces.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
@@ -42,12 +43,13 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify']);
+export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify']);
+export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify', 'hfspaces']);
+
 
 /** Platforms whose free media path needs no API key (anonymous). */
 const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
@@ -549,6 +551,8 @@ async function callImageProvider(
     case 'aihorde':
     case 'xkiro':
       return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
+    case 'hfspaces':
+      return spacesImage(row.model_id, key, p, clientSignal);
     case 'blaze':
     case 'electronhub': {
       const blaze = row.platform === 'blaze';
@@ -810,7 +814,7 @@ async function mediaErrorText(response: Response): Promise<string> {
  * do not inherit that incorrect MIME type or an expiring upstream URL. */
 async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams,pinned:boolean,clientSignal?:AbortSignal){
   const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
-  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art']:['sensenova/sensenova-u1.5-lite'];
+  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art','Anything v5']:['sensenova/sensenova-u1.5-lite'];
   if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
   if(horde&&p.image&&p.image.length>1)throw new MediaError('AI Horde img2img accepts one source image',400);
   if(!horde&&!key)throw new MediaError('xKiro key required',401);
@@ -1106,6 +1110,8 @@ async function callVideoProvider(
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
     case 'apify':
       return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
+    case 'hfspaces':
+      return spacesVideo(row.model_id, key, p, clientSignal);
     case 'novai':
       return callNovaiVideo(row, key, p, clientSignal);
     case 'pollinations': {

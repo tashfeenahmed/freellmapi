@@ -85,6 +85,7 @@ const PLATFORMS = [
   'zro',
   'novai',
   'apify',
+  'hfspaces',
   'varosity',
   'speechflow',
   'sttai',

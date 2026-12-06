@@ -76,6 +76,7 @@ export const PREFIX_MAP: Record<string, string> = {
   MOONMATH_: 'zro',
   NOVAI_: 'novai',
   APIFY_: 'apify',
+  HFSPACES_: 'hfspaces',
   VAROSITY_: 'varosity',
   RIME_: 'rime',
   TYPECAST_: 'typecast',
