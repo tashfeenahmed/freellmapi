@@ -78,7 +78,11 @@ async function postWithClock(
       return { status: res.status, headers: res.headers, text };
     });
 
-    await opts.entered;
+    // If the router rejects before dispatch, fail on that HTTP response. Waiting
+    // only for the mock would strand the test with an undriven fake clock.
+    await Promise.race([opts.entered, reqPromise.then(res => {
+      throw new Error(`Request ended before reaching the fixture upstream (HTTP ${res.status}): ${res.text.slice(0, 300)}`);
+    })]);
     await opts.drive({ headersResolved: () => headersResolved });
     return await reqPromise;
   } finally {
@@ -719,7 +723,7 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       expect(frames.some(f => f.candidates?.[0]?.content?.parts?.[0]?.text === 'gemini sse ok')).toBe(true);
     });
 
-    it('JSON-array mode flushes headers only (no keepalive bytes) and maps canonical Google error statuses', async () => {
+    it('JSON-array mode flushes headers only and preserves a successful fallback', async () => {
       process.env.STREAM_KEEPALIVE_MS = '10000';
       const up1 = mockSlowFailThenFallbackSuccess(14_000, 'gemini array ok');
       let headersAt11s = false;
@@ -742,7 +746,10 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       expect(Array.isArray(parsedOk)).toBe(true);
       expect(parsedOk.some((c: any) => c.candidates?.[0]?.content?.parts?.[0]?.text === 'gemini array ok')).toBe(true);
 
-      vi.restoreAllMocks();
+    });
+
+    it('maps a single-provider JSON-array failure to UNAVAILABLE', async () => {
+      process.env.STREAM_KEEPALIVE_MS = '10000';
       getDb().prepare("DELETE FROM api_keys WHERE label = 'k2'").run();
       const up503 = mockSilentThenFail(14_000, 'http503');
       const err503 = await postWithClock(app, '/v1beta/models/auto:streamGenerateContent', {
@@ -758,8 +765,12 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
       const parsed503 = JSON.parse(err503.text);
       expect(parsed503[0].error.status).toBe('UNAVAILABLE');
 
-      vi.restoreAllMocks();
-      getDb().prepare('DELETE FROM rate_limit_cooldowns').run();
+    });
+
+    it('maps a single-route SSE rate limit to RESOURCE_EXHAUSTED', async () => {
+      process.env.STREAM_KEEPALIVE_MS = '10000';
+      getDb().prepare("DELETE FROM api_keys WHERE label = 'k2'").run();
+      const enabled = getDb().prepare('SELECT id FROM models WHERE enabled = 1').all() as { id: number }[];
       getDb().prepare("UPDATE models SET enabled = CASE WHEN platform = 'groq' AND model_id = 'llama-3.3-70b-versatile' THEN 1 ELSE 0 END").run();
       try {
         const up429 = mockSilentThenFail(13_000, 'http429');
@@ -778,7 +789,9 @@ describe('streaming keep-alive across routes (#1642, #2217)', () => {
         expect(errFrame429.error.code).toBe(429);
         expect(errFrame429.error.status).toBe('RESOURCE_EXHAUSTED');
       } finally {
-        getDb().prepare('UPDATE models SET enabled = 1').run();
+        getDb().prepare('UPDATE models SET enabled = 0').run();
+        const restore = getDb().prepare('UPDATE models SET enabled = 1 WHERE id = ?');
+        for (const { id } of enabled) restore.run(id);
       }
     });
   });
