@@ -25,6 +25,10 @@ function urlOf(input: RequestInfo | URL): string {
 }
 
 function isPortHiccup(err: unknown): boolean {
+  // `bad port` is deterministic — the server is already bound there, so another
+  // attempt cannot help. setup/ephemeral-ports.ts is what keeps it from happening.
+  const cause = (err as { cause?: { message?: unknown } })?.cause;
+  if (/bad port/i.test(String(cause?.message ?? ''))) return false;
   if (/fetch failed/i.test(String((err as Error)?.message ?? ''))) return true;
   const code = (err as { cause?: { code?: unknown } })?.cause?.code;
   return typeof code === 'string' && SOCKET_CODES.has(code);
