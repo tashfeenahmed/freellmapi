@@ -33,7 +33,7 @@ import { statusRouter, providersRouter } from './routes/status.js';
 import { geminiRouter } from './routes/gemini.js';
 import { ollamaRouter } from './routes/ollama.js';
 import { batchesRouter } from './routes/batches.js';
-import { metricsRouter } from './routes/metrics.js';
+import { metricsRouter, metricsAuth } from './routes/metrics.js';
 import { webhooksRouter } from './routes/webhooks.js';
 import { realtimeRouter } from './routes/realtime.js';
 import { urlTokenRouter } from './routes/url-tokens.js';
@@ -350,7 +350,9 @@ export function createApp(config?: Config) {
   app.use('/api/cache', requireAuth, cacheRouter);
   // Prometheus scrape target (text exposition format). Dashboard-gated: the
   // numbers are per-provider operational detail, not public status.
-  app.use('/api/metrics', requireAuth, metricsRouter);
+  // metricsAuth first: it accepts a scrape token when METRICS_TOKEN is set and
+// otherwise delegates to requireAuth, so the session gate is unchanged.
+app.use('/api/metrics', metricsAuth, metricsRouter);
   // Outbound webhook endpoints (alerting), dashboard-gated like the rest.
   app.use('/api/webhooks', requireAuth, webhooksRouter);
   app.use('/api/compression', requireAuth, compressionRouter);

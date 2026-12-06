@@ -626,7 +626,10 @@ answer immediately. A batch is a JSONL file of chat requests, exactly like
 OpenAI's: one `{"custom_id": ..., "method": "POST", "url": "/v1/chat/completions", "body": {...}}`
 object per line. The gateway stores the file, then runs each line through the same
 inbound pipeline as a direct request — same routing, failover, accounting, cache and
-PII behaviour — one item at a time, in the background.
+PII behaviour — in the background. Items run one at a time by default (`BATCH_CONCURRENCY`
+raises it, 1–8), each under a per-item deadline (`BATCH_ITEM_TIMEOUT_MS`, default 10 min)
+that writes a `504` line and moves the queue on instead of letting one hung request hold
+the batch.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -668,9 +671,12 @@ pipeline as `/v1/chat/completions`.
 | `freellm_batches` | gauge | Batch jobs by `status`. |
 | `freellm_up` | gauge | Always `1`; a liveness anchor for scrape alerts. |
 
-The endpoint is behind the dashboard session (`requireAuth`), like the rest of
-`/api`; it is not an unauthenticated public `/metrics`. Scrape it with a session
-cookie, or front it with the reverse proxy of your choice.
+By default the endpoint is behind the dashboard session (`requireAuth`), like the
+rest of `/api`; it is not an unauthenticated public `/metrics`. Set `METRICS_TOKEN`
+to let a scraper authenticate instead, with `Authorization: Bearer <token>` or
+`X-Metrics-Token` (compared timing-safely); with the variable unset — or with a
+wrong header — the session requirement is unchanged, so the token only ever adds
+a second way in.
 
 ## Webhook endpoints
 
@@ -689,6 +695,14 @@ envelope:
   "data": { "surface": "chat.completions", "status": 503, "code": "all_providers_failed", "attempts": 4 }
 }
 ```
+
+`key.exhausted` and `provider.down` are emitted from the failover loop itself, and
+only for failures that are about the *account* rather than the moment: a key that
+is out of credit, rejected or suspended fires `key.exhausted`, while `provider.down`
+is reserved for the host genuinely not answering (connection-level failures on a
+non-custom platform). A 429 or a 5xx does not fire either — that is the provider
+having a bad minute, not an outage worth waking someone for. Both are deduplicated
+per (event, subject) for ten minutes and delivered off the request path.
 
 Delivery is fire-and-forget with a 5 s timeout and three attempts, drained on the
 event loop so a slow receiver never adds latency to a chat request; a failing

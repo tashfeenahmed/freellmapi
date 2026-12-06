@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
@@ -78,5 +78,47 @@ describe('Prometheus metrics', () => {
 
     const denied = await get(app, '/api/metrics', { Authorization: 'Bearer nope' });
     expect(denied.status).toBe(401);
+  });
+
+  // A Prometheus sidecar has no dashboard cookie. METRICS_TOKEN adds a second
+  // way in without removing the first: with the variable unset nothing changes,
+  // and with it set a wrong token still lands on the session gate.
+  describe('scrape token (METRICS_TOKEN)', () => {
+    const original = process.env.METRICS_TOKEN;
+    afterEach(() => {
+      if (original === undefined) delete process.env.METRICS_TOKEN;
+      else process.env.METRICS_TOKEN = original;
+    });
+
+    it('accepts the configured token with no dashboard session', async () => {
+      process.env.METRICS_TOKEN = 'scrape-secret';
+      const res = await get(app, '/api/metrics', { Authorization: 'Bearer scrape-secret' });
+      expect(res.status).toBe(200);
+      expect(res.raw).toContain('freellm_up 1');
+    });
+
+    it('accepts the X-Metrics-Token header too', async () => {
+      process.env.METRICS_TOKEN = 'scrape-secret';
+      const res = await get(app, '/api/metrics', { 'X-Metrics-Token': 'scrape-secret' });
+      expect(res.status).toBe(200);
+    });
+
+    it('rejects a wrong token', async () => {
+      process.env.METRICS_TOKEN = 'scrape-secret';
+      const res = await get(app, '/api/metrics', { Authorization: 'Bearer scrape-secret-ish' });
+      expect(res.status).toBe(401);
+    });
+
+    it('does not let an empty token header through when a token is set', async () => {
+      process.env.METRICS_TOKEN = 'scrape-secret';
+      const res = await get(app, '/api/metrics', { Authorization: 'Bearer ' });
+      expect(res.status).toBe(401);
+    });
+
+    it('keeps requiring a session when no token is configured', async () => {
+      delete process.env.METRICS_TOKEN;
+      const res = await get(app, '/api/metrics', { Authorization: '' });
+      expect(res.status).toBe(401);
+    });
   });
 });

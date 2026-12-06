@@ -35,16 +35,27 @@ export interface RoutingWeights {
   cost?: number;
 }
 
-// Strategy is either the legacy manual chain ('priority'), one of the bandit
-// presets, 'custom' (a user-tuned weight vector persisted in settings — see
-// router.ts) or 'decision' (#1354: a decision model picks one of the four
-// presets per request — see services/routing-decision.ts). Each resolves to a
-// weight vector — the engine is identical.
-export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'cheapest' | 'custom' | 'decision';
+/**
+ * The bandit presets, as one list. Every enum, zod schema and count map in the
+ * codebase derives from it, which is the whole point: adding a preset used to
+ * mean editing eleven files and four tests, and missing one surfaced as a
+ * runtime 400 rather than a compile error.
+ */
+export const PRESET_STRATEGIES = ['balanced', 'smartest', 'fastest', 'reliable', 'cheapest'] as const;
+export type PresetStrategy = (typeof PRESET_STRATEGIES)[number];
 
-/** The presets a bandit strategy name may resolve to (everything but the two
- *  non-bandit modes, 'priority' and 'custom'). */
-export type PresetStrategy = 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'cheapest';
+/**
+ * Everything a `routing_strategy` value may be: the presets, the legacy manual
+ * chain ('priority'), a user-tuned weight vector ('custom', persisted in
+ * settings — see router.ts) and the decision model ('decision', #1354: picks
+ * one preset per request — see services/routing-decision.ts). Each resolves to
+ * a weight vector — the engine is identical.
+ */
+export const ROUTING_STRATEGIES = ['priority', ...PRESET_STRATEGIES, 'custom', 'decision'] as const;
+export type RoutingStrategy = (typeof ROUTING_STRATEGIES)[number];
+
+/** What a per-chain override may name: the presets plus the manual order. */
+export const CHAIN_STRATEGIES = ['priority', ...PRESET_STRATEGIES] as const;
 
 // How the router picks BETWEEN several keys of one platform, once a model has
 // been chosen. Deliberately not a RoutingStrategy: model ranking and key

@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vite
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
-import { parseBatchJsonl, BatchValidationError, BATCH_ENDPOINT } from '../../services/batches.js';
+import {
+  parseBatchJsonl, BatchValidationError, BATCH_ENDPOINT, batchConcurrency, batchItemTimeoutMs,
+  __resetBatchesForTests,
+} from '../../services/batches.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 
 let dashToken = '';
@@ -248,5 +251,44 @@ describe('batch api', () => {
       expect(list.body.object).toBe('list');
       expect(list.body.data.map((j: any) => j.id)).toContain(created.body.id);
     });
+  });
+});
+
+// Scheduler knobs (B8). The queue is sequential by default; the operator can
+// widen it, and both numbers are clamped so a fat-fingered env var cannot
+// either hammer every provider or stall a batch forever.
+describe('batch scheduler limits', () => {
+  const originalConcurrency = process.env.BATCH_CONCURRENCY;
+  const originalTimeout = process.env.BATCH_ITEM_TIMEOUT_MS;
+  afterEach(() => {
+    if (originalConcurrency === undefined) delete process.env.BATCH_CONCURRENCY;
+    else process.env.BATCH_CONCURRENCY = originalConcurrency;
+    if (originalTimeout === undefined) delete process.env.BATCH_ITEM_TIMEOUT_MS;
+    else process.env.BATCH_ITEM_TIMEOUT_MS = originalTimeout;
+  });
+
+  it('runs one item at a time unless BATCH_CONCURRENCY says otherwise', () => {
+    delete process.env.BATCH_CONCURRENCY;
+    expect(batchConcurrency()).toBe(1);
+    process.env.BATCH_CONCURRENCY = '3';
+    expect(batchConcurrency()).toBe(3);
+    process.env.BATCH_CONCURRENCY = '64';
+    expect(batchConcurrency()).toBe(8);
+    process.env.BATCH_CONCURRENCY = '0';
+    expect(batchConcurrency()).toBe(1);
+    process.env.BATCH_CONCURRENCY = 'two';
+    expect(batchConcurrency()).toBe(1);
+    // A boolean env var is the classic footgun: 'true' must not become NaN.
+    process.env.BATCH_CONCURRENCY = 'true';
+    expect(batchConcurrency()).toBe(1);
+  });
+
+  it('defaults the per-item deadline to ten minutes and floors it at 5s', () => {
+    delete process.env.BATCH_ITEM_TIMEOUT_MS;
+    expect(batchItemTimeoutMs()).toBe(10 * 60_000);
+    process.env.BATCH_ITEM_TIMEOUT_MS = '1000';
+    expect(batchItemTimeoutMs()).toBe(5_000);
+    process.env.BATCH_ITEM_TIMEOUT_MS = '120000';
+    expect(batchItemTimeoutMs()).toBe(120_000);
   });
 });

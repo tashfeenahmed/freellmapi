@@ -64,6 +64,7 @@ const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.
 const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
 const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
 const BATCH_JOBS_FILENAME = '20261210_000001_batch_jobs.ts';
+const SEMANTIC_CACHE_FILENAME = '20261212_000001_semantic_cache.ts';
 
 interface SchemaRow {
   type: string;
@@ -175,6 +176,7 @@ describe('migration round trip', () => {
         REQUEST_ATTEMPTS_POINTER_FILENAME,
         CHAIN_RETIREMENT_MARK_FILENAME,
         BATCH_JOBS_FILENAME,
+        SEMANTIC_CACHE_FILENAME,
       ]);
     } finally {
       db.close();

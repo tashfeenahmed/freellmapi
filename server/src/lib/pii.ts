@@ -19,7 +19,13 @@
 //     regex set costs nothing, has no cold start, and its false negatives are
 //     the operator's to inspect. Categories are the ones that are both
 //     high-confidence and high-harm: email, phone, credit card, IBAN, IP, and
-//     national IDs (PESEL, SSN).
+//     national IDs (PESEL, SSN, plus the Polish NIP / REGON / ID card).
+//   - Checksum where the identifier has one. A bare ten-digit number is an
+//     order id as often as it is a NIP, and shredding it changes the answer for
+//     no privacy gain; validating the check digit costs a few multiplications
+//     and keeps ordinary arithmetic intact. PESEL, NIP, REGON and the ID card
+//     are all validated this way — a mistyped identifier is left alone rather
+//     than half-redacted.
 //   - Reversible only in this process. The mapping table lives in memory for
 //     the duration of one request and is never persisted or logged.
 //
@@ -47,11 +53,49 @@ export function isPiiRedactionEnabled(): boolean {
   return false;
 }
 
-export type PiiKind = 'email' | 'phone' | 'credit_card' | 'iban' | 'ipv4' | 'ipv6' | 'ssn' | 'pesel';
+export type PiiKind =
+  | 'email' | 'phone' | 'credit_card' | 'iban' | 'ipv4' | 'ipv6'
+  | 'ssn' | 'pesel' | 'nip' | 'regon' | 'id_card';
 
 interface PiiPattern {
   kind: PiiKind;
   pattern: RegExp;
+  /** Optional check-digit test. A match that fails it is left in place. */
+  validate?: (raw: string) => boolean;
+}
+
+const digitsOf = (raw: string): number[] => raw.replace(/\D/g, '').split('').map(Number);
+const weightedSum = (d: number[], w: number[]): number => w.reduce((n, weight, i) => n + weight * (d[i] ?? 0), 0);
+
+/** NIP: 10 digits, the last one is sum(digit * weight) mod 11 (10 is invalid). */
+export function isValidNip(raw: string): boolean {
+  const d = digitsOf(raw);
+  if (d.length !== 10) return false;
+  const check = weightedSum(d, [6, 5, 7, 2, 3, 4, 5, 6, 7]) % 11;
+  return check !== 10 && check === d[9];
+}
+
+/** REGON: 9 or 14 digits; both lengths have their own weight table. */
+export function isValidRegon(raw: string): boolean {
+  const d = digitsOf(raw);
+  if (d.length === 9) return weightedSum(d, [8, 9, 2, 3, 4, 5, 6, 7]) % 11 % 10 === d[8];
+  if (d.length === 14) return weightedSum(d, [2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8]) % 11 % 10 === d[13];
+  return false;
+}
+
+/** PESEL: 11 digits, the last one is (10 - sum mod 10) mod 10. */
+export function isValidPesel(raw: string): boolean {
+  const d = digitsOf(raw);
+  if (d.length !== 11) return false;
+  return (10 - (weightedSum(d, [1, 3, 7, 9, 1, 3, 7, 9, 1, 3]) % 10)) % 10 === d[10];
+}
+
+/** Polish ID card: 3 letters + 6 digits; letters count as A=10 … Z=35. */
+export function isValidPolishIdCard(raw: string): boolean {
+  const value = raw.toUpperCase();
+  if (!/^[A-Z]{3}\d{6}$/.test(value)) return false;
+  const chars = [...value].map(ch => (/\d/.test(ch) ? Number(ch) : ch.charCodeAt(0) - 55));
+  return weightedSum(chars, [7, 3, 1, 9, 7, 3, 1, 7, 3]) % 10 === chars[8];
 }
 
 // Ordered: the most specific shapes first, so a credit-card number is not
@@ -59,12 +103,21 @@ interface PiiPattern {
 const PATTERNS: readonly PiiPattern[] = [
   // user@example.com
   { kind: 'email', pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  // REGON (14) first: it sits inside the card pattern's digit range, and the
+  // checksum is the only thing that tells a company number from a card.
+  { kind: 'regon', pattern: /\b\d{14}\b/g, validate: isValidRegon },
   // 4111 1111 1111 1111 / 4111-1111-1111-1111 (13-19 digits, grouped)
   { kind: 'credit_card', pattern: /\b(?:\d[ -]?){12,18}\d\b/g },
   // IBAN: 2 letters, 2 check digits, up to 30 alphanumerics
   { kind: 'iban', pattern: /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/g },
-  // PESEL: 11 digits, optionally broken up
-  { kind: 'pesel', pattern: /\b\d{11}\b/g },
+  // PESEL: 11 digits, checksum-validated so an order number survives.
+  { kind: 'pesel', pattern: /\b\d{11}\b/g, validate: isValidPesel },
+  // NIP: 10 digits, bare or hyphenated (123-456-32-18).
+  { kind: 'nip', pattern: /\b\d{3}-?\d{3}-?\d{2}-?\d{2}\b/g, validate: isValidNip },
+  // REGON (9 digits) — the shorter form, same checksum family as above.
+  { kind: 'regon', pattern: /\b\d{9}\b/g, validate: isValidRegon },
+  // Polish ID card: three letters and six digits, checksum-validated.
+  { kind: 'id_card', pattern: /\b[A-Z]{3}\d{6}\b/gi, validate: isValidPolishIdCard },
   // SSN: 3-2-4
   { kind: 'ssn', pattern: /\b\d{3}-\d{2}-\d{4}\b/g },
   // IPv4 with each octet bounded, so version numbers are not eaten
@@ -104,13 +157,15 @@ function newContext(): RedactionContext {
 function redactWith(input: string, ctx: RedactionContext): string {
   if (!input) return input;
   let text = input;
-  for (const { kind, pattern } of PATTERNS) {
+  for (const { kind, pattern, validate } of PATTERNS) {
     // Reset lastIndex: the patterns are module-level and /g makes them stateful.
     pattern.lastIndex = 0;
     text = text.replace(pattern, (match) => {
       // Skip values that are already placeholders, so a second pass (or a
       // client echoing a placeholder it received) is a fixed point.
       if (/^\[[A-Z]+_\d+\]$/.test(match)) return match;
+      // A shape match with a bad check digit is not that identifier: leave it.
+      if (validate && !validate(match)) return match;
       const previous = ctx.assigned.get(match);
       if (previous !== undefined) return previous;
       const n = (ctx.counts[kind] ?? 0) + 1;

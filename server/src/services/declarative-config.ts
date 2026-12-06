@@ -9,6 +9,7 @@ import { ensureModelInProfiles } from './profile-models.js';
 import { customModelSeed } from './custom-model-seed.js';
 import { createUser, userCount } from './auth.js';
 import { setDeclarativeOidcConfig } from './oidc.js';
+import { ROUTING_STRATEGIES } from './scoring.js';
 import {
   SETTING_LICENSE_KEY,
   storeActivatedLicense,
@@ -131,7 +132,7 @@ const declarativeConfigSchema = z.object({
   models: z.array(modelSchema).optional(),
   fallback: z.array(fallbackEntrySchema).optional(),
   routing: z.object({
-    strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest', 'custom', 'decision']),
+    strategy: z.enum(ROUTING_STRATEGIES),
     weights: z.object({
       reliability: z.number().nonnegative(),
       speed: z.number().nonnegative(),

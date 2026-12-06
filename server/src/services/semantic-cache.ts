@@ -25,13 +25,17 @@
 //   - Only short, low-temperature, single-turn requests are eligible. A
 //     conversation with history is stateful; replaying an answer to a similar
 //     but not identical history would silently drop the new turn.
-//   - Bounded memory: a fixed-size ring of recent centroids, evicted in
-//     insertion order, and a per-process vector-position index.
+//   - Bounded memory, persisted text: a fixed-size ring of recent centroids,
+//     evicted in insertion order. The prompts behind them are mirrored into
+//     SQLite (semantic_cache_entries) so a restart does not lose the cache —
+//     only the VECTORS are dropped, and they are recomputed from the text at
+//     boot because they are local hashed n-grams, not model embeddings.
 //
 // The module deliberately does not import the exact cache: callers (proxy.ts)
 // compose them, which keeps both testable in isolation.
 
 import type { ChatMessage } from '@freellmapi/shared/types.js';
+import { getDb } from '../db/index.js';
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -242,6 +246,75 @@ export const SEMANTIC_MAX_ENTRIES = 500;
 let semanticHits = 0;
 let semanticLookups = 0;
 
+// Similarity calibration. A hit rate says the threshold is wrong but not which
+// way to move it; the shape of the best-similarity distribution does. Twenty
+// 5% buckets, counted in memory — cheap enough for the lookup path, and
+// honestly per-process (the ENTRIES are what needed persisting, not a
+// histogram that a restart re-earns within a minute of traffic).
+const SIMILARITY_BUCKETS = 20;
+const similarityHistogram = new Array<number>(SIMILARITY_BUCKETS).fill(0);
+let closestMiss = 0;
+let similaritySamples = 0;
+
+/** Record the best similarity one lookup saw. `hit` separates the two shapes. */
+export function recordSimilarity(similarity: number, hit: boolean): void {
+  const clamped = Number.isFinite(similarity) ? Math.min(1, Math.max(0, similarity)) : 0;
+  const bucket = Math.min(SIMILARITY_BUCKETS - 1, Math.floor(clamped * SIMILARITY_BUCKETS));
+  similarityHistogram[bucket] += 1;
+  similaritySamples += 1;
+  if (!hit && clamped > closestMiss) closestMiss = clamped;
+}
+
+// ── Persistence ─────────────────────────────────────────────────────────────
+// Best-effort by design: the cache lives inside the proxy hot path, and a
+// missing or locked table must degrade to "in-memory only", never to a failed
+// request. Every helper therefore swallows its own errors.
+
+function persistEntry(cacheKey: string, text: string, now: number): void {
+  try {
+    const db = getDb();
+    db.prepare(`INSERT INTO semantic_cache_entries (cache_key, prompt, created_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(cache_key) DO UPDATE SET prompt = excluded.prompt, created_at = excluded.created_at`)
+      .run(cacheKey, text, now);
+    // Same cap as the ring, so hydration can never load more than the store holds.
+    db.prepare(`DELETE FROM semantic_cache_entries WHERE cache_key NOT IN (
+      SELECT cache_key FROM semantic_cache_entries ORDER BY created_at DESC LIMIT ?)`).run(SEMANTIC_MAX_ENTRIES);
+  } catch {
+    // No DB (unit tests, migration not applied yet): in-memory cache still works.
+  }
+}
+
+function forgetEntryRow(cacheKey: string): void {
+  try {
+    getDb().prepare('DELETE FROM semantic_cache_entries WHERE cache_key = ?').run(cacheKey);
+  } catch {
+    // best effort
+  }
+}
+
+/**
+ * Rebuild the ring from SQLite at boot. Returns how many entries came back.
+ * Only the newest SEMANTIC_MAX_ENTRIES rows are loaded (the write side already
+ * trims, this is belt and braces), oldest first so insertion order is preserved.
+ */
+export function resumeSemanticCache(): number {
+  try {
+    const rows = getDb().prepare(`SELECT cache_key, prompt, created_at FROM semantic_cache_entries
+      ORDER BY created_at DESC LIMIT ?`).all(SEMANTIC_MAX_ENTRIES) as Array<{
+      cache_key: string; prompt: string; created_at: number;
+    }>;
+    for (const row of rows.reverse()) {
+      const vector = embedText(row.prompt);
+      if (vector.size === 0) continue;
+      store.set(row.cache_key, { cacheKey: row.cache_key, vector, createdAtMs: row.created_at });
+    }
+    return store.size;
+  } catch {
+    return 0;
+  }
+}
+
 export function storeSemanticEntry(cacheKey: string, text: string, now = Date.now()): void {
   const vector = embedText(text);
   if (vector.size === 0) return;
@@ -252,10 +325,13 @@ export function storeSemanticEntry(cacheKey: string, text: string, now = Date.no
     if (oldest === undefined) break;
     store.delete(oldest);
   }
+  // Mirror into SQLite so a restart resumes the ring instead of emptying it.
+  persistEntry(cacheKey, text, now);
 }
 
 export function removeSemanticEntry(cacheKey: string): void {
   store.delete(cacheKey);
+  forgetEntryRow(cacheKey);
 }
 
 /**
@@ -275,6 +351,9 @@ export function findSemanticMatch(
 
   const threshold = semanticThreshold();
   let best: { cacheKey: string; similarity: number } | null = null;
+  // Best score over every candidate, hit or not: that is the number an
+  // operator needs to judge the threshold (see recordSimilarity).
+  let bestOverall = 0;
   let examined = 0;
   // Walk newest → oldest: a fresh answer is more likely to be current.
   for (const entry of [...store.values()].reverse()) {
@@ -282,12 +361,32 @@ export function findSemanticMatch(
     if (now - entry.createdAtMs > opts.ttlMs) continue;
     if (opts.isExpired?.(entry.cacheKey, entry.createdAtMs)) continue;
     const similarity = cosineSimilarity(query, entry.vector);
+    if (similarity > bestOverall) bestOverall = similarity;
     if (similarity >= threshold && (!best || similarity > best.similarity)) {
       best = { cacheKey: entry.cacheKey, similarity };
     }
   }
+  recordSimilarity(bestOverall, best !== null);
   if (best) semanticHits += 1;
   return best;
+}
+
+export interface SimilarityBucket {
+  /** Inclusive lower bound, 0.05 apart. */
+  from: number;
+  /** Exclusive upper bound; the last bucket includes 1. */
+  to: number;
+  count: number;
+}
+
+export interface SemanticSimilarityReport {
+  /** One bucket per 5% of similarity, best score of each lookup. */
+  buckets: SimilarityBucket[];
+  /** How many lookups fed the histogram. */
+  samples: number;
+  /** Highest similarity a lookup saw that did NOT clear the threshold. */
+  closestMiss: number;
+  threshold: number;
 }
 
 export interface SemanticCacheStats {
@@ -298,6 +397,8 @@ export interface SemanticCacheStats {
   hits: number;
   /** 0..1 share of this process's semantic lookups that found a match. */
   hitRate: number;
+  /** Shape of the similarity scores, for calibrating `threshold`. */
+  similarity: SemanticSimilarityReport;
 }
 
 export function getSemanticCacheStats(): SemanticCacheStats {
@@ -308,7 +409,17 @@ export function getSemanticCacheStats(): SemanticCacheStats {
     lookups: semanticLookups,
     hits: semanticHits,
     hitRate: semanticLookups > 0 ? semanticHits / semanticLookups : 0,
+    similarity: getSimilarityReport(),
   };
+}
+
+function getSimilarityReport(): SemanticSimilarityReport {
+  const buckets: SimilarityBucket[] = similarityHistogram.map((count, i) => ({
+    from: Math.round((i / SIMILARITY_BUCKETS) * 100) / 100,
+    to: Math.round(((i + 1) / SIMILARITY_BUCKETS) * 100) / 100,
+    count,
+  }));
+  return { buckets, samples: similaritySamples, closestMiss, threshold: semanticThreshold() };
 }
 
 /** Drop everything (DELETE /api/cache flushes both layers together). */
@@ -317,7 +428,23 @@ export function clearSemanticCache(): number {
   store.clear();
   semanticHits = 0;
   semanticLookups = 0;
+  similarityHistogram.fill(0);
+  similaritySamples = 0;
+  closestMiss = 0;
+  try {
+    getDb().prepare('DELETE FROM semantic_cache_entries').run();
+  } catch {
+    // best effort: the in-memory ring is already empty
+  }
   return removed;
+}
+
+/** Test seam: empty the ring without touching the persisted rows, so a
+ *  restart (clear memory → resumeSemanticCache) can be exercised in-process. */
+export function __clearSemanticMemoryForTests(): void {
+  store.clear();
+  semanticHits = 0;
+  semanticLookups = 0;
 }
 
 /** Test-only reset. */

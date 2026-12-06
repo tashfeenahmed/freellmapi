@@ -20,6 +20,7 @@ import {
 import {
   BANDIT_PRESETS, DEFAULT_STRATEGY, type PresetStrategy, type RoutingStrategy, type RoutingWeights,
   type KeySelectionStrategy,
+  ROUTING_STRATEGIES,
   reliabilityPosterior, expectedReliability, sampleBeta,
   speedScore, intelligenceScore, intelligenceComposite, headroomFactor, rateWindowHeadroomFactor,
   costScore, COST_UNKNOWN_SCORE, type ScoreInputs,
@@ -639,7 +640,9 @@ export const EXPLORE_CHANCE = 0.1;
 /** A model counts as "has data" once its decay-weighted success+failure
  *  pseudo-count reaches this many samples. */
 export const EXPLORE_MIN_SAMPLES = 5;
-const VALID_STRATEGIES: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest', 'custom', 'decision'];
+// Derived from the one canonical list in scoring.ts, so a new preset cannot
+// become settable-but-unreadable (or vice versa) by forgetting this line.
+const VALID_STRATEGIES: readonly RoutingStrategy[] = ROUTING_STRATEGIES;
 
 export function getRoutingStrategy(): RoutingStrategy {
   const raw = getSetting(STRATEGY_KEY);

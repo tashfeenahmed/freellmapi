@@ -66,6 +66,32 @@ export interface BatchJobView {
  *  truncated, and a half-accepted batch is worse than a refused one. */
 export const BATCH_MAX_ITEMS = 50_000;
 
+/**
+ * How many items run at once. The default stays 1 on purpose: the whole point
+ * of the batch endpoint on a free-tier stack is to stay inside provider rate
+ * limits, and two concurrent items are two concurrent 429s. An operator with
+ * several healthy providers and a queue that has fallen behind raises it via
+ * BATCH_CONCURRENCY (clamped to 1..8: the queue tax is a shared connection
+ * pool and SQLite writes, not CPU, so more workers stop helping quickly).
+ */
+export function batchConcurrency(): number {
+  const raw = Number(process.env.BATCH_CONCURRENCY);
+  if (!Number.isFinite(raw) || raw < 1) return 1;
+  return Math.min(8, Math.floor(raw));
+}
+
+/**
+ * Per-item deadline. A single item that hangs upstream must not hold a batch
+ * hostage: the caller gets a failed line and the queue moves on. Ten minutes
+ * is generous for a free-tier completion and short enough that a stuck job
+ * finishes the same hour. BATCH_ITEM_TIMEOUT_MS overrides, floored at 5s.
+ */
+export function batchItemTimeoutMs(): number {
+  const raw = Number(process.env.BATCH_ITEM_TIMEOUT_MS);
+  if (!Number.isFinite(raw) || raw <= 0) return 10 * 60_000;
+  return Math.max(5_000, Math.floor(raw));
+}
+
 export const BATCH_ENDPOINT = '/v1/chat/completions';
 
 interface JobRow {
@@ -378,8 +404,11 @@ function writeItemResult(
       response: { status_code: 200, request_id: id, body: resultBody(capture.result, id) },
       error: null,
     });
-    db().prepare("UPDATE batch_items SET status = 'completed', response_json = ?, updated_at_ms = ? WHERE id = ?")
+    // Only a row still marked running is written: a timed-out item was already
+    // failed for the caller, and a late upstream answer must not flip it back.
+    const written = db().prepare("UPDATE batch_items SET status = 'completed', response_json = ?, updated_at_ms = ? WHERE id = ? AND status = 'running'")
       .run(line, ts, item.id);
+    if (written.changes === 0) return;
     db().prepare('UPDATE batch_jobs SET completed_items = completed_items + 1 WHERE id = ?').run(item.batch_id);
     return;
   }
@@ -389,8 +418,11 @@ function writeItemResult(
 function writeItemError(item: ItemRow, status: number, message: string): void {
   const ts = nowMs();
   const error = { code: status === 429 ? 'rate_limit_exceeded' : 'request_failed', message };
-  db().prepare("UPDATE batch_items SET status = 'failed', error_json = ?, updated_at_ms = ? WHERE id = ?")
+  const written = db().prepare("UPDATE batch_items SET status = 'failed', error_json = ?, updated_at_ms = ? WHERE id = ? AND status = 'running'")
     .run(JSON.stringify(error), ts, item.id);
+  // A timed-out item is written by the deadline path; a second write would
+  // double-count the failure in batch_jobs.
+  if (written.changes === 0) return;
   db().prepare('UPDATE batch_jobs SET failed_items = failed_items + 1 WHERE id = ?').run(item.batch_id);
 }
 
@@ -446,18 +478,47 @@ async function drain(): Promise<void> {
   if (draining) return;
   draining = true;
   try {
-    for (;;) {
-      const item = nextQueuedItem();
-      if (!item) break;
-      db().prepare("UPDATE batch_items SET status = 'running', updated_at_ms = ? WHERE id = ?").run(nowMs(), item.id);
-      db().prepare("UPDATE batch_jobs SET status = 'in_progress', in_progress_at_ms = COALESCE(in_progress_at_ms, ?) WHERE id = ? AND status IN ('validating', 'in_progress')")
-        .run(nowMs(), item.batch_id);
-      await runItem(item);
-      finalizeIfDone(item.batch_id);
-      await new Promise(resolve => setImmediate(resolve));
-    }
+    // One worker per allowed concurrency slot. With the default of 1 this is
+    // exactly the sequential loop it replaces. Claiming is atomic without a
+    // lock because the SELECT and the UPDATE happen in the same synchronous
+    // turn (better-sqlite3), so two workers can never take the same item.
+    const workers = batchConcurrency();
+    await Promise.all(Array.from({ length: workers }, async () => {
+      for (;;) {
+        const item = nextQueuedItem();
+        if (!item) return;
+        db().prepare("UPDATE batch_items SET status = 'running', updated_at_ms = ? WHERE id = ?").run(nowMs(), item.id);
+        db().prepare("UPDATE batch_jobs SET status = 'in_progress', in_progress_at_ms = COALESCE(in_progress_at_ms, ?) WHERE id = ? AND status IN ('validating', 'in_progress')")
+          .run(nowMs(), item.batch_id);
+        await runItemWithTimeout(item);
+        finalizeIfDone(item.batch_id);
+        await new Promise(resolve => setImmediate(resolve));
+      }
+    }));
   } finally {
     draining = false;
+  }
+}
+
+/**
+ * Run one item under the per-item deadline. An in-flight provider call cannot
+ * actually be cancelled, so the timed-out row is marked failed and the writers
+ * below only touch a row that is still 'running' — a late answer therefore
+ * cannot resurrect an item the caller was already told failed.
+ */
+async function runItemWithTimeout(item: ItemRow): Promise<void> {
+  const limit = batchItemTimeoutMs();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<'timeout'>(resolve => {
+    timer = setTimeout(() => resolve('timeout'), limit);
+  });
+  try {
+    const outcome = await Promise.race([runItem(item).then(() => 'done' as const), deadline]);
+    if (outcome === 'timeout') {
+      writeItemError(item, 504, `item exceeded the ${Math.round(limit / 1000)}s batch item timeout`);
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

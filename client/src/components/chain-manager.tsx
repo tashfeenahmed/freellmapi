@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { apiFetch, type ApiError } from '@/lib/api'
+import { CHAIN_STRATEGIES } from '@/lib/routing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -256,12 +257,11 @@ export function ChainManager() {
                     className="h-6 cursor-pointer rounded-md border border-input bg-background px-1 text-[11px] text-muted-foreground disabled:opacity-50"
                   >
                     <option value="">{t('chains.strategyInherit')}</option>
-                    <option value="priority">{t('chains.strategyPriority')}</option>
-                    <option value="balanced">{t('chains.strategyBalanced')}</option>
-                    <option value="smartest">{t('chains.strategySmartest')}</option>
-                    <option value="fastest">{t('chains.strategyFastest')}</option>
-                    <option value="reliable">{t('chains.strategyReliable')}</option>
-                    <option value="cheapest">{t('chains.strategyCheapest')}</option>
+                    {/* One option per chain-level preset, driven by the shared
+                        list: a new preset cannot be missing here. */}
+                    {CHAIN_STRATEGIES.map(key => (
+                      <option key={key} value={key}>{t(`chains.strategy${key.charAt(0).toUpperCase()}${key.slice(1)}`)}</option>
+                    ))}
                   </select>
                   <span className="flex-1" />
                   {!isActive && (
