@@ -306,7 +306,7 @@ More Docker operations and examples live in [docker/README.md](../../../docker/R
 
 ## Desktop app
 
-A native menu-bar app lives in [`desktop/`](../desktop): the entire router +
+A native menu-bar app lives in [`desktop/`](../../../desktop): the entire router +
 dashboard running locally from your tray, with a glass popover showing live
 request stats.
 

@@ -247,7 +247,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 ## 桌面应用
 
-[`desktop/`](../desktop) 里有一个原生的菜单栏应用：整个路由器加仪表盘就在你的托盘里本地运行，还有一个玻璃质感的悬浮窗显示实时请求统计。
+[`desktop/`](../../../desktop) 里有一个原生的菜单栏应用：整个路由器加仪表盘就在你的托盘里本地运行，还有一个玻璃质感的悬浮窗显示实时请求统计。
 
 ![FreeLLMAPI 桌面应用](../../../repo-assets/desktop.png)
 
