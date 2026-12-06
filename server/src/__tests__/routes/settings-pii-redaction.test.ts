@@ -49,12 +49,12 @@ describe('/api/settings/pii-redaction', () => {
     const res = await fetchApp(app, '/api/settings/pii-redaction/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text: 'Write to anna@example.com, order 1234567890' }),
+      body: JSON.stringify({ text: 'Write to anna@example.com about order 12345' }),
     });
     expect(res.status).toBe(200);
-    // The email is redacted; the ten-digit order number fails the NIP check
-    // digit and is deliberately left alone.
-    expect(res.body).toEqual({ redacted: 'Write to [EMAIL_1], order 1234567890', count: 1 });
+    // The address is replaced; the short order number matches no identifier
+    // shape and is deliberately left alone.
+    expect(res.body).toEqual({ redacted: 'Write to [EMAIL_1] about order 12345', count: 1 });
   });
 
   it('rejects a non-string or oversized preview body', async () => {

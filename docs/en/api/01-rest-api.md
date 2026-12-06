@@ -755,3 +755,19 @@ and redaction is off. The stored setting wins over the variable, so a deployment
 can export a default and still let an operator override it without a restart; the
 change applies to the next request. `PUT` rejects anything but a boolean `enabled`
 with `400`.
+
+`POST /api/settings/pii-redaction/preview` with `{"text": "..."}` runs the same
+redactor on demand and answers `{ "redacted": string, "count": number }`, so the
+lossy part can be inspected before the switch is trusted:
+
+```bash
+curl -X POST http://localhost:3001/api/settings/pii-redaction/preview \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"Write to anna@example.com about order 12345"}'
+# {"redacted":"Write to [EMAIL_1] about order 12345","count":1}
+```
+
+It works whether or not redaction is on, since it answers what redaction *would*
+do. The placeholder-to-original mapping never comes back — only the redacted text
+and a count — and the body is capped at 20 000 characters. The email is replaced;
+the five-digit order number matches no identifier shape and is left alone.
