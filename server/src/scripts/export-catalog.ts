@@ -18,7 +18,7 @@
  * bytes served.
  */
 import fs from 'fs';
-import { capabilityExporter } from '../lib/catalog-export-capabilities.js';
+import { capabilityExporter } from '../services/catalog-export-capabilities.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initDb, getDb } from '../db/index.js';
