@@ -131,12 +131,14 @@ const declarativeConfigSchema = z.object({
   models: z.array(modelSchema).optional(),
   fallback: z.array(fallbackEntrySchema).optional(),
   routing: z.object({
-    strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']),
+    strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest', 'custom', 'decision']),
     weights: z.object({
       reliability: z.number().nonnegative(),
       speed: z.number().nonnegative(),
       intelligence: z.number().nonnegative(),
-    }).refine(w => w.reliability + w.speed + w.intelligence > 0, {
+      // Optional price axis, same meaning as the dashboard's fourth slider.
+      cost: z.number().nonnegative().optional(),
+    }).refine(w => w.reliability + w.speed + w.intelligence + (w.cost ?? 0) > 0, {
       message: 'weights must not all be zero',
     }).optional(),
     // Which key of a platform to reach for (#919); orthogonal to `strategy`,

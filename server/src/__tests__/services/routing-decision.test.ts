@@ -97,10 +97,11 @@ describe('decision routing (#1354)', () => {
     expect(seen.pick).toEqual({ strategy: 'smartest', source: 'decision', probability: 0.82, model: '@cf/cloudflare/clef-flash' });
     expect(seen.strategy).toBe('smartest');
     expect(seen.ctx).toBe('smartest');
-    // One choice question whose options are exactly the four presets.
+    // One choice question whose options are exactly the five presets the
+    // decision model is allowed to pick (cost-aware 'cheapest' included).
     const body = JSON.parse((fn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(Object.keys(body.questions)).toEqual(['strategy']);
-    expect(Object.keys(body.questions.strategy.criteria).sort()).toEqual(['balanced', 'fastest', 'reliable', 'smartest']);
+    expect(Object.keys(body.questions.strategy.criteria).sort()).toEqual(['balanced', 'cheapest', 'fastest', 'reliable', 'smartest']);
     expect(body.state).toContain('square root of 2');
     // Logged as the router's own decision, not as the chat client's.
     const log = getDb().prepare('SELECT client_agent, status FROM decision_requests').all();
@@ -197,7 +198,7 @@ describe('decision routing (#1354)', () => {
     await applyDecisionRouting([user('hi')]);
     await applyDecisionRouting([]);
     const stats = getDecisionRoutingStats();
-    expect(stats.counts).toEqual({ smartest: 0, fastest: 1, balanced: 1, reliable: 0 });
+    expect(stats.counts).toEqual({ smartest: 0, fastest: 1, balanced: 1, reliable: 0, cheapest: 0 });
     expect(stats.fallbacks).toEqual({ unavailable: 1 });
     expect(stats.recent.map(r => r.source)).toEqual(['unavailable', 'decision']);
   });

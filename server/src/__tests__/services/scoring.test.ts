@@ -221,7 +221,8 @@ describe('scoring: combineScore', () => {
 
   it('every preset weight vector sums to 1', () => {
     for (const w of Object.values(BANDIT_PRESETS)) {
-      expect(w.reliability + w.speed + w.intelligence).toBeCloseTo(1, 5);
+      // The optional cost axis counts toward the sum too.
+      expect(w.reliability + w.speed + w.intelligence + (w.cost ?? 0)).toBeCloseTo(1, 5);
     }
   });
 });

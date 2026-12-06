@@ -116,8 +116,10 @@ describe('auto:<axis> steers the request (#1628)', () => {
     expect(resolveRoutingChain('auto:smart').strategyOverride).toBe('smartest');
     expect(resolveRoutingChain('auto:fast').strategyOverride).toBe('fastest');
     expect(resolveRoutingChain('auto:reliable').strategyOverride).toBe('reliable');
-    // Budget-leaning alias keeps the balanced blend (everything here is free).
-    expect(resolveRoutingChain('auto:cheap').strategyOverride).toBe('balanced');
+    // Budget-leaning alias is the price-aware preset. It is a distinct blend
+    // (cost 0.40) but, with every model here priced at zero, it ranks on the
+    // remaining axes exactly as Balanced does.
+    expect(resolveRoutingChain('auto:cheap').strategyOverride).toBe('cheapest');
     // Plain auto and named chains are the operator's strategy to choose.
     expect(resolveRoutingChain('auto').strategyOverride).toBeUndefined();
   });

@@ -183,7 +183,7 @@ describe('bandit router', () => {
   });
 
   it('custom weights persist normalized; default to balanced until saved', () => {
-    expect(getCustomWeights()).toEqual({ reliability: 0.5, speed: 0.25, intelligence: 0.25 });
+    expect(getCustomWeights()).toEqual({ ...BANDIT_PRESETS.balanced, cost: 0 });
     setCustomWeights({ reliability: 0.6, speed: 0.3, intelligence: 0.1 });
     const w = getCustomWeights();
     expect(w.reliability).toBeCloseTo(0.6, 10);
@@ -191,7 +191,7 @@ describe('bandit router', () => {
     expect(w.intelligence).toBeCloseTo(0.1, 10);
     // Non-normalized input is normalized on save.
     setCustomWeights({ reliability: 1, speed: 1, intelligence: 0 });
-    expect(getCustomWeights()).toEqual({ reliability: 0.5, speed: 0.5, intelligence: 0 });
+    expect(getCustomWeights()).toEqual({ reliability: 0.5, speed: 0.5, intelligence: 0, cost: 0 });
   });
 
   it('custom weights reject all-zero and negative vectors', () => {
@@ -213,7 +213,7 @@ describe('bandit router', () => {
 
     const { strategy, weights } = getRoutingScores();
     expect(strategy).toBe('custom');
-    expect(weights).toEqual({ reliability: 0.1, speed: 0.9, intelligence: 0 });
+    expect(weights).toEqual({ reliability: 0.1, speed: 0.9, intelligence: 0, cost: 0 });
   });
 
   it('getRoutingScores returns a per-axis breakdown ranked by score', () => {
@@ -321,7 +321,7 @@ describe('bandit router', () => {
       setCustomWeights({ reliability: 0.1, speed: 0.9, intelligence: 0 });
       setRoutingStrategy('custom');
       const custom = getRoutingScores();
-      expect(custom.weights).toEqual({ reliability: 0.1, speed: 0.9, intelligence: 0 });
+      expect(custom.weights).toEqual({ reliability: 0.1, speed: 0.9, intelligence: 0, cost: 0 });
       expect(custom.peakAdjusted).toBe(false);
     } finally {
       vi.useRealTimers();

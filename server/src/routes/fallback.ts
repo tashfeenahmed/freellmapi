@@ -59,13 +59,16 @@ fallbackRouter.delete('/penalty-inspector', (_req: Request, res: Response) => {
 });
 
 const routingSchema = z.object({
-  strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']),
+  strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest', 'custom', 'decision']),
   // Only meaningful with strategy 'custom': the user's weight vector. Any
   // non-negative vector is accepted; setCustomWeights renormalizes to sum 1.
   weights: z.object({
     reliability: z.number().nonnegative(),
     speed: z.number().nonnegative(),
     intelligence: z.number().nonnegative(),
+    // Optional price axis. Omitted by older dashboards, which keeps their
+    // three-axis vector meaning exactly what it did before.
+    cost: z.number().nonnegative().optional(),
   }).optional(),
   // Exploration toggle: give unmeasured models a guaranteed chance to be tried.
   exploreEnabled: z.boolean().optional(),

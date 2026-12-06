@@ -22,6 +22,7 @@ import {
   type KeySelectionStrategy,
   reliabilityPosterior, expectedReliability, sampleBeta,
   speedScore, intelligenceScore, intelligenceComposite, headroomFactor, rateWindowHeadroomFactor,
+  costScore, COST_UNKNOWN_SCORE, type ScoreInputs,
   rateLimitFactor, combineScore,
   peakAdjustedWeights, taskAdjustedWeights, TASK_WEIGHT_SHARE, isValidPeakHour, isValidTimezone,
   DEFAULT_PEAK_HOURS, type PeakHoursConfig,
@@ -225,6 +226,12 @@ export interface ChainRow {
   supports_vision: number;
   supports_tools: number;
   context_window: number | null;
+  /** PAID-EQUIVALENT price in USD per 1M tokens (input, then output) from
+   *  db/model-pricing.ts — what this same model costs on a paid API, which is
+   *  what the free tier is worth. NULL when no paid equivalent is known.
+   *  Only read by strategies that weight cost; see costScore in scoring.ts. */
+  paid_input_per_m: number | null;
+  paid_output_per_m: number | null;
   // Custom models bind to the api_keys row carrying their endpoint (#212);
   // NULL for built-in platforms.
   key_id: number | null;
@@ -632,7 +639,7 @@ export const EXPLORE_CHANCE = 0.1;
 /** A model counts as "has data" once its decay-weighted success+failure
  *  pseudo-count reaches this many samples. */
 export const EXPLORE_MIN_SAMPLES = 5;
-const VALID_STRATEGIES: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision'];
+const VALID_STRATEGIES: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'cheapest', 'custom', 'decision'];
 
 export function getRoutingStrategy(): RoutingStrategy {
   const raw = getSetting(STRATEGY_KEY);
@@ -734,23 +741,31 @@ export function getCustomWeights(): RoutingWeights {
   if (raw) {
     try {
       const w = JSON.parse(raw) as RoutingWeights;
+      // The cost axis is optional: vectors saved before it existed have no
+      // `cost` key and must keep loading unchanged (cost then counts as 0).
+      const cost = Number.isFinite(w.cost) && (w.cost as number) >= 0 ? (w.cost as number) : 0;
       if (
         [w.reliability, w.speed, w.intelligence].every(v => Number.isFinite(v) && v >= 0) &&
-        w.reliability + w.speed + w.intelligence > 0
+        w.reliability + w.speed + w.intelligence + cost > 0
       ) {
-        return { reliability: w.reliability, speed: w.speed, intelligence: w.intelligence };
+        return { reliability: w.reliability, speed: w.speed, intelligence: w.intelligence, cost };
       }
     } catch { /* corrupt setting → fall through to default */ }
   }
-  return { ...BANDIT_PRESETS.balanced };
+  // Always carry the key (0 before the cost axis exists in a saved vector) so
+  // callers never have to distinguish "absent" from "zero".
+  return { ...BANDIT_PRESETS.balanced, cost: BANDIT_PRESETS.balanced.cost ?? 0 };
 }
 
 export function setCustomWeights(weights: RoutingWeights): void {
   const { reliability, speed, intelligence } = weights;
-  if (![reliability, speed, intelligence].every(v => Number.isFinite(v) && v >= 0)) {
+  // Optional fourth axis; absent means 0, which keeps older callers (and
+  // older dashboards) working exactly as before.
+  const cost = weights.cost ?? 0;
+  if (![reliability, speed, intelligence, cost].every(v => Number.isFinite(v) && v >= 0)) {
     throw new Error('Custom weights must be non-negative numbers');
   }
-  const sum = reliability + speed + intelligence;
+  const sum = reliability + speed + intelligence + cost;
   if (sum <= 0) {
     throw new Error('Custom weights must not all be zero');
   }
@@ -758,6 +773,7 @@ export function setCustomWeights(weights: RoutingWeights): void {
     reliability: reliability / sum,
     speed: speed / sum,
     intelligence: intelligence / sum,
+    cost: cost / sum,
   }));
 }
 
@@ -1190,10 +1206,38 @@ export function writeObservedSpeedRanks(db: Db): number {
 // Per-model axis values + the final score. `sampled` chooses Thompson sampling
 // (for routing) vs. the expected value (for a stable dashboard display).
 interface ScoredEntry {
-  axes: { reliability: number; speed: number; intelligence: number };
+  axes: { reliability: number; speed: number; intelligence: number; cost?: number };
   headroom: number;
   rateLimit: number;
   score: number;
+}
+
+/** A model's blended USD price per 1M tokens (input and output averaged), or
+ *  null when the catalog prices neither half. Input and output are blended
+ *  evenly because the router never knows a request's output length up front;
+ *  ranking on input-only would make a model with free input and expensive
+ *  output look like the cheapest option in the chain. */
+export function entryPrice(entry: Pick<ChainRow, 'paid_input_per_m' | 'paid_output_per_m'>): number | null {
+  const i = entry.paid_input_per_m;
+  const o = entry.paid_output_per_m;
+  const parts = [i, o].filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+  if (parts.length === 0) return null;
+  return parts.reduce((s, v) => s + v, 0) / parts.length;
+}
+
+/** Price range across the candidate chain, for min-max normalizing the cost
+ *  axis. Returns null when NO candidate is priced — the whole axis is then
+ *  meaningless and every model takes the neutral COST_UNKNOWN_SCORE. */
+function costRange(chain: ChainRow[]): { min: number; max: number } | null {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const e of chain) {
+    const p = entryPrice(e);
+    if (p === null) continue;
+    if (p < min) min = p;
+    if (p > max) max = p;
+  }
+  return min === Infinity ? null : { min, max };
 }
 
 // Enabled + healthy/unknown key count per platform, for pooled-budget scaling.
@@ -1228,6 +1272,9 @@ function scoreChainEntry(
   sampled: boolean,
   keyCounts: Map<string, number>,
   headroomCfg: HeadroomThresholds,
+  // Price range across the chain. Absent (or null) when nothing is priced;
+  // only the strategies that weight the cost axis ever read it.
+  priceRange: { min: number; max: number } | null = null,
 ): ScoredEntry {
   const stats = statsCache?.get(modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope));
   const successes = stats?.successes ?? 0;
@@ -1279,14 +1326,24 @@ function scoreChainEntry(
   const headroom = Math.min(monthlyHeadroom, windowHeadroom);
   const rl = rateLimitFactor(getPenalty(entry.model_db_id));
 
+  // Cost axis: only ever computed for strategies that give it weight (the
+  // 'cheapest' preset, or a custom vector with cost > 0). Skipping it elsewhere
+  // keeps every existing preset's score bit-for-bit identical.
+  const cost = (weights.cost ?? 0) > 0
+    ? (priceRange === null
+        ? COST_UNKNOWN_SCORE
+        : costScore(entryPrice(entry), priceRange.min, priceRange.max))
+    : undefined;
+
   // Per-model env overrides (#738) scale the final score so a slow or
   // poor-quality model is demoted without being disabled outright — a manual
   // 'priority' chain can still select it.
-  const score = applyModelWeightOverride(
-    combineScore({ reliability, speed, intelligence, headroom, rateLimit: rl }, weights),
-    entry.model_id,
-  );
-  return { axes: { reliability, speed, intelligence }, headroom, rateLimit: rl, score };
+  const axes: ScoreInputs = { reliability, speed, intelligence, headroom, rateLimit: rl };
+  if (cost !== undefined) axes.cost = cost;
+  const score = applyModelWeightOverride(combineScore(axes, weights), entry.model_id);
+  return cost === undefined
+    ? { axes: { reliability, speed, intelligence }, headroom, rateLimit: rl, score }
+    : { axes: { reliability, speed, intelligence, cost }, headroom, rateLimit: rl, score };
 }
 
 /**
@@ -1394,9 +1451,11 @@ function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true
   const intelMax = composites.length ? Math.max(...composites) : 0;
   const keyCounts = usableKeyCountsByPlatform(getDb());
   const headroomCfg = getHeadroomThresholds();
+  // Only pay for the price sweep when a strategy actually weights cost.
+  const priceRange = (weights.cost ?? 0) > 0 ? costRange(chain) : null;
 
   return chain
-    .map(e => ({ e, s: scoreChainEntry(e, weights, intelMin, intelMax, sampled, keyCounts, headroomCfg).score }))
+    .map(e => ({ e, s: scoreChainEntry(e, weights, intelMin, intelMax, sampled, keyCounts, headroomCfg, priceRange).score }))
     // Higher score first WITHIN a tier; manual priority breaks ties so the chain
     // still matters.
     .sort((a, b) => tier(a.e) - tier(b.e) || b.s - a.s || a.e.priority - b.e.priority)
@@ -1431,7 +1490,9 @@ const GLOBAL_SORT_ALIASES: Record<string, string> = {
 const GLOBAL_AXIS_STRATEGY: Record<string, PresetStrategy> = {
   smart: 'smartest',
   fast: 'fastest',
-  cheap: 'balanced',
+  // 'auto:cheap' used to alias Balanced — the name promised cost-aware
+  // ordering and delivered none. It now resolves to the cheapest preset.
+  cheap: 'cheapest',
   reliable: 'reliable',
   balanced: 'balanced',
 };
@@ -1474,7 +1535,8 @@ function getActiveChain(db: Db): ChainRow[] {
              m.platform, m.model_id, m.display_name, m.intelligence_rank,
              m.size_label, m.monthly_token_budget,
              m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-             m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+             m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
       FROM profile_models pm
       JOIN models m ON m.id = pm.model_db_id AND m.enabled = 1
       JOIN profiles p ON p.id = pm.profile_id
@@ -1488,7 +1550,8 @@ function getActiveChain(db: Db): ChainRow[] {
              m.platform, m.model_id, m.display_name, m.intelligence_rank,
              m.size_label, m.monthly_token_budget,
              m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-             m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+             m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
       FROM fallback_config fc
       JOIN models m ON m.id = fc.model_db_id AND m.enabled = 1
       ORDER BY fc.priority ASC
@@ -1508,7 +1571,8 @@ function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.size_label, m.monthly_token_budget,
            m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-           m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+           m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
     FROM profile_models pm
     JOIN models m ON m.id = pm.model_db_id AND m.enabled = 1
     JOIN profiles p ON p.id = pm.profile_id
@@ -1531,7 +1595,8 @@ function getChainByGlobalSort(db: Db, globalAxis: string): ChainRow[] {
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.size_label, m.monthly_token_budget,
            m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-           m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+           m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
     FROM models m
     LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
     ${profileId != null ? 'LEFT JOIN profile_models pm ON pm.profile_id = ? AND pm.model_db_id = m.id' : ''}
@@ -2003,7 +2068,8 @@ function getModelChainRow(db: Db, modelDbId: number): ChainRow | undefined {
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.size_label, m.monthly_token_budget,
            m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-           m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+           m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
     FROM models m
     WHERE m.id = ? AND m.enabled = 1
   `).get(modelDbId) as ChainRow | undefined;
@@ -2209,7 +2275,8 @@ export function resolveModelGroupCandidates(
              m.platform, m.model_id, m.display_name, m.intelligence_rank,
              m.size_label, m.monthly_token_budget,
              m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-             m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+             m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
       FROM models m
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
       WHERE m.id = ? AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(null)}
@@ -2220,7 +2287,8 @@ export function resolveModelGroupCandidates(
              m.platform, m.model_id, m.display_name, m.intelligence_rank,
              m.size_label, m.monthly_token_budget,
              m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-             m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+             m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
       FROM models m
       LEFT JOIN profile_models pm ON pm.profile_id = ? AND pm.model_db_id = m.id
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
@@ -2526,7 +2594,8 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
                m.platform, m.model_id, m.display_name, m.intelligence_rank,
                m.size_label, m.monthly_token_budget,
                m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-               m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+               m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
         FROM models m
         WHERE m.id = ? AND m.enabled = 1
           AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}
@@ -2698,6 +2767,9 @@ export interface RoutingScore {
   reliability: number;
   speed: number;
   intelligence: number;
+  /** Present only when the active strategy weights the cost axis (the
+   *  'cheapest' preset, or a custom vector with cost > 0). */
+  cost?: number;
   headroom: number;
   rateLimit: number;
   score: number;
@@ -2722,7 +2794,8 @@ export function getRoutingScores(): { strategy: RoutingStrategy; keySelectionStr
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.size_label, m.monthly_token_budget,
            m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
-           m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
+           m.supports_tools, m.context_window,
+             m.paid_input_per_m, m.paid_output_per_m, m.key_id, m.endpoint_scope
     FROM models m
     LEFT JOIN ${profileId != null
       ? '(SELECT model_db_id, priority, enabled FROM profile_models WHERE profile_id = ?) c'
@@ -2741,8 +2814,9 @@ export function getRoutingScores(): { strategy: RoutingStrategy; keySelectionStr
   const keyCounts = usableKeyCountsByPlatform(db);
   const headroomCfg = getHeadroomThresholds();
 
+  const priceRange = (weights.cost ?? 0) > 0 ? costRange(chain) : null;
   const scores: RoutingScore[] = chain.map(entry => {
-    const scored = scoreChainEntry(entry, weights, intelMin, intelMax, false, keyCounts, headroomCfg);
+    const scored = scoreChainEntry(entry, weights, intelMin, intelMax, false, keyCounts, headroomCfg, priceRange);
     const stats = statsCache?.get(modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope));
     return {
       modelDbId: entry.model_db_id,
@@ -2753,6 +2827,7 @@ export function getRoutingScores(): { strategy: RoutingStrategy; keySelectionStr
       reliability: scored.axes.reliability,
       speed: scored.axes.speed,
       intelligence: scored.axes.intelligence,
+      ...(scored.axes.cost !== undefined ? { cost: scored.axes.cost } : {}),
       headroom: scored.headroom,
       rateLimit: scored.rateLimit,
       score: scored.score,
