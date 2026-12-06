@@ -618,3 +618,80 @@ does the gateway's `429` carry one: the soonest of them, in whole seconds
 (clamped to 24h). A chain that also hit a non-rate-limit failure gets no
 `Retry-After`, since waiting would not be a promise. Its status is `502`, or
 `429` when the last failure was a rate limit.
+
+## Batch jobs
+
+`/v1/batches` is an OpenAI-compatible batch surface for work that does not need an
+answer immediately. A batch is a JSONL file of chat requests, exactly like
+OpenAI's: one `{"custom_id": ..., "method": "POST", "url": "/v1/chat/completions", "body": {...}}`
+object per line. The gateway stores the file, then runs each line through the same
+inbound pipeline as a direct request — same routing, failover, accounting, cache and
+PII behaviour — one item at a time, in the background.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/v1/batches` | Upload a batch. Body is the raw JSONL (`Content-Type: application/json`) or `multipart/form-data` with a `file` part. Returns the batch object with `status: "validating"`. |
+| `GET` | `/v1/batches` | List batches, newest first (`?limit=`, max 100). |
+| `GET` | `/v1/batches/:id` | One batch with `request_counts {total, completed, failed}`. |
+| `POST` | `/v1/batches/:id/cancel` | Cancel a queued or running batch. Items already finished keep their results. |
+| `GET` | `/v1/batches/:id/output` | The result JSONL, one line per item, `Content-Type: application/jsonl`. `?status=completed\|failed` filters. |
+
+Statuses follow OpenAI's vocabulary: `validating`, `in_progress`, `completed`,
+`failed`, `cancelled`. Rows live in SQLite (`batch_jobs`), so a restart resumes a
+batch that was `in_progress`; a cancelled batch never resumes. Each item's failure
+is recorded per line and does not abort the batch. The batch endpoint requires
+inference credentials (`Authorization: Bearer <key>`) like the rest of `/v1`,
+and completion fires the `batch.completed` webhook.
+
+## Realtime (buffered)
+
+`POST /v1/realtime` accepts the OpenAI Realtime request envelope and answers with
+a buffered, non-streaming chat completion. It exists so clients that only speak
+the Realtime URL do not need a rewrite; it is deliberately **not** a duplex audio
+bridge. Requests asking for `audio` input or output are refused with `400`
+`{"error": {"type": "unsupported_modality"}}` rather than silently answering with
+text. Text and multimodal (image) content is supported and routed through the same
+pipeline as `/v1/chat/completions`.
+
+## Metrics
+
+`GET /api/metrics` renders Prometheus text exposition format (`version=0.0.4`):
+
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| `freellm_requests_total` | counter | Requests by `status` (2xx/4xx/5xx) and `surface`. |
+| `freellm_latency_ms` | histogram | End-to-end latency per surface. |
+| `freellm_tokens_total` | counter | Prompt and completion tokens by `direction`. |
+| `freellm_keys` | gauge | Configured provider keys by `platform`. |
+| `freellm_cooldowns_active` | gauge | Keys currently in cooldown. |
+| `freellm_cache_entries` / `freellm_cache_lookups_total` / `freellm_cache_tokens_saved_total` | gauge / counters | Exact cache occupancy, lookups, and tokens not spent. |
+| `freellm_batches` | gauge | Batch jobs by `status`. |
+| `freellm_up` | gauge | Always `1`; a liveness anchor for scrape alerts. |
+
+The endpoint is behind the dashboard session (`requireAuth`), like the rest of
+`/api`; it is not an unauthenticated public `/metrics`. Scrape it with a session
+cookie, or front it with the reverse proxy of your choice.
+
+## Webhook endpoints
+
+`GET /api/webhooks`, `POST /api/webhooks` (`{ "url": "https://...", "events": ["request.failed"] }`),
+and `DELETE /api/webhooks/:id` manage outbound webhook targets; `WEBHOOK_URL` seeds
+one when nothing is registered. Events are `request.failed` (a whole failover
+chain was exhausted), `key.exhausted`, `provider.down`, `batch.completed`, and
+`cache.milestone`. Each delivery is a single JSON `POST` with an OpenAI-style
+envelope:
+
+```json
+{
+  "id": "evt_1f0c9a4e",
+  "type": "request.failed",
+  "created": 1793000000,
+  "data": { "surface": "chat.completions", "status": 503, "code": "all_providers_failed", "attempts": 4 }
+}
+```
+
+Delivery is fire-and-forget with a 5 s timeout and three attempts, drained on the
+event loop so a slow receiver never adds latency to a chat request; a failing
+webhook is logged and dropped, never retried into the request path. Only `http`
+and `https` targets are accepted — the endpoint list is dashboard-authenticated,
+so whoever can register a webhook can already run the server.
