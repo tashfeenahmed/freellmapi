@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "cole a chave aqui",
     "pasteSeveral": "Colar várias",
     "keyOptionalHint": "Opcional: deixe em branco para usar o nível gratuito anônimo (limitado por IP) ou cole sua própria chave para usar sua conta.",
+    "spacesTokenHint": "Opcional: o Space do publicador selecionado recebe seu token. Use um token exclusivo para inferência de uma conta pessoal gratuita ou deixe em branco para acesso anônimo.",
     "enable": "Habilitar",
     "noProviderKeys": "Ainda não há chaves de provedor. Adicione uma acima para começar o roteamento.",
     "filterPlaceholder": "Filtrar provedores ou chaves",

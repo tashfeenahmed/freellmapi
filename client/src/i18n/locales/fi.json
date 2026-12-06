@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Liitä avain tähän",
     "pasteSeveral": "Liitä useita",
     "keyOptionalHint": "Valinnainen: jätä tyhjäksi käyttääksesi anonyymiä ilmaistasoa (rajoitettu IP-kohtaisesti), tai liitä oma avaimesi käyttääksesi tiliäsi.",
+    "spacesTokenHint": "Valinnainen: valitun julkaisijan Space saa tunnuksesi. Käytä maksuttoman henkilökohtaisen tilin erillistä, vain päättelyyn tarkoitettua tunnusta tai jätä kenttä tyhjäksi anonyymia käyttöä varten.",
     "enable": "Ota käyttöön",
     "noProviderKeys": "Ei vielä palveluntarjoajan avaimia. Lisää yksi ylle aloittaaksesi reitityksen.",
     "filterPlaceholder": "Suodattimen tarjoajat tai avaimet",

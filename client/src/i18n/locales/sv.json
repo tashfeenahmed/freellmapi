@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "klistra in knappen här",
     "pasteSeveral": "Klistra in flera",
     "keyOptionalHint": "Valfritt: lämna tomt för den anonyma gratisnivån (hastighetsbegränsad per IP) eller klistra in din egen nyckel för att använda ditt konto.",
+    "spacesTokenHint": "Valfritt: Den valda utgivarens Space får din token. Använd en separat token enbart för inferens från ett kostnadsfritt personligt konto eller lämna fältet tomt för anonym användning.",
     "enable": "Aktivera",
     "noProviderKeys": "Inga leverantörsnycklar än. Lägg till en ovan för att börja rutta.",
     "filterPlaceholder": "Filterleverantörer eller nycklar",

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Itt illesztő kulcs",
     "pasteSeveral": "Több beillesztése",
     "keyOptionalHint": "Opcionális: hagyja üresen az anonim ingyenes szinthez (IP-nként korlátozott), vagy illessze be saját kulcsát a fiókja használatához.",
+    "spacesTokenHint": "Nem kötelező: a kiválasztott közzétevő Space-e megkapja a tokent. Ingyenes személyes fiókhoz tartozó, kizárólag következtetésre jogosító külön tokent használj, vagy hagyd üresen a névtelen használathoz.",
     "enable": "Engedélyezd",
     "noProviderKeys": "Még nincs szolgáltató kulcs. Teszünk hozzá egyet fentebb, hogy elkezdd az útvonaltervezést.",
     "filterPlaceholder": "Szűrőszolgáltatók vagy kulcsok",

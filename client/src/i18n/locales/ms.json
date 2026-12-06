@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "tampal kekunci di sini",
     "pasteSeveral": "Tampal beberapa",
     "keyOptionalHint": "Pilihan: biarkan kosong untuk peringkat percuma tanpa nama (had kadar setiap IP), atau tampal kunci anda sendiri untuk menggunakan akaun anda.",
+    "spacesTokenHint": "Pilihan: Space penerbit yang dipilih menerima token anda. Gunakan token khusus untuk inferens sahaja daripada akaun peribadi percuma, atau biarkan kosong untuk akses tanpa nama.",
     "enable": "Aktifkan",
     "noProviderKeys": "Tiada kunci penyedia lagi. Tambah satu di atas untuk mula penghalaan.",
     "filterPlaceholder": "Tapis penyedia atau kunci",
