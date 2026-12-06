@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "kalitni shu yerga qo'ying",
     "pasteSeveral": "Bir nechtasini joylang",
     "keyOptionalHint": "Ixtiyoriy: anonim bepul daraja uchun bo'sh qoldiring (har bir IP uchun cheklangan) yoki hisobingizdan foydalanish uchun o'z kalitingizni joylang.",
+    "spacesTokenHint": "Ixtiyoriy: tanlangan nashriyotchining Space xizmati tokeningizni oladi. Bepul shaxsiy hisobdan faqat model so‘rovlari uchun alohida token ishlating yoki anonim foydalanish uchun bo‘sh qoldiring.",
     "enable": "Yoqish",
     "noProviderKeys": "Hozircha provayder kalitlari yo'q. Marshrutlashni boshlash uchun yuqoridagi birini qo'shing.",
     "filterPlaceholder": "Provayderlar yoki kalitlarni filtrlang",

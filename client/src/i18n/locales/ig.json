@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "mado igodo ebe a",
     "pasteSeveral": "Mado ọtụtụ",
     "keyOptionalHint": "Nhọrọ: hapụ ya efu maka ọkwa efu na-enweghị aha (oke ọnụego kwa IP), ma ọ bụ mado igodo nke gị iji jiri akaụntụ gị.",
+    "spacesTokenHint": "Nhọrọ: Space nke onye mbipụta ị họọrọ ga-enweta token gị. Jiri token pụrụ iche nke akaụntụ onwe gị efu maka ịgba ụdị AI naanị, ma ọ bụ hapụ oghere ahụ ka i jiri ya n’enweghị aha.",
     "enable": "Kwado",
     "noProviderKeys": "Enweghị igodo ndị na-eweta ya. Tinye otu n'elu ka ịmalite ịkwọgharị.",
     "filterPlaceholder": "Ndị na-eweta ma ọ bụ igodo",

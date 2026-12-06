@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "여기에 키를 붙여넣으세요",
     "pasteSeveral": "여러 개 붙여넣기",
     "keyOptionalHint": "선택 사항: 비워 두면 익명 무료 등급(IP별 속도 제한)을 사용합니다. 본인 계정을 사용하려면 키를 붙여넣으세요.",
+    "spacesTokenHint": "선택 사항: 선택한 게시자의 Space로 토큰이 전송됩니다. 무료 개인 계정의 추론 전용 토큰을 사용하거나 익명으로 사용하려면 비워 두세요.",
     "enable": "활성화",
     "noProviderKeys": "아직 제공업체 키가 없습니다. 라우팅을 시작하려면 위에 하나를 추가하세요.",
     "filterPlaceholder": "필터 공급자 또는 키",

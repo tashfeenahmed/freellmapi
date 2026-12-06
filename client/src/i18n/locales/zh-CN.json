@@ -579,6 +579,7 @@
     "pasteKeyPlaceholder": "在此粘贴密钥",
     "pasteSeveral": "粘贴多个",
     "keyOptionalHint": "可选：留空则使用匿名免费层级（按 IP 限速），或粘贴您自己的密钥以使用您的账户。",
+    "spacesTokenHint": "可选：所选发布者的 Space 会收到你的令牌。请使用免费个人账户中仅允许推理的专用令牌，或留空以匿名访问。",
     "enable": "启用",
     "noProviderKeys": "尚无提供方密钥。在上方添加一个即可开始路由。",
     "filterPlaceholder": "筛选提供方或密钥",

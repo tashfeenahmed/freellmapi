@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "pega la clave aquí",
     "pasteSeveral": "Pegar varias",
     "keyOptionalHint": "Opcional: déjalo vacío para usar el nivel gratuito anónimo (limitado por IP) o pega tu propia clave para usar tu cuenta.",
+    "spacesTokenHint": "Opcional: el Space del editor seleccionado recibe tu token. Usa un token exclusivo para inferencia de una cuenta personal gratuita, o deja el campo vacío para el acceso anónimo.",
     "enable": "Habilitar",
     "noProviderKeys": "Aún no hay claves de proveedor. Añade una arriba para empezar a enrutar.",
     "filterPlaceholder": "Filtrar proveedores o claves",

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "wklej tutaj klucz",
     "pasteSeveral": "Wklej kilka",
     "keyOptionalHint": "Opcjonalnie: zostaw puste, aby korzystać z anonimowego darmowego poziomu (limit na IP), lub wklej własny klucz, aby używać swojego konta.",
+    "spacesTokenHint": "Opcjonalnie: token otrzyma Space wybranego wydawcy. Użyj osobnego tokenu tylko do inferencji z bezpłatnego konta osobistego lub pozostaw puste pole, aby korzystać anonimowo.",
     "enable": "Włącz",
     "noProviderKeys": "Nie ma jeszcze kluczy dostawcy. Dodaj jeden powyżej, aby rozpocząć wyznaczanie trasy.",
     "filterPlaceholder": "Filtruj dostawców lub klucze",

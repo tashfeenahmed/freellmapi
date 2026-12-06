@@ -610,7 +610,7 @@
     "pasteKeyPlaceholder": "paste key here",
     "pasteSeveral": "Paste several",
     "keyOptionalHint": "Optional: leave blank for the anonymous free tier (rate-limited per IP), or paste your own key to use your account.",
-    "spacesTokenHint": "Optional: a dedicated fine-grained token is sent to the selected publisher’s Space for your daily GPU allowance. Use a free personal account without organization memberships, repository access or endpoint-management permissions. Leave blank for anonymous use.",
+    "spacesTokenHint": "Optional: the selected publisher’s Space receives your token. Use a dedicated inference-only token from a free personal account, or leave blank for anonymous use.",
     "enable": "Enable",
     "noProviderKeys": "No provider keys yet. Add one above to start routing.",
     "filterPlaceholder": "Filter providers or keys",
