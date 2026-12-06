@@ -197,8 +197,8 @@ const importKeySchema = z.object({
   // catalog platforms — their model lists come from the catalog, not the file.
   models: z.array(z.object({
     id: z.string().min(1),
-    supportsTools: z.boolean().nullable().optional(),
-    supportsVision: z.boolean().nullable().optional(),
+    supportsTools: z.boolean().optional(),
+    supportsVision: z.boolean().optional(),
   })).max(200).optional(),
 });
 
@@ -978,8 +978,8 @@ const modelEntrySchema = z.union([
   z.object({
     model: z.string().min(1),
     displayName: z.string().optional(),
-    supportsTools: z.boolean().nullable().optional(),
-    supportsVision: z.boolean().nullable().optional(),
+    supportsTools: z.boolean().optional(),
+    supportsVision: z.boolean().optional(),
     monthlyTokenBudget: budgetInputSchema.optional(),
     tpdLimit: z.number().int().positive().nullable().optional(),
     // #1506: a kind forwarded from discovery metadata (the endpoint's own
@@ -1003,8 +1003,8 @@ const customProviderSchema = z.object({
   label: z.string().optional(),
   // Top-level defaults applied to every model in this submit; a per-entry flag
   // (object form) overrides them for that one model.
-  supportsTools: z.boolean().nullable().optional(),
-  supportsVision: z.boolean().nullable().optional(),
+  supportsTools: z.boolean().optional(),
+  supportsVision: z.boolean().optional(),
   monthlyTokenBudget: budgetInputSchema.optional(),
   tpdLimit: z.number().int().positive().nullable().optional(),
   // Endpoint group (#1176). Absent keeps the endpoint's current group; '' moves
@@ -1088,7 +1088,7 @@ async function registerImportedModels(
   keyId: number,
   apiKey: string,
   keyName: string,
-  models: Array<{ id: string; supportsTools?: boolean | null; supportsVision?: boolean | null }>,
+  models: Array<{ id: string; supportsTools?: boolean; supportsVision?: boolean }>,
   errors: Array<{ key: string; error: string }>,
 ): Promise<number> {
   // #1051: classify by id, not just /embedding/. A whisper, diffusion or video
@@ -1479,9 +1479,9 @@ keysRouter.post('/custom', async (req: Request, res: Response) => {
   const topVision = parsed.data.supportsVision;
   const topMonthlyTokenBudget = parsed.data.monthlyTokenBudget?.trim() || undefined;
   const topTpdLimit = parsed.data.tpdLimit;
-  const entries: { modelId: string; displayName: string | null; supportsTools?: boolean | null; supportsVision?: boolean | null; monthlyTokenBudget?: string; tpdLimit?: number | null; kind?: DiscoveredModelKind }[] = [];
+  const entries: { modelId: string; displayName: string | null; supportsTools?: boolean; supportsVision?: boolean; monthlyTokenBudget?: string; tpdLimit?: number | null; kind?: DiscoveredModelKind }[] = [];
   const seen = new Set<string>();
-  const addEntry = (rawId: string, rawDisplay?: string, tools?: boolean | null, vision?: boolean | null, kind?: DiscoveredModelKind, monthlyTokenBudget?: string, tpdLimit?: number | null) => {
+  const addEntry = (rawId: string, rawDisplay?: string, tools?: boolean, vision?: boolean, kind?: DiscoveredModelKind, monthlyTokenBudget?: string, tpdLimit?: number | null) => {
     const modelId = rawId.trim();
     if (!modelId || seen.has(modelId)) return;
     seen.add(modelId);
@@ -1552,9 +1552,7 @@ keysRouter.post('/custom', async (req: Request, res: Response) => {
   // entry to the table that can actually serve it. An explicit capability flag
   // on the entry is an operator override: someone who says "this is a chat
   // model with vision/tools" wins over the keyword guess.
-  // `null` is "unknown" (#2260), not a claim: only an explicit `true`/`false`
-  // forces chat over the kind and the id guess.
-  const overridden = (e: typeof entries[number]) => e.supportsTools != null || e.supportsVision != null;
+  const overridden = (e: typeof entries[number]) => e.supportsTools !== undefined || e.supportsVision !== undefined;
   const kindOf = (e: typeof entries[number]) => {
     // #1506: a forwarded discovery kind is authoritative for a generic-id
     // model; an explicit capability flag forces chat over both the kind and

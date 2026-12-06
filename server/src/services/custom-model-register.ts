@@ -18,8 +18,8 @@ import { endpointScopeForBaseUrl } from '../lib/endpoint-scope.js';
 export interface CustomModelEntry {
   modelId: string;
   displayName: string | null;
-  supportsTools?: boolean | null;
-  supportsVision?: boolean | null;
+  supportsTools?: boolean;
+  supportsVision?: boolean;
   monthlyTokenBudget?: string;
   tpdLimit?: number | null;
 }
@@ -106,10 +106,8 @@ export function registerCustomChatModels(
     ).get(modelId, endpointScope) as { key_id: number | null } | undefined;
     const created = bound === undefined;
     const bindKeyId = bound?.key_id != null && endpointKeyIds.has(bound.key_id) ? bound.key_id : keyId;
-    // `null` is "unknown" (#2260): bind it like an unset flag so COALESCE
-    // picks the insert default and preserves the stored value on re-register.
-    const toolsParam = supportsTools == null ? null : (supportsTools ? 1 : 0);
-    const visionParam = supportsVision == null ? null : (supportsVision ? 1 : 0);
+    const toolsParam = supportsTools === undefined ? null : (supportsTools ? 1 : 0);
+    const visionParam = supportsVision === undefined ? null : (supportsVision ? 1 : 0);
     const budgetParam = monthlyTokenBudget?.trim() ? monthlyTokenBudget.trim() : null;
     const tpdParam = tpdLimit != null && tpdLimit > 0 ? tpdLimit : null;
     // The seed applies on INSERT only: DO UPDATE deliberately leaves the rank

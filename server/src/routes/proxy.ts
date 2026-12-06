@@ -384,9 +384,7 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
 // a request right now, same as `?available=true` on /v1/models.
 proxyRouter.get('/codex/models', (req, res) => {
   if (!requireInferenceAuth(req, res)) return;
-  const visionById = new Map<string, boolean>(
-    buildModelListing().models.map(m => [m.id, m.supportsVision ?? false]),
-  );
+  const visionById = new Map(buildModelListing().models.map(m => [m.id, m.supportsVision]));
   res.json(buildCodexCatalog(buildCatalogEntries({ onlyAvailable: true }), visionById));
 });
 
@@ -599,7 +597,7 @@ function buildCatalogEntries(filters: {
       // a unify group this is the intersection over member platforms — a
       // param is only advertised when every platform the router might pick
       // honors it.
-      supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools ?? false }),
+      supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools }),
     })),
   ];
 }
