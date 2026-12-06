@@ -709,3 +709,29 @@ event loop so a slow receiver never adds latency to a chat request; a failing
 webhook is logged and dropped, never retried into the request path. Only `http`
 and `https` targets are accepted — the endpoint list is dashboard-authenticated,
 so whoever can register a webhook can already run the server.
+
+## Declarative provisioning (`POST /api/settings/declarative-config`)
+
+The document that `FREEAPI_CONFIG_JSON` / `FREEAPI_CONFIG_PATH` apply at boot can
+also be applied to a running instance, behind the dashboard session:
+
+```bash
+curl -X POST http://localhost:3001/api/settings/declarative-config \
+  -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"keys":[{"platform":"groq","key":"gsk_...","label":"main"}],
+       "routing":{"strategy":"balanced"}}'
+```
+
+The body is the same schema as the boot-time loader — `admin`, `oidc`, `license`,
+`keys`, `customProviders`, `models`, `fallback` and `routing` — and the answer
+reports what landed: `keys`, `customModels`, `models`, `fallback`, `routing`,
+`admin`, `license`, and `warnings`. Warnings are entries that only clash with what
+the database already holds (an existing admin account, a second relay for the same
+endpoint); they are skipped, not fatal. Application is one transaction and
+idempotent, so re-posting the same document updates rows instead of duplicating
+them.
+
+A document that is wrong on its own terms — an unknown top-level key, a malformed
+URL, a `custom` key without `baseUrl` — is answered with `400` and
+`error.type: "invalid_declarative_config"`, naming the offending paths. Nothing is
+written in that case, so a typo cannot provision half an install.
