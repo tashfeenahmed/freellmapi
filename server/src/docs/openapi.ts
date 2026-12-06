@@ -1159,6 +1159,13 @@ export const openapiSpec = {
               { type: 'array', items: { type: 'string', minLength: 1, maxLength: 16 * 1024 * 1024 }, minItems: 1, maxItems: 4 },
             ],
           },
+          mask: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 16 * 1024 * 1024,
+            description:
+              'Inpainting mask (requires `image`): same accepted forms. Only providers that accept a mask get a masked request (AI Horde `source_mask` + inpainting).',
+          },
           response_format: {
             type: 'string',
             enum: ['url', 'b64_json'],
