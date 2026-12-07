@@ -1,3 +1,4 @@
+import { parseQualityPolicy, QUALITY_POLICY_KEY, isCatalogFree, meetsQualityFloor, type PolicyModel, type QualityPolicy } from './quality-policy.js';
 import { getDb, getSetting as dbGetSetting, setSetting as dbSetSetting } from '../db/index.js';
 import { getProvider, hasProvider, resolveProvider } from '../providers/index.js';
 import { decrypt } from '../lib/crypto.js';
@@ -480,6 +481,27 @@ function getSetting(key: string): string | undefined {
 function setSetting(key: string, value: string): void {
   dbSetSetting(key, value);
   invalidateRouterSettingsCache();
+}
+
+function hasQualityPolicy(): boolean {
+  return getSetting(QUALITY_POLICY_KEY) !== undefined;
+}
+
+export function getQualityPolicy(): QualityPolicy | null {
+  return parseQualityPolicy(getSetting(QUALITY_POLICY_KEY));
+}
+
+export function getAutoRoutingQualityPolicy(requestedModel?: string | null): QualityPolicy | null {
+  const model = requestedModel?.trim().toLowerCase();
+  // Auto selectors are routing instructions, never explicit model pins.
+  return !model || model === 'auto' || model.startsWith('auto:') ? getQualityPolicy() : null;
+}
+
+export function setQualityPolicy(policy: QualityPolicy | null): void {
+  if (policy === null) {
+    getDb().prepare('DELETE FROM settings WHERE key = ?').run(QUALITY_POLICY_KEY);
+    invalidateRouterSettingsCache();
+  } else setSetting(QUALITY_POLICY_KEY, JSON.stringify(policy));
 }
 
 // Headroom guardrail thresholds (#899): the remaining-budget fraction at which
@@ -1462,7 +1484,7 @@ function cachesEnabled(): boolean {
 
 function getActiveChain(db: Db): ChainRow[] {
   const profileId = getActiveProfileId(db);
-  if (cachesEnabled() && chainCache && chainCache.db === db && chainCache.profileId === profileId
+  if (!hasQualityPolicy() && cachesEnabled() && chainCache && chainCache.db === db && chainCache.profileId === profileId
       && Date.now() - chainCache.at < CHAIN_CACHE_TTL_MS) {
     return chainCache.rows.slice();
   }
@@ -1518,6 +1540,9 @@ function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
 }
 
 function getChainByGlobalSort(db: Db, globalAxis: string): ChainRow[] {
+  // Opt-in policy: axis aliases may change ranking, never chain membership.
+  // Defer ranking until routeRequest can prefilter before reliability scoring.
+  if (hasQualityPolicy()) return getActiveChain(db);
   // A global sort ignores the chain's ORDER, not its enable flags: a model the
   // operator switched off — in the catalog or just for auto routing — stays off
   // here too (#634). Models with no chain row yet (fresh catalog rows) default
@@ -2457,8 +2482,34 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   if (strategy !== 'priority') refreshStatsCache(db);
 
   const chain = rawChain.filter(e => e.enabled);
-
-  const sortedChain = orderChain(chain, strategy, true, task);
+  // Explicit intent alone bypasses this policy; a sticky preference does not.
+  // Re-read provenance/enable flags on every request, including prefetched chains.
+  const qualityPolicy = getAutoRoutingQualityPolicy(explicitModel);
+  const qualityFreeIds = new Set<number>();
+  let paidTail: ChainRow | undefined;
+  if (qualityPolicy) {
+    const current = db.prepare(`SELECT id, platform, source, key_id, size_label, intelligence_rank
+      FROM models m WHERE enabled = 1
+      AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}`).all() as PolicyModel[];
+    const byId = new Map(current.map(m => [m.id, m]));
+    for (const e of chain) {
+      const model = byId.get(e.model_db_id);
+      if (!model) continue;
+      if (meetsQualityFloor(model, qualityPolicy)) qualityFreeIds.add(model.id);
+      else if (model.id === qualityPolicy.paidFallbackModelDbId && !isCatalogFree(model)
+        && (model.platform !== 'custom' || model.key_id !== null)
+        && hasProvider(model.platform as Platform)) paidTail = e;
+    }
+  }
+  // Unrelated weak/paid rows must not change the reliability floor's safety
+  // valve. Under this policy reliability may defer free, never replace it with paid.
+  const candidates = qualityPolicy ? chain.filter(e => qualityFreeIds.has(e.model_db_id)) : chain;
+  const sortedChain = orderChain(candidates, strategy, true, task);
+  if (qualityPolicy) {
+    const rankedIds = new Set(sortedChain.map(e => e.model_db_id));
+    sortedChain.push(...orderChain(candidates.filter(e => !rankedIds.has(e.model_db_id)), strategy, true, task));
+  }
+  if (paidTail) sortedChain.push(paidTail);
 
   // Exploration toggle (#685/#707 follow-up): when enabled, give a model with
   // no reliability/speed samples a guaranteed chance to be tried, so it stops
@@ -2602,7 +2653,13 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   }
   servingChain.push(...marginDeferred, ...toolDeferred);
 
-  for (const entry of servingChain) {
+  // Hard boundary AFTER exploration, sticky injection and every soft deferral.
+  // Only originally permitted chain members survive; paid is always last.
+  const policyChain = qualityPolicy
+    ? [...servingChain.filter(e => qualityFreeIds.has(e.model_db_id)),
+      ...servingChain.filter(e => e.model_db_id === paidTail?.model_db_id)]
+    : servingChain;
+  for (const entry of policyChain) {
     const label = `${entry.platform}/${entry.model_id}`;
     // Models the caller has ruled out for this request — e.g. a 404
     // "model removed upstream" already seen this request: trying the same
