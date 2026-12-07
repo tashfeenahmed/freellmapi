@@ -1,4 +1,5 @@
 import { getDb } from '../db/index.js';
+import { endpoints, megaRankId, parseMegaRanks } from '../providers/voidai-meganova.js';
 import { isToolcallDecision } from '../lib/specialist-ids.js';
 import { BEATAPI_BASE_URL } from '../providers/beatapi.js';
 import { APINEX_BASE_URL } from '../providers/apinex.js';
@@ -303,6 +304,18 @@ function toolcallAdapter(platform: 'kilo' | 'openrouter'): Adapter {
   };
 }
 const ADAPTERS: Record<string, Adapter> = {
+  meganova: async (cred, model, body, signal) => {
+    const qs=Object.entries(body.questions);
+    if(model!==megaRankId || typeof body.state!=='string' || qs.length!==1) throw new DecisionError('This reranker takes one text relevance choice',400);
+    const [id,q]=qs[0]!;
+    if(q.type!=='choice' || !q.criteria || Array.isArray(q.criteria) || typeof q.criteria !== 'object') throw new DecisionError('Named text choices required',400);
+    const choices=Object.entries(q.criteria);
+    if(!choices.length || choices.some(([,v])=>v!=null && typeof v!=='string')) throw new DecisionError('Text choices required',400);
+    const result=await upstream(endpoints.meganova+'/rerank','meganova',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+cred.key,'Content-Type':'application/json'},body:JSON.stringify({model,query:[q.instructions,body.state].filter(Boolean).join('\\n'),documents:choices.map(([k,v])=>v?k+': '+v:k),top_n:1})},signal);
+    const ranks=parseMegaRanks(result,choices.length);
+    if(!ranks) throw new DecisionError('Invalid MegaNova ranking',502);
+    return {answers:{[id]:{type:'choice',choice:choices[ranks[0]!.index]![0]}},usage:{input_tokens:0,output_tokens:0}};
+  },
   kilo: toolcallAdapter('kilo'),
   nutrient: async (cred, modelId, body, signal) => {
     if (!['nutrient-document-decision','nutrient-systemone'].includes(modelId)) throw new DecisionError('Unsupported Nutrient decision model', 400);
@@ -938,7 +951,7 @@ function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<st
     if (!pinned) throw new DecisionError('Decision model is unavailable or turned off', 400);
     return [pinned];
   }
-  if (!model || model === 'auto') return skipPlatforms ? enabled.filter(r => !skipPlatforms.has(r.platform)) : enabled;
+  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'meganova' && !skipPlatforms?.has(r.platform));
   const pinned = enabled.filter(r => r.model_id === model);
   if (pinned.length === 0) {
     const known = allDecisionRows().some(r => r.model_id === model);
