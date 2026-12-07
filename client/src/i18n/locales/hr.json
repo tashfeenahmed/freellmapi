@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Ovdje zalijepi ključ",
     "pasteSeveral": "Zalijepi više",
     "keyOptionalHint": "Neobavezno: ostavite prazno za anonimnu besplatnu razinu (ograničenje po IP-u) ili zalijepite vlastiti ključ za korištenje svog računa.",
+    "spacesTokenHint": "Neobavezno: Space odabranog izdavača prima vaš token. Upotrijebite zaseban token samo za inferenciju s besplatnog osobnog računa ili ostavite prazno za anoniman pristup.",
     "enable": "Omogući",
     "noProviderKeys": "Još nema ključeva pružatelja usluga. Dodaj jedan gore da počneš s rutiranjem.",
     "filterPlaceholder": "Pružatelji filtera ili ključevi",

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Lipește cheia aici",
     "pasteSeveral": "Lipiți mai multe",
     "keyOptionalHint": "Opțional: lăsați gol pentru nivelul gratuit anonim (limitat per IP) sau lipiți propria cheie pentru a folosi contul dvs.",
+    "spacesTokenHint": "Opțional: spațiul Space al editorului selectat primește tokenul. Folosiți un token dedicat exclusiv inferenței de la un cont personal gratuit sau lăsați câmpul gol pentru acces anonim.",
     "enable": "Activează",
     "noProviderKeys": "Încă nu am chei de furnizor. Adaugă unul mai sus pentru a începe rutarea.",
     "filterPlaceholder": "Furnizori sau chei de filtrare",

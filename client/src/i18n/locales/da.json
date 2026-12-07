@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Afsæt nøgle her",
     "pasteSeveral": "Indsæt flere",
     "keyOptionalHint": "Valgfri: lad feltet stå tomt for det anonyme gratisniveau (begrænset pr. IP), eller indsæt din egen nøgle for at bruge din konto.",
+    "spacesTokenHint": "Valgfrit: Den valgte udgivers Space modtager dit token. Brug et særskilt token kun til inferens fra en gratis personlig konto, eller lad feltet stå tomt for anonym adgang.",
     "enable": "Enable",
     "noProviderKeys": "Ingen udbydernøgler endnu. Tilføj en ovenfor for at starte ruten.",
     "filterPlaceholder": "Filterudbydere eller nøgler",

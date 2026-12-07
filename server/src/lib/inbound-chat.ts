@@ -292,6 +292,7 @@ export async function runInboundChat(
         input.responseFormat !== undefined,
         state.skipPlatforms.size ? state.skipPlatforms : undefined,
         outputReserve,
+        undefined, undefined, input.model,
       );
     },
     dispatch: async (route, attempt) => {

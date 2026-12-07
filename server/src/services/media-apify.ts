@@ -12,6 +12,7 @@ interface Route {
   timeout: number;
   /** maxTotalChargeUsd for the run, and the remaining credit required before submitting. */
   cap: number;
+  jpeg?: boolean;
   /** Fixed clip length and the only aspect ratio a caller may state (none: the caller may not set one). */
   duration?: number;
   aspect?: '16:9';
@@ -27,6 +28,19 @@ const pnda = (actor: string, duration: number, cap: number, resolution?: string,
   valid: (row, model) => pndaResult(row, model) && row.durationSeconds === duration,
 });
 const routes = new Map<string, Route>([
+  ['MiniMax H3 Max Turbo', {
+    kind: 'video', actor: 'borderless~h3-max-turbo-video', timeout: 240, cap: 0.178, duration: 5, aspect: '16:9',
+    body: (_model, prompt) => ({ prompt, resolution: '480p', durationSeconds: 5, aspectRatio: '16:9' }),
+    valid: (row, model) => row.model === model && row.durationSeconds === 5 && row.error == null,
+  }],
+  ...(['google/nano-banana-2-lite','openai/gpt-image-2'] as const).map((id): [string, Route] => {
+    const banana = id === 'google/nano-banana-2-lite';
+    return [id, { kind:'image', actor:banana?'pnda~nano-banana-generator':'pnda~gpt-image-generator',
+      timeout:240, cap:banana?0.133:0.803, jpeg:banana,
+      body:(model,prompt)=>({model,prompt,aspectRatio:'1:1',numberOfVariants:1,optimizePrompt:false,qualityScore:false}),
+      valid:(row,model)=>pndaResult(row,model)&&row.chargedUnits===1&&row.chargedEvent===(banana?'image-standard':'image-ultra'),
+    }];
+  }),
   ['lightricks/ltx-2-fast', pnda('pnda~ltx-video-generator', 6, 1.22, '1080p', '16:9')],
   ['kwaivgi/kling-v2.5-turbo-pro', pnda('pnda~kling-video-generator', 5, 1.77, undefined, '16:9')],
   // Tested without an aspect ratio (the Actor reports 'auto'), so none is sent or accepted.
@@ -89,6 +103,6 @@ export async function apifyImage(model: string, key: string | null, p: ImagePara
   // The free plan makes one 1024x1024 image (measured on the validated run); no other size was validated.
   if ((p.n !== undefined && p.n !== 1) || (p.size !== undefined && p.size !== '1024x1024')) return fail('This free Apify image configuration makes one 1024x1024 image', 400);
   const image = await run(route, model, key, p.prompt, undefined);
-  if (!image.subarray(0, 8).equals(PNG)) return fail('Invalid Apify PNG');
+  if (!image.subarray(0, 8).equals(PNG) && !(route.jpeg && image.length > 32 && image.readUIntBE(0,3) === 0xffd8ff)) return fail('Invalid Apify PNG or JPEG');
   return [{ b64_json: image.toString('base64') }];
 }

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Schlüssel hier einfügen",
     "pasteSeveral": "Mehrere einfügen",
     "keyOptionalHint": "Optional: Leer lassen für das anonyme Gratiskontingent (Ratenbegrenzung pro IP) oder eigenen Schlüssel einfügen, um Ihr Konto zu nutzen.",
+    "spacesTokenHint": "Optional: Der Space des ausgewählten Anbieters erhält dein Token. Verwende ein eigenes Token nur für Inferenz von einem kostenlosen persönlichen Konto oder lasse das Feld für anonymen Zugriff leer.",
     "enable": "Aktivieren",
     "noProviderKeys": "Noch keine Anbieterschlüssel. Fügen Sie oben eines hinzu, um mit dem Routing zu beginnen.",
     "filterPlaceholder": "Filtern Sie Anbieter oder Schlüssel",

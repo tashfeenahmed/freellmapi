@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "tempelkan kunci di sini",
     "pasteSeveral": "Tempel beberapa",
     "keyOptionalHint": "Opsional: biarkan kosong untuk tingkat gratis anonim (dibatasi per IP), atau tempel kunci Anda sendiri untuk menggunakan akun Anda.",
+    "spacesTokenHint": "Opsional: Space milik penerbit yang dipilih menerima token Anda. Gunakan token khusus inferensi dari akun pribadi gratis, atau kosongkan untuk akses anonim.",
     "enable": "Aktifkan",
     "noProviderKeys": "Belum ada kunci penyedia. Tambahkan satu di atas untuk memulai perutean.",
     "filterPlaceholder": "Filter penyedia atau kunci",

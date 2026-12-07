@@ -288,7 +288,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
           {addAttempted && <FieldError error={keyError} />}
           {isKeyless && (
             <p className="text-[11px] text-muted-foreground">
-              {t('keys.keyOptionalHint')}
+              {t(platform === 'hfspaces' ? 'keys.spacesTokenHint' : 'keys.keyOptionalHint')}
             </p>
           )}
         </div>

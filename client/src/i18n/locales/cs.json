@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Vložte zde klíč",
     "pasteSeveral": "Vložit více",
     "keyOptionalHint": "Volitelné: nechte prázdné pro anonymní bezplatnou úroveň (omezení na IP), nebo vložte vlastní klíč a použijte svůj účet.",
+    "spacesTokenHint": "Volitelné: Space vybraného vydavatele dostane váš token. Použijte samostatný token bezplatného osobního účtu určený jen pro inferenci, nebo pole ponechte prázdné pro anonymní přístup.",
     "enable": "Povolit",
     "noProviderKeys": "Klíče od poskytovatele zatím neexistují. Přidejte jeden výše, abyste mohli začít směrovat.",
     "filterPlaceholder": "Poskytovatelé filtrů nebo klíče",

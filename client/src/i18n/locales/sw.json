@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "bandika ufunguo hapa",
     "pasteSeveral": "Bandika kadhaa",
     "keyOptionalHint": "Si lazima: acha wazi kutumia kiwango cha bure bila kujitambulisha (kikomo kwa kila IP), au bandika ufunguo wako kutumia akaunti yako.",
+    "spacesTokenHint": "Si lazima: Space ya mchapishaji uliyemchagua itapokea tokeni yako. Tumia tokeni maalumu ya kuendesha modeli pekee kutoka akaunti binafsi ya bure, au acha wazi kutumia bila kujitambulisha.",
     "enable": "Wezesha",
     "noProviderKeys": "Bado hakuna funguo za mtoa huduma. Ongeza moja hapo juu ili kuanza kuelekeza.",
     "filterPlaceholder": "Chuja watoa huduma au funguo",
