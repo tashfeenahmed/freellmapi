@@ -31,6 +31,7 @@ import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js'
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
 import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
+import { spacesImage, spacesVideo } from './media-hfspaces.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
@@ -42,12 +43,13 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify']);
+export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify']);
+export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify', 'hfspaces']);
+
 
 /** Platforms whose free media path needs no API key (anonymous). */
 const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
@@ -55,7 +57,7 @@ const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
 /** Platforms with a speech-to-text adapter below. catalog-sync gates the
  *  catalog's `transcriptionModels` entries on this, the way MEDIA_PLATFORMS
  *  gates the generative-media rows. */
-export const TRANSCRIPTION_PLATFORMS = new Set(['groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow']);
+export const TRANSCRIPTION_PLATFORMS = new Set(['groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
 
 // 'transcription' rows live in media_models like the other modalities; they
 // arrive via the catalog's dedicated `transcriptionModels` array (see
@@ -296,7 +298,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow') {
+    if (platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -549,6 +551,8 @@ async function callImageProvider(
     case 'aihorde':
     case 'xkiro':
       return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
+    case 'hfspaces':
+      return spacesImage(row.model_id, key, p, clientSignal);
     case 'blaze':
     case 'electronhub': {
       const blaze = row.platform === 'blaze';
@@ -810,7 +814,7 @@ async function mediaErrorText(response: Response): Promise<string> {
  * do not inherit that incorrect MIME type or an expiring upstream URL. */
 async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams,pinned:boolean,clientSignal?:AbortSignal){
   const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
-  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art']:['sensenova/sensenova-u1.5-lite'];
+  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art','Anything v5']:['sensenova/sensenova-u1.5-lite'];
   if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
   if(horde&&p.image&&p.image.length>1)throw new MediaError('AI Horde img2img accepts one source image',400);
   if(!horde&&!key)throw new MediaError('xKiro key required',401);
@@ -1106,6 +1110,8 @@ async function callVideoProvider(
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
     case 'apify':
       return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
+    case 'hfspaces':
+      return spacesVideo(row.model_id, key, p, clientSignal);
     case 'novai':
       return callNovaiVideo(row, key, p, clientSignal);
     case 'pollinations': {
@@ -1888,6 +1894,44 @@ async function speechFlowTranscription(model: string, key: string | null, p: Tra
   }
 }
 
+// A provider may silently substitute another model even on HTTP 200.
+async function nativeFileTranscript(platform: 'sttai' | 'puter', model: string, key: string | null, p: TranscriptionParams): Promise<{ text: string }> {
+  if (!['text', 'json', 'verbose_json'].includes(p.responseFormat) || p.prompt || (p.temperature ?? 0) !== 0)
+    throw new MediaError('Unsupported file transcription options', 400);
+  const headers = bearerAuthHeader(key);
+  let url: string, body: FormData | string;
+  if (platform === 'sttai') {
+    if (!['large-v3-turbo', 'medium', 'small'].includes(model)) throw new MediaError('Unknown STT.ai transcription model', 400);
+    url = 'https://api.stt.ai/v1/transcribe';
+    body = new FormData();
+    body.set('file', transcriptionBlob(p), p.filename.replace(/[^a-z0-9._-]/gi, '_').slice(0, 128) || 'audio.wav');
+    body.set('model', model);
+    if (p.language) body.set('language', p.language);
+  } else {
+    const driver = model === 'gpt-transcribe' ? 'openai' : model === 'gemini-3.5-transcribe' ? 'gemini' : null;
+    if (!driver) throw new MediaError('Unknown Puter transcription model', 400);
+    if (!headers.Authorization) throw new MediaError('Puter credential required', 401);
+    if (p.file.length > (driver === 'gemini' ? 10 : 25) * 1024 * 1024) throw new MediaError('Audio exceeds model upload limit', 413);
+    url = 'https://api.puter.com/drivers/call';
+    headers['Content-Type'] = 'application/json';
+    const mime = /^[\w.+-]+\/[\w.+-]+$/.test(p.mimeType ?? '') ? p.mimeType : 'application/octet-stream';
+    body = JSON.stringify({ interface: 'puter-speech2txt', driver: 'ai-speech2txt', method: 'transcribe', args: {
+      provider: driver, model, file: 'data:' + mime + ';base64,' + p.file.toString('base64'),
+      ...(p.language ? { language: p.language } : {}), response_format: 'json', test_mode: false,
+    } });
+  }
+  const response = await mediaFetch(url, platform, 'transcription', { method: 'POST', headers, body, redirect: 'error' });
+  type Payload = { model_used?: unknown; model?: unknown; text?: unknown; transcript?: unknown; error?: unknown };
+  const envelope = await boundedMediaJson(response, MAX_TRANSCRIPTION_JSON_BYTES) as (Payload & { result?: Payload; success?: boolean }) | null;
+  const result = envelope?.result ?? envelope;
+  const ids = [result?.model_used, result?.model, envelope?.model].filter(id => id != null);
+  const text = result?.text ?? result?.transcript;
+  if (!result || envelope?.success === false || envelope?.error || result.error || typeof text !== 'string' || !text.trim()
+      || ids.some(id => id !== model) || (!ids.length && !(platform === 'puter' && model === 'gpt-transcribe')))
+    throw new MediaError('Invalid or substituted transcription response', 502);
+  return { text };
+}
+
 async function callTranscriptionProvider(
   m: SttCandidate,
   credential: ProviderCredential,
@@ -1895,6 +1939,7 @@ async function callTranscriptionProvider(
 ): Promise<Omit<TranscriptionResult, 'platform' | 'modelId'>> {
   const key = credential.key;
   switch (m.platform) {
+    case 'sttai': case 'puter': return nativeFileTranscript(m.platform, m.modelId, key, p);
     case 'speechflow': return speechFlowTranscription(m.modelId, key, p);
     case 'silvr': {
       if (!key) throw new MediaError('SilvR API key required', 401);

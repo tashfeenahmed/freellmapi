@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "manna makullin nan",
     "pasteSeveral": "Liƙa da yawa",
     "keyOptionalHint": "Na zaɓi: bar shi babu komai don amfani da matakin kyauta na ɓoye (iyakar ƙima ga kowane IP), ko liƙa maɓallinka don amfani da asusunka.",
+    "spacesTokenHint": "Na zaɓi: Space na mawallafin da ka zaɓa zai karɓi token ɗinka. Yi amfani da token na musamman don gudanar da samfurin kawai daga asusunka na kyauta, ko ka bar gurbin babu komai don amfani ba tare da suna ba.",
     "enable": "Kunna",
     "noProviderKeys": "Babu maɓallan mai bayarwa tukuna. Ƙara ɗaya a sama don fara kewayawa.",
     "filterPlaceholder": "Tace masu samarwa ko maɓalli",

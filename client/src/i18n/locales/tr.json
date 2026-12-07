@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "anahtarı buraya yapıştırın",
     "pasteSeveral": "Birkaçını yapıştır",
     "keyOptionalHint": "İsteğe bağlı: anonim ücretsiz katman için boş bırakın (IP başına hız sınırlı) veya hesabınızı kullanmak için kendi anahtarınızı yapıştırın.",
+    "spacesTokenHint": "İsteğe bağlı: Seçili yayıncının Space’i belirtecinizi alır. Ücretsiz kişisel hesabınızdan yalnızca çıkarıma özel bir belirteç kullanın veya anonim erişim için boş bırakın.",
     "enable": "Etkinleştir",
     "noProviderKeys": "Henüz sağlayıcı anahtarı yok. Yönlendirmeyi başlatmak için yukarıya bir tane ekleyin.",
     "filterPlaceholder": "Sağlayıcıları veya anahtarları filtreleyin",

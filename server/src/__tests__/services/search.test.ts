@@ -220,13 +220,152 @@ describe('search service', () => {
       expect(isOnCooldown('brave', 'brave-search', key)).toBe(true);
     });
 
-    it('validates a key with a free no-query request: bad token is invalid, VALIDATION means the key is fine', async () => {
+    it('validates with a one-hit web search: a missing q is 422 for every plan, so it is not the check', async () => {
       const brave = new BraveProvider();
+      const fn = mockFetch((url) => {
+        const sent = new URL(url);
+        // The old probe omitted q and Brave answered 422 VALIDATION for every
+        // plan. A real check sends q and count=1.
+        if (!sent.searchParams.get('q')) {
+          return json({
+            type: 'ErrorResponse',
+            error: { status: 422, code: 'VALIDATION', detail: 'Unable to validate request parameter(s)', meta: { errors: [{ type: 'missing', loc: ['query', 'q'], msg: 'Field required' }] } },
+          }, 422);
+        }
+        return json(
+          { type: 'search', query: { original: sent.searchParams.get('q') }, mixed: {}, web: { results: [{ title: 'T', url: 'https://t', description: 'd' }] } },
+          200,
+          { 'X-RateLimit-Limit': '50, 0' },
+        );
+      });
+      expect(await brave.validateKey('good')).toBe(true);
+      const sent = new URL(calls(fn)[0][0]);
+      expect(sent.pathname).toBe('/res/v1/web/search');
+      expect(sent.searchParams.get('q')).toBeTruthy();
+      expect(sent.searchParams.get('count')).toBe('1');
+      expect(brave.supportsKeyPolling).toBe(false);
+
+      // A Search-plan response with no hits still carries mixed. An organization
+      // rate limit adds a third header field; the first value is still 50.
+      mockFetch(() => json(
+        { type: 'search', query: { original: 'ping' }, mixed: { main: [] } },
+        200,
+        { 'X-RateLimit-Limit': '50, 0, 100' },
+      ));
+      expect(await brave.validateKey('empty-search')).toBe(true);
+
       mockFetch(() => json(badKey, 422));
       expect(await brave.validateKey('bad')).toMatchObject({ valid: false });
+      // A generic parameter error does not establish Search entitlement.
       mockFetch(() => json({ error: { code: 'VALIDATION', detail: 'Unable to validate request parameter(s)', status: 422 } }, 422));
-      expect(await brave.validateKey('good')).toBe(true);
-      expect(brave.supportsKeyPolling).toBe(false);
+      await expect(brave.validateKey('validation')).rejects.toThrow(/inconclusive/);
+    });
+
+    it('rejects Answers, Autosuggest and Spellcheck keys that 200 without web or mixed, or with another plan limit (#2324)', async () => {
+      const brave = new BraveProvider();
+      const otherPlan = { type: 'search', query: { original: 'weather today' } };
+
+      mockFetch(() => json(otherPlan, 200, { 'X-RateLimit-Limit': '100, 0' }));
+      await expect(brave.validateKey('autosuggest')).resolves.toMatchObject({
+        valid: false,
+        error: expect.stringMatching(/Autosuggest or Spellcheck/),
+      });
+
+      // Spellcheck shares the Autosuggest per-second limit, so the message
+      // names both plans rather than guessing.
+      mockFetch(() => json(otherPlan, 200, { 'X-RateLimit-Limit': '100, 0' }));
+      await expect(brave.validateKey('spellcheck')).resolves.toMatchObject({
+        valid: false,
+        error: expect.stringMatching(/Autosuggest or Spellcheck/),
+      });
+
+      mockFetch(() => json(otherPlan, 200, { 'X-RateLimit-Limit': '2, 0' }));
+      await expect(brave.validateKey('answers')).resolves.toMatchObject({
+        valid: false,
+        error: expect.stringMatching(/Answers plan/),
+      });
+
+      // Traffic may have a different contract or pass through a header-stripping proxy.
+      for (const limit of ['2, 0', '500, 0', 'unknown']) {
+        mockFetch(() => json({ type: 'search', query: {}, mixed: {} }, 200, { 'X-RateLimit-Limit': limit }));
+        expect(await brave.validateKey('search')).toBe(true);
+      }
+
+      // Search limit, but the body is the other-plan shape (no web, no mixed).
+      mockFetch(() => json(otherPlan, 200, { 'X-RateLimit-Limit': '50, 0' }));
+      await expect(brave.validateKey('no-hits-shape')).resolves.toMatchObject({
+        valid: false,
+        error: expect.stringMatching(/no web or mixed/),
+      });
+
+      mockFetch(() => json({ type: 'search', query: { original: 'ping' }, mixed: {} }));
+      expect(await brave.validateKey('no-header')).toBe(true);
+      mockFetch(() => json({ unexpected: 'gateway format changed' }));
+      await expect(brave.validateKey('bad-shape')).rejects.toThrow(/inconclusive/);
+    });
+
+    it('benches a non-Search key whose 200 has no web or mixed, and does not retry it on the next search (#2324)', async () => {
+      const key = addKey('brave');
+      const fn = mockFetch(() => json(
+        { type: 'search', query: { original: 'weather today' } },
+        200,
+        { 'X-RateLimit-Limit': '100, 0' },
+      ));
+      await expect(runSearch('weather today', { engine: 'brave-search' })).rejects.toThrow(/Autosuggest or Spellcheck/);
+      expect(isOnCooldown('brave', 'brave-search', key)).toBe(true);
+      expect(calls(fn)).toHaveLength(1);
+
+      const again = mockFetch(() => json(
+        { type: 'search', query: { original: 'weather today' }, mixed: {}, web: { results: [{ title: 'T', url: 'https://t', description: 'd' }] } },
+        200,
+        { 'X-RateLimit-Limit': '50, 0' },
+      ));
+      await expect(runSearch('weather today', { engine: 'brave-search' })).rejects.toMatchObject({
+        status: 429,
+        code: 'search_keys_cooling_down',
+      });
+      expect(calls(again)).toHaveLength(0);
+    });
+
+    it('names the Answers plan from X-RateLimit-Limit 2 and still benches the key', async () => {
+      const key = addKey('brave');
+      mockFetch(() => json(
+        { type: 'search', query: { original: 'weather today' } },
+        200,
+        { 'X-RateLimit-Limit': '2, 0' },
+      ));
+      await expect(runSearch('weather today', { engine: 'brave-search' })).rejects.toThrow(/Answers plan/);
+      expect(isOnCooldown('brave', 'brave-search', key)).toBe(true);
+    });
+
+    it('a Search-plan response with no hits stays an empty result and the key is not benched (#2324)', async () => {
+      const key = addKey('brave');
+      mockFetch(() => json(
+        { type: 'search', query: { original: 'zzzz-no-such-thing' }, mixed: { main: [], top: [] } },
+        200,
+        { 'X-RateLimit-Limit': '50, 0' },
+      ));
+      await expect(runSearch('zzzz-no-such-thing', { engine: 'brave-search' })).rejects.toThrow(/upstream returned no valid search hits/);
+      expect(isOnCooldown('brave', 'brave-search', key)).toBe(false);
+    });
+
+    it('a news response with an empty results array is an empty Search, not another plan', async () => {
+      const key = addKey('brave');
+      mockFetch(() => json(
+        { type: 'news', query: { original: 'q' }, results: [] },
+        200,
+        { 'X-RateLimit-Limit': '50, 0' },
+      ));
+      await expect(runSearch('q', { engine: 'brave-search', topic: 'news' })).rejects.toThrow(/upstream returned no valid search hits/);
+      expect(isOnCooldown('brave', 'brave-search', key)).toBe(false);
+
+      mockFetch(() => json(
+        { type: 'news', query: { original: 'q' } },
+        200,
+        { 'X-RateLimit-Limit': '100, 0' },
+      ));
+      await expect(runSearch('q', { engine: 'brave-search', topic: 'news' })).rejects.toThrow(/Autosuggest or Spellcheck/);
+      expect(isOnCooldown('brave', 'brave-search', key)).toBe(true);
     });
 
     it('throws on a 5xx or a transport error instead of calling the key invalid (#2242)', async () => {
@@ -240,7 +379,7 @@ describe('search service', () => {
       mockFetch(() => json({}, 401));
       expect(await brave.validateKey('k')).toMatchObject({ valid: false });
       mockFetch(() => json({ error: { code: 'QUOTA_LIMITED' } }, 429));
-      expect(await brave.validateKey('k')).toBe(true);
+      await expect(brave.validateKey('k')).rejects.toThrow(/inconclusive/);
     });
   });
 

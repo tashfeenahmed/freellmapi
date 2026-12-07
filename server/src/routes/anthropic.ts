@@ -931,7 +931,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       // size latched onto state so the existing size gates in router.ts skip
       // low-TPM / small-context models on retry.
       const routingTotal = fallbackRoutingTokens(state, estimatedTotal, outputReserve);
-      return routeRequest(routingTotal, state.skipKeys.size > 0 ? state.skipKeys : undefined, preferredModel, hasImage, wantsTools, state.skipModels.size > 0 ? state.skipModels : undefined, groupChain ?? resolvedChain?.chain, false, state.skipPlatforms.size > 0 ? state.skipPlatforms : undefined, outputReserve, taskType, resolvedChain?.strategyOverride);
+      return routeRequest(routingTotal, state.skipKeys.size > 0 ? state.skipKeys : undefined, preferredModel, hasImage, wantsTools, state.skipModels.size > 0 ? state.skipModels : undefined, groupChain ?? resolvedChain?.chain, false, state.skipPlatforms.size > 0 ? state.skipPlatforms : undefined, outputReserve, taskType, resolvedChain?.strategyOverride, pinnedModelId);
     },
     dispatch: async (route, attempt, dispatchCtx) => {
       const contextBudget = routeOutputBudget(route, estimatedInputTokens);
@@ -940,7 +940,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       if (stream) {
         try {
           await streamCompletion(res, route, messages, routeOptions, {
-            start, attempt, attemptLog, clientGone: () => clientGone, requestedModel, estimatedInputTokens, tools, pinnedModelId,
+            start, attempt, attemptLog, clientGone: () => clientGone, estimatedInputTokens, tools, pinnedModelId,
             sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state, clientMaxTokens,
             onCommit: () => { contentCommitted = true; stopKeepalive(); },
           });
@@ -1030,7 +1030,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
         id: newMessageId(),
         type: 'message',
         role: 'assistant',
-        model: requestedModel,
+        model: route.modelId,
         content: toAnthropicContent(respMsg),
         stop_reason: mapStopReason(result.choices?.[0]?.finish_reason ?? null, respToolCalls.length > 0),
         stop_sequence: null,
@@ -1090,7 +1090,6 @@ interface StreamCtx {
   attempt: number;
   attemptLog: AttemptRecord[];
   clientGone: () => boolean;
-  requestedModel: string;
   estimatedInputTokens: number;
   tools?: ChatToolDefinition[];
   pinnedModelId: string | null;
@@ -1171,7 +1170,7 @@ async function streamCompletion(
     writeSse(res, 'message_start', {
       type: 'message_start',
       message: {
-        id: newMessageId(), type: 'message', role: 'assistant', model: ctx.requestedModel,
+        id: newMessageId(), type: 'message', role: 'assistant', model: route.modelId,
         content: [], stop_reason: null, stop_sequence: null,
         usage: { input_tokens: ctx.estimatedInputTokens, output_tokens: 0 },
       },

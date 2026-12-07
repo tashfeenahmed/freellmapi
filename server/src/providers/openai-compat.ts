@@ -218,6 +218,7 @@ export class OpenAICompatProvider extends BaseProvider {
   /** True only for a custom endpoint whose host is Moonshot's own API; see
    * isMoonshotEndpoint(). Gates the assistant `partial` prefill flag (#1038). */
   private readonly forwardsPartial: boolean;
+  private readonly strictCustomMessages: boolean;
   /** Optional provider-reported quota endpoint (#1403). */
   private readonly quotaProbe?: QuotaProbeSpec;
 
@@ -243,6 +244,11 @@ export class OpenAICompatProvider extends BaseProvider {
     this.keyless = opts.keyless ?? false;
     this.forceSingleToolCall = opts.forceSingleToolCall ?? false;
     this.forwardsPartial = opts.platform === 'custom' && isMoonshotEndpoint(opts.baseUrl);
+    // #2315: 1min.ai rejects replay fields. Other custom hosts (including
+    // OpenCode Zen and DeepSeek) can require them on a tool follow-up.
+    let host: string | undefined;
+    try { host = new URL(opts.baseUrl).hostname; } catch { /* Invalid endpoints fail at dispatch. */ }
+    this.strictCustomMessages = opts.platform === 'custom' && (host === '1min.ai' || host === 'api.1min.ai');
     this.quotaProbe = opts.quotaProbe;
   }
 
@@ -377,13 +383,11 @@ export class OpenAICompatProvider extends BaseProvider {
    * shape but strip our internal reasoning / thought-signature extensions
    * before sending to these platforms.
    */
-  private static readonly STRICT_PLATFORMS = new Set(['mistral', 'groq', 'cerebras', 'custom']);
+  private static readonly STRICT_PLATFORMS = new Set(['mistral', 'groq', 'cerebras']);
   private messagesForPlatform(messages: ChatMessage[], modelId: string): ChatMessage[] {
-    if (OpenAICompatProvider.STRICT_PLATFORMS.has(this.platform)) {
-      // Rebuild every message from a whitelist of keys, so the provider-private
-      // reasoning / thought-signature extensions never reach strict upstreams.
-      // Custom Moonshot endpoints additionally keep the assistant `partial`
-      // prefill flag (#1038); every other strict platform drops it.
+    if (this.strictCustomMessages || OpenAICompatProvider.STRICT_PLATFORMS.has(this.platform)) {
+      // Rebuild every message from a whitelist of keys, so `partial` and the
+      // reasoning extensions never reach these platforms.
       return messages.map((m) => {
         const keep: ChatMessage = { role: m.role, content: m.content };
         if (m.name) keep.name = m.name;

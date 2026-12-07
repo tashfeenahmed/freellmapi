@@ -116,6 +116,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
   if (platform === 'freetts') return 'freetts::monthly-characters';
+  if (platform === 'voidai') return 'voidai::daily-credits';
+  if (platform === 'meganova') return 'meganova::' + (normalizedModelId || 'unknown');
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';

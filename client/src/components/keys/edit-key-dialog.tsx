@@ -232,7 +232,7 @@ export function EditKeyDialog({
             />
             {attempted && <FieldError error={credentialError} />}
             <p className="text-[11px] text-muted-foreground">
-              {apiKey.keyless ? t('keys.keyOptionalHint') : t('keys.editCredentialHint')}
+              {apiKey.platform === 'hfspaces' ? t('keys.spacesTokenHint') : apiKey.keyless ? t('keys.keyOptionalHint') : t('keys.editCredentialHint')}
             </p>
           </div>
 
