@@ -9,11 +9,8 @@ import { markKeyHealthyFromRequest } from './health.js';
 import { getClientContext } from '../lib/client-context.js';
 import { proxyFetch } from '../lib/proxy.js';
 
-// Cohere-style rerank over the existing free-tier key pool (#1029). Deliberately
-// narrow first slice: platform='cohere' keys and custom OpenAI-compatible
-// endpoints (POST {base_url}/rerank, Jina shape). No catalog table, no new
-// platforms — a rerank model id pins nothing; failover walks the candidate
-// keys in order and takes the first success.
+// Default reranking uses Cohere and operator-provided Jina-compatible endpoints.
+// MegaNova is separate: its named ranker must be enabled in the user's catalog.
 
 export interface RerankResult {
   platform: string;
@@ -100,8 +97,7 @@ function logRerankRequest(cand: { platform: string }, keyId: number, modelId: st
 
 async function callProvider(cand: RerankCandidate, model: string | undefined, query: string,
   documents: string[], topN: number): Promise<{ modelId: string; results: RerankResult['results'] }> {
-  // ponytail: cohere + jina-shaped custom only; per-provider adapters when a
-  // provider needs a different wire shape.
+  // Never send a built-in provider credential to a custom base URL.
   const url = cand.platform === 'cohere'
     ? 'https://api.cohere.com/v2/rerank'
     : cand.platform === 'meganova' ? endpoints.meganova + '/rerank' : `${cand.baseUrl!.replace(/\/$/, '')}/rerank`;
@@ -149,7 +145,7 @@ export async function runRerank(model: string | undefined, query: string, docume
   // pretending the providers were tried and failed (502).
   const chain = candidates(model).filter(c => scopeAllows(c.scope, effectiveModel(c, model)));
   if (chain.length === 0) {
-    throw new RerankError('No rerank-capable key configured. Add a Cohere key or a custom rerank endpoint.', 503);
+    throw new RerankError(model === megaRankId ? 'MegaNova reranker is unavailable in this catalog or has no usable key.' : 'No rerank-capable key configured. Add a Cohere key or a custom rerank endpoint.', 503);
   }
   const n = topN ?? documents.length;
   // Rough token estimate (query + documents, ~4 chars/token), the heuristic

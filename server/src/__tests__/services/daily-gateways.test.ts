@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDb, initDb } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
+import { routeRequest } from '../../services/router.js';
 import { getProvider } from '../../providers/index.js';
 import { DailyGateway, megaRankId, parseMegaRanks } from '../../providers/voidai-meganova.js';
 import { runRerank } from '../../services/rerank.js';
@@ -19,6 +20,14 @@ describe('renewing BYOK gateways',()=>{
     }
     expect(inferPoolForPlatform('voidai','a')).toBe(inferPoolForPlatform('voidai','b'));
     expect(inferPoolForPlatform('meganova','a')).not.toBe(inferPoolForPlatform('meganova','b'));
+  });
+  it('keeps MegaNova out of auto and sticky fallback, but honors an explicit pin',()=>{
+    const db=getDb(),e=encrypt('synthetic'),model='meganova-ai/manta-mini-1.0';
+    const row=db.prepare("SELECT id FROM models WHERE platform='google' LIMIT 1").get() as {id:number};
+    db.prepare("UPDATE models SET platform='meganova', model_id=?, enabled=1 WHERE id=?").run(model,row.id);
+    db.prepare("INSERT INTO api_keys(platform,label,encrypted_key,iv,auth_tag,status,enabled) VALUES('meganova','test',?,?,?,'healthy',1)").run(e.encrypted,e.iv,e.authTag);
+    expect(()=>routeRequest(10,undefined,row.id)).toThrow();
+    expect(routeRequest(10,undefined,row.id,false,false,undefined,undefined,false,undefined,0,undefined,undefined,model).modelId).toBe(model);
   });
   it('rejects unknown IDs without spending credits or treating public discovery as auth',async()=>{
     const fetch=vi.spyOn(global,'fetch');const api=new DailyGateway('meganova');
