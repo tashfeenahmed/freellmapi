@@ -7,6 +7,7 @@
 // `model: "auto"` (or empty) routes to the configured default family — so auto
 // always works: with one provider it just uses that one, with several it gets
 // cross-provider redundancy for free.
+import { endpoints, embeddingWidths } from '../providers/voidai-meganova.js';
 import { randomUUID } from 'node:crypto';
 import { getDb, getSetting } from '../db/index.js';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -219,6 +220,8 @@ export const EMBEDDING_PLATFORMS = new Set([
   'openrouter',
   'cloudflare',
   'huggingface',
+  'meganova',
+  'voidai',
   'cohere',
   'sealion',
   'speka',
@@ -259,13 +262,13 @@ async function openAiStyleEmbed(
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -277,7 +280,7 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai'].includes(platform) && (
     j?.model !== modelId || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -566,6 +569,12 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
     case 'tanod':
       try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
       catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
+    case 'meganova':
+    case 'voidai': {
+      const width = embeddingWidths[row.platform].get(row.model_id);
+      if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);
+      return openAiStyleEmbed(endpoints[row.platform] + '/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
     case 'freeinference':
       return freeInferenceEmbed(row, key, inputs, dimensions);
     case 'custom': {
@@ -745,7 +754,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
 
   const chain = (getDb().prepare(
     'SELECT * FROM embedding_models WHERE family = ? AND enabled = 1 ORDER BY priority',
-  ).all(family) as EmbeddingModelRow[]);
+  ).all(family) as EmbeddingModelRow[]).filter(r => r.platform !== 'meganova' || model === r.model_id);
   if (chain.length === 0) {
     throw new EmbeddingsError(`No enabled providers for embedding family '${family}'.`, 503);
   }

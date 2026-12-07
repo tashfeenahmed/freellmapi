@@ -96,6 +96,8 @@ const PLATFORMS = [
   'silvr',
   'freetts',
   'freeinference',
+  'meganova',
+  'voidai',
   'roboflow',
   'freemodel',
   'beatapi',

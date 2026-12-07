@@ -122,6 +122,8 @@ export type Platform =
   | 'freetts'
   // Research API; chat and embeddings share a daily quota. Requests are logged.
   | 'freeinference'
+  | 'meganova'
+  | 'voidai'
   // Personal BYOK client; shared monthly account allowance, Telegram verification.
   | 'freemodel'
   // Hosted gateways; model rows are delivered by the signed catalog only.

@@ -455,6 +455,8 @@ export const platformColors: Record<string, string> = {
   cartesia:    '#1c6b4a',
   silvr:       '#64748b',
   freetts:     '#6366f1',
+  voidai: '#5e58bd',
+  meganova: '#32708a',
   freeinference: '#a51c30',
   freemodel:   '#16a34a',
   electronhub: '#6366f1',
