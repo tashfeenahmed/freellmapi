@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Lim inn nøkkel her",
     "pasteSeveral": "Lim inn flere",
     "keyOptionalHint": "Valgfritt: la feltet stå tomt for det anonyme gratisnivået (begrenset per IP), eller lim inn din egen nøkkel for å bruke kontoen din.",
+    "spacesTokenHint": "Valgfritt: Den valgte utgiverens Space mottar tokenet ditt. Bruk et eget token som kun gir tilgang til inferens fra en gratis personlig konto, eller la feltet stå tomt for anonym bruk.",
     "enable": "Enable",
     "noProviderKeys": "Ingen leverandørnøkler ennå. Legg til en over for å starte rutingen.",
     "filterPlaceholder": "Filterleverandører eller nøkler",

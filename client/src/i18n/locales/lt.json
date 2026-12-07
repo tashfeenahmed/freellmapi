@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Įklijavimo raktas čia",
     "pasteSeveral": "Įklijuoti kelis",
     "keyOptionalHint": "Neprivaloma: palikite tuščią anoniminei nemokamai pakopai (ribojama pagal IP) arba įklijuokite savo raktą, kad naudotumėte savo paskyrą.",
+    "spacesTokenHint": "Nebūtina: pasirinkto leidėjo „Space“ gaus jūsų prieigos raktą. Naudokite atskirą nemokamos asmeninės paskyros raktą tik modelių išvedimui arba palikite tuščią, jei norite naudotis anonimiškai.",
     "enable": "Įjungti",
     "noProviderKeys": "Kol kas nėra tiekėjų raktų. Pridėkite vieną aukščiau, kad pradėtumėte maršrutizavimą.",
     "filterPlaceholder": "Filtrų tiekėjai arba raktai",

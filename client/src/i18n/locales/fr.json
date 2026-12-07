@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "collez la clé ici",
     "pasteSeveral": "Coller plusieurs",
     "keyOptionalHint": "Facultatif : laissez vide pour utiliser l'offre gratuite anonyme (limitée par IP), ou collez votre propre clé pour utiliser votre compte.",
+    "spacesTokenHint": "Facultatif : le Space de l’éditeur sélectionné reçoit votre jeton. Utilisez un jeton réservé à l’inférence sur un compte personnel gratuit, ou laissez ce champ vide pour un accès anonyme.",
     "enable": "Activer",
     "noProviderKeys": "Aucune clé de fournisseur pour l'instant. Ajoutez-en une ci-dessus pour commencer le routage.",
     "filterPlaceholder": "Filtrer les fournisseurs ou les clés",

@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Hier plak de toets",
     "pasteSeveral": "Meerdere plakken",
     "keyOptionalHint": "Optioneel: laat leeg voor de anonieme gratis laag (rate-limited per IP), of plak je eigen sleutel om je account te gebruiken.",
+    "spacesTokenHint": "Optioneel: de Space van de gekozen uitgever ontvangt je token. Gebruik een apart token uitsluitend voor inferentie van een gratis persoonlijk account, of laat dit leeg voor anoniem gebruik.",
     "enable": "Enable",
     "noProviderKeys": "Nog geen provider-sleutels. Voeg er hierboven één toe om te beginnen met routeren.",
     "filterPlaceholder": "Filterproviders of sleutels",

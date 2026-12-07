@@ -565,6 +565,7 @@
     "pasteKeyPlaceholder": "Burada açarı yapışdır",
     "pasteSeveral": "Bir neçəsini yapışdır",
     "keyOptionalHint": "İstəyə bağlı: anonim pulsuz səviyyə üçün boş buraxın (hər IP üzrə məhdud) və ya hesabınızdan istifadə etmək üçün öz açarınızı yapışdırın.",
+    "spacesTokenHint": "İstəyə bağlı: seçilmiş yayımçının Space-i tokeninizi alır. Pulsuz şəxsi hesabdan yalnız model sorğuları üçün ayrıca token istifadə edin və ya anonim giriş üçün boş saxlayın.",
     "enable": "Aktiv et",
     "noProviderKeys": "Hələ provayder açarları yoxdur. Marşrutlaşdırmaya başlamaq üçün yuxarıda birini əlavə edin.",
     "filterPlaceholder": "Filtr təminatçıları və ya açarlar",

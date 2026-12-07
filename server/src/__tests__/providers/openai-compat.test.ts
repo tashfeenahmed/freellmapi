@@ -607,6 +607,32 @@ describe('OpenAICompatProvider', () => {
     expect(body.messages[0]).toEqual({ role: 'assistant', content: 'replayed turn' });
   });
 
+  it.each([
+    ['https://api.1min.ai/v1', false], ['https://1min.ai/v1', false],
+    ['https://opencode.ai/zen/v1', true], ['https://api.deepseek.com/v1', true],
+    ['https://api.1min.ai.example/v1', true],
+  ])('preserves the correct follow-up wire format on %s (#2315)', async (url, replay) => {
+    const history = [
+      { role: 'user' as const, content: 'Weather?' },
+      { role: 'assistant' as const, content: '', reasoning_content: 'previous reasoning',
+        tool_calls: [{ id: 'tc', type: 'function' as const, function: { name: 'weather', arguments: '{}' } }] },
+      { role: 'tool' as const, content: 'sunny', tool_call_id: 'tc' },
+    ];
+    const upstream = vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.messages[1].reasoning_content).toBe(replay ? 'previous reasoning' : undefined);
+      expect(body.messages[1].tool_calls).toEqual(history[1].tool_calls);
+      expect(body.messages[2]).toEqual(history[2]);
+      if (body.stream) return new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+      return Response.json({ id: 'id', model: 'm', choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }] });
+    });
+    const provider = new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl: String(url) });
+    await provider.chatCompletion('test', history, 'm');
+    for await (const _chunk of provider.streamChatCompletion('test', history, 'm')) { /* drain stream */ }
+    expect(upstream).toHaveBeenCalledTimes(2);
+    expect(history[1].reasoning_content).toBe('previous reasoning');
+  });
+
   it('folds reasoning into content when content is empty (Ollama style — bare `reasoning` field)', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
