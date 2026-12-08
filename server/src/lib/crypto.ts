@@ -218,6 +218,39 @@ export function decrypt(encrypted: string, iv: string, authTag: string): string 
   return decrypted;
 }
 
+/**
+ * Whether the loaded key can open the secrets already stored in this database.
+ * (Ported from upstream; async PostgreSQL adaptation.)
+ *
+ * A key that no longer matches the ciphertext is a silent disaster: every
+ * `api_keys` row fails GCM authentication, so health checks report one
+ * platform at a time as broken with "Unsupported state or unable to
+ * authenticate data", and the router ends up with no usable key. Nothing in
+ * that output says the key is the problem. Probing one row at boot turns the
+ * whole class into a single accurate diagnosis.
+ *
+ * Returns null when there is nothing to check: no key init yet, no
+ * `api_keys` table, or no stored secret.
+ */
+export async function probeStoredSecrets(db: Db): Promise<boolean | null> {
+  if (!isEncryptionKeyInitialized()) return null;
+  let row: { encrypted: string; iv: string; auth_tag: string } | undefined;
+  try {
+    row = await db.get<{ encrypted: string; iv: string; auth_tag: string }>(
+      'SELECT encrypted_key AS encrypted, iv, auth_tag FROM api_keys WHERE length(encrypted_key) > 0 LIMIT 1',
+    );
+  } catch {
+    return null;
+  }
+  if (!row) return null;
+  try {
+    decrypt(row.encrypted, row.iv, row.auth_tag);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // A masked key is display-only — it feeds the `maskedKey` field every key,
 // media, embedding and client-profile route hands to the dashboard — so it must
 // never be enough to reconstruct the secret. The old short-key branch was

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { encrypt, decrypt, maskKey } from '../../lib/crypto.js';
+import { encrypt, decrypt, maskKey, probeStoredSecrets } from '../../lib/crypto.js';
 import { initTestDb } from '../helpers/test-db.js';
+import { getDb } from '../../db/index.js';
 
 describe('Crypto', () => {
   beforeAll(async () => {
@@ -26,6 +27,27 @@ describe('Crypto', () => {
   it('should fail to decrypt with wrong auth tag', () => {
     const { encrypted, iv } = encrypt('test-key');
     expect(() => decrypt(encrypted, iv, 'a'.repeat(32))).toThrow();
+  });
+
+  // Boot-time stored-secret probe (upstream port): true when the loaded key
+  // opens a stored row, false when the ciphertext/tag is corrupted, null when
+  // the table holds no secret.
+  it('probeStoredSecrets detects decryptable and corrupt stored keys', async () => {
+    const db = getDb();
+    await db.run("DELETE FROM api_keys WHERE platform = 'probe-test'");
+    expect(await probeStoredSecrets(db)).toBeNull();
+
+    const good = encrypt('probe-secret');
+    await db.run(
+      'INSERT INTO api_keys (platform, encrypted_key, iv, auth_tag) VALUES (?, ?, ?, ?)',
+      ['probe-test', good.encrypted, good.iv, good.authTag],
+    );
+    expect(await probeStoredSecrets(db)).toBe(true);
+
+    await db.run("UPDATE api_keys SET auth_tag = ? WHERE platform = 'probe-test'", ['00'.repeat(16)]);
+    expect(await probeStoredSecrets(db)).toBe(false);
+
+    await db.run("DELETE FROM api_keys WHERE platform = 'probe-test'");
   });
 
   it('should reject truncated auth tags (< 16 bytes) to block forgery brute-force', () => {

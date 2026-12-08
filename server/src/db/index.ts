@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 
 import { runMigrations } from './migrate/runner.js';
 import { normalizeLegacyBooleanColumns } from './normalize.js';
-import { initEncryptionKey, isEncryptionKeyInitialized } from '../lib/crypto.js';
+import { initEncryptionKey, isEncryptionKeyInitialized, probeStoredSecrets } from '../lib/crypto.js';
 import { createPgPool, PgDb } from './pg.js';
 import type { Db } from './types.js';
 
@@ -87,7 +87,29 @@ export async function initDb(connectionString?: string): Promise<Db> {
 
   if (!isEncryptionKeyInitialized()) await initEncryptionKey(conn);
 
+  keyStoreDecryptable = await probeStoredSecrets(conn);
+  if (keyStoreDecryptable === false) {
+    console.error(
+      '[crypto] The loaded encryption key cannot decrypt the provider keys in this database. ' +
+      'Every request will fail with "Unsupported state or unable to authenticate data" and nothing ' +
+      'will route until this is fixed. The database and the key (ENCRYPTION_KEY) came from ' +
+      'different installs — restore the key that belongs to this database, then restart.',
+    );
+  }
+
   return conn;
+}
+
+let keyStoreDecryptable: boolean | null = null;
+
+/**
+ * Result of the boot-time probe: true when the key opens stored secrets, false
+ * when it does not, null when the database holds no secret to check. Read by
+ * the health and status endpoints so a key mismatch is visible instead of
+ * surfacing as one failing provider after another.
+ */
+export function isKeyStoreDecryptable(): boolean | null {
+  return keyStoreDecryptable;
 }
 
 /**
