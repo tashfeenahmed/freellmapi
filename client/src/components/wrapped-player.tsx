@@ -174,7 +174,7 @@ export function WrappedPlayer({ active }: { active: boolean }) {
   }
 
   return (
-    <div className="pointer-events-auto absolute top-[7.7%] right-[6.7%] z-10 -translate-y-1/2">
+    <div className="pointer-events-auto absolute top-[6.6%] right-[6.7%] z-10 -translate-y-1/2">
       {/* Visually hidden audio-only YouTube player container (no video shown) */}
       <div ref={containerRef} className="sr-only" aria-hidden="true" />
 

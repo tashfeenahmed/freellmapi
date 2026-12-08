@@ -33,7 +33,7 @@ AnalyticsPage.tsx
 - **Client**
   - `client/src/lib/wrapped-canvas.ts` — `drawWrapped()`, `formatCompactNumber()`, `formatWrappedDateRange()`, `truncateText()`
   - `client/src/lib/wrapped-music.ts` — `WRAPPED_PLAYLIST_ID` (`PLIHuW1KWrO70`), `ensureYouTubeIframeApi()`, and `pickRandomPlaylistIndex()`
-  - `client/src/components/wrapped-player.tsx` — compact top-right CD + marquee bar (`128px`/`148px`, vertically centered with the date range inside the card wrapper)
+  - `client/src/components/wrapped-player.tsx` — compact top-right CD + marquee bar (`128px`/`148px`, vertically centered with the header block inside the card wrapper)
   - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, card-scoped `WrappedPlayer`, loading/empty/error states, PNG download, `navigator.share`)
   - `client/src/pages/AnalyticsPage.tsx` — status query + conditional **Wrapped** button in `PageHeader`
   - `client/src/i18n/locales/*.json` — `analytics.wrapped.*` keys across all 60 locales
@@ -143,7 +143,7 @@ When inactive (disabled, outside `[WRAPPED_START, WRAPPED_END]`, or invalid date
   - Mounted inside the Wrapped card wrapper in `WrappedDialog.tsx` so the rotating CD animation appears only when the Wrapped card is opened.
   - Rendered as an HTML overlay over the preview wrapper rather than onto `<canvas>`, so **Download PNG** and **Share** export only the clean `1080x1920` card without the player widget.
   - Uses a visually hidden (`sr-only`) `YT.Player` (`listType: 'playlist'`, `list: 'PLIHuW1KWrO70'`) with no video shown, randomly selecting a track on ready and on `ENDED` via `pickRandomPlaylistIndex()`.
-  - Displays a compact `128px` (`148px` on `sm+`) pill at `top-[7.7%] right-[6.7%] -translate-y-1/2` so its vertical middle aligns with the date range's middle (`y = 148` on the `1080x1920` card) and its right edge aligns with the card margin, with a vertically centered rotating CD disc on the left (clickable to pause/resume, stops spinning when paused, respects `prefers-reduced-motion`) and a fixed-width song title on the right that smoothly scrolls right-to-left inside the pill via `.wrapped-marquee-track`.
+  - Displays a compact `128px` (`148px` on `sm+`) pill at `top-[6.6%] right-[6.7%] -translate-y-1/2` so its vertical middle aligns with the combined left header + date range center (`y = 127` on the `1080x1920` card) and its right edge aligns with the card margin, with a vertically centered rotating CD disc on the left (clickable to pause/resume, stops spinning when paused, respects `prefers-reduced-motion`) and a fixed-width song title on the right that smoothly scrolls right-to-left inside the pill via `.wrapped-marquee-track`.
   - Stops and destroys the player when the Wrapped card closes, and stops playback when the application is not on display (`document.visibilityState === 'hidden'` via `visibilitychange`, or `pagehide`).
 - **Adding Songs as a Collaborator**:
   - **Shared YouTube Playlist**: Collaborators can add tracks directly using the collaborator invite link: `https://www.youtube.com/playlist?list=PLIHuW1KWrO70&jct=oaWPpWC5jRAnXJRUJVTtYQ`.
