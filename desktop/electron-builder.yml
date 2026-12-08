@@ -111,7 +111,13 @@ appx:
   artifactName: "${productName}-Store-${version}.msix"
 linux:
   category: Development;Utility;
-  icon: assets/appicon_1024.png # electron-builder can automatically scale PNGs
+  # A folder of pre-sized PNGs, not the single 1024px source: given one file,
+  # electron-builder copies it through as-is instead of deriving the hicolor
+  # set from it, which lands the icon in a size directory hicolor's own
+  # index.theme never declares — invisible to GNOME Shell's taskbar/dock/
+  # Activities and to App Center alike (#2360). scripts/gen-icons.mjs renders
+  # this folder from the same source as appicon_1024.png.
+  icon: assets/icons
   target:
     - target: AppImage
       arch:

@@ -5,7 +5,24 @@
 // Outputs:
 //   assets/trayTemplate.png      16x16  black-on-transparent (macOS template)
 //   assets/trayTemplate@2x.png   32x32
-//   assets/appicon_1024.png      full-color app icon (icns built via iconutil)
+//   assets/appicon_1024.png      full-color app icon (icns built via iconutil,
+//                                and the single-file source electron-builder
+//                                scales down for Windows's .ico)
+//   assets/icons/<n>x<n>.png     the same app icon at hicolor's standard sizes
+//                                (#2360): electron-builder's Linux icon step
+//                                does NOT re-derive these from a single PNG —
+//                                given one, it copies it through verbatim as
+//                                that file's own intrinsic size, which for a
+//                                1024px source lands in hicolor/1024x1024/,
+//                                a size the hicolor theme's own index.theme
+//                                never declares. An icon living in a
+//                                directory the theme doesn't list is invisible
+//                                to every spec-compliant lookup (GNOME Shell's
+//                                taskbar/dock/Activities included) — it never
+//                                makes it into icon-theme.cache. linux.icon in
+//                                electron-builder.yml points at this folder
+//                                instead so each size lands in its real
+//                                hicolor/<n>x<n>/apps/ directory.
 import { deflateSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -151,5 +168,13 @@ const appShapes = [
   circle(0.5, 0.5, 122 / 1024, FG),
 ];
 fs.writeFileSync(path.join(assets, 'appicon_1024.png'), render(1024, appShapes));
+
+// Linux hicolor set: every size hicolor/index.theme actually declares a
+// directory for, up to 512 (1024 has no such directory — see the header note).
+const iconsDir = path.join(assets, 'icons');
+fs.mkdirSync(iconsDir, { recursive: true });
+for (const size of [16, 24, 32, 48, 64, 96, 128, 192, 256, 512]) {
+  fs.writeFileSync(path.join(iconsDir, `${size}x${size}.png`), render(size, appShapes));
+}
 
 console.log('icons written to', assets);
