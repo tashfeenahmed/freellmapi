@@ -350,8 +350,6 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 
 ### Contributors
 
-[@jcole666](https://github.com/jcole666) contributed [Brave Search key validation](https://github.com/tashfeenahmed/freellmapi/pull/2331) after [@gladorya tested four Brave plans](https://github.com/tashfeenahmed/freellmapi/issues/2324).
-
 <a href="https://github.com/moaaz12-web"><img src="https://images.weserv.nl/?url=github.com/moaaz12-web.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@moaaz12-web" /></a>
 <a href="https://github.com/AdityaxDeore"><img src="https://images.weserv.nl/?url=github.com/AdityaxDeore.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@AdityaxDeore" /></a>
 <a href="https://github.com/lukasulc"><img src="https://images.weserv.nl/?url=github.com/lukasulc.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@lukasulc" /></a>
@@ -557,6 +555,13 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
 <a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
 <a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
+<a href="https://github.com/szbsi"><img src="https://images.weserv.nl/?url=github.com/szbsi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@szbsi" /></a>
+<a href="https://github.com/tayyabimam1"><img src="https://images.weserv.nl/?url=github.com/tayyabimam1.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tayyabimam1" /></a>
+<a href="https://github.com/RATHOD077"><img src="https://images.weserv.nl/?url=github.com/RATHOD077.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@RATHOD077" /></a>
+<a href="https://github.com/gladorya"><img src="https://images.weserv.nl/?url=github.com/gladorya.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@gladorya" /></a>
+<a href="https://github.com/jcole666"><img src="https://images.weserv.nl/?url=github.com/jcole666.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@jcole666" /></a>
+<a href="https://github.com/Zcross091"><img src="https://images.weserv.nl/?url=github.com/Zcross091.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Zcross091" /></a>
+<a href="https://github.com/Keayoub"><img src="https://images.weserv.nl/?url=github.com/Keayoub.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Keayoub" /></a>
 
 ## Disclaimer
 

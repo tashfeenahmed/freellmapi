@@ -1,5 +1,5 @@
 import { getDb } from '../db/index.js';
-import { endpoints, megaRankId, parseMegaRanks } from '../providers/voidai-meganova.js';
+import { endpoints, megaRankId, parseMegaRanks } from '../providers/daily-gateways.js';
 import { decrypt } from '../lib/crypto.js';
 import { parseRetryAfterMs } from '../providers/base.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
