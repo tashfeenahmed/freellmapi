@@ -694,6 +694,11 @@ export default function PlaygroundPage() {
   // answers + the judge arrive (additive `_fusion` frames) and the final answer
   // streams as content deltas.
   const streamFusion = async (stream: ReadableStream<Uint8Array>, baseMessages: ChatMessage[], start: number) => {
+    type FusionStreamChunk = {
+      _fusion?: { event: 'panel' | 'judge'; platform: string; model: string; status?: 'ok' | 'failed'; content?: string; error?: string }
+      error?: { message: string }
+      choices?: Array<{ delta?: { content?: string } }>
+    }
     const reader = stream.getReader()
     const dec = new TextDecoder()
     let buf = ''
@@ -725,7 +730,7 @@ export default function PlaygroundPage() {
         if (!tl.startsWith('data:')) continue
         const d = tl.slice(5).trim()
         if (d === '[DONE]') continue
-        let obj: any
+        let obj: FusionStreamChunk
         try { obj = JSON.parse(d) } catch { continue }
         if (obj._fusion) {
           if (obj._fusion.event === 'panel') {
@@ -918,7 +923,7 @@ export default function PlaygroundPage() {
 
       const isFusion = selectedModel === 'fusion'
       const sysPrompt = systemPrompt.trim()
-      const body: any = {
+      const body: Record<string, unknown> = {
         messages: [
           ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
           ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
@@ -1023,15 +1028,15 @@ export default function PlaygroundPage() {
       }]
       setMessages(answered)
       await persistConversation(answered)
-    } catch (err: any) {
+    } catch (err) {
       // Clearing the chat (or leaving the page) aborts the stream on purpose —
       // that is not a failure to report, and the transcript it belonged to is
       // already gone.
-      if (err?.name === 'AbortError') return
+      if (err instanceof Error && err.name === 'AbortError') return
       const failed: ChatMessage[] = [...newMessages, {
         role: 'assistant',
         isError: true,
-        content: err.message,
+        content: err instanceof Error ? err.message : String(err),
       }]
       setMessages(failed)
       await persistConversation(failed)

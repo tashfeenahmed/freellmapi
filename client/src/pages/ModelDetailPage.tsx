@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
@@ -211,7 +211,10 @@ export default function ModelDetailPage() {
   // the full overrides list (see lib/alias-merge) — the visible rows are only
   // this group's slice, so editing by row position would hit other groups.
   const merges = useMemo(() => unify?.overrides.merges ?? [], [unify])
-  const groupAliases = useMemo(() => aliasesFor(merges, label), [merges, label])
+  // Cheap filter over a handful of entries — not worth memoizing, and label
+  // isn't a stable dependency the compiler can verify (it's a derived local,
+  // not itself memoized).
+  const groupAliases = aliasesFor(merges, label)
   const submitAlias = () => {
     if (!aliasInput.trim()) return
     mergeMutation.mutate(addAlias(merges, label, aliasInput))
@@ -411,7 +414,11 @@ function ProviderSettingsRow({
     tpmLimit, tpdLimit, supportsVision, supportsTools, enabled])
 
   const [form, setForm] = useState(() => modelSettingsForm(source))
-  useEffect(() => setForm(modelSettingsForm(source)), [modelDbId, source])
+  const [formFor, setFormFor] = useState({ modelDbId, source })
+  if (formFor.modelDbId !== modelDbId || formFor.source !== source) {
+    setFormFor({ modelDbId, source })
+    setForm(modelSettingsForm(source))
+  }
   const setField = <K extends keyof typeof form>(key: K, value: typeof form[K]) =>
     setForm(current => ({ ...current, [key]: value }))
 

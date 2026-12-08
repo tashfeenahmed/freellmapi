@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -53,12 +53,14 @@ export function ProxySettingsSection() {
 
   // Sync from server when the query refetches; keep the user's typed value
   // in between (controlled input).
-  useEffect(() => {
-    if (data) {
-      setProxyUrl(data.proxyUrl)
-      setProxyMode(data.proxyMode)
-    }
-  }, [data?.proxyUrl, data?.proxyMode])
+  const [loadedProxyUrl, setLoadedProxyUrl] = useState<string | undefined>(undefined)
+  const [loadedProxyMode, setLoadedProxyMode] = useState<ProxyMode | undefined>(undefined)
+  if (data && (data.proxyUrl !== loadedProxyUrl || data.proxyMode !== loadedProxyMode)) {
+    setLoadedProxyUrl(data.proxyUrl)
+    setLoadedProxyMode(data.proxyMode)
+    setProxyUrl(data.proxyUrl)
+    setProxyMode(data.proxyMode)
+  }
 
   const saveProxy = useMutation({
     meta: { silenceToast: true },
