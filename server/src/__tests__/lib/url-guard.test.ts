@@ -133,11 +133,28 @@ describe('assessProviderUrl', () => {
     expect((await assessProviderUrl('not a url')).allowed).toBe(false);
   });
 
-  it('lets unresolvable hostnames through (checked again at request time)', async () => {
+  it('blocks unresolvable hostnames by default (fail-closed, upstream #1926)', async () => {
     const verdict = await assessProviderUrl('http://my-offline-box.lan:11434/v1', {
       resolve: async () => { throw new Error('ENOTFOUND'); },
     });
+    expect(verdict.allowed).toBe(false);
+  });
+
+  it('lets unresolvable hostnames through only with allowUnresolved (save-time paths)', async () => {
+    const verdict = await assessProviderUrl('http://my-offline-box.lan:11434/v1', {
+      resolve: async () => { throw new Error('ENOTFOUND'); },
+      allowUnresolved: true,
+    });
     expect(verdict.allowed).toBe(true);
+    const empty = await assessProviderUrl('http://my-offline-box.lan:11434/v1', {
+      resolve: async () => [],
+      allowUnresolved: true,
+    });
+    expect(empty.allowed).toBe(true);
+    const emptyBlocked = await assessProviderUrl('http://my-offline-box.lan:11434/v1', {
+      resolve: async () => [],
+    });
+    expect(emptyBlocked.allowed).toBe(false);
   });
 });
 
