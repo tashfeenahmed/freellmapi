@@ -52,6 +52,7 @@ export function formatCompactNumber(value: number): string {
   const n = Number.isFinite(value) ? Math.max(0, value) : 0;
   if (n < 1000) return String(Math.round(n));
   const units: Array<[number, string]> = [
+    [1_000_000_000_000, 'T'],
     [1_000_000_000, 'B'],
     [1_000_000, 'M'],
     [1_000, 'K'],
@@ -132,7 +133,7 @@ function wrapLines(
     if (ctx.measureText(next).width <= maxWidth) {
       current = next;
     } else {
-      lines.push(current);
+      lines.push(truncateText(ctx, current, maxWidth));
       current = words[i]!;
       if (lines.length === maxLines - 1) {
         current = [current, ...words.slice(i + 1)].join(' ');

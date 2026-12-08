@@ -126,4 +126,46 @@ describe('drawWrapped', () => {
     await drawWrapped(canvas, SAMPLE_DATA, { footer: 'custom.example/wrapped' });
     expect(texts).toContain('custom.example/wrapped');
   });
+
+  it('handles empty data, one provider, very long model names, huge token counts, and custom endpoints safely', async () => {
+    // 1. Empty data
+    const emptyMock = createMockContext();
+    const emptyCanvas = { width: 0, height: 0, getContext: () => emptyMock.ctx } as unknown as HTMLCanvasElement;
+    await drawWrapped(emptyCanvas, {
+      range: '30d',
+      since: '2026-11-08T00:00:00.000Z',
+      until: '2026-12-08T00:00:00.000Z',
+      topModels: [],
+      topProviders: [],
+      tokens: { input: 0, output: 0, total: 0 },
+      genre: { title: 'Fresh Start', reason: 'No requests recorded in this window yet.' },
+      totalRequests: 0,
+    });
+    expect(emptyMock.texts).toContain('No activity yet');
+    expect(emptyMock.texts).toContain('Fresh Start');
+
+    // 2. One provider ("Custom"), very long model name in topModels & genre.reason, huge token counts
+    const edgeMock = createMockContext();
+    const edgeCanvas = { width: 0, height: 0, getContext: () => edgeMock.ctx } as unknown as HTMLCanvasElement;
+    const hugeModelName = 'very-long-unbreakable-model-identifier-exceeding-column-and-card-width-0123456789abcdefghijklmnopqrstuvwxyz';
+    await drawWrapped(edgeCanvas, {
+      range: '90d',
+      since: '2026-09-09T00:00:00.000Z',
+      until: '2026-12-08T00:00:00.000Z',
+      topModels: [{ name: hugeModelName, requests: 2_500_000, tokens: 1_500_000_000_000 }],
+      topProviders: [{ name: 'Custom', requests: 2_500_000, tokens: 1_500_000_000_000 }],
+      tokens: { input: 1_000_000_000_000, output: 500_000_000_000, total: 1_500_000_000_000 },
+      genre: { title: 'Provider Loyalist', reason: `100% of requests used ${hugeModelName}` },
+      totalRequests: 2_500_000,
+    });
+
+    expect(edgeMock.texts).toContain('Custom');
+    expect(edgeMock.texts).toContain('1.5T');
+    expect(edgeMock.texts).toContain('1T input / 500B output');
+    expect(edgeMock.texts.some(t => t.endsWith('…'))).toBe(true);
+    // Every drawn text line fits within the 1080px canvas width
+    for (const line of edgeMock.texts) {
+      expect(edgeMock.ctx.measureText(line).width).toBeLessThanOrEqual(WRAPPED_WIDTH);
+    }
+  });
 });
