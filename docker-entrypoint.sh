@@ -3,8 +3,9 @@ set -e
 
 # PaaS runtimes (Railway, Render, ...) bind-mount the persistent volume at
 # /app/server/data with root ownership, while the image runs as USER node.
-# Only when explicitly started with --user root, chown the data dir before
-# starting so better-sqlite3 can create the DB, then drop back to node.
+# Chown the data dir before starting so better-sqlite3 can create the DB
+# there, then drop back to the unprivileged user. Started as node (--user
+# node), it skips the repair and runs the command directly.
 
 # Best effort by design: chown fails legitimately under --cap-drop=CHOWN and on
 # CIFS/NFS mounts that pin ownership. Startup must not abort over it — the app

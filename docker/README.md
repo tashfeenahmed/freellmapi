@@ -88,23 +88,21 @@ docker compose up -d --build
 
 The `freellmapi-data` volume stores SQLite data at `/app/server/data`. Keep the same volume and `ENCRYPTION_KEY` when upgrading, otherwise existing encrypted provider keys cannot be decrypted.
 
-The image defaults to the unprivileged `node` user (UID/GID 1000). A new named
-volume inherits the image data directory's ownership. Existing volumes and bind
-mounts must already be writable by that user; back up existing data before
-changing ownership. The entrypoint does not attempt privileged repairs on normal
-startup.
+The server runs as the unprivileged `node` user (UID/GID 1000). The container
+starts as root only so the entrypoint can make a best-effort ownership repair of
+`/app/server/data` and the directories configured by `FREEAPI_DB_PATH` /
+`FREEAPI_DB_BACKUP_PATH`. Some PaaS platforms (Railway, Render) mount persistent
+storage as root-owned. The entrypoint then drops to `node` before it starts the
+server. The repair cannot change ownership-pinned NFS/CIFS mounts.
+
+If your storage is already writable by UID 1000, you can start the container
+with `--user node` (or `user: node` in a Compose override). The entrypoint then
+skips the repair and the container never runs as root.
 
 The Dockerfile builds on Alpine Linux; custom `NODE_IMAGE` build arguments must
-use a compatible Node Alpine image.
-
-Some PaaS platforms mount persistent storage as root-owned. Only when needed,
-explicitly override the container user with `--user root` (or `user: root` in a
-local Compose override). The existing entrypoint then makes a best-effort
-ownership repair of `/app/server/data` and the directories configured by
-`FREEAPI_DB_PATH` / `FREEAPI_DB_BACKUP_PATH`, and drops to `node` before starting
-the server. This fallback requires permission to change ownership; it cannot
-repair ownership-pinned NFS/CIFS mounts. Prefer provisioning writable storage
-instead of enabling this fallback permanently.
+use a compatible Node Alpine image. The build uses BuildKit features
+(`RUN --network=none`), so build with BuildKit enabled (the default in current
+Docker and in `docker compose`).
 
 Example `freellmapi.config.json`:
 

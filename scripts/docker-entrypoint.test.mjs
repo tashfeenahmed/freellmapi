@@ -28,7 +28,7 @@ function fixture(t, uid) {
   return { dir, log, stub, run };
 }
 
-test('non-root startup executes the command without attempting ownership repair', (t) => {
+test('startup as node (--user node) executes the command without attempting ownership repair', (t) => {
   const { run } = fixture(t, 1000);
   const result = run([process.execPath, '-e', 'console.log(JSON.stringify(process.argv.slice(1))); process.exit(23)', 'argument with spaces']);
   assert.equal(result.status, 23, result.stderr);
@@ -36,7 +36,7 @@ test('non-root startup executes the command without attempting ownership repair'
   assert.equal(result.stderr, '');
 });
 
-test('explicit root startup repairs configured storage and drops privileges before exec', (t) => {
+test('default root startup repairs configured storage and drops privileges before exec', (t) => {
   const { dir, log, stub, run } = fixture(t, 0);
   stub('mkdir', 'exit 0');
   stub('stat', 'echo 0');
@@ -53,7 +53,7 @@ test('explicit root startup repairs configured storage and drops privileges befo
   assert.ok(calls.endsWith('setpriv --reuid=node --regid=node --init-groups --\n'));
 });
 
-test('root fallback still drops privileges when storage ownership cannot be repaired', (t) => {
+test('root startup still drops privileges when storage ownership cannot be repaired', (t) => {
   const { dir, log, stub, run } = fixture(t, 0);
   stub('mkdir', 'exit 0');
   stub('stat', 'echo 0');

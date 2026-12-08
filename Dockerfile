@@ -82,8 +82,9 @@ RUN --network=none setpriv --reuid=node --regid=node --init-groups -- node --inp
   require('undici'); \
 "
 
-# An explicit --user root override lets the entrypoint repair root-owned PaaS
-# volumes before dropping privileges. Normal startup never needs root.
+# PaaS runtimes (Railway, Render) mount the persistent volume root-owned, so
+# better-sqlite3 cannot create the DB there as the node user. The entrypoint
+# starts as root, chowns the data dir, then drops to node before exec'ing CMD.
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN --network=none chown root:root /app/server/data \
@@ -98,7 +99,10 @@ RUN --network=none chown root:root /app/server/data \
 ARG FREELLMAPI_COMMIT_SHA
 ENV FREELLMAPI_COMMIT_SHA=${FREELLMAPI_COMMIT_SHA}
 
-USER node
+# Runs as root so docker-entrypoint.sh can chown a root-owned volume mount on
+# PaaS runtimes; the entrypoint drops back to the node user before exec'ing CMD.
+# Starting with --user node also works when the storage is already writable.
+USER root
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
