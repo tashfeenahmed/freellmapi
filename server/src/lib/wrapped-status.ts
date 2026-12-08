@@ -3,7 +3,7 @@ export interface WrappedStatus {
   enabled: boolean;
   start: string | null;
   end: string | null;
-  reason: 'active' | 'disabled' | 'before_start' | 'after_end' | 'invalid_date';
+  reason: 'active' | 'disabled' | 'before_start' | 'after_end' | 'invalid_date' | 'not_december';
   warning?: string;
 }
 
@@ -18,7 +18,8 @@ function isValidUtcDateString(value: string): boolean {
 
 /**
  * Evaluate whether Wrapped is currently active based on WRAPPED_ENABLED,
- * WRAPPED_START, and WRAPPED_END (UTC YYYY-MM-DD, inclusive).
+ * WRAPPED_START, and WRAPPED_END (UTC YYYY-MM-DD, inclusive). With neither
+ * date set, it is active in December (UTC) only.
  * Rejects invalid dates with a clear console.warn and keeps the feature off.
  */
 export function getWrappedStatus(
@@ -60,6 +61,11 @@ export function getWrappedStatus(
   }
   if (rawEnd && todayUtc > rawEnd) {
     return { active: false, enabled: true, start: rawStart, end: rawEnd, reason: 'after_end' };
+  }
+
+  // With no explicit window, Wrapped is a year-end feature: December (UTC) only.
+  if (!rawStart && !rawEnd && now.getUTCMonth() !== 11) {
+    return { active: false, enabled: true, start: null, end: null, reason: 'not_december' };
   }
 
   return { active: true, enabled: true, start: rawStart, end: rawEnd, reason: 'active' };

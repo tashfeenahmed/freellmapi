@@ -20,7 +20,6 @@ AnalyticsPage.tsx
                                                      └─ server/src/lib/wrapped-config.ts
         └─ drawWrapped(canvas, data) ──▶ client/src/lib/wrapped-canvas.ts
               └─ /favicon.svg + document.fonts.ready -> 1080x1920 PNG (Download / Web Share)
-        └─ WrappedPlayer.tsx (inside card wrapper) -> compact top-right CD + marquee bar (hidden YouTube playlist audio; excluded from PNG)
 ```
 
 ### Files
@@ -32,9 +31,6 @@ AnalyticsPage.tsx
   - `server/src/routes/analytics.ts` — `GET /api/analytics/wrapped/status` and `GET /api/analytics/wrapped` (mounted behind `requireAuth` in `server/src/app.ts`)
 - **Client**
   - `client/src/lib/wrapped-canvas.ts` — `drawWrapped()`, `formatCompactNumber()`, `formatWrappedDateRange()`, `truncateText()`
-  - `client/src/lib/wrapped-music.ts` — `WRAPPED_PLAYLIST_ID` (`PLIHuW1KWrO70`), `ensureYouTubeIframeApi()`, and `pickRandomPlaylistIndex()`
-  - `client/src/components/wrapped-player.tsx` — compact top-right CD + marquee bar (`128px`/`148px`, vertically centered with the header block inside the card wrapper)
-  - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, card-scoped `WrappedPlayer`, loading/empty/error states, PNG download, `navigator.share`)
   - `client/src/pages/AnalyticsPage.tsx` — status query + conditional **Wrapped** button in `PageHeader`
   - `client/src/i18n/locales/*.json` — `analytics.wrapped.*` keys across all 60 locales
 - **Tests**
@@ -42,9 +38,7 @@ AnalyticsPage.tsx
   - `server/src/__tests__/lib/wrapped-status.test.ts`
   - `server/src/__tests__/routes/analytics-wrapped.test.ts`
   - `client/src/lib/wrapped-canvas.test.ts`
-  - `client/src/lib/wrapped-music.test.ts`
   - `client/src/components/wrapped-dialog.test.tsx`
-  - `client/src/components/wrapped-player.test.tsx`
 
 ---
 
@@ -113,6 +107,7 @@ Suppose in the last `90d` a user sent **200 requests** across **6 providers** (`
 Controlled by environment variables read on the server by `getWrappedStatus()` (`server/src/lib/wrapped-status.ts`):
 
 - `WRAPPED_ENABLED` (default `true`): Set to `false` (or `0`, `no`, `off`) to disable Wrapped.
+- **Default: December only.** With neither `WRAPPED_START` nor `WRAPPED_END` set, Wrapped is active from 1 to 31 December (UTC) and the button is hidden the rest of the year. Setting either date replaces this default.
 - `WRAPPED_START` (optional, `YYYY-MM-DD`, UTC, inclusive): First UTC date Wrapped is active.
 - `WRAPPED_END` (optional, `YYYY-MM-DD`, UTC, inclusive): Last UTC date Wrapped is active.
 
@@ -132,24 +127,21 @@ When inactive (disabled, outside `[WRAPPED_START, WRAPPED_END]`, or invalid date
 - **Change background, logo, or footer**:
   - Background bands & deterministic grain (`GRAIN_SEED`): `drawHolographicBackground()` in `client/src/lib/wrapped-canvas.ts`.
   - Centre logo: `DEFAULT_WRAPPED_LOGO_URL` (`'/favicon.svg'`) and `drawVectorMark()` fallback in `client/src/lib/wrapped-canvas.ts`.
-  - Footer text: `DEFAULT_WRAPPED_FOOTER` (`'freellmapi.co/wrapped'`) or `options.footer` in `drawWrapped()`.
+  - Footer text: `DEFAULT_WRAPPED_FOOTER` (`'freellmapi.co'`) or `options.footer` in `drawWrapped()`.
 
 ---
 
-## 8. Music Playback & Collaborating on the Playlist
+## 8. Year Video (2026 Wrapped)
 
-- **Playlist Source**: `https://youtube.com/playlist?list=PLIHuW1KWrO70&si=yrdi8P03Td7wQO57` (`WRAPPED_PLAYLIST_ID = 'PLIHuW1KWrO70'` in `client/src/lib/wrapped-music.ts`).
-- **Card-Scoped Audio-Only Widget (`client/src/components/wrapped-player.tsx`)**:
-  - Mounted inside the Wrapped card wrapper in `WrappedDialog.tsx` so the rotating CD animation appears only when the Wrapped card is opened.
-  - Rendered as an HTML overlay over the preview wrapper rather than onto `<canvas>`, so **Download PNG** and **Share** export only the clean `1080x1920` card without the player widget.
-  - Uses a visually hidden (`sr-only`) `YT.Player` (`listType: 'playlist'`, `list: 'PLIHuW1KWrO70'`) with no video shown, randomly selecting a track on ready and on `ENDED` via `pickRandomPlaylistIndex()`.
-  - Displays a compact `128px` (`148px` on `sm+`) pill at `top-[6.6%] right-[6.7%] -translate-y-1/2` so its vertical middle aligns with the combined left header + date range center (`y = 127` on the `1080x1920` card) and its right edge aligns with the card margin, with a vertically centered rotating CD disc on the left (clickable to pause/resume, stops spinning when paused, respects `prefers-reduced-motion`) and a fixed-width song title on the right that smoothly scrolls right-to-left inside the pill via `.wrapped-marquee-track`.
-  - Stops and destroys the player when the Wrapped card closes, and stops playback when the application is not on display (`document.visibilityState === 'hidden'` via `visibilitychange`, or `pagehide`).
-- **Adding Songs as a Collaborator**:
-  - **Shared YouTube Playlist**: Collaborators can add tracks directly using the collaborator invite link: `https://www.youtube.com/playlist?list=PLIHuW1KWrO70&jct=oaWPpWC5jRAnXJRUJVTtYQ`.
-  - **By Pull Request**: Open a PR updating `WRAPPED_PLAYLIST_ID` / `WRAPPED_PLAYLIST_URL` in `client/src/lib/wrapped-music.ts` (or documenting the added track & license/source in the PR description) and verify with `npm run build` and `npm run test -w client`.
+The **2026 video** tab asks the FreeLLMAPI Wrapped service to make a short story video of the install's year, with 9 slide photos.
 
----
+- **Nothing is sent until the user presses "Make my Wrapped".** The dialog first lists what is sent and can show the exact JSON (`GET /api/analytics/wrapped/video/preview`).
+- **Sent:** request and token totals, requests per day, top 5 models and top 6 providers, how many models and providers were tried, success rate, app version, platform (`desktop`/`docker`/`server`), UI locale, and a random install id (`settings.wrapped_install_id`).
+- **Never sent:** prompts, replies, API keys, key labels, custom endpoint URLs or custom model names. Every custom endpoint becomes `custom` / "Custom model" (`server/src/lib/wrapped-video.ts`).
+- The dashboard calls this server, and this server calls the service, so the dashboard CSP stays `connect-src 'self'`.
+- `POST /api/analytics/wrapped/video` returns the share link and the owner link (`#key=`). The owner key is kept in `settings.wrapped_video_2026` and is only sent to the service as a Bearer token by `GET /api/analytics/wrapped/video/status`.
+- `WRAPPED_SERVICE_URL` overrides the service base URL (default `https://wrapped.freellmapi.co`).
+- The **Quick card** tab is the PNG card above. It is drawn in the browser and sends nothing.
 
 ## 9. Testing
 
@@ -169,7 +161,7 @@ npm run build
 
 ## 10. Troubleshooting
 
-- **Wrapped button is missing in Analytics**: Check `GET /api/analytics/wrapped/status`. Verify `WRAPPED_ENABLED` is not `false` and today's UTC date is within `[WRAPPED_START, WRAPPED_END]`. Check server logs for `[wrapped] Invalid WRAPPED_START/END` warnings.
+- **Wrapped button is missing in Analytics**: Check `GET /api/analytics/wrapped/status`. Verify `WRAPPED_ENABLED` is not `false` and today's UTC date is within `[WRAPPED_START, WRAPPED_END]`, or, with no dates set, that it is December (UTC). Check server logs for `[wrapped] Invalid WRAPPED_START/END` warnings.
 - **Share button is hidden**: Expected on browsers/platforms that do not support `navigator.canShare({ files: [...] })` (most desktop browsers). **Download PNG** remains available.
 - **Card shows "No activity yet"**: `request_hourly` has `0` requests in the selected `30d`/`90d` window.
 

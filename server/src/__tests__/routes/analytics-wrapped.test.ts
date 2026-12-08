@@ -99,6 +99,8 @@ describe('GET /api/analytics/wrapped', () => {
     db.prepare("DELETE FROM models WHERE model_id = 'shared-model'").run();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-29T12:00:00.000Z'));
+    // The fixtures are in May; outside December Wrapped needs an explicit window.
+    process.env.WRAPPED_START = '2026-01-01';
   });
 
   afterEach(() => {
@@ -219,7 +221,7 @@ describe('GET /api/analytics/wrapped', () => {
     expect(status).toBe(200);
     expect(body.topProviders).toEqual([
       { name: 'Custom', requests: 2, tokens: 450 },
-      { name: 'groq', requests: 1, tokens: 100 },
+      { name: 'Groq', requests: 1, tokens: 100 },
     ]);
 
     const serialized = JSON.stringify(body);

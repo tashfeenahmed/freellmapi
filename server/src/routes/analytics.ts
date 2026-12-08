@@ -8,6 +8,17 @@ import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.j
 import { type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
 import { classifyWrappedGenre } from '../lib/wrapped-genre.js';
 import { getWrappedStatus } from '../lib/wrapped-status.js';
+import { getProvider } from '../providers/index.js';
+import type { Platform } from '@freellmapi/shared/types.js';
+import { randomUUID } from 'node:crypto';
+import { getSetting, setSetting } from '../db/index.js';
+import { getAppVersion } from '../lib/app-version.js';
+import {
+  buildWrappedVideoPayload,
+  WRAPPED_VIDEO_SERVICE_DEFAULT,
+  WRAPPED_VIDEO_YEAR,
+  type WrappedVideoPayload,
+} from '../lib/wrapped-video.js';
 
 export const analyticsRouter = Router();
 
@@ -357,7 +368,11 @@ analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
     ORDER BY requests DESC, tokens DESC, name ASC
   `).all(cutoff) as WrappedRankedItem[];
 
-  const topProviders = allProviders.slice(0, 5);
+  // Registry names ("Groq", "Google AI Studio") rather than raw platform ids.
+  const topProviders = allProviders.slice(0, 5).map(p => ({
+    ...p,
+    name: p.name === 'Custom' ? p.name : (getProvider(p.name as Platform)?.name ?? p.name),
+  }));
   const rawTotalRequests = allProviders.reduce((sum, p) => sum + p.requests, 0);
 
   const genre = classifyWrappedGenre({
@@ -965,4 +980,217 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
       errorSummary: a.error_summary ?? null,
     })),
   });
+});
+
+// ---- Year video ("2026 Wrapped") -------------------------------------------
+//
+// The dashboard asks this server, and this server asks the Wrapped service, so
+// the dashboard CSP keeps connect-src 'self'. Nothing is sent until the user
+// presses the button in the dialog, which first shows the exact payload from
+// GET /wrapped/video/preview.
+
+const WRAPPED_VIDEO_SETTING = `wrapped_video_${WRAPPED_VIDEO_YEAR}`;
+const WRAPPED_INSTALL_SETTING = 'wrapped_install_id';
+
+interface StoredWrappedVideo {
+  id: string;
+  ownerKey: string;
+  shareUrl: string;
+  ownerUrl: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+function wrappedServiceBase(): string {
+  const raw = (process.env.WRAPPED_SERVICE_URL || WRAPPED_VIDEO_SERVICE_DEFAULT).trim().replace(/\/+$/, '');
+  return /^https?:\/\/[^\s/]+$/.test(raw) ? raw : WRAPPED_VIDEO_SERVICE_DEFAULT;
+}
+
+function wrappedInstallId(create: boolean): string {
+  const existing = getSetting(WRAPPED_INSTALL_SETTING);
+  if (existing && /^[A-Za-z0-9-]{8,64}$/.test(existing)) return existing;
+  const id = randomUUID();
+  if (create) setSetting(WRAPPED_INSTALL_SETTING, id);
+  return id;
+}
+
+function storedWrappedVideo(): StoredWrappedVideo | null {
+  const raw = getSetting(WRAPPED_VIDEO_SETTING);
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as StoredWrappedVideo;
+    return v && typeof v.id === 'string' && /^[A-Za-z0-9]{12}$/.test(v.id) && typeof v.ownerKey === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function wrappedInstallPlatform(): 'desktop' | 'docker' | 'server' {
+  if (process.env.FREEAPI_DESKTOP === '1') return 'desktop';
+  if (process.env.FREELLMAPI_INSTALL_METHOD === 'docker') return 'docker';
+  return 'server';
+}
+
+function buildYearPayload(locale: string | null, createInstallId: boolean): WrappedVideoPayload | null {
+  const db = getDb();
+  const yearStart = `${WRAPPED_VIDEO_YEAR}-01-01 00:00:00`;
+  const nextYear = `${WRAPPED_VIDEO_YEAR + 1}-01-01 00:00:00`;
+
+  const totals = db.prepare(`
+    SELECT
+      COALESCE(SUM(total_requests), 0) as requests,
+      COALESCE(SUM(input_tokens), 0) as inputTokens,
+      COALESCE(SUM(output_tokens), 0) as outputTokens,
+      COALESCE(SUM(success_count), 0) as success,
+      COALESCE(SUM(error_count), 0) as errors
+    FROM request_hourly
+    WHERE hour >= ? AND hour < ?
+  `).get(yearStart, nextYear) as { requests: number; inputTokens: number; outputTokens: number; success: number; errors: number };
+
+  const daily = (db.prepare(`
+    SELECT substr(hour, 1, 10) as day, SUM(total_requests) as n
+    FROM request_hourly
+    WHERE hour >= ? AND hour < ?
+    GROUP BY day
+    HAVING n > 0
+    ORDER BY day
+  `).all(yearStart, nextYear) as Array<{ day: string; n: number }>).map(r => [r.day, r.n] as [string, number]);
+
+  // Per-model detail comes from the request log, which is pruned on busy
+  // installs; it covers the most recent part of the year there.
+  const models = db.prepare(`
+    SELECT
+      r.platform as platform,
+      r.model_id as model_id,
+      (SELECT MAX(NULLIF(m.display_name, '')) FROM models m
+        WHERE m.platform = r.platform AND m.model_id = r.model_id) as display_name,
+      COUNT(*) as requests,
+      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
+    FROM requests r
+    WHERE r.created_at >= ? AND r.created_at < ?
+    GROUP BY r.platform, r.model_id
+  `).all(yearStart, nextYear) as Array<{ platform: string; model_id: string; display_name: string | null; requests: number; tokens: number }>;
+
+  const providers = db.prepare(`
+    SELECT r.platform as platform, COUNT(*) as requests
+    FROM requests r
+    WHERE r.created_at >= ? AND r.created_at < ?
+    GROUP BY r.platform
+  `).all(yearStart, nextYear) as Array<{ platform: string; requests: number }>;
+
+  return buildWrappedVideoPayload({
+    installId: wrappedInstallId(createInstallId),
+    appVersion: getAppVersion(),
+    platform: wrappedInstallPlatform(),
+    locale,
+    today: new Date().toISOString().slice(0, 10),
+    totals,
+    daily,
+    models,
+    providers,
+  });
+}
+
+function publicVideo(v: StoredWrappedVideo | null) {
+  if (!v) return null;
+  return { id: v.id, shareUrl: v.shareUrl, ownerUrl: v.ownerUrl, expiresAt: v.expiresAt, createdAt: v.createdAt };
+}
+
+const firstLocale = (value: unknown): string | null =>
+  typeof value === 'string' && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(value) ? value : null;
+
+// What would be sent, plus the video already made from this install (if any).
+analyticsRouter.get('/wrapped/video/preview', (req: Request, res: Response) => {
+  if (!getWrappedStatus().active) {
+    res.status(404).json({ error: 'Wrapped is not active' });
+    return;
+  }
+  const payload = buildYearPayload(firstLocale(firstParam(req.query.locale)), false);
+  res.json({ year: WRAPPED_VIDEO_YEAR, payload, video: publicVideo(storedWrappedVideo()) });
+});
+
+// Send the numbers and queue the video.
+analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
+  if (!getWrappedStatus().active) {
+    res.status(404).json({ error: 'Wrapped is not active' });
+    return;
+  }
+  const payload = buildYearPayload(firstLocale((req.body as { locale?: unknown } | undefined)?.locale), true);
+  if (!payload) {
+    res.status(409).json({ error: 'no_data' });
+    return;
+  }
+  let upstream: globalThis.Response;
+  try {
+    upstream = await fetch(`${wrappedServiceBase()}/v1/wrapped`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': `FreeLLMAPI/${payload.appVersion ?? 'dev'}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    res.status(502).json({ error: 'unreachable' });
+    return;
+  }
+  const body = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+  if (upstream.status === 429) {
+    res.status(429).json({ error: 'rate_limited' });
+    return;
+  }
+  if (upstream.status === 503) {
+    res.status(503).json({ error: 'busy' });
+    return;
+  }
+  if (!upstream.ok || !body || typeof body.id !== 'string' || !/^[A-Za-z0-9]{12}$/.test(body.id)
+      || typeof body.ownerKey !== 'string' || typeof body.shareUrl !== 'string' || typeof body.ownerUrl !== 'string') {
+    res.status(502).json({ error: 'service_error', status: upstream.status });
+    return;
+  }
+  const stored: StoredWrappedVideo = {
+    id: body.id,
+    ownerKey: body.ownerKey,
+    shareUrl: body.shareUrl,
+    ownerUrl: body.ownerUrl,
+    expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : null,
+    createdAt: new Date().toISOString(),
+  };
+  setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
+  res.status(201).json({
+    video: publicVideo(stored),
+    status: typeof body.status === 'string' ? body.status : 'queued',
+    position: typeof body.position === 'number' ? body.position : null,
+    etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+  });
+});
+
+// Status of the video made from this install (queued / rendering / ready / gone).
+analyticsRouter.get('/wrapped/video/status', async (_req: Request, res: Response) => {
+  const v = storedWrappedVideo();
+  if (!v) {
+    res.json({ video: null });
+    return;
+  }
+  try {
+    const upstream = await fetch(`${wrappedServiceBase()}/v1/wrapped/${v.id}`, {
+      headers: { Authorization: `Bearer ${v.ownerKey}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (upstream.status === 404 || upstream.status === 410) {
+      res.json({ video: publicVideo(v), status: 'gone' });
+      return;
+    }
+    const body = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+    if (!upstream.ok || !body) {
+      res.json({ video: publicVideo(v), status: 'unknown' });
+      return;
+    }
+    res.json({
+      video: publicVideo(v),
+      status: typeof body.status === 'string' ? body.status : 'unknown',
+      position: typeof body.position === 'number' ? body.position : null,
+      etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+    });
+  } catch {
+    res.json({ video: publicVideo(v), status: 'unknown' });
+  }
 });

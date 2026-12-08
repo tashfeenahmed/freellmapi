@@ -1,6 +1,6 @@
 export const WRAPPED_WIDTH = 1080;
 export const WRAPPED_HEIGHT = 1920;
-export const DEFAULT_WRAPPED_FOOTER = 'freellmapi.co/wrapped';
+export const DEFAULT_WRAPPED_FOOTER = 'freellmapi.co';
 export const DEFAULT_WRAPPED_LOGO_URL = '/favicon.svg';
 
 const FONT_SANS = "'Geist Variable', system-ui, -apple-system, sans-serif";
@@ -398,7 +398,7 @@ export async function drawWrapped(
   ctx.textBaseline = 'top';
   ctx.fillStyle = 'rgba(250, 250, 250, 0.65)';
   ctx.font = `600 24px ${FONT_MONO}`;
-  ctx.fillText(`FREELMAPI WRAPPED · ${data.range.toUpperCase()}`, padX, 84);
+  ctx.fillText(`FREELLMAPI WRAPPED · ${data.range.toUpperCase()}`, padX, 84);
 
   ctx.fillStyle = '#fafafa';
   ctx.font = `700 44px ${FONT_SANS}`;

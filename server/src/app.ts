@@ -164,10 +164,9 @@ export function createApp(config?: Config) {
         // so it is allowed by hash — nothing else inline is. INLINE_BOOTSTRAP_SHA
         // is asserted against the real index.html in csp-inline-bootstrap.test.ts,
         // so editing that script fails the suite instead of silently breaking it.
-        scriptSrc: ["'self'", INLINE_BOOTSTRAP_SHA, "https://www.youtube.com", "https://s.ytimg.com"],
+        scriptSrc: ["'self'", INLINE_BOOTSTRAP_SHA],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "https://i.ytimg.com"],
-        frameSrc: ["'self'", "https://www.youtube.com", "https://www.youtube-nocookie.com"],
+        imgSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
         fontSrc: ["'self'"],
         formAction: ["'self'"],
