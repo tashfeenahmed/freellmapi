@@ -174,14 +174,14 @@ export function WrappedPlayer({ active }: { active: boolean }) {
   }
 
   return (
-    <div className="pointer-events-auto absolute top-2.5 right-2.5 z-10">
+    <div className="pointer-events-auto absolute top-[7.7%] right-[6.7%] z-10 -translate-y-1/2">
       {/* Visually hidden audio-only YouTube player container (no video shown) */}
       <div ref={containerRef} className="sr-only" aria-hidden="true" />
 
       <div
         role="region"
         aria-label={t('analytics.wrapped.title')}
-        className="flex w-[136px] sm:w-[152px] items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/90 px-1.5 py-1 text-zinc-50 shadow-lg backdrop-blur-md transition-all"
+        className="flex w-[128px] sm:w-[148px] items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/90 px-1.5 py-1 text-zinc-50 shadow-lg backdrop-blur-md transition-all"
       >
         <button
           type="button"

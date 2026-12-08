@@ -105,8 +105,8 @@ describe('WrappedPlayer', () => {
     expect(createdPlayers[0]!.playerVars?.listType).toBe('playlist')
     expect(createdPlayers[0]!.playerVars?.list).toBe(WRAPPED_PLAYLIST_ID)
     expect(container.querySelector('.sr-only')).not.toBeNull()
-    expect(container.querySelector('.top-2\\.5.right-2\\.5')).not.toBeNull()
-    expect(container.querySelector('.w-\\[136px\\]')).not.toBeNull()
+    expect(container.querySelector('.-translate-y-1\\/2')).not.toBeNull()
+    expect(container.querySelector('.w-\\[128px\\]')).not.toBeNull()
 
     await act(async () => {
       createdPlayers[0]!.triggerReady()
