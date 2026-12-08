@@ -20,8 +20,8 @@ AnalyticsPage.tsx
                                                      └─ server/src/lib/wrapped-config.ts
         └─ drawWrapped(canvas, data) ──▶ client/src/lib/wrapped-canvas.ts
               └─ /favicon.svg + document.fonts.ready -> 1080x1920 PNG (Download / Web Share)
-        └─ assignWrappedSong(data)    ──▶ client/src/lib/wrapped-music.ts
-              └─ WrappedPlayer.tsx    ──▶ YouTube IFrame API (autoplay + loop + native controls)
+        └─ activateWrappedMusic()     ──▶ client/src/lib/wrapped-music.ts
+              └─ WrappedPlayer.tsx (mounted in App.tsx) -> compact 220px CD + marquee bar (hidden YouTube playlist audio)
 ```
 
 ### Files
@@ -33,9 +33,10 @@ AnalyticsPage.tsx
   - `server/src/routes/analytics.ts` — `GET /api/analytics/wrapped/status` and `GET /api/analytics/wrapped` (mounted behind `requireAuth` in `server/src/app.ts`)
 - **Client**
   - `client/src/lib/wrapped-canvas.ts` — `drawWrapped()`, `formatCompactNumber()`, `formatWrappedDateRange()`, `truncateText()`
-  - `client/src/lib/wrapped-music.ts` — `WRAPPED_SONGS` catalog (24 tracks) and fractional `assignWrappedSong()` selector
-  - `client/src/components/wrapped-player.tsx` — `WrappedPlayer` and `ensureYouTubeIframeApi()` (YouTube IFrame playback)
-  - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, music player, loading/empty/error states, PNG download, `navigator.share`)
+  - `client/src/lib/wrapped-music.ts` — `WRAPPED_PLAYLIST_ID` (`PLIHuW1KWrO70`), `ensureYouTubeIframeApi()`, `pickRandomPlaylistIndex()`, and persistent `useWrappedMusicActive()` store
+  - `client/src/components/wrapped-player.tsx` — compact `220px` floating CD + marquee bar (visually hidden audio-only YouTube playlist player mounted in `client/src/App.tsx`)
+  - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, triggers `activateWrappedMusic()`, loading/empty/error states, PNG download, `navigator.share`)
+  - `client/src/App.tsx` — mounts `<WrappedPlayer />` inside `AppShell` so music continues playing across pages
   - `client/src/pages/AnalyticsPage.tsx` — status query + conditional **Wrapped** button in `PageHeader`
   - `client/src/i18n/locales/*.json` — `analytics.wrapped.*` keys across all 60 locales
 - **Tests**
@@ -137,15 +138,16 @@ When inactive (disabled, outside `[WRAPPED_START, WRAPPED_END]`, or invalid date
 
 ---
 
-## 8. Music Playback & Song Assignment
+## 8. Music Playback & Collaborating on the Playlist
 
-- **Song Assignment (`client/src/lib/wrapped-music.ts`)**: `assignWrappedSong(data)` combines 7 small fractional signals in `[0, 1)` — output token ratio, input token ratio, top model share, top provider share, sub-1K average tokens per request, model/provider diversity, and an FNV-1a hash of `(genre.title, topModels[0].name, topProviders[0].name)` — to deterministically select from 24 tracks in `WRAPPED_SONGS`. Even low-usage users (`1`–`5` requests) get varied songs, and reopening returns the same song.
-- **Playback Lifecycle (`client/src/components/wrapped-player.tsx`)**:
-  - `ensureYouTubeIframeApi()` starts loading `https://www.youtube.com/iframe_api` as soon as the dialog opens.
-  - Creates **one** `YT.Player` per open session (`controls: 1`, `playsinline: 1`, `loop: 1`) with YouTube's native controls visible and unobstructed (no custom Play/Stop/Mute/Volume buttons or overlays).
-  - Starts playback automatically once both `cardRendered` and `onReady` are true, loops on `ENDED`, and respects user pause/mute without auto-resuming or unmuting.
-  - If autoplay with sound is blocked, shows a single **Tap to play music** button (`analytics.wrapped.tapToPlay`) and hides it once `PLAYING` fires.
-  - Re-rendering or toggling `30d`/`90d` does not create a second player or restart playback; closing the dialog or leaving the page calls `stopVideo()` and `destroy()`. If the video fails (`onError` or script load error), the card renders without music.
+- **Playlist Source**: `https://youtube.com/playlist?list=PLIHuW1KWrO70&si=yrdi8P03Td7wQO57` (`WRAPPED_PLAYLIST_ID = 'PLIHuW1KWrO70'` in `client/src/lib/wrapped-music.ts`).
+- **Audio-Only Compact Widget (`client/src/components/wrapped-player.tsx`)**:
+  - Mounted in `client/src/App.tsx` so audio continues playing while users close the Wrapped dialog or navigate to other pages.
+  - Uses a visually hidden (`sr-only`) `YT.Player` (`listType: 'playlist'`, `list: 'PLIHuW1KWrO70'`) with no video shown, randomly selecting a track on ready and on `ENDED` via `pickRandomPlaylistIndex()`.
+  - Displays a fixed `220px` bar with a rotating CD disc on the left (clickable to pause/resume, stops spinning when paused, respects `prefers-reduced-motion`) and a fixed-width song title on the right (smoothly scrolling right-to-left with `.wrapped-marquee-track` when overflowing).
+- **Adding Songs as a Collaborator**:
+  - **Shared YouTube Playlist**: Collaborators can add tracks directly using the collaborator invite link: `https://www.youtube.com/playlist?list=PLIHuW1KWrO70&jct=oaWPpWC5jRAnXJRUJVTtYQ`.
+  - **By Pull Request**: Open a PR updating `WRAPPED_PLAYLIST_ID` / `WRAPPED_PLAYLIST_URL` in `client/src/lib/wrapped-music.ts` (or documenting the added track & license/source in the PR description) and verify with `npm run build` and `npm run test -w client`.
 
 ---
 

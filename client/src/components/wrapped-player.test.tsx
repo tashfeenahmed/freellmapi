@@ -3,14 +3,22 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { I18nProvider } from '@/i18n'
-import { AUTOPLAY_CHECK_MS } from '@/lib/wrapped-music'
+import {
+  activateWrappedMusic,
+  deactivateWrappedMusic,
+  WRAPPED_PLAYLIST_ID,
+} from '@/lib/wrapped-music'
 import { WrappedPlayer } from './wrapped-player'
 
 interface MockPlayerRecord {
-  videoId: string
+  playerVars?: Record<string, string | number>
   playVideo: ReturnType<typeof vi.fn>
+  pauseVideo: ReturnType<typeof vi.fn>
   stopVideo: ReturnType<typeof vi.fn>
-  seekTo: ReturnType<typeof vi.fn>
+  playVideoAt: ReturnType<typeof vi.fn>
+  getPlaylist: ReturnType<typeof vi.fn>
+  getPlaylistIndex: ReturnType<typeof vi.fn>
+  getVideoData: ReturnType<typeof vi.fn>
   destroy: ReturnType<typeof vi.fn>
   triggerReady: () => void
   triggerState: (state: number) => void
@@ -27,7 +35,7 @@ describe('WrappedPlayer', () => {
   })
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    deactivateWrappedMusic()
     createdPlayers = []
     container = document.createElement('div')
     document.body.appendChild(container)
@@ -37,7 +45,7 @@ describe('WrappedPlayer', () => {
       this: unknown,
       _el: HTMLElement,
       opts: {
-        videoId: string
+        playerVars?: Record<string, string | number>
         events?: {
           onReady?: (e: { target: unknown }) => void
           onStateChange?: (e: { data: number; target: unknown }) => void
@@ -46,10 +54,14 @@ describe('WrappedPlayer', () => {
       },
     ) {
       const rec: MockPlayerRecord = {
-        videoId: opts.videoId,
+        playerVars: opts.playerVars,
         playVideo: vi.fn(),
+        pauseVideo: vi.fn(),
         stopVideo: vi.fn(),
-        seekTo: vi.fn(),
+        playVideoAt: vi.fn(),
+        getPlaylist: vi.fn(() => ['v1', 'v2', 'v3']),
+        getPlaylistIndex: vi.fn(() => 0),
+        getVideoData: vi.fn(() => ({ title: 'Ambient Synthwave Track' })),
         destroy: vi.fn(),
         triggerReady: () => opts.events?.onReady?.({ target: rec }),
         triggerState: (state: number) => opts.events?.onStateChange?.({ data: state, target: rec }),
@@ -66,137 +78,86 @@ describe('WrappedPlayer', () => {
   })
 
   afterEach(async () => {
+    deactivateWrappedMusic()
     await act(async () => {
       root.unmount()
     })
     container.remove()
     delete window.YT
-    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  async function renderPlayer(props: {
-    open: boolean
-    videoId: string | null
-    cardRendered: boolean
-  }) {
+  it('stays hidden until activated, then loads playlist audio-only with compact CD bar', async () => {
     await act(async () => {
       root.render(
         <I18nProvider>
-          {props.open && props.videoId ? (
-            <WrappedPlayer videoId={props.videoId} cardRendered={props.cardRendered} />
-          ) : null}
+          <WrappedPlayer />
         </I18nProvider>,
       )
     })
-  }
+    expect(container.innerHTML).toBe('')
 
-  it('starts playback once card has rendered AND player is ready (autoplay allowed), and loops on ENDED', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: false })
+    await act(async () => {
+      activateWrappedMusic()
+    })
+
     expect(createdPlayers).toHaveLength(1)
+    expect(createdPlayers[0]!.playerVars?.listType).toBe('playlist')
+    expect(createdPlayers[0]!.playerVars?.list).toBe(WRAPPED_PLAYLIST_ID)
+    expect(container.querySelector('.sr-only')).not.toBeNull()
+    expect(container.querySelector('.w-\\[220px\\]')).not.toBeNull()
 
     await act(async () => {
       createdPlayers[0]!.triggerReady()
     })
-    // Card not rendered yet -> should not start yet.
-    expect(createdPlayers[0]!.playVideo).not.toHaveBeenCalled()
-
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(1)
+    expect(createdPlayers[0]!.playVideoAt).toHaveBeenCalledTimes(1)
 
     await act(async () => {
       createdPlayers[0]!.triggerState(1) // PLAYING
-      vi.advanceTimersByTime(AUTOPLAY_CHECK_MS + 100)
     })
-    expect(container.textContent).not.toContain('Tap to play music')
+    expect(container.textContent).toContain('Ambient Synthwave Track')
+    expect(container.querySelector('.wrapped-disc-spinning')).not.toBeNull()
 
-    // Loops on ENDED
+    // Clicking the CD disc pauses playback and stops disc spin
+    const discBtn = container.querySelector('button')!
     await act(async () => {
-      createdPlayers[0]!.triggerState(0) // ENDED
+      discBtn.click()
     })
-    expect(createdPlayers[0]!.seekTo).toHaveBeenCalledWith(0, true)
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(2)
-  })
-
-  it('shows "Tap to play music" when autoplay is blocked and hides it once playback starts', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    await act(async () => {
-      createdPlayers[0]!.triggerReady()
-    })
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(1)
+    expect(createdPlayers[0]!.pauseVideo).toHaveBeenCalledTimes(1)
 
     await act(async () => {
-      vi.advanceTimersByTime(AUTOPLAY_CHECK_MS + 50)
-    })
-    const tapBtn = [...container.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Tap to play music'),
-    )
-    expect(tapBtn).toBeDefined()
-
-    await act(async () => {
-      tapBtn!.click()
-      createdPlayers[0]!.triggerState(1) // PLAYING
-    })
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(2)
-    expect(container.textContent).not.toContain('Tap to play music')
-  })
-
-  it('respects user pause and never auto-resumes', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    await act(async () => {
-      createdPlayers[0]!.triggerReady()
-    })
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(1)
-
-    await act(async () => {
-      createdPlayers[0]!.triggerState(1) // PLAYING
       createdPlayers[0]!.triggerState(2) // PAUSED
     })
+    expect(container.querySelector('.wrapped-disc-spinning')).toBeNull()
 
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
+    // Advances to another random track on ENDED when not paused
     await act(async () => {
-      vi.advanceTimersByTime(AUTOPLAY_CHECK_MS + 500)
+      discBtn.click()
+      createdPlayers[0]!.triggerState(1) // PLAYING
+      createdPlayers[0]!.triggerState(0) // ENDED
     })
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(1)
+    expect(createdPlayers[0]!.playVideoAt).toHaveBeenCalledTimes(2)
   })
 
-  it('stops and destroys on close, and reopening plays the same assigned song', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
+  it('hides cleanly on player error and destroys on unmount', async () => {
     await act(async () => {
-      createdPlayers[0]!.triggerReady()
+      activateWrappedMusic()
+      root.render(
+        <I18nProvider>
+          <WrappedPlayer />
+        </I18nProvider>,
+      )
     })
 
-    await renderPlayer({ open: false, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    expect(createdPlayers[0]!.stopVideo).toHaveBeenCalledTimes(1)
-    expect(createdPlayers[0]!.destroy).toHaveBeenCalledTimes(1)
-
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    expect(createdPlayers).toHaveLength(2)
-    expect(createdPlayers[1]!.videoId).toBe('jfKfPfyJRdk')
-    await act(async () => {
-      createdPlayers[1]!.triggerReady()
-    })
-    expect(createdPlayers[1]!.playVideo).toHaveBeenCalledTimes(1)
-  })
-
-  it('never creates a second player or restarts on re-render or range change while open', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
-    await act(async () => {
-      createdPlayers[0]!.triggerReady()
-      createdPlayers[0]!.triggerState(1)
-    })
-
-    // Simulate range toggle changing videoId / re-render while dialog remains open
-    await renderPlayer({ open: true, videoId: '5qap5aO4i9A', cardRendered: true })
-    expect(createdPlayers).toHaveLength(1)
-    expect(createdPlayers[0]!.playVideo).toHaveBeenCalledTimes(1)
-  })
-
-  it('hides player cleanly when video fails', async () => {
-    await renderPlayer({ open: true, videoId: 'jfKfPfyJRdk', cardRendered: true })
     await act(async () => {
       createdPlayers[0]!.triggerError()
     })
     expect(container.innerHTML).toBe('')
+
+    await act(async () => {
+      root.unmount()
+    })
+    expect(createdPlayers[0]!.stopVideo).toHaveBeenCalledTimes(1)
+    expect(createdPlayers[0]!.destroy).toHaveBeenCalledTimes(1)
   })
 })

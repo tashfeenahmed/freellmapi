@@ -191,3 +191,33 @@
 .dark .code-highlight .hljs-template-tag, .dark .code-highlight .hljs-symbol, .dark .code-highlight .hljs-bullet { color: oklch(0.78 0.12 150); }
 .dark .code-highlight .hljs-number, .dark .code-highlight .hljs-link { color: oklch(0.78 0.12 30); }
 .dark .code-highlight .hljs-deletion { color: oklch(0.7 0.16 25); }
+
+@keyframes wrapped-disc-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wrapped-marquee {
+  0% { transform: translateX(0%); }
+  15% { transform: translateX(0%); }
+  85% { transform: translateX(-50%); }
+  100% { transform: translateX(-50%); }
+}
+
+.wrapped-disc-spinning {
+  animation: wrapped-disc-spin 4s linear infinite;
+}
+
+.wrapped-marquee-track {
+  display: inline-flex;
+  gap: 2rem;
+  white-space: nowrap;
+  animation: wrapped-marquee 10s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-disc-spinning,
+  .wrapped-marquee-track {
+    animation: none;
+  }
+}

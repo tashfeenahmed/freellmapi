@@ -1,51 +1,54 @@
 import { useEffect, useRef, useState } from 'react'
-import { Volume2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import {
-  AUTOPLAY_CHECK_MS,
   ensureYouTubeIframeApi,
+  pickRandomPlaylistIndex,
+  useWrappedMusicActive,
+  WRAPPED_PLAYLIST_ID,
   type YouTubePlayerInstance,
 } from '@/lib/wrapped-music'
 
-export function WrappedPlayer({
-  videoId,
-  songTitle,
-  cardRendered,
-}: {
-  videoId: string
-  songTitle?: string
-  cardRendered: boolean
-}) {
+function CdDiscIcon({ spinning }: { spinning: boolean }) {
+  return (
+    <span
+      className={`relative inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-gradient-to-tr from-zinc-900 via-zinc-700 to-zinc-800 shadow-inner ${
+        spinning ? 'wrapped-disc-spinning' : ''
+      }`}
+      aria-hidden="true"
+    >
+      <span className="size-2 rounded-full border border-white/40 bg-background" />
+    </span>
+  )
+}
+
+export function WrappedPlayer() {
   const { t } = useI18n()
+  const active = useWrappedMusicActive()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<YouTubePlayerInstance | null>(null)
-  const sessionVideoIdRef = useRef<string | null>(null)
-  const startedRef = useRef(false)
-  const playingRef = useRef(false)
+  const titleWrapRef = useRef<HTMLDivElement | null>(null)
+  const titleTextRef = useRef<HTMLSpanElement | null>(null)
   const userPausedRef = useRef(false)
-  const failedRef = useRef(false)
-  const autoplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [playerReady, setPlayerReady] = useState(false)
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [songTitle, setSongTitle] = useState('Wrapped Radio')
+  const [overflows, setOverflows] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const clearAutoplayTimer = () => {
-    if (autoplayTimerRef.current !== null) {
-      clearTimeout(autoplayTimerRef.current)
-      autoplayTimerRef.current = null
-    }
-  }
-
-  // Create at most one player per mounted session; ignore subsequent videoId changes
-  // (e.g. date range toggle) so playback never restarts or duplicates.
   useEffect(() => {
-    if (playerRef.current || sessionVideoIdRef.current) return
+    const wrap = titleWrapRef.current
+    const text = titleTextRef.current
+    if (!wrap || !text) {
+      setOverflows(false)
+      return
+    }
+    setOverflows(text.scrollWidth > wrap.clientWidth)
+  }, [songTitle, active])
+
+  useEffect(() => {
+    if (!active || playerRef.current) return
 
     let cancelled = false
-    const activeVideoId = videoId
-    sessionVideoIdRef.current = activeVideoId
 
     ensureYouTubeIframeApi()
       .then((YT) => {
@@ -54,17 +57,24 @@ export function WrappedPlayer({
         containerRef.current.replaceChildren(mountEl)
 
         playerRef.current = new YT.Player(mountEl, {
-          videoId: activeVideoId,
           playerVars: {
-            controls: 1,
+            listType: 'playlist',
+            list: WRAPPED_PLAYLIST_ID,
+            controls: 0,
             playsinline: 1,
             rel: 0,
-            loop: 1,
-            playlist: activeVideoId,
           },
           events: {
-            onReady: () => {
-              if (!cancelled) setPlayerReady(true)
+            onReady: (event) => {
+              if (cancelled) return
+              const target = event.target
+              const list = target.getPlaylist?.()
+              if (list && list.length > 0 && target.playVideoAt) {
+                const startIndex = pickRandomPlaylistIndex(list.length)
+                target.playVideoAt(startIndex)
+              } else {
+                target.playVideo()
+              }
             },
             onStateChange: (event) => {
               if (cancelled) return
@@ -74,48 +84,50 @@ export function WrappedPlayer({
               const ENDED = YT.PlayerState?.ENDED ?? 0
 
               if (state === PLAYING) {
-                playingRef.current = true
                 userPausedRef.current = false
-                clearAutoplayTimer()
-                setAutoplayBlocked(false)
+                setIsPlaying(true)
+                const title = event.target.getVideoData?.()?.title?.trim()
+                if (title) setSongTitle(title)
               } else if (state === PAUSED) {
-                playingRef.current = false
                 userPausedRef.current = true
-                clearAutoplayTimer()
+                setIsPlaying(false)
               } else if (state === ENDED) {
-                playingRef.current = false
+                setIsPlaying(false)
                 if (!userPausedRef.current) {
-                  playerRef.current?.seekTo?.(0, true)
-                  playerRef.current?.playVideo()
+                  const list = event.target.getPlaylist?.()
+                  const current = event.target.getPlaylistIndex?.()
+                  if (list && list.length > 0 && event.target.playVideoAt) {
+                    event.target.playVideoAt(pickRandomPlaylistIndex(list.length, current))
+                  } else {
+                    event.target.seekTo?.(0, true)
+                    event.target.playVideo()
+                  }
                 }
               }
             },
             onError: () => {
-              if (cancelled) return
-              failedRef.current = true
-              clearAutoplayTimer()
-              setAutoplayBlocked(false)
-              setFailed(true)
+              if (!cancelled) {
+                setIsPlaying(false)
+                setFailed(true)
+              }
             },
           },
         })
       })
       .catch(() => {
-        if (cancelled) return
-        failedRef.current = true
-        setAutoplayBlocked(false)
-        setFailed(true)
+        if (!cancelled) {
+          setIsPlaying(false)
+          setFailed(true)
+        }
       })
 
     return () => {
       cancelled = true
     }
-  }, [videoId])
+  }, [active])
 
-  // Stop and destroy when the dialog closes or the user leaves the page.
   useEffect(() => {
     return () => {
-      clearAutoplayTimer()
       if (playerRef.current) {
         try {
           playerRef.current.stopVideo?.()
@@ -125,58 +137,64 @@ export function WrappedPlayer({
         }
         playerRef.current = null
       }
-      sessionVideoIdRef.current = null
     }
   }, [])
 
-  // Start playback once BOTH the card has rendered AND the YouTube player is ready.
-  useEffect(() => {
-    if (!playerReady || !cardRendered || failed || startedRef.current || userPausedRef.current) {
-      return
-    }
-    startedRef.current = true
-    let threw = false
-    try {
-      playerRef.current?.playVideo()
-    } catch {
-      threw = true
-    }
-
-    clearAutoplayTimer()
-    autoplayTimerRef.current = setTimeout(
-      () => {
-        if (!playingRef.current && !userPausedRef.current && !failedRef.current) {
-          setAutoplayBlocked(true)
-        }
-      },
-      threw ? 0 : AUTOPLAY_CHECK_MS,
-    )
-  }, [playerReady, cardRendered, failed])
-
-  if (failed) {
+  if (!active || failed) {
     return null
   }
 
+  const togglePlay = () => {
+    const player = playerRef.current
+    if (!player) return
+    if (isPlaying) {
+      userPausedRef.current = true
+      player.pauseVideo?.()
+    } else {
+      userPausedRef.current = false
+      player.playVideo()
+    }
+  }
+
   return (
-    <div className="space-y-2">
-      {autoplayBlocked && (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => playerRef.current?.playVideo()}
-          >
-            <Volume2 className="size-3.5" />
-            {t('analytics.wrapped.tapToPlay')}
-          </Button>
-        </div>
-      )}
+    <div className="fixed bottom-4 right-4 z-40">
+      {/* Visually hidden audio-only YouTube player container (no video shown) */}
+      <div ref={containerRef} className="sr-only" aria-hidden="true" />
+
       <div
-        ref={containerRef}
-        aria-label={songTitle ?? t('analytics.wrapped.title')}
-        className="w-full max-w-[320px] sm:max-w-[360px] h-[180px] rounded-xl overflow-hidden border bg-black mx-auto [&>iframe]:w-full [&>iframe]:h-full"
-      />
+        role="region"
+        aria-label={t('analytics.wrapped.title')}
+        className="flex w-[220px] items-center gap-2.5 rounded-full border bg-card/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md transition-all"
+      >
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={
+            isPlaying
+              ? `Pause ${songTitle}`
+              : `Play ${songTitle}`
+          }
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CdDiscIcon spinning={isPlaying} />
+        </button>
+
+        <div
+          ref={titleWrapRef}
+          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs font-medium text-foreground"
+        >
+          {overflows ? (
+            <div className="wrapped-marquee-track">
+              <span ref={titleTextRef}>{songTitle}</span>
+              <span aria-hidden="true">{songTitle}</span>
+            </div>
+          ) : (
+            <span ref={titleTextRef} className="block truncate">
+              {songTitle}
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -24,6 +24,7 @@ import { OPEN_UPDATES_EVENT } from '@/lib/updates'
 import { Toaster } from '@/components/toaster'
 import { UpdateReminder } from '@/components/update-reminder'
 import { NewBuildPrompt } from '@/components/new-build-prompt'
+import { WrappedPlayer } from '@/components/wrapped-player'
 import { usePremium } from '@/hooks/use-premium'
 import { I18nProvider, useI18n } from '@/i18n'
 import { apiFetch, logout } from '@/lib/api'
@@ -535,6 +536,7 @@ function App() {
                 <CommandPalette />
                 <UpdateReminder />
                 <NewBuildPrompt />
+                <WrappedPlayer />
               </AppShell>
             </AuthGate>
           </BrowserRouter>
