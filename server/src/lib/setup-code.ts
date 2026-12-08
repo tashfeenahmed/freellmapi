@@ -1,4 +1,5 @@
 import { createOneTimeCode } from './one-time-code.js';
+import { isLocalOnlyDockerInstall } from './docker-local.js';
 
 // One-time first-run setup code.
 //
@@ -19,8 +20,18 @@ export function generateSetupCode(): string {
   const code = _code.generate();
   console.log('');
   console.log('  First-run setup code: ' + code);
-  console.log('  A browser on this machine can finish setup without it. From any');
-  console.log('  other device, enter this code to create the first account.');
+  if (isLocalOnlyDockerInstall()) {
+    console.log('  A browser on this machine can create the first account without it.');
+    console.log('  From any other device, enter this code in the dashboard.');
+    console.log('  To see it again: docker compose logs freellmapi');
+  } else if (process.env.FREELLMAPI_INSTALL_METHOD === 'docker') {
+    console.log('  Enter this code in the dashboard to create the first account.');
+    console.log('  In Docker every browser needs it, even one on this machine.');
+    console.log('  To see it again: docker compose logs freellmapi');
+  } else {
+    console.log('  A browser on this machine can finish setup without it. From any');
+    console.log('  other device, enter this code to create the first account.');
+  }
   console.log('');
   return code;
 }
