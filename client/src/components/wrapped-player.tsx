@@ -10,12 +10,12 @@ import {
 function CdDiscIcon({ spinning }: { spinning: boolean }) {
   return (
     <span
-      className={`relative inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-gradient-to-tr from-zinc-900 via-zinc-700 to-zinc-800 shadow-inner ${
+      className={`relative inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-white/25 bg-gradient-to-tr from-zinc-900 via-zinc-700 to-zinc-800 shadow-inner ${
         spinning ? 'wrapped-disc-spinning' : ''
       }`}
       aria-hidden="true"
     >
-      <span className="size-2 rounded-full border border-white/40 bg-background" />
+      <span className="size-1.5 rounded-full border border-white/40 bg-background" />
     </span>
   )
 }
@@ -188,14 +188,14 @@ export function WrappedPlayer({ active }: { active: boolean }) {
   }
 
   return (
-    <div className="pointer-events-auto absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
+    <div className="pointer-events-auto absolute top-2.5 right-2.5 z-10">
       {/* Visually hidden audio-only YouTube player container (no video shown) */}
       <div ref={containerRef} className="sr-only" aria-hidden="true" />
 
       <div
         role="region"
         aria-label={t('analytics.wrapped.title')}
-        className="flex w-[220px] items-center gap-2.5 rounded-full border border-white/15 bg-zinc-950/90 px-2.5 py-1.5 text-zinc-50 shadow-lg backdrop-blur-md transition-all"
+        className="flex w-[136px] sm:w-[152px] items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/90 px-1.5 py-1 text-zinc-50 shadow-lg backdrop-blur-md transition-all"
       >
         <button
           type="button"
@@ -208,7 +208,7 @@ export function WrappedPlayer({ active }: { active: boolean }) {
 
         <div
           ref={titleWrapRef}
-          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs font-medium"
+          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-[10px] font-medium leading-none"
         >
           {overflows ? (
             <div className="wrapped-marquee-track">
