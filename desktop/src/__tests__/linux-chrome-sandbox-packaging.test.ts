@@ -16,6 +16,8 @@ const desktopRoot = resolve(here, '../..');
 const builderConfigPath = join(desktopRoot, 'electron-builder.yml');
 const afterPackRel = './scripts/after-pack-linux-sandbox.mjs';
 const afterPackPath = resolve(desktopRoot, afterPackRel);
+const afterInstallRel = 'scripts/linux-after-install.sh';
+const afterInstallPath = resolve(desktopRoot, afterInstallRel);
 
 describe('linux chrome-sandbox packaging (#1229)', () => {
   it('wires afterPack to a script that sets chrome-sandbox mode 4755', () => {
@@ -31,6 +33,29 @@ describe('linux chrome-sandbox packaging (#1229)', () => {
     const source = readFileSync(afterPackPath, 'utf8');
     expect(source).toMatch(/chrome-sandbox/);
     expect(source).toMatch(/0o4755/);
+  });
+
+  // #2360: electron-builder's stock deb/rpm postinst re-chmods chrome-sandbox
+  // based on `unshare --user true`, which runs as root during postinst and so
+  // always looks like user namespaces are usable — even on a distro (Ubuntu
+  // 23.10+ among them) that blocks them for the unprivileged user who actually
+  // runs the app. That silently undoes the afterPack chmod above, leaves the
+  // installed app with no sandbox Chromium's GPU process can use, and the
+  // whole app dies at launch with no visible window and no visible error.
+  it('replaces the stock deb/rpm postinst with one that always sets chrome-sandbox 4755', () => {
+    const config = yaml.load(readFileSync(builderConfigPath, 'utf8')) as {
+      deb?: { afterInstall?: string };
+      rpm?: { afterInstall?: string };
+    };
+    expect(config.deb?.afterInstall).toBe(afterInstallRel);
+    expect(config.rpm?.afterInstall).toBe(afterInstallRel);
+    expect(existsSync(afterInstallPath)).toBe(true);
+
+    const source = readFileSync(afterInstallPath, 'utf8');
+    expect(source).toMatch(/chmod 4755 '\/opt\/\$\{sanitizedProductName\}\/chrome-sandbox'/);
+    // The stock template's unreliable-as-root probe must be gone, not just
+    // shadowed by a later unconditional chmod.
+    expect(source).not.toMatch(/unshare --user true/);
   });
 
   describe('afterPack helper', () => {

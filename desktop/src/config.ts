@@ -24,8 +24,10 @@ export interface DesktopConfig {
   // Windows user the app is running; the tray icon starts out hidden in the
   // overflow flyout there (#1353).
   launchDashboardShown?: boolean;
-  // Windows GPU-process recovery step for one app version (#1759). See
-  // gpu-recovery.ts.
+  // GPU-process recovery step for one app version: Windows LPAC/ACL (#1759,
+  // gpu-recovery.ts) or a Linux GPU crash with no fallback (#2360,
+  // gpu-recovery-linux.ts). The two step sets overlap ('no-sandbox'/'no-gpu'),
+  // so one field covers both; each platform only ever reads its own steps.
   gpuRecovery?: GpuRecoveryState;
 }
 
