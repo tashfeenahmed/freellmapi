@@ -912,8 +912,6 @@
         "sendTried": "Ụdị ole ị nwalere",
         "notPrompts": "Enweghị prompt ma ọ bụ nzaghachi",
         "notEndpoints": "Enweghị URL endpoint ahaziri ma ọ bụ aha ụdị",
-        "showData": "Hụ data kpọmkwem",
-        "hideData": "Zoo data",
         "period": "{from} ruo {to} · arịrịọ {requests}",
         "make": "Mepụta Wrapped m",
         "sending": "Na-eziga…",

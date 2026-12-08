@@ -11,7 +11,7 @@ In December, the Analytics page shows a **2026 Wrapped** button. It makes a shor
 
 ## What is sent, and when
 
-Nothing is sent until the user presses **Make my Wrapped**. The dialog lists what is sent and can show the exact JSON (`GET /api/analytics/wrapped/video/preview`).
+Nothing is sent until the user presses **Make my Wrapped**. The dialog lists what is sent. `GET /api/analytics/wrapped/video/preview` returns the exact payload (the dialog uses it for the date range line).
 
 - **Sent:** request and token totals for the year, requests per day, top 5 models, top 6 providers, how many models and providers were tried, success rate, app version, platform (`desktop` / `docker` / `server`), UI locale, and a random install id (`settings.wrapped_install_id`).
 - **Never sent:** prompts, replies, API keys, key labels, custom endpoint URLs or custom model names. Every custom endpoint is sent as `custom` / "Custom model".

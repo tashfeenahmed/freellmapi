@@ -912,8 +912,6 @@
         "sendTried": "ስንት ሞዴሎችን እንደሞከሩ",
         "notPrompts": "ምንም ጥያቄ ጽሑፍ ወይም ምላሽ የለም",
         "notEndpoints": "ምንም የራስዎ endpoint URL ወይም የሞዴል ስም የለም",
-        "showData": "ትክክለኛውን ውሂብ ይመልከቱ",
-        "hideData": "ውሂቡን ደብቅ",
         "period": "ከ{from} እስከ {to} · {requests} ጥያቄዎች",
         "make": "የእኔን Wrapped ሥራ",
         "sending": "በመላክ ላይ…",

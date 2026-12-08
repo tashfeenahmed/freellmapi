@@ -912,8 +912,6 @@
         "sendTried": "आपने कितने मॉडल आज़माए",
         "notPrompts": "कोई प्रॉम्प्ट या जवाब नहीं",
         "notEndpoints": "कोई कस्टम एंडपॉइंट URL या मॉडल नाम नहीं",
-        "showData": "सटीक डेटा देखें",
-        "hideData": "डेटा छिपाएं",
         "period": "{from} से {to} · {requests} अनुरोध",
         "make": "मेरा Wrapped बनाएं",
         "sending": "भेजा जा रहा है…",

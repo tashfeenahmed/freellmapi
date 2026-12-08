@@ -912,8 +912,6 @@
         "sendTried": "Hoeveel modellen je hebt geprobeerd",
         "notPrompts": "Geen prompts of antwoorden",
         "notEndpoints": "Geen eigen endpoint-URL's of modelnamen",
-        "showData": "Bekijk de exacte gegevens",
-        "hideData": "Gegevens verbergen",
         "period": "{from} tot {to} · {requests} verzoeken",
         "make": "Maak mijn Wrapped",
         "sending": "Verzenden…",

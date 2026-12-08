@@ -912,8 +912,6 @@
         "sendTried": "Kolik modelů jste vyzkoušeli",
         "notPrompts": "Žádné prompty ani odpovědi",
         "notEndpoints": "Žádné vlastní URL endpointů ani názvy modelů",
-        "showData": "Zobrazit přesná data",
-        "hideData": "Skrýt data",
         "period": "{from} až {to} · požadavky: {requests}",
         "make": "Vytvořit můj Wrapped",
         "sending": "Odesílání…",

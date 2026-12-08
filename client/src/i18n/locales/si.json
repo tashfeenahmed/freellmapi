@@ -912,8 +912,6 @@
         "sendTried": "ඔබ උත්සාහ කළ මාදිලි ගණන",
         "notPrompts": "ප්‍රොම්ප්ට් හෝ පිළිතුරු නැත",
         "notEndpoints": "අභිරුචි endpoint URL හෝ මාදිලි නම් නැත",
-        "showData": "නිවැරදි දත්ත බලන්න",
-        "hideData": "දත්ත සඟවන්න",
         "period": "{from} සිට {to} දක්වා · ඉල්ලීම් {requests}",
         "make": "මගේ Wrapped සාදන්න",
         "sending": "යවමින්…",

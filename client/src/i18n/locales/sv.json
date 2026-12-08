@@ -912,8 +912,6 @@
         "sendTried": "Hur många modeller du har testat",
         "notPrompts": "Inga prompter eller svar",
         "notEndpoints": "Inga egna endpoint-URL:er eller modellnamn",
-        "showData": "Se exakta data",
-        "hideData": "Dölj data",
         "period": "{from} till {to} · {requests} förfrågningar",
         "make": "Skapa min Wrapped",
         "sending": "Skickar…",

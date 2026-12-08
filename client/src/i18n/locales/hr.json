@@ -912,8 +912,6 @@
         "sendTried": "Koliko ste modela isprobali",
         "notPrompts": "Bez upita i odgovora",
         "notEndpoints": "Bez vlastitih URL-ova krajnjih točaka i naziva modela",
-        "showData": "Pogledaj točne podatke",
-        "hideData": "Sakrij podatke",
         "period": "Od {from} do {to} · zahtjeva: {requests}",
         "make": "Izradi moj Wrapped",
         "sending": "Slanje…",

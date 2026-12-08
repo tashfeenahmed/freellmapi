@@ -912,8 +912,6 @@
         "sendTried": "ចំនួនម៉ូដែលដែលអ្នកបានសាកល្បង",
         "notPrompts": "គ្មាន prompt ឬការឆ្លើយតប",
         "notEndpoints": "គ្មាន URL endpoint ផ្ទាល់ខ្លួន ឬឈ្មោះម៉ូដែល",
-        "showData": "មើលទិន្នន័យពិតប្រាកដ",
-        "hideData": "លាក់ទិន្នន័យ",
         "period": "{from} ដល់ {to} · សំណើ {requests}",
         "make": "បង្កើត Wrapped របស់ខ្ញុំ",
         "sending": "កំពុងផ្ញើ…",

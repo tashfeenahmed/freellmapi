@@ -912,8 +912,6 @@
         "sendTried": "Quantos modelos experimentaste",
         "notPrompts": "Sem prompts nem respostas",
         "notEndpoints": "Sem URLs de endpoints personalizados nem nomes de modelos",
-        "showData": "Ver os dados exatos",
-        "hideData": "Ocultar os dados",
         "period": "De {from} a {to} · {requests} pedidos",
         "make": "Criar o meu Wrapped",
         "sending": "A enviar…",

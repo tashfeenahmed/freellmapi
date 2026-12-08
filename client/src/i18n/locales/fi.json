@@ -912,8 +912,6 @@
         "sendTried": "Kuinka monta mallia kokeilit",
         "notPrompts": "Ei kehotteita eikä vastauksia",
         "notEndpoints": "Ei omien päätepisteiden URL-osoitteita eikä mallien nimiä",
-        "showData": "Näytä tarkat tiedot",
-        "hideData": "Piilota tiedot",
         "period": "{from}–{to} · {requests} pyyntöä",
         "make": "Tee oma Wrapped",
         "sending": "Lähetetään…",

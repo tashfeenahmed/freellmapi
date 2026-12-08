@@ -912,8 +912,6 @@
         "sendTried": "Câte modele ai încercat",
         "notPrompts": "Fără prompturi sau răspunsuri",
         "notEndpoints": "Fără URL-uri de endpointuri personalizate sau nume de modele",
-        "showData": "Vezi datele exacte",
-        "hideData": "Ascunde datele",
         "period": "{from} - {to} · {requests} cereri",
         "make": "Creează-mi Wrapped",
         "sending": "Se trimite…",

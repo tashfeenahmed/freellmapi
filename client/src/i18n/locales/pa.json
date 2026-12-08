@@ -912,8 +912,6 @@
         "sendTried": "ਤੁਸੀਂ ਕਿੰਨੇ ਮਾਡਲ ਅਜ਼ਮਾਏ",
         "notPrompts": "ਕੋਈ ਪ੍ਰੋਂਪਟ ਜਾਂ ਜਵਾਬ ਨਹੀਂ",
         "notEndpoints": "ਕੋਈ ਕਸਟਮ ਐਂਡਪੁਆਇੰਟ URL ਜਾਂ ਮਾਡਲ ਦੇ ਨਾਂ ਨਹੀਂ",
-        "showData": "ਸਹੀ ਡੇਟਾ ਵੇਖੋ",
-        "hideData": "ਡੇਟਾ ਲੁਕਾਓ",
         "period": "{from} ਤੋਂ {to} · {requests} ਬੇਨਤੀਆਂ",
         "make": "ਮੇਰਾ Wrapped ਬਣਾਓ",
         "sending": "ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ…",

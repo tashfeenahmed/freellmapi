@@ -912,8 +912,6 @@
         "sendTried": "Quanti modelli hai provato",
         "notPrompts": "Nessun prompt o risposta",
         "notEndpoints": "Nessun URL di endpoint personalizzato o nome di modello",
-        "showData": "Vedi i dati esatti",
-        "hideData": "Nascondi i dati",
         "period": "Dal {from} al {to} · {requests} richieste",
         "make": "Crea il mio Wrapped",
         "sending": "Invio in corso…",

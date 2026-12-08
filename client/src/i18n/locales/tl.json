@@ -912,8 +912,6 @@
         "sendTried": "Ilang model ang sinubukan mo",
         "notPrompts": "Walang prompt o sagot",
         "notEndpoints": "Walang custom endpoint URL o pangalan ng model",
-        "showData": "Tingnan ang eksaktong data",
-        "hideData": "Itago ang data",
         "period": "{from} hanggang {to} · {requests} request",
         "make": "Gawin ang Wrapped ko",
         "sending": "Ipinapadala…",

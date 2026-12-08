@@ -912,8 +912,6 @@
         "sendTried": "Kiek modelių išbandėte",
         "notPrompts": "Jokių užklausų tekstų ar atsakymų",
         "notEndpoints": "Jokių savų galinių taškų URL ar modelių pavadinimų",
-        "showData": "Peržiūrėti tikslius duomenis",
-        "hideData": "Slėpti duomenis",
         "period": "Nuo {from} iki {to} · užklausų: {requests}",
         "make": "Sukurti mano Wrapped",
         "sending": "Siunčiama…",

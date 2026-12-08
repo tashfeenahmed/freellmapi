@@ -912,8 +912,6 @@
         "sendTried": "Idadi ya modeli ulizojaribu",
         "notPrompts": "Hakuna maagizo wala majibu",
         "notEndpoints": "Hakuna URL za endpoint maalum wala majina ya modeli",
-        "showData": "Tazama data halisi",
-        "hideData": "Ficha data",
         "period": "{from} hadi {to} · maombi {requests}",
         "make": "Tengeneza Wrapped yangu",
         "sending": "Inatuma…",

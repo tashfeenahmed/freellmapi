@@ -912,8 +912,6 @@
         "sendTried": "כמה מודלים ניסיתם",
         "notPrompts": "בלי פרומפטים או תשובות",
         "notEndpoints": "בלי כתובות URL של נקודות קצה מותאמות או שמות מודלים",
-        "showData": "הצגת הנתונים המדויקים",
-        "hideData": "הסתרת הנתונים",
         "period": "{from} עד {to} · {requests} בקשות",
         "make": "יצירת ה-Wrapped שלי",
         "sending": "שולח…",

@@ -912,8 +912,6 @@
         "sendTried": "จำนวนโมเดลที่คุณลองใช้",
         "notPrompts": "ไม่มีพรอมต์หรือคำตอบ",
         "notEndpoints": "ไม่มี URL ของ endpoint ที่กำหนดเองหรือชื่อโมเดล",
-        "showData": "ดูข้อมูลที่ส่งจริง",
-        "hideData": "ซ่อนข้อมูล",
         "period": "{from} ถึง {to} · {requests} คำขอ",
         "make": "สร้าง Wrapped ของฉัน",
         "sending": "กำลังส่ง…",

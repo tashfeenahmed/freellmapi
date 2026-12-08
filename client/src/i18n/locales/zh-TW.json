@@ -912,8 +912,6 @@
         "sendTried": "你試用過多少個模型",
         "notPrompts": "不含提示詞或回覆",
         "notEndpoints": "不含自訂端點 URL 或模型名稱",
-        "showData": "查看確切資料",
-        "hideData": "隱藏資料",
         "period": "{from} 至 {to} · {requests} 次請求",
         "make": "製作我的 Wrapped",
         "sending": "傳送中…",

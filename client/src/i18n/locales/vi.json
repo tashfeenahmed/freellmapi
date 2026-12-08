@@ -912,8 +912,6 @@
         "sendTried": "Số mô hình bạn đã thử",
         "notPrompts": "Không có prompt hay phản hồi",
         "notEndpoints": "Không có URL endpoint tùy chỉnh hay tên mô hình",
-        "showData": "Xem dữ liệu chính xác",
-        "hideData": "Ẩn dữ liệu",
         "period": "{from} đến {to} · {requests} yêu cầu",
         "make": "Tạo Wrapped của tôi",
         "sending": "Đang gửi…",

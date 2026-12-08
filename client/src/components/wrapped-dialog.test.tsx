@@ -73,16 +73,13 @@ describe('WrappedDialog', () => {
     }) as typeof apiFetch)
   }
 
-  const button = (text: string) =>
-    [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
-
   it('shows loading skeleton while fetching', async () => {
     vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}))
     await renderDialog(true)
     expect(document.body.querySelector('[data-slot="skeleton"]')).not.toBeNull()
   })
 
-  it('video tab lists what is sent, shows the exact data, and sends only on the button', async () => {
+  it('lists what is sent and sends only on the button', async () => {
     routeApi(() => Promise.reject(new Error('unexpected')), {
       post: {
         video: { id: 'AbCdEf123456', shareUrl: 'https://freellmapi.co/wrapped/AbCdEf123456', ownerUrl: 'https://freellmapi.co/wrapped/AbCdEf123456#key=k', expiresAt: '2027-01-07T00:00:00.000Z', createdAt: '2026-12-08T00:00:00.000Z' },
@@ -98,10 +95,7 @@ describe('WrappedDialog', () => {
     expect(text).not.toMatch(/\bIP\b/)
     expect(vi.mocked(apiFetch).mock.calls.some(([p]) => p === '/api/analytics/wrapped/video')).toBe(false)
 
-    await act(async () => {
-      button('See the exact data')!.click()
-    })
-    expect(document.body.querySelector('pre')?.textContent).toContain('"requests": 53112')
+    expect(document.body.textContent).not.toContain('See the exact data')
 
     await act(async () => {
       [...document.body.querySelectorAll('button')].find((b) => b.textContent?.includes('Make my Wrapped'))!.click()

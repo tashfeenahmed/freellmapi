@@ -912,8 +912,6 @@
         "sendTried": "Nechta modelni sinab ko‘rganingiz",
         "notPrompts": "Promptlar va javoblar yo‘q",
         "notEndpoints": "Maxsus endpoint URL manzillari va model nomlari yo‘q",
-        "showData": "Aniq ma’lumotlarni ko‘rish",
-        "hideData": "Ma’lumotlarni yashirish",
         "period": "{from} - {to} · {requests} ta so‘rov",
         "make": "Wrapped-imni yaratish",
         "sending": "Yuborilmoqda…",

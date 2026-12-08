@@ -912,8 +912,6 @@
         "sendTried": "Πόσα μοντέλα δοκιμάσατε",
         "notPrompts": "Χωρίς prompts ή απαντήσεις",
         "notEndpoints": "Χωρίς URL δικών σας endpoints ή ονόματα μοντέλων",
-        "showData": "Δείτε τα ακριβή δεδομένα",
-        "hideData": "Απόκρυψη δεδομένων",
         "period": "{from} έως {to} · {requests} αιτήματα",
         "make": "Φτιάξε το Wrapped μου",
         "sending": "Αποστολή…",

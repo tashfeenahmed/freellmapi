@@ -912,8 +912,6 @@
         "sendTried": "사용해 본 모델 수",
         "notPrompts": "프롬프트나 답변은 보내지 않음",
         "notEndpoints": "사용자 지정 엔드포인트 URL이나 모델 이름은 보내지 않음",
-        "showData": "정확한 데이터 보기",
-        "hideData": "데이터 숨기기",
         "period": "{from}~{to} · 요청 {requests}건",
         "make": "내 Wrapped 만들기",
         "sending": "보내는 중…",

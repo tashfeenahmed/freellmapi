@@ -98,7 +98,6 @@ export function WrappedDialog({
 function WrappedVideoPanel({ open }: { open: boolean }) {
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
-  const [showData, setShowData] = useState(false)
   const [copied, setCopied] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
 
@@ -248,18 +247,6 @@ function WrappedVideoPanel({ open }: { open: boolean }) {
             {t(`analytics.wrapped.video.${k}`)}
           </p>
         ))}
-        <button
-          type="button"
-          className="text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground pt-1"
-          onClick={() => setShowData(v => !v)}
-        >
-          {showData ? t('analytics.wrapped.video.hideData') : t('analytics.wrapped.video.showData')}
-        </button>
-        {showData && (
-          <pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-background p-2 text-[10.5px] leading-snug font-mono">
-            {JSON.stringify(payload, null, 2)}
-          </pre>
-        )}
       </div>
       <p className="text-xs text-muted-foreground">
         {t('analytics.wrapped.video.period', {

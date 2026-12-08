@@ -912,8 +912,6 @@
         "sendTried": "Hvor mange modeller du har prøvet",
         "notPrompts": "Ingen prompts eller svar",
         "notEndpoints": "Ingen egne endpoint-URL'er eller modelnavne",
-        "showData": "Se de præcise data",
-        "hideData": "Skjul dataene",
         "period": "{from} til {to} · {requests} forespørgsler",
         "make": "Lav min Wrapped",
         "sending": "Sender…",

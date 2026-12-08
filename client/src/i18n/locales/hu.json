@@ -912,8 +912,6 @@
         "sendTried": "Hány modellt próbáltál ki",
         "notPrompts": "Nincsenek promptok és válaszok",
         "notEndpoints": "Nincsenek saját végpont-URL-ek és modellnevek",
-        "showData": "Pontos adatok megtekintése",
-        "hideData": "Adatok elrejtése",
         "period": "{from} és {to} között · {requests} kérés",
         "make": "Wrapped elkészítése",
         "sending": "Küldés…",

@@ -912,8 +912,6 @@
         "sendTried": "Kaç model denediğin",
         "notPrompts": "Prompt veya yanıt yok",
         "notEndpoints": "Özel uç nokta URL'si veya model adı yok",
-        "showData": "Tam verileri gör",
-        "hideData": "Verileri gizle",
         "period": "{from} - {to} · {requests} istek",
         "make": "Wrapped'ımı oluştur",
         "sending": "Gönderiliyor…",

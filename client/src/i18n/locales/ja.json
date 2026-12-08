@@ -912,8 +912,6 @@
         "sendTried": "試したモデルの数",
         "notPrompts": "プロンプトや返信は含みません",
         "notEndpoints": "カスタムエンドポイントの URL やモデル名は含みません",
-        "showData": "送信データを確認",
-        "hideData": "データを隠す",
         "period": "{from} から {to} · {requests} 件のリクエスト",
         "make": "Wrapped を作成",
         "sending": "送信中…",

@@ -912,8 +912,6 @@
         "sendTried": "Samfura nawa ka gwada",
         "notPrompts": "Babu umarni ko amsoshi",
         "notEndpoints": "Babu URL na endpoint na musamman ko sunayen samfura",
-        "showData": "Duba ainihin bayanan",
-        "hideData": "Ɓoye bayanan",
         "period": "Daga {from} zuwa {to} · buƙatu {requests}",
         "make": "Ƙirƙiri Wrapped ɗina",
         "sending": "Ana aikawa…",

@@ -912,8 +912,6 @@
         "sendTried": "Iye àwòṣe tí o ti gbìyànjú",
         "notPrompts": "Kò sí àwọn prompt tàbí ìdáhùn",
         "notEndpoints": "Kò sí URL endpoint àdáni tàbí orúkọ àwòṣe",
-        "showData": "Wo dátà gangan",
-        "hideData": "Fi dátà pamọ́",
         "period": "{from} sí {to} · ìbéèrè {requests}",
         "make": "Ṣe Wrapped mi",
         "sending": "Ó ń fi ránṣẹ́…",

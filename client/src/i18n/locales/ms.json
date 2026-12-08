@@ -912,8 +912,6 @@
         "sendTried": "Berapa banyak model yang anda cuba",
         "notPrompts": "Tiada prompt atau balasan",
         "notEndpoints": "Tiada URL endpoint tersuai atau nama model",
-        "showData": "Lihat data tepat",
-        "hideData": "Sembunyikan data",
         "period": "{from} hingga {to} · {requests} permintaan",
         "make": "Buat Wrapped saya",
         "sending": "Menghantar…",

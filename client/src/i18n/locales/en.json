@@ -971,8 +971,6 @@
         "sendTried": "How many models you tried",
         "notPrompts": "No prompts or replies",
         "notEndpoints": "No custom endpoint URLs or model names",
-        "showData": "See the exact data",
-        "hideData": "Hide the data",
         "period": "{from} to {to} · {requests} requests",
         "make": "Make my Wrapped",
         "sending": "Sending…",
