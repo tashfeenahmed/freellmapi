@@ -963,7 +963,8 @@
       "retry": "Retry",
       "error": "Failed to load Wrapped summary.",
       "emptyTitle": "No activity yet",
-      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card.",
+      "tapToPlay": "Tap to play music"
     }
   },
   "logs": {

@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Download, RotateCcw, Share2, Sparkles, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { drawWrapped, type WrappedData } from '@/lib/wrapped-canvas'
+import { assignWrappedSong, ensureYouTubeIframeApi } from '@/lib/wrapped-music'
+import { WrappedPlayer } from '@/components/wrapped-player'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -54,6 +56,13 @@ export function WrappedDialog({
   })
 
   const hasData = !!data && data.totalRequests > 0
+  const assignedSong = hasData && data ? assignWrappedSong(data) : null
+
+  // Load the YouTube IFrame API as early as possible when the user opens Wrapped.
+  useEffect(() => {
+    if (!open) return
+    ensureYouTubeIframeApi().catch(() => undefined)
+  }, [open])
 
   useEffect(() => {
     if (!open || !hasData || !data || !canvasRef.current) {
@@ -153,6 +162,13 @@ export function WrappedDialog({
               ref={canvasRef}
               className="w-full max-w-[320px] sm:max-w-[360px] aspect-[9/16] rounded-2xl border bg-black shadow-lg mx-auto block"
             />
+            {open && assignedSong && (
+              <WrappedPlayer
+                videoId={assignedSong.id}
+                songTitle={`${assignedSong.title} — ${assignedSong.artist}`}
+                cardRendered={rendered}
+              />
+            )}
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button size="sm" onClick={handleDownload} disabled={!rendered}>
                 <Download className="size-3.5" />

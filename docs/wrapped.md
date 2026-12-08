@@ -20,6 +20,8 @@ AnalyticsPage.tsx
                                                      └─ server/src/lib/wrapped-config.ts
         └─ drawWrapped(canvas, data) ──▶ client/src/lib/wrapped-canvas.ts
               └─ /favicon.svg + document.fonts.ready -> 1080x1920 PNG (Download / Web Share)
+        └─ assignWrappedSong(data)    ──▶ client/src/lib/wrapped-music.ts
+              └─ WrappedPlayer.tsx    ──▶ YouTube IFrame API (autoplay + loop + native controls)
 ```
 
 ### Files
@@ -31,7 +33,9 @@ AnalyticsPage.tsx
   - `server/src/routes/analytics.ts` — `GET /api/analytics/wrapped/status` and `GET /api/analytics/wrapped` (mounted behind `requireAuth` in `server/src/app.ts`)
 - **Client**
   - `client/src/lib/wrapped-canvas.ts` — `drawWrapped()`, `formatCompactNumber()`, `formatWrappedDateRange()`, `truncateText()`
-  - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, loading/empty/error states, PNG download, `navigator.share`)
+  - `client/src/lib/wrapped-music.ts` — `WRAPPED_SONGS` catalog (24 tracks) and fractional `assignWrappedSong()` selector
+  - `client/src/components/wrapped-player.tsx` — `WrappedPlayer` and `ensureYouTubeIframeApi()` (YouTube IFrame playback)
+  - `client/src/components/wrapped-dialog.tsx` — `WrappedDialog` (range toggle, canvas preview, music player, loading/empty/error states, PNG download, `navigator.share`)
   - `client/src/pages/AnalyticsPage.tsx` — status query + conditional **Wrapped** button in `PageHeader`
   - `client/src/i18n/locales/*.json` — `analytics.wrapped.*` keys across all 60 locales
 - **Tests**
@@ -39,7 +43,9 @@ AnalyticsPage.tsx
   - `server/src/__tests__/lib/wrapped-status.test.ts`
   - `server/src/__tests__/routes/analytics-wrapped.test.ts`
   - `client/src/lib/wrapped-canvas.test.ts`
+  - `client/src/lib/wrapped-music.test.ts`
   - `client/src/components/wrapped-dialog.test.tsx`
+  - `client/src/components/wrapped-player.test.tsx`
 
 ---
 
@@ -131,7 +137,19 @@ When inactive (disabled, outside `[WRAPPED_START, WRAPPED_END]`, or invalid date
 
 ---
 
-## 8. Testing
+## 8. Music Playback & Song Assignment
+
+- **Song Assignment (`client/src/lib/wrapped-music.ts`)**: `assignWrappedSong(data)` combines 7 small fractional signals in `[0, 1)` — output token ratio, input token ratio, top model share, top provider share, sub-1K average tokens per request, model/provider diversity, and an FNV-1a hash of `(genre.title, topModels[0].name, topProviders[0].name)` — to deterministically select from 24 tracks in `WRAPPED_SONGS`. Even low-usage users (`1`–`5` requests) get varied songs, and reopening returns the same song.
+- **Playback Lifecycle (`client/src/components/wrapped-player.tsx`)**:
+  - `ensureYouTubeIframeApi()` starts loading `https://www.youtube.com/iframe_api` as soon as the dialog opens.
+  - Creates **one** `YT.Player` per open session (`controls: 1`, `playsinline: 1`, `loop: 1`) with YouTube's native controls visible and unobstructed (no custom Play/Stop/Mute/Volume buttons or overlays).
+  - Starts playback automatically once both `cardRendered` and `onReady` are true, loops on `ENDED`, and respects user pause/mute without auto-resuming or unmuting.
+  - If autoplay with sound is blocked, shows a single **Tap to play music** button (`analytics.wrapped.tapToPlay`) and hides it once `PLAYING` fires.
+  - Re-rendering or toggling `30d`/`90d` does not create a second player or restart playback; closing the dialog or leaving the page calls `stopVideo()` and `destroy()`. If the video fails (`onError` or script load error), the card renders without music.
+
+---
+
+## 9. Testing
 
 ```bash
 # Server unit + route tests
@@ -147,7 +165,7 @@ npm run build
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 - **Wrapped button is missing in Analytics**: Check `GET /api/analytics/wrapped/status`. Verify `WRAPPED_ENABLED` is not `false` and today's UTC date is within `[WRAPPED_START, WRAPPED_END]`. Check server logs for `[wrapped] Invalid WRAPPED_START/END` warnings.
 - **Share button is hidden**: Expected on browsers/platforms that do not support `navigator.canShare({ files: [...] })` (most desktop browsers). **Download PNG** remains available.
@@ -155,7 +173,7 @@ npm run build
 
 ---
 
-## 10. Ideas for Improvement
+## 11. Ideas for Improvement
 
 - Add a `range=all` option or year-in-review mode backed by `settings` lifetime counters.
 - Cache the rendered PNG blob per `(range, until)` so repeated Download/Share clicks are instant.
