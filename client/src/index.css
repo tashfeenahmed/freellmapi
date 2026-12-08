@@ -199,8 +199,6 @@
 
 @keyframes wrapped-marquee {
   0% { transform: translateX(0%); }
-  15% { transform: translateX(0%); }
-  85% { transform: translateX(-50%); }
   100% { transform: translateX(-50%); }
 }
 
@@ -210,9 +208,11 @@
 
 .wrapped-marquee-track {
   display: inline-flex;
-  gap: 2rem;
+  align-items: center;
+  width: max-content;
   white-space: nowrap;
-  animation: wrapped-marquee 10s linear infinite;
+  will-change: transform;
+  animation: wrapped-marquee 8s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

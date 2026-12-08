@@ -118,6 +118,7 @@ describe('WrappedPlayer', () => {
     })
     expect(container.textContent).toContain('Ambient Synthwave Track')
     expect(container.querySelector('.wrapped-disc-spinning')).not.toBeNull()
+    expect(container.querySelector('.wrapped-marquee-track')).not.toBeNull()
 
     // Clicking the CD disc pauses playback and stops disc spin
     const discBtn = container.querySelector('button')!

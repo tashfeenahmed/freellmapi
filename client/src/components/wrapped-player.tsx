@@ -24,24 +24,10 @@ export function WrappedPlayer({ active }: { active: boolean }) {
   const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<YouTubePlayerInstance | null>(null)
-  const titleWrapRef = useRef<HTMLDivElement | null>(null)
-  const titleTextRef = useRef<HTMLSpanElement | null>(null)
   const userPausedRef = useRef(false)
-
   const [isPlaying, setIsPlaying] = useState(false)
   const [songTitle, setSongTitle] = useState('Wrapped Radio')
-  const [overflows, setOverflows] = useState(false)
   const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const wrap = titleWrapRef.current
-    const text = titleTextRef.current
-    if (!wrap || !text) {
-      setOverflows(false)
-      return
-    }
-    setOverflows(text.scrollWidth > wrap.clientWidth)
-  }, [songTitle, active])
 
   // Stop audio when the application/tab is not on display (visibilitychange / pagehide).
   useEffect(() => {
@@ -201,25 +187,18 @@ export function WrappedPlayer({ active }: { active: boolean }) {
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? `Pause ${songTitle}` : `Play ${songTitle}`}
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CdDiscIcon spinning={isPlaying} />
         </button>
 
         <div
-          ref={titleWrapRef}
-          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-[10px] font-medium leading-none"
+          className="flex h-5 min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-[10px] font-medium leading-none"
         >
-          {overflows ? (
-            <div className="wrapped-marquee-track">
-              <span ref={titleTextRef}>{songTitle}</span>
-              <span aria-hidden="true">{songTitle}</span>
-            </div>
-          ) : (
-            <span ref={titleTextRef} className="block truncate">
-              {songTitle}
-            </span>
-          )}
+          <div className="wrapped-marquee-track">
+            <span className="pr-6">{songTitle}</span>
+            <span className="pr-6" aria-hidden="true">{songTitle}</span>
+          </div>
         </div>
       </div>
     </div>
