@@ -1,5 +1,5 @@
 import { getDb } from '../db/index.js';
-import { endpoints, megaRankId, parseMegaRanks } from '../providers/voidai-meganova.js';
+import { endpoints, megaRankId, parseMegaRanks } from '../providers/daily-gateways.js';
 import { isToolcallDecision } from '../lib/specialist-ids.js';
 import { BEATAPI_BASE_URL } from '../providers/beatapi.js';
 import { APINEX_BASE_URL } from '../providers/apinex.js';
