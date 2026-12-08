@@ -3,7 +3,6 @@ import { useI18n } from '@/i18n'
 import {
   ensureYouTubeIframeApi,
   pickRandomPlaylistIndex,
-  useWrappedMusicActive,
   WRAPPED_PLAYLIST_ID,
   type YouTubePlayerInstance,
 } from '@/lib/wrapped-music'
@@ -21,9 +20,8 @@ function CdDiscIcon({ spinning }: { spinning: boolean }) {
   )
 }
 
-export function WrappedPlayer() {
+export function WrappedPlayer({ active }: { active: boolean }) {
   const { t } = useI18n()
-  const active = useWrappedMusicActive()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<YouTubePlayerInstance | null>(null)
   const titleWrapRef = useRef<HTMLDivElement | null>(null)
@@ -44,6 +42,37 @@ export function WrappedPlayer() {
     }
     setOverflows(text.scrollWidth > wrap.clientWidth)
   }, [songTitle, active])
+
+  // Stop audio when the application/tab is not on display (visibilitychange / pagehide).
+  useEffect(() => {
+    if (!active) return
+    const stopForHidden = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        userPausedRef.current = true
+        setIsPlaying(false)
+        try {
+          playerRef.current?.stopVideo?.()
+        } catch {
+          // Ignore errors if player is not ready.
+        }
+      }
+    }
+    const stopOnPageHide = () => {
+      userPausedRef.current = true
+      setIsPlaying(false)
+      try {
+        playerRef.current?.stopVideo?.()
+      } catch {
+        // Ignore errors if player is not ready.
+      }
+    }
+    document.addEventListener('visibilitychange', stopForHidden)
+    window.addEventListener('pagehide', stopOnPageHide)
+    return () => {
+      document.removeEventListener('visibilitychange', stopForHidden)
+      window.removeEventListener('pagehide', stopOnPageHide)
+    }
+  }, [active])
 
   useEffect(() => {
     if (!active || playerRef.current) return
@@ -67,6 +96,7 @@ export function WrappedPlayer() {
           events: {
             onReady: (event) => {
               if (cancelled) return
+              if (typeof document !== 'undefined' && document.hidden) return
               const target = event.target
               const list = target.getPlaylist?.()
               if (list && list.length > 0 && target.playVideoAt) {
@@ -93,7 +123,7 @@ export function WrappedPlayer() {
                 setIsPlaying(false)
               } else if (state === ENDED) {
                 setIsPlaying(false)
-                if (!userPausedRef.current) {
+                if (!userPausedRef.current && !(typeof document !== 'undefined' && document.hidden)) {
                   const list = event.target.getPlaylist?.()
                   const current = event.target.getPlaylistIndex?.()
                   if (list && list.length > 0 && event.target.playVideoAt) {
@@ -126,6 +156,7 @@ export function WrappedPlayer() {
     }
   }, [active])
 
+  // Stop and destroy when the Wrapped card closes or unmounts.
   useEffect(() => {
     return () => {
       if (playerRef.current) {
@@ -157,23 +188,19 @@ export function WrappedPlayer() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-40">
+    <div className="pointer-events-auto absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
       {/* Visually hidden audio-only YouTube player container (no video shown) */}
       <div ref={containerRef} className="sr-only" aria-hidden="true" />
 
       <div
         role="region"
         aria-label={t('analytics.wrapped.title')}
-        className="flex w-[220px] items-center gap-2.5 rounded-full border bg-card/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md transition-all"
+        className="flex w-[220px] items-center gap-2.5 rounded-full border border-white/15 bg-zinc-950/90 px-2.5 py-1.5 text-zinc-50 shadow-lg backdrop-blur-md transition-all"
       >
         <button
           type="button"
           onClick={togglePlay}
-          aria-label={
-            isPlaying
-              ? `Pause ${songTitle}`
-              : `Play ${songTitle}`
-          }
+          aria-label={isPlaying ? `Pause ${songTitle}` : `Play ${songTitle}`}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CdDiscIcon spinning={isPlaying} />
@@ -181,7 +208,7 @@ export function WrappedPlayer() {
 
         <div
           ref={titleWrapRef}
-          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs font-medium text-foreground"
+          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs font-medium"
         >
           {overflows ? (
             <div className="wrapped-marquee-track">

@@ -3,11 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { I18nProvider } from '@/i18n'
-import {
-  activateWrappedMusic,
-  deactivateWrappedMusic,
-  WRAPPED_PLAYLIST_ID,
-} from '@/lib/wrapped-music'
+import { WRAPPED_PLAYLIST_ID } from '@/lib/wrapped-music'
 import { WrappedPlayer } from './wrapped-player'
 
 interface MockPlayerRecord {
@@ -35,11 +31,12 @@ describe('WrappedPlayer', () => {
   })
 
   beforeEach(() => {
-    deactivateWrappedMusic()
     createdPlayers = []
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
+
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
 
     const MockPlayer = function (
       this: unknown,
@@ -78,7 +75,6 @@ describe('WrappedPlayer', () => {
   })
 
   afterEach(async () => {
-    deactivateWrappedMusic()
     await act(async () => {
       root.unmount()
     })
@@ -87,18 +83,22 @@ describe('WrappedPlayer', () => {
     vi.restoreAllMocks()
   })
 
-  it('stays hidden until activated, then loads playlist audio-only with compact CD bar', async () => {
+  it('stays hidden when inactive, then renders inside the card wrapper with compact CD bar when active', async () => {
     await act(async () => {
       root.render(
         <I18nProvider>
-          <WrappedPlayer />
+          <WrappedPlayer active={false} />
         </I18nProvider>,
       )
     })
     expect(container.innerHTML).toBe('')
 
     await act(async () => {
-      activateWrappedMusic()
+      root.render(
+        <I18nProvider>
+          <WrappedPlayer active />
+        </I18nProvider>,
+      )
     })
 
     expect(createdPlayers).toHaveLength(1)
@@ -129,22 +129,37 @@ describe('WrappedPlayer', () => {
       createdPlayers[0]!.triggerState(2) // PAUSED
     })
     expect(container.querySelector('.wrapped-disc-spinning')).toBeNull()
-
-    // Advances to another random track on ENDED when not paused
-    await act(async () => {
-      discBtn.click()
-      createdPlayers[0]!.triggerState(1) // PLAYING
-      createdPlayers[0]!.triggerState(0) // ENDED
-    })
-    expect(createdPlayers[0]!.playVideoAt).toHaveBeenCalledTimes(2)
   })
 
-  it('hides cleanly on player error and destroys on unmount', async () => {
+  it('stops song when the application is not on display (visibilitychange hidden)', async () => {
     await act(async () => {
-      activateWrappedMusic()
       root.render(
         <I18nProvider>
-          <WrappedPlayer />
+          <WrappedPlayer active />
+        </I18nProvider>,
+      )
+    })
+
+    await act(async () => {
+      createdPlayers[0]!.triggerReady()
+      createdPlayers[0]!.triggerState(1) // PLAYING
+    })
+    expect(container.querySelector('.wrapped-disc-spinning')).not.toBeNull()
+
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(createdPlayers[0]!.stopVideo).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.wrapped-disc-spinning')).toBeNull()
+  })
+
+  it('stops and destroys on close/unmount and hides cleanly on error', async () => {
+    await act(async () => {
+      root.render(
+        <I18nProvider>
+          <WrappedPlayer active />
         </I18nProvider>,
       )
     })

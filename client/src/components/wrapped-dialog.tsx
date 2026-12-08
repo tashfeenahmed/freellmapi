@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Download, RotateCcw, Share2, Sparkles, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { drawWrapped, type WrappedData } from '@/lib/wrapped-canvas'
-import { activateWrappedMusic, ensureYouTubeIframeApi } from '@/lib/wrapped-music'
+import { ensureYouTubeIframeApi } from '@/lib/wrapped-music'
+import { WrappedPlayer } from '@/components/wrapped-player'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -61,13 +62,6 @@ export function WrappedDialog({
     if (!open) return
     ensureYouTubeIframeApi().catch(() => undefined)
   }, [open])
-
-  // Start the persistent background playlist player once the card has rendered.
-  useEffect(() => {
-    if (open && rendered && hasData) {
-      activateWrappedMusic()
-    }
-  }, [open, rendered, hasData])
 
   useEffect(() => {
     if (!open || !hasData || !data || !canvasRef.current) {
@@ -163,10 +157,13 @@ export function WrappedDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <canvas
-              ref={canvasRef}
-              className="w-full max-w-[320px] sm:max-w-[360px] aspect-[9/16] rounded-2xl border bg-black shadow-lg mx-auto block"
-            />
+            <div className="relative w-full max-w-[320px] sm:max-w-[360px] mx-auto">
+              <canvas
+                ref={canvasRef}
+                className="w-full aspect-[9/16] rounded-2xl border bg-black shadow-lg block"
+              />
+              {open && rendered && <WrappedPlayer active />}
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button size="sm" onClick={handleDownload} disabled={!rendered}>
                 <Download className="size-3.5" />
