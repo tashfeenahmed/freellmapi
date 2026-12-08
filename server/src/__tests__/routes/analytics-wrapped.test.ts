@@ -3,7 +3,6 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { getDb, initDb } from '../../db/index.js';
 import { nodeSqliteFactory } from '../../db/node-sqlite.js';
-import { classifyWrappedGenre } from '../../lib/wrapped.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 
 let dashToken = '';
@@ -118,8 +117,8 @@ describe('GET /api/analytics/wrapped', () => {
       topProviders: [],
       tokens: { input: 0, output: 0, total: 0 },
       genre: {
-        title: 'Quiet Window',
-        reason: 'No requests recorded in the last 90d.',
+        title: 'Fresh Start',
+        reason: 'No requests recorded in this window yet.',
       },
       totalRequests: 0,
     });
@@ -227,95 +226,44 @@ describe('GET /api/analytics/wrapped', () => {
     expect(serialized).not.toContain('10.20.30.40');
     expect(serialized).not.toContain('192.168.1.99');
   });
-});
 
-describe('classifyWrappedGenre', () => {
-  it('classifies each genre branch deterministically', () => {
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 0,
-        tokens: { input: 0, output: 0, total: 0 },
-        topModels: [],
-        topProviders: [],
-      }).title,
-    ).toBe('Quiet Window');
+  it('computes genre shares over all rows, not only the top 5', async () => {
+    // 10 total requests across 6 providers:
+    // top provider has 4/10 (40% < 70%), top model has 4/10 (40% < 60%),
+    // but if shares were computed over only top 5 (9 requests), 4/9 would still
+    // be < 60%. Use 6 models where top model has 4 requests and 5 others have
+    // 1 each -> 4/9 = 44%, or 6 requests for top model + 4 others with 1 each
+    // across 6 providers: 6/10 = 60% vs if 6 providers and top 5 only had 9:
+    // Better: top provider has 6 requests, 5 other providers have 1 each (11 total).
+    // Over all 11 rows: 6/11 = 54.5% (< 70%, NOT Provider Loyalist -> Free-Tier Explorer!).
+    // Over only top 5 providers (10 rows): 6/10 = 60% (still < 70%).
+    // With 7 total requests across 4 providers? No:
+    // Top provider = 7 requests, 5 other providers = 1 each -> 12 total rows.
+    // Over all 12 rows: 7/12 = 58.3% (< 70%), providerCount = 6 -> Free-Tier Explorer.
+    // Wait: if top 5 providers had 11 rows, 7/11 = 63.6%.
+    // What if top provider = 7, and 6 other providers = 1 each (13 total)?
+    // Over all 13 rows: 7/13 = 53.8%.
+    // What if top provider = 7, and 4 other providers = 1 each? Then top 5 = all.
+    // To make top-5 sum DIFFER from all-rows sum across the 70% boundary:
+    // Top provider = 7 requests; 4 other providers = 1 each (top 5 sum = 11 -> 7/11 = 63.6% < 70%).
+    // Reverse: top provider = 7, 5 other providers = 1 each -> top 5 = 7+1+1+1+1 = 11, all = 12.
+    // Even clearer: top model = 5 requests, 6 other models = 1 each (11 total).
+    // Over top 5 models: 5+1+1+1+1 = 9 -> 5/9 = 55.6%; if 5 requests and 5 others?
+    // Try: top model = 6 requests, 6 other models = 1 each (12 total):
+    //   all rows: 6/12 = 50% (< 60%, NOT One-Model Devotee)
+    //   top 5 only: 6/(6+1+1+1+1) = 6/10 = 60% (would falsely trigger One-Model Devotee!)
+    for (let i = 0; i < 6; i++) {
+      insertRequest({ platform: i < 3 ? 'groq' : 'openrouter', modelId: 'dominant-ish', inputTokens: 10, outputTokens: 10, createdAt: '2026-05-25 10:00:00' });
+    }
+    for (let i = 0; i < 6; i++) {
+      insertRequest({ platform: i < 3 ? 'groq' : 'openrouter', modelId: `other-${i}`, inputTokens: 10, outputTokens: 10, createdAt: '2026-05-25 10:00:00' });
+    }
 
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 12,
-        tokens: { input: 100, output: 100, total: 200 },
-        topModels: [{ name: 'm1', requests: 12, tokens: 200 }],
-        topProviders: [{ name: 'groq', requests: 12, tokens: 200 }],
-      }).title,
-    ).toBe('The Loyalist');
+    const { status, body } = await request(app, '/api/analytics/wrapped');
 
-    expect(
-      classifyWrappedGenre({
-        range: '30d',
-        totalRequests: 20,
-        tokens: { input: 100, output: 200, total: 300 },
-        topModels: [{ name: 'm1', requests: 20, tokens: 300 }],
-        topProviders: [
-          { name: 'groq', requests: 10, tokens: 150 },
-          { name: 'openrouter', requests: 10, tokens: 150 },
-        ],
-      }).title,
-    ).toBe('The Storyteller');
-
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 20,
-        tokens: { input: 800, output: 100, total: 900 },
-        topModels: [{ name: 'm1', requests: 20, tokens: 900 }],
-        topProviders: [
-          { name: 'groq', requests: 10, tokens: 450 },
-          { name: 'openrouter', requests: 10, tokens: 450 },
-        ],
-      }).title,
-    ).toBe('The Deep Reader');
-
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 20,
-        tokens: { input: 100, output: 100, total: 200 },
-        topModels: [{ name: 'm1', requests: 20, tokens: 200 }],
-        topProviders: [
-          { name: 'groq', requests: 5, tokens: 50 },
-          { name: 'openrouter', requests: 5, tokens: 50 },
-          { name: 'cerebras', requests: 5, tokens: 50 },
-          { name: 'mistral', requests: 5, tokens: 50 },
-        ],
-      }).title,
-    ).toBe('The Polyglot');
-
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 500,
-        tokens: { input: 1000, output: 1000, total: 2000 },
-        topModels: [{ name: 'm1', requests: 500, tokens: 2000 }],
-        topProviders: [
-          { name: 'groq', requests: 250, tokens: 1000 },
-          { name: 'openrouter', requests: 250, tokens: 1000 },
-        ],
-      }).title,
-    ).toBe('The Power User');
-
-    expect(
-      classifyWrappedGenre({
-        range: '90d',
-        totalRequests: 5,
-        tokens: { input: 50, output: 50, total: 100 },
-        topModels: [{ name: 'm1', requests: 5, tokens: 100 }],
-        topProviders: [
-          { name: 'groq', requests: 3, tokens: 60 },
-          { name: 'openrouter', requests: 2, tokens: 40 },
-        ],
-      }).title,
-    ).toBe('The Explorer');
+    expect(status).toBe(200);
+    expect(body.totalRequests).toBe(12);
+    // Over all 12 rows: 6/12 = 50% (< 60%), so NOT "One-Model Devotee"; 2 providers; input === output -> "Balanced Router".
+    expect(body.genre.title).toBe('Balanced Router');
   });
 });

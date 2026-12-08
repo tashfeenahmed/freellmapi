@@ -5,7 +5,8 @@ import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
-import { classifyWrappedGenre, type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
+import { type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
+import { classifyWrappedGenre } from '../lib/wrapped-genre.js';
 
 export const analyticsRouter = Router();
 
@@ -331,9 +332,11 @@ analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
     LIMIT 5
   `).all(cutoff) as WrappedRankedItem[];
 
-  // Top 5 providers: all custom endpoints collapse into "Custom" so hosts,
-  // URLs, key labels, and IPs are never exposed.
-  const topProviders = db.prepare(`
+  // Providers across all rows: all custom endpoints collapse into "Custom" so
+  // hosts, URLs, key labels, and IPs are never exposed. Sliced to top 5 for
+  // the response while keeping full providerCount and rawTotalRequests for
+  // genre share calculations.
+  const allProviders = db.prepare(`
     SELECT
       CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END as name,
       COUNT(*) as requests,
@@ -342,15 +345,18 @@ analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
     WHERE r.created_at >= ?
     GROUP BY CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END
     ORDER BY requests DESC, tokens DESC, name ASC
-    LIMIT 5
   `).all(cutoff) as WrappedRankedItem[];
 
+  const topProviders = allProviders.slice(0, 5);
+  const rawTotalRequests = allProviders.reduce((sum, p) => sum + p.requests, 0);
+
   const genre = classifyWrappedGenre({
-    range,
     totalRequests,
+    rawTotalRequests,
+    topProvider: topProviders[0] ?? null,
+    topModel: topModels[0] ?? null,
+    providerCount: allProviders.length,
     tokens,
-    topModels,
-    topProviders,
   });
 
   res.json({
