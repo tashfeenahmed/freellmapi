@@ -124,6 +124,7 @@ export type Platform =
   | 'freeinference'
   | 'meganova'
   | 'voidai'
+  | 'munito'
   // Personal BYOK client; shared monthly account allowance, Telegram verification.
   | 'freemodel'
   // Hosted gateways; model rows are delivered by the signed catalog only.
