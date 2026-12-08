@@ -5,6 +5,7 @@ import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
+import { classifyWrappedGenre, type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
 
 export const analyticsRouter = Router();
 
@@ -268,6 +269,99 @@ analyticsRouter.get('/summary', (req: Request, res: Response) => {
     // survives the raw-row prune entirely; equals `totalRequests` under
     // `range=all`.
     lifetimeTotalRequests: lifetime.requests,
+  });
+});
+
+// Convert SQLite's canonical UTC 'YYYY-MM-DD HH:MM:SS' text to ISO-8601 UTC.
+const toIsoUtc = (sqliteDateTime: string) =>
+  new Date(sqliteDateTime.replace(' ', 'T') + 'Z').toISOString();
+
+// Wrapped retrospective summary for 30d or 90d (default 90d).
+analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
+  const rawRange = firstParam(req.query.range);
+  const range: WrappedRange = rawRange === '30d' ? '30d' : '90d';
+  const cutoff = getSinceTimestamp(range);
+  const until = new Date().toISOString();
+  const db = getDb();
+
+  const aggregate = readAggregateSince(cutoff);
+  const totalRequests = aggregate.total_requests ?? 0;
+  const inputTokens = aggregate.total_input_tokens ?? 0;
+  const outputTokens = aggregate.total_output_tokens ?? 0;
+  const tokens = {
+    input: inputTokens,
+    output: outputTokens,
+    total: inputTokens + outputTokens,
+  };
+
+  // Earliest data actually found in the window: prefer exact raw timestamp when
+  // it falls in the same hour as the earliest hourly bucket, or the earlier of
+  // the two when hourly history outlives pruned raw rows.
+  const rawEarliestRow = db.prepare(`
+    SELECT MIN(created_at) as earliest FROM requests WHERE created_at >= ?
+  `).get(cutoff) as { earliest: string | null } | undefined;
+  const rawEarliest = rawEarliestRow?.earliest ?? null;
+  const hourlyEarliest = aggregate.first_request_at ?? null;
+
+  let earliestSqlite: string;
+  if (rawEarliest && hourlyEarliest) {
+    earliestSqlite = rawEarliest.slice(0, 13) === hourlyEarliest.slice(0, 13)
+      ? rawEarliest
+      : (rawEarliest < hourlyEarliest ? rawEarliest : hourlyEarliest);
+  } else {
+    earliestSqlite = rawEarliest ?? hourlyEarliest ?? cutoff;
+  }
+  const since = toIsoUtc(earliestSqlite);
+
+  // Top 5 models: endpoint-safe joins from /by-model so custom relays never
+  // multiply rows, then merged across providers by model_id.
+  const topModels = db.prepare(`
+    SELECT
+      COALESCE(MAX(NULLIF(m.display_name, '')), r.model_id) as name,
+      COUNT(*) as requests,
+      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
+    FROM requests r
+    LEFT JOIN api_keys k ON k.id = r.key_id
+    LEFT JOIN models m
+      ON m.platform = r.platform AND m.model_id = r.model_id
+     AND m.endpoint_scope = ${ENDPOINT_ID_SQL}
+    WHERE r.created_at >= ?
+    GROUP BY r.model_id
+    ORDER BY requests DESC, tokens DESC, name ASC
+    LIMIT 5
+  `).all(cutoff) as WrappedRankedItem[];
+
+  // Top 5 providers: all custom endpoints collapse into "Custom" so hosts,
+  // URLs, key labels, and IPs are never exposed.
+  const topProviders = db.prepare(`
+    SELECT
+      CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END as name,
+      COUNT(*) as requests,
+      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
+    FROM requests r
+    WHERE r.created_at >= ?
+    GROUP BY CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END
+    ORDER BY requests DESC, tokens DESC, name ASC
+    LIMIT 5
+  `).all(cutoff) as WrappedRankedItem[];
+
+  const genre = classifyWrappedGenre({
+    range,
+    totalRequests,
+    tokens,
+    topModels,
+    topProviders,
+  });
+
+  res.json({
+    range,
+    since,
+    until,
+    topModels,
+    topProviders,
+    tokens,
+    genre,
+    totalRequests,
   });
 });
 
