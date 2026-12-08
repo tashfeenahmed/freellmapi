@@ -1,7 +1,4 @@
-export const PROVIDER_LOYALIST_SHARE = 0.7;
-export const ONE_MODEL_DEVOTEE_SHARE = 0.6;
-export const EXPLORER_MIN_PROVIDERS = 5;
-export const CONTEXT_DEVOURER_RATIO = 5;
+import { WRAPPED_GENRE_NAMES, WRAPPED_GENRE_THRESHOLDS } from './wrapped-config.js';
 
 export interface WrappedGenre {
   title: string;
@@ -36,7 +33,7 @@ export function classifyWrappedGenre(input: WrappedGenreInput): WrappedGenre {
 
   if (totalRequests <= 0) {
     return {
-      title: 'Fresh Start',
+      title: WRAPPED_GENRE_NAMES.freshStart,
       reason: 'No requests recorded in this window yet.',
     };
   }
@@ -45,45 +42,54 @@ export function classifyWrappedGenre(input: WrappedGenreInput): WrappedGenre {
     ? rawTotalRequests
     : totalRequests;
 
-  if (topProvider && topProvider.requests / shareDenominator >= PROVIDER_LOYALIST_SHARE) {
+  if (
+    topProvider &&
+    topProvider.requests / shareDenominator >= WRAPPED_GENRE_THRESHOLDS.providerLoyalistShare
+  ) {
     const pct = Math.round((topProvider.requests / shareDenominator) * 100);
     return {
-      title: 'Provider Loyalist',
+      title: WRAPPED_GENRE_NAMES.providerLoyalist,
       reason: `${pct}% of requests went to ${topProvider.name}.`,
     };
   }
 
-  if (topModel && topModel.requests / shareDenominator >= ONE_MODEL_DEVOTEE_SHARE) {
+  if (
+    topModel &&
+    topModel.requests / shareDenominator >= WRAPPED_GENRE_THRESHOLDS.oneModelDevoteeShare
+  ) {
     const pct = Math.round((topModel.requests / shareDenominator) * 100);
     return {
-      title: 'One-Model Devotee',
+      title: WRAPPED_GENRE_NAMES.oneModelDevotee,
       reason: `${pct}% of requests used ${topModel.name}.`,
     };
   }
 
-  if (providerCount >= EXPLORER_MIN_PROVIDERS) {
+  if (providerCount >= WRAPPED_GENRE_THRESHOLDS.explorerMinProviders) {
     return {
-      title: 'Free-Tier Explorer',
+      title: WRAPPED_GENRE_NAMES.freeTierExplorer,
       reason: `Routed requests across ${providerCount} providers.`,
     };
   }
 
   if (tokens.output > tokens.input) {
     return {
-      title: 'Prolific Generator',
+      title: WRAPPED_GENRE_NAMES.prolificGenerator,
       reason: `Generated ${tokens.output.toLocaleString('en-US')} output vs ${tokens.input.toLocaleString('en-US')} input tokens.`,
     };
   }
 
-  if (tokens.input > 0 && tokens.input >= CONTEXT_DEVOURER_RATIO * tokens.output) {
+  if (
+    tokens.input > 0 &&
+    tokens.input >= WRAPPED_GENRE_THRESHOLDS.contextDevourerRatio * tokens.output
+  ) {
     return {
-      title: 'Context Devourer',
-      reason: `Input tokens were at least ${CONTEXT_DEVOURER_RATIO}x output tokens.`,
+      title: WRAPPED_GENRE_NAMES.contextDevourer,
+      reason: `Input tokens were at least ${WRAPPED_GENRE_THRESHOLDS.contextDevourerRatio}x output tokens.`,
     };
   }
 
   return {
-    title: 'Balanced Router',
+    title: WRAPPED_GENRE_NAMES.balancedRouter,
     reason: `Spread ${totalRequests.toLocaleString('en-US')} requests evenly across models and providers.`,
   };
 }

@@ -103,6 +103,9 @@ describe('GET /api/analytics/wrapped', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    delete process.env.WRAPPED_ENABLED;
+    delete process.env.WRAPPED_START;
+    delete process.env.WRAPPED_END;
   });
 
   it('handles empty data and defaults range to 90d', async () => {
@@ -265,5 +268,31 @@ describe('GET /api/analytics/wrapped', () => {
     expect(body.totalRequests).toBe(12);
     // Over all 12 rows: 6/12 = 50% (< 60%), so NOT "One-Model Devotee"; 2 providers; input === output -> "Balanced Router".
     expect(body.genre.title).toBe('Balanced Router');
+  });
+
+  it('exposes /wrapped/status, returns 404 on /wrapped when inactive, and never deletes usage data', async () => {
+    insertRequest({ platform: 'groq', modelId: 'llama-3.3-70b', inputTokens: 100, outputTokens: 50, createdAt: '2026-05-25 10:00:00' });
+
+    const activeStatus = await request(app, '/api/analytics/wrapped/status');
+    expect(activeStatus.status).toBe(200);
+    expect(activeStatus.body.active).toBe(true);
+
+    process.env.WRAPPED_ENABLED = 'false';
+    const disabledStatus = await request(app, '/api/analytics/wrapped/status');
+    expect(disabledStatus.status).toBe(200);
+    expect(disabledStatus.body.active).toBe(false);
+
+    const blockedWrapped = await request(app, '/api/analytics/wrapped');
+    expect(blockedWrapped.status).toBe(404);
+
+    // Usage data remains untouched when Wrapped is turned off or outside window.
+    const countRow = getDb().prepare('SELECT COUNT(*) as c FROM requests').get() as { c: number };
+    expect(countRow.c).toBe(1);
+
+    // Re-enabling immediately restores access to the same usage data.
+    delete process.env.WRAPPED_ENABLED;
+    const restored = await request(app, '/api/analytics/wrapped');
+    expect(restored.status).toBe(200);
+    expect(restored.body.totalRequests).toBe(1);
   });
 });

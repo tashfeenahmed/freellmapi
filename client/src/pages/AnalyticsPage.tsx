@@ -565,6 +565,12 @@ export default function AnalyticsPage() {
   const { t } = useI18n()
   const [range, setRange] = useState<TimeRange>(storedRange)
   const [wrappedOpen, setWrappedOpen] = useState(false)
+
+  const { data: wrappedStatus } = useQuery({
+    queryKey: ['analytics', 'wrapped', 'status'],
+    queryFn: () => apiFetch<{ active: boolean }>('/api/analytics/wrapped/status'),
+  })
+  const wrappedActive = wrappedStatus?.active === true
   const updateRange = (r: TimeRange) => {
     setRange(r)
     try { localStorage.setItem(RANGE_KEY, r) } catch { /* ignore */ }
@@ -747,10 +753,12 @@ export default function AnalyticsPage() {
         description={range === 'all' ? t('analytics.rangeAllNote') : t('analytics.description')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setWrappedOpen(true)}>
-              <Sparkles className="size-3.5" />
-              {t('analytics.wrapped.button')}
-            </Button>
+            {wrappedActive && (
+              <Button variant="outline" size="sm" onClick={() => setWrappedOpen(true)}>
+                <Sparkles className="size-3.5" />
+                {t('analytics.wrapped.button')}
+              </Button>
+            )}
             <SegmentedControl
               value={range}
               onValueChange={updateRange}

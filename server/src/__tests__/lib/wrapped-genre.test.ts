@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  classifyWrappedGenre,
-  CONTEXT_DEVOURER_RATIO,
-  EXPLORER_MIN_PROVIDERS,
-  ONE_MODEL_DEVOTEE_SHARE,
-  PROVIDER_LOYALIST_SHARE,
-} from '../../lib/wrapped-genre.js';
+  WRAPPED_GENRE_NAMES,
+  WRAPPED_GENRE_THRESHOLDS,
+} from '../../lib/wrapped-config.js';
+import { classifyWrappedGenre } from '../../lib/wrapped-genre.js';
 
 describe('classifyWrappedGenre', () => {
   it('returns "Fresh Start" when there is no data', () => {
@@ -17,53 +15,80 @@ describe('classifyWrappedGenre', () => {
       providerCount: 0,
       tokens: { input: 0, output: 0 },
     });
-    expect(genre.title).toBe('Fresh Start');
+    expect(genre.title).toBe(WRAPPED_GENRE_NAMES.freshStart);
     expect(genre.reason.length).toBeGreaterThan(0);
   });
 
-  it('returns "Provider Loyalist" when top provider >= 70% of all requests (first match wins over model/providers)', () => {
-    const genre = classifyWrappedGenre({
-      totalRequests: 10,
-      rawTotalRequests: 10,
-      topProvider: { name: 'groq', requests: Math.ceil(10 * PROVIDER_LOYALIST_SHARE) },
-      topModel: { name: 'llama-3.3-70b', requests: 7 },
+  it('matches Provider Loyalist at >= 0.70 and falls through at 0.69', () => {
+    const atBoundary = classifyWrappedGenre({
+      totalRequests: 100,
+      rawTotalRequests: 100,
+      topProvider: { name: 'groq', requests: 70 },
+      topModel: { name: 'llama-3.3-70b', requests: 70 },
       providerCount: 1,
       tokens: { input: 10, output: 100 },
     });
-    expect(genre.title).toBe('Provider Loyalist');
-    expect(genre.reason).toContain('70%');
-    expect(genre.reason).toContain('groq');
+    expect(atBoundary.title).toBe(WRAPPED_GENRE_NAMES.providerLoyalist);
+    expect(atBoundary.reason).toContain('70%');
+
+    const belowBoundary = classifyWrappedGenre({
+      totalRequests: 100,
+      rawTotalRequests: 100,
+      topProvider: { name: 'groq', requests: 69 },
+      topModel: { name: 'llama-3.3-70b', requests: 50 },
+      providerCount: 3,
+      tokens: { input: 200, output: 100 },
+    });
+    expect(belowBoundary.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
   });
 
-  it('returns "One-Model Devotee" when top model >= 60% of requests and provider < 70%', () => {
-    const genre = classifyWrappedGenre({
-      totalRequests: 10,
-      rawTotalRequests: 10,
-      topProvider: { name: 'groq', requests: 5 },
-      topModel: { name: 'llama-3.3-70b', requests: Math.ceil(10 * ONE_MODEL_DEVOTEE_SHARE) },
-      providerCount: 5,
+  it('matches One-Model Devotee at >= 0.60 and falls through at 0.59', () => {
+    const atBoundary = classifyWrappedGenre({
+      totalRequests: 100,
+      rawTotalRequests: 100,
+      topProvider: { name: 'groq', requests: 50 },
+      topModel: { name: 'llama-3.3-70b', requests: 60 },
+      providerCount: 6,
       tokens: { input: 10, output: 100 },
     });
-    expect(genre.title).toBe('One-Model Devotee');
-    expect(genre.reason).toContain('60%');
-    expect(genre.reason).toContain('llama-3.3-70b');
+    expect(atBoundary.title).toBe(WRAPPED_GENRE_NAMES.oneModelDevotee);
+    expect(atBoundary.reason).toContain('60%');
+
+    const belowBoundary = classifyWrappedGenre({
+      totalRequests: 100,
+      rawTotalRequests: 100,
+      topProvider: { name: 'groq', requests: 50 },
+      topModel: { name: 'llama-3.3-70b', requests: 59 },
+      providerCount: 4,
+      tokens: { input: 200, output: 100 },
+    });
+    expect(belowBoundary.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
   });
 
-  it('returns "Free-Tier Explorer" when 5+ providers are used', () => {
-    const genre = classifyWrappedGenre({
+  it('matches Free-Tier Explorer at >= 5 providers and falls through at 4', () => {
+    const atBoundary = classifyWrappedGenre({
       totalRequests: 10,
       rawTotalRequests: 10,
       topProvider: { name: 'groq', requests: 3 },
       topModel: { name: 'm1', requests: 3 },
-      providerCount: EXPLORER_MIN_PROVIDERS,
+      providerCount: WRAPPED_GENRE_THRESHOLDS.explorerMinProviders,
       tokens: { input: 10, output: 100 },
     });
-    expect(genre.title).toBe('Free-Tier Explorer');
-    expect(genre.reason).toContain('5');
+    expect(atBoundary.title).toBe(WRAPPED_GENRE_NAMES.freeTierExplorer);
+
+    const belowBoundary = classifyWrappedGenre({
+      totalRequests: 10,
+      rawTotalRequests: 10,
+      topProvider: { name: 'groq', requests: 3 },
+      topModel: { name: 'm1', requests: 3 },
+      providerCount: WRAPPED_GENRE_THRESHOLDS.explorerMinProviders - 1,
+      tokens: { input: 200, output: 100 },
+    });
+    expect(belowBoundary.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
   });
 
-  it('returns "Prolific Generator" when output tokens > input tokens', () => {
-    const genre = classifyWrappedGenre({
+  it('matches Prolific Generator when output > input and falls through when output === input', () => {
+    const above = classifyWrappedGenre({
       totalRequests: 10,
       rawTotalRequests: 10,
       topProvider: { name: 'groq', requests: 4 },
@@ -71,30 +96,48 @@ describe('classifyWrappedGenre', () => {
       providerCount: 3,
       tokens: { input: 100, output: 101 },
     });
-    expect(genre.title).toBe('Prolific Generator');
-  });
+    expect(above.title).toBe(WRAPPED_GENRE_NAMES.prolificGenerator);
 
-  it('returns "Context Devourer" when input >= 5x output tokens', () => {
-    const genre = classifyWrappedGenre({
+    const equal = classifyWrappedGenre({
       totalRequests: 10,
       rawTotalRequests: 10,
       topProvider: { name: 'groq', requests: 4 },
       topModel: { name: 'm1', requests: 4 },
       providerCount: 3,
-      tokens: { input: 100 * CONTEXT_DEVOURER_RATIO, output: 100 },
+      tokens: { input: 100, output: 100 },
     });
-    expect(genre.title).toBe('Context Devourer');
+    expect(equal.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
   });
 
-  it('returns "Balanced Router" otherwise', () => {
-    const genre = classifyWrappedGenre({
+  it('matches Context Devourer at input >= 5 * output (with input > 0) and falls through below or at 0', () => {
+    const atBoundary = classifyWrappedGenre({
       totalRequests: 10,
       rawTotalRequests: 10,
       topProvider: { name: 'groq', requests: 4 },
       topModel: { name: 'm1', requests: 4 },
       providerCount: 3,
-      tokens: { input: 200, output: 100 },
+      tokens: { input: 100 * WRAPPED_GENRE_THRESHOLDS.contextDevourerRatio, output: 100 },
     });
-    expect(genre.title).toBe('Balanced Router');
+    expect(atBoundary.title).toBe(WRAPPED_GENRE_NAMES.contextDevourer);
+
+    const belowBoundary = classifyWrappedGenre({
+      totalRequests: 10,
+      rawTotalRequests: 10,
+      topProvider: { name: 'groq', requests: 4 },
+      topModel: { name: 'm1', requests: 4 },
+      providerCount: 3,
+      tokens: { input: 499, output: 100 },
+    });
+    expect(belowBoundary.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
+
+    const zeroTokens = classifyWrappedGenre({
+      totalRequests: 10,
+      rawTotalRequests: 10,
+      topProvider: { name: 'groq', requests: 4 },
+      topModel: { name: 'm1', requests: 4 },
+      providerCount: 3,
+      tokens: { input: 0, output: 0 },
+    });
+    expect(zeroTokens.title).toBe(WRAPPED_GENRE_NAMES.balancedRouter);
   });
 });

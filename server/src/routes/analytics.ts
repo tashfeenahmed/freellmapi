@@ -7,6 +7,7 @@ import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
 import { type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
 import { classifyWrappedGenre } from '../lib/wrapped-genre.js';
+import { getWrappedStatus } from '../lib/wrapped-status.js';
 
 export const analyticsRouter = Router();
 
@@ -277,8 +278,17 @@ analyticsRouter.get('/summary', (req: Request, res: Response) => {
 const toIsoUtc = (sqliteDateTime: string) =>
   new Date(sqliteDateTime.replace(' ', 'T') + 'Z').toISOString();
 
+// Wrapped availability status (WRAPPED_ENABLED, WRAPPED_START, WRAPPED_END).
+analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
+  res.json(getWrappedStatus());
+});
+
 // Wrapped retrospective summary for 30d or 90d (default 90d).
 analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
+  if (!getWrappedStatus().active) {
+    res.status(404).json({ error: 'Wrapped is not active' });
+    return;
+  }
   const rawRange = firstParam(req.query.range);
   const range: WrappedRange = rawRange === '30d' ? '30d' : '90d';
   const cutoff = getSinceTimestamp(range);
