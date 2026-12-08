@@ -51,6 +51,20 @@ const REMOVE_GITHUB_PROVIDER_FILENAME = '20261017_000002_remove_github_provider.
 const REQUEST_FAILURE_ATTRIBUTION_FILENAME = '20261017_233153_request_failure_attribution.ts';
 const REMOVE_AURAY_PROVIDER_FILENAME = '20261019_000001_remove_auray_provider.ts';
 const KEY_LAST_HEALTHY_AT_FILENAME = '20261020_000001_key_last_healthy_at.ts';
+const MODEL_PROBE_STATUS_FILENAME = '20261007_000001_model_probe_status.ts';
+const CUSTOM_MEDIA_ENDPOINT_IDENTITY_FILENAME = '20261028_000001_custom_media_endpoint_identity.ts';
+const CLOUDFLARE_NEURON_USAGE_FILENAME = '20261104_000001_cloudflare_neuron_usage.ts';
+const KEY_VERIFICATION_BASIS_FILENAME = '20261105_000001_key_verification_basis.ts';
+const MODEL_MONTHLY_USAGE_FILENAME = '20261111_000001_model_monthly_usage.ts';
+const PROFILE_ROUTING_STRATEGY_FILENAME = '20261111_000002_profile_routing_strategy.ts';
+const EMBEDDING_RATE_LIMITS_FILENAME = '20261117_000001_embedding_rate_limits.ts';
+const CUSTOM_EMBEDDING_INPUT_TYPE_FILENAME = '20261117_000002_custom_embedding_input_type.ts';
+const EMBEDDING_SOURCE_PROVENANCE_FILENAME = '20261118_000001_embedding_source_provenance.ts';
+const OIDC_IDENTITIES_FILENAME = '20261124_000001_oidc_identities.ts';
+const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_provenance.ts';
+const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
+const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
+const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
 
 // PG: every case runs on an EMPTY scratch database (the old throwaway
 // `new Database(':memory:')` equivalent). The schema snapshot is taken from
@@ -141,6 +155,20 @@ describe('migration round trip', () => {
         REQUEST_FAILURE_ATTRIBUTION_FILENAME,
         REMOVE_AURAY_PROVIDER_FILENAME,
         KEY_LAST_HEALTHY_AT_FILENAME,
+        MODEL_PROBE_STATUS_FILENAME,
+        CUSTOM_MEDIA_ENDPOINT_IDENTITY_FILENAME,
+        CLOUDFLARE_NEURON_USAGE_FILENAME,
+        KEY_VERIFICATION_BASIS_FILENAME,
+        MODEL_MONTHLY_USAGE_FILENAME,
+        PROFILE_ROUTING_STRATEGY_FILENAME,
+        EMBEDDING_RATE_LIMITS_FILENAME,
+        CUSTOM_EMBEDDING_INPUT_TYPE_FILENAME,
+        EMBEDDING_SOURCE_PROVENANCE_FILENAME,
+        OIDC_IDENTITIES_FILENAME,
+        MEDIA_SOURCE_PROVENANCE_FILENAME,
+        CUSTOM_DECISION_FORMAT_FILENAME,
+        REQUEST_ATTEMPTS_POINTER_FILENAME,
+        CHAIN_RETIREMENT_MARK_FILENAME,
       ]);
     } finally {
       await cleanup();
