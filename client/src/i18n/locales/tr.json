@@ -898,16 +898,11 @@
     "cacheHitRateHint": "Sunucu başlatıldığından beri {hits} isabet, {misses} ıskalama · {requests} sağlayıcı çağrısından kaçınıldı",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "YENİ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 videosu",
-      "tabCard": "Hızlı kart",
-      "cardNote": "Bu cihazda oluşturuldu. Hiçbir şey gönderilmez.",
-      "download": "PNG indir",
-      "share": "Paylaş",
       "retry": "Yeniden dene",
       "error": "Wrapped özeti yüklenemedi.",
       "emptyTitle": "Henüz etkinlik yok",
-      "emptyDescription": "Wrapped kartını oluşturmak için bu dönemde birkaç istek gönder.",
       "video": {
         "heading": "{year} Wrapped'ını oluştur",
         "intro": "Yılından müzikli kısa bir video ve fotoğraflar. Sunucumuz bunu oluşturur ve sana freellmapi.co üzerinde özel bir bağlantı verir. Birkaç dakika sürer.",

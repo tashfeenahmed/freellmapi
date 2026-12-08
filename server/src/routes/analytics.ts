@@ -1,20 +1,16 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
-import { getDb } from '../db/index.js';
+import { getDb, getSetting, setSetting } from '../db/index.js';
 import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing.js';
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
-import { type WrappedRange, type WrappedRankedItem } from '../lib/wrapped.js';
-import { classifyWrappedGenre } from '../lib/wrapped-genre.js';
-import { getWrappedStatus } from '../lib/wrapped-status.js';
-import { getProvider } from '../providers/index.js';
-import type { Platform } from '@freellmapi/shared/types.js';
+
 import { randomUUID } from 'node:crypto';
-import { getSetting, setSetting } from '../db/index.js';
 import { getAppVersion } from '../lib/app-version.js';
 import {
   buildWrappedVideoPayload,
+  wrappedAvailability,
   WRAPPED_VIDEO_SERVICE_DEFAULT,
   WRAPPED_VIDEO_YEAR,
   type WrappedVideoPayload,
@@ -282,117 +278,6 @@ analyticsRouter.get('/summary', (req: Request, res: Response) => {
     // survives the raw-row prune entirely; equals `totalRequests` under
     // `range=all`.
     lifetimeTotalRequests: lifetime.requests,
-  });
-});
-
-// Convert SQLite's canonical UTC 'YYYY-MM-DD HH:MM:SS' text to ISO-8601 UTC.
-const toIsoUtc = (sqliteDateTime: string) =>
-  new Date(sqliteDateTime.replace(' ', 'T') + 'Z').toISOString();
-
-// Wrapped availability status (WRAPPED_ENABLED, WRAPPED_START, WRAPPED_END).
-analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
-  res.json(getWrappedStatus());
-});
-
-// Wrapped retrospective summary for 30d or 90d (default 90d).
-analyticsRouter.get('/wrapped', (req: Request, res: Response) => {
-  if (!getWrappedStatus().active) {
-    res.status(404).json({ error: 'Wrapped is not active' });
-    return;
-  }
-  const rawRange = firstParam(req.query.range);
-  const range: WrappedRange = rawRange === '30d' ? '30d' : '90d';
-  const cutoff = getSinceTimestamp(range);
-  const until = new Date().toISOString();
-  const db = getDb();
-
-  const aggregate = readAggregateSince(cutoff);
-  const totalRequests = aggregate.total_requests ?? 0;
-  const inputTokens = aggregate.total_input_tokens ?? 0;
-  const outputTokens = aggregate.total_output_tokens ?? 0;
-  const tokens = {
-    input: inputTokens,
-    output: outputTokens,
-    total: inputTokens + outputTokens,
-  };
-
-  // Earliest data actually found in the window: prefer exact raw timestamp when
-  // it falls in the same hour as the earliest hourly bucket, or the earlier of
-  // the two when hourly history outlives pruned raw rows.
-  const rawEarliestRow = db.prepare(`
-    SELECT MIN(created_at) as earliest FROM requests WHERE created_at >= ?
-  `).get(cutoff) as { earliest: string | null } | undefined;
-  const rawEarliest = rawEarliestRow?.earliest ?? null;
-  const hourlyEarliest = aggregate.first_request_at ?? null;
-
-  let earliestSqlite: string;
-  if (rawEarliest && hourlyEarliest) {
-    earliestSqlite = rawEarliest.slice(0, 13) === hourlyEarliest.slice(0, 13)
-      ? rawEarliest
-      : (rawEarliest < hourlyEarliest ? rawEarliest : hourlyEarliest);
-  } else {
-    earliestSqlite = rawEarliest ?? hourlyEarliest ?? cutoff;
-  }
-  const since = toIsoUtc(earliestSqlite);
-
-  // Top 5 models: endpoint-safe joins from /by-model so custom relays never
-  // multiply rows, then merged across providers by model_id.
-  const topModels = db.prepare(`
-    SELECT
-      COALESCE(MAX(NULLIF(m.display_name, '')), r.model_id) as name,
-      COUNT(*) as requests,
-      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
-    FROM requests r
-    LEFT JOIN api_keys k ON k.id = r.key_id
-    LEFT JOIN models m
-      ON m.platform = r.platform AND m.model_id = r.model_id
-     AND m.endpoint_scope = ${ENDPOINT_ID_SQL}
-    WHERE r.created_at >= ?
-    GROUP BY r.model_id
-    ORDER BY requests DESC, tokens DESC, name ASC
-    LIMIT 5
-  `).all(cutoff) as WrappedRankedItem[];
-
-  // Providers across all rows: all custom endpoints collapse into "Custom" so
-  // hosts, URLs, key labels, and IPs are never exposed. Sliced to top 5 for
-  // the response while keeping full providerCount and rawTotalRequests for
-  // genre share calculations.
-  const allProviders = db.prepare(`
-    SELECT
-      CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END as name,
-      COUNT(*) as requests,
-      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
-    FROM requests r
-    WHERE r.created_at >= ?
-    GROUP BY CASE WHEN r.platform = 'custom' THEN 'Custom' ELSE r.platform END
-    ORDER BY requests DESC, tokens DESC, name ASC
-  `).all(cutoff) as WrappedRankedItem[];
-
-  // Registry names ("Groq", "Google AI Studio") rather than raw platform ids.
-  const topProviders = allProviders.slice(0, 5).map(p => ({
-    ...p,
-    name: p.name === 'Custom' ? p.name : (getProvider(p.name as Platform)?.name ?? p.name),
-  }));
-  const rawTotalRequests = allProviders.reduce((sum, p) => sum + p.requests, 0);
-
-  const genre = classifyWrappedGenre({
-    totalRequests,
-    rawTotalRequests,
-    topProvider: topProviders[0] ?? null,
-    topModel: topModels[0] ?? null,
-    providerCount: allProviders.length,
-    tokens,
-  });
-
-  res.json({
-    range,
-    since,
-    until,
-    topModels,
-    topProviders,
-    tokens,
-    genre,
-    totalRequests,
   });
 });
 
@@ -1096,12 +981,17 @@ function publicVideo(v: StoredWrappedVideo | null) {
   return { id: v.id, shareUrl: v.shareUrl, ownerUrl: v.ownerUrl, expiresAt: v.expiresAt, createdAt: v.createdAt };
 }
 
+// Whether the dashboard shows the Wrapped button (December only by default).
+analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
+  res.json(wrappedAvailability(process.env, new Date()));
+});
+
 const firstLocale = (value: unknown): string | null =>
   typeof value === 'string' && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(value) ? value : null;
 
 // What would be sent, plus the video already made from this install (if any).
 analyticsRouter.get('/wrapped/video/preview', (req: Request, res: Response) => {
-  if (!getWrappedStatus().active) {
+  if (!wrappedAvailability(process.env, new Date()).active) {
     res.status(404).json({ error: 'Wrapped is not active' });
     return;
   }
@@ -1111,7 +1001,7 @@ analyticsRouter.get('/wrapped/video/preview', (req: Request, res: Response) => {
 
 // Send the numbers and queue the video.
 analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
-  if (!getWrappedStatus().active) {
+  if (!wrappedAvailability(process.env, new Date()).active) {
     res.status(404).json({ error: 'Wrapped is not active' });
     return;
   }

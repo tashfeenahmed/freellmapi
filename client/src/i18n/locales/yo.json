@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} àṣeyọrí sí {misses} àìní láti ìgbà tí sáfà bẹ̀rẹ̀ · {requests} ìpè olùpèsè ni a yẹ̀ sílẹ̀",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "TUNTUN",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Fídíò 2026",
-      "tabCard": "Káàdì kíákíá",
-      "cardNote": "A ṣe é lórí ẹ̀rọ yìí. Kò sí ohun tí a fi ránṣẹ́.",
-      "download": "Ṣe ìgbàsílẹ̀ PNG",
-      "share": "Pín",
       "retry": "Tún gbìyànjú",
       "error": "Kò ṣeé ṣe láti gbé àkópọ̀ Wrapped jáde.",
       "emptyTitle": "Kò tíì sí ìṣe kankan",
-      "emptyDescription": "Fi àwọn ìbéèrè díẹ̀ ránṣẹ́ ní àsìkò yìí láti ṣe káàdì Wrapped rẹ.",
       "video": {
         "heading": "Ṣe Wrapped {year} rẹ",
         "intro": "Fídíò kúkúrú àti àwọn fọ́tò ọdún rẹ, pẹ̀lú orin. Sáàfà wa ló ń ṣe é, ó sì ń fún ọ ní ìjápọ̀ àdáni lórí freellmapi.co. Ó ń gba ìṣẹ́jú díẹ̀.",

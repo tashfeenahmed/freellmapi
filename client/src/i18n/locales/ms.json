@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hit berbanding {misses} miss sejak pelayan dimulakan · {requests} panggilan pembekal dielakkan",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "BAHARU",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Kad pantas",
-      "cardNote": "Dibuat pada peranti ini. Tiada apa-apa yang dihantar.",
-      "download": "Muat turun PNG",
-      "share": "Kongsi",
       "retry": "Cuba semula",
       "error": "Gagal memuatkan ringkasan Wrapped.",
       "emptyTitle": "Belum ada aktiviti",
-      "emptyDescription": "Hantar beberapa permintaan dalam tempoh ini untuk menjana kad Wrapped anda.",
       "video": {
         "heading": "Buat Wrapped {year} anda",
         "intro": "Video pendek dan foto tahun anda, dengan muzik. Pelayan kami membuatnya dan memberi anda pautan peribadi di freellmapi.co. Ia mengambil masa beberapa minit.",

@@ -898,16 +898,11 @@
     "cacheHitRateHint": "સર્વર શરૂ થયા પછી {hits} હિટ સામે {misses} મિસ · {requests} પ્રોવાઇડર કૉલ ટાળ્યા",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "નવું",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 વીડિયો",
-      "tabCard": "ઝડપી કાર્ડ",
-      "cardNote": "આ જ ડિવાઇસ પર બનાવેલ. કંઈ મોકલવામાં આવતું નથી.",
-      "download": "PNG ડાઉનલોડ કરો",
-      "share": "શેર કરો",
       "retry": "ફરી પ્રયાસ કરો",
       "error": "Wrapped સારાંશ લોડ થઈ શક્યો નહીં.",
       "emptyTitle": "હજી કોઈ પ્રવૃત્તિ નથી",
-      "emptyDescription": "તમારું Wrapped કાર્ડ બનાવવા માટે આ સમયગાળામાં થોડી વિનંતીઓ મોકલો.",
       "video": {
         "heading": "તમારું {year} Wrapped બનાવો",
         "intro": "તમારા વર્ષનો સંગીત સાથેનો ટૂંકો વીડિયો અને ફોટા. અમારું સર્વર તેને બનાવે છે અને તમને freellmapi.co પર ખાનગી લિંક આપે છે. તેમાં થોડી મિનિટ લાગે છે.",

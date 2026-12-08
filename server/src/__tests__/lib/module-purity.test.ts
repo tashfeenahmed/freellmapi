@@ -58,11 +58,8 @@ const PURE_MODULES = [
   // the deltas it is fed.
   'tool-call-accumulator.ts',
   'tool-call-rescue.ts',
-  // Wrapped (#2352): type shapes, genre thresholds and the year-video payload
-  // builder are pure; the analytics route does the DB reads and passes rows in.
-  'wrapped-config.ts',
+  // Wrapped year video: payload builder and the December gate (env and date are passed in).
   'wrapped-video.ts',
-  'wrapped.ts',
   // Type-only imports today; listed so they stay that way.
   'client-classifier.ts',
   'content.ts',
@@ -91,8 +88,6 @@ const NOT_GUARDED = [
   'scheduler.ts',
   'served-model.ts',
   'wake-detect.ts',
-  // Reads WRAPPED_ENABLED / WRAPPED_START / WRAPPED_END from the environment.
-  'wrapped-status.ts',
 ];
 
 /** True when every specifier inside `{...}` is type-only, so the whole

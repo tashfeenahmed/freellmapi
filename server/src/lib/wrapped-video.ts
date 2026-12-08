@@ -143,3 +143,41 @@ export function buildWrappedVideoPayload(input: WrappedVideoInput): WrappedVideo
     successRate: Math.min(1, Math.max(0, successRate)),
   };
 }
+
+// ---- When the Wrapped button shows ------------------------------------------
+//
+// Year-end feature: December (UTC) only. WRAPPED_ENABLED=false turns it off.
+// WRAPPED_START / WRAPPED_END (UTC YYYY-MM-DD, inclusive) replace the December
+// default, e.g. to test it in another month. An invalid date keeps it off.
+
+export interface WrappedAvailability {
+  active: boolean;
+  reason: 'active' | 'disabled' | 'not_december' | 'outside_window' | 'invalid_date';
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (v: string) => {
+  if (!DAY_RE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
+
+export function wrappedAvailability(
+  env: Record<string, string | undefined>,
+  now: Date,
+): WrappedAvailability {
+  const enabled = (env.WRAPPED_ENABLED ?? '').trim().toLowerCase();
+  if (['false', '0', 'no', 'off'].includes(enabled)) return { active: false, reason: 'disabled' };
+
+  const start = env.WRAPPED_START?.trim() || null;
+  const end = env.WRAPPED_END?.trim() || null;
+  if ((start && !validDay(start)) || (end && !validDay(end)) || (start && end && start > end)) {
+    return { active: false, reason: 'invalid_date' };
+  }
+  const today = now.toISOString().slice(0, 10);
+  if (start || end) {
+    const inside = (!start || today >= start) && (!end || today <= end);
+    return inside ? { active: true, reason: 'active' } : { active: false, reason: 'outside_window' };
+  }
+  return now.getUTCMonth() === 11 ? { active: true, reason: 'active' } : { active: false, reason: 'not_december' };
+}

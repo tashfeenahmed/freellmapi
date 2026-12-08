@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hits mod {misses} misses siden serveren startede · {requests} udbyderkald undgået",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "NY",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026-video",
-      "tabCard": "Hurtigt kort",
-      "cardNote": "Lavet på denne enhed. Intet bliver sendt.",
-      "download": "Download PNG",
-      "share": "Del",
       "retry": "Prøv igen",
       "error": "Kunne ikke indlæse Wrapped-oversigten.",
       "emptyTitle": "Ingen aktivitet endnu",
-      "emptyDescription": "Send nogle forespørgsler i denne periode for at lave dit Wrapped-kort.",
       "video": {
         "heading": "Lav din Wrapped {year}",
         "intro": "En kort video og billeder fra dit år, med musik. Vores server laver den og giver dig et privat link på freellmapi.co. Det tager et par minutter.",

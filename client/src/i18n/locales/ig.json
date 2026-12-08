@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hit megide {misses} miss kemgbe sava malitere · ezere oku onye na-enye ozi {requests}",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "ỌHỤRỤ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Vidiyo 2026",
-      "tabCard": "Kaadị ngwa ngwa",
-      "cardNote": "E mere ya na ngwaọrụ a. Ọ dịghị ihe e zigara.",
-      "download": "Budata PNG",
-      "share": "Kesaa",
       "retry": "Nwaa ọzọ",
       "error": "Enweghị ike ibunye nchịkọta Wrapped.",
       "emptyTitle": "Enweghị ọrụ ọ bụla ugbu a",
-      "emptyDescription": "Ziga arịrịọ ole na ole n'oge a iji mepụta kaadị Wrapped gị.",
       "video": {
         "heading": "Mepụta Wrapped {year} gị",
         "intro": "Obere vidiyo na foto nke afọ gị, ya na egwu. Sava anyị na-emepụta ya ma nye gị njikọ nzuzo na freellmapi.co. Ọ na-ewe nkeji ole na ole.",

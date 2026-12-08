@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} accesări reușite față de {misses} ratări de la pornirea serverului · {requests} apeluri către furnizor evitate",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NOU",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Card rapid",
-      "cardNote": "Creat pe acest dispozitiv. Nu se trimite nimic.",
-      "download": "Descarcă PNG",
-      "share": "Distribuie",
       "retry": "Reîncearcă",
       "error": "Nu s-a putut încărca rezumatul Wrapped.",
       "emptyTitle": "Nicio activitate încă",
-      "emptyDescription": "Trimite câteva cereri în această perioadă pentru a genera cardul Wrapped.",
       "video": {
         "heading": "Creează-ți Wrapped {year}",
         "intro": "Un videoclip scurt și fotografii din anul tău, cu muzică. Serverul nostru îl creează și îți dă un link privat pe freellmapi.co. Durează câteva minute.",

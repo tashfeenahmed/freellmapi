@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} פגיעות מול {misses} החטאות מאז הפעלת השרת · נחסכו {requests} קריאות לספק",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "חדש",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "סרטון 2026",
-      "tabCard": "כרטיס מהיר",
-      "cardNote": "נוצר במכשיר הזה. שום דבר לא נשלח.",
-      "download": "הורדת PNG",
-      "share": "שיתוף",
       "retry": "ניסיון חוזר",
       "error": "לא ניתן לטעון את סיכום ה-Wrapped.",
       "emptyTitle": "אין עדיין פעילות",
-      "emptyDescription": "שלחו כמה בקשות בתקופה הזו כדי ליצור את כרטיס ה-Wrapped שלכם.",
       "video": {
         "heading": "צרו את ה-Wrapped שלכם ל-{year}",
         "intro": "סרטון קצר ותמונות מהשנה שלכם, עם מוזיקה. השרת שלנו יוצר אותו ונותן לכם קישור פרטי ב-freellmapi.co. זה לוקח כמה דקות.",

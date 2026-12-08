@@ -898,16 +898,11 @@
     "cacheHitRateHint": "Mafanikio {hits} dhidi ya makosa {misses} tangu seva ianze · miito {requests} kwa mtoa huduma imeepukwa",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "MPYA",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video ya 2026",
-      "tabCard": "Kadi ya haraka",
-      "cardNote": "Imetengenezwa kwenye kifaa hiki. Hakuna kinachotumwa.",
-      "download": "Pakua PNG",
-      "share": "Shiriki",
       "retry": "Jaribu tena",
       "error": "Imeshindwa kupakia muhtasari wa Wrapped.",
       "emptyTitle": "Bado hakuna shughuli",
-      "emptyDescription": "Tuma maombi kadhaa katika kipindi hiki ili kutengeneza kadi yako ya Wrapped.",
       "video": {
         "heading": "Tengeneza Wrapped yako ya {year}",
         "intro": "Video fupi na picha za mwaka wako, pamoja na muziki. Seva yetu huitengeneza na kukupa kiungo cha faragha kwenye freellmapi.co. Inachukua dakika chache.",

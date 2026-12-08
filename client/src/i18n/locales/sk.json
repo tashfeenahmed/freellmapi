@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} zásahov oproti {misses} minutiam od spustenia servera · ušetrených {requests} volaní poskytovateľa",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NOVÉ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Rýchla karta",
-      "cardNote": "Vytvorené v tomto zariadení. Nič sa neodosiela.",
-      "download": "Stiahnuť PNG",
-      "share": "Zdieľať",
       "retry": "Skúsiť znova",
       "error": "Súhrn Wrapped sa nepodarilo načítať.",
       "emptyTitle": "Zatiaľ žiadna aktivita",
-      "emptyDescription": "Pošlite v tomto období niekoľko požiadaviek a vytvorte si kartu Wrapped.",
       "video": {
         "heading": "Vytvorte si Wrapped {year}",
         "intro": "Krátke video a fotky z vášho roka s hudbou. Náš server ho vytvorí a dá vám súkromný odkaz na freellmapi.co. Trvá to niekoľko minút.",

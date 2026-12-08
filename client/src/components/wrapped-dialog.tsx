@@ -1,17 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Download, ExternalLink, Minus, RotateCcw, Share2, Sparkles, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, Minus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { copyText } from '@/lib/clipboard'
-import { drawWrapped, type WrappedData } from '@/lib/wrapped-canvas'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useI18n } from '@/i18n'
-
-type WrappedRange = '30d' | '90d'
-type WrappedTab = 'video' | 'card'
 
 interface VideoLink {
   id: string
@@ -40,35 +35,30 @@ interface VideoStatus {
   etaSeconds?: number | null
 }
 
-function canShareFiles(): boolean {
-  if (typeof navigator === 'undefined') return false
-  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false
-  if (typeof File === 'undefined') return false
-  try {
-    return navigator.canShare({
-      files: [new File([''], 'wrapped.png', { type: 'image/png' })],
-    })
-  } catch {
-    return false
-  }
-}
-
-async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    if (typeof canvas.toBlob !== 'function') {
-      resolve(null)
-      return
-    }
-    canvas.toBlob((blob) => resolve(blob), 'image/png')
-  })
-}
-
 function formatDay(day: string, locale: string): string {
   try {
     return new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   } catch {
     return day
   }
+}
+
+// The Analytics page button: dark green with a lime spark and a NEW badge.
+export function WrappedButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl pl-2.5 pr-2 text-sm font-medium text-white shadow-[0_4px_14px_-6px_rgba(31,122,58,0.7)] transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-[radial-gradient(120%_160%_at_0%_100%,#1f7a3a_0%,#0c1710_60%,#060a07_100%)]"
+    >
+      <Sparkles className="size-4 text-[#d4ff3a]" />
+      <span>{t('analytics.wrapped.button')}</span>
+      <span className="ml-0.5 rounded-full bg-[#d4ff3a] px-1.5 py-px font-mono text-[10px] font-semibold tracking-wide text-[#0c1710]">
+        {t('analytics.wrapped.new')}
+      </span>
+    </button>
+  )
 }
 
 export function WrappedDialog({
@@ -79,7 +69,6 @@ export function WrappedDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<WrappedTab>('video')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -90,15 +79,6 @@ export function WrappedDialog({
             <span className="truncate">{t('analytics.wrapped.title')}</span>
           </DialogTitle>
           <div className="flex items-center gap-2">
-            <SegmentedControl
-              value={tab}
-              onValueChange={(v) => setTab(v as WrappedTab)}
-              options={[
-                { value: 'video', label: t('analytics.wrapped.tabVideo') },
-                { value: 'card', label: t('analytics.wrapped.tabCard') },
-              ]}
-              ariaLabel={t('analytics.wrapped.title')}
-            />
             <DialogClose
               aria-label={t('common.close')}
               className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
@@ -107,13 +87,13 @@ export function WrappedDialog({
             </DialogClose>
           </div>
         </div>
-        {tab === 'video' ? <WrappedVideoPanel open={open} /> : <WrappedCardPanel open={open} />}
+        <WrappedVideoPanel open={open} />
       </DialogPopup>
     </Dialog>
   )
 }
 
-// ---- 2026 video: consent -> queue -> link ---------------------------------
+// 2026 video: consent -> queue -> link.
 
 function WrappedVideoPanel({ open }: { open: boolean }) {
   const { t, locale } = useI18n()
@@ -293,128 +273,6 @@ function WrappedVideoPanel({ open }: { open: boolean }) {
         {send.isPending ? t('analytics.wrapped.video.sending') : t('analytics.wrapped.video.make')}
       </Button>
       {sendError && <p className="text-xs text-destructive">{sendError}</p>}
-    </div>
-  )
-}
-
-// ---- Quick card: drawn in the browser, nothing leaves the install ---------
-
-function WrappedCardPanel({ open }: { open: boolean }) {
-  const { t } = useI18n()
-  const [range, setRange] = useState<WrappedRange>('90d')
-  const [rendered, setRendered] = useState(false)
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const shareSupported = canShareFiles()
-
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['analytics', 'wrapped', range],
-    queryFn: () => apiFetch<WrappedData>(`/api/analytics/wrapped?range=${range}`),
-    enabled: open,
-  })
-
-  const hasData = !!data && data.totalRequests > 0
-
-  useEffect(() => {
-    if (!open || !hasData || !data || !canvasRef.current) {
-      setRendered(false)
-      return
-    }
-    let cancelled = false
-    setRendered(false)
-    drawWrapped(canvasRef.current, data)
-      .then(() => {
-        if (!cancelled) setRendered(true)
-      })
-      .catch(() => {
-        if (!cancelled) setRendered(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, hasData, data])
-
-  const handleDownload = async () => {
-    const canvas = canvasRef.current
-    if (!canvas || !rendered) return
-    const blob = await canvasToPngBlob(canvas)
-    const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `freellmapi-wrapped-${range}.png`
-    link.click()
-    if (blob) {
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }
-  }
-
-  const handleShare = async () => {
-    const canvas = canvasRef.current
-    if (!canvas || !rendered || !shareSupported) return
-    const blob = await canvasToPngBlob(canvas)
-    if (!blob) return
-    const file = new File([blob], `freellmapi-wrapped-${range}.png`, { type: 'image/png' })
-    try {
-      await navigator.share({
-        title: t('analytics.wrapped.title'),
-        files: [file],
-      })
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return
-      throw err
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{t('analytics.wrapped.cardNote')}</p>
-        <SegmentedControl
-          value={range}
-          onValueChange={(v) => setRange(v as WrappedRange)}
-          options={[
-            { value: '30d', label: t('analytics.range30d') },
-            { value: '90d', label: t('analytics.range90d') },
-          ]}
-          ariaLabel={t('analytics.wrapped.tabCard')}
-        />
-      </div>
-      {isLoading ? (
-        <Skeleton className="aspect-[9/16] w-full max-w-[320px] sm:max-w-[360px] mx-auto rounded-2xl" />
-      ) : isError ? (
-        <div className="flex flex-col items-center justify-center text-center gap-3 py-12 px-4 rounded-2xl bg-muted/50">
-          <p className="text-sm text-muted-foreground">{t('analytics.wrapped.error')}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            <RotateCcw className="size-3.5" />
-            {t('analytics.wrapped.retry')}
-          </Button>
-        </div>
-      ) : !hasData ? (
-        <div className="flex flex-col items-center justify-center text-center gap-1.5 py-12 px-4 rounded-2xl bg-muted/50">
-          <p className="text-sm font-medium">{t('analytics.wrapped.emptyTitle')}</p>
-          <p className="text-xs text-muted-foreground max-w-xs">{t('analytics.wrapped.emptyDescription')}</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="relative w-full max-w-[320px] sm:max-w-[360px] mx-auto">
-            <canvas
-              ref={canvasRef}
-              className="w-full aspect-[9/16] rounded-2xl bg-black shadow-lg block"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button size="sm" onClick={handleDownload} disabled={!rendered}>
-              <Download className="size-3.5" />
-              {t('analytics.wrapped.download')}
-            </Button>
-            {shareSupported && (
-              <Button variant="outline" size="sm" onClick={handleShare} disabled={!rendered}>
-                <Share2 className="size-3.5" />
-                {t('analytics.wrapped.share')}
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hit contro {misses} miss dall'avvio del server · {requests} chiamate al provider evitate",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NUOVO",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Scheda rapida",
-      "cardNote": "Creata su questo dispositivo. Non viene inviato nulla.",
-      "download": "Scarica PNG",
-      "share": "Condividi",
       "retry": "Riprova",
       "error": "Impossibile caricare il riepilogo Wrapped.",
       "emptyTitle": "Ancora nessuna attività",
-      "emptyDescription": "Invia alcune richieste in questo periodo per generare la tua scheda Wrapped.",
       "video": {
         "heading": "Crea il tuo Wrapped {year}",
         "intro": "Un breve video e foto del tuo anno, con musica. Il nostro server lo crea e ti dà un link privato su freellmapi.co. Richiede qualche minuto.",

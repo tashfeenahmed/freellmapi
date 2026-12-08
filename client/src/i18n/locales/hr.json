@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} pogodaka naspram {misses} promašaja od pokretanja poslužitelja · izbjegnuto {requests} poziva pružatelju",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NOVO",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Brza kartica",
-      "cardNote": "Izrađeno na ovom uređaju. Ništa se ne šalje.",
-      "download": "Preuzmi PNG",
-      "share": "Podijeli",
       "retry": "Pokušaj ponovno",
       "error": "Nije moguće učitati sažetak Wrapped.",
       "emptyTitle": "Još nema aktivnosti",
-      "emptyDescription": "Pošaljite nekoliko zahtjeva u ovom razdoblju kako biste izradili karticu Wrapped.",
       "video": {
         "heading": "Izradite svoj Wrapped {year}",
         "intro": "Kratki video i fotografije vaše godine, uz glazbu. Naš ga poslužitelj izrađuje i daje vam privatnu poveznicu na freellmapi.co. Traje nekoliko minuta.",

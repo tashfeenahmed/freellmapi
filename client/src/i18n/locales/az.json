@@ -898,16 +898,11 @@
     "cacheHitRateHint": "Server başladığından bəri {hits} uğur, {misses} uğursuzluq · {requests} provayder sorğusundan qaçınıldı",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "YENİ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 videosu",
-      "tabCard": "Sürətli kart",
-      "cardNote": "Bu cihazda hazırlanıb. Heç nə göndərilmir.",
-      "download": "PNG yüklə",
-      "share": "Paylaş",
       "retry": "Yenidən cəhd et",
       "error": "Wrapped xülasəsi yüklənmədi.",
       "emptyTitle": "Hələ fəaliyyət yoxdur",
-      "emptyDescription": "Wrapped kartınızı yaratmaq üçün bu dövrdə bir neçə sorğu göndərin.",
       "video": {
         "heading": "{year} Wrapped-inizi hazırlayın",
         "intro": "İlinizə dair musiqili qısa video və fotolar. Serverimiz onu hazırlayır və sizə freellmapi.co saytında şəxsi link verir. Bir neçə dəqiqə çəkir.",

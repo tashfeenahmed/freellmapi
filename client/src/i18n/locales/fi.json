@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} osumaa vs. {misses} ohitusta palvelimen käynnistyksestä · {requests} palveluntarjoajan kutsua vältetty",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "UUSI",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Pikakortti",
-      "cardNote": "Tehty tällä laitteella. Mitään ei lähetetä.",
-      "download": "Lataa PNG",
-      "share": "Jaa",
       "retry": "Yritä uudelleen",
       "error": "Wrapped-yhteenvedon lataus epäonnistui.",
       "emptyTitle": "Ei vielä toimintaa",
-      "emptyDescription": "Lähetä tällä jaksolla muutama pyyntö, niin saat Wrapped-korttisi.",
       "video": {
         "heading": "Tee oma Wrapped {year}",
         "intro": "Lyhyt video ja kuvia vuodestasi musiikin kera. Palvelimemme tekee sen ja antaa sinulle yksityisen linkin osoitteessa freellmapi.co. Se kestää muutaman minuutin.",

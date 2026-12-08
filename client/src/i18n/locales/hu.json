@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} találat és {misses} tévesztés a szerver indítása óta · {requests} szolgáltatóhívás megspórolva",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "ÚJ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026-os videó",
-      "tabCard": "Gyorskártya",
-      "cardNote": "Ezen az eszközön készült. Semmi sem lesz elküldve.",
-      "download": "PNG letöltése",
-      "share": "Megosztás",
       "retry": "Újra",
       "error": "Nem sikerült betölteni a Wrapped összefoglalót.",
       "emptyTitle": "Még nincs aktivitás",
-      "emptyDescription": "Küldj néhány kérést ebben az időszakban, hogy elkészüljön a Wrapped-kártyád.",
       "video": {
         "heading": "Készítsd el a {year}-es Wrappedet",
         "intro": "Rövid videó és fotók az évedről, zenével. A szerverünk elkészíti, és ad egy privát linket a freellmapi.co oldalon. Néhány percig tart.",

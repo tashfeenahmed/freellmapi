@@ -24,7 +24,6 @@ import {
   List,
   Network,
   Server,
-  Sparkles,
   TriangleAlert,
   Zap,
   X,
@@ -32,8 +31,7 @@ import {
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Button } from '@/components/ui/button'
-import { WrappedDialog } from '@/components/wrapped-dialog'
+import { WrappedButton, WrappedDialog } from '@/components/wrapped-dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from '@/components/ui/dialog'
@@ -565,12 +563,12 @@ export default function AnalyticsPage() {
   const { t } = useI18n()
   const [range, setRange] = useState<TimeRange>(storedRange)
   const [wrappedOpen, setWrappedOpen] = useState(false)
-
+  // The 2026 Wrapped button shows in December only (server decides).
   const { data: wrappedStatus } = useQuery({
     queryKey: ['analytics', 'wrapped', 'status'],
     queryFn: () => apiFetch<{ active: boolean }>('/api/analytics/wrapped/status'),
+    staleTime: 60 * 60 * 1000,
   })
-  const wrappedActive = wrappedStatus?.active === true
   const updateRange = (r: TimeRange) => {
     setRange(r)
     try { localStorage.setItem(RANGE_KEY, r) } catch { /* ignore */ }
@@ -752,13 +750,8 @@ export default function AnalyticsPage() {
         title={t('analytics.title')}
         description={range === 'all' ? t('analytics.rangeAllNote') : t('analytics.description')}
         actions={
-          <>
-            {wrappedActive && (
-              <Button variant="outline" size="sm" onClick={() => setWrappedOpen(true)}>
-                <Sparkles className="size-3.5" />
-                {t('analytics.wrapped.button')}
-              </Button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            {wrappedStatus?.active === true && <WrappedButton onClick={() => setWrappedOpen(true)} />}
             <SegmentedControl
               value={range}
               onValueChange={updateRange}
@@ -768,7 +761,7 @@ export default function AnalyticsPage() {
               }))}
               ariaLabel={t('analytics.title')}
             />
-          </>
+          </div>
         }
       />
 
@@ -1272,7 +1265,7 @@ export default function AnalyticsPage() {
       </div>
 
       <RequestDetailDialog requestId={detailId} onClose={() => setDetailId(null)} />
-      <WrappedDialog open={wrappedOpen} onOpenChange={setWrappedOpen} />
+      {wrappedStatus?.active === true && <WrappedDialog open={wrappedOpen} onOpenChange={setWrappedOpen} />}
     </div>
   )
 }

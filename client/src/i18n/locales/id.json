@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hit vs {misses} miss sejak server dijalankan · {requests} panggilan penyedia dihindari",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "BARU",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Kartu cepat",
-      "cardNote": "Dibuat di perangkat ini. Tidak ada yang dikirim.",
-      "download": "Unduh PNG",
-      "share": "Bagikan",
       "retry": "Coba lagi",
       "error": "Gagal memuat ringkasan Wrapped.",
       "emptyTitle": "Belum ada aktivitas",
-      "emptyDescription": "Kirim beberapa permintaan dalam periode ini untuk membuat kartu Wrapped Anda.",
       "video": {
         "heading": "Buat Wrapped {year} Anda",
         "intro": "Video singkat dan foto tahun Anda, dengan musik. Server kami membuatnya dan memberi Anda tautan pribadi di freellmapi.co. Prosesnya beberapa menit.",

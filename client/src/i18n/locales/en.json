@@ -957,16 +957,11 @@
     "cacheHitRateHint": "{hits} hits vs {misses} misses since the server started · {requests} provider calls avoided",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "NEW",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 video",
-      "tabCard": "Quick card",
-      "cardNote": "Made on this device. Nothing is sent.",
-      "download": "Download PNG",
-      "share": "Share",
       "retry": "Retry",
       "error": "Failed to load Wrapped summary.",
       "emptyTitle": "No activity yet",
-      "emptyDescription": "Send some requests in this window to generate your Wrapped card.",
       "video": {
         "heading": "Make your {year} Wrapped",
         "intro": "A short video and photos of your year, with music. Our server makes it and gives you a private link on freellmapi.co. It takes a few minutes.",

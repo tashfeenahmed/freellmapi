@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} lần trúng so với {misses} lần trượt kể từ khi máy chủ khởi động · tránh được {requests} lượt gọi nhà cung cấp",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "MỚI",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Video 2026",
-      "tabCard": "Thẻ nhanh",
-      "cardNote": "Tạo trên thiết bị này. Không gửi đi bất cứ thứ gì.",
-      "download": "Tải PNG",
-      "share": "Chia sẻ",
       "retry": "Thử lại",
       "error": "Không tải được bản tóm tắt Wrapped.",
       "emptyTitle": "Chưa có hoạt động",
-      "emptyDescription": "Hãy gửi vài yêu cầu trong khoảng thời gian này để tạo thẻ Wrapped của bạn.",
       "video": {
         "heading": "Tạo Wrapped {year} của bạn",
         "intro": "Một video ngắn và ảnh về năm của bạn, kèm nhạc. Máy chủ của chúng tôi tạo video và gửi bạn một liên kết riêng tư trên freellmapi.co. Mất vài phút.",

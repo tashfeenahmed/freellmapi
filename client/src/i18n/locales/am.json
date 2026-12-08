@@ -898,16 +898,11 @@
     "cacheHitRateHint": "አገልጋዩ ከተጀመረ ወዲህ {hits} ግኝት እና {misses} ስህተት · {requests} የአቅራቢ ጥሪዎች ተስወግደዋል",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "አዲስ",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "የ2026 ቪዲዮ",
-      "tabCard": "ፈጣን ካርድ",
-      "cardNote": "በዚህ መሣሪያ ላይ የተሠራ። ምንም አይላክም።",
-      "download": "PNG አውርድ",
-      "share": "አጋራ",
       "retry": "እንደገና ሞክር",
       "error": "የWrapped ማጠቃለያን መጫን አልተቻለም።",
       "emptyTitle": "እስካሁን ምንም እንቅስቃሴ የለም",
-      "emptyDescription": "የWrapped ካርድዎን ለመፍጠር በዚህ ጊዜ ውስጥ ጥቂት ጥያቄዎችን ይላኩ።",
       "video": {
         "heading": "የ{year} Wrapped ዎን ይሥሩ",
         "intro": "የዓመትዎ አጭር ቪዲዮ እና ፎቶዎች፣ ከሙዚቃ ጋር። አገልጋያችን ይሠራዋል እና በfreellmapi.co ላይ የግል ሊንክ ይሰጥዎታል። ጥቂት ደቂቃዎች ይወስዳል።",

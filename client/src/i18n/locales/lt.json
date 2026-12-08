@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} pataikymai prieš {misses} praleidimus nuo serverio paleidimo · išvengta {requests} tiekėjo užklausų",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NAUJA",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 m. vaizdo įrašas",
-      "tabCard": "Greita kortelė",
-      "cardNote": "Sukurta šiame įrenginyje. Niekas nesiunčiama.",
-      "download": "Atsisiųsti PNG",
-      "share": "Bendrinti",
       "retry": "Bandyti dar kartą",
       "error": "Nepavyko įkelti Wrapped suvestinės.",
       "emptyTitle": "Kol kas nėra veiklos",
-      "emptyDescription": "Išsiųskite kelias užklausas šiuo laikotarpiu, kad sukurtumėte Wrapped kortelę.",
       "video": {
         "heading": "Sukurkite savo {year} m. Wrapped",
         "intro": "Trumpas vaizdo įrašas ir nuotraukos apie jūsų metus, su muzika. Mūsų serveris jį sukuria ir duoda jums privačią nuorodą freellmapi.co. Tai užtrunka kelias minutes.",

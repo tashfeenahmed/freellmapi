@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hits tegenover {misses} missers sinds de serverstart · {requests} provideraanroepen vermeden",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "NIEUW",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026-video",
-      "tabCard": "Snelle kaart",
-      "cardNote": "Gemaakt op dit apparaat. Er wordt niets verzonden.",
-      "download": "PNG downloaden",
-      "share": "Delen",
       "retry": "Opnieuw proberen",
       "error": "Kan Wrapped-overzicht niet laden.",
       "emptyTitle": "Nog geen activiteit",
-      "emptyDescription": "Stuur een paar verzoeken in deze periode om je Wrapped-kaart te maken.",
       "video": {
         "heading": "Maak je Wrapped {year}",
         "intro": "Een korte video en foto's van je jaar, met muziek. Onze server maakt hem en geeft je een privélink op freellmapi.co. Dit duurt een paar minuten.",

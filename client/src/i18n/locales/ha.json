@@ -898,16 +898,11 @@
     "cacheHitRateHint": "Nasara {hits} kan rashi {misses} tun farawar sabar · an guji kiran mai bayarwa {requests}",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "SABO",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Bidiyon 2026",
-      "tabCard": "Katin gaggawa",
-      "cardNote": "An yi shi a wannan na'urar. Ba a aika komai ba.",
-      "download": "Zazzage PNG",
-      "share": "Raba",
       "retry": "Sake gwadawa",
       "error": "An kasa loda taƙaitaccen Wrapped.",
       "emptyTitle": "Babu wani aiki tukuna",
-      "emptyDescription": "Aika wasu buƙatu a wannan lokaci don ƙirƙirar katin Wrapped ɗinka.",
       "video": {
         "heading": "Ƙirƙiri Wrapped ɗinka na {year}",
         "intro": "Gajeren bidiyo da hotunan shekararka, tare da kiɗa. Sabar mu tana ƙirƙira shi kuma tana ba ka hanyar haɗi ta sirri a freellmapi.co. Yana ɗaukar mintuna kaɗan.",

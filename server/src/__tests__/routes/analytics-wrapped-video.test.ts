@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { getDb, initDb } from '../../db/index.js';
 import { nodeSqliteFactory } from '../../db/node-sqlite.js';
 import { mintDashboardToken } from '../helpers/auth.js';
-import { buildWrappedVideoPayload } from '../../lib/wrapped-video.js';
+import { buildWrappedVideoPayload, wrappedAvailability } from '../../lib/wrapped-video.js';
 
 const SERVICE = 'https://wrapped.test';
 let dashToken = '';
@@ -39,6 +39,32 @@ function insertRequest(platform: string, modelId: string, createdAt: string, sta
       input_tokens = input_tokens + 100, output_tokens = output_tokens + 40
   `).run(hour, ok, 1 - ok, ok, 1 - ok);
 }
+
+describe('wrappedAvailability', () => {
+  const at = (iso: string) => new Date(iso);
+
+  it('is on in December (UTC) only by default', () => {
+    expect(wrappedAvailability({}, at('2026-12-01T00:00:00Z')).active).toBe(true);
+    expect(wrappedAvailability({}, at('2026-12-31T23:59:59Z')).active).toBe(true);
+    expect(wrappedAvailability({}, at('2026-11-30T23:59:59Z'))).toEqual({ active: false, reason: 'not_december' });
+    expect(wrappedAvailability({}, at('2027-01-01T00:00:00Z'))).toEqual({ active: false, reason: 'not_december' });
+  });
+
+  it('WRAPPED_ENABLED=false turns it off, even in December', () => {
+    for (const v of ['false', '0', 'no', 'OFF']) {
+      expect(wrappedAvailability({ WRAPPED_ENABLED: v }, at('2026-12-08T12:00:00Z'))).toEqual({ active: false, reason: 'disabled' });
+    }
+  });
+
+  it('a WRAPPED_START / WRAPPED_END window replaces December; bad dates keep it off', () => {
+    const june = at('2026-06-15T12:00:00Z');
+    expect(wrappedAvailability({ WRAPPED_START: '2026-06-01', WRAPPED_END: '2026-06-15' }, june).active).toBe(true);
+    expect(wrappedAvailability({ WRAPPED_START: '2026-06-16' }, june)).toEqual({ active: false, reason: 'outside_window' });
+    expect(wrappedAvailability({ WRAPPED_START: '2026-12-01' }, at('2026-12-08T00:00:00Z')).active).toBe(true);
+    expect(wrappedAvailability({ WRAPPED_START: '2026-13-01' }, june)).toEqual({ active: false, reason: 'invalid_date' });
+    expect(wrappedAvailability({ WRAPPED_START: '2026-06-20', WRAPPED_END: '2026-06-10' }, june)).toEqual({ active: false, reason: 'invalid_date' });
+  });
+});
 
 describe('buildWrappedVideoPayload', () => {
   const base = {
@@ -167,6 +193,12 @@ describe('Wrapped year video routes', () => {
     const preview = await call(app, '/api/analytics/wrapped/video/preview');
     expect(preview.body.video.id).toBe('AbCdEf123456');
     expect(preview.body.payload.installId).toBe(payload.installId);
+  });
+
+  it('status route reports whether the button shows', async () => {
+    expect((await call(app, '/api/analytics/wrapped/status')).body).toEqual({ active: true, reason: 'active' });
+    process.env.WRAPPED_ENABLED = 'false';
+    expect((await call(app, '/api/analytics/wrapped/status')).body).toEqual({ active: false, reason: 'disabled' });
   });
 
   it('refuses with no data and when Wrapped is off', async () => {

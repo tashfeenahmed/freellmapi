@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} إصابة مقابل {misses} إخفاق منذ تشغيل الخادم · تم تفادي {requests} طلب للمزوّد",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "جديد",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "فيديو 2026",
-      "tabCard": "بطاقة سريعة",
-      "cardNote": "أُنشئت على هذا الجهاز. لا يُرسل أي شيء.",
-      "download": "تنزيل PNG",
-      "share": "مشاركة",
       "retry": "إعادة المحاولة",
       "error": "تعذّر تحميل ملخص Wrapped.",
       "emptyTitle": "لا يوجد نشاط بعد",
-      "emptyDescription": "أرسل بعض الطلبات في هذه الفترة لإنشاء بطاقة Wrapped الخاصة بك.",
       "video": {
         "heading": "أنشئ Wrapped الخاص بك لعام {year}",
         "intro": "فيديو قصير وصور من عامك مع موسيقى. يُنشئه خادمنا ويمنحك رابطًا خاصًا على freellmapi.co. يستغرق ذلك بضع دقائق.",

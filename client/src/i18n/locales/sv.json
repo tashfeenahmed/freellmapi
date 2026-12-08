@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} träffar mot {misses} missar sedan servern startade · {requests} leverantörsanrop undvikna",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "NY",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026-video",
-      "tabCard": "Snabbkort",
-      "cardNote": "Skapat på den här enheten. Inget skickas.",
-      "download": "Ladda ner PNG",
-      "share": "Dela",
       "retry": "Försök igen",
       "error": "Det gick inte att läsa in Wrapped-sammanfattningen.",
       "emptyTitle": "Ingen aktivitet än",
-      "emptyDescription": "Skicka några förfrågningar under den här perioden för att skapa ditt Wrapped-kort.",
       "video": {
         "heading": "Skapa din Wrapped {year}",
         "intro": "En kort video och bilder från ditt år, med musik. Vår server skapar den och ger dig en privat länk på freellmapi.co. Det tar några minuter.",

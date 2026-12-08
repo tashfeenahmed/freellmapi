@@ -898,16 +898,11 @@
     "cacheHitRateHint": "自伺服器啟動以來命中 {hits} 次、未命中 {misses} 次 · 省下 {requests} 次供應商呼叫",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "新",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 影片",
-      "tabCard": "快速卡片",
-      "cardNote": "在此裝置上產生，不會傳送任何內容。",
-      "download": "下載 PNG",
-      "share": "分享",
       "retry": "重試",
       "error": "無法載入 Wrapped 摘要。",
       "emptyTitle": "尚無活動",
-      "emptyDescription": "在此期間傳送一些請求，即可產生你的 Wrapped 卡片。",
       "video": {
         "heading": "製作你的 {year} Wrapped",
         "intro": "一段搭配音樂的短片和相片，回顧你的這一年。我們的伺服器會製作它，並在 freellmapi.co 上提供你一個私人連結。需要幾分鐘。",

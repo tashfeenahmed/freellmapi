@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} hit laban sa {misses} miss mula nang magsimula ang server · {requests} tawag sa provider ang naiwasan",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "BAGO",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 video",
-      "tabCard": "Mabilis na card",
-      "cardNote": "Ginawa sa device na ito. Walang ipinapadala.",
-      "download": "I-download ang PNG",
-      "share": "Ibahagi",
       "retry": "Subukang muli",
       "error": "Hindi ma-load ang buod ng Wrapped.",
       "emptyTitle": "Wala pang aktibidad",
-      "emptyDescription": "Magpadala ng ilang request sa panahong ito para magawa ang iyong Wrapped card.",
       "video": {
         "heading": "Gawin ang iyong {year} Wrapped",
         "intro": "Maikling video at mga larawan ng iyong taon, may musika. Gagawin ito ng aming server at bibigyan ka ng pribadong link sa freellmapi.co. Ilang minuto lang ito.",

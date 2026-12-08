@@ -898,16 +898,11 @@
     "cacheHitRateHint": "Server ishga tushganidan beri {hits} muvaffaqiyat, {misses} o‘tkazib yuborish · {requests} ta provayder so‘rovi tejaldi",
     "wrapped": {
       "button": "2026 Wrapped",
+      "new": "YANGI",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "2026 video",
-      "tabCard": "Tezkor karta",
-      "cardNote": "Shu qurilmada yaratildi. Hech narsa yuborilmaydi.",
-      "download": "PNG yuklab olish",
-      "share": "Ulashish",
       "retry": "Qayta urinish",
       "error": "Wrapped xulosasini yuklab bo‘lmadi.",
       "emptyTitle": "Hozircha faollik yo‘q",
-      "emptyDescription": "Wrapped kartangizni yaratish uchun shu davrda bir nechta so‘rov yuboring.",
       "video": {
         "heading": "{year} Wrapped-ingizni yarating",
         "intro": "Yilingiz haqida musiqali qisqa video va suratlar. Serverimiz uni tayyorlaydi va sizga freellmapi.co saytida shaxsiy havola beradi. Bir necha daqiqa davom etadi.",

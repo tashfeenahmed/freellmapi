@@ -898,16 +898,11 @@
     "cacheHitRateHint": "{hits} succès contre {misses} échecs depuis le démarrage du serveur · {requests} appels au fournisseur évités",
     "wrapped": {
       "button": "Wrapped 2026",
+      "new": "NOUVEAU",
       "title": "FreeLLMAPI Wrapped",
-      "tabVideo": "Vidéo 2026",
-      "tabCard": "Carte rapide",
-      "cardNote": "Créée sur cet appareil. Rien n'est envoyé.",
-      "download": "Télécharger le PNG",
-      "share": "Partager",
       "retry": "Réessayer",
       "error": "Impossible de charger le résumé Wrapped.",
       "emptyTitle": "Aucune activité pour l'instant",
-      "emptyDescription": "Envoyez quelques requêtes sur cette période pour générer votre carte Wrapped.",
       "video": {
         "heading": "Créez votre Wrapped {year}",
         "intro": "Une courte vidéo et des photos de votre année, en musique. Notre serveur la crée et vous donne un lien privé sur freellmapi.co. Cela prend quelques minutes.",
