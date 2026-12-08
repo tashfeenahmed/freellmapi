@@ -895,7 +895,17 @@
     "sortHint": "Sıralama yalnız yüklənmiş {count} sətrə tətbiq olunur",
     "cacheHitRate": "Keş uğur nisbəti",
     "cacheSavedTokens": "{tokens} token qənaət edildi",
-    "cacheHitRateHint": "Server başladığından bəri {hits} uğur, {misses} uğursuzluq · {requests} provayder sorğusundan qaçınıldı"
+    "cacheHitRateHint": "Server başladığından bəri {hits} uğur, {misses} uğursuzluq · {requests} provayder sorğusundan qaçınıldı",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "Loglar",

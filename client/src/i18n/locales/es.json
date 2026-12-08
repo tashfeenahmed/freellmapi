@@ -895,7 +895,17 @@
     "sortHint": "La ordenación se aplica a las {count} filas cargadas",
     "cacheHitRate": "Tasa de aciertos de caché",
     "cacheSavedTokens": "{tokens} tokens ahorrados",
-    "cacheHitRateHint": "{hits} aciertos frente a {misses} fallos desde el arranque del servidor · {requests} llamadas al proveedor evitadas"
+    "cacheHitRateHint": "{hits} aciertos frente a {misses} fallos desde el arranque del servidor · {requests} llamadas al proveedor evitadas",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "Registros",

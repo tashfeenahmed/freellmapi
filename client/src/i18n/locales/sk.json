@@ -895,7 +895,17 @@
     "sortHint": "Zoradenie sa vzťahuje na {count} načítaných riadkov",
     "cacheHitRate": "Úspešnosť vyrovnávacej pamäte",
     "cacheSavedTokens": "Ušetrených {tokens} tokenov",
-    "cacheHitRateHint": "{hits} zásahov oproti {misses} minutiam od spustenia servera · ušetrených {requests} volaní poskytovateľa"
+    "cacheHitRateHint": "{hits} zásahov oproti {misses} minutiam od spustenia servera · ušetrených {requests} volaní poskytovateľa",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "Logy",

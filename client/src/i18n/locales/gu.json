@@ -895,7 +895,17 @@
     "sortHint": "ગોઠવણી ફક્ત લોડ થયેલી {count} પંક્તિઓ પર લાગુ થાય છે",
     "cacheHitRate": "કૅશ હિટ રેટ",
     "cacheSavedTokens": "{tokens} ટોકન બચ્યા",
-    "cacheHitRateHint": "સર્વર શરૂ થયા પછી {hits} હિટ સામે {misses} મિસ · {requests} પ્રોવાઇડર કૉલ ટાળ્યા"
+    "cacheHitRateHint": "સર્વર શરૂ થયા પછી {hits} હિટ સામે {misses} મિસ · {requests} પ્રોવાઇડર કૉલ ટાળ્યા",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "લોગ",

@@ -895,7 +895,17 @@
     "sortHint": "Nhazi ahụ metụtara naanị ahịrị {count} ebugoro",
     "cacheHitRate": "Ọnụọgụ hit nke cache",
     "cacheSavedTokens": "Echekwara token {tokens}",
-    "cacheHitRateHint": "{hits} hit megide {misses} miss kemgbe sava malitere · ezere oku onye na-enye ozi {requests}"
+    "cacheHitRateHint": "{hits} hit megide {misses} miss kemgbe sava malitere · ezere oku onye na-enye ozi {requests}",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "Ndekọ",

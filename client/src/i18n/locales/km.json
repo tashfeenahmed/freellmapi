@@ -895,7 +895,17 @@
     "sortHint": "ការតម្រៀបអនុវត្តតែលើជួរ {count} ដែលបានផ្ទុកប៉ុណ្ណោះ",
     "cacheHitRate": "អត្រាជោគជ័យនៃឃ្លាំងសម្ងាត់",
     "cacheSavedTokens": "សន្សំបាន {tokens} តូខឹន",
-    "cacheHitRateHint": "{hits} ជោគជ័យ ធៀបនឹង {misses} បរាជ័យ តាំងពីម៉ាស៊ីនមេចាប់ផ្ដើម · ជៀសវាងការហៅអ្នកផ្ដល់សេវា {requests}"
+    "cacheHitRateHint": "{hits} ជោគជ័យ ធៀបនឹង {misses} បរាជ័យ តាំងពីម៉ាស៊ីនមេចាប់ផ្ដើម · ជៀសវាងការហៅអ្នកផ្ដល់សេវា {requests}",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "កំណត់ហេតុ",

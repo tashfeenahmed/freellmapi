@@ -895,7 +895,17 @@
     "sortHint": "စီစဉ်ခြင်းသည် ဖွင့်ပြီးသော အတန်း {count} ခုအတွက်သာ သက်ရောက်သည်",
     "cacheHitRate": "ကက်ရှ် ထိမှန်နှုန်း",
     "cacheSavedTokens": "တိုကင် {tokens} ချွေတာခဲ့သည်",
-    "cacheHitRateHint": "ဆာဗာစတင်ချိန်မှစ၍ ထိမှန် {hits} ကြိမ်၊ လွဲ {misses} ကြိမ် · ဝန်ဆောင်မှုပေးသူ ခေါ်ဆိုမှု {requests} ကြိမ် ရှောင်ရှားခဲ့သည်"
+    "cacheHitRateHint": "ဆာဗာစတင်ချိန်မှစ၍ ထိမှန် {hits} ကြိမ်၊ လွဲ {misses} ကြိမ် · ဝန်ဆောင်မှုပေးသူ ခေါ်ဆိုမှု {requests} ကြိမ် ရှောင်ရှားခဲ့သည်",
+    "wrapped": {
+      "button": "Wrapped",
+      "title": "FreeLLMAPI Wrapped",
+      "download": "Download PNG",
+      "share": "Share",
+      "retry": "Retry",
+      "error": "Failed to load Wrapped summary.",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Send some requests in this window to generate your Wrapped card."
+    }
   },
   "logs": {
     "title": "မှတ်တမ်းများ",
