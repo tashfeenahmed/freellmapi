@@ -544,12 +544,34 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   }
   let { messages } = converted;
   const { tools, tool_choice, hasImage, wantsTools } = converted;
+  // Client-disconnect fan-out: the flag stops the loop before the NEXT
+  // attempt; the AbortController (threaded to the provider as
+  // CompletionOptions.signal) additionally cancels the IN-FLIGHT upstream
+  // fetch and any body/stream read, so tokens stop burning and the in-flight
+  // lease frees immediately. 'close' also fires on normal completion —
+  // writableEnded distinguishes a real disconnect.
+  // Registered before the first await (image normalization below): a client
+  // that hangs up while the request is being prepared is noticed too.
+  let clientGone = false;
+  const clientAbort = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientGone = true;
+      clientAbort.abort(newClientAbortError());
+    }
+  });
   // Downscale over-threshold inline images before compression/estimation so
   // the budget, routing, and upstream transfer all see the shrunk bytes
   // (see lib/image-normalize.ts). The cache-control detection below reads the
   // RAW wire body, and normalization mutates urls in place keeping the blocks
   // (and any cache_control on them) intact — neither is disturbed.
   await normalizeMessageImages(messages);
+  // The client may have hung up while the images were being resized: route
+  // nothing and spend no attempt on a socket nobody reads.
+  if (clientGone) {
+    console.log('[Anthropic] client disconnected before routing; not starting the fallback loop');
+    return;
+  }
   const systemHasCacheControl = Array.isArray(body.system)
     && body.system.some(block => block && typeof block === 'object' && 'cache_control' in block);
   const messageHasCacheControl = body.messages.some(message =>
@@ -733,24 +755,12 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   state.wantsTools = wantsTools;
   state.estimatedTotalTokens = estimatedTotal;
   const attemptLog: AttemptRecord[] = [];
-  // Client-disconnect fan-out: the flag stops the loop before the NEXT
-  // attempt; the AbortController (threaded to the provider as
-  // CompletionOptions.signal) additionally cancels the IN-FLIGHT upstream
-  // fetch and any body/stream read, so tokens stop burning and the in-flight
-  // lease frees immediately. 'close' also fires on normal completion —
-  // writableEnded distinguishes a real disconnect.
-  let clientGone = false;
-  const clientAbort = new AbortController();
+  // Client disconnects: clientGone / clientAbort, registered before the image
+  // normalization above.
   // Fallback-v2 hedging: the loop aborts this controller (via abortInFlight)
   // when the wall-clock retry budget expires mid-attempt, canceling the
   // in-flight upstream instead of waiting for a stalled attempt to time out.
   const hedgeAbort = new AbortController();
-  res.on('close', () => {
-    if (!res.writableEnded) {
-      clientGone = true;
-      clientAbort.abort(newClientAbortError());
-    }
-  });
   const dispatchOptions = { ...completionOptions, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) };
 
   // Decision routing (#1354): with the 'decision' strategy on, a decision

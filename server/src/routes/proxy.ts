@@ -2201,10 +2201,36 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     console.log(`[proxy] closed ${toolCallRepair.repaired} dangling tool call(s) with a synthetic result`);
   }
 
+  // Client-disconnect fan-out: the flag stops the loop before the NEXT
+  // attempt; the AbortController (threaded to the provider as
+  // CompletionOptions.signal) additionally cancels the IN-FLIGHT upstream
+  // fetch and any body/stream read, so tokens stop burning and the in-flight
+  // lease frees immediately. 'close' also fires on normal completion —
+  // writableEnded distinguishes a real disconnect.
+  //
+  // This controller is declared before the Fusion branch because Fusion uses
+  // the same cancellation signal as the ordinary fallback loop below.
+  // Registered before the first await (image normalization below): a client
+  // that hangs up while the request is being prepared is noticed too.
+  let clientGone = false;
+  const clientAbort = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientGone = true;
+      clientAbort.abort(newClientAbortError());
+    }
+  });
+
   // Downscale over-threshold inline images before estimation/routing so the
   // token budget, payload limits, and upstream transfer all see the shrunk
   // bytes (see lib/image-normalize.ts). Mutates the image blocks in place.
   await normalizeMessageImages(messages);
+  // The client may have hung up while the images were being resized: route
+  // nothing and spend no attempt on a socket nobody reads.
+  if (clientGone) {
+    console.log('[Proxy] client disconnected before routing; not starting the fallback loop');
+    return;
+  }
 
   // Token estimation is intentionally a heuristic (~4 chars per token). Used
   // for routing decisions (skip a model whose budget is too small) and for
@@ -2273,24 +2299,6 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     return;
   }
   max_tokens = budgetCheck.maxTokens;
-
-  // Client-disconnect fan-out: the flag stops the loop before the NEXT
-  // attempt; the AbortController (threaded to the provider as
-  // CompletionOptions.signal) additionally cancels the IN-FLIGHT upstream
-  // fetch and any body/stream read, so tokens stop burning and the in-flight
-  // lease frees immediately. 'close' also fires on normal completion —
-  // writableEnded distinguishes a real disconnect.
-  //
-  // This controller is declared before the Fusion branch because Fusion uses
-  // the same cancellation signal as the ordinary fallback loop below.
-  let clientGone = false;
-  const clientAbort = new AbortController();
-  res.on('close', () => {
-    if (!res.writableEnded) {
-      clientGone = true;
-      clientAbort.abort(newClientAbortError());
-    }
-  });
 
   // ── Fusion: multi-model synthesis ──────────────────────────────────────────
   // The virtual "fusion" model fans the prompt out to a panel of diverse models

@@ -170,10 +170,32 @@ export async function runInboundChat(
   wire: InboundChatWire,
 ): Promise<void> {
   const start = Date.now();
+  // Client-disconnect fan-out: the flag stops the loop before the NEXT
+  // attempt; the AbortController (threaded to the provider as
+  // CompletionOptions.signal) additionally cancels the IN-FLIGHT upstream
+  // fetch and any body/stream read, so tokens stop burning and the in-flight
+  // lease frees immediately. 'close' also fires on normal completion —
+  // writableEnded distinguishes a real disconnect.
+  // Registered before the first await (image normalization below): a client
+  // that hangs up while the request is being prepared is noticed too.
+  let clientGone = false;
+  const clientAbort = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientGone = true;
+      clientAbort.abort(newClientAbortError());
+    }
+  });
   // Downscale over-threshold inline images BEFORE estimation and routing so
   // token budgets, payload limits, and upstream transfers all see the shrunk
   // bytes (see lib/image-normalize.ts). Mutates the image blocks in place.
   await normalizeMessageImages(input.messages);
+  // The client may have hung up while the images were being resized: route
+  // nothing and spend no attempt on a socket nobody reads.
+  if (clientGone) {
+    console.log('[InboundChat] client disconnected before routing; not starting the fallback loop');
+    return;
+  }
   const estimatedInputTokens = estimateInputTokens(input.messages, input.tools);
   const budget = applyTokenBudget(estimatedInputTokens, input.maxTokens);
   if (budget.rejection) {
@@ -204,14 +226,6 @@ export async function runInboundChat(
   const estimatedTotal = estimatedInputTokens + outputReserve;
   state.estimatedTotalTokens = estimatedTotal;
   const schemas = toolSchemaMap(input.tools);
-  let clientGone = false;
-  const clientAbort = new AbortController();
-  res.on('close', () => {
-    if (!res.writableEnded) {
-      clientGone = true;
-      clientAbort.abort(newClientAbortError());
-    }
-  });
 
   const options: CompletionOptions = {
     temperature: input.temperature,
