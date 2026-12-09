@@ -42,6 +42,20 @@ The `profiles.auto_include_new_models` flag (`b3bf20f`) controls the exception:
 
 Sync runs `ensureModelInProfiles` / `ensureAllModelsInProfiles` (`server/src/services/profile-models.ts`), which only touch profiles with the flag set — curated chains are never touched.
 
+## Keyword rules
+
+A custom chain can fill itself by model name (#1868). Set the rule on the dashboard (the filter button on the chain row), or with `PUT /api/profiles/:id`:
+
+```json
+{ "include_keywords": "coder, devstral", "exclude_keywords": "mini" }
+```
+
+- Words are comma-separated, case-insensitive substrings of the model id. No regex. At most 20 words, each at most 40 characters. `null` or `""` clears a rule.
+- **On save**, every catalog model that matches is switched on in the chain: a missing row is appended, a row that is off is switched on. A model that a retirement switched off stays off. The dashboard previews these models before you save.
+- **On catalog sync**, a new model that matches joins the chain (`ensureAllModelsInProfiles` / `ensureModelInProfiles`). A model that is already in the chain keeps its row, so a model you switched off by hand stays off.
+- A rule narrows `auto_include_new_models`: a chain with a rule gets only the matching models, even when it follows the catalog. A chain without a rule behaves as before.
+- Built-in chains cannot have a rule (`403`).
+
 ## Per-row enable / disable
 
 `PUT /api/fallback` upserts the rows it is sent into the active chain (rows it does not name are left as they are), and the **Enable all / Disable all** actions (`b3bf20f`) flip every row at once. The router skips disabled rows when it ranks a chain (`router.ts` filters on `enabled`). In `GET /api/fallback`, a catalog model the chain does not name is listed switched off and ranked after every row the chain names. This is what makes a hand-built ("start empty") chain usable at all: the page renders as the whole catalog, with only the rows you added switched on.

@@ -7,7 +7,7 @@
 // `model: "auto"` (or empty) routes to the configured default family — so auto
 // always works: with one provider it just uses that one, with several it gets
 // cross-provider redundancy for free.
-import { endpoints, embeddingWidths } from '../providers/voidai-meganova.js';
+import { endpoints, embeddingWidths } from '../providers/daily-gateways.js';
 import { randomUUID } from 'node:crypto';
 import { getDb, getSetting } from '../db/index.js';
 import { secondsUntilNextMonth } from './key-budget.js';

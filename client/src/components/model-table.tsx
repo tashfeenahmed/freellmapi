@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { proxyHost } from '@/lib/model-egress'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -175,6 +176,22 @@ export function RateLimitBadge({ rows, size = 'sm' }: { rows: RateLimitUsageRow[
   )
 }
 
+// Per-model network route badge (#1947). Shown only when a provider of this
+// model goes through a proxy of its own; inherit and direct show nothing.
+function EgressBadge({ rows }: { rows: Row[] }) {
+  const { t } = useI18n()
+  const proxied = rows.filter(r => r.egress?.mode === 'proxy')
+  if (proxied.length === 0) return null
+  const title = proxied
+    .map(r => `${providerLabel(r)}: ${t('models.egressViaProxy', { host: proxyHost(r.egress?.proxyUrl) || t('models.egressGlobalProxy') })}`)
+    .join('\n')
+  return (
+    <span title={title} className="text-[10px] rounded-full px-1.5 py-0.5 bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+      {t('models.egressBadgeProxy')}
+    </span>
+  )
+}
+
 export function RowContent({
   row,
   rank,
@@ -231,6 +248,7 @@ export function RowContent({
               {t('models.tools')}
             </span>
           )}
+          <EgressBadge rows={[row]} />
           {row.retiredUpstream && (
             <span
               title={row.retiredReason ?? undefined}
@@ -448,6 +466,7 @@ export function GroupHeaderCells({ group, rank, dragHandle, editableRank, onMove
             {tools && (
               <span title={t('models.toolsTitle')} className="text-[10px] rounded-full px-1.5 py-0.5 bg-violet-600/15 text-violet-700 dark:bg-violet-400/15 dark:text-violet-400">{t('models.tools')}</span>
             )}
+            <EgressBadge rows={group.members} />
           </Link>
           {/* Quick-copy the unified model id (#343). Stop propagation so it neither
               follows the model link nor triggers the row's navigate-on-click. */}
