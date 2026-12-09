@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Network route",
+    "egressInherit": "Inherit",
+    "egressDirect": "Direct connection",
+    "egressProxy": "Through a proxy",
+    "egressProxyUrl": "Proxy or VPN address",
+    "egressGlobalProxy": "global proxy",
+    "egressViaProxy": "Via proxy {host}",
+    "egressInheritNow": "Uses the key, provider and global settings. Now: {route}.",
+    "egressProxyEmpty": "Empty uses the global proxy address.",
+    "egressHint": "Only this provider's model uses this route. Health checks and retries use it too.",
+    "egressTest": "Test route",
+    "egressTestOk": "Reached the provider in {ms} ms",
+    "egressTestFail": "Could not reach the provider: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxy settings",
+    "egressInheritShort": "Inherit ({route})"
   },
   "strategies": {
     "explore": "Explore unmeasured models",
@@ -770,7 +786,11 @@
     "quotaBalanceLeft": "{remaining} left",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Models with their own route",
+    "modelRoutesHint": "These models ignore the settings above. Change one on its model page.",
+    "modelRoutesReset": "Reset",
+    "modelRoutesResetAll": "Reset all"
   },
   "backups": {
     "title": "Backups",

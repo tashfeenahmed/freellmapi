@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "เส้นทางเครือข่าย",
+    "egressInherit": "สืบทอด",
+    "egressDirect": "เชื่อมต่อโดยตรง",
+    "egressProxy": "ผ่านพร็อกซี",
+    "egressProxyUrl": "ที่อยู่พร็อกซีหรือ VPN",
+    "egressGlobalProxy": "พร็อกซีส่วนกลาง",
+    "egressViaProxy": "ผ่านพร็อกซี {host}",
+    "egressInheritNow": "ใช้การตั้งค่าของคีย์ ผู้ให้บริการ และส่วนกลาง ตอนนี้: {route}",
+    "egressProxyEmpty": "หากเว้นว่าง จะใช้ที่อยู่พร็อกซีส่วนกลาง",
+    "egressHint": "เฉพาะโมเดลนี้ของผู้ให้บริการนี้ที่ใช้เส้นทางนี้ การตรวจสุขภาพและการลองใหม่ก็ใช้เส้นทางนี้ด้วย",
+    "egressTest": "ทดสอบเส้นทาง",
+    "egressTestOk": "เข้าถึงผู้ให้บริการได้ใน {ms} ms",
+    "egressTestFail": "เข้าถึงผู้ให้บริการไม่ได้: {reason}",
+    "egressBadgeProxy": "พร็อกซี",
+    "egressAccordion": "การตั้งค่าพร็อกซี",
+    "egressInheritShort": "สืบทอด ({route})"
   },
   "strategies": {
     "explore": "สำรวจโมเดลที่ยังไม่ได้วัดผล",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "โมเดลที่มีเส้นทางของตัวเอง",
+    "modelRoutesHint": "โมเดลเหล่านี้ไม่ใช้การตั้งค่าด้านบน เปลี่ยนได้ที่หน้าของโมเดล",
+    "modelRoutesReset": "รีเซ็ต",
+    "modelRoutesResetAll": "รีเซ็ตทั้งหมด"
   },
   "backups": {
     "title": "Backups",

@@ -309,7 +309,23 @@
     "disableAll": "Вимкнути всі",
     "enableAllHint": "Увімкніть усі показані моделі, потім збережіть",
     "disableAllHint": "Вимкніть усі показані моделі, потім збережіть",
-    "enabledOfShown": "У ланцюжку {enabled} із {shown} показаних моделей"
+    "enabledOfShown": "У ланцюжку {enabled} із {shown} показаних моделей",
+    "egressHeading": "Мережевий маршрут",
+    "egressInherit": "Успадкувати",
+    "egressDirect": "Пряме з'єднання",
+    "egressProxy": "Через проксі",
+    "egressProxyUrl": "Адреса проксі або VPN",
+    "egressGlobalProxy": "глобальний проксі",
+    "egressViaProxy": "Через проксі {host}",
+    "egressInheritNow": "Використовує налаштування ключа, провайдера та глобальні. Зараз: {route}.",
+    "egressProxyEmpty": "Якщо порожньо, використовується адреса глобального проксі.",
+    "egressHint": "Цей маршрут використовує лише ця модель провайдера. Перевірки стану й повторні спроби теж ідуть через нього.",
+    "egressTest": "Перевірити маршрут",
+    "egressTestOk": "Провайдер доступний за {ms} мс",
+    "egressTestFail": "Не вдалося зв'язатися з провайдером: {reason}",
+    "egressBadgeProxy": "Проксі",
+    "egressAccordion": "Налаштування проксі",
+    "egressInheritShort": "Успадкувати ({route})"
   },
   "strategies": {
     "explore": "Досліджувати невиміряні моделі",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Моделі з власним маршрутом",
+    "modelRoutesHint": "Ці моделі ігнорують налаштування вище. Змініть маршрут на сторінці моделі.",
+    "modelRoutesReset": "Скинути",
+    "modelRoutesResetAll": "Скинути все"
   },
   "backups": {
     "title": "Backups",

@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Verkkoreitti",
+    "egressInherit": "Peri",
+    "egressDirect": "Suora yhteys",
+    "egressProxy": "Välityspalvelimen kautta",
+    "egressProxyUrl": "Välityspalvelimen tai VPN:n osoite",
+    "egressGlobalProxy": "yleinen välityspalvelin",
+    "egressViaProxy": "Välityspalvelimen {host} kautta",
+    "egressInheritNow": "Käyttää avaimen, tarjoajan ja yleisiä asetuksia. Nyt: {route}.",
+    "egressProxyEmpty": "Tyhjä käyttää yleistä välityspalvelimen osoitetta.",
+    "egressHint": "Vain tämän tarjoajan malli käyttää tätä reittiä. Myös tilatarkistukset ja uudelleenyritykset käyttävät sitä.",
+    "egressTest": "Testaa reitti",
+    "egressTestOk": "Tarjoaja tavoitettiin {ms} ms:ssa",
+    "egressTestFail": "Tarjoajaa ei tavoitettu: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Välityspalvelimen asetukset",
+    "egressInheritShort": "Peri ({route})"
   },
   "strategies": {
     "explore": "Tutki mittaamattomia malleja",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Mallit, joilla on oma reitti",
+    "modelRoutesHint": "Nämä mallit ohittavat yllä olevat asetukset. Muuta niitä mallin sivulla.",
+    "modelRoutesReset": "Palauta",
+    "modelRoutesResetAll": "Palauta kaikki"
   },
   "backups": {
     "title": "Backups",

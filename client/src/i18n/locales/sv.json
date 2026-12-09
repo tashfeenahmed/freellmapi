@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Nätverksrutt",
+    "egressInherit": "Ärv",
+    "egressDirect": "Direkt anslutning",
+    "egressProxy": "Via en proxy",
+    "egressProxyUrl": "Proxy- eller VPN-adress",
+    "egressGlobalProxy": "global proxy",
+    "egressViaProxy": "Via proxy {host}",
+    "egressInheritNow": "Använder inställningarna för nyckel, leverantör och globalt. Nu: {route}.",
+    "egressProxyEmpty": "Tomt använder den globala proxyadressen.",
+    "egressHint": "Bara den här leverantörens modell använder rutten. Hälsokontroller och nya försök använder den också.",
+    "egressTest": "Testa rutt",
+    "egressTestOk": "Nådde leverantören på {ms} ms",
+    "egressTestFail": "Kunde inte nå leverantören: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxyinställningar",
+    "egressInheritShort": "Ärv ({route})"
   },
   "strategies": {
     "explore": "Utforska omätta modeller",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modeller med egen rutt",
+    "modelRoutesHint": "De här modellerna ignorerar inställningarna ovan. Ändra en på dess modellsida.",
+    "modelRoutesReset": "Återställ",
+    "modelRoutesResetAll": "Återställ alla"
   },
   "backups": {
     "title": "Backups",

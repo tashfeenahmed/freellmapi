@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Hálózati útvonal",
+    "egressInherit": "Öröklés",
+    "egressDirect": "Közvetlen kapcsolat",
+    "egressProxy": "Proxyn keresztül",
+    "egressProxyUrl": "Proxy vagy VPN címe",
+    "egressGlobalProxy": "globális proxy",
+    "egressViaProxy": "Proxyn keresztül: {host}",
+    "egressInheritNow": "A kulcs, a szolgáltató és a globális beállításokat használja. Most: {route}.",
+    "egressProxyEmpty": "Üresen a globális proxycímet használja.",
+    "egressHint": "Csak ennek a szolgáltatónak a modellje használja ezt az útvonalat. Az állapotellenőrzések és az újrapróbálkozások is ezt használják.",
+    "egressTest": "Útvonal tesztelése",
+    "egressTestOk": "Szolgáltató elérve: {ms} ms",
+    "egressTestFail": "A szolgáltató nem érhető el: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxybeállítások",
+    "egressInheritShort": "Öröklés ({route})"
   },
   "strategies": {
     "explore": "Nem mért modellek felfedezése",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Saját útvonalú modellek",
+    "modelRoutesHint": "Ezek a modellek figyelmen kívül hagyják a fenti beállításokat. A modell oldalán módosíthatja.",
+    "modelRoutesReset": "Visszaállítás",
+    "modelRoutesResetAll": "Összes visszaállítása"
   },
   "backups": {
     "title": "Backups",

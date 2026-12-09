@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Mrežna ruta",
+    "egressInherit": "Naslijedi",
+    "egressDirect": "Izravna veza",
+    "egressProxy": "Putem proxyja",
+    "egressProxyUrl": "Adresa proxyja ili VPN-a",
+    "egressGlobalProxy": "globalni proxy",
+    "egressViaProxy": "Putem proxyja {host}",
+    "egressInheritNow": "Koristi postavke ključa, pružatelja i globalne postavke. Sada: {route}.",
+    "egressProxyEmpty": "Prazno koristi globalnu adresu proxyja.",
+    "egressHint": "Ovu rutu koristi samo model ovog pružatelja. Koriste je i provjere stanja i ponovni pokušaji.",
+    "egressTest": "Testiraj rutu",
+    "egressTestOk": "Pružatelj dosegnut za {ms} ms",
+    "egressTestFail": "Pružatelj nije dostupan: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Postavke proxyja",
+    "egressInheritShort": "Naslijedi ({route})"
   },
   "strategies": {
     "explore": "Istraži nemjerene modele",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modeli s vlastitom rutom",
+    "modelRoutesHint": "Ovi modeli zanemaruju gornje postavke. Promijenite ih na stranici modela.",
+    "modelRoutesReset": "Poništi",
+    "modelRoutesResetAll": "Poništi sve"
   },
   "backups": {
     "title": "Backups",

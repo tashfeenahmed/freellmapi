@@ -309,7 +309,23 @@
     "disableAll": "Tắt tất cả",
     "enableAllHint": "Bật mọi mô hình đang hiển thị rồi lưu",
     "disableAllHint": "Tắt mọi mô hình đang hiển thị rồi lưu",
-    "enabledOfShown": "{enabled} trong {shown} mô hình đang hiển thị nằm trong chuỗi"
+    "enabledOfShown": "{enabled} trong {shown} mô hình đang hiển thị nằm trong chuỗi",
+    "egressHeading": "Tuyến mạng",
+    "egressInherit": "Kế thừa",
+    "egressDirect": "Kết nối trực tiếp",
+    "egressProxy": "Qua proxy",
+    "egressProxyUrl": "Địa chỉ proxy hoặc VPN",
+    "egressGlobalProxy": "proxy chung",
+    "egressViaProxy": "Qua proxy {host}",
+    "egressInheritNow": "Dùng cài đặt của khóa, nhà cung cấp và cài đặt chung. Hiện tại: {route}.",
+    "egressProxyEmpty": "Để trống sẽ dùng địa chỉ proxy chung.",
+    "egressHint": "Chỉ mô hình này của nhà cung cấp dùng tuyến này. Kiểm tra tình trạng và thử lại cũng dùng tuyến này.",
+    "egressTest": "Kiểm tra tuyến",
+    "egressTestOk": "Đã kết nối nhà cung cấp trong {ms} ms",
+    "egressTestFail": "Không thể kết nối nhà cung cấp: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Cài đặt proxy",
+    "egressInheritShort": "Kế thừa ({route})"
   },
   "strategies": {
     "explore": "Khám phá các mô hình chưa được đo",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Mô hình có tuyến riêng",
+    "modelRoutesHint": "Các mô hình này bỏ qua cài đặt bên trên. Thay đổi trên trang mô hình.",
+    "modelRoutesReset": "Đặt lại",
+    "modelRoutesResetAll": "Đặt lại tất cả"
   },
   "backups": {
     "title": "Backups",

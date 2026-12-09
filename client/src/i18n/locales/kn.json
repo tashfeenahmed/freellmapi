@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "ನೆಟ್‌ವರ್ಕ್ ಮಾರ್ಗ",
+    "egressInherit": "ಡೀಫಾಲ್ಟ್ ಬಳಸಿ",
+    "egressDirect": "ನೇರ ಸಂಪರ್ಕ",
+    "egressProxy": "ಪ್ರಾಕ್ಸಿ ಮೂಲಕ",
+    "egressProxyUrl": "ಪ್ರಾಕ್ಸಿ ಅಥವಾ VPN ವಿಳಾಸ",
+    "egressGlobalProxy": "ಜಾಗತಿಕ ಪ್ರಾಕ್ಸಿ",
+    "egressViaProxy": "ಪ್ರಾಕ್ಸಿ {host} ಮೂಲಕ",
+    "egressInheritNow": "ಕೀಲಿ, ಪೂರೈಕೆದಾರ ಮತ್ತು ಜಾಗತಿಕ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬಳಸುತ್ತದೆ. ಈಗ: {route}.",
+    "egressProxyEmpty": "ಖಾಲಿ ಇದ್ದರೆ ಜಾಗತಿಕ ಪ್ರಾಕ್ಸಿ ವಿಳಾಸ ಬಳಸುತ್ತದೆ.",
+    "egressHint": "ಈ ಪೂರೈಕೆದಾರರ ಈ ಮಾದರಿ ಮಾತ್ರ ಈ ಮಾರ್ಗವನ್ನು ಬಳಸುತ್ತದೆ. ಆರೋಗ್ಯ ಪರಿಶೀಲನೆಗಳು ಮತ್ತು ಮರುಪ್ರಯತ್ನಗಳೂ ಇದನ್ನು ಬಳಸುತ್ತವೆ.",
+    "egressTest": "ಮಾರ್ಗ ಪರೀಕ್ಷಿಸಿ",
+    "egressTestOk": "{ms} ms ನಲ್ಲಿ ಪೂರೈಕೆದಾರರನ್ನು ತಲುಪಿದೆ",
+    "egressTestFail": "ಪೂರೈಕೆದಾರರನ್ನು ತಲುಪಲು ಆಗಲಿಲ್ಲ: {reason}",
+    "egressBadgeProxy": "ಪ್ರಾಕ್ಸಿ",
+    "egressAccordion": "ಪ್ರಾಕ್ಸಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "egressInheritShort": "ಡೀಫಾಲ್ಟ್ ({route})"
   },
   "strategies": {
     "explore": "ಅಳೆಯದ ಮಾದರಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "ಸ್ವಂತ ಮಾರ್ಗವಿರುವ ಮಾದರಿಗಳು",
+    "modelRoutesHint": "ಈ ಮಾದರಿಗಳು ಮೇಲಿನ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ. ಮಾದರಿಯ ಪುಟದಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
+    "modelRoutesReset": "ಮರುಹೊಂದಿಸಿ",
+    "modelRoutesResetAll": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ"
   },
   "backups": {
     "title": "Backups",

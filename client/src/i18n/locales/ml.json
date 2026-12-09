@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "നെറ്റ്‌വർക്ക് റൂട്ട്",
+    "egressInherit": "ഡിഫോൾട്ട് ഉപയോഗിക്കുക",
+    "egressDirect": "നേരിട്ടുള്ള കണക്ഷൻ",
+    "egressProxy": "പ്രോക്സി വഴി",
+    "egressProxyUrl": "പ്രോക്സി അല്ലെങ്കിൽ VPN വിലാസം",
+    "egressGlobalProxy": "ആഗോള പ്രോക്സി",
+    "egressViaProxy": "പ്രോക്സി {host} വഴി",
+    "egressInheritNow": "കീ, ദാതാവ്, ആഗോള ക്രമീകരണങ്ങൾ ഉപയോഗിക്കുന്നു. ഇപ്പോൾ: {route}.",
+    "egressProxyEmpty": "ശൂന്യമാണെങ്കിൽ ആഗോള പ്രോക്സി വിലാസം ഉപയോഗിക്കുന്നു.",
+    "egressHint": "ഈ ദാതാവിന്റെ ഈ മോഡൽ മാത്രമേ ഈ റൂട്ട് ഉപയോഗിക്കൂ. ഹെൽത്ത് ചെക്കുകളും വീണ്ടും ശ്രമിക്കലുകളും ഇത് ഉപയോഗിക്കുന്നു.",
+    "egressTest": "റൂട്ട് പരിശോധിക്കുക",
+    "egressTestOk": "{ms} ms-ൽ ദാതാവിനെ എത്തി",
+    "egressTestFail": "ദാതാവിനെ എത്താനായില്ല: {reason}",
+    "egressBadgeProxy": "പ്രോക്സി",
+    "egressAccordion": "പ്രോക്സി ക്രമീകരണങ്ങൾ",
+    "egressInheritShort": "ഡിഫോൾട്ട് ({route})"
   },
   "strategies": {
     "explore": "അളക്കാത്ത മോഡലുകൾ പര്യവേക്ഷണം ചെയ്യുക",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "സ്വന്തം റൂട്ടുള്ള മോഡലുകൾ",
+    "modelRoutesHint": "ഈ മോഡലുകൾ മുകളിലെ ക്രമീകരണങ്ങൾ ഉപയോഗിക്കുന്നില്ല. മോഡലിന്റെ പേജിൽ മാറ്റുക.",
+    "modelRoutesReset": "റീസെറ്റ്",
+    "modelRoutesResetAll": "എല്ലാം റീസെറ്റ് ചെയ്യുക"
   },
   "backups": {
     "title": "Backups",

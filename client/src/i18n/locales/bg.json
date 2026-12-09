@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Мрежов маршрут",
+    "egressInherit": "Наследяване",
+    "egressDirect": "Директна връзка",
+    "egressProxy": "Чрез прокси",
+    "egressProxyUrl": "Адрес на прокси или VPN",
+    "egressGlobalProxy": "глобалния прокси",
+    "egressViaProxy": "Чрез прокси {host}",
+    "egressInheritNow": "Използва настройките на ключа, доставчика и глобалните настройки. Сега: {route}.",
+    "egressProxyEmpty": "Ако е празно, се използва глобалният адрес на прокси.",
+    "egressHint": "Само моделът на този доставчик използва този маршрут. Проверките на състоянието и повторните опити също го използват.",
+    "egressTest": "Тест на маршрута",
+    "egressTestOk": "Доставчикът е достигнат за {ms} ms",
+    "egressTestFail": "Доставчикът не може да бъде достигнат: {reason}",
+    "egressBadgeProxy": "Прокси",
+    "egressAccordion": "Настройки на прокси",
+    "egressInheritShort": "Наследяване ({route})"
   },
   "strategies": {
     "explore": "Изследване на неизмерени модели",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Модели със собствен маршрут",
+    "modelRoutesHint": "Тези модели пренебрегват настройките по-горе. Променете ги на страницата на модела.",
+    "modelRoutesReset": "Нулиране",
+    "modelRoutesResetAll": "Нулиране на всички"
   },
   "backups": {
     "title": "Backups",

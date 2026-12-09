@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "నెట్‌వర్క్ మార్గం",
+    "egressInherit": "వారసత్వం",
+    "egressDirect": "నేరుగా కనెక్షన్",
+    "egressProxy": "ప్రాక్సీ ద్వారా",
+    "egressProxyUrl": "ప్రాక్సీ లేదా VPN చిరునామా",
+    "egressGlobalProxy": "గ్లోబల్ ప్రాక్సీ",
+    "egressViaProxy": "ప్రాక్సీ {host} ద్వారా",
+    "egressInheritNow": "కీ, ప్రొవైడర్ మరియు గ్లోబల్ సెట్టింగ్‌లను ఉపయోగిస్తుంది. ఇప్పుడు: {route}.",
+    "egressProxyEmpty": "ఖాళీగా ఉంటే గ్లోబల్ ప్రాక్సీ చిరునామా ఉపయోగించబడుతుంది.",
+    "egressHint": "ఈ ప్రొవైడర్ యొక్క ఈ మోడల్ మాత్రమే ఈ మార్గాన్ని ఉపయోగిస్తుంది. హెల్త్ చెక్‌లు మరియు రీట్రైలు కూడా దీనినే ఉపయోగిస్తాయి.",
+    "egressTest": "మార్గాన్ని పరీక్షించు",
+    "egressTestOk": "{ms} ms లో ప్రొవైడర్‌ను చేరుకుంది",
+    "egressTestFail": "ప్రొవైడర్‌ను చేరుకోలేకపోయింది: {reason}",
+    "egressBadgeProxy": "ప్రాక్సీ",
+    "egressAccordion": "ప్రాక్సీ సెట్టింగ్‌లు",
+    "egressInheritShort": "వారసత్వం ({route})"
   },
   "strategies": {
     "explore": "కొలవని మోడల్స్‌ను అన్వేషించండి",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "సొంత మార్గం ఉన్న మోడల్‌లు",
+    "modelRoutesHint": "ఈ మోడల్‌లు పై సెట్టింగ్‌లను పట్టించుకోవు. మోడల్ పేజీలో మార్చండి.",
+    "modelRoutesReset": "రీసెట్",
+    "modelRoutesResetAll": "అన్నీ రీసెట్ చేయి"
   },
   "backups": {
     "title": "Backups",

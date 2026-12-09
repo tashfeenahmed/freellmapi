@@ -309,7 +309,23 @@
     "disableAll": "Desativar todos",
     "enableAllHint": "Ative todos os modelos apresentados e guarde",
     "disableAllHint": "Desative todos os modelos apresentados e guarde",
-    "enabledOfShown": "{enabled} de {shown} modelos apresentados estão na cadeia"
+    "enabledOfShown": "{enabled} de {shown} modelos apresentados estão na cadeia",
+    "egressHeading": "Rota de rede",
+    "egressInherit": "Herdar",
+    "egressDirect": "Ligação direta",
+    "egressProxy": "Através de proxy",
+    "egressProxyUrl": "Endereço do proxy ou VPN",
+    "egressGlobalProxy": "proxy global",
+    "egressViaProxy": "Através do proxy {host}",
+    "egressInheritNow": "Usa as definições da chave, do fornecedor e globais. Agora: {route}.",
+    "egressProxyEmpty": "Vazio usa o endereço do proxy global.",
+    "egressHint": "Só o modelo deste fornecedor usa esta rota. As verificações de estado e novas tentativas também a usam.",
+    "egressTest": "Testar rota",
+    "egressTestOk": "Fornecedor alcançado em {ms} ms",
+    "egressTestFail": "Não foi possível alcançar o fornecedor: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Definições de proxy",
+    "egressInheritShort": "Herdar ({route})"
   },
   "strategies": {
     "explore": "Explorar modelos sem medições",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modelos com rota própria",
+    "modelRoutesHint": "Estes modelos ignoram as definições acima. Altere na página do modelo.",
+    "modelRoutesReset": "Repor",
+    "modelRoutesResetAll": "Repor todos"
   },
   "backups": {
     "title": "Backups",

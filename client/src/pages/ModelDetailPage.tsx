@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
+import { egressMode, proxyHost, type ModelEgress, type ModelEgressMode } from '@/lib/model-egress'
 import { addAlias, aliasesFor, removeAlias } from '@/lib/alias-merge'
 import { Button } from '@/components/ui/button'
 import { ConfirmButton } from '@/components/confirm-button'
@@ -194,6 +195,19 @@ export default function ModelDetailPage() {
   // endpoint exactly when two relays collide (#651).
   const siblings: Row[] = entries as Row[]
 
+  // What "inherit" means for one provider today (#1947): the global proxy
+  // unless it is off or the platform bypasses it.
+  const { data: proxy } = useQuery<{ proxyUrl: string; enabled: boolean; bypassPlatforms: string[] }>({
+    queryKey: ['proxy-url'],
+    queryFn: () => apiFetch('/api/settings/proxy'),
+  })
+  function inheritRouteFor(m: Row): string {
+    if (proxy?.enabled && proxy.proxyUrl && !proxy.bypassPlatforms.includes(m.platform)) {
+      return t('models.egressViaProxy', { host: proxyHost(proxy.proxyUrl) })
+    }
+    return t('models.egressDirect')
+  }
+
   function handleToggle(modelDbId: number, enabled: boolean) {
     saveMutation.mutate(entries.map(e => ({
       modelDbId: e.modelDbId,
@@ -296,6 +310,7 @@ export default function ModelDetailPage() {
                     onSave={(patch) => modelPatchMutation.mutate({ modelDbId: m.modelDbId, patch })}
                     onDelete={() => modelDeleteMutation.mutate(m.modelDbId)}
                     splitAction={splitActionFor(m, members.length)}
+                    inheritRoute={inheritRouteFor(m)}
                   />
                 ))}
               </div>
@@ -375,6 +390,12 @@ export default function ModelDetailPage() {
   )
 }
 
+const EGRESS_MODE_LABEL_KEYS: Record<ModelEgressMode, string> = {
+  inherit: 'models.egressInherit',
+  direct: 'models.egressDirect',
+  proxy: 'models.egressProxy',
+}
+
 function ProviderSettingsRow({
   model,
   endpointLabel,
@@ -384,8 +405,11 @@ function ProviderSettingsRow({
   onSave,
   onDelete,
   splitAction,
+  inheritRoute,
 }: {
   model: Row
+  // What "inherit" resolves to for this provider right now (#1947).
+  inheritRoute: string
   // Which provider this card is for. Carries the endpoint too, but only when
   // two custom endpoints serve the same model id (#651).
   endpointLabel: string
@@ -398,6 +422,28 @@ function ProviderSettingsRow({
   splitAction?: SplitAction
 }) {
   const { t } = useI18n()
+  // Per-model network route (#1947). Saved with the rest of the row.
+  const savedMode = egressMode(model.egress)
+  const savedProxyUrl = model.egress?.proxyUrl ?? ''
+  const [routeMode, setRouteMode] = useState<ModelEgressMode>(savedMode)
+  const [routeProxyUrl, setRouteProxyUrl] = useState(savedProxyUrl)
+  // Collapsed by default: most providers never need their own route.
+  const [routeOpen, setRouteOpen] = useState(false)
+  useEffect(() => {
+    setRouteMode(savedMode)
+    setRouteProxyUrl(savedProxyUrl)
+  }, [model.modelDbId, savedMode, savedProxyUrl])
+  const routeDirty = routeMode !== savedMode || (routeMode === 'proxy' && routeProxyUrl.trim() !== savedProxyUrl)
+  const routeValue: ModelEgress | null = routeMode === 'inherit'
+    ? null
+    : { mode: routeMode, ...(routeMode === 'proxy' && routeProxyUrl.trim() ? { proxyUrl: routeProxyUrl.trim() } : {}) }
+  const testRoute = useMutation({
+    mutationFn: (body: { egress: ModelEgress | null }) =>
+      apiFetch<{ ok: boolean; latencyMs?: number; error?: string }>(`/api/models/${model.modelDbId}/egress/test`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  })
   // `members` is rebuilt on every render, so depend on the model's own values
   // rather than the object identity — otherwise the form resets mid-edit.
   const {
@@ -416,7 +462,7 @@ function ProviderSettingsRow({
     setForm(current => ({ ...current, [key]: value }))
 
   const { patch, invalid, dirty } = reviewModelSettings(source, form)
-  const canSave = dirty && patch !== null && !saving && !deleting
+  const canSave = ((dirty && patch !== null) || routeDirty) && !Object.values(invalid).some(Boolean) && !saving && !deleting
   const sourceLabel = model.source === 'custom'
     ? t('models.customModel')
     // #1348: fetched from the provider's own model list, not the catalog.
@@ -426,8 +472,8 @@ function ProviderSettingsRow({
   const overridden = new Set(model.overrideFields ?? [])
 
   function save() {
-    if (!canSave || !patch) return
-    onSave(patch)
+    if (!canSave) return
+    onSave({ ...(patch ?? {}), ...(routeDirty ? { egress: routeValue } : {}) })
   }
 
   return (
@@ -440,6 +486,11 @@ function ProviderSettingsRow({
         {model.hasOverrides && (
           <span className="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-400">
             {t('models.localOverride')}
+          </span>
+        )}
+        {model.egress?.mode === 'proxy' && (
+          <span className="rounded-full px-1.5 py-0.5 text-[10px] bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+            {t('models.egressBadgeProxy')}
           </span>
         )}
         {splitAction?.kind === 'undo' && (
@@ -587,6 +638,80 @@ function ProviderSettingsRow({
           overridden={overridden.has('tpdLimit')}
           onChange={value => setField('tpdLimit', value)}
         />
+      </div>
+
+      {/* Network route (#1947): send just this provider's model through a
+          VPN/proxy, or force it direct, without touching the key, the
+          platform switch or the global proxy. */}
+      <div className="mt-3 rounded-lg bg-muted/50">
+        <button
+          type="button"
+          onClick={() => setRouteOpen(open => !open)}
+          aria-expanded={routeOpen}
+          className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
+        >
+          <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${routeOpen ? '' : '-rotate-90'}`} />
+          <span>{t('models.egressAccordion')}</span>
+          <span className="truncate font-normal text-muted-foreground">
+            {savedMode === 'proxy'
+              ? t('models.egressViaProxy', { host: proxyHost(savedProxyUrl) || t('models.egressGlobalProxy') })
+              : savedMode === 'direct' ? t('models.egressDirect') : t('models.egressInheritShort', { route: inheritRoute })}
+          </span>
+        </button>
+        {routeOpen && (
+        <div className="px-2.5 pb-2.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <span>{t('models.egressHeading')}</span>
+            <Select value={routeMode} onValueChange={value => { setRouteMode((value ?? 'inherit') as ModelEgressMode); testRoute.reset() }}>
+              <SelectTrigger className="w-44" aria-label={t('models.egressHeading')}>
+                <SelectValue>{(value: string) => t(EGRESS_MODE_LABEL_KEYS[value as ModelEgressMode] ?? 'models.egressInherit')}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inherit" label={t('models.egressInherit')}>{t('models.egressInherit')}</SelectItem>
+                <SelectItem value="direct" label={t('models.egressDirect')}>{t('models.egressDirect')}</SelectItem>
+                <SelectItem value="proxy" label={t('models.egressProxy')}>{t('models.egressProxy')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
+          {routeMode === 'proxy' && (
+            <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+              <span>{t('models.egressProxyUrl')}</span>
+              <Input
+                value={routeProxyUrl}
+                onChange={e => { setRouteProxyUrl(e.target.value); testRoute.reset() }}
+                placeholder="socks5h://127.0.0.1:7890"
+                className="font-mono text-xs text-foreground"
+              />
+            </label>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={testRoute.isPending}
+            onClick={() => testRoute.mutate({ egress: routeValue })}
+          >
+            {testRoute.isPending ? t('keys.testingProxy') : t('models.egressTest')}
+          </Button>
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {routeMode === 'inherit'
+            ? t('models.egressInheritNow', { route: inheritRoute })
+            : routeMode === 'proxy' && !routeProxyUrl.trim()
+              ? t('models.egressProxyEmpty')
+              : t('models.egressHint')}
+        </p>
+        {testRoute.isSuccess && (
+          <p className={`mt-1 text-xs ${testRoute.data.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
+            {testRoute.data.ok
+              ? t('models.egressTestOk', { ms: String(testRoute.data.latencyMs ?? 0) })
+              : t('models.egressTestFail', { reason: testRoute.data.error ?? '' })}
+          </p>
+        )}
+        {testRoute.isError && <p className="mt-1 text-xs text-destructive">{(testRoute.error as Error).message}</p>}
+        </div>
+        )}
       </div>
     </div>
   )

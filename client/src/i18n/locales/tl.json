@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Ruta ng network",
+    "egressInherit": "Sundin ang default",
+    "egressDirect": "Direktang koneksyon",
+    "egressProxy": "Sa pamamagitan ng proxy",
+    "egressProxyUrl": "Address ng proxy o VPN",
+    "egressGlobalProxy": "global proxy",
+    "egressViaProxy": "Sa proxy {host}",
+    "egressInheritNow": "Ginagamit ang mga setting ng key, provider at global. Ngayon: {route}.",
+    "egressProxyEmpty": "Kung walang laman, ginagamit ang global proxy address.",
+    "egressHint": "Ang model lang ng provider na ito ang gumagamit ng rutang ito. Ginagamit din ito ng health checks at retries.",
+    "egressTest": "Subukan ang ruta",
+    "egressTestOk": "Naabot ang provider sa {ms} ms",
+    "egressTestFail": "Hindi maabot ang provider: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Mga setting ng proxy",
+    "egressInheritShort": "Default ({route})"
   },
   "strategies": {
     "explore": "I-explore ang mga hindi pa nasusukat na modelo",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Mga model na may sariling ruta",
+    "modelRoutesHint": "Hindi sinusunod ng mga model na ito ang mga setting sa itaas. Baguhin sa pahina ng model.",
+    "modelRoutesReset": "I-reset",
+    "modelRoutesResetAll": "I-reset lahat"
   },
   "backups": {
     "title": "Backups",

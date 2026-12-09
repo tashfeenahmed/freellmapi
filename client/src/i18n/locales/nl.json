@@ -309,7 +309,23 @@
     "disableAll": "Alles uit",
     "enableAllHint": "Zet alle getoonde modellen aan en sla op",
     "disableAllHint": "Zet alle getoonde modellen uit en sla op",
-    "enabledOfShown": "{enabled} van {shown} getoonde modellen zitten in de keten"
+    "enabledOfShown": "{enabled} van {shown} getoonde modellen zitten in de keten",
+    "egressHeading": "Netwerkroute",
+    "egressInherit": "Overnemen",
+    "egressDirect": "Directe verbinding",
+    "egressProxy": "Via een proxy",
+    "egressProxyUrl": "Proxy- of VPN-adres",
+    "egressGlobalProxy": "globale proxy",
+    "egressViaProxy": "Via proxy {host}",
+    "egressInheritNow": "Gebruikt de instellingen van sleutel, aanbieder en globaal. Nu: {route}.",
+    "egressProxyEmpty": "Leeg gebruikt het globale proxyadres.",
+    "egressHint": "Alleen dit model van deze aanbieder gebruikt deze route. Statuscontroles en nieuwe pogingen gebruiken hem ook.",
+    "egressTest": "Route testen",
+    "egressTestOk": "Aanbieder bereikt in {ms} ms",
+    "egressTestFail": "Kan aanbieder niet bereiken: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxy-instellingen",
+    "egressInheritShort": "Overnemen ({route})"
   },
   "strategies": {
     "explore": "Ongemeten modellen verkennen",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modellen met een eigen route",
+    "modelRoutesHint": "Deze modellen negeren de instellingen hierboven. Wijzig ze op de modelpagina.",
+    "modelRoutesReset": "Herstellen",
+    "modelRoutesResetAll": "Alles herstellen"
   },
   "backups": {
     "title": "Backups",

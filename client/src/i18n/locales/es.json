@@ -309,7 +309,23 @@
     "disableAll": "Desactivar todos",
     "enableAllHint": "Activa todos los modelos mostrados y luego guarda",
     "disableAllHint": "Desactiva todos los modelos mostrados y luego guarda",
-    "enabledOfShown": "{enabled} de {shown} modelos mostrados están en la cadena"
+    "enabledOfShown": "{enabled} de {shown} modelos mostrados están en la cadena",
+    "egressHeading": "Ruta de red",
+    "egressInherit": "Heredar",
+    "egressDirect": "Conexión directa",
+    "egressProxy": "A través de un proxy",
+    "egressProxyUrl": "Dirección del proxy o VPN",
+    "egressGlobalProxy": "proxy global",
+    "egressViaProxy": "Por el proxy {host}",
+    "egressInheritNow": "Usa los ajustes de la clave, del proveedor y globales. Ahora: {route}.",
+    "egressProxyEmpty": "Si está vacío, usa la dirección del proxy global.",
+    "egressHint": "Solo el modelo de este proveedor usa esta ruta. Las comprobaciones de estado y los reintentos también la usan.",
+    "egressTest": "Probar ruta",
+    "egressTestOk": "Proveedor alcanzado en {ms} ms",
+    "egressTestFail": "No se pudo alcanzar el proveedor: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Ajustes del proxy",
+    "egressInheritShort": "Heredar ({route})"
   },
   "strategies": {
     "explore": "Explorar modelos sin mediciones",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modelos con ruta propia",
+    "modelRoutesHint": "Estos modelos ignoran los ajustes de arriba. Cámbialos en la página de cada modelo.",
+    "modelRoutesReset": "Restablecer",
+    "modelRoutesResetAll": "Restablecer todo"
   },
   "backups": {
     "title": "Backups",
