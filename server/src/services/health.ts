@@ -565,7 +565,11 @@ export function checkAllKeys(opts: HealthPassOptions = {}): Promise<HealthPassRe
   // Keep the degraded-mode state machine in step with the latest verdicts
   // (#904): a fleet-wide outage should flip the gateway into degraded mode
   // shortly after the pass that observed it, not after the next request.
-  void checkAllInFlight.then(() => updateDegradationState());
+  // The catch matters: this derived promise has no other owner, so a failed
+  // pass (or a throw in updateDegradationState) would otherwise surface as an
+  // unhandledRejection, which the process safety net treated as fatal.
+  void checkAllInFlight.then(() => updateDegradationState())
+    .catch(err => console.error('[Health] degradation update failed:', err));
   return checkAllInFlight;
 }
 

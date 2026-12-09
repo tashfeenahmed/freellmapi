@@ -10,9 +10,14 @@
 // socket must never take the process down.
 //
 // Design: swallow ONLY a tight allowlist of transport-error codes/messages, and
-// preserve Node's default fail-fast (exit 1) for everything else, so genuine
-// bugs still surface loudly. The classifier is a pure function so it can be
-// unit-tested without registering global handlers.
+// preserve Node's default fail-fast (exit 1) for every other uncaughtException,
+// so genuine bugs still surface loudly. An unhandledRejection is different: it
+// is one stray promise, not a corrupted stack, and exiting on it drops every
+// open stream of every connected agent at once. So by default a rejection is
+// logged and the process keeps serving; the gateway's own abort/timeout errors
+// are dropped quietly. FREELLMAPI_EXIT_ON_UNHANDLED_REJECTION=true restores the
+// old exit-1 behaviour for rejections. The classifiers are pure functions so
+// they can be unit-tested without registering global handlers.
 
 const TRANSPORT_ERROR_CODES = new Set([
   // Node socket-level codes
@@ -30,17 +35,48 @@ const TRANSPORT_MESSAGE_HINTS = [
 
 // undici wraps the real socket error in `err.cause`; sometimes nested further.
 // Walk the cause chain (bounded, cycle-safe) collecting codes and messages.
-function walkErrorChain(err: unknown): Array<{ code?: string; message?: string }> {
-  const out: Array<{ code?: string; message?: string }> = [];
+interface ErrorLink {
+  code?: string;
+  message?: string;
+  name?: string;
+  /** Set by newClientAbortError / newHedgeAbortError (lib/error-classify.ts). */
+  gatewayAbort?: boolean;
+}
+
+function walkErrorChain(err: unknown): ErrorLink[] {
+  const out: ErrorLink[] = [];
   let cur: any = err;
   const seen = new Set<unknown>();
   for (let depth = 0; cur && typeof cur === 'object' && depth < 6; depth++) {
     if (seen.has(cur)) break;
     seen.add(cur);
-    out.push({ code: typeof cur.code === 'string' ? cur.code : undefined, message: typeof cur.message === 'string' ? cur.message : undefined });
+    out.push({
+      code: typeof cur.code === 'string' ? cur.code : undefined,
+      message: typeof cur.message === 'string' ? cur.message : undefined,
+      name: typeof cur.name === 'string' ? cur.name : undefined,
+      gatewayAbort: cur.clientAbort === true || cur.hedgeAbort === true,
+    });
     cur = cur.cause;
   }
   return out;
+}
+
+// Messages of the aborts the gateway raises itself (lib/error-classify.ts),
+// matched as a fallback for errors that lost their marker property.
+const GATEWAY_ABORT_MESSAGE_HINTS = [
+  'client disconnected', 'fallback time budget expired', 'upstream request canceled',
+];
+const ABORT_ERROR_NAMES = new Set(['AbortError', 'TimeoutError']);
+
+/** Pure: true for an abort or timeout the gateway caused on purpose (client
+ *  hung up, time budget expired, AbortSignal fired). These are expected
+ *  outcomes of cancelling a request, never a reason to stop the process. */
+export function isGatewayAbortError(err: unknown): boolean {
+  if (err == null) return false;
+  const links = walkErrorChain(err);
+  if (links.some(l => l.gatewayAbort || (l.name !== undefined && ABORT_ERROR_NAMES.has(l.name)))) return true;
+  const joined = links.map(l => l.message ?? '').join(' | ').toLowerCase();
+  return GATEWAY_ABORT_MESSAGE_HINTS.some(h => joined.includes(h));
 }
 
 /** Pure: true when the error is a recoverable network transport failure that
@@ -55,10 +91,12 @@ export function isTransportError(err: unknown): boolean {
   return TRANSPORT_MESSAGE_HINTS.some(h => joined.includes(h));
 }
 
-export type ProcessErrorDecision = 'swallow' | 'fatal';
+/** `swallow`: expected noise, process continues. `logged`: a real error that
+ *  was logged in full while the process keeps running. `fatal`: exit 1. */
+export type ProcessErrorDecision = 'swallow' | 'logged' | 'fatal';
 
 /** Pure: swallow transport errors, treat everything else as fatal. */
-export function classifyProcessError(err: unknown): ProcessErrorDecision {
+export function classifyProcessError(err: unknown): 'swallow' | 'fatal' {
   return isTransportError(err) ? 'swallow' : 'fatal';
 }
 
@@ -75,11 +113,22 @@ export interface SafetyNetHooks {
   /** Set false to skip registering process.on() handlers (e.g. in test environments
    *  or runtimes that do not expose a Node process). Default: true. */
   hasProcessHooks?: boolean;
+  /** Exit 1 on an unhandledRejection that is not a transport or gateway-abort
+   *  error (the pre-#bug7 behaviour). Default false: log it and keep serving.
+   *  installProcessSafetyNet reads FREELLMAPI_EXIT_ON_UNHANDLED_REJECTION when
+   *  this is not given. */
+  exitOnUnhandledRejection?: boolean;
+}
+
+/** Pure: parse the FREELLMAPI_EXIT_ON_UNHANDLED_REJECTION value. */
+export function parseExitOnUnhandledRejection(raw: string | undefined): boolean {
+  const v = raw?.trim().toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
 }
 
 /** Decide and act on a process-level error. Returns the decision so callers and
  *  tests can assert behavior. `fatal` exits 1 (preserving Node's default
- *  fail-fast); `swallow` logs and lets the process continue. */
+ *  fail-fast); `swallow` and `logged` log and let the process continue. */
 export function handleProcessError(
   kind: 'uncaughtException' | 'unhandledRejection',
   err: unknown,
@@ -95,6 +144,16 @@ export function handleProcessError(
   if (decision === 'swallow') {
     log(`[safety-net] swallowed transient ${kind}: ${describeError(err)}`);
     return 'swallow';
+  }
+  if (kind === 'unhandledRejection') {
+    if (isGatewayAbortError(err)) {
+      log(`[safety-net] ignored ${kind} from a cancelled request: ${describeError(err)}`);
+      return 'swallow';
+    }
+    if (!hooks.exitOnUnhandledRejection) {
+      log(`[safety-net] ${kind} (logged, process kept running):`, err);
+      return 'logged';
+    }
   }
   log(`[safety-net] fatal ${kind}:`, err);
   (hooks.exit ?? process.exit)(1);
@@ -135,7 +194,12 @@ export function installProcessSafetyNet(hooks: SafetyNetHooks = {}): void {
   if (installed) return;
   installed = true;
   if (hooks.hasProcessHooks === false) return;
+  const resolved: SafetyNetHooks = {
+    ...hooks,
+    exitOnUnhandledRejection: hooks.exitOnUnhandledRejection
+      ?? parseExitOnUnhandledRejection(process.env.FREELLMAPI_EXIT_ON_UNHANDLED_REJECTION),
+  };
   guardStdio();
-  process.on('uncaughtException', (err) => handleProcessError('uncaughtException', err, hooks));
-  process.on('unhandledRejection', (reason) => handleProcessError('unhandledRejection', reason, hooks));
+  process.on('uncaughtException', (err) => handleProcessError('uncaughtException', err, resolved));
+  process.on('unhandledRejection', (reason) => handleProcessError('unhandledRejection', reason, resolved));
 }

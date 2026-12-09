@@ -35,7 +35,8 @@ async function main() {
   warnOnEnvDrift();
 
   // Install first so a late provider socket reset (undici HTTP/2 error with no
-  // listener) can't take the proxy down. Genuine bugs still exit 1.
+  // listener) can't take the proxy down. A genuine uncaught exception still
+  // exits 1; an unhandled rejection is logged (FREELLMAPI_EXIT_ON_UNHANDLED_REJECTION).
   installProcessSafetyNet();
 
   const scheduler = new NodeScheduler();
