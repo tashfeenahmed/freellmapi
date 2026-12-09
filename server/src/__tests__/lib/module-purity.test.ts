@@ -49,6 +49,8 @@ const PURE_MODULES = [
   'stream-keepalive.ts',
   'structured-output.ts',
   'tool-args.ts',
+  // Closes dangling tool calls before routing (Bug 3); type-only imports.
+  'tool-call-repair.ts',
   'tool-call-rescue.ts',
   // Type-only imports today; listed so they stay that way.
   'client-classifier.ts',

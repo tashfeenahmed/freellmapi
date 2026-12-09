@@ -22,6 +22,7 @@ import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
+import { repairDanglingToolCalls } from '../lib/tool-call-repair.js';
 import { getContextHandoffMode, recordIncomingMessages, maybeInjectContextHandoff, recordSuccessfulModel, hasPriorModel, HANDOFF_MAX_TOKENS } from '../services/context-handoff.js';
 import { isFusionModel, runFusion, fusionConfigSchema, FusionError, FUSION_MODEL_ID } from '../services/fusion.js';
 import { isRetryableError, isPaymentRequiredError, isModelNotFoundError, isModelAccessForbiddenError, isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
@@ -2166,6 +2167,15 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // provider-side cache prefix stays stable across requests. Neutral no-op for
   // the unified key and for profiles without a prompt.
   messages = prependSystemPrompt(messages, auth.systemPrompt);
+
+  // Bug 3: close tool calls the client left without a result (an agent
+  // interrupted mid-tool) before routing, so strict providers don't 400 the
+  // whole chain and get benched for it.
+  const toolCallRepair = repairDanglingToolCalls(messages);
+  if (toolCallRepair.repaired > 0) {
+    messages = toolCallRepair.messages;
+    console.log(`[proxy] closed ${toolCallRepair.repaired} dangling tool call(s) with a synthetic result`);
+  }
 
   // Downscale over-threshold inline images before estimation/routing so the
   // token budget, payload limits, and upstream transfer all see the shrunk

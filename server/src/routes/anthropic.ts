@@ -18,6 +18,7 @@ import { resolveTaskType } from '../lib/task-type.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
+import { repairDanglingToolCalls } from '../lib/tool-call-repair.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { convertDocumentBlock, documentRejectionMessage } from '../lib/anthropic-documents.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
@@ -558,6 +559,13 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // turn follows it and cannot override it. Neutral no-op for the unified key
   // and for profiles without a prompt.
   messages = prependSystemPrompt(messages, auth.systemPrompt);
+
+  // Bug 3: close tool_use blocks left without a tool_result before routing.
+  const toolCallRepair = repairDanglingToolCalls(messages);
+  if (toolCallRepair.repaired > 0) {
+    messages = toolCallRepair.messages;
+    console.log(`[anthropic] closed ${toolCallRepair.repaired} dangling tool call(s) with a synthetic result`);
+  }
 
   const estimatedInputTokens = estimateInputTokens(messages, tools);
   const imageCount = messages.reduce((n, m) =>

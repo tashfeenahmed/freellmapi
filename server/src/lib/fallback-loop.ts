@@ -65,7 +65,7 @@ import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutc
 import { logRequest, persistRequestAttempts } from './request-log.js';
 import { withKeyProxy } from './proxy.js';
 import { getEndpointTimeBudgetMs } from './ttfb-budget.js';
-import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
+import { learnOutputCapFromError, learnedOutputCap, parseMaxTokensCeiling } from './output-cap.js';
 
 // Every surface caps failover hops at the same number.
 export const FALLBACK_MAX_RETRIES = 20;
@@ -243,6 +243,13 @@ export interface FallbackState {
   // MODEL_NOT_FOUND_PLATFORM_LIMIT distinct misses the platform joins
   // skipPlatforms for the rest of the request.
   modelNotFoundPlatforms: Map<string, Set<number>>;
+  // Bug 3: platforms that answered a client-shaped 400 (isClientShapedBadRequest)
+  // to THIS request, and those failures' cross-request bookkeeping (cooldown,
+  // model failure window, penalties), held back until the request ends. If a
+  // second platform agrees the request is malformed, nobody is benched for it;
+  // otherwise runFallbackLoop applies the held bookkeeping as before.
+  clientErrorPlatforms?: Set<string>;
+  deferredBadRequests?: Array<{ route: RouteResult; err: any; now: number; skipKeys: Set<string> }>;
 }
 
 /** Total for the next dispatch. Input-only observations still need output space. */
@@ -256,6 +263,78 @@ export function fallbackRoutingTokens(state: FallbackState, estimatedTotal: numb
 
 export function newFallbackState(): FallbackState {
   return { skipKeys: new Set<string>(), skipModels: new Set<number>(), skipPlatforms: new Set<string>(), modelNotFoundPlatforms: new Map() };
+}
+
+// ── Client-caused 400s (Bug 3) ───────────────────────────────────────────────
+// One malformed request (an agent interrupted mid-tool leaves a tool call with
+// no result) drew a 400 from every candidate, and every 400 cost that
+// model+key a cooldown and a model-failure count: a single bad request benched
+// models for every agent on the gateway. When DIFFERENT platforms reject the
+// same request this way, the request is the problem: stop, answer 400, and
+// bench nobody.
+export const DEFAULT_CLIENT_ERROR_PLATFORMS = 2;
+
+/** How many different platforms must answer a client-shaped 400 before the
+ *  request counts as malformed. FREELLMAPI_CLIENT_ERROR_PLATFORMS; 0 turns the
+ *  rule off (every 400 fails over and is booked as before). */
+export function clientErrorPlatformThreshold(): number {
+  const raw = process.env.FREELLMAPI_CLIENT_ERROR_PLATFORMS?.trim();
+  if (raw) {
+    const n = Number(raw);
+    if (Number.isInteger(n) && n >= 0) return n;
+  }
+  return DEFAULT_CLIENT_ERROR_PLATFORMS;
+}
+
+// 400s that say nothing about the request's validity: the model failed its own
+// generation, or this provider lacks a feature another provider may have.
+const NOT_CLIENT_FAULT_400_HINTS = [
+  'tool_use_failed', 'failed_generation', 'failed to call a function', 'json_validate_failed',
+  'not supported', 'unsupported', 'does not support', "doesn't support", 'not available',
+];
+
+/** An upstream HTTP 400 that blames the request itself: not a size or
+ *  max_tokens-ceiling complaint, a degraded deployment, a missing model, a
+ *  capability mismatch, a model-side generation failure, or an adapter's own
+ *  "cannot serve this" (providerRejection 'request'/'model'). */
+export function isClientShapedBadRequest(err: any): boolean {
+  if (err?.status !== 400 || err?.providerRejection !== 'upstream') return false;
+  if (isContextTooLargeError(err) || isProviderDegradedError(err) || isModelNotFoundError(err)) return false;
+  if (parseMaxTokensCeiling(err?.message) != null) return false;
+  const msg = String(err?.message ?? '').toLowerCase();
+  return !NOT_CLIENT_FAULT_400_HINTS.some(hint => msg.includes(hint));
+}
+
+/** The 400 rendered when enough different platforms rejected the request. */
+export function clientRejectedRequestError(lastError: any, attempts: AttemptRecord[], platforms: ReadonlySet<string>): ExhaustionBody {
+  const safeLastError = sanitizeProviderErrorMessage(lastError?.message);
+  const trail = attempts.length > 0 ? ` Attempt trail: ${formatAttemptTrail(attempts)}.` : '';
+  return {
+    kind: 'bad_request',
+    status: 400,
+    type: 'invalid_request_error',
+    code: 'provider_rejected_request',
+    message: `${platforms.size} different providers (${[...platforms].join(', ')}) rejected this request as invalid (HTTP 400), ` +
+      'so failover stopped and no provider was benched for it. The request itself looks malformed.' +
+      `${trail} Last error: ${safeLastError}`,
+  };
+}
+
+/** Apply the bookkeeping held back for client-shaped 400s once the request
+ *  ended without enough platforms agreeing it was malformed. Never throws. */
+function flushDeferredBadRequests(state: FallbackState): void {
+  const deferred = state.deferredBadRequests;
+  if (!deferred || deferred.length === 0) return;
+  state.deferredBadRequests = [];
+  for (const { route, err, now, skipKeys } of deferred) {
+    try {
+      // The keys failed up to THIS failure, as the immediate booking saw them:
+      // the #454 demotion gate must not count failures that came after it.
+      recordRetryableFailure(route, err, { ...state, skipKeys }, now);
+    } catch (bookErr) {
+      console.error('[FallbackLoop] deferred 400 bookkeeping failed:', bookErr);
+    }
+  }
 }
 
 // DISTINCT model_not_found hops on one platform, within one request, before the
@@ -1428,6 +1507,7 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
   try {
     await runWithRequestTrace(trace, () => runFallbackLoopAttempts(hooks, trace));
   } finally {
+    flushDeferredBadRequests(hooks.state);
     persistRequestAttempts(trace);
   }
 }
@@ -1653,6 +1733,29 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         continue;
       }
       if (isRetryableError(err)) {
+        // Bug 3: a 400 that blames the request. Count the platform; once
+        // enough DIFFERENT platforms agree, answer 400 and bench nobody. Until
+        // then skip just this key for the request and hold the cross-request
+        // bookkeeping (runFallbackLoop applies it when the request ends).
+        const clientThreshold = clientErrorPlatformThreshold();
+        if (clientThreshold > 0 && isClientShapedBadRequest(err)) {
+          const platforms = (hooks.state.clientErrorPlatforms ??= new Set<string>());
+          platforms.add(route.platform);
+          const errorClass = classifyAttemptError(err);
+          attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass });
+          traceAttempt(errorClass, err);
+          lastError = err;
+          if (platforms.size >= clientThreshold) {
+            hooks.state.deferredBadRequests = [];
+            console.log(`[FallbackLoop] ${platforms.size} different platforms (${[...platforms].join(', ')}) rejected the request with HTTP 400 — treating it as a client error: no further failover, no cooldowns`);
+            hooks.onExhausted(clientRejectedRequestError(err, attempts, platforms), { attempts, timedOut: false });
+            return;
+          }
+          hooks.state.skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
+          (hooks.state.deferredBadRequests ??= []).push({ route, err, now: Date.now(), skipKeys: new Set(hooks.state.skipKeys) });
+          if (stopIfBreakerTripped()) return;
+          continue;
+        }
         const exempt = recordRetryableFailure(route, err, hooks.state);
         // An in-band provider error that arrives only after the attempt has
         // silently consumed most of the operator's whole budget (#1218 Gap 3:

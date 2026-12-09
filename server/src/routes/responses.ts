@@ -20,6 +20,7 @@ import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
+import { repairDanglingToolCalls } from '../lib/tool-call-repair.js';
 import {
   extractApiToken,
   getRequestGroupId,
@@ -785,6 +786,13 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // compressed away, first in the list so the caller's own instructions
   // (`instructions` / system input items) follow it and cannot override it.
   messages = prependSystemPrompt(messages, auth.systemPrompt);
+
+  // Bug 3: close function calls left without a function_call_output before routing.
+  const toolCallRepair = repairDanglingToolCalls(messages);
+  if (toolCallRepair.repaired > 0) {
+    messages = toolCallRepair.messages;
+    console.log(`[responses] closed ${toolCallRepair.repaired} dangling tool call(s) with a synthetic result`);
+  }
 
   // Downscale over-threshold inline images before estimation/routing so the
   // token budget, payload limits, and upstream transfer all see the shrunk
