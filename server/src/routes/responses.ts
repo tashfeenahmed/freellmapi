@@ -1394,6 +1394,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             const reasoning = streamReasoningText(chunk);
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
+              // Bug 5: the first token proves the attempt alive; held reasoning
+              // must not be cut by the retry budget as if it were silent.
+              ctx.disarmHedge();
             }
             if (text) {
               totalOutputTokens += Math.ceil((text.length + reasoning.length) / 4);

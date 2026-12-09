@@ -1787,6 +1787,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
             const reasoning = streamReasoningText(chunk);
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
+              // Bug 5: the first token proves the attempt alive.
+              ctx.disarmHedge();
             }
             const finish = (chunk as any)?.choices?.[0]?.finish_reason;
             if (finish) upstreamFinish = finish;
@@ -2943,8 +2945,14 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // reasoning models stream thinking long before the first answer
             // token, and the old code deferred ttfb until header flush (or left
             // it NULL on long-thinking turns that never flushed).
-            if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
+            // Bug 5: a tool-call delta is a first token too. Tool calls are
+            // buffered until the stream ends, so a long one used to stay
+            // "silent" and the retry budget cut it; any first token proves the
+            // attempt alive, so the hedge is disarmed here.
+            const toolCallDelta = (choice.delta?.tool_calls?.length ?? 0) > 0;
+            if (ttfbMs === null && (text.length > 0 || reasoning.length > 0 || toolCallDelta)) {
               ttfbMs = Date.now() - start;
+              ctx.disarmHedge();
             }
 
             if (text.length === 0) {

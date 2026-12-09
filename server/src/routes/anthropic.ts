@@ -958,6 +958,7 @@ async function streamCompletion(
   // committed on the first non-empty text and had no dialect rescue at all).
   let dialectMode: 'undecided' | 'passthrough' | 'dialect' = 'undecided';
   let heldText = '';
+  let upstreamAlive = false;
 
   const ensureMessageStart = () => {
     if (messageStarted) return;
@@ -1087,6 +1088,18 @@ async function streamCompletion(
       // `reasoning`); the shared <think> extractor emits reasoning_content.
       const reasoningDelta = choice.delta?.reasoning_content ?? choice.delta?.reasoning;
       if (typeof reasoningDelta === 'string' && reasoningDelta.length > 0) reasoningBuf += reasoningDelta;
+
+      // Bug 5: the first upstream token of any kind (text, reasoning or a
+      // buffered tool-call delta) proves the attempt alive, so the retry
+      // budget must stop treating it as silent and cutting it.
+      if (!upstreamAlive && (
+        (choice.delta?.tool_calls?.length ?? 0) > 0
+        || (typeof reasoningDelta === 'string' && reasoningDelta.length > 0)
+        || (typeof choice.delta?.content === 'string' && choice.delta.content.length > 0)
+      )) {
+        upstreamAlive = true;
+        ctx.disarmHedge();
+      }
       // #1642: long reasoning with nothing streamed yet: commit and ping.
       if (reasoningBuf.length > 0 && !textBlockOpen && Date.now() - quietSince >= REASONING_HOLD_MAX_MS) {
         ensureMessageStart();

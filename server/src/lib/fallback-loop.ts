@@ -1642,7 +1642,11 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     // because past that point cancelling would truncate a healthy response and
     // buy nothing: a committed stream can no longer fail over anyway. Slow is
     // not the same as stalled, and only stalled is worth killing.
+    // Set once dispatch reports the attempt alive (Bug 5): a hedge abort of
+    // such an attempt is never evidence of a stalled route.
+    let attemptAlive = false;
     const disarmHedge = () => {
+      attemptAlive = true;
       if (hedgeTimer) {
         clearTimeout(hedgeTimer);
         hedgeTimer = undefined;
@@ -1707,7 +1711,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       if (isHedgeAbortError(err)) {
         const elapsedMs = Date.now() - startedAt;
         const attemptElapsedMs = Date.now() - attemptStartedAt;
-        const ownedWholeBudget = budgetMs > 0
+        const ownedWholeBudget = !attemptAlive && budgetMs > 0
           && attemptElapsedMs >= budgetMs * HEDGE_BENCH_MIN_SILENT_FRACTION;
         if (ownedWholeBudget) {
           hooks.logFailure(route, err, attempt);
