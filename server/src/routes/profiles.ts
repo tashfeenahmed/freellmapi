@@ -9,6 +9,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { monthlyBudgetScore } from '../lib/budget.js';
+import { applyKeywordRule, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, normalizeKeywords, parseKeywords } from '../services/profile-models.js';
 
 export const profilesRouter = Router();
 
@@ -43,6 +44,14 @@ const createSchema = z.object({
   empty: z.boolean().default(false),
 });
 
+const keywordsSchema = z.string()
+  .max(MAX_KEYWORDS * (MAX_KEYWORD_LENGTH + 2), 'Keyword list is too long')
+  .nullable()
+  .optional()
+  .refine(value => parseKeywords(value).length <= MAX_KEYWORDS, `Use at most ${MAX_KEYWORDS} keywords`)
+  .refine(value => parseKeywords(value).every(word => word.length <= MAX_KEYWORD_LENGTH),
+    `A keyword can be at most ${MAX_KEYWORD_LENGTH} characters`);
+
 const updateSchema = z.object({
   name: profileNameSchema.optional(),
   emoji: z.string().max(4).optional(),
@@ -55,6 +64,9 @@ const updateSchema = z.object({
   // Per-chain routing preset (#1696). NULL/omitted inherits the global
   // routing_strategy, so untouched chains behave exactly as before.
   routing_strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable']).nullable().optional(),
+  // Keyword rules (#1868): comma-separated words, NULL or '' clears the rule.
+  include_keywords: keywordsSchema,
+  exclude_keywords: keywordsSchema,
 });
 
 function getId(req: Request): number {
@@ -69,7 +81,7 @@ function getId(req: Request): number {
 profilesRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
   const profiles = db.prepare(`
-    SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at
+    SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at
     FROM profiles
     ORDER BY (CASE WHEN type = 'default' THEN 1 ELSE 0 END) DESC, is_favorite DESC, sort_order ASC, id ASC
   `).all();
@@ -193,7 +205,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
     }
   }
 
-  const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.status(201).json(created);
 });
 
@@ -233,6 +245,14 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
     return;
   }
 
+  // A built-in chain follows the whole catalog; a rule there would quietly
+  // narrow what every new model joins (#1868).
+  if (isProtected && (normalizeKeywords(parsed.data.include_keywords) !== null
+    || normalizeKeywords(parsed.data.exclude_keywords) !== null)) {
+    res.status(403).json({ error: { message: 'Built-in chains cannot have keyword rules' } });
+    return;
+  }
+
   // Check for case-insensitive duplicate profile names when editing name
   if (parsed.data.name !== undefined) {
     const duplicate = db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?) AND id != ?').get(parsed.data.name, profileId) as any;
@@ -253,6 +273,9 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
       if (key === 'is_favorite' || key === 'auto_include_new_models') {
         updates.push(`${key} = ?`);
         values.push(value ? 1 : 0);
+      } else if (key === 'include_keywords' || key === 'exclude_keywords') {
+        updates.push(`${key} = ?`);
+        values.push(normalizeKeywords(value as string | null));
       } else {
         updates.push(`${key} = ?`);
         values.push(value);
@@ -265,12 +288,18 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
     db.prepare(`UPDATE profiles SET ${updates.join(', ')} WHERE id = ?`).run(...values);
   }
 
+  // A saved rule applies to the catalog as it is now, not only to models a
+  // later sync brings (#1868).
+  if (parsed.data.include_keywords !== undefined || parsed.data.exclude_keywords !== undefined) {
+    applyKeywordRule(db, profileId);
+  }
+
   // If auto_sort was updated to a preset, automatically physically sort the models in DB
   if (parsed.data.auto_sort) {
     sortProfileModels(db, profileId, parsed.data.auto_sort);
   }
 
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 
@@ -349,7 +378,7 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
   });
   transaction();
 
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 

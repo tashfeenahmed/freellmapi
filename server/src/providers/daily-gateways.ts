@@ -3,15 +3,30 @@ import { OpenAICompatProvider } from './openai-compat.js';
 import { providerRequestError, type ProviderFetchOptions, type CompletionOptions, type KeyValidationResult } from './base.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 
-export const endpoints = { meganova: 'https://api.meganova.ai/v1', voidai: 'https://api.voidai.app/v1' } as const;
+export const endpoints = {
+  meganova: 'https://api.meganova.ai/v1',
+  voidai: 'https://api.voidai.app/v1',
+  munito: 'https://api.munito.ai/inference/v1',
+} as const;
 export type Gateway = keyof typeof endpoints;
+const names: Record<Gateway, string> = { meganova: 'MegaNova', voidai: 'VoidAI', munito: 'Munito AI' };
 export const megaRankId = 'BAAI/bge-reranker-v2-m3';
-export const embeddingWidths: Record<Gateway, ReadonlyMap<string, number>> = {
+export const embeddingWidths = {
   meganova: new Map([['Qwen/Qwen3-Embedding-8B', 4096]]),
   voidai: new Map([['text-embedding-3-small', 1536], ['text-embedding-3-large', 3072]]),
 };
 // Transport allowlists are not seeds: the signed catalog alone controls visibility.
 const chatModels: Record<Gateway, ReadonlySet<string>> = {
+  munito: new Set([
+    'zai-org/glm-5.3-flash',
+    'deepseek-ai/deepseek-v4-flash',
+    'qwen/qwen3.8-27b',
+    'google/gemma-4-12b',
+    'thinkingmachines/inkling-2-mini',
+    'aleph-alpha/kolibri-1',
+    'allenai/molmo3-4b',
+    'xiaofengalg/mechvl-4b-rl',
+  ]),
   meganova: new Set([
     'meganova-ai/manta-mini-1.0',
     'meganova-ai/manta-flash-1.0',
@@ -82,7 +97,9 @@ export function parseMegaRanks(value: unknown, length:number): {index:number; re
 
 export class DailyGateway extends OpenAICompatProvider {
   constructor(private readonly gateway: Gateway) {
-    super({ platform: gateway, name: gateway === 'voidai' ? 'VoidAI' : 'MegaNova', baseUrl: endpoints[gateway],
+    super({ platform: gateway, name: names[gateway], baseUrl: endpoints[gateway],
+      // Flex excludes priority and upstream overflow. A funded account can still be billed for flex.
+      ...(gateway === 'munito' ? { extraHeaders: { 'munito-service-tier': 'flex' } } : {}),
       ...(gateway === 'voidai' ? { validateUrl: endpoints.voidai+'/credits',
         quotaProbe: {url: endpoints.voidai+'/credits', metric: 'credits', limitFields:['daily_limit'], remainingFields:['current_credits'], notes:'Shared daily VoidAI credits, not tokens'} } : {}),
     });
@@ -90,7 +107,7 @@ export class DailyGateway extends OpenAICompatProvider {
   override get supportsKeyValidation() { return this.gateway === 'voidai'; }
   override async validateKey(key:string, ctx?:QuotaObservationContext):Promise<KeyValidationResult> {
     if (!key.trim() || key.trim() === 'no-key') return {valid:false,error:this.name+' key required'};
-    if (!this.supportsKeyValidation) throw new Error('MegaNova model discovery is public; validate with a real request');
+    if (!this.supportsKeyValidation) throw new Error(this.name+' model discovery is public; validate with a real request');
     return super.validateKey(key, ctx);
   }
   private check(key:string, model:string) {
