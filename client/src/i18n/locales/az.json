@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Açar söz qaydaları",
+    "rulesHint": "Kataloq modellərini adına görə bu zəncirə əlavə edin",
+    "rulesInclude": "Adında bunlar olan modelləri əlavə et",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Adında bunlar olanlardan başqa",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "İndi uyğun gələn: {count}",
+    "rulesMore": "+{count} daha",
+    "rulesNone": "Bu sözlərə uyğun kataloq modeli yoxdur.",
+    "rulesNote": "Kataloq yenilənəndə yeni uyğun modellər bu zəncirə qoşulur. Sildiyiniz model kənarda qalır.",
+    "rulesSaved": "Əlavə edir: {words}",
+    "rulesSavedHint": "Adında bu sözlər olan kataloq modelləri bu zəncirə avtomatik qoşulur.",
+    "rulesFailed": "Açar söz qaydalarını saxlamaq mümkün olmadı."
   },
   "updates": {
     "versionAvailable": "{version} versiyası mövcuddur",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "საკვანძო სიტყვების წესები",
+    "rulesHint": "კატალოგის მოდელების ამ ჯაჭვში დამატება სახელით",
+    "rulesInclude": "დაამატე მოდელები, რომელთა სახელი შეიცავს",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "გარდა სახელებისა, რომლებიც შეიცავს",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ახლა ემთხვევა: {count}",
+    "rulesMore": "+{count} კიდევ",
+    "rulesNone": "ამ სიტყვებს კატალოგის არცერთი მოდელი არ ემთხვევა.",
+    "rulesNote": "კატალოგის განახლებისას ახალი შესაბამისი მოდელები ამ ჯაჭვს უერთდება. თქვენ მიერ წაშლილი მოდელი აღარ დაბრუნდება.",
+    "rulesSaved": "ამატებს: {words}",
+    "rulesSavedHint": "კატალოგის მოდელები, რომელთა სახელში ეს სიტყვებია, ავტომატურად უერთდება ამ ჯაჭვს.",
+    "rulesFailed": "საკვანძო სიტყვების წესების შენახვა ვერ მოხერხდა."
   },
   "updates": {
     "versionAvailable": "ხელმისაწვდომია ვერსია {version}",

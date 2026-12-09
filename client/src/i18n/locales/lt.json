@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Raktažodžių taisyklės",
+    "rulesHint": "Pridėkite katalogo modelius į šią grandinę pagal pavadinimą",
+    "rulesInclude": "Pridėti modelius, kurių pavadinime yra",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Išskyrus pavadinimus, kuriuose yra",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Dabar atitinka: {count}",
+    "rulesMore": "+dar {count}",
+    "rulesNone": "Nė vienas katalogo modelis neatitinka šių žodžių.",
+    "rulesNote": "Nauji atitinkantys modeliai prisijungia prie šios grandinės, kai atnaujinamas katalogas. Jūsų pašalintas modelis nebegrįžta.",
+    "rulesSaved": "Prideda: {words}",
+    "rulesSavedHint": "Katalogo modeliai, kurių pavadinime yra šie žodžiai, automatiškai prisijungia prie šios grandinės.",
+    "rulesFailed": "Nepavyko išsaugoti raktažodžių taisyklių."
   },
   "updates": {
     "versionAvailable": "Galima versija {version}",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Reguły słów kluczowych",
+    "rulesHint": "Dodawaj modele z katalogu do tego łańcucha według nazwy",
+    "rulesInclude": "Dodaj modele, których nazwa zawiera",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Z wyjątkiem nazw zawierających",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Pasuje teraz: {count}",
+    "rulesMore": "+{count} więcej",
+    "rulesNone": "Żaden model z katalogu nie pasuje do tych słów.",
+    "rulesNote": "Nowe pasujące modele trafiają do tego łańcucha po aktualizacji katalogu. Usunięty przez Ciebie model nie wraca.",
+    "rulesSaved": "Dodaje: {words}",
+    "rulesSavedHint": "Modele z katalogu z tymi słowami w nazwie trafiają do tego łańcucha automatycznie.",
+    "rulesFailed": "Nie udało się zapisać reguł słów kluczowych."
   },
   "updates": {
     "versionAvailable": "Dostępna jest wersja {version}",

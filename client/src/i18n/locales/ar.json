@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "قواعد الكلمات المفتاحية",
+    "rulesHint": "أضف نماذج الفهرس إلى هذه السلسلة حسب الاسم",
+    "rulesInclude": "أضف النماذج التي يحتوي اسمها على",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "باستثناء الأسماء التي تحتوي على",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "المطابقات الآن: {count}",
+    "rulesMore": "+{count} أخرى",
+    "rulesNone": "لا يطابق أي نموذج في الفهرس هذه الكلمات.",
+    "rulesNote": "تنضم النماذج الجديدة المطابقة إلى هذه السلسلة عند تحديث الفهرس. النموذج الذي تزيله يبقى خارجها.",
+    "rulesSaved": "يضيف: {words}",
+    "rulesSavedHint": "تنضم نماذج الفهرس التي يحتوي اسمها على هذه الكلمات إلى هذه السلسلة تلقائيًا.",
+    "rulesFailed": "تعذّر حفظ قواعد الكلمات المفتاحية."
   },
   "updates": {
     "versionAvailable": "الإصدار {version} متاح",

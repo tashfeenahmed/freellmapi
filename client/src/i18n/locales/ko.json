@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "키워드 규칙",
+    "rulesHint": "이름으로 카탈로그 모델을 이 체인에 추가합니다",
+    "rulesInclude": "이름에 다음이 포함된 모델 추가",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "다음이 포함된 이름은 제외",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "현재 일치: {count}",
+    "rulesMore": "+{count}개 더",
+    "rulesNone": "이 단어와 일치하는 카탈로그 모델이 없습니다.",
+    "rulesNote": "카탈로그가 업데이트되면 일치하는 새 모델이 이 체인에 추가됩니다. 직접 제거한 모델은 다시 추가되지 않습니다.",
+    "rulesSaved": "추가 대상: {words}",
+    "rulesSavedHint": "이름에 이 단어가 포함된 카탈로그 모델은 이 체인에 자동으로 추가됩니다.",
+    "rulesFailed": "키워드 규칙을 저장하지 못했습니다."
   },
   "updates": {
     "versionAvailable": "버전 {version}을(를) 사용할 수 있습니다",

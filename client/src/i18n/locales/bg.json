@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Правила с ключови думи",
+    "rulesHint": "Добавяйте модели от каталога към тази верига по име",
+    "rulesInclude": "Добави модели, чието име съдържа",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Освен имена, които съдържат",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Съвпадения сега: {count}",
+    "rulesMore": "+{count} още",
+    "rulesNone": "Няма модел от каталога, който да съвпада с тези думи.",
+    "rulesNote": "Новите съвпадащи модели се добавят към тази верига при обновяване на каталога. Модел, който премахнете, остава извън нея.",
+    "rulesSaved": "Добавя: {words}",
+    "rulesSavedHint": "Моделите от каталога с тези думи в името се добавят автоматично към тази верига.",
+    "rulesFailed": "Правилата с ключови думи не можаха да бъдат запазени."
   },
   "updates": {
     "versionAvailable": "Версия {version} е налична",

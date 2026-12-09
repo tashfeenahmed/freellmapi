@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "ច្បាប់ពាក្យគន្លឹះ",
+    "rulesHint": "បន្ថែមម៉ូដែលពីកាតាឡុកទៅខ្សែសង្វាក់នេះតាមឈ្មោះ",
+    "rulesInclude": "បន្ថែមម៉ូដែលដែលឈ្មោះមាន",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "លើកលែងឈ្មោះដែលមាន",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ត្រូវគ្នាឥឡូវ៖ {count}",
+    "rulesMore": "+{count} ទៀត",
+    "rulesNone": "គ្មានម៉ូដែលក្នុងកាតាឡុកត្រូវនឹងពាក្យទាំងនេះទេ។",
+    "rulesNote": "ម៉ូដែលថ្មីដែលត្រូវគ្នានឹងចូលខ្សែសង្វាក់នេះ នៅពេលកាតាឡុកធ្វើបច្ចុប្បន្នភាព។ ម៉ូដែលដែលអ្នកដកចេញ នឹងនៅខាងក្រៅ។",
+    "rulesSaved": "បន្ថែម៖ {words}",
+    "rulesSavedHint": "ម៉ូដែលក្នុងកាតាឡុកដែលមានពាក្យទាំងនេះក្នុងឈ្មោះ នឹងចូលខ្សែសង្វាក់នេះដោយស្វ័យប្រវត្តិ។",
+    "rulesFailed": "មិនអាចរក្សាទុកច្បាប់ពាក្យគន្លឹះបានទេ។"
   },
   "updates": {
     "versionAvailable": "កំណែ {version} មានហើយ",

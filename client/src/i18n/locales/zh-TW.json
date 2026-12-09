@@ -1376,7 +1376,20 @@
     "strategyBalanced": "平衡",
     "strategySmartest": "最智能",
     "strategyFastest": "最快",
-    "strategyReliable": "最稳定"
+    "strategyReliable": "最稳定",
+    "rules": "關鍵字規則",
+    "rulesHint": "依名稱把目錄模型加入這條鏈",
+    "rulesInclude": "加入名稱包含以下字詞的模型",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "名稱包含以下字詞的除外",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "目前符合：{count}",
+    "rulesMore": "另有 {count} 個",
+    "rulesNone": "沒有目錄模型符合這些字詞。",
+    "rulesNote": "目錄更新時，新的符合模型會加入這條鏈。您移除的模型不會再加回來。",
+    "rulesSaved": "加入：{words}",
+    "rulesSavedHint": "名稱包含這些字詞的目錄模型會自動加入這條鏈。",
+    "rulesFailed": "無法儲存關鍵字規則。"
   },
   "updates": {
     "versionAvailable": "版本 {version} 可用",

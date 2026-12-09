@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "මූලපද නීති",
+    "rulesHint": "නාමය අනුව නාමාවලි ආකෘති මෙම දාමයට එක් කරන්න",
+    "rulesInclude": "නාමයේ මෙය ඇති ආකෘති එක් කරන්න",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "මෙය ඇති නාම හැර",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "දැන් ගැළපීම්: {count}",
+    "rulesMore": "තවත් {count}",
+    "rulesNone": "මෙම වචනවලට කිසිදු නාමාවලි ආකෘතියක් නොගැළපේ.",
+    "rulesNote": "නාමාවලිය යාවත්කාලීන වන විට නව ගැළපෙන ආකෘති මෙම දාමයට එක් වේ. ඔබ ඉවත් කරන ආකෘතියක් ඉවත්ව පවතී.",
+    "rulesSaved": "එක් කරයි: {words}",
+    "rulesSavedHint": "නාමයේ මෙම වචන ඇති නාමාවලි ආකෘති ස්වයංක්‍රීයව මෙම දාමයට එක් වේ.",
+    "rulesFailed": "මූලපද නීති සුරැකිය නොහැකි විය."
   },
   "updates": {
     "versionAvailable": "අනුවාදය {version} ලබා ගත හැක",

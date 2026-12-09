@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Nøgleordsregler",
+    "rulesHint": "Tilføj katalogmodeller til denne kæde efter navn",
+    "rulesInclude": "Tilføj modeller, hvis navn indeholder",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Undtagen navne, der indeholder",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Matcher nu: {count}",
+    "rulesMore": "+{count} mere",
+    "rulesNone": "Ingen katalogmodel matcher disse ord.",
+    "rulesNote": "Nye matchende modeller føjes til denne kæde, når kataloget opdateres. En model, du fjerner, forbliver ude.",
+    "rulesSaved": "Tilføjer: {words}",
+    "rulesSavedHint": "Katalogmodeller med disse ord i navnet føjes automatisk til denne kæde.",
+    "rulesFailed": "Kunne ikke gemme nøgleordsreglerne."
   },
   "updates": {
     "versionAvailable": "Version {version} er tilgængelig",

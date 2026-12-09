@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Pravidlá kľúčových slov",
+    "rulesHint": "Pridávať modely z katalógu do tohto reťazca podľa názvu",
+    "rulesInclude": "Pridať modely, ktorých názov obsahuje",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Okrem názvov, ktoré obsahujú",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Teraz zodpovedá: {count}",
+    "rulesMore": "+{count} ďalších",
+    "rulesNone": "Týmto slovám nezodpovedá žiadny model z katalógu.",
+    "rulesNote": "Nové zodpovedajúce modely sa pridajú do tohto reťazca pri aktualizácii katalógu. Model, ktorý odstránite, zostane mimo.",
+    "rulesSaved": "Pridáva: {words}",
+    "rulesSavedHint": "Modely z katalógu s týmito slovami v názve sa automaticky pridajú do tohto reťazca.",
+    "rulesFailed": "Pravidlá kľúčových slov sa nepodarilo uložiť."
   },
   "updates": {
     "versionAvailable": "K dispozícii je verzia {version}",

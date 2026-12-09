@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Iwu mkpụrụokwu isi",
+    "rulesHint": "Tinye ụdị katalọgụ na yinye a site n'aha",
+    "rulesInclude": "Tinye ụdị ndị aha ha nwere",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Ewezuga aha ndị nwere",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Ndị dabara ugbu a: {count}",
+    "rulesMore": "+{count} ọzọ",
+    "rulesNone": "Ọ nweghị ụdị katalọgụ dabara na okwu ndị a.",
+    "rulesNote": "Ụdị ọhụrụ dabara na-abanye na yinye a mgbe katalọgụ melitere. Ụdị ị wepụrụ na-anọgide n'èzí.",
+    "rulesSaved": "Na-agbakwunye: {words}",
+    "rulesSavedHint": "Ụdị katalọgụ nwere okwu ndị a n'aha ha na-abanye na yinye a na-akpaghị aka.",
+    "rulesFailed": "Enweghị ike ịchekwa iwu mkpụrụokwu isi."
   },
   "updates": {
     "versionAvailable": "Ụdị {version} dị",

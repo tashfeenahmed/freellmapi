@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Trefwoordregels",
+    "rulesHint": "Voeg catalogusmodellen op naam aan deze keten toe",
+    "rulesInclude": "Voeg modellen toe waarvan de naam bevat",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Behalve namen die bevatten",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Nu gevonden: {count}",
+    "rulesMore": "+{count} meer",
+    "rulesNone": "Geen catalogusmodel komt overeen met deze woorden.",
+    "rulesNote": "Nieuwe overeenkomende modellen komen in deze keten wanneer de catalogus wordt bijgewerkt. Een model dat je verwijdert, blijft eruit.",
+    "rulesSaved": "Voegt toe: {words}",
+    "rulesSavedHint": "Catalogusmodellen met deze woorden in hun naam komen automatisch in deze keten.",
+    "rulesFailed": "Kan de trefwoordregels niet opslaan."
   },
   "updates": {
     "versionAvailable": "Versie {version} is beschikbaar",

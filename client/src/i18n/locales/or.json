@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "କୀୱାର୍ଡ ନିୟମ",
+    "rulesHint": "ନାମ ଅନୁସାରେ କାଟାଲଗ୍ ମଡେଲ ଏହି ଚେନ୍‌ରେ ଯୋଡନ୍ତୁ",
+    "rulesInclude": "ନାମରେ ଏହା ଥିବା ମଡେଲ ଯୋଡନ୍ତୁ",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ଏହା ଥିବା ନାମ ବ୍ୟତୀତ",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ବର୍ତ୍ତମାନ ମେଳ: {count}",
+    "rulesMore": "+{count} ଅଧିକ",
+    "rulesNone": "ଏହି ଶବ୍ଦଗୁଡ଼ିକ ସହ କୌଣସି କାଟାଲଗ୍ ମଡେଲ ମେଳ ଖାଉନାହିଁ।",
+    "rulesNote": "କାଟାଲଗ୍ ଅପଡେଟ୍ ହେଲେ ମେଳ ଖାଉଥିବା ନୂଆ ମଡେଲ ଏହି ଚେନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତି। ଆପଣ ହଟାଇଥିବା ମଡେଲ ବାହାରେ ରହେ।",
+    "rulesSaved": "ଯୋଡେ: {words}",
+    "rulesSavedHint": "ନାମରେ ଏହି ଶବ୍ଦ ଥିବା କାଟାଲଗ୍ ମଡେଲ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଏହି ଚେନ୍‌ରେ ଯୋଗ ଦିଅନ୍ତି।",
+    "rulesFailed": "କୀୱାର୍ଡ ନିୟମ ସେଭ୍ କରାଯାଇପାରିଲା ନାହିଁ।"
   },
   "updates": {
     "versionAvailable": "ସଂସ୍କରଣ {version} ଉପଲବ୍ଧ",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "முக்கியச்சொல் விதிகள்",
+    "rulesHint": "பெயரின் அடிப்படையில் அட்டவணை மாதிரிகளை இந்த சங்கிலியில் சேர்க்கவும்",
+    "rulesInclude": "பெயரில் இதைக் கொண்ட மாதிரிகளைச் சேர்",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "இதைக் கொண்ட பெயர்களைத் தவிர",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "இப்போது பொருந்துபவை: {count}",
+    "rulesMore": "+{count} மேலும்",
+    "rulesNone": "இந்தச் சொற்களுக்கு எந்த அட்டவணை மாதிரியும் பொருந்தவில்லை.",
+    "rulesNote": "அட்டவணை புதுப்பிக்கப்படும்போது புதிய பொருந்தும் மாதிரிகள் இந்த சங்கிலியில் சேரும். நீங்கள் நீக்கும் மாதிரி வெளியிலேயே இருக்கும்.",
+    "rulesSaved": "சேர்க்கிறது: {words}",
+    "rulesSavedHint": "பெயரில் இந்தச் சொற்கள் உள்ள அட்டவணை மாதிரிகள் தானாக இந்த சங்கிலியில் சேரும்.",
+    "rulesFailed": "முக்கியச்சொல் விதிகளைச் சேமிக்க முடியவில்லை."
   },
   "updates": {
     "versionAvailable": "பதிப்பு {version} கிடைக்கிறது",

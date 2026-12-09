@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Nøkkelordregler",
+    "rulesHint": "Legg til katalogmodeller i denne kjeden etter navn",
+    "rulesInclude": "Legg til modeller der navnet inneholder",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Unntatt navn som inneholder",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Treff nå: {count}",
+    "rulesMore": "+{count} til",
+    "rulesNone": "Ingen katalogmodell samsvarer med disse ordene.",
+    "rulesNote": "Nye modeller som samsvarer, legges til i denne kjeden når katalogen oppdateres. En modell du fjerner, holdes utenfor.",
+    "rulesSaved": "Legger til: {words}",
+    "rulesSavedHint": "Katalogmodeller med disse ordene i navnet legges automatisk til i denne kjeden.",
+    "rulesFailed": "Kunne ikke lagre nøkkelordreglene."
   },
   "updates": {
     "versionAvailable": "Versjon {version} er tilgjengelig",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "قوانین کلیدواژه",
+    "rulesHint": "مدل‌های کاتالوگ را با نام به این زنجیره اضافه کنید",
+    "rulesInclude": "مدل‌هایی را اضافه کن که نامشان شامل این است",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "به جز نام‌هایی که شامل این هستند",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "تطابق‌های فعلی: {count}",
+    "rulesMore": "+{count} مورد دیگر",
+    "rulesNone": "هیچ مدلی در کاتالوگ با این کلمات مطابقت ندارد.",
+    "rulesNote": "با به‌روزرسانی کاتالوگ، مدل‌های جدید منطبق به این زنجیره اضافه می‌شوند. مدلی که حذف کنید بیرون می‌ماند.",
+    "rulesSaved": "اضافه می‌کند: {words}",
+    "rulesSavedHint": "مدل‌های کاتالوگ که این کلمات در نامشان است، خودکار به این زنجیره اضافه می‌شوند.",
+    "rulesFailed": "ذخیره قوانین کلیدواژه ممکن نشد."
   },
   "updates": {
     "versionAvailable": "نسخهٔ {version} در دسترس است",

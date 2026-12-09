@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "กฎคีย์เวิร์ด",
+    "rulesHint": "เพิ่มโมเดลจากแคตตาล็อกเข้าเชนนี้ตามชื่อ",
+    "rulesInclude": "เพิ่มโมเดลที่ชื่อมีคำว่า",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ยกเว้นชื่อที่มีคำว่า",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ตรงกันตอนนี้: {count}",
+    "rulesMore": "+{count} รายการ",
+    "rulesNone": "ไม่มีโมเดลในแคตตาล็อกที่ตรงกับคำเหล่านี้",
+    "rulesNote": "โมเดลใหม่ที่ตรงกันจะเข้าเชนนี้เมื่อแคตตาล็อกอัปเดต โมเดลที่คุณลบออกจะไม่ถูกเพิ่มกลับ",
+    "rulesSaved": "เพิ่ม: {words}",
+    "rulesSavedHint": "โมเดลในแคตตาล็อกที่มีคำเหล่านี้ในชื่อจะเข้าเชนนี้โดยอัตโนมัติ",
+    "rulesFailed": "ไม่สามารถบันทึกกฎคีย์เวิร์ดได้"
   },
   "updates": {
     "versionAvailable": "มีเวอร์ชัน {version} แล้ว",

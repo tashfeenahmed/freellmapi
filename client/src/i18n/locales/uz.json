@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Kalit so‘z qoidalari",
+    "rulesHint": "Katalog modellarini nomi bo‘yicha ushbu zanjirga qo‘shish",
+    "rulesInclude": "Nomida quyidagi bor modellarni qo‘shish",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Quyidagi bor nomlardan tashqari",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Hozir mos keladi: {count}",
+    "rulesMore": "Yana {count} ta",
+    "rulesNone": "Bu so‘zlarga hech bir katalog modeli mos kelmaydi.",
+    "rulesNote": "Katalog yangilanganda yangi mos modellar ushbu zanjirga qo‘shiladi. Siz olib tashlagan model qaytmaydi.",
+    "rulesSaved": "Qo‘shadi: {words}",
+    "rulesSavedHint": "Nomida shu so‘zlar bor katalog modellari ushbu zanjirga avtomatik qo‘shiladi.",
+    "rulesFailed": "Kalit so‘z qoidalarini saqlab bo‘lmadi."
   },
   "updates": {
     "versionAvailable": "{version} versiyasi mavjud",

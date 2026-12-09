@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Regras de palavras-chave",
+    "rulesHint": "Adicione modelos do catálogo a esta cadeia pelo nome",
+    "rulesInclude": "Adicionar modelos cujo nome contém",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Exceto nomes que contêm",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Correspondências agora: {count}",
+    "rulesMore": "+{count} a mais",
+    "rulesNone": "Nenhum modelo do catálogo corresponde a estas palavras.",
+    "rulesNote": "Novos modelos correspondentes entram nesta cadeia quando o catálogo é atualizado. Um modelo que você remove fica de fora.",
+    "rulesSaved": "Adiciona: {words}",
+    "rulesSavedHint": "Modelos do catálogo com estas palavras no nome entram nesta cadeia automaticamente.",
+    "rulesFailed": "Não foi possível salvar as regras de palavras-chave."
   },
   "updates": {
     "versionAvailable": "A versão {version} está disponível",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "किवर्ड नियमहरू",
+    "rulesHint": "नामका आधारमा क्याटलग मोडेलहरू यो चेनमा थप्नुहोस्",
+    "rulesInclude": "नाममा यो भएका मोडेलहरू थप्नुहोस्",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "यो भएका नामहरू बाहेक",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "अहिले मिल्ने: {count}",
+    "rulesMore": "+{count} थप",
+    "rulesNone": "यी शब्दहरूसँग कुनै क्याटलग मोडेल मिल्दैन।",
+    "rulesNote": "क्याटलग अपडेट हुँदा मिल्ने नयाँ मोडेलहरू यो चेनमा जोडिन्छन्। तपाईंले हटाएको मोडेल बाहिरै रहन्छ।",
+    "rulesSaved": "थप्छ: {words}",
+    "rulesSavedHint": "नाममा यी शब्द भएका क्याटलग मोडेलहरू स्वतः यो चेनमा जोडिन्छन्।",
+    "rulesFailed": "किवर्ड नियमहरू सुरक्षित गर्न सकिएन।"
   },
   "updates": {
     "versionAvailable": "संस्करण {version} उपलब्ध छ",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "キーワードルール",
+    "rulesHint": "名前でカタログモデルをこのチェーンに追加します",
+    "rulesInclude": "名前に次を含むモデルを追加",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ただし次を含む名前は除外",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "現在の一致: {count}",
+    "rulesMore": "+{count} 件",
+    "rulesNone": "これらの語に一致するカタログモデルはありません。",
+    "rulesNote": "カタログ更新時に、一致する新しいモデルがこのチェーンに追加されます。削除したモデルは戻りません。",
+    "rulesSaved": "追加対象: {words}",
+    "rulesSavedHint": "名前にこれらの語を含むカタログモデルは、このチェーンに自動で追加されます。",
+    "rulesFailed": "キーワードルールを保存できませんでした。"
   },
   "updates": {
     "versionAvailable": "バージョン {version} が利用可能です",

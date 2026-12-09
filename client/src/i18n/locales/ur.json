@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "کلیدی الفاظ کے اصول",
+    "rulesHint": "نام کے لحاظ سے کیٹلاگ ماڈلز اس چین میں شامل کریں",
+    "rulesInclude": "وہ ماڈلز شامل کریں جن کے نام میں ہو",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "سوائے ان ناموں کے جن میں ہو",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ابھی مماثل: {count}",
+    "rulesMore": "+{count} مزید",
+    "rulesNone": "کوئی کیٹلاگ ماڈل ان الفاظ سے مماثل نہیں۔",
+    "rulesNote": "کیٹلاگ اپ ڈیٹ ہونے پر نئے مماثل ماڈلز اس چین میں شامل ہو جاتے ہیں۔ جو ماڈل آپ ہٹائیں وہ باہر رہتا ہے۔",
+    "rulesSaved": "شامل کرتا ہے: {words}",
+    "rulesSavedHint": "جن کیٹلاگ ماڈلز کے نام میں یہ الفاظ ہوں وہ خود بخود اس چین میں شامل ہو جاتے ہیں۔",
+    "rulesFailed": "کلیدی الفاظ کے اصول محفوظ نہیں ہو سکے۔"
   },
   "updates": {
     "versionAvailable": "ورژن {version} دستیاب ہے",

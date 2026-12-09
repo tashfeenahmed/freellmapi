@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Κανόνες λέξεων-κλειδιών",
+    "rulesHint": "Προσθέστε μοντέλα του καταλόγου σε αυτή την αλυσίδα με βάση το όνομα",
+    "rulesInclude": "Προσθήκη μοντέλων που το όνομά τους περιέχει",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Εκτός από ονόματα που περιέχουν",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Αντιστοιχίες τώρα: {count}",
+    "rulesMore": "+{count} ακόμη",
+    "rulesNone": "Κανένα μοντέλο του καταλόγου δεν ταιριάζει με αυτές τις λέξεις.",
+    "rulesNote": "Νέα μοντέλα που ταιριάζουν μπαίνουν σε αυτή την αλυσίδα όταν ενημερώνεται ο κατάλογος. Ένα μοντέλο που αφαιρείτε μένει εκτός.",
+    "rulesSaved": "Προσθέτει: {words}",
+    "rulesSavedHint": "Τα μοντέλα του καταλόγου με αυτές τις λέξεις στο όνομα μπαίνουν αυτόματα σε αυτή την αλυσίδα.",
+    "rulesFailed": "Δεν ήταν δυνατή η αποθήκευση των κανόνων λέξεων-κλειδιών."
   },
   "updates": {
     "versionAvailable": "Η έκδοση {version} είναι διαθέσιμη",

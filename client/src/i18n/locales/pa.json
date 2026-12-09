@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "ਕੀਵਰਡ ਨਿਯਮ",
+    "rulesHint": "ਨਾਂ ਨਾਲ ਕੈਟਾਲਾਗ ਮਾਡਲ ਇਸ ਚੇਨ ਵਿੱਚ ਜੋੜੋ",
+    "rulesInclude": "ਉਹ ਮਾਡਲ ਜੋੜੋ ਜਿਨ੍ਹਾਂ ਦੇ ਨਾਂ ਵਿੱਚ ਹੈ",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ਉਹਨਾਂ ਨਾਂਵਾਂ ਨੂੰ ਛੱਡ ਕੇ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਹੈ",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ਹੁਣ ਮੇਲ: {count}",
+    "rulesMore": "+{count} ਹੋਰ",
+    "rulesNone": "ਇਨ੍ਹਾਂ ਸ਼ਬਦਾਂ ਨਾਲ ਕੋਈ ਕੈਟਾਲਾਗ ਮਾਡਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।",
+    "rulesNote": "ਕੈਟਾਲਾਗ ਅੱਪਡੇਟ ਹੋਣ 'ਤੇ ਮੇਲ ਖਾਂਦੇ ਨਵੇਂ ਮਾਡਲ ਇਸ ਚੇਨ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਜਾਂਦੇ ਹਨ। ਤੁਹਾਡੇ ਵੱਲੋਂ ਹਟਾਇਆ ਮਾਡਲ ਬਾਹਰ ਹੀ ਰਹਿੰਦਾ ਹੈ।",
+    "rulesSaved": "ਜੋੜਦਾ ਹੈ: {words}",
+    "rulesSavedHint": "ਨਾਂ ਵਿੱਚ ਇਹ ਸ਼ਬਦ ਵਾਲੇ ਕੈਟਾਲਾਗ ਮਾਡਲ ਆਪਣੇ-ਆਪ ਇਸ ਚੇਨ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਜਾਂਦੇ ਹਨ।",
+    "rulesFailed": "ਕੀਵਰਡ ਨਿਯਮ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੇ।"
   },
   "updates": {
     "versionAvailable": "ਸੰਸਕਰਣ {version} ਉਪਲਬਧ ਹੈ",
