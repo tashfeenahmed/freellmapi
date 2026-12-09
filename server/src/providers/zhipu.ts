@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { OpenAICompatProvider } from './openai-compat.js';
 import { providerHttpError, type KeyValidationResult, type ProviderFetchOptions } from './base.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
@@ -6,6 +7,11 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 const DOMESTIC_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 /** Global console (z.ai). Same OpenAI-compatible surface, different key namespace. */
 const GLOBAL_BASE_URL = 'https://api.z.ai/api/paas/v4';
+
+/** Set only around validateKey's own probes: their explicit URLs must reach the
+ *  host they name, whatever the key's cached verdict says. Scoped to the
+ *  probe's call chain, so chats running at the same time are unaffected. */
+const explicitProbe = new AsyncLocalStorage<true>();
 
 /**
  * Zhipu AI / Z.ai. One platform, two consoles that do NOT share a key
@@ -58,6 +64,7 @@ export class ZhipuProvider extends OpenAICompatProvider {
    * below — is left alone, which keeps validation free of its own cache.
    */
   private resolveUrl(url: string, init: RequestInit): string {
+    if (explicitProbe.getStore()) return url;
     if (!url.startsWith(DOMESTIC_BASE_URL)) return url;
     const apiKey = ZhipuProvider.apiKeyOf(init);
     if (!apiKey || !this.globalKeys.has(apiKey)) return url;
@@ -74,13 +81,16 @@ export class ZhipuProvider extends OpenAICompatProvider {
   }
 
   override async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
-    // Drop any earlier verdict first: a re-check must start from the domestic
-    // default (a key can be replaced in place), and it keeps resolveUrl from
-    // rewriting the domestic probe below.
-    this.globalKeys.delete(apiKey);
+    // A re-check starts from the domestic default (a key can be replaced in
+    // place), but the earlier verdict is swapped only once the probes have
+    // answered. It used to be dropped up front, so during every health check
+    // the chats still running on a global key went to the domestic host, got
+    // a 401 and benched the key. The probes bypass the verdict instead.
+    const probe = (url: string) => explicitProbe.run(true, () => this.fetchCatalogEndpoint(url, apiKey, quotaContext));
 
-    const domesticRes = await this.fetchCatalogEndpoint(`${DOMESTIC_BASE_URL}/models`, apiKey, quotaContext);
+    const domesticRes = await probe(`${DOMESTIC_BASE_URL}/models`);
     if (domesticRes.status !== 401 && domesticRes.status !== 403) {
+      this.globalKeys.delete(apiKey);
       return this.validationResult(domesticRes);
     }
 
@@ -89,11 +99,12 @@ export class ZhipuProvider extends OpenAICompatProvider {
     // calling the key invalid.
     let globalRes: Response;
     try {
-      globalRes = await this.fetchCatalogEndpoint(`${GLOBAL_BASE_URL}/models`, apiKey, quotaContext);
+      globalRes = await probe(`${GLOBAL_BASE_URL}/models`);
     } catch {
       // api.z.ai unreachable (no route, blocked, timeout). Nothing new learned,
       // so report the domestic rejection rather than turning a plainly invalid
       // key into a transport error that health.ts would log as 'error'.
+      this.globalKeys.delete(apiKey);
       return this.validationResult(domesticRes);
     }
 
@@ -101,6 +112,8 @@ export class ZhipuProvider extends OpenAICompatProvider {
       this.globalKeys.add(apiKey);
       return this.validationResult(globalRes);
     }
+
+    this.globalKeys.delete(apiKey);
 
     if (globalRes.status !== 401 && globalRes.status !== 403) {
       // A global outage or rate limit proves neither the key nor its console.

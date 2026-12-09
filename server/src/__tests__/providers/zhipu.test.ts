@@ -196,6 +196,43 @@ describe('ZhipuProvider console autodetect', () => {
     expect(urls[0]).toBe(`${DOMESTIC}/models`);
   });
 
+  // Health checks re-validate keys while agents keep chatting on them. The
+  // verdict used to be dropped before the probes, so those chats went to the
+  // domestic host, got a 401 and benched a working global key.
+  it('keeps a global key on the global host while it is being re-validated', async () => {
+    const provider = new ZhipuProvider();
+    mockHosts([
+      [DOMESTIC, () => catalogRes(401)],
+      [GLOBAL, () => catalogRes(200)],
+    ]);
+    expect(await provider.validateKey('zai-key')).toBe(true);
+    vi.restoreAllMocks();
+
+    let releaseProbe!: () => void;
+    const probeHeld = new Promise<void>(resolve => { releaseProbe = resolve; });
+    const urls: string[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation((async (url: string | URL | Request) => {
+      const str = String(url);
+      urls.push(str);
+      if (str === `${DOMESTIC}/models`) { await probeHeld; return catalogRes(401); }
+      if (str === `${GLOBAL}/models`) return catalogRes(200);
+      return chatRes();
+    }) as typeof fetch);
+
+    const revalidation = provider.validateKey('zai-key');
+    await vi.waitFor(() => expect(urls).toContain(`${DOMESTIC}/models`));
+
+    // A chat while the domestic probe is still out stays on the global host.
+    await provider.chatCompletion('zai-key', [{ role: 'user', content: 'hi' }], 'glm-4.5-flash');
+    expect(urls).toContain(`${GLOBAL}/chat/completions`);
+    expect(urls).not.toContain(`${DOMESTIC}/chat/completions`);
+
+    releaseProbe();
+    expect(await revalidation).toBe(true);
+    await provider.chatCompletion('zai-key', [{ role: 'user', content: 'hi' }], 'glm-4.5-flash');
+    expect(urls.at(-1)).toBe(`${GLOBAL}/chat/completions`);
+  });
+
   it('registers under the zhipu platform with the Zhipu AI display name', () => {
     const provider = new ZhipuProvider({ timeoutMs: 60_000 });
     expect(provider.platform).toBe('zhipu');
