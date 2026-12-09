@@ -232,6 +232,12 @@ export interface RouteResult {
   rpdLimit: number | null;
   tpdLimit: number | null;
   /**
+   * When the lease was taken, i.e. when the request goes upstream. The success
+   * is recorded at this time, the minute the provider counts it in. Optional:
+   * a route without it is recorded at completion time.
+   */
+  leasedAt?: number;
+  /**
    * Frees the in-flight lease taken when this route was selected. Idempotent.
    *
    * Callers should invoke it once the attempt is finished, however it finished —
@@ -1732,7 +1738,8 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     const proxyUrl = decryptProxyUrl(key);
     const budget = reserveMonthlyBudget(key.id, estimatedTokens);
     if (!budget.allowed) { note('monthly-budget-cap'); continue; }
-    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
+    const leasedAt = Date.now();
+    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens, leasedAt);
     return {
       provider: resolvedProvider,
       modelId: entry.model_id,
@@ -1748,6 +1755,7 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
       endpointScope: entry.endpoint_scope ?? '',
       rpdLimit: limits.rpd,
       tpdLimit: limits.tpd,
+      leasedAt,
       release: () => { releaseLease(leaseId); budget.release(); },
     };
   }

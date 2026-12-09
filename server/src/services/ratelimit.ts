@@ -179,12 +179,18 @@ export function resetLeases(): void {
 // A lease is released just after the success write, so for a brief instant a
 // completed request is counted twice. That errs toward under-dispatching by one,
 // which is the safe direction for a free tier, and lasts microseconds.
+//
+// Per-minute gates pass windowMs = MINUTE: a provider counts a request in the
+// minute it was SENT, so a lease older than that has left the window. Without
+// it a long stream held its slot for the whole stream and then, recorded at
+// the end, for another minute.
 
-function provisionalRequests(platform: string, modelId: string, keyId: number, now: number): number {
+function provisionalRequests(platform: string, modelId: string, keyId: number, now: number, windowMs = Infinity): number {
   pruneLeases(now);
   let count = 0;
   for (const lease of leases.values()) {
-    if (lease.platform === platform && lease.modelId === modelId && lease.keyId === keyId) count++;
+    if (lease.platform === platform && lease.modelId === modelId && lease.keyId === keyId
+      && now - lease.createdAt < windowMs) count++;
   }
   return count;
 }
@@ -199,9 +205,15 @@ function provisionalTokens(platform: string, modelId: string, keyId: number, now
 }
 
 /** In-flight requests for a provider account+key across every model — the
- *  provider-wide analogue, for the account-level gates. */
-function provisionalProviderRequests(platform: string, keyId: number, now: number): number {
-  return inFlightForKey(platform, keyId, now);
+ *  provider-wide analogue, for the account-level gates. windowMs as above. */
+function provisionalProviderRequests(platform: string, keyId: number, now: number, windowMs = Infinity): number {
+  if (windowMs === Infinity) return inFlightForKey(platform, keyId, now);
+  pruneLeases(now);
+  let count = 0;
+  for (const lease of leases.values()) {
+    if (lease.platform === platform && lease.keyId === keyId && now - lease.createdAt < windowMs) count++;
+  }
+  return count;
 }
 
 function provisionalProviderTokens(platform: string, keyId: number, now: number): number {
@@ -232,12 +244,13 @@ function recordUsage(
   kind: UsageKind,
   tokens: number,
   now: number,
+  at: number = now,
 ): boolean {
   return withDb(db => {
     db.prepare(`
       INSERT INTO rate_limit_usage (platform, model_id, key_id, kind, tokens, created_at_ms)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(platform, modelId, keyId, kind, tokens, now);
+    `).run(platform, modelId, keyId, kind, tokens, at);
     // `now < lastUsagePruneMs` covers a clock step backwards (NTP correction,
     // a suspended host resuming) — without it a jump forward would wedge the
     // prune off until real time caught up again.
@@ -337,11 +350,13 @@ export function canMakeRequest(
 ): boolean {
   const now = Date.now();
   // In-flight requests count against both windows: a lease means the request is
-  // happening now, so it belongs to this minute and to today.
+  // happening now, so it belongs to today, and to this minute for the first
+  // minute after it was sent (see provisionalRequests).
   const inFlight = provisionalRequests(platform, modelId, keyId, now);
 
   if (limits.rpm !== null) {
-    if (requestCount(platform, modelId, keyId, MINUTE, now) + inFlight >= limits.rpm) return false;
+    const inFlightThisMinute = provisionalRequests(platform, modelId, keyId, now, MINUTE);
+    if (requestCount(platform, modelId, keyId, MINUTE, now) + inFlightThisMinute >= limits.rpm) return false;
   }
 
   if (limits.rpd !== null) {
@@ -710,7 +725,7 @@ export function providerMinuteRequestCount(platform: string, keyId: number, now 
 export function canUseProviderMinute(platform: string, keyId: number, now = Date.now()): boolean {
   const cap = getProviderMinuteRequestCap(platform);
   if (cap === null) return true;
-  const used = providerMinuteRequestCount(platform, keyId, now) + provisionalProviderRequests(platform, keyId, now);
+  const used = providerMinuteRequestCount(platform, keyId, now) + provisionalProviderRequests(platform, keyId, now, MINUTE);
   return used < cap;
 }
 
@@ -827,10 +842,10 @@ export function canUseProviderTokens(
 // window as we push so a long DB outage cannot grow it past its own width
 // either. Degraded-mode behavior is unchanged: the same timestamps land in the
 // same windows whenever the DB is the one that could not record them.
-function pushMemoryRequest(key: string, windowMs: number, now: number) {
+function pushMemoryRequest(key: string, windowMs: number, now: number, at = now) {
   const w = getWindow(key);
   w.timestamps = pruneTimestamps(w.timestamps, windowMs, now);
-  w.timestamps.push(now);
+  w.timestamps.push(at);
 }
 
 function pushMemoryTokens(key: string, windowMs: number, now: number, tokens: number) {
@@ -839,12 +854,16 @@ function pushMemoryTokens(key: string, windowMs: number, now: number, tokens: nu
   w.tokenTimestamps.push({ ts: now, tokens });
 }
 
-export function recordRequest(platform: string, modelId: string, keyId: number) {
+/** `sentAt`: when the request went upstream (the route's lease time). A
+ *  provider counts the request in that minute, not in the one it finished in;
+ *  stamping it at the end held a long stream's slot for another minute. */
+export function recordRequest(platform: string, modelId: string, keyId: number, sentAt?: number) {
   const now = Date.now();
+  const at = sentAt !== undefined && sentAt <= now ? sentAt : now;
 
-  if (!recordUsage(platform, modelId, keyId, 'request', 0, now)) {
-    pushMemoryRequest(`${platform}:${modelId}:${keyId}:rpm`, MINUTE, now);
-    pushMemoryRequest(`${platform}:${modelId}:${keyId}:rpd`, DAY, now);
+  if (!recordUsage(platform, modelId, keyId, 'request', 0, now, at)) {
+    pushMemoryRequest(`${platform}:${modelId}:${keyId}:rpm`, MINUTE, now, at);
+    pushMemoryRequest(`${platform}:${modelId}:${keyId}:rpd`, DAY, now, at);
   }
 
   clearNullLimitHits(platform, modelId, keyId);

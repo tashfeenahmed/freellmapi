@@ -813,7 +813,8 @@ export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: numbe
   if (state?.wantsTools === true) {
     clearToolRejections(toolCapabilityKey(route.platform, route.modelId, route.endpointScope));
   }
-  recordRequest(route.platform, route.modelId, route.keyId);
+  // At the time it was sent: one per-minute slot, counted once (see recordRequest).
+  recordRequest(route.platform, route.modelId, route.keyId, route.leasedAt);
   recordTokens(route.platform, route.modelId, route.keyId, rateLimitTokens);
   recordSuccess(route.modelDbId);
   // A served request proves the model+key can complete: the empty-completion
