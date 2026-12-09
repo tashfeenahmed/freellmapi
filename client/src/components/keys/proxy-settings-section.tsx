@@ -7,10 +7,13 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Globe } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useI18n } from '@/i18n'
 import { PLATFORMS, CUSTOM_GROUP } from './shared'
 import type { ApiKey } from '../../../../shared/types'
 import type { ProxyMode } from '../../../../shared/types'
+import { proxyHost } from '@/lib/model-egress'
+import { providerLabel, type FallbackEntry } from '@/lib/routing'
 
 interface ProxySettings {
   proxyUrl: string
@@ -49,6 +52,19 @@ export function ProxySettingsSection() {
   const { data: keys = [] } = useQuery<ApiKey[]>({
     queryKey: ['keys'],
     queryFn: () => apiFetch('/api/keys'),
+  })
+
+  // Models with their own network route (#1947), so every per-model override
+  // can be seen and reset in one place next to the proxy it bypasses or uses.
+  const { data: catalog = [] } = useQuery<FallbackEntry[]>({
+    queryKey: ['fallback'],
+    queryFn: () => apiFetch('/api/fallback'),
+  })
+  const routedModels = catalog.filter(row => row.egress)
+  const resetRoutes = useMutation({
+    mutationFn: (modelDbIds: number[]) => Promise.all(modelDbIds.map(id =>
+      apiFetch(`/api/models/${id}`, { method: 'PATCH', body: JSON.stringify({ egress: null }) }))),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fallback'] }),
   })
 
   // Sync from server when the query refetches; keep the user's typed value
@@ -265,6 +281,55 @@ export function ProxySettingsSection() {
                 </label>
               )
             })}
+          </div>
+        </div>
+      )}
+
+      {!isError && routedModels.length > 0 && (
+        <div className="mt-4 border-t pt-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium">{t('keys.modelRoutes')}</p>
+              <p className="text-[11px] text-muted-foreground">{t('keys.modelRoutesHint')}</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={resetRoutes.isPending}
+              onClick={() => resetRoutes.mutate(routedModels.map(row => row.modelDbId))}
+            >
+              {t('keys.modelRoutesResetAll')}
+            </Button>
+          </div>
+          <div className="space-y-1">
+            {routedModels.map(row => (
+              <div key={row.modelDbId} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-muted/50">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                <Link to={`/models/chat/${encodeURIComponent(row.canonicalId ?? row.modelId)}`} className="min-w-0 truncate font-medium hover:underline">
+                  {row.displayName}
+                </Link>
+                <span className="text-muted-foreground">{providerLabel(row)}</span>
+                {row.egress?.mode === 'proxy'
+                  ? (
+                    <span className="rounded-full px-1.5 py-0.5 text-[10px] bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                      {t('models.egressViaProxy', { host: proxyHost(row.egress.proxyUrl) || t('models.egressGlobalProxy') })}
+                    </span>
+                  )
+                  : <span className="text-muted-foreground">{t('models.egressDirect')}</span>}
+                </div>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  className="shrink-0 text-muted-foreground"
+                  disabled={resetRoutes.isPending}
+                  onClick={() => resetRoutes.mutate([row.modelDbId])}
+                >
+                  {t('keys.modelRoutesReset')}
+                </Button>
+              </div>
+            ))}
           </div>
         </div>
       )}

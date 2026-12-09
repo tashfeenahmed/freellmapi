@@ -9,13 +9,13 @@ FreeLLMAPI는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub 스타](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
 [![MIT 라이선스](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![PR 환영](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+[![PR 환영](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#기여하기)
 [![Docker 이미지](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![DeepWiki에 질문하기](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
 모델 계열 736개와 무료 엔드포인트 1,313개가 담긴 전체 카탈로그를 둘러보세요. **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)**
 
-[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [O'zbekcha](README.uz.md) · **한국어** · [日本語](README.ja.md)
+[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · **한국어** · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="macOS용 다운로드"></a>
@@ -38,23 +38,23 @@ FreeLLMAPI는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습
 
 ## 목차
 
-- [만든 이유](#why-this-exists)
-- [지원하는 제공자](#supported-providers)
-- [지원하는 CLI와 코딩 에이전트](#compatible-clis--coding-agents)
-- [다른 도구와 비교](#how-it-compares)
-- [주요 기능](#features)
-- [빠른 시작](#quick-start)
-- [데스크톱 앱](#desktop-app)
-- [OpenAI 호환 클라이언트 연결](#works-with-openai-compatible-clients)
-- [지원 언어](#languages)
-- [프리미엄과 실시간 카탈로그](#premium-live-catalog)
-- [API 사용법](#using-the-api)
-- [화면 미리 보기](#screenshots)
-- [작동 방식](#how-it-works)
-- [자주 묻는 질문](#faq)
-- [제약 사항](#limitations)
-- [기여하기](#contributing)
-- [면책 조항](#disclaimer)
+- [만든 이유](#만든-이유)
+- [지원하는 제공자](#지원하는-제공자)
+- [지원하는 CLI와 코딩 에이전트](#지원하는-cli와-코딩-에이전트)
+- [다른 도구와 비교](#다른-도구와-비교)
+- [주요 기능](#주요-기능)
+- [빠른 시작](#빠른-시작)
+- [데스크톱 앱](#데스크톱-앱)
+- [OpenAI 호환 클라이언트 연결](#openai-호환-클라이언트-연결)
+- [지원 언어](#지원-언어)
+- [프리미엄과 실시간 카탈로그](#프리미엄과-실시간-카탈로그)
+- [API 사용법](#api-사용법)
+- [화면 미리 보기](#화면-미리-보기)
+- [작동 방식](#작동-방식)
+- [자주 묻는 질문](#자주-묻는-질문)
+- [제약 사항](#제약-사항)
+- [기여하기](#기여하기)
+- [면책 조항](#면책-조항)
 
 **관련 문서** · [설치 및 배포](docs/en/install/01-install.md) · [API 레퍼런스](docs/en/api/01-rest-api.md) · [클라이언트와 코딩 에이전트](docs/en/clients/01-agent-clients.md) · [프롬프트 압축](docs/en/compression/01-compression-pipeline.md) · [구조와 내부 동작](docs/en/architecture/00-high-level-index.md) · [전체 문서](docs/en/README.md) · [기여 가이드](CONTRIBUTING.md)
 
@@ -66,7 +66,7 @@ FreeLLMAPI는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습
 
 이걸 직접 연동하려면 87곳의 SDK와 요청 한도, 오류 처리 방식에 맞춰야 합니다. FreeLLMAPI에는 제공자 키를 등록하고 기존 OpenAI 클라이언트 라이브러리를 로컬 서버에 연결하면 됩니다. 어느 제공자에 요청을 보낼지는 라우터가 알아서 정합니다.
 
-무료 플랜은 수시로 바뀝니다. 새 모델이 나오기도 하고, 쓰던 모델이나 할당량이 예고 없이 바뀌기도 합니다. 라우터가 freellmapi.co에서 서명된 카탈로그를 받아 오므로 `git pull`을 하지 않아도 변경 사항을 따라갈 수 있습니다. 반영 시점은 아래 프리미엄 항목에 정리했습니다. [freellmapi.co](https://freellmapi.co) · [프리미엄과 실시간 카탈로그](#premium-live-catalog)
+무료 플랜은 수시로 바뀝니다. 새 모델이 나오기도 하고, 쓰던 모델이나 할당량이 예고 없이 바뀌기도 합니다. 라우터가 freellmapi.co에서 서명된 카탈로그를 받아 오므로 `git pull`을 하지 않아도 변경 사항을 따라갈 수 있습니다. 반영 시점은 아래 프리미엄 항목에 정리했습니다. [freellmapi.co](https://freellmapi.co) · [프리미엄과 실시간 카탈로그](#프리미엄과-실시간-카탈로그)
 
 ![87개 제공자의 무료 플랜을 합쳐 월 약 101억 토큰](repo-assets/free-tier.png)
 
@@ -161,11 +161,11 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 - **라우팅 전략 7가지.** 모델별 속도, 성능, 안정성 점수에 따라 체인 순서를 정합니다. 429나 5xx 응답이 오면 해당 키에 재시도 대기 시간을 두고, 키를 교체하며 다음 모델을 시도합니다. [라우팅 동작](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **모델 통합과 프로필.** 여러 곳에서 제공하는 같은 모델은 목록에 하나로 표시하며, 실패하면 같은 그룹 안에서 다른 제공자를 시도합니다. 코딩용이나 이미지 입력용처럼 이름을 붙인 폴백 체인은 대시보드에서 바꾸거나 요청마다 `auto:<profile>`로 지정할 수 있습니다. 기존 사용자 지정 체인의 이름은 체인 관리자에서 바꿀 수 있습니다.
 - **키별 사용량 추적.** `(platform, model, key)` 조합별로 분당·일일 요청 수(RPM/RPD)와 토큰 수(TPM/TPD)를 집계합니다. 제공자가 알려 주는 한도를 반영해 어느 한도도 넘지 않도록 라우팅합니다.
-- **자동 카탈로그 갱신.** freellmapi.co의 서명된 카탈로그를 하루 두 번 동기화해 모델 추가, 할당량 변경, 제공자별 호환성 수정 사항을 반영합니다. 무료 버전에서는 실시간 피드에 올라온 모델을 30일 뒤 월간 스냅샷에서 받고, 프리미엄에서는 당일 받습니다. [프리미엄](#premium-live-catalog)
+- **자동 카탈로그 갱신.** freellmapi.co의 서명된 카탈로그를 하루 두 번 동기화해 모델 추가, 할당량 변경, 제공자별 호환성 수정 사항을 반영합니다. 무료 버전에서는 실시간 피드에 올라온 모델을 30일 뒤 월간 스냅샷에서 받고, 프리미엄에서는 당일 받습니다. [프리미엄](#프리미엄과-실시간-카탈로그)
 - **대화 중 모델 유지 및 컨텍스트 전달.** 한 대화에서는 30분 동안 같은 모델을 씁니다. 대화 중간에 모델을 바꿔야 할 때는 이전 내용을 짧게 정리해 넘길 수 있습니다. [컨텍스트 전달](docs/en/clients/01-agent-clients.md#context-handoff)
 - **프롬프트 압축.** 기능을 켜면 공통 요청 처리 단계에서 캐시 조회와 라우팅에 앞서 중복 프롬프트를 걷어 내고, 도구 출력을 걸러 내고, 반복되는 JSON과 오래된 대화 컨텍스트를 줄입니다. 압축에 실패하면 원래 요청을 그대로 처리합니다. [프롬프트 압축 방식](docs/en/compression/01-compression-pipeline.md)
 - **키 암호화와 통합 토큰.** 제공자 키는 AES-256-GCM으로 암호화해 SQLite에 저장하고 요청을 처리할 때 메모리에서 복호화합니다. 클라이언트 앱에는 통합 Bearer 토큰 `freellmapi-…` 하나만 넣으면 됩니다.
-- **관리 대시보드와 분석.** React 대시보드에 로그인하면 키와 체인 순서를 관리하고 놀이터에서 모델을 시험해 볼 수 있습니다. 분석 페이지에는 24시간부터 90일까지의 p50·p95 응답 시간과 첫 토큰 응답 시간(TTFT)이 표시됩니다. 라이트·다크 테마와 60개 언어를 지원합니다. [지원 언어](#languages)
+- **관리 대시보드와 분석.** React 대시보드에 로그인하면 키와 체인 순서를 관리하고 놀이터에서 모델을 시험해 볼 수 있습니다. 분석 페이지에는 24시간부터 90일까지의 p50·p95 응답 시간과 첫 토큰 응답 시간(TTFT)이 표시됩니다. 라이트·다크 테마와 60개 언어를 지원합니다. [지원 언어](#지원-언어)
 - **MCP 서버와 대화형 API 문서.** ChatGPT를 비롯한 MCP 클라이언트는 `/mcp`에서 추론 요청을 보내고, 사용 가능한 모델과 제공자 상태, 사용량, 캐시, 라우팅 정보를 조회하고, 라우팅 전략을 관리할 수 있습니다. `/v1/docs`에는 별도 의존성 없이 열리는 OpenAPI 뷰어가 있습니다. [ChatGPT와 코딩 에이전트 연결](docs/en/clients/01-agent-clients.md#mcp-server)
 - **운영 편의 기능.** 선택적으로 켤 수 있는 응답 캐시, 암호화된 DB 백업, 정기 키 상태 확인, 키 일괄 가져오기·내보내기, 선언형 시작 설정을 제공합니다. [설치 및 배포](docs/en/install/01-install.md)
 - **Node.js 20 이상에서 실행.** Windows, macOS, Linux 서버와 Raspberry Pi 같은 소형 ARM 싱글보드 컴퓨터에서 동작합니다. PM2나 systemd 같은 프로세스 관리 도구로 실행하면 유휴 상태에서 RSS는 약 40MB입니다.
