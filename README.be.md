@@ -15,7 +15,7 @@
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · поўны каталог: 736 сямействаў мадэлей і 1313 бясплатных эндпоінтаў
 
-[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · **Беларуская** · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md)
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · **Беларуская** · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md)
 
 Беларускі пераклад можа абнаўляцца з затрымкай. Самую актуальную інфармацыю глядзіце ў англійскім [README](README.md).
 

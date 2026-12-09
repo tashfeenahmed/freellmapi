@@ -9,19 +9,20 @@
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#المساهمة)
 [![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · تصفح الكتالوج الكامل: 736 عائلة نماذج و1,313 نقطة وصول مجانية
 
-[English](README.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **العربية**
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [Беларуская](README.be.md) · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · **العربية**
 
 قد تتأخر الترجمة العربية عن آخر التحديثات. النسخة الأحدث دائمًا في ملف [README](README.md) الإنجليزي.
 
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
   <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
   <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
   <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
@@ -36,29 +37,31 @@
 
 </div>
 
+</div>
+
 ---
 
 <div dir="rtl">
 
 ## المحتويات
 
-- [لماذا وُجد هذا المشروع](#why-this-exists)
-- [المزوّدون المدعومون](#supported-providers)
-- [واجهات الأوامر ووكلاء البرمجة المتوافقون](#compatible-clis--coding-agents)
-- [كيف يقارن بغيره](#how-it-compares)
-- [المزايا](#features)
-- [البدء السريع](#quick-start)
-- [تطبيق سطح المكتب](#desktop-app)
-- [يعمل مع عملاء OpenAI-المتوافقين](#works-with-openai-compatible-clients)
-- [اللغات](#languages)
-- [المميز (الكتالوج المباشر)](#premium-live-catalog)
-- [استخدام الـ API](#using-the-api)
-- [لقطات الشاشة](#screenshots)
-- [كيف يعمل](#how-it-works)
-- [الأسئلة الشائعة](#faq)
-- [القيود](#limitations)
-- [المساهمة](#contributing)
-- [إخلاء المسؤولية](#disclaimer)
+- [لماذا وُجد هذا المشروع](#لماذا-وُجد-هذا-المشروع)
+- [المزوّدون المدعومون](#المزوّدون-المدعومون)
+- [واجهات الأوامر ووكلاء البرمجة المتوافقون](#واجهات-الأوامر-ووكلاء-البرمجة-المتوافقون)
+- [كيف يقارن بغيره](#كيف-يقارن-بغيره)
+- [المزايا](#المزايا)
+- [البدء السريع](#البدء-السريع)
+- [تطبيق سطح المكتب](#تطبيق-سطح-المكتب)
+- [يعمل مع عملاء OpenAI-المتوافقين](#يعمل-مع-عملاء-openai-المتوافقين)
+- [اللغات](#اللغات)
+- [المميز (الكتالوج المباشر)](#المميز-الكتالوج-المباشر)
+- [استخدام الـ API](#استخدام-الـ-api)
+- [لقطات الشاشة](#لقطات-الشاشة)
+- [كيف يعمل](#كيف-يعمل)
+- [الأسئلة الشائعة](#الأسئلة-الشائعة)
+- [القيود](#القيود)
+- [المساهمة](#المساهمة)
+- [إخلاء المسؤولية](#إخلاء-المسؤولية)
 
 </div>
 
@@ -72,7 +75,7 @@
 
 المشكلة أن جمعها يدويًا متعب: 87 واجهة SDK مختلفة، و87 حد معدل مختلف، و87 مكانًا يمكن أن يفشل فيه الطلب. FreeLLMAPI يختصر كل ذلك في نقطة وصول واحدة متوافقة مع OpenAI. وجّه أي مكتبة عميل OpenAI إلى خادمك المحلي، وسيوجّه الطلبات بشفافية عبر أي مزوّد أضفت مفاتيحه.
 
-ومشهد الحصص المجانية يتغير أسبوعيًا: المزوّدون يطلقون نماذج ويسحبونها ويغيّرون الحصص دون إشعار. FreeLLMAPI يتتبع كل ذلك عنك. الموجّه يسحب كتالوج نماذج موقّعًا من [freellmapi.co](https://freellmapi.co) تلقائيًا، فتبقى نسختك محدّثة دون `git pull`. انظر [المميز (الكتالوج المباشر)](#premium-live-catalog) لمعرفة سرعة التحديث.
+ومشهد الحصص المجانية يتغير أسبوعيًا: المزوّدون يطلقون نماذج ويسحبونها ويغيّرون الحصص دون إشعار. FreeLLMAPI يتتبع كل ذلك عنك. الموجّه يسحب كتالوج نماذج موقّعًا من [freellmapi.co](https://freellmapi.co) تلقائيًا، فتبقى نسختك محدّثة دون `git pull`. انظر [المميز (الكتالوج المباشر)](#المميز-الكتالوج-المباشر) لمعرفة سرعة التحديث.
 
 </div>
 
@@ -177,11 +180,11 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 - **توجيه ذكي بست استراتيجيات** — درجات حية للسرعة/القدرة/الموثوقية لكل نموذج ترتّب سلسلتك؛ والتحول التلقائي يعيد المحاولة على النموذج التالي عند 429/5xx مع فترات تهدئة وتدوير مفاتيح. [التوجيه بالتفصيل →](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **نماذج موحّدة وملفات تعريف** — النموذج نفسه على عدة مزوّدين يندمج في مدخل واحد مع تحوّل صارم داخل المجموعة؛ وملفات سلاسل التحوّل المسماة (سلسلة برمجة، سلسلة رؤية) تُبدّل من لوحة التحكم أو لكل طلب عبر `auto:<profile>`، ويمكن إعادة تسمية السلاسل المخصصة من مدير السلاسل.
 - **تتبع المعدل لكل مفتاح** — عدادات RPM/RPD/TPM/TPD لكل `(platform, model, key)` تتعلم الأسقف المُعلنة من المزوّدين، فيبقى التوجيه دائمًا تحت كل سقف.
-- **كتالوج نماذج ذاتي التحديث** — يزامن الموجّه كتالوجًا موقّعًا من freellmapi.co مرتين يوميًا: النماذج الجديدة وتغيّرات الحصص وإصلاحات خصوصيات المزوّدين تصل تلقائيًا. النسخ المجانية تتبع اللقطة الشهرية التي ينضم إليها كل نموذج بعد 30 يومًا من وصوله للمصدر المباشر؛ والموجّهات المميزة تحصل عليه في نفس اليوم. [المميز →](#premium-live-catalog)
+- **كتالوج نماذج ذاتي التحديث** — يزامن الموجّه كتالوجًا موقّعًا من freellmapi.co مرتين يوميًا: النماذج الجديدة وتغيّرات الحصص وإصلاحات خصوصيات المزوّدين تصل تلقائيًا. النسخ المجانية تتبع اللقطة الشهرية التي ينضم إليها كل نموذج بعد 30 يومًا من وصوله للمصدر المباشر؛ والموجّهات المميزة تحصل عليه في نفس اليوم. [المميز →](#المميز-الكتالوج-المباشر)
 - **جلسات لاصقة وتسليم سياق** — تبقى المحادثات على نموذج واحد لمدة 30 دقيقة؛ وملاحظة تسليم مختصرة اختيارية تحفظ تماسك الخيط عند حدوث تبديل وسط المحادثة. [التفاصيل →](docs/en/clients/01-agent-clients.md#context-handoff)
 - **ضغط الموجّهات (اختياري)** — خط معالجة طلبات مشترك ومتسامح مع الأعطال يمكنه إزالة تكرار الموجّهات وترشيح مخرجات الأدوات وضغط JSON المتكرر وقص السياق القديم قبل البحث في الذاكرة المؤقتة والتوجيه. [التفاصيل →](docs/en/compression/01-compression-pipeline.md)
 - **مفاتيح مشفّرة، ورمز واحد خارج** — مفاتيح المزوّدين مشفّرة بـ AES-256-GCM في SQLite وتُفك في الذاكرة لكل طلب؛ وتطبيقاتك لا ترى سوى رمز موحّد واحد `freellmapi-…`.
-- **لوحة تحكم وتحليلات** — واجهة React لإدارة المفاتيح وإعادة ترتيب السلسلة وتشغيل ساحة تجربة وقراءة تحليلات p50/p95/TTFT على نوافذ 24 ساعة إلى 90 يومًا؛ محمية بتسجيل دخول، بسمات فاتحة/داكنة، [بلغات 60](#languages).
+- **لوحة تحكم وتحليلات** — واجهة React لإدارة المفاتيح وإعادة ترتيب السلسلة وتشغيل ساحة تجربة وقراءة تحليلات p50/p95/TTFT على نوافذ 24 ساعة إلى 90 يومًا؛ محمية بتسجيل دخول، بسمات فاتحة/داكنة، [بلغات 60](#اللغات).
 - **خادم MCP جاهز لـ ChatGPT وتوثيق تفاعلي** — يستطيع ChatGPT وعملاء MCP الآخرون استدعاء استدلال FreeLLMAPI وسرد النماذج المتاحة وفحص صحة المزوّدين/الاستخدام/الذاكرة المؤقتة/بيانات التوجيه وإدارة استراتيجية التوجيه عبر `/mcp`؛ وعارض OpenAPI بلا تبعيات على `/v1/docs`. [ChatGPT ووكلاء البرمجة →](docs/en/clients/01-agent-clients.md#mcp-server)
 - **تسهيلات تشغيلية** — ذاكرة تخزين مؤقتة اختيارية للردود، ونسخ احتياطية مشفّرة لقاعدة البيانات، وفحوص دورية لصحة المفاتيح، واستيراد/تصدير جماعي للمفاتيح، وإعداد تشغيل تصريحي. [التثبيت والنشر →](docs/en/install/01-install.md)
 - **يعمل أينما يعمل Node 20+** — Windows أو macOS أو خوادم Linux أو لوحة ARM صغيرة (بما فيها Raspberry Pi). ‏~40 ميجابايت RAM في الخمول خلف PM2 أو systemd أو أي مشرف تفضّله.
@@ -222,9 +225,9 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 أي شيء يمكنه استهداف رابط أساسي متوافق مع OpenAI يعمل: اضبطه على `http://localhost:3001/v1` مع المفتاح الموحّد من لوحة التحكم. كل مولّد يدعم `--dry-run`؛ وأمرا `npx freellmapi launch` (لـ Claude Code) و`launch-codex` (لـ Codex) يبقيان بيانات الاعتماد خارج ملفات الإعداد تمامًا. الموجّه يعمل أيضًا كخادم MCP يستطيع وكلاؤك فحصه أثناء الجلسة.
 
-يتصل **ChatGPT** بنفس الموجّه المحلي عبر نفق MCP آمن خاص. أداة `ask_freellmapi` في MCP توجّه مهمة يطلبها ChatGPT عبر `/v1/chat/completions` وتعيد الإجابة مع بيانات النموذج المُقدَّم والتحوّل والذاكرة المؤقتة والتنفيذ والتوكنز. الرابط الأساسي ومصادقة الرمز موجودان في إعداد عميل النفق؛ والنموذج الافتراضي يُضبط بـ `MCP_INFERENCE_DEFAULT_MODEL`.
+يتصل **ChatGPT** بنفس الموجّه المحلي عبر نفق MCP آمن خاص. أداة `ask_freellmapi` في MCP توجّه مهمة يطلبها ChatGPT عبر `/v1/chat/completions` وتعيد الإجابة مع بيانات النموذج المُقدَّم والتحوّل والذاكرة المؤقتة والتنفيذ والتوكنز. الرابط الأساسي ومصادقة الرمز موجودان في إعداد عميل النفق؛ والنموذج الافتراضي يُضبط بـ `MCP_INFERENCE_DEFAULT_MODEL` (‏`auto` عند عدم ضبطه). لا يوضع أي مفتاح في Git أو في رابط MCP. **[إعداد ChatGPT ←](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-يمكن أيضًا إدارة مفاتيح المزوّدين من الطرفية: `npx freellmapi keys add|list|remove|test <platform>`، حيث يعيد `keys test` فحص المفاتيح المخزّنة. انظر [cli/README.md](cli/README.md#provider-keys).
+يمكن أيضًا إدارة مفاتيح المزوّدين من الطرفية باستخدام رمز جلسة لوحة التحكم (`FREELLMAPI_DASHBOARD_TOKEN` أو `--token`): `npx freellmapi keys add|list|remove|test <platform>`، حيث يعيد `keys test` فحص المفاتيح المخزّنة. انظر [cli/README.md](cli/README.md#provider-keys).
 
 FreeLLMAPI محلي أولًا وأحادي المستخدم بالتصميم. تبقى مفاتيح مزوّديك في قاعدة بيانات SQLite لديك، مشفّرة أثناء التخزين، والطلبات تذهب من جهازك إلى المزوّدين الذين فعّلتهم فقط.
 
@@ -232,11 +235,13 @@ FreeLLMAPI محلي أولًا وأحادي المستخدم بالتصميم. �
 
 لوحة التحكم تأتي بـ **60 لغة** (وقائمة تطبيق سطح المكتب بست لغات). تكتشف الواجهة لغة متصفحك/نظامك تلقائيًا عند أول تحميل ويمكنك التبديل في أي وقت من **⋯ → Settings**، ويُحفظ اختيارك. اللغات المكتوبة من اليمين لليسار (العربية، עברית، فارسی، اردو) تقلب التخطيط كله تلقائيًا، ولا يُحمَّل إلا قاموس اللغة النشطة — فالباقي لا يلمس باقتك أبدًا.
 
+<img src="https://flagcdn.com/24x18/us.png" srcset="https://flagcdn.com/48x36/us.png 2x" width="24" height="18" alt="United States" title="United States"> <img src="https://flagcdn.com/24x18/cn.png" srcset="https://flagcdn.com/48x36/cn.png 2x" width="24" height="18" alt="China" title="China"> <img src="https://flagcdn.com/24x18/es.png" srcset="https://flagcdn.com/48x36/es.png 2x" width="24" height="18" alt="Spain" title="Spain"> <img src="https://flagcdn.com/24x18/fr.png" srcset="https://flagcdn.com/48x36/fr.png 2x" width="24" height="18" alt="France" title="France"> <img src="https://flagcdn.com/24x18/br.png" srcset="https://flagcdn.com/48x36/br.png 2x" width="24" height="18" alt="Brazil" title="Brazil"> <img src="https://flagcdn.com/24x18/it.png" srcset="https://flagcdn.com/48x36/it.png 2x" width="24" height="18" alt="Italy" title="Italy"> <img src="https://flagcdn.com/24x18/in.png" srcset="https://flagcdn.com/48x36/in.png 2x" width="24" height="18" alt="India" title="India"> <img src="https://flagcdn.com/24x18/sa.png" srcset="https://flagcdn.com/48x36/sa.png 2x" width="24" height="18" alt="Saudi Arabia" title="Saudi Arabia"> <img src="https://flagcdn.com/24x18/bd.png" srcset="https://flagcdn.com/48x36/bd.png 2x" width="24" height="18" alt="Bangladesh" title="Bangladesh"> <img src="https://flagcdn.com/24x18/ru.png" srcset="https://flagcdn.com/48x36/ru.png 2x" width="24" height="18" alt="Russia" title="Russia"> <img src="https://flagcdn.com/24x18/pk.png" srcset="https://flagcdn.com/48x36/pk.png 2x" width="24" height="18" alt="Pakistan" title="Pakistan"> <img src="https://flagcdn.com/24x18/id.png" srcset="https://flagcdn.com/48x36/id.png 2x" width="24" height="18" alt="Indonesia" title="Indonesia"> <img src="https://flagcdn.com/24x18/de.png" srcset="https://flagcdn.com/48x36/de.png 2x" width="24" height="18" alt="Germany" title="Germany"> <img src="https://flagcdn.com/24x18/jp.png" srcset="https://flagcdn.com/48x36/jp.png 2x" width="24" height="18" alt="Japan" title="Japan"> <img src="https://flagcdn.com/24x18/ke.png" srcset="https://flagcdn.com/48x36/ke.png 2x" width="24" height="18" alt="Kenya" title="Kenya"> <img src="https://flagcdn.com/24x18/tr.png" srcset="https://flagcdn.com/48x36/tr.png 2x" width="24" height="18" alt="Türkiye" title="Türkiye"> <img src="https://flagcdn.com/24x18/vn.png" srcset="https://flagcdn.com/48x36/vn.png 2x" width="24" height="18" alt="Vietnam" title="Vietnam"> <img src="https://flagcdn.com/24x18/kr.png" srcset="https://flagcdn.com/48x36/kr.png 2x" width="24" height="18" alt="South Korea" title="South Korea"> <img src="https://flagcdn.com/24x18/ir.png" srcset="https://flagcdn.com/48x36/ir.png 2x" width="24" height="18" alt="Iran" title="Iran"> <img src="https://flagcdn.com/24x18/th.png" srcset="https://flagcdn.com/48x36/th.png 2x" width="24" height="18" alt="Thailand" title="Thailand"> <img src="https://flagcdn.com/24x18/pl.png" srcset="https://flagcdn.com/48x36/pl.png 2x" width="24" height="18" alt="Poland" title="Poland"> <img src="https://flagcdn.com/24x18/ua.png" srcset="https://flagcdn.com/48x36/ua.png 2x" width="24" height="18" alt="Ukraine" title="Ukraine"> <img src="https://flagcdn.com/24x18/mm.png" srcset="https://flagcdn.com/48x36/mm.png 2x" width="24" height="18" alt="Myanmar" title="Myanmar"> <img src="https://flagcdn.com/24x18/ro.png" srcset="https://flagcdn.com/48x36/ro.png 2x" width="24" height="18" alt="Romania" title="Romania"> <img src="https://flagcdn.com/24x18/nl.png" srcset="https://flagcdn.com/48x36/nl.png 2x" width="24" height="18" alt="Netherlands" title="Netherlands"> <img src="https://flagcdn.com/24x18/my.png" srcset="https://flagcdn.com/48x36/my.png 2x" width="24" height="18" alt="Malaysia" title="Malaysia"> <img src="https://flagcdn.com/24x18/ph.png" srcset="https://flagcdn.com/48x36/ph.png 2x" width="24" height="18" alt="Philippines" title="Philippines"> <img src="https://flagcdn.com/24x18/ng.png" srcset="https://flagcdn.com/48x36/ng.png 2x" width="24" height="18" alt="Nigeria" title="Nigeria"> <img src="https://flagcdn.com/24x18/et.png" srcset="https://flagcdn.com/48x36/et.png 2x" width="24" height="18" alt="Ethiopia" title="Ethiopia"> <img src="https://flagcdn.com/24x18/uz.png" srcset="https://flagcdn.com/48x36/uz.png 2x" width="24" height="18" alt="Uzbekistan" title="Uzbekistan"> <img src="https://flagcdn.com/24x18/az.png" srcset="https://flagcdn.com/48x36/az.png 2x" width="24" height="18" alt="Azerbaijan" title="Azerbaijan"> <img src="https://flagcdn.com/24x18/lk.png" srcset="https://flagcdn.com/48x36/lk.png 2x" width="24" height="18" alt="Sri Lanka" title="Sri Lanka"> <img src="https://flagcdn.com/24x18/np.png" srcset="https://flagcdn.com/48x36/np.png 2x" width="24" height="18" alt="Nepal" title="Nepal"> <img src="https://flagcdn.com/24x18/kh.png" srcset="https://flagcdn.com/48x36/kh.png 2x" width="24" height="18" alt="Cambodia" title="Cambodia"> <img src="https://flagcdn.com/24x18/gr.png" srcset="https://flagcdn.com/48x36/gr.png 2x" width="24" height="18" alt="Greece" title="Greece"> <img src="https://flagcdn.com/24x18/cz.png" srcset="https://flagcdn.com/48x36/cz.png 2x" width="24" height="18" alt="Czechia" title="Czechia"> <img src="https://flagcdn.com/24x18/hu.png" srcset="https://flagcdn.com/48x36/hu.png 2x" width="24" height="18" alt="Hungary" title="Hungary"> <img src="https://flagcdn.com/24x18/se.png" srcset="https://flagcdn.com/48x36/se.png 2x" width="24" height="18" alt="Sweden" title="Sweden"> <img src="https://flagcdn.com/24x18/il.png" srcset="https://flagcdn.com/48x36/il.png 2x" width="24" height="18" alt="Israel" title="Israel"> <img src="https://flagcdn.com/24x18/dk.png" srcset="https://flagcdn.com/48x36/dk.png 2x" width="24" height="18" alt="Denmark" title="Denmark"> <img src="https://flagcdn.com/24x18/fi.png" srcset="https://flagcdn.com/48x36/fi.png 2x" width="24" height="18" alt="Finland" title="Finland"> <img src="https://flagcdn.com/24x18/no.png" srcset="https://flagcdn.com/48x36/no.png 2x" width="24" height="18" alt="Norway" title="Norway"> <img src="https://flagcdn.com/24x18/sk.png" srcset="https://flagcdn.com/48x36/sk.png 2x" width="24" height="18" alt="Slovakia" title="Slovakia"> <img src="https://flagcdn.com/24x18/bg.png" srcset="https://flagcdn.com/48x36/bg.png 2x" width="24" height="18" alt="Bulgaria" title="Bulgaria"> <img src="https://flagcdn.com/24x18/hr.png" srcset="https://flagcdn.com/48x36/hr.png 2x" width="24" height="18" alt="Croatia" title="Croatia"> <img src="https://flagcdn.com/24x18/rs.png" srcset="https://flagcdn.com/48x36/rs.png 2x" width="24" height="18" alt="Serbia" title="Serbia"> <img src="https://flagcdn.com/24x18/lt.png" srcset="https://flagcdn.com/48x36/lt.png 2x" width="24" height="18" alt="Lithuania" title="Lithuania"> <img src="https://flagcdn.com/24x18/tw.png" srcset="https://flagcdn.com/48x36/tw.png 2x" width="24" height="18" alt="Taiwan" title="Taiwan"> <img src="https://flagcdn.com/24x18/pt.png" srcset="https://flagcdn.com/48x36/pt.png 2x" width="24" height="18" alt="Portugal" title="Portugal"> <img src="https://flagcdn.com/24x18/ge.png" srcset="https://flagcdn.com/48x36/ge.png 2x" width="24" height="18" alt="Georgia" title="Georgia">
+
 قائمة اللغات الكاملة في [`client/src/i18n/locale-config.ts`](./client/src/i18n/locale-config.ts).
 
 اللغات الست الأصلية مراجعة بشريًا؛ أما الأحدث فمترجمة آليًا وتتحسن كلما أرسل المتحدثون الأصليون تصحيحات — وPR لتصحيح سلسلة واحدة مساهمة أولى رائعة.
 
-الترجمات موجودة في [`client/src/i18n/locales/`](./client/src/i18n/locales) كملفات JSON مسطّحة. لتصحيح سلسلة، عدّل القيمة في ملف JSON الخاص باللغة. لإضافة لغة، انسخ `en.json` وترجم القيم وسجّل اللغة في `client/src/i18n/locale-config.ts` (وفي `desktop/src/i18n.ts` لسطح المكتب).
+الترجمات موجودة في [`client/src/i18n/locales/`](./client/src/i18n/locales) كملفات JSON مسطّحة. لتصحيح سلسلة، عدّل القيمة في ملف JSON الخاص باللغة. لإضافة لغة، انسخ `en.json` وترجم القيم وسجّل اللغة في `client/src/i18n/locale-config.ts` (وفي `desktop/src/i18n.ts` لنصوص قائمة سطح المكتب)؛ ويتحقق `npm test` من تطابق المفاتيح والعناصر النائبة في كل لغة. نرحب بالـ PRs.
 
 ## المميز (الكتالوج المباشر)
 
@@ -255,7 +260,7 @@ FreeLLMAPI محلي أولًا وأحادي المستخدم بالتصميم. �
 - التفعيل من لوحة التحكم تحت **Premium**؛ الإلغاء أو إدارة الفوترة ذاتيًا على [freellmapi.co/manage](https://freellmapi.co/manage).
 - الموجّه نفسه يبقى برخصة MIT ومجانيًا بالكامل إلى الأبد. الاشتراك المميز هو المصدر المباشر فقط، وهو ما يموّل اختبار النماذج اليومي وصيانة الكتالوج التي تُبقي الكتالوج عاملًا.
 
-خادم الكتالوج لا يرى أبدًا موجّهاتك أو إكمالاتك أو مفاتيح مزوّديك — يبقى الموجّه مستضافًا ذاتيًا بالكامل في الحالتين.
+خادم الكتالوج لا يرى أبدًا مطالباتك أو إكمالاتك أو مفاتيح مزوّديك — يبقى الموجّه مستضافًا ذاتيًا بالكامل في الحالتين.
 
 ## استخدام الـ API
 
@@ -352,12 +357,26 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 انظر [CONTRIBUTING.md](CONTRIBUTING.md) لدورة التطوير وتوقعات الـ PR وسياسة المساهمات بمساعدة الذكاء الاصطناعي (باختصار: مرحّب بها، بنفس معيار الجودة لأي PR). مساهمات أولى جيدة:
 
-- **أضف مزوّدًا** — انسخ `server/src/providers/openai-compat.ts` كقالب، ووصّله في `server/src/providers/index.ts`، وازرع نماذجه في `server/src/db/index.ts`، وأضف اختبارًا في `server/src/__tests__/providers/`.
+- **أضف مزوّدًا** — انسخ `server/src/providers/openai-compat.ts` كقالب، ووصّله في `server/src/providers/index.ts`، وازرع نماذجه في ترحيل جديد داخل `server/src/db/migrations/`، وأضف اختبارًا في `server/src/__tests__/providers/`.
 - **أضف نقطة وصول** — واجهات OpenAI-متوافقة أخرى (مثل `/v1/realtime`). يمكن للفئة الأساسية للمزوّد أن تكسب طرقًا جديدة؛ والمحوّلات تعلن ما تدعمه.
 - **حسّن الموجّه** — توجيه واعٍ بالتكلفة (مفاضلات الأرخص-السليم-الأسرع)، وأولوية موزونة بزمن استجابة أفضل، وتثبيت إقليمي.
 - **تلميع لوحة التحكم** — رسوم بيانية في صفحة التحليلات، وتجربة مستخدم لتدوير المفاتيح، واستيراد جماعي للمفاتيح من `.env`.
 - **التوثيق** — أمثلة أكثر، ومقتطفات مكتبات عملاء لـ Go/Rust وغيرهما، ووصفة نشر لـ Docker أو Fly.
 
 `npm install && npm run dev` يشغّل الخادم على :3001 ولوحة التحكم على :5173، وكلاهما بإعادة تحميل فورية. لإعداد قابل للتكرار، استخدم `./scripts/dev-bootstrap.sh` على Bash أو `.\scripts\dev-bootstrap.ps1` على PowerShell؛ كلاهما يحفظ `.env` موجودًا. يجب أن تتضمن الـ PRs اختبارًا، وأن تُبقي المجموعة الحالية خضراء (`npm test`)، وأن تطابق إعدادات `.editorconfig` وtsconfig الموجودة في المستودع. سير عمل ترحيل قاعدة البيانات والدورة الكاملة للمساهم في [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+### المساهمون
+
+شكرًا لكل من ساهم في FreeLLMAPI. القائمة الكاملة مع الصور موجودة في [README الإنجليزي](README.md#contributors).
+
+## إخلاء المسؤولية
+
+**هذا المشروع للتجربة الشخصية والتعلّم، وليس للإنتاج.** توجد الباقات المجانية ليجرّب المطورون عليها نماذجهم الأولية، وهي ليست أساسًا مستقرًا ومدعومًا للاستدلال ولا ينبغي التعامل معها كذلك. إذا بنيت شيئًا حقيقيًا فوق FreeLLMAPI، فانتقل إلى API مدفوع قبل الإطلاق. علاقتك بكل مزوّد تحكمها الشروط التي قبلتها عند إنشاء حسابك، وتبقى هذه الشروط سارية عندما تمر الطلبات عبر هذا المشروع، وأنت مسؤول عن الالتزام بها.
+
+كيف تنظر شروط خدمة كل مزوّد إلى وكيل شخصي لمستخدم واحد (روجعت مزوّدًا مزوّدًا في مايو 2026) موجود في [docs/en/architecture/00-high-level-index.md#terms-of-service-review](docs/en/architecture/00-high-level-index.md#terms-of-service-review).
+
+## الرخصة
+
+[MIT](./LICENSE)
 
 </div>
