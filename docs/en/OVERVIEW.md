@@ -29,6 +29,6 @@ Language-specific index for English documentation.
 ## Other entry points
 
 - [README.md](README.md) — English docs index (per-language).
-- [../../README.md](../../README.md) — Documentation index (global).
+- [../README.md](../README.md) — Documentation index (global).
 
 See also: [简体中文 — Chinese](../zh-cn/OVERVIEW.md) · [Translating guide](../TRANSLATION.md)

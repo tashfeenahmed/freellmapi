@@ -17,6 +17,7 @@ This is the user entry point — start here to install the gateway, call the Ope
 ## More
 
 - [Android with Termux](install/02-android-termux.md) — experimental local installation using Node's built-in SQLite driver.
+- [Windows security warnings and download verification](install/04-windows-warnings.md): why Windows SmartScreen or Defender may warn on unsigned builds, and how to check the SHA-256 hash.
 - [Fallback chains](fallback/01-named-chains.md) — named fallback-chain lifecycle, empty-chain authoritative 400, `auto:<name>` routing, and catalog-sync backfill.
 - [Docker deployment](../../docker/README.md) — container configuration and persistent storage.
 - [Desktop app](../../desktop/README.md) — build and package the Electron application.
@@ -25,7 +26,7 @@ This is the user entry point — start here to install the gateway, call the Ope
 
 ## Website assets in this directory
 
-- [`index.html`](../index.html) — project landing page.
-- [`install.sh`](../install.sh) — Unix Docker bootstrap script.
-- [`install.ps1`](../install.ps1) — PowerShell bootstrap script.
-- [`success.html`](../success.html) — post-install success page.
+- [`index.html`](../index.html) — redirect page to freellmapi.co.
+- [`install.sh`](../install.sh) — shim that runs the Unix installer from freellmapi.co/install.sh.
+- [`install.ps1`](../install.ps1) — shim that runs the PowerShell installer from freellmapi.co/install.ps1.
+- [`success.html`](../success.html) — redirect page to freellmapi.co/success.

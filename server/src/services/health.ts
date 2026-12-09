@@ -11,6 +11,7 @@ import type { Scheduler } from '../lib/scheduler.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { providerLog } from '../lib/server-logs.js';
 import { triggerBuiltinModelDiscovery } from './builtin-model-discovery.js';
+import { probeCustomDecisionEndpoint } from './decision.js';
 
 const DEFAULT_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 // Floor of 60s: a misconfigured tiny interval turns the health pass into a
@@ -264,6 +265,20 @@ export async function maybePollKeyQuota(keyId: number): Promise<boolean> {
   }
 }
 
+/**
+ * The probe error the dashboard may show for a key, or null (#1545). A
+ * provider that is never probed (supportsKeyValidation === false) can only
+ * hold an error left by a probe from before that switch: an older release
+ * stored "Free.ai has no verified credential-validation endpoint" as if the
+ * key were broken. checkKeyHealth clears it on the next pass, but a disabled
+ * key is never in a pass, so the read side drops it too. Unknown validity is
+ * not an error, and the status already says the key is unchecked.
+ */
+export function visibleHealthError(platform: string, baseUrl: string | null | undefined, lastError: string | null | undefined): string | null {
+  if (lastError == null) return null;
+  return resolveProvider(platform as Platform, baseUrl)?.supportsKeyValidation === false ? null : lastError;
+}
+
 export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
   const db = getDb();
   const row = db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId) as any;
@@ -304,7 +319,7 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
             : validation.error,
         );
 
-    const status: KeyStatus = isValid ? 'healthy' : 'invalid';
+    let status: KeyStatus = isValid ? 'healthy' : 'invalid';
 
     // #1493: stamp last_healthy_at only on a VALID verdict. A transport error
     // (the catch below) refreshes last_checked_at but records no success, so
@@ -345,6 +360,32 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
         { provider: row.platform, event: 'key_invalid' },
       );
       recordInvalidFailure(keyId, row.platform);
+    }
+
+    // #2148: /models proves the server is up, not that it answers decisions in
+    // the format the endpoint is set to. Servers can answer an unknown route
+    // with HTTP 200 (LM Studio), so a custom key with decision rows is also
+    // asked one decision, and only a reply that parses in its format counts.
+    // An endpoint that serves only decisions is marked 'error' (not 'invalid':
+    // the key is fine, so nothing counts toward auto-disable). One that also
+    // serves chat or other models keeps its status, since those still work,
+    // and shows the reason on the key.
+    if (isValid && row.platform === 'custom') {
+      const probe = await withKeyProxy(decryptProxyUrl(row), () => probeCustomDecisionEndpoint(keyId, apiKey, row.base_url));
+      if (probe.checked && probe.error) {
+        const decisionError = sanitizeProviderErrorMessage(probe.error);
+        if (probe.decisionOnly) {
+          status = 'error';
+          db.prepare('UPDATE api_keys SET status = ?, last_health_error = ? WHERE id = ?').run(status, decisionError, keyId);
+        } else {
+          db.prepare('UPDATE api_keys SET last_health_error = ? WHERE id = ?').run(decisionError, keyId);
+        }
+        providerLog(
+          'warn',
+          `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) decision probe failed: ${decisionError}`,
+          { provider: row.platform, event: 'decision_probe_failed' },
+        );
+      }
     }
 
     return status;

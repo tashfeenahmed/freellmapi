@@ -181,7 +181,8 @@ describe('Anthropic-compatible /v1/messages', () => {
     expect(status).toBe(200);
     expect(body.type).toBe('message');
     expect(body.role).toBe('assistant');
-    expect(body.model).toBe('claude-3-5-sonnet-20241022'); // echoes the requested id
+    expect(headers.get('x-routed-via')).toMatch(/^groq\//);
+    expect(body.model).toBe(headers.get('x-routed-via')!.slice('groq/'.length));
     expect(body.content).toEqual([{ type: 'text', text: 'Hello from a free model.' }]);
     expect(body.stop_reason).toBe('end_turn');
     expect(body.usage).toEqual({ input_tokens: 11, output_tokens: 7 });
@@ -374,6 +375,8 @@ describe('Anthropic-compatible /v1/messages', () => {
     expect(status).toBe(200);
     expect(headers.get('content-type')).toMatch(/text\/event-stream/);
     const events = sseEvents(text);
+    expect(headers.get('x-routed-via')).toMatch(/^groq\//);
+    expect(events[0].data.message.model).toBe(headers.get('x-routed-via')!.slice('groq/'.length));
     const order = events.map(e => e.event);
     expect(order[0]).toBe('message_start');
     expect(order).toContain('content_block_start');
@@ -562,7 +565,8 @@ describe('Anthropic-compatible /v1/messages', () => {
       messages: [{ role: 'user', content: 'hello' }],
     }, anthropicHeaders());
     expect(response.status).toBe(200);
-    expect(response.body.model).toBe(alias.id);
+    expect(response.body.model).toBe(captured.body.model);
+    expect(response.body.model).not.toBe(alias.id);
     expect(captured.body.model).not.toContain('claude/');
   });
 
@@ -737,12 +741,119 @@ describe('Anthropic-compatible /v1/messages', () => {
       const seen: string[] = [];
       mockTwoPlatforms(seen);
 
-      const { status, headers } = await request(app, '/v1/messages', {
+      const { status, body, headers } = await request(app, '/v1/messages', {
         model: 'claude-sonnet-4-5', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
       }, anthropicHeaders());
 
       expect(status).toBe(200);
       expect(headers.get('x-routed-via')).toBe(`cerebras/${UNRELATED}`);
+      expect(body.model).toBe(UNRELATED);
+    });
+
+    it('sends one message_start identifying the winning fallback on an alias stream (#2257)', async () => {
+      const seen: string[] = [];
+      const orig = global.fetch;
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const host = new URL(String(url)).hostname;
+        const platform = host === 'api.groq.com' ? 'groq' : host === 'api.cerebras.ai' ? 'cerebras' : null;
+        if (!platform) return orig(url, init);
+        const sent = JSON.parse(String(init?.body));
+        seen.push(`${platform}/${sent.model}`);
+        if (seen.length === 1) return Response.json({ error: { message: 'rate limited' } }, { status: 429 });
+        const data = { id: 'fallback', model: sent.model,
+          choices: [{ index: 0, delta: { content: 'from fallback' }, finish_reason: 'stop' }] };
+        return new Response(`data: ${JSON.stringify(data)}\n\ndata: [DONE]\n\n`,
+          { headers: { 'content-type': 'text/event-stream' } });
+      });
+      const { status, headers, text } = await request(app, '/v1/messages', {
+        model: 'claude-fable-5-2', stream: true, max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+      }, anthropicHeaders());
+      expect(status).toBe(200);
+      expect(seen).toHaveLength(2);
+      expect(seen[0].split('/')[1]).not.toBe(seen[1].split('/')[1]);
+      expect(headers.get('x-routed-via')).toBe(seen.at(-1));
+      const starts = sseEvents(text).filter(e => e.event === 'message_start');
+      expect(starts.map(e => e.data.message.model)).toEqual([seen[1].split('/')[1]]);
+    });
+
+    // #2090: a non-Claude id that cannot be served used to come back 200 from
+    // an auto-routed model, with the requested id echoed in the body. These
+    // hold /v1/messages to the 404/503 that /v1/chat/completions returns.
+    describe('a pinned id that cannot be served is rejected, not auto-routed (#2090)', () => {
+      it('answers 404 not_found_error for an id that is not in the catalog', async () => {
+        const seen: string[] = [];
+        mockTwoPlatforms(seen);
+
+        const { status, body, headers } = await request(app, '/v1/messages', {
+          model: 'this-model-does-not-exist-xyz', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+        }, anthropicHeaders());
+
+        expect(status).toBe(404);
+        expect(body.type).toBe('error');
+        expect(body.error.type).toBe('not_found_error');
+        expect(body.error.message).toContain('is not in the catalog');
+        expect(headers.get('x-routed-via')).toBeNull();
+        expect(seen).toEqual([]);
+      });
+
+      it('answers 404 not_found_error for a catalog id that is disabled', async () => {
+        const seen: string[] = [];
+        mockTwoPlatforms(seen);
+        const disabledId = addModel('cerebras', 'disabled-test-model', 'Disabled Test Model', 5);
+        addedIds.push(disabledId);
+        getDb().prepare('UPDATE models SET enabled = 0 WHERE id = ?').run(disabledId);
+
+        const { status, body } = await request(app, '/v1/messages', {
+          model: 'disabled-test-model', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+        }, anthropicHeaders());
+
+        expect(status).toBe(404);
+        expect(body.error.type).toBe('not_found_error');
+        expect(body.error.message).toContain('is disabled');
+        expect(seen).toEqual([]);
+      });
+
+      it('answers 503 for a catalog id whose provider has no key', async () => {
+        const seen: string[] = [];
+        mockTwoPlatforms(seen);
+        // mistral has no key in this suite.
+        addedIds.push(addModel('mistral', 'keyless-test-model', 'Keyless Test Model', 5));
+
+        const { status, body, headers } = await request(app, '/v1/messages', {
+          model: 'keyless-test-model', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+        }, anthropicHeaders());
+
+        expect(status).toBe(503);
+        expect(body.error.code).toBe('no_providers_configured');
+        expect(headers.get('x-routed-via')).toBeNull();
+        expect(seen.some(s => s.includes(UNRELATED))).toBe(false);
+      });
+
+      it('routes a platform-qualified id strictly over its group, like /v1/chat/completions', async () => {
+        const seen: string[] = [];
+        mockTwoPlatforms(seen);
+
+        const { status, headers } = await request(app, '/v1/messages', {
+          model: `cerebras:${SHARED}`, max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
+        }, anthropicHeaders());
+
+        expect(status).toBe(200);
+        expect(headers.get('x-routed-via')).toBe(`cerebras/${SHARED}`);
+        expect(seen).toEqual([`cerebras/${SHARED}`]);
+      });
+
+      it('behaves the same when the request is streamed', async () => {
+        const seen: string[] = [];
+        mockTwoPlatforms(seen);
+
+        const { status, body } = await request(app, '/v1/messages', {
+          model: 'this-model-does-not-exist-xyz', max_tokens: 64, stream: true, messages: [{ role: 'user', content: 'hi' }],
+        }, anthropicHeaders());
+
+        expect(status).toBe(404);
+        expect(body.error.type).toBe('not_found_error');
+        expect(seen).toEqual([]);
+      });
     });
   });
 

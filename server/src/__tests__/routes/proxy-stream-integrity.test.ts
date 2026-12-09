@@ -497,6 +497,101 @@ describe('proxy stream turn-integrity', () => {
     // triggers header flush), not the flush time ≈ latency.
     expect(rows[0].ttfb_ms).toBeLessThan(rows[0].latency_ms - 250);
   });
+
+  // #2149: streamed tool_call delta assembly, end to end through the real
+  // /v1/chat/completions stream path (lib/tool-call-accumulator.ts).
+  describe('streamed tool_call assembly (#2149)', () => {
+    const TWO_TOOLS = [
+      ...TOOLS,
+      { type: 'function', function: { name: 'Write', description: 'write a file', parameters: { type: 'object', properties: { file_path: { type: 'string' }, content: { type: 'string' } }, required: ['file_path'] } } },
+    ];
+    const tcChunk = (...entries: object[]) => ({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { tool_calls: entries }, finish_reason: null }] });
+    // Second upstream answer: only reached if the first turn is (wrongly)
+    // judged empty and failed over.
+    const FAILOVER_BODY = sse(roleChunk, textChunk('FAILED OVER to the next model.'), finishChunk('stop'), '[DONE]');
+
+    /** Every tool_call entry the client received, across all frames. */
+    function clientToolCalls(text: string): any[] {
+      return frames(text).flatMap(f => f.choices?.[0]?.delta?.tool_calls ?? []);
+    }
+
+    async function runToolTurn(upstreamBody: string, prompt: string) {
+      const up = mockUpstream([{ body: upstreamBody }, { body: FAILOVER_BODY }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, tools: TWO_TOOLS, messages: [{ role: 'user', content: prompt }],
+      });
+      expect(r.status).toBe(200);
+      return { r, up, fs: frames(r.text), calls: clientToolCalls(r.text) };
+    }
+
+    function expectNoFailover(r: { text: string; headers: Headers }, up: { calls: () => number }) {
+      expect(r.text).not.toContain('FAILED OVER');
+      expect(up.calls()).toBe(1);
+      expect(r.headers.get('x-fallback-attempts')).toBeNull();
+      const rows = getDb().prepare('SELECT status, error FROM requests ORDER BY id').all() as any[];
+      expect(rows.map(x => x.status)).toEqual(['success']);
+    }
+
+    it('splits two complete tool_calls packed into ONE delta frame, the second without index (Glm shape)', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk(
+          { id: 'call_glm_a', index: 0, type: 'function', function: { name: 'Read', arguments: '{"file_path":"/tmp/a"}' } },
+          { id: 'call_glm_b', type: 'function', function: { name: 'Write', arguments: '{"file_path":"/tmp/b","content":"x"}' } },
+        ),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'packed tool_calls in one delta test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_glm_a', 'call_glm_b']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/a' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/b', content: 'x' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
+
+    it('still assembles normal OpenAI-style fragments for two parallel calls (index 0 and 1)', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk({ index: 0, id: 'call_p0', type: 'function', function: { name: 'Read', arguments: '' } }),
+        tcChunk({ index: 0, function: { arguments: '{"file_pa' } }),
+        tcChunk({ index: 0, function: { arguments: 'th":"/tmp/p0"}' } }),
+        tcChunk({ index: 1, id: 'call_p1', type: 'function', function: { name: 'Write', arguments: '' } }),
+        tcChunk({ index: 1, function: { arguments: '{"file_path":' } }),
+        tcChunk({ index: 1, function: { arguments: '"/tmp/p1"}' } }),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'openai-style parallel fragments test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_p0', 'call_p1']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/p0' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/p1' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
+
+    it('keeps two complete calls in separate frames that both claim index 0 apart', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk({ index: 0, id: 'call_z1', type: 'function', function: { name: 'Read', arguments: '{"file_path":"/tmp/z1"}' } }),
+        tcChunk({ index: 0, id: 'call_z2', type: 'function', function: { name: 'Write', arguments: '{"file_path":"/tmp/z2"}' } }),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'two calls both index 0 test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_z1', 'call_z2']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/z1' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/z2' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
+  });
 });
 
 describe('sticky session integrity', () => {

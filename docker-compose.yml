@@ -13,6 +13,10 @@ services:
       # `autoupdate` profile below runs and WATCHTOWER_TOKEN is set in .env.
       FREELLMAPI_SELF_UPDATE_URL: http://watchtower:8080
       FREELLMAPI_SELF_UPDATE_TOKEN: ${WATCHTOWER_TOKEN:-}
+      # Set by compose, not by you: the address the port below is published
+      # on. When it is loopback (the default), a browser on this machine can
+      # create the first account without the one-time setup code.
+      FREELLMAPI_HOST_BIND: ${HOST_BIND:-127.0.0.1}
     labels:
       # The updater below only ever touches containers carrying BOTH labels.
       # The scope keeps it off containers other stacks have opted into their

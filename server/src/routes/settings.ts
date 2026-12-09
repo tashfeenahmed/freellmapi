@@ -33,6 +33,12 @@ import {
   UNIFIED_MAX_TOKENS_AUTO,
   unifiedMaxTokensCap,
 } from '../lib/sampling-params.js';
+import {
+  SYSTEM_DATE_MODES,
+  getSystemDateMode,
+  setSystemDateMode,
+} from '../lib/system-date.js';
+import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
 
 export const settingsRouter = Router();
 
@@ -68,6 +74,55 @@ settingsRouter.put('/update-check', (req: Request, res: Response) => {
   }
   setSetting(UPDATE_CHECK_SETTING, parsed.data.enabled ? '1' : '0');
   res.json({ enabled: isAutoUpdateCheckEnabled() });
+});
+
+// Ready-only default for GET /v1/models (#2051). Off unless the operator turns
+// it on, so the full catalog (#289) stays the default for new installations.
+// When on, a listing request that names no filter of its own gets only what
+// can take a request right now; see services/model-listing.ts.
+const modelsReadyOnlySchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-ready-only', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsReadyOnlyDefault() });
+});
+
+settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
+  const parsed = modelsReadyOnlySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid ready-only models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
+});
+
+// Opt-in system-date injection into outbound system prompts (#1931).
+// 'off' (default) preserves prompt-cache stability; 'web_search' injects
+// Current date: YYYY-MM-DD (UTC) only when web search tools/context are
+// present; 'always' injects on every chat request (unless the caller's system
+// prompt already states a date).
+const systemDateSchema = z.object({ mode: z.enum(SYSTEM_DATE_MODES) }).strict();
+
+settingsRouter.get('/system-date', (_req: Request, res: Response) => {
+  res.json({ mode: getSystemDateMode() });
+});
+
+settingsRouter.put('/system-date', (req: Request, res: Response) => {
+  const parsed = systemDateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid system date setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ mode: setSystemDateMode(parsed.data.mode) });
 });
 
 settingsRouter.get('/compression', (_req: Request, res: Response) => {

@@ -71,7 +71,7 @@ resetDegradationState()                  // tests, post-start re-probe
 
 - **Default**: 45 s (`FALLBACK_TIME_BUDGET_MS`, setting `fallback_time_budget_ms`, 0 = disabled).
 - **Checked BEFORE starting each retry** (attempt ≥ 1). Attempt 0 always runs; attempt 1 always runs (so failover is structurally possible even when attempt 0 consumes the whole budget).
-- **Exhaustion rendering**: `timedOut: true` + `budgetMs` in `ExhaustionContext` → message includes "stopped early: retry time budget 45s exceeded — one failover hop is always allowed, and past that the budget stops starting further retries and cancels an attempt still waiting on its first byte".
+- **Exhaustion rendering**: `timedOut: true` + `budgetMs` in `ExhaustionContext` → message includes "(stopped early: retry time budget 45s exceeded)" (on the 429 path: "(retry time budget 45s exceeded)").
 
 ### Hedging (Abort In-Flight)
 
@@ -84,7 +84,7 @@ resetDegradationState()                  // tests, post-start re-probe
 abortInFlight: () => hedgeAbort.abort(newHedgeAbortError())
 ```
 
-- `HedgeAbortError` is **non-provider-health** → no cooldown, no penalty, no limit learning.
+- `HedgeAbortError` is **non-provider-health** → no cooldown, no penalty, no limit learning. Exception: when the aborted attempt alone ran for ≥75% of the budget (`HEDGE_BENCH_MIN_SILENT_FRACTION`), it is booked as an ordinary retryable failure (cooldown and penalty).
 - Renders `timedOut` exhaustion (not a provider failure).
 - Streaming surfaces call `ctx.disarmHedge()` on first byte / header flush — past that point the answer is on its way, killing it would truncate a healthy response for no failover benefit.
 
@@ -110,7 +110,7 @@ X-Fallback-Detail: platform/model keyN=outcome t=startOffset+durationMs msg=summ
 ```
 
 - **Per-hop timings** + redacted provider message.
-- **Opt-in**: `EXPOSE_FALLBACK_DETAIL_HEADER=1` or setting `expose_fallback_detail_header`.
+- **Opt-in**: `FALLBACK_DETAIL_HEADER=1` or setting `expose_fallback_detail_header` (the setting wins).
 - **Budget**: 2048 chars total, 120 chars per message summary, max 10 hops shown.
 - **Only failed hops**: the currently-serving hop isn't knowable while headers are open (recorded after dispatch returns).
 
@@ -139,7 +139,7 @@ if (isFallbackDetailHeaderEnabled() && records?.length) {
 
 ### Problem
 
-Some relay models (e.g. OpenCode Zen) emit a bare `"safe"` or `"unsafe"` classification word as the **entire completion** instead of the requested answer. This is an upstream content filter, not the model's output.
+Some relays (today only Kilo) emit a bare `"safe"` or `"unsafe"` classification word as the **entire completion** instead of the requested answer. This is an upstream content filter, not the model's output.
 
 ### Fix
 
@@ -157,7 +157,7 @@ if (isUpstreamClassificationOutput(text, route.platform)) {
 }
 ```
 
-- `isUpstreamClassificationOutput(text, platform)` checks for exact `"safe"` / `"unsafe"` (case-insensitive, trimmed) on known relay platforms.
+- `isUpstreamClassificationOutput(text, platform)` checks for exact `"safe"` / `"unsafe"` (case-insensitive, trimmed) on the platforms in `CLASSIFICATION_RELAY_PLATFORMS` (today only `kilo`). On any platform it also matches a short in-band relay quota notice ("to prevent abuse of free resources…").
 - Treated like an empty completion: **fail over**, `skipBench: true` when `finish_reason === 'length'` (reasoning consumed budget).
 - Streaming path: same check on accumulated text at stream end.
 
@@ -198,20 +198,24 @@ interface FallbackHooks {
 
 | Error | Skip Scope | Cooldown | Model Penalty | Limit Learn |
 |-------|------------|----------|---------------|-------------|
-| 401 invalid key | key | 5 min | no | no |
-| 402 payment required | **key, every model of the platform** (#1239) | 24h | no | no |
-| 403 model forbidden | **model** | 24h | no | no |
-| 429 daily exhausted | model+key | until midnight / Retry-After | **heavy (3)** | yes |
-| 429 transient (rpm/tpm) | key | 90s / ladder | light (1) | yes |
-| 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1) | no |
-| empty completion (reasoning) | key | exempt (streak ≤3) | no | no |
-| context too large | model | — | no | no |
+| 401 invalid key (also a 403 that says the API key is invalid) | key | 5 min | no | no |
+| 402 payment required (also an empty wallet sent as 429/403) | **key, every model of the platform** (#1239) | 24h | no (#2271) | no |
+| 403 account suspended | **key, every model of the platform**; platform for this request | 24h | no (#2271) | no |
+| 403 model forbidden | **model** | 24h | light (1)\* | no |
+| 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | **heavy (3)**\* | yes |
+| 429 transient (rpm/tpm) | key | 90s / ladder | heavy (3)\* | yes |
+| 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1)\* | no |
+| empty completion (reasoning) | key | exempt (until 3 in a row) | no | no |
+| context too large | model | — | no | yes (context window) |
 | response_format ignored | model | — | no | no |
 | invalid tool arguments | key | — | no | no |
+
+\* Only when no other usable key of the model remains. With provider-moment attribution on (`routing_provider_moment_attribution`), 429 / 5xx / timeout / transport failures get no model penalty.
 
 ### Model-Level Failure Benching (#806)
 
 - 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible).
+- Key- and account-scoped failures (401, 402, account suspended) and APINex check-in do not count: they say nothing about the model (#2271).
 - A served request clears the failure window.
 
 ### Empty-Completion Streak Limit (#751)
@@ -232,10 +236,11 @@ interface FallbackHooks {
 2. **All context_too_large** → 413 `invalid_request_error` (`context_length_exceeded`).
 3. **All model_not_found** → 404 `invalid_request_error` (`model_not_found`).
 4. **Last error = degraded 400** (NVIDIA NIM) → 503 `service_unavailable` (`provider_degraded`).
-5. **All provider_bad_request** (or legacy no-trail, last error = provider bad request) → 400 `invalid_request_error` (`provider_rejected_request`). A mixed trail with only some bad-request hops falls through to 8 — the last hop's shape alone never blames the caller's request (#1239).
-6. **Circuit breaker** → 503 `service_unavailable` (`upstream_unhealthy`).
-7. **All UNAVAILABLE_UNTIL_KNOWN_TIME** (rate_limited, daily_quota_exhausted, out_of_credits, forbidden) → 429 `rate_limit_error` with `retryAtMs` + `Retry-After`.
-8. **Mixed/other** → 502 `provider_error` (`upstream_failed`) — never 500 (our bugs). The message carries a per-class tally (`provider_bad_request ×5, out_of_credits ×3`) and only says "not a problem with your request" when no hop was a provider-side request rejection.
+5. **All provider_bad_request** (or legacy no-trail, last error = provider bad request) → 400 `invalid_request_error` (`provider_rejected_request`). A mixed trail with only some bad-request hops falls through to 9 — the last hop's shape alone never blames the caller's request (#1239).
+6. **All method_not_allowed** (405 from the relay entrance) → 502 `provider_error` (`upstream_failed`), with a message that names the entrance, not the request.
+7. **Circuit breaker** → 503 `service_unavailable` (`upstream_unhealthy`).
+8. **All UNAVAILABLE_UNTIL_KNOWN_TIME** (rate_limited, daily_quota_exhausted, out_of_credits, forbidden) → 429 `rate_limit_error` (`rate_limit_exceeded`) with `retryAtMs` + `Retry-After`.
+9. **Mixed/other** → 502 `provider_error` (`upstream_failed`) — never 500 (our bugs). The message carries a per-class tally (`provider_bad_request ×5, out_of_credits ×3`) and only says "not a problem with your request" when no hop was a provider-side request rejection.
 
 **Synchronous exhaustion (zero attempts):** `routingExhaustionBody(routeErr)` maps diagnostics to same taxonomy:
 - All config (no key, no provider) → 503 `no_providers_configured`
@@ -257,7 +262,7 @@ Count of failed hops before this response (on success AND exhaustion).
 platform/model key1=class; platform/model key2=class; +N more
 ```
 
-- `class` ∈ `AttemptErrorClass` (auth, out_of_credits, daily_quota_exhausted, model_not_found, forbidden, context_too_large, provider_bad_request, empty_completion, format_ignored, invalid_tool_arguments, timeout, rate_limited, upstream_error, error).
+- `class` ∈ `AttemptErrorClass` (auth, out_of_credits, daily_quota_exhausted, model_not_found, forbidden, context_too_large, provider_bad_request, method_not_allowed, empty_completion, format_ignored, invalid_tool_arguments, timeout, rate_limited, upstream_error, error).
 - Max 10 shown, 1024 char cap.
 
 ### X-Fallback-Detail (opt-in)
@@ -292,11 +297,12 @@ See §3 above.
 | `routingExhaustionBody(routeErr)` | Zero-attempt exhaustion from diagnostics |
 | `setFallbackHeaders(res, failedAttempts, trail)` | X-Fallback-Attempts + X-Fallback-Trail |
 | `setExhaustionHeaders(res, body)` | Retry-After from `retryAtMs` |
-| `formatAttemptTrail(attempts)` | X-Fallback-Trail value |
+| `formatAttemptTrail(attempts)` | Attempt trail inside exhaustion messages (`keyN: class`); the header value is built in `setFallbackHeaders` |
 | `formatAttemptDetail(records)` | X-Fallback-Detail value |
 | `isFallbackDetailHeaderEnabled()` | Settings → env → false |
 | `getFallbackTimeBudgetMs()` | Settings → env → 45s |
-| `msUntilNextUtcMidnight()` | Daily quota reset boundary |
+| `msUntilNextUtcMidnight()` | Daily-quota bench when there is no Retry-After (non-Google) |
+| `msUntilNextPacificMidnight()` | Daily-quota bench for Google (Gemini resets at midnight Pacific) |
 
 ---
 
@@ -309,8 +315,8 @@ request → /v1/chat/completions
   ├─ runFallbackLoop()
   │   ├─ attempt 0: route() → best healthy model
   │   ├─ dispatch() → 429 daily exhausted
-  │   │   └─ recordRetryableFailure() → cooldown (authoritative, until midnight)
-  │   │   └─ skipKeys.add(), skipModels.add() (daily exhausted = model-level)
+  │   │   └─ recordRetryableFailure() → cooldown (authoritative: Retry-After, else next UTC midnight; Gemini: midnight Pacific)
+  │   │   └─ skipKeys.add() (daily exhausted = this model+key)
   │   ├─ attempt 1: route() → next healthy (skipKeys honored)
   │   ├─ ... budget check before each retry ...
   │   ├─ budget exceeded mid-attempt 3
@@ -330,19 +336,19 @@ request → /v1/chat/completions
 
 ```
 request → /v1/chat/completions
-  ├─ [BEFORE routing] Idempotency lookup  (proxy.ts:1796-1838)
+  ├─ [BEFORE routing, after the response-cache lookup] Idempotency lookup  (proxy.ts:~2488-2535)
   │   ├─ hit + fingerprint matches  → replay 200 with X-Routed-Via: idempotency (zero cost, no routing)
   │   ├─ hit + fingerprint differs → 409 idempotency_key_conflict (fail fast, no provider hit)
-  │   └─ miss / streaming / no key → continue to cache → runFallbackLoop() → provider
+  │   └─ miss / streaming / no key → runFallbackLoop() → provider
   └─ [AFTER success, non-stream only] Persist response if finish_reason !== 'length'
-      └─ storeIdempotencyResult(keyHash, fingerprint, 200, body)  (proxy.ts:2644-2656)
+      └─ storeIdempotencyResult(keyHash, fingerprint, 200, body)  (proxy.ts:~3461-3476)
 ```
 
-The lookup happens **before** response-cache lookup (the cache is keyed by request content; idempotency is caller-scoped per key hash) and **before** `newFallbackState()` — a replay never enters the fallback loop, never touches `routeRequest`, and never consumes a quota lease.
+The lookup happens **after** the response-cache lookup (a cache `HIT` returns first; the cache is keyed by request content, idempotency is caller-scoped per key hash) and **before** `newFallbackState()` — a replay never enters the fallback loop, never touches `routeRequest`, and never consumes a quota lease.
 
 ### What is stored / replayed
 
-- Only a `SHA-256(key)` + `SHA-256(canonical model+messages+temperature/top_p/max_tokens/tools/tool_choice)` fingerprint are persisted; the raw key is never stored (`hashIdempotencyKey`, `computeIdempotencyFingerprint` in `server/src/services/idempotency.ts:46-70`).
+- Only a `SHA-256(key)` + `SHA-256(canonical model+messages+temperature/top_p/max_tokens/tools/tool_choice + generation options: stop, parallel_tool_calls, sampling params)` fingerprint are persisted; the raw key is never stored (`hashIdempotencyKey`, `computeIdempotencyFingerprint` in `server/src/services/idempotency.ts:46-70`).
 - `response_status` + `response_body` (the sanitized `outboundBody` that the client received) are replayed verbatim. Replays carry no `X-Fallback-*` headers and do not write analytics rows — same zero-cost semantics as a cache `HIT`.
 - Streaming (`stream: true`) and truncated turns (`finish_reason === 'length'`) are never stored — consistent with the response cache.
 

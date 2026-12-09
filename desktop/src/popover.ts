@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BrowserWindow, type Tray } from 'electron';
+import { BrowserWindow, screen, type Tray } from 'electron';
+import { computePopoverPosition } from './popover-position.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -89,11 +90,20 @@ export function togglePopover(tray: Tray): void {
   }
 
   const b = tray.getBounds();
-  // Centered under the icon; tray bounds are in screen coordinates.
-  const x = Math.round(b.x + b.width / 2 - WIDTH / 2);
-  const y = process.platform === 'darwin'
-    ? Math.round(b.y + b.height + 6)
-    : Math.round(b.y - HEIGHT - 6); // Windows tray sits at the bottom
+  const hasTrayBounds = b.width > 0 || b.height > 0;
+  // Match the display holding the tray icon (or cursor when bounds are empty)
+  // so multi-monitor setups and top/side taskbars stay inside workArea (#2210).
+  const cursor = screen.getCursorScreenPoint();
+  const display = hasTrayBounds
+    ? screen.getDisplayMatching(b)
+    : screen.getDisplayNearestPoint(cursor);
+  const { x, y } = computePopoverPosition(
+    b,
+    display.workArea,
+    { width: WIDTH, height: HEIGHT },
+    process.platform,
+    cursor,
+  );
   popover.setPosition(x, y, false);
   popover.webContents.send('freeapi:refresh');
   popover.show();

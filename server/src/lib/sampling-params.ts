@@ -108,11 +108,14 @@ export const samplingParamSchemaFields = {
   // and rejecting them made an advisory knob fatal (#619).
   reasoning_effort: z.unknown().optional(),
   // Object-form alias some clients send (OpenRouter-style chat clients, and
-  // the Responses API's native shape): `reasoning: { effort }`. Resolved into
-  // reasoning_effort by pickSamplingParams; the wrapper object itself is never
-  // forwarded. Extra keys (summary, max_tokens…) are tolerated and ignored.
+  // the Responses API's native shape): `reasoning: { effort, max_tokens }`.
+  // effort resolves into reasoning_effort and max_tokens (OpenRouter's
+  // spelling of a thinking-token budget) into thinking_budget, both in
+  // pickSamplingParams; the wrapper object itself is never forwarded. Other
+  // keys (summary…) are tolerated and ignored.
   reasoning: z.object({
     effort: z.unknown().optional(),
+    max_tokens: z.unknown().optional(),
   }).passthrough().nullable().optional(),
   // OpenAI's newer alias for max_tokens; surfaces resolve it into max_tokens
   // themselves (it is not a forwarded param of its own).
@@ -140,6 +143,11 @@ export interface ExtendedSamplingOptions {
   top_logprobs?: number;
   response_format?: ResponseFormat;
   reasoning_effort?: ReasoningEffort;
+  // Thinking-token budget from `reasoning.max_tokens`. Deliberately NOT in
+  // EXTENDED_SAMPLING_KEYS: extendedBodyParams never puts it on an
+  // OpenAI-compatible wire. Only adapters with a native budget knob read it
+  // (Google: generationConfig.thinkingConfig.thinkingBudget).
+  thinking_budget?: number;
 }
 
 export const EXTENDED_SAMPLING_KEYS = [
@@ -154,7 +162,7 @@ type ParsedSamplingBody = {
 } & {
   // Object-form reasoning alias (see samplingParamSchemaFields); resolved into
   // reasoning_effort below, never forwarded as-is.
-  reasoning?: { effort?: unknown } | null;
+  reasoning?: { effort?: unknown; max_tokens?: unknown } | null;
 };
 
 /**
@@ -182,6 +190,12 @@ export function pickSamplingParams(body: ParsedSamplingBody): ExtendedSamplingOp
   if (out.reasoning_effort === undefined) {
     const effort = normalizeReasoningEffort(body.reasoning?.effort);
     if (effort !== undefined) out.reasoning_effort = effort;
+  }
+  // `reasoning: { max_tokens }` → thinking_budget. Advisory like the effort
+  // knob: anything but a non-negative integer is dropped, never a 400.
+  const budget = body.reasoning?.max_tokens;
+  if (typeof budget === 'number' && Number.isSafeInteger(budget) && budget >= 0) {
+    out.thinking_budget = budget;
   }
   return out as ExtendedSamplingOptions;
 }

@@ -3,8 +3,11 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 // Durable per-attempt routing traces (P2 #15): the fallback loop records every
 // dispatched attempt — failures AND the successful final one — with timing and
 // outcome, and persists them to `request_attempts` keyed to the terminal
-// `requests` row, in one insert batch after the response finishes. Children
-// are pruned with their parents (ON DELETE CASCADE + foreign_keys=ON).
+// `requests` row, in one insert batch after the response finishes. The
+// ladder's other `requests` rows point at the terminal row
+// (attempts_request_id), so the trail is stored once but every row of the
+// ladder reads it back through the analytics API. Children are pruned with
+// their parents (ON DELETE CASCADE + foreign_keys=ON).
 
 const { mockCheckKeyHealth } = vi.hoisted(() => ({ mockCheckKeyHealth: vi.fn() }));
 vi.mock('../../services/health.js', () => ({
@@ -12,11 +15,14 @@ vi.mock('../../services/health.js', () => ({
   markKeyHealthyFromRequest: vi.fn(),
 }));
 
+import type { Express } from 'express';
+import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
 import { runFallbackLoop, newFallbackState, type FallbackHooks } from '../../lib/fallback-loop.js';
 import { logRequest } from '../../lib/request-log.js';
 import { pruneRequestAnalytics } from '../../services/request-retention.js';
 import type { RouteResult } from '../../services/router.js';
+import { mintDashboardToken } from '../helpers/auth.js';
 
 // Distinct keyId AND modelDbId per fake route: the router's penalty map and the
 // cooldown store are module-global, so shared ids would leak state across tests.
@@ -64,10 +70,50 @@ function allAttempts(): AttemptRow[] {
   ).all() as AttemptRow[];
 }
 
+let app: Express;
+let dashToken = '';
+
 beforeAll(() => {
   process.env.ENCRYPTION_KEY = '0'.repeat(64);
   initDb(':memory:');
+  app = createApp();
+  dashToken = mintDashboardToken();
 });
+
+async function api(path: string): Promise<{ status: number; body: any }> {
+  const server = app.listen(0, '127.0.0.1');
+  if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+  const addr = server.address() as any;
+  try {
+    const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
+      headers: { Authorization: `Bearer ${dashToken}` },
+    });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  } finally {
+    server.close();
+  }
+}
+
+interface RequestRow { id: number; status: string; attempts_request_id: number | null }
+
+function allRequests(): RequestRow[] {
+  return getDb().prepare('SELECT id, status, attempts_request_id FROM requests ORDER BY id').all() as RequestRow[];
+}
+
+// The trail and count the dashboard would show for each requests row, read
+// through both analytics endpoints (list + detail).
+async function trailsViaApi(ids: number[]): Promise<{ counts: Map<number, number>; trails: Map<number, unknown[]> }> {
+  const list = await api('/api/analytics/requests?range=7d&limit=500');
+  expect(list.status).toBe(200);
+  const counts = new Map<number, number>(list.body.rows.map((r: any) => [r.id, r.attemptCount]));
+  const trails = new Map<number, unknown[]>();
+  for (const id of ids) {
+    const detail = await api(`/api/analytics/requests/${id}`);
+    expect(detail.status).toBe(200);
+    trails.set(id, detail.body.attempts);
+  }
+  return { counts, trails };
+}
 
 beforeEach(() => {
   mockCheckKeyHealth.mockReset();
@@ -119,13 +165,15 @@ describe('per-attempt routing traces', () => {
     expect(rows[2].start_offset_ms).toBeGreaterThan(rows[1].start_offset_ms);
     for (const r of rows) expect(r.duration_ms).toBeGreaterThanOrEqual(5);
 
-    // The mid-ladder failure rows carry no children of their own.
+    // The mid-ladder failure rows carry no children of their own: the trail
+    // is stored once. They point at the terminal row instead.
     const errorIds = getDb().prepare("SELECT id FROM requests WHERE status = 'error'").all() as { id: number }[];
     expect(errorIds).toHaveLength(2);
     for (const { id } of errorIds) {
       const c = getDb().prepare('SELECT COUNT(*) as c FROM request_attempts WHERE request_id = ?').get(id) as { c: number };
       expect(c.c).toBe(0);
     }
+    expect(allRequests().map(r => r.attempts_request_id)).toEqual([successRow.id, successRow.id, null]);
   });
 
   it('snapshots the operator-facing key label per attempt, and leaves it null for unlabeled keys (#869)', async () => {
@@ -218,6 +266,8 @@ describe('per-attempt routing traces', () => {
     expect(rows[0].start_offset_ms).toBeGreaterThanOrEqual(0);
     expect(rows[0].start_offset_ms).toBeLessThan(1000);
     expect(rows[0].duration_ms).toBeGreaterThanOrEqual(0);
+    // Nothing to point at: the single row owns its trail.
+    expect(allRequests()).toEqual([{ id: parent.id, status: 'success', attempts_request_id: null }]);
   });
 
   it('persists the failure ladder keyed to the last error row when every attempt fails', async () => {
@@ -256,5 +306,103 @@ describe('per-attempt routing traces', () => {
     expect(deleted).toBeGreaterThanOrEqual(1);
     expect(db.prepare('SELECT COUNT(*) as c FROM requests WHERE id = ?').get(parent.id)).toEqual({ c: 0 });
     expect(allAttempts()).toHaveLength(0);
+  });
+});
+
+describe('failover trail on every row of a ladder (#2150)', () => {
+  // Runs a ladder whose first `failures` attempts fail with a 429 and, when
+  // `succeed` is set, whose next attempt succeeds. Every attempt logs its own
+  // requests row, like the real surfaces do.
+  async function runLadder(failures: number, succeed: boolean): Promise<void> {
+    await runFallbackLoop(hooksSkeleton({
+      maxRetries: succeed ? failures + 1 : failures,
+      route: () => fakeRoute({ platform: 'groq', modelId: 'ladder-model' }),
+      dispatch: async (route, attempt) => {
+        if (attempt < failures) throw Object.assign(new Error(`429 hop ${attempt}`), { status: 429 });
+        logRequest(route.platform, route.modelId, route.keyId, 'success', 10, 5, 42, null);
+        return 'done';
+      },
+      logFailure: (route, err) =>
+        logRequest(route.platform, route.modelId, route.keyId, 'error', 10, 0, 5, err.message),
+      onExhausted: () => {},
+    }));
+  }
+
+  it('3-hop all-failed ladder: stores 3 attempt rows once, and every row returns the full trail and count', async () => {
+    await runLadder(3, false);
+
+    const reqs = allRequests();
+    expect(reqs.map(r => r.status)).toEqual(['error', 'error', 'error']);
+    const terminal = reqs[2].id;
+    // Exactly N attempt rows (not N x N), all on the terminal row.
+    const rows = allAttempts();
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows.map(r => r.request_id))).toEqual(new Set([terminal]));
+    expect(reqs.map(r => r.attempts_request_id)).toEqual([terminal, terminal, null]);
+
+    const { counts, trails } = await trailsViaApi(reqs.map(r => r.id));
+    for (const { id } of reqs) {
+      expect(counts.get(id)).toBe(3);
+      expect(trails.get(id)).toEqual(trails.get(terminal));
+    }
+    expect((trails.get(terminal) as any[]).map(a => a.outcome)).toEqual(['rate_limited', 'rate_limited', 'rate_limited']);
+    expect((trails.get(terminal) as any[]).map(a => a.errorSummary)).toEqual(['429 hop 0', '429 hop 1', '429 hop 2']);
+  });
+
+  it('2-fail-then-success ladder: stores 3 attempt rows once, and both error rows show the success trail', async () => {
+    await runLadder(2, true);
+
+    const reqs = allRequests();
+    expect(reqs.map(r => r.status)).toEqual(['error', 'error', 'success']);
+    const terminal = reqs[2].id;
+    expect(allAttempts()).toHaveLength(3);
+    expect(reqs.map(r => r.attempts_request_id)).toEqual([terminal, terminal, null]);
+
+    const { counts, trails } = await trailsViaApi(reqs.map(r => r.id));
+    for (const { id } of reqs) {
+      expect(counts.get(id)).toBe(3);
+      expect((trails.get(id) as any[]).map(a => a.outcome)).toEqual(['rate_limited', 'rate_limited', 'ok']);
+    }
+  });
+
+  it('leaves rows written outside a ladder alone, even next to a ladder', async () => {
+    logRequest('embed', 'outside-before', null, 'error', 1, 0, 5, 'boom');
+    await runLadder(1, true);
+    logRequest('embed', 'outside-after', null, 'success', 1, 1, 5, null);
+
+    const reqs = allRequests();
+    expect(reqs).toHaveLength(4);
+    const [before, midLadder, terminal, after] = reqs;
+    expect(before.attempts_request_id).toBeNull();
+    expect(after.attempts_request_id).toBeNull();
+    expect(midLadder.attempts_request_id).toBe(terminal.id);
+    expect(allAttempts()).toHaveLength(2);
+
+    const { counts, trails } = await trailsViaApi([before.id, after.id]);
+    expect(counts.get(before.id)).toBe(0);
+    expect(counts.get(after.id)).toBe(0);
+    expect(trails.get(before.id)).toEqual([]);
+    expect(trails.get(after.id)).toEqual([]);
+  });
+
+  it('a dangling pointer (terminal row pruned first) yields an empty trail and count 0', async () => {
+    await runLadder(2, true);
+    const reqs = allRequests();
+    const terminal = reqs[2].id;
+    // Age only the terminal row past retention, so the prune removes it (and,
+    // by cascade, its attempts) while the rows that point at it survive.
+    getDb().prepare("UPDATE requests SET created_at = '2020-01-01 00:00:00' WHERE id = ?").run(terminal);
+    pruneRequestAnalytics({ force: true });
+
+    const left = allRequests();
+    expect(left.map(r => r.id)).toEqual([reqs[0].id, reqs[1].id]);
+    expect(left.map(r => r.attempts_request_id)).toEqual([terminal, terminal]);
+    expect(allAttempts()).toHaveLength(0);
+
+    const { counts, trails } = await trailsViaApi(left.map(r => r.id));
+    for (const { id } of left) {
+      expect(counts.get(id)).toBe(0);
+      expect(trails.get(id)).toEqual([]);
+    }
   });
 });

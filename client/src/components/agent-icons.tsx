@@ -62,6 +62,8 @@ import { cn } from '@/lib/utils'
 //                          three-colour logo is the same geometry)
 //   reasonix  Reasonix     esengine/DeepSeek-Reasonix `docs/logo.svg` (the ◈ brand mark:     MIT
 //                          three concentric diamonds, without the wordmark)
+//   dyad      Dyad         dyad-sh/dyad `assets/logo.svg`, the `d` mark only (the logo's      Apache-2.0
+//                          fifth path), without the wordmark
 //
 //   id        light tile        ratio  dark tile         ratio  dark-mode treatment
 //   claude    #D37152            3.08  #D97757            5.52  brand #D97757 on dark; light tile is
@@ -104,6 +106,9 @@ import { cn } from '@/lib/utils'
 //                                                               light tile is the same hue tuned down (rule 2,
 //                                                               1.65→3.02): oklch(0.809 0.096 251.8) →
 //                                                               oklch(0.645 0.096 251.8)
+//   dyad      #653BFF            5.32  #905BF4            4.09  published pair: the mark is a gradient from
+//                                                               #653BFF to #905BF4, and each tile takes the
+//                                                               stop that clears on it
 //   generic   currentColor         —   currentColor         —   not a brand mark
 //
 // Cursor also publishes a 2.5D cube in five warm greys (#43413c #55544f #72716d
@@ -318,6 +323,29 @@ const brands: Record<string, Brand> = {
         fill="var(--mk, currentColor)"
         fillRule="evenodd"
         d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM7 7v2.4h6.6L7 14.6V17h10v-2.4h-6.6L17 9.4V7Z"
+      />
+    ),
+  },
+  // Zero (Twigpine/zero): a crisp slashed terminal zero in monochrome so it
+  // reads cleanly on both light and dark tiles.
+  zero: {
+    tint: '[--mk:#18181B] dark:[--mk:#F4F4F5]',
+    art: (
+      <g fill="none" stroke="var(--mk, currentColor)" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round">
+        <rect x="5.5" y="3.5" width="13" height="17" rx="6.5" />
+        <path d="M15.8 7.2 8.2 16.8" />
+      </g>
+    ),
+  },
+  // dyad-sh/dyad assets/logo.svg: the `d` mark spans x 5.1–176.9 and
+  // y 7–249.1 of the logo's box. Scaled 0.0826 so it is 20 units tall, and
+  // centred on (91, 128). The radial gradient becomes one flat colour per tile.
+  dyad: {
+    tint: '[--mk:#653BFF] dark:[--mk:#905BF4]',
+    art: (
+      <path
+        transform="translate(4.48 1.43) scale(0.0826)"
+        d="M172.905 7C175.114 7 176.905 8.79093 176.905 11V117.027C176.836 132.404 176.905 147.784 176.905 163.154C176.905 210.598 138.444 249.059 91 249.06C60.1915 249.06 33.171 232.842 18.0098 208.478L21.7812 206.339C49.706 190.498 83.113 172.306 110.311 189.365C113.524 191.381 116.566 193.725 119.383 196.384L126.317 202.93C127.052 203.623 128.235 202.913 127.969 201.938L125.454 192.74C120.073 173.056 125.335 151.99 139.342 137.149L145.888 130.215C146.581 129.48 145.871 128.297 144.896 128.563L135.698 131.079C116.014 136.461 94.9477 131.197 80.1074 117.19L73.1729 110.645C72.438 109.951 71.255 110.661 71.5215 111.636L74.0361 120.834C83.836 156.679 46.9692 182.951 14.2725 201.826C8.40251 190.203 5.0938 177.065 5.09375 163.154C5.09375 115.71 43.5555 77.248 91 77.248C102.05 77.2481 112.613 79.3347 122.315 83.1348V11C122.316 8.79093 124.106 7 126.315 7H172.905Z"
       />
     ),
   },

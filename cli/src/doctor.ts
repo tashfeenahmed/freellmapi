@@ -219,7 +219,7 @@ export function codexLayers(
   homeDir: string,
 ): Layer[] {
   const layers: Layer[] = [];
-  const configPath = path.join(env.CODEX_HOME ?? path.join(homeDir, '.codex'), 'config.toml');
+  const configPath = path.join(env.CODEX_HOME || path.join(homeDir, '.codex'), 'config.toml');
   let toml = '';
   try {
     toml = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';

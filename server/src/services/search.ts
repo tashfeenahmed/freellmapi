@@ -6,13 +6,14 @@ import { proxyFetch } from '../lib/proxy.js';
 import { isSearchPlatform } from '../lib/search-platforms.js';
 import { TAVILY_BASE_URL } from '../providers/tavily.js';
 import { SERPSEARCH_BASE_URL } from '../providers/serpsearch.js';
-import { BRAVE_BASE_URL, BRAVE_BAD_KEY_CODE } from '../providers/brave.js';
+import { BRAVE_BASE_URL, BRAVE_BAD_KEY_CODE, braveIsPlanMismatch, braveNonSearchPlanMessage, bravePerSecondLimit } from '../providers/brave.js';
 import { EXA_BASE_URL } from '../providers/exa.js';
 import { FIRECRAWL_BASE_URL } from '../providers/firecrawl.js';
 import { LINKUP_BASE_URL } from '../providers/linkup.js';
 import { PARALLEL_BASE_URL, PARALLEL_MCP_URL } from '../providers/parallel.js';
 import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js';
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
+import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
 import { isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -180,7 +181,7 @@ interface AdapterResult {
 
 type Adapter = (cred: ReservedProviderCredential, query: string, opts: SearchOptions, maxResults: number) => Promise<AdapterResult>;
 
-async function upstream(url: string, platform: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+async function upstreamResponse(url: string, platform: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
   const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const res = await proxyFetch(
     url,
@@ -206,6 +207,11 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
       parseRetryAfterMs(res.headers?.get('retry-after') ?? null) ?? stated,
     );
   }
+  return res;
+}
+
+async function upstream(url: string, platform: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+  const res = await upstreamResponse(url, platform, init, signal);
   // MCP servers may answer a POST as a one-event stream instead of plain JSON.
   if ((res.headers?.get('content-type') ?? '').includes('text/event-stream')) {
     return lastSseJson(await res.text());
@@ -343,11 +349,11 @@ const ADAPTERS: Record<string, Adapter> = {
     // (text_decorations=true), so titles and snippets would reach the caller
     // wrapped in markup every other engine never emits. Ask for plain text.
     url.searchParams.set('text_decorations', 'false');
-    let parsed: { web?: { results?: unknown }; results?: unknown } | null;
+    let res: Response;
     try {
-      parsed = await upstream(url.toString(), 'brave', {
+      res = await upstreamResponse(url.toString(), 'brave', {
         method: 'GET', redirect: 'error', headers: { 'X-Subscription-Token': cred.key, Accept: 'application/json' },
-      }, opts.signal) as typeof parsed;
+      }, opts.signal);
     } catch (e) {
       if (!(e instanceof SearchError)) throw e;
       if (e.status === 422 && e.message.includes(BRAVE_BAD_KEY_CODE)) throw new SearchError(e.message, 401);
@@ -358,6 +364,18 @@ const ADAPTERS: Record<string, Adapter> = {
       // Brave sends no Retry-After; its burst window is one second.
       if (e.status === 429) throw new SearchError(e.message, 429, undefined, e.retryAfterMs ?? 1_000);
       throw e;
+    }
+    const parsed = await res.json() as { web?: { results?: unknown }; results?: unknown } | null;
+    // Answers, Autosuggest and Spellcheck keys return HTTP 200 whose body has
+    // only `type` and `query`. That is not an empty hit list: a Search-plan
+    // response with no hits still carries `mixed` (and news carries `results`).
+    // A plain 502 matches no cooldown branch, so the same key would be tried
+    // on every search (#2324). Bench it the way a rejected key is benched.
+    // The rate-limit header only names the plan; a Search-shaped body is still
+    // a real search, including a genuine empty one.
+    if (braveIsPlanMismatch(parsed)) {
+      const limit = bravePerSecondLimit(res.headers?.get('x-ratelimit-limit'));
+      throw new SearchError(`Brave Search: ${braveNonSearchPlanMessage(limit)}`, 401);
     }
     const rows = news ? parsed?.results : parsed?.web?.results;
     const hits = (Array.isArray(rows) ? rows : []).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
@@ -497,6 +515,24 @@ const ADAPTERS: Record<string, Adapter> = {
     }));
     return { results: keepHits(hits) };
   },
+
+  // TinyFish returns hits in rank order with no score and takes no result
+  // count, so the list is cut to n here. It has a real news vertical.
+  tinyfish: async (cred, query, opts, n) => {
+    const url = new URL(TINYFISH_SEARCH_URL);
+    url.searchParams.set('query', query);
+    url.searchParams.set('domain_type', opts.topic === 'news' ? 'news' : 'web');
+    const parsed = await upstream(url.toString(), 'tinyfish', {
+      method: 'GET',
+      headers: { 'X-API-Key': cred.key.trim(), Accept: 'application/json' },
+    }, opts.signal) as { results?: Array<Record<string, unknown>> };
+    const hits = (Array.isArray(parsed?.results) ? parsed.results : []).slice(0, n).map(r => ({
+      title: str(r.title) || str(r.url),
+      url: str(r.url),
+      content: str(r.snippet),
+    }));
+    return { results: keepHits(hits) };
+  },
 };
 
 /** Platforms with a search adapter. catalog-sync gates searchEngines rows on
@@ -583,6 +619,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   keenable: { name: 'Keenable', keyless: true },
   brave: { name: 'Brave Search' },
   outcrawl: { name: 'Outcrawl' },
+  tinyfish: { name: 'TinyFish' },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;

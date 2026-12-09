@@ -2,7 +2,7 @@ import { getDb } from '../db/index.js';
 import { pruneRequestAnalytics } from '../services/request-retention.js';
 import { noteBudgetAlerts } from '../services/budget-alerts.js';
 import { getClientContext } from './client-context.js';
-import { noteRequestRowId, type RequestTrace } from './attempt-trace.js';
+import { noteRequestRowId, terminalRequestRowId, type RequestTrace } from './attempt-trace.js';
 
 type LogTx = ReturnType<typeof getDb>;
 
@@ -172,25 +172,38 @@ export function logRequest(
 
 // Persist a finished attempt trace as one small insert batch keyed to the
 // terminal `requests` row of the failover ladder (the success row, a committed
-// mid-stream error row, or the last per-attempt failure row). Called once per
-// request by the fallback loop AFTER the response is finished, so the write is
-// off the client's latency path. Zero-failure single-attempt successes write
-// exactly one 'ok' row. A trace with no parent row writes nothing — since the
-// fallback loop logs a 'canceled' row for pure client aborts (#752), that is
-// now only the loop-top stop paths, whose failed attempts each wrote their own
-// row already.
+// mid-stream error row, or the last per-attempt failure row). The ladder's
+// other rows (one per failed attempt) are not given a copy: the same
+// transaction points their attempts_request_id at the terminal row with one
+// UPDATE, and the analytics readers resolve COALESCE(attempts_request_id, id),
+// so every row of the ladder shows the same trail. Called once per request by
+// the fallback loop AFTER the response is finished, so the write is off the
+// client's latency path. Zero-failure single-attempt successes write exactly
+// one 'ok' row and no pointer. A trace with no parent row writes nothing —
+// since the fallback loop logs a 'canceled' row for pure client aborts (#752),
+// that is now only the loop-top stop paths, whose failed attempts each wrote
+// their own row already.
 export function persistRequestAttempts(trace: RequestTrace): void {
-  if (trace.records.length === 0 || trace.lastRequestRowId == null) return;
+  const terminalId = terminalRequestRowId(trace);
+  if (trace.records.length === 0 || terminalId == null) return;
+  const midLadderIds = trace.requestRowIds.slice(0, -1);
   try {
     const db = getDb();
     const insert = db.prepare(`
       INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
+    // One statement whatever the ladder length: the ids travel as a JSON
+    // array, and each json_each value is a primary-key lookup.
+    const point = db.prepare(`
+      UPDATE requests SET attempts_request_id = ?
+       WHERE id IN (SELECT value FROM json_each(?))
+    `);
     const tx = db.transaction(() => {
       for (const r of trace.records) {
-        insert.run(trace.lastRequestRowId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyLabel, r.outcome, r.startOffsetMs, r.durationMs, r.errorSummary);
+        insert.run(terminalId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyLabel, r.outcome, r.startOffsetMs, r.durationMs, r.errorSummary);
       }
+      if (midLadderIds.length > 0) point.run(terminalId, JSON.stringify(midLadderIds));
     });
     tx();
   } catch (e) {

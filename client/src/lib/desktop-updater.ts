@@ -24,14 +24,25 @@ function bridge(): DesktopUpdaterBridge | null {
   return (window as { __FREEAPI_UPDATER__?: DesktopUpdaterBridge }).__FREEAPI_UPDATER__ ?? null
 }
 
-/** True when this page runs in a desktop build with the updater bridge. */
-export function hasDesktopUpdater(): boolean {
-  return bridge() !== null
-}
-
 /** Starts a desktop update check; the new state arrives through the hook. */
 export function checkDesktopUpdates(): Promise<DesktopUpdateState> | null {
   return bridge()?.check() ?? null
+}
+
+/**
+ * True in the Microsoft Store (MSIX) build. The Store ships its updates, and
+ * the setup .exe from the releases page installs a second, separate app that
+ * reads a different data folder (#2235), so this build must never point there.
+ */
+export async function isStoreBuild(): Promise<boolean> {
+  const updater = bridge()
+  if (!updater) return false
+  try {
+    const state = await updater.state()
+    return state.phase === 'unsupported' && state.reason === 'store'
+  } catch {
+    return false
+  }
 }
 
 /**

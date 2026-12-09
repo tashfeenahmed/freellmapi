@@ -74,4 +74,31 @@ describe('custom provider "Fetch models" button (#1457)', () => {
       monthlyTokenBudget: '~30M',
     })
   })
+
+  it('forwards displayName as the custom endpoint label so the key is not named after its domain (#2207)', async () => {
+    const urlInput = container.querySelector<HTMLInputElement>('input[placeholder="http://127.0.0.1:11434/v1"]')!
+    const modelInput = container.querySelector<HTMLTextAreaElement>('textarea')!
+    const displayNameInput = container.querySelector<HTMLInputElement>('input[placeholder="optional"]')!
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(urlInput, 'https://relay.example.com/v1')
+      urlInput.dispatchEvent(new Event('input', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(modelInput, 'gpt-4o')
+      modelInput.dispatchEvent(new Event('input', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(displayNameInput, '  My Relay  ')
+      displayNameInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    await act(async () => { submit.click() })
+
+    const postCall = vi.mocked(apiFetch).mock.calls.find(([path]) => path === '/api/keys/custom')
+    expect(postCall).toBeDefined()
+    expect(JSON.parse(String((postCall![1] as RequestInit).body))).toMatchObject({
+      baseUrl: 'https://relay.example.com/v1',
+      models: ['gpt-4o'],
+      displayName: 'My Relay',
+      label: 'My Relay',
+    })
+  })
 })

@@ -57,3 +57,38 @@ export function buildBudgetLegend(models: readonly LegendModel[], totalBudget: n
   }
   return { rows, unpublishedCount }
 }
+
+export interface BudgetSummary extends BudgetLegend {
+  /** Sum of the published budgets (the rows). */
+  totalBudget: number
+  /** Sum of rows[].remainingTokens: each row is clamped at 0 first, so a model
+   *  over its own budget cannot eat into the other models' share. */
+  remaining: number
+  /** totalBudget - remaining: usage on quota models, counted up to each one's
+   *  budget, so remaining + used = totalBudget (#2226). */
+  used: number
+  /** Width of the bar's used segment. With the rows this is exactly 100%. */
+  usedPct: number
+  /** Usage on every model, models with no published quota included. Only
+   *  shown in the tooltip, labelled as an all-models figure. */
+  allModelsUsed: number
+}
+
+// One source of truth for the header, the bar and the legend. Usage on models
+// with no published quota (budget 0, e.g. NVIDIA NIM) is not taken off the
+// pool, and the server's own totals are not needed, so an older API without
+// cappedUsed gives the same result.
+export function summarizeBudget(data: Pick<TokenUsageData, 'models'> & { totalUsed?: number }): BudgetSummary {
+  const totalBudget = data.models.reduce((s, m) => s + (m.budget > 0 ? m.budget : 0), 0)
+  const legend = buildBudgetLegend(data.models, totalBudget)
+  const remaining = legend.rows.reduce((s, r) => s + r.remainingTokens, 0)
+  const used = totalBudget - remaining
+  return {
+    ...legend,
+    totalBudget,
+    remaining,
+    used,
+    usedPct: totalBudget > 0 ? (used / totalBudget) * 100 : 0,
+    allModelsUsed: data.totalUsed ?? data.models.reduce((s, m) => s + (m.used ?? 0), 0),
+  }
+}

@@ -88,12 +88,15 @@ describe('updater check timeout (#1666)', () => {
 
   it('still succeeds when the check resolves inside the deadline', async () => {
     autoUpdater.netSession = { setProxy: vi.fn(async () => {}) };
-    autoUpdater.checkForUpdates.mockResolvedValue({} as never);
-    events.get('checking-for-update')?.();
+    // electron-updater emits its closing event before the promise resolves.
+    autoUpdater.checkForUpdates.mockImplementation(async () => {
+      events.get('checking-for-update')?.();
+      events.get('update-not-available')?.();
+      return {} as never;
+    });
 
     const pending = checkForUpdates();
     await vi.advanceTimersByTimeAsync(10);
-    events.get('update-not-available')?.();
     const state = await pending;
     expect(state.phase).not.toBe('error');
   });

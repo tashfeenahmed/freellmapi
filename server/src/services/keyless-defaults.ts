@@ -35,6 +35,7 @@ interface CatalogRows {
   videoModels?: { platform: string; enabled?: boolean }[];
   searchEngines?: { platform: string; enabled?: boolean }[];
   decisionModels?: { platform: string; enabled?: boolean }[];
+  specialistTextModels?: { platform: string; enabled?: boolean }[];
 }
 
 function keylessPlatforms(): Map<string, string> {
@@ -53,7 +54,7 @@ export function keylessPlatformsInCatalog(catalog: CatalogRows): string[] {
   const found = new Set<string>();
   const lists = [
     catalog.models, catalog.embeddings, catalog.transcriptionModels,
-    catalog.videoModels, catalog.searchEngines, catalog.decisionModels,
+    catalog.videoModels, catalog.searchEngines, catalog.decisionModels, catalog.specialistTextModels,
   ];
   for (const rows of lists) {
     for (const row of rows ?? []) {
@@ -86,7 +87,8 @@ function addSentinelKey(db: Db, platform: string): void {
 export function applyKeylessDefaults(catalog: CatalogRows, db: Db = getDb()): string[] {
   if ((getSetting(SETTING_STATE) as State | undefined) !== 'pending') return [];
   const existing = platformsWithKeys(db);
-  const toAdd = keylessPlatformsInCatalog(catalog).filter(p => !existing.has(p));
+  // Uploading audio to STT.ai without a key is an explicit Keys-page choice.
+  const toAdd = keylessPlatformsInCatalog(catalog).filter(p => p !== 'sttai' && !existing.has(p));
   db.transaction(() => {
     for (const platform of toAdd) addSentinelKey(db, platform);
     setSetting(SETTING_STATE, 'done');

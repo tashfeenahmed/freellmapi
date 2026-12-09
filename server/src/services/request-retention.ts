@@ -1,4 +1,5 @@
 import { getDb } from '../db/index.js';
+import type { Scheduler } from '../lib/scheduler.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_RETENTION_DAYS = 90;
@@ -437,4 +438,25 @@ export function pruneRequestAnalytics(options: {
   }
 
   return { deleted, skipped: false };
+}
+
+// Every prune above is driven from logRequest, so a server that proxies
+// nothing (dashboard-only use, a quiet install) would never run one. Health
+// passes and the console capture keep writing on such a server: quota
+// observations from key validation, warn/error rows in server_logs for every
+// failing key on every pass. This tick runs the same pruneRequestAnalytics on
+// a timer. It goes through the same 60s gate, so on a busy server it is
+// almost always a no-op, and the daily sub-passes keep their own cadence.
+// Five minutes is well above that gate and still resumes a large quota
+// backlog (5k rows per tick) many times an hour.
+export const RETENTION_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+
+export function startRetentionSweep(scheduler: Scheduler, intervalMs = RETENTION_SWEEP_INTERVAL_MS): () => void {
+  return scheduler.every(intervalMs, () => {
+    try {
+      pruneRequestAnalytics();
+    } catch (err) {
+      console.error(`[retention] scheduled prune failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }, { name: 'retention-sweep' });
 }

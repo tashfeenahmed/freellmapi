@@ -19,7 +19,9 @@ export const CLIENT_AGENTS = [
   'hermes-agent',
   'pi',
   'reasonix',
+  'zero',
   'zcode',
+  'dyad',
   'cursor',
   'gemini-cli',
   'zed',
@@ -54,6 +56,9 @@ export function classifyClientAgent(req: Request): ClientAgent {
   // x-session-id, so this must run before the /v1/messages fallback below
   // that reads that header as Claude Code.
   if (header(req, 'x-zcode-app-version') || header(req, 'x-title').startsWith('z code')) return 'zcode';
+  // Dyad sends the generic AI SDK user agent, but stamps every model call with
+  // its own request id header (src/ipc/utils/provider_options.ts in dyad-sh/dyad).
+  if (header(req, 'x-dyad-internal-request-id')) return 'dyad';
 
   // UA signals must beat wire-format fallbacks: Qwen Code speaks the Gemini
   // wire on /v1beta, and a plain openai SDK can call /v1/responses — neither
@@ -86,6 +91,8 @@ export function classifyClientAgent(req: Request): ClientAgent {
   if (/\bpi-coding-agent\b|^pi\/\d/.test(ua)) return 'pi';
   // Reasonix sends `Reasonix/<version>` to every endpoint on its own.
   if (/^reasonix\//.test(ua)) return 'reasonix';
+  // Zero (Twigpine/zero) sends `zero/<version>` (builds add `+up.<n>.<sha>...` build metadata).
+  if (/^zero\/\d/.test(ua)) return 'zero';
   // A ZCode build without the x-zcode-* headers still leads its UA with `zcode`.
   if (/\bzcode\b/.test(ua)) return 'zcode';
   if (/opencode/.test(ua)) return 'opencode';

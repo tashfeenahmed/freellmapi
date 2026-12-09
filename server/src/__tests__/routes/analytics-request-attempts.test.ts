@@ -6,7 +6,9 @@ import { mintDashboardToken } from '../helpers/auth.js';
 
 // Read surface for per-attempt routing traces: the requests list carries a
 // cheap attemptCount per row, and GET /api/analytics/requests/:id returns the
-// row plus its ordinal-ordered attempts ladder (machine-readable).
+// row plus its ordinal-ordered attempts ladder (machine-readable). Mid-ladder
+// rows point at their ladder's terminal row (attempts_request_id) and read the
+// terminal row's trail and count (#2150).
 
 let dashToken = '';
 
@@ -25,11 +27,11 @@ async function request(app: Express, path: string) {
   return { status: res.status, body: data };
 }
 
-function insertRequest(status: string, createdAt: string): number {
+function insertRequest(status: string, createdAt: string, attemptsRequestId: number | null = null): number {
   const insert = getDb().prepare(`
-    INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, error, created_at)
-    VALUES ('cerebras', 'qwen-z', ?, 10, 5, 1234, NULL, ?)
-  `).run(status, createdAt);
+    INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, error, created_at, attempts_request_id)
+    VALUES ('cerebras', 'qwen-z', ?, 10, 5, 1234, NULL, ?, ?)
+  `).run(status, createdAt, attemptsRequestId);
   return Number(insert.lastInsertRowid);
 }
 
@@ -65,7 +67,7 @@ describe('per-attempt traces in the analytics requests API', () => {
     insertAttempt(laddered, 0, 'groq', 'llama-x', 1, 'rate_limited', 0, 210);
     insertAttempt(laddered, 1, 'google', 'gemini-y', 2, 'timeout', 215, 10000);
     insertAttempt(laddered, 2, 'cerebras', 'qwen-z', 3, 'ok', 10220, 900);
-    insertRequest('error', recentSql(11)); // mid-ladder row: no children
+    insertRequest('error', recentSql(11)); // row outside any ladder: no children, no pointer
 
     const { status, body } = await request(app, '/api/analytics/requests?range=7d');
     expect(status).toBe(200);
@@ -118,5 +120,48 @@ describe('per-attempt traces in the analytics requests API', () => {
 
     expect((await request(app, '/api/analytics/requests/999999')).status).toBe(404);
     expect((await request(app, '/api/analytics/requests/not-a-number')).status).toBe(400);
+  });
+
+  it('resolves mid-ladder rows through attempts_request_id: same count in the list, same trail in the detail', async () => {
+    // Insert order mirrors a real ladder: the per-attempt error rows land
+    // first, the terminal row last; the pointer is set afterwards.
+    const mid0 = insertRequest('error', recentSql(9));
+    const mid1 = insertRequest('error', recentSql(9));
+    const terminal = insertRequest('success', recentSql(10));
+    getDb().prepare('UPDATE requests SET attempts_request_id = ? WHERE id IN (?, ?)').run(terminal, mid0, mid1);
+    insertAttempt(terminal, 0, 'groq', 'llama-x', 1, 'rate_limited', 0, 210, '429 over quota');
+    insertAttempt(terminal, 1, 'google', 'gemini-y', 2, 'timeout', 215, 10000, 'upstream timeout');
+    insertAttempt(terminal, 2, 'cerebras', 'qwen-z', 3, 'ok', 10220, 900);
+    const outside = insertRequest('error', recentSql(11));
+
+    const list = await request(app, '/api/analytics/requests?range=7d');
+    expect(list.status).toBe(200);
+    const counts = Object.fromEntries(list.body.rows.map((r: any) => [r.id, r.attemptCount]));
+    expect(counts).toEqual({ [mid0]: 3, [mid1]: 3, [terminal]: 3, [outside]: 0 });
+
+    const terminalTrail = (await request(app, `/api/analytics/requests/${terminal}`)).body.attempts;
+    expect(terminalTrail).toHaveLength(3);
+    for (const id of [mid0, mid1]) {
+      const detail = await request(app, `/api/analytics/requests/${id}`);
+      expect(detail.status).toBe(200);
+      // The row itself is still the mid-ladder row; only its trail is shared.
+      expect(detail.body).toMatchObject({ id, status: 'error' });
+      expect(detail.body.attempts).toEqual(terminalTrail);
+    }
+  });
+
+  it('a dangling pointer (terminal row gone) returns count 0 and an empty trail, not an error', async () => {
+    const terminal = insertRequest('success', recentSql(10));
+    insertAttempt(terminal, 0, 'groq', 'llama-x', 1, 'ok', 0, 210);
+    const mid = insertRequest('error', recentSql(9), terminal);
+    getDb().prepare('DELETE FROM requests WHERE id = ?').run(terminal);
+
+    const list = await request(app, '/api/analytics/requests?range=7d');
+    expect(list.status).toBe(200);
+    expect(list.body.rows.map((r: any) => [r.id, r.attemptCount])).toEqual([[mid, 0]]);
+
+    const detail = await request(app, `/api/analytics/requests/${mid}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.attempts).toEqual([]);
   });
 });

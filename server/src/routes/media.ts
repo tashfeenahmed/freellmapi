@@ -7,6 +7,7 @@ import { deleteUnusedCustomEndpointKey } from '../lib/custom-provider-cleanup.js
 import { resolveCustomEndpointKey } from '../services/custom-endpoint.js';
 import { registerCustomMediaModel } from '../services/custom-media-register.js';
 import { listAllMediaModels } from '../services/media.js';
+import { CUSTOM_DECISION_FORMATS, customDecisionFormatOf } from '../services/decision.js';
 
 export const mediaRouter = Router();
 
@@ -119,6 +120,9 @@ const customMediaSchema = z.object({
   // contract at POST {base_url}/decide — see services/decision.ts), listed
   // on the Decision page and runnable by POST /v1/decisions (#1777).
   modality: z.enum(['image', 'audio', 'transcription', 'search', 'decision']),
+  // Decision only (#2148): the wire format of the endpoint. Omitted keeps the
+  // stored format of a known model; a new model defaults to 'decide'.
+  decisionFormat: z.enum(CUSTOM_DECISION_FORMATS).optional(),
   apiKey: z.string().optional(),
   label: z.string().optional(),
   quotaLabel: z.string().optional(),
@@ -128,6 +132,11 @@ mediaRouter.post('/custom', (req: Request, res: Response) => {
   const parsed = customMediaSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
+    return;
+  }
+
+  if (parsed.data.decisionFormat !== undefined && parsed.data.modality !== 'decision') {
+    res.status(400).json({ error: { message: 'decisionFormat applies to decision endpoints only' } });
     return;
   }
 
@@ -156,13 +165,14 @@ mediaRouter.post('/custom', (req: Request, res: Response) => {
       displayName: submittedName,
       modality: parsed.data.modality,
       quotaLabel,
+      decisionFormat: parsed.data.decisionFormat,
     });
     return { modelDbId, keyId, storedKeyForMask };
   });
 
   const result = upsert();
-  const storedName = (db.prepare('SELECT display_name FROM media_models WHERE id = ?')
-    .get(result.modelDbId) as { display_name: string }).display_name;
+  const stored = db.prepare('SELECT display_name, decision_format FROM media_models WHERE id = ?')
+    .get(result.modelDbId) as { display_name: string; decision_format: string | null };
   res.status(201).json({
     success: true,
     keyId: result.keyId,
@@ -170,8 +180,9 @@ mediaRouter.post('/custom', (req: Request, res: Response) => {
     platform: 'custom',
     baseUrl,
     model: modelId,
-    displayName: storedName,
+    displayName: stored.display_name,
     modality: parsed.data.modality,
+    ...(parsed.data.modality === 'decision' ? { decisionFormat: customDecisionFormatOf(stored.decision_format) } : {}),
     maskedKey: maskKey(result.storedKeyForMask),
   });
 });

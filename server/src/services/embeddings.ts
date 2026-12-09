@@ -7,6 +7,8 @@
 // `model: "auto"` (or empty) routes to the configured default family — so auto
 // always works: with one provider it just uses that one, with several it gets
 // cross-provider redundancy for free.
+import { endpoints, embeddingWidths } from '../providers/daily-gateways.js';
+import { randomUUID } from 'node:crypto';
 import { getDb, getSetting } from '../db/index.js';
 import { secondsUntilNextMonth } from './key-budget.js';
 import { noteBudgetAlerts } from './budget-alerts.js';
@@ -14,7 +16,10 @@ import { parseRetryAfterMs } from '../providers/base.js';
 import { RetryHintTracker, retryAfterSeconds } from '../lib/retry-hint.js';
 import { getClientContext } from '../lib/client-context.js';
 import { reserveProviderCredential } from './provider-credential.js';
-import { setCooldown } from './ratelimit.js';
+import {
+  setCooldown, canMakeRequest, canUseTokens, getProviderMinuteRequestCap,
+  recordRequest, recordTokens, acquireLease, releaseLease,
+} from './ratelimit.js';
 import { meterCloudflare, roughTokens } from './cloudflare-neurons.js';
 import { proxyFetch } from '../lib/proxy.js';
 import { bearerAuthHeader } from '../lib/credential.js';
@@ -29,6 +34,15 @@ import { JAMAI_BASE_URL, jamaiHeaders } from '../providers/jamai.js';
 import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
+import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { apifyEmbed } from './apify-embeddings.js';
+import { ApifyRunError } from './apify-run.js';
+
+const ROBOFLOW_CLIP_DIMS = new Map<string, number>([
+  ['clip/ViT-B-16', 512], ['clip/ViT-B-32', 512], ['clip/RN50', 1024], ['clip/RN101', 512],
+  ['clip/RN50x4', 640], ['clip/RN50x16', 768], ['clip/RN50x64', 1024],
+  ['clip/ViT-L-14', 768], ['clip/ViT-L-14-336px', 768],
+]);
 
 export interface EmbeddingModelRow {
   id: number;
@@ -42,6 +56,85 @@ export interface EmbeddingModelRow {
   enabled: number;
   quota_label: string;
   key_id: number | null;
+  /** 'query' | 'passage' for a custom model registered against an asymmetric
+   *  endpoint (NVIDIA Nemotron 3.5); null means "send no input_type", which is
+   *  what every symmetric model wants. */
+  input_type: string | null;
+  /** Per-model rate-limit windows, mirroring the chat `models` table. NULL
+   *  means "no opinion" — the window is not enforced for this row, which is
+   *  how every row behaved before the columns existed. */
+  rpm_limit: number | null;
+  rpd_limit: number | null;
+  tpm_limit: number | null;
+  tpd_limit: number | null;
+}
+
+/** The `input_type` hint an asymmetric embedding endpoint needs.
+ *
+ *  NVIDIA's Nemotron 3.5 family is asymmetric: the "query" side and the
+ *  "passage" side live in different vector spaces, and the provider refuses to
+ *  guess — a request without `input_type` comes back 400. Symmetric models
+ *  (bge-m3, text-embedding-3-*) want no `input_type` at all, so this stays
+ *  optional everywhere. */
+export type EmbeddingInputType = 'query' | 'passage';
+
+/** Narrow a stored/parsed input_type to the two values the wire contract
+ *  defines. The column is TEXT, so a hand-edited row could hold anything; an
+ *  unrecognised value is treated as "no opinion" rather than forwarded, since
+ *  a bogus input_type is as fatal upstream as a missing one. */
+export function asEmbeddingInputType(value: string | null | undefined): EmbeddingInputType | null {
+  return value === 'query' || value === 'passage' ? value : null;
+}
+
+/** Read the optional `input_type` a client sends on /v1/embeddings. Clients
+ *  speak several dialects, so the common synonyms map to the two sides and
+ *  anything else (null, a number, an unknown word) is ignored: the request
+ *  keeps the behaviour it had before the field was honoured, never a 400. */
+export function clientEmbeddingInputType(value: unknown): EmbeddingInputType | undefined {
+  if (typeof value !== 'string') return undefined;
+  switch (value.trim().toLowerCase()) {
+    case 'query':
+    case 'search_query':
+      return 'query';
+    case 'passage':
+    case 'document':
+    case 'search_document':
+      return 'passage';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The ledger key an embedding model's rate-limit windows are counted under.
+ *
+ * `rate_limit_usage` is keyed on (platform, model_id, key_id) and is SHARED by
+ * every surface that spends provider quota: chat models (the `models` table)
+ * and embedding models (the separate `embedding_models` table) both write into
+ * it. Checked against the baseline migration data when this was written: 108
+ * chat rows and 10 embedding rows, with ZERO overlap on model_id — neither bare
+ * nor within one platform — so no window is shared today, and `platform` in the
+ * key keeps ids on different providers apart for free.
+ *
+ * That is a property of today's DATA, not of the schema. An operator can
+ * register one custom endpoint model for chat and for embeddings under the same
+ * id on the same key, and a future provider could expose a single model id
+ * through both surfaces. Sharing a counter would compare one count against two
+ * DIFFERENT limit sets (chat's `models.rpm_limit` and the embedding row's
+ * `rpm_limit`), so each surface would be throttled by the other's traffic.
+ * Namespacing the embedding side makes that collision impossible rather than
+ * merely unlikely.
+ *
+ * The provider-ACCOUNT gates are deliberately not namespaced: canUseProviderMinute
+ * and the provider daily caps count by (platform, key_id) only, so chat and
+ * embedding traffic still draw from one account-wide budget — which is exactly
+ * why the embeddings path has to record usage at all.
+ *
+ * Exported so the catalogue/dashboard surfaces read the same key instead of
+ * re-deriving it.
+ */
+export function embeddingRateLimitModelId(modelId: string): string {
+  return `embedding:${modelId}`;
 }
 
 export interface EmbeddingsResult {
@@ -117,6 +210,9 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
 export const EMBEDDING_PLATFORMS = new Set([
+  'apify',
+  'roboflow',
+  'tanod',
   'freeinference',
   'jamai',
   'google',
@@ -124,6 +220,8 @@ export const EMBEDDING_PLATFORMS = new Set([
   'openrouter',
   'cloudflare',
   'huggingface',
+  'meganova',
+  'voidai',
   'cohere',
   'sealion',
   'speka',
@@ -164,13 +262,13 @@ async function openAiStyleEmbed(
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -182,7 +280,7 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai'].includes(platform) && (
     j?.model !== modelId || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -260,8 +358,26 @@ async function cloudflareEmbeddingGemma2(row: EmbeddingModelRow, accountId: stri
   return { vectors: ordered.map(d => d.embedding!), inputTokens: typeof tokens === 'number' && Number.isFinite(tokens) && tokens >= 0 ? tokens : null };
 }
 
-export async function probeEmbeddingDimensions(baseUrl: string, key: string, modelId: string): Promise<number> {
-  const out = await openAiStyleEmbed(`${baseUrl.trim().replace(/\/+$/, '')}/embeddings`, 'custom', key, modelId, ['dimension probe']);
+/** Probe a custom endpoint for its vector width.
+ *
+ *  `inputType` is forwarded verbatim: an asymmetric endpoint (NVIDIA Nemotron
+ *  3.5) rejects a probe that carries no `input_type` with 400, so the probe
+ *  has to speak the same contract the request path will speak. Omitting it
+ *  keeps the body byte-identical to the symmetric case. */
+export async function probeEmbeddingDimensions(
+  baseUrl: string,
+  key: string,
+  modelId: string,
+  inputType?: EmbeddingInputType | null,
+): Promise<number> {
+  const out = await openAiStyleEmbed(
+    `${baseUrl.trim().replace(/\/+$/, '')}/embeddings`,
+    'custom',
+    key,
+    modelId,
+    ['dimension probe'],
+    inputType ? { input_type: inputType } : {},
+  );
   const vector = out.vectors[0];
   if (!Array.isArray(vector) || vector.length === 0) {
     throw new EmbeddingsError('upstream returned malformed embeddings', 502);
@@ -277,6 +393,26 @@ export interface CustomEmbeddingRegistration {
   dimensions: number;
   maxInputTokens: number | null;
   quotaLabel: string;
+  /** 'query' | 'passage' for an endpoint that requires one (NVIDIA Nemotron
+   *  3.5 and friends).
+   *
+   *  Tri-state, because "the caller has no opinion" and "the caller says send
+   *  no input_type" are different answers:
+   *    undefined — no opinion: keep whatever is on record. Every caller that
+   *                predates this field (the bulk key importer included) lands
+   *                here, and none of them may clear a choice that is what
+   *                makes an asymmetric endpoint answer at all.
+   *    null      — send no input_type: the endpoint is symmetric. Clears a
+   *                stored value.
+   *    a value   — send that input_type. */
+  inputType?: EmbeddingInputType | null;
+  /** Optional per-model windows. `undefined` means the caller has no opinion
+   *  (the bulk key importer, for instance, never collects them) and leaves an
+   *  existing row's value alone; `null` explicitly clears it to "unlimited". */
+  rpmLimit?: number | null;
+  rpdLimit?: number | null;
+  tpmLimit?: number | null;
+  tpdLimit?: number | null;
 }
 
 /**
@@ -303,11 +439,14 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
 
   const endpointKeyIds = customEndpointKeyIds(db, reg.keyId);
   const existingModel = db.prepare(`
-    SELECT id, priority, key_id
+    SELECT id, priority, key_id, rpm_limit, rpd_limit, tpm_limit, tpd_limit
       FROM embedding_models
      WHERE platform = 'custom' AND model_id = ?
      LIMIT 1
-  `).get(reg.modelId) as { id: number; priority: number; key_id: number | null } | undefined;
+  `).get(reg.modelId) as {
+    id: number; priority: number; key_id: number | null;
+    rpm_limit: number | null; rpd_limit: number | null; tpm_limit: number | null; tpd_limit: number | null;
+  } | undefined;
   // A model already on this endpoint keeps the key it has; only a move to a
   // different endpoint re-binds it.
   const bindKeyId = existingModel?.key_id != null && endpointKeyIds.has(existingModel.key_id)
@@ -317,10 +456,26 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
     (db.prepare('SELECT COALESCE(MAX(priority), 0) AS maxPriority FROM embedding_models WHERE family = ?')
       .get(reg.family) as { maxPriority: number }).maxPriority + 1
   );
+  // Rate-limit windows follow the display-name rule (#704) rather than the
+  // maxInputTokens one: a re-submit that does not mention them (the bulk key
+  // importer, or the dashboard form with the fields left blank) must not wipe
+  // a cap the operator configured earlier. An explicit null still clears.
+  const keepLimit = <T,>(submitted: T | null | undefined, current: T | null): T | null =>
+    submitted === undefined ? current : submitted;
 
   // `display_name` is optional: a new model takes its id, and a model already
   // on record keeps the name it has instead of being reset by a submit that
   // simply left the field blank (#704).
+  //
+  // `input_type` follows the same rule, with one addition. A submit that names
+  // one sets it; a submit that stays silent (undefined) keeps the value on
+  // record, because dropping it would leave an asymmetric endpoint (NVIDIA
+  // Nemotron 3.5) unable to answer at all. An explicit null is the operator
+  // saying "this endpoint is symmetric" and does clear a stored value.
+  //
+  // The three states are carried as two bind parameters: a flag saying whether
+  // this submit had an opinion at all, and the value it had. A plain COALESCE
+  // could not tell "keep the old value" from "clear it".
   if (existingModel) {
     db.prepare(`
       UPDATE embedding_models
@@ -331,35 +486,125 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
              priority = ?,
              enabled = 1,
              quota_label = ?,
-             key_id = ?
+             key_id = ?,
+             input_type = CASE WHEN ? = 1 THEN ? ELSE input_type END,
+             rpm_limit = ?,
+             rpd_limit = ?,
+             tpm_limit = ?,
+             tpd_limit = ?,
+             source = 'user'
        WHERE id = ?
-    `).run(reg.family, reg.displayName, reg.dimensions, reg.maxInputTokens, priority, reg.quotaLabel, bindKeyId, existingModel.id);
+    `).run(
+      reg.family,
+      reg.displayName,
+      reg.dimensions,
+      reg.maxInputTokens,
+      priority,
+      reg.quotaLabel,
+      bindKeyId,
+      reg.inputType === undefined ? 0 : 1,
+      reg.inputType ?? null,
+      keepLimit(reg.rpmLimit, existingModel.rpm_limit),
+      keepLimit(reg.rpdLimit, existingModel.rpd_limit),
+      keepLimit(reg.tpmLimit, existingModel.tpm_limit),
+      keepLimit(reg.tpdLimit, existingModel.tpd_limit),
+      existingModel.id,
+    );
     return { modelDbId: existingModel.id, created: false };
   }
 
   const model = db.prepare(`
     INSERT INTO embedding_models
-      (family, platform, model_id, display_name, dimensions, max_input_tokens, priority, enabled, quota_label, key_id)
-    VALUES (?, 'custom', ?, ?, ?, ?, ?, 1, ?, ?)
-  `).run(reg.family, reg.modelId, reg.displayName ?? reg.modelId, reg.dimensions, reg.maxInputTokens, priority, reg.quotaLabel, bindKeyId);
+      (family, platform, model_id, display_name, dimensions, max_input_tokens, priority, enabled, quota_label, key_id,
+       input_type, rpm_limit, rpd_limit, tpm_limit, tpd_limit, source)
+    VALUES (?, 'custom', ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, 'user')
+  `).run(
+    reg.family,
+    reg.modelId,
+    reg.displayName ?? reg.modelId,
+    reg.dimensions,
+    reg.maxInputTokens,
+    priority,
+    reg.quotaLabel,
+    bindKeyId,
+    reg.inputType ?? null,
+    // A fresh registration that mentions no window stores NULL: unlimited,
+    // exactly like an embedding row created before the columns existed.
+    reg.rpmLimit ?? null, reg.rpdLimit ?? null, reg.tpmLimit ?? null, reg.tpdLimit ?? null,
+  );
   return { modelDbId: Number(model.lastInsertRowid), created: true };
 }
 
-async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number): Promise<ProviderCallResult> {
+async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
+    case 'apify':
+      if (row.dimensions !== 768) throw new EmbeddingsError('Invalid Apify catalog dimensions', 400);
+      try { return await apifyEmbed(row.model_id, key, inputs, dimensions ?? row.dimensions, (inputType ?? row.input_type) === 'query'); }
+      catch (err) {
+        if (err instanceof ApifyRunError) throw new EmbeddingsError(err.message, err.status);
+        throw new EmbeddingsError('Apify embedding request did not complete', 502);
+      }
+    case 'roboflow': {
+      const checkpoint = row.model_id;
+      const expected = ROBOFLOW_CLIP_DIMS.get(checkpoint);
+      if (!key || key === 'no-key') throw new EmbeddingsError('Roboflow API key required', 401);
+      if (!expected || expected !== row.dimensions || (dimensions !== undefined && dimensions !== expected))
+        throw new EmbeddingsError('Roboflow requires a named CLIP checkpoint and its native dimensions', 400);
+      const r = await proxyFetch('https://serverless.roboflow.com/clip/embed_text', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({ id: randomUUID(), model_id: checkpoint, clip_version_id: checkpoint.slice(5), text: inputs }),
+      }, 'roboflow', 'embedding', FETCH_TIMEOUT_MS);
+      if (!r.ok) {
+        await r.body?.cancel();
+        throw new EmbeddingsError('Roboflow embeddings error (HTTP ' + r.status + ')', r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
+      }
+      const body = await r.json().catch(() => null) as { resolved_model?: { model_id?: string }; embeddings?: number[][] } | null;
+      if (body?.resolved_model?.model_id !== checkpoint || !Array.isArray(body.embeddings) || body.embeddings.length !== inputs.length ||
+          body.embeddings.some(v => !Array.isArray(v) || v.length !== expected || !v.every(Number.isFinite) || !v.some(n => n !== 0)))
+        throw new EmbeddingsError('Roboflow returned different or malformed CLIP embeddings', 502);
+      return { vectors: body.embeddings, inputTokens: null };
+    }
+    case 'tanod':
+      try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
+      catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
+    case 'meganova':
+    case 'voidai': {
+      const width = embeddingWidths[row.platform].get(row.model_id);
+      if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);
+      return openAiStyleEmbed(endpoints[row.platform] + '/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
     case 'freeinference':
       return freeInferenceEmbed(row, key, inputs, dimensions);
-    case 'custom':
+    case 'custom': {
       if (!credential.baseUrl) throw new EmbeddingsError('custom embedding provider is missing base_url', 500);
-      return openAiStyleEmbed(`${credential.baseUrl}/embeddings`, row.platform, key, row.model_id, inputs, {}, dimensions);
+      // An asymmetric endpoint (NVIDIA Nemotron 3.5) rejects a request that
+      // carries no input_type with 400, so the operator's choice travels with
+      // the model row. A symmetric custom endpoint keeps the exact body it
+      // has always sent: no input_type field at all. The client's side only
+      // overrides the stored one, so it never reaches a symmetric endpoint.
+      const storedInputType = asEmbeddingInputType(row.input_type);
+      const effectiveInputType = storedInputType ? (inputType ?? storedInputType) : null;
+      return openAiStyleEmbed(
+        `${credential.baseUrl}/embeddings`,
+        row.platform,
+        key,
+        row.model_id,
+        inputs,
+        effectiveInputType ? { input_type: effectiveInputType } : {},
+        dimensions,
+      );
+    }
     case 'google':
       return openAiStyleEmbed('https://generativelanguage.googleapis.com/v1beta/openai/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'nvidia':
-      // NeMo Retriever NIMs require input_type; 'query' is the symmetric-safe
-      // choice for a gateway that can't know whether this is index or query time.
+      // NeMo Retriever NIMs require input_type. Honour the caller's side when it
+      // says which one it is ('passage' while indexing, 'query' while
+      // searching); fall back to 'query' so existing callers keep the exact
+      // behaviour they had before this hint existed.
       // MRL models (e.g. llama-nemotron-embed-1b-v2) accept dimensions and truncate.
-      return openAiStyleEmbed('https://integrate.api.nvidia.com/v1/embeddings', row.platform, key, row.model_id, inputs, { input_type: 'query' }, dimensions);
+      return openAiStyleEmbed('https://integrate.api.nvidia.com/v1/embeddings', row.platform, key, row.model_id, inputs, { input_type: inputType ?? 'query' }, dimensions);
     case 'openrouter':
       return openAiStyleEmbed('https://openrouter.ai/api/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'sealion':
@@ -499,7 +744,7 @@ function logEmbeddingRequest(
  * request body. The override is independent of the model's native dimension — the
  * family registry still pins the canonical dimension, this just lets callers ask
  * for a smaller vector at the cost of some accuracy. */
-export async function runEmbeddings(model: string | undefined, inputs: string[], dimensions?: number): Promise<EmbeddingsResult> {
+export async function runEmbeddings(model: string | undefined, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<EmbeddingsResult> {
   const family = resolveFamily(model);
   if (!family) {
     throw new EmbeddingsError(
@@ -509,39 +754,123 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
 
   const chain = (getDb().prepare(
     'SELECT * FROM embedding_models WHERE family = ? AND enabled = 1 ORDER BY priority',
-  ).all(family) as EmbeddingModelRow[]);
+  ).all(family) as EmbeddingModelRow[]).filter(r => r.platform !== 'meganova' || model === r.model_id);
   if (chain.length === 0) {
     throw new EmbeddingsError(`No enabled providers for embedding family '${family}'.`, 503);
   }
 
+  const estimatedTokens = estimateTokens(inputs);
   let lastError: EmbeddingsError | null = null;
   // Upstream back-offs across the whole chain: only a chain that was rate
   // limited end to end earns a Retry-After, and then the soonest one.
   const hints = new RetryHintTracker();
+  // WHY a chain that never reached an upstream came up dry: our OWN windows.
+  // Kept apart from `lastError`, which is always a real upstream/stated failure,
+  // so the final response can tell "the providers are rate-limited, wait" from
+  // "the providers are broken" — the same distinction the chat router draws
+  // (services/router.ts summarizeExhaustion) instead of collapsing both into a
+  // 502 that reads like an upstream outage.
+  //
+  // Keyed reason → platforms, so a family with several dry providers names each
+  // cause once rather than repeating it per row.
+  const limitBlocks = new Map<string, Set<string>>();
+  const noteLimitBlock = (kind: string, platform: string) => {
+    const platforms = limitBlocks.get(kind) ?? new Set<string>();
+    platforms.add(platform);
+    limitBlocks.set(kind, platforms);
+    // A local window carries no provider-stated reset, so a Retry-After is no
+    // longer an honest promise for this chain: RetryHintTracker's contract is
+    // "every recorded failure was a 429 WITH a stated delay". Poisoning it here
+    // is what makes a mixed chain (local block + upstream 429) drop the hint
+    // rather than promise the client a retry its own window would refuse.
+    hints.record(429, undefined);
+  };
+  let sawUpstreamFailure = false;
+  let budgetExhausted = false;
+  let coolingDown = false;
+
   for (const row of chain) {
     const tried = new Set<number>();
+    // This row's own windows, mirroring the chat `models` columns. NULL on an
+    // axis means "no opinion": canMakeRequest/canUseTokens skip a NULL axis, so
+    // a row nobody configured behaves exactly as it did before these columns
+    // existed.
+    const limits = { rpm: row.rpm_limit, rpd: row.rpd_limit, tpm: row.tpm_limit, tpd: row.tpd_limit };
+    const ledgerModelId = embeddingRateLimitModelId(row.model_id);
+    let retryKey = false;
     do {
-      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = reserveProviderCredential(row, estimateTokens(inputs), keyId => tried.has(keyId));
+      retryKey = false;
+      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs, providerMinuteBlocked } =
+        // providerMinuteCap: the provider ACCOUNT's per-minute budget is shared
+        // with chat (NVIDIA NIM meters ~40 requests/minute across the whole
+        // account), so an embedding request has to reserve from the same bucket
+        // the chat router does. Without this the cap cannot see embedding
+        // traffic at all and the family keeps dispatching until the provider
+        // answers 429.
+        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true });
       if (!credential) {
         if (budgetBlocked) {
+          budgetExhausted = true;
           lastError = new EmbeddingsError('Monthly key budget exhausted', 429, 'quota_exceeded');
           hints.record(429, secondsUntilNextMonth() * 1000);
         }
         if (cooldownBlocked) {
+          coolingDown = true;
           lastError ??= new EmbeddingsError('Provider keys are cooling down', 429);
           hints.record(429, cooldownRetryAfterMs);
+        }
+        if (providerMinuteBlocked) {
+          // The account-wide cap, not the model's: say so, because "NVIDIA is
+          // rate limited" and "this embedding model is rate limited" call for
+          // different operator action (wait for the account bucket vs. raise
+          // the model's own limit).
+          const cap = getProviderMinuteRequestCap(row.platform);
+          noteLimitBlock(`provider-account${cap == null ? '' : ` ${cap}/min`} request cap exhausted`, row.platform);
         }
         break;
       }
       tried.add(credential.id);
+
+      // Per-model windows, the same two gates the chat router runs before it
+      // dispatches (services/router.ts: canMakeRequest then canUseTokens). A
+      // blocked key is SKIPPED before any upstream call — the provider is never
+      // billed for a request it would have rejected — and the inner loop tries
+      // any sibling key on the same platform first (windows are tracked per
+      // key), before moving on to the next provider in the family.
+      if (!canMakeRequest(row.platform, ledgerModelId, credential.id, limits)) {
+        credential.release();
+        noteLimitBlock('rpm/rpd window exhausted', row.platform);
+        retryKey = true;
+        continue;
+      }
+      if (!canUseTokens(row.platform, ledgerModelId, credential.id, estimatedTokens, limits)) {
+        credential.release();
+        noteLimitBlock('tpm/tpd window exhausted', row.platform);
+        retryKey = true;
+        continue;
+      }
+
       const started = Date.now();
+      // Make the attempt visible while it is in the air: every gate above adds
+      // in-flight leases on top of recorded usage (ratelimit.ts), which is what
+      // stops N concurrent embeddings from all passing the same pre-check and
+      // then blowing through the window together. It also counts toward the
+      // provider-account minute budget, exactly like a chat attempt.
+      const leaseId = acquireLease(row.platform, ledgerModelId, credential.id, estimatedTokens);
       try {
-        const out = await callProvider(row, credential, inputs, dimensions);
+        const out = await callProvider(row, credential, inputs, dimensions, inputType);
         if (out.vectors.length !== inputs.length || out.vectors.some(v => !Array.isArray(v) || v.length === 0)) {
           throw new EmbeddingsError('upstream returned malformed embeddings', 502);
         }
-        const tokens = out.inputTokens ?? estimateTokens(inputs);
+        const tokens = out.inputTokens ?? estimatedTokens;
         logEmbeddingRequest(row, credential.id, 'success', tokens, Date.now() - started, null);
+        // A served embedding spends provider quota exactly like a served chat
+        // request, so it must advance the same windows the gates above read.
+        // Skipping this was the bug: embedding traffic was invisible to its own
+        // limits AND to the provider-account minute cap, so the gateway could
+        // not throttle itself and only learned the ceiling from upstream 429s.
+        recordRequest(row.platform, ledgerModelId, credential.id);
+        recordTokens(row.platform, ledgerModelId, credential.id, tokens);
         // A served embedding is evidence the key works, the same as a served
         // chat request (#1493) or a served search (#1612): stamp last_healthy_at
         // and lift an 'unknown'/'error' key. Embedding-only keys (and #1459-era
@@ -556,6 +885,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
           inputTokens: tokens,
         };
       } catch (err: any) {
+        sawUpstreamFailure = true;
         const e = err instanceof EmbeddingsError ? err : new EmbeddingsError(String(err?.message ?? err), 502);
         logEmbeddingRequest(row, credential.id, 'error', 0, Date.now() - started, e.message.slice(0, 300));
         if (row.platform === 'custom' && e.status === 429) {
@@ -566,9 +896,28 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         if (![401, 402, 403, 429].includes(e.status)) break;
         // fall through to the next provider in the family
       } finally {
+        releaseLease(leaseId);
         credential.release();
       }
-    } while (row.platform === 'custom');
+    } while (retryKey || row.platform === 'custom');
+  }
+
+  // Every candidate that could have served was skipped by OUR OWN windows and
+  // no upstream ever answered. That is a rate-limit exhaustion, not an upstream
+  // failure: the pool recovers by waiting, so answer 429 with the advice the
+  // chat router gives (router.ts EXHAUSTION_ADVICE) instead of a 502 that reads
+  // as "the providers are broken". Budget and cooldown blocks keep their own
+  // (more specific, hint-carrying) paths below.
+  if (limitBlocks.size > 0 && !sawUpstreamFailure && !budgetExhausted && !coolingDown) {
+    const detail = [...limitBlocks]
+      .map(([kind, platforms]) => `${[...platforms].join(', ')}: ${kind}`)
+      .join('; ');
+    throw new EmbeddingsError(
+      `All providers for embedding family '${family}' are rate-limited (${detail}). ` +
+      'Add more API keys or wait for rate limits to reset.',
+      429,
+      'rate_limit_exceeded',
+    );
   }
 
   throw new EmbeddingsError(

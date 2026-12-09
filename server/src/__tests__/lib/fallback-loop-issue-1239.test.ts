@@ -55,12 +55,14 @@ import {
 } from '../../services/ratelimit.js';
 import type { RouteResult } from '../../services/router.js';
 
-// A platform the bundled baseline seeds with several models, so the key-wide
-// bench has real rows to walk (the 402 test needs the models table).
+// Groq is the bundled-baseline stand-in for NavyAI hops. HuggingFace is the
+// shared-wallet 402 case (#1239): a broke key is benched on every HF model.
 const PLATFORM = 'groq';
+const HF_PLATFORM = 'huggingface';
 let keyA = 0;
 let keyB = 0;
 let models: { id: number; model_id: string }[] = [];
+let hfModels: { id: number; model_id: string }[] = [];
 
 function insertKey(label: string): number {
   const { encrypted, iv, authTag } = encrypt(`test-${label}`);
@@ -111,7 +113,11 @@ beforeAll(() => {
   models = db.prepare(
     'SELECT id, model_id FROM models WHERE platform = ? AND enabled = 1 ORDER BY id',
   ).all(PLATFORM) as { id: number; model_id: string }[];
+  hfModels = db.prepare(
+    'SELECT id, model_id FROM models WHERE platform = ? AND enabled = 1 ORDER BY id',
+  ).all(HF_PLATFORM) as { id: number; model_id: string }[];
   expect(models.length).toBeGreaterThanOrEqual(3);
+  expect(hfModels.length).toBeGreaterThanOrEqual(3);
 });
 
 beforeEach(() => {
@@ -162,29 +168,31 @@ describe("NavyAI \"The model 'x' does not exist\" is a stale model, not a bad re
   });
 });
 
-// ── 2. 402 benches the key across the platform ───────────────────────────────
+// ── 2. HuggingFace 402 benches the key across the platform (#1239) ───────────
+// A generic 402 cools only the failed route (#2309); HuggingFace's shared
+// router wallet is the allowlisted exception that still hops-skips siblings.
 
-describe('a 402 benches the key on every model of its platform', () => {
+describe('a HuggingFace 402 benches the key on every model of its platform', () => {
   it('cools every enabled model on the broke key for the credit window and skips them for this request', () => {
     const state = newFallbackState();
-    recordRetryableFailure(routeFor(models[0], keyA), HF_402(), state);
+    recordRetryableFailure(routeFor(hfModels[0], keyA, HF_PLATFORM), HF_402(), state);
 
-    expect(cooldownDecisionForError(routeFor(models[0], keyA), HF_402()).source).toBe('credit');
-    for (const m of models) {
-      expect(isOnCooldown(PLATFORM, m.model_id, keyA), m.model_id).toBe(true);
-      expect(state.skipKeys.has(`${PLATFORM}:${m.model_id}:${keyA}`), m.model_id).toBe(true);
+    expect(cooldownDecisionForError(routeFor(hfModels[0], keyA, HF_PLATFORM), HF_402()).source).toBe('credit');
+    for (const m of hfModels) {
+      expect(isOnCooldown(HF_PLATFORM, m.model_id, keyA), m.model_id).toBe(true);
+      expect(state.skipKeys.has(`${HF_PLATFORM}:${m.model_id}:${keyA}`), m.model_id).toBe(true);
     }
   });
 
   it('leaves a sibling key (a different wallet) and the platform itself in play', () => {
     const state = newFallbackState();
-    recordRetryableFailure(routeFor(models[0], keyA), HF_402(), state);
-    for (const m of models) {
-      expect(isOnCooldown(PLATFORM, m.model_id, keyB), m.model_id).toBe(false);
-      expect(state.skipKeys.has(`${PLATFORM}:${m.model_id}:${keyB}`)).toBe(false);
+    recordRetryableFailure(routeFor(hfModels[0], keyA, HF_PLATFORM), HF_402(), state);
+    for (const m of hfModels) {
+      expect(isOnCooldown(HF_PLATFORM, m.model_id, keyB), m.model_id).toBe(false);
+      expect(state.skipKeys.has(`${HF_PLATFORM}:${m.model_id}:${keyB}`)).toBe(false);
     }
     // Unlike a suspension, the platform is NOT ruled out: keyB may have credits.
-    expect(state.skipPlatforms.has(PLATFORM)).toBe(false);
+    expect(state.skipPlatforms.has(HF_PLATFORM)).toBe(false);
   });
 
   it('a genuine bad request stays on the per-route path', () => {
@@ -281,14 +289,15 @@ describe('runFallbackLoop on the reported chain', () => {
     // Candidate order, mimicking a router that walks the chain and honours
     // skipModels / skipKeys / cooldowns:
     //   stale/keyA → stale/keyB (must be skipped: model-level)
-    //   → m1/keyA 402 → m2/keyA (must be skipped: key-level) → m2/keyB serves.
+    //   → hf1/keyA 402 → hf2/keyA (must be skipped: shared-wallet key-level)
+    //   → hf2/keyB serves.
     const stale = { id: 987_654, model_id: 'o3-mini' };
     const candidates: RouteResult[] = [
       routeFor(stale, keyA, 'navy'),
       routeFor(stale, keyB, 'navy'),
-      routeFor(models[1], keyA),
-      routeFor(models[2], keyA),
-      routeFor(models[2], keyB),
+      routeFor(hfModels[1], keyA, HF_PLATFORM),
+      routeFor(hfModels[2], keyA, HF_PLATFORM),
+      routeFor(hfModels[2], keyB, HF_PLATFORM),
     ];
     const route = (): RouteResult => {
       for (const c of candidates) {
@@ -312,8 +321,8 @@ describe('runFallbackLoop on the reported chain', () => {
     expect(onRoutingExhausted).not.toHaveBeenCalled();
     expect(dispatched).toEqual([
       `navy/o3-mini/keyA`,
-      `${PLATFORM}/${models[1].model_id}/keyA`,
-      `${PLATFORM}/${models[2].model_id}/keyB`,
+      `${HF_PLATFORM}/${hfModels[1].model_id}/keyA`,
+      `${HF_PLATFORM}/${hfModels[2].model_id}/keyB`,
     ]);
   });
 });
