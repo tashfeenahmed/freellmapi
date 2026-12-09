@@ -19,6 +19,30 @@ export function withKeyProxy<T>(proxyUrl: string | undefined, fn: () => T): T {
   return perKeyProxyStore.run(proxyUrl ?? '', fn);
 }
 
+/**
+ * Per-model network route (#1947). Unlike a key's proxy, which only says WHICH
+ * proxy to use when proxying is on, a model's route is explicit: `direct`
+ * always goes direct, and `proxy` always goes through `proxyUrl` (or the
+ * global proxy address when that is ''), even with the global switch off.
+ * That is the point of it: one geo-blocked model through a VPN, the rest
+ * direct. Only PROXY_REQUIRED_PLATFORMS still refuses a direct route.
+ */
+export interface ModelEgress {
+  mode: 'direct' | 'proxy';
+  proxyUrl: string;
+}
+
+const modelEgressStore = new AsyncLocalStorage<ModelEgress | null>();
+
+/** Run `fn` with a model's own route in effect; undefined/null = inherit. */
+export function withModelEgress<T>(egress: ModelEgress | null | undefined, fn: () => T): T {
+  return modelEgressStore.run(egress ?? null, fn);
+}
+
+function modelEgressProxyError(reason: string): Error {
+  return Object.assign(new Error(`Model network route: ${reason}`), { code: 'MODEL_EGRESS_UNAVAILABLE' });
+}
+
 
 // undici (ProxyAgent) and socks-proxy-agent are lazy-loaded on first proxy use
 // ONLY. Importing undici at module top-level eagerly runs its web/cache init,
@@ -647,7 +671,10 @@ export function describeFetchFailure(err: unknown, url: string, platform?: strin
   if (!code) return;
   let host = '';
   try { host = new URL(url).hostname; } catch { /* leave it out */ }
-  const proxied = _proxyEnabled && !!(perKeyProxyStore.getStore() || _proxyUrl) && !shouldBypassProxy(url, platform);
+  const egress = modelEgressStore.getStore();
+  const proxied = egress
+    ? egress.mode === 'proxy'
+    : _proxyEnabled && !!(perKeyProxyStore.getStore() || _proxyUrl) && !shouldBypassProxy(url, platform);
   const parts = [code, host, proxied ? 'via proxy' : ''].filter(Boolean);
   err.message = `fetch failed (${parts.join(' ')})`;
 }
@@ -916,7 +943,17 @@ export async function openProviderWebSocket(url: string, platform: string, optio
   if (!_initialized) applyProxyUrl('');
   const perKey = perKeyProxyStore.getStore() ?? '';
   let dispatcher: unknown;
-  if (shouldBypassProxy(url, platform) || (!perKey && !_proxyUrl)) {
+  const egress = modelEgressStore.getStore();
+  if (egress?.mode === 'direct') {
+    if (requiresOutboundProxy(platform)) throw proxyRequiredError(platform, 'the model is set to a direct connection');
+  } else if (egress?.mode === 'proxy') {
+    const target = egress.proxyUrl || _proxyUrl;
+    if (!target) throw modelEgressProxyError('set to a proxy, but no proxy address is configured');
+    if (!egress.proxyUrl && _proxyMode === 'fetch-relay') throw new Error('Native WebSockets require a forward proxy, not a Fetch Relay');
+    const resolved = await resolvePerKeyDispatcher(target);
+    if (!resolved || resolved.isSocks) throw new Error('Native WebSockets require a working HTTP/HTTPS forward proxy; no direct fallback was attempted');
+    dispatcher = resolved.dispatcher;
+  } else if (shouldBypassProxy(url, platform) || (!perKey && !_proxyUrl)) {
     if (requiresOutboundProxy(platform)) throw proxyRequiredError(platform, 'proxy routing disabled or bypassed');
   } else {
     if (!perKey && _proxyMode === 'fetch-relay') throw new Error('Native WebSockets require a forward proxy, not a Fetch Relay');
@@ -1005,6 +1042,30 @@ async function dispatchFetch(
   // string (the store default) means "fall back to global".
   const perKeyUrl = perKeyProxyStore.getStore() ?? '';
   const proxyRequired = requiresOutboundProxy(platform);
+
+  // #1947: a model's own route wins over the key, the platform switch and the
+  // global proxy. It never falls back to another path: a VPN-only model must
+  // fail rather than quietly go out direct, and a direct model never proxies.
+  const egress = modelEgressStore.getStore();
+  if (egress?.mode === 'direct') {
+    if (proxyRequired) throw proxyRequiredError(platform, 'the model is set to a direct connection');
+    return directFetch(url, init);
+  }
+  if (egress?.mode === 'proxy') {
+    if (!_initialized) applyProxyUrl('');
+    if (!egress.proxyUrl && _proxyUrl && _proxyMode === 'fetch-relay') {
+      return fetchRelayFetch(_proxyUrl, url, init, _fetchRelayToken);
+    }
+    const target = egress.proxyUrl || _proxyUrl;
+    if (!target) throw modelEgressProxyError('set to a proxy, but no proxy address is configured');
+    const resolved = await resolvePerKeyDispatcher(target);
+    if (!resolved) throw modelEgressProxyError(`could not open the proxy ${redactProxyUrl(target)}`);
+    if (resolved.isSocks) {
+      return socksFetch(url, init, resolved.dispatcher as http.Agent, platform, requestType, timeoutMs);
+    }
+    return fetchWithDispatcher(url, init, resolved.dispatcher);
+  }
+
   if (perKeyUrl) {
     // Every bypass still applies, unchanged: the global on/off switch, the
     // per-platform bypass list, NO_PROXY, and local/LAN destinations. A

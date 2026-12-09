@@ -63,6 +63,8 @@ const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_provenanc
 const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
 const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
 const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
+const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
+const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
 
 interface SchemaRow {
   type: string;
@@ -173,6 +175,8 @@ describe('migration round trip', () => {
         CUSTOM_DECISION_FORMAT_FILENAME,
         REQUEST_ATTEMPTS_POINTER_FILENAME,
         CHAIN_RETIREMENT_MARK_FILENAME,
+        CHAIN_KEYWORD_RULES_FILENAME,
+        MODEL_EGRESS_FILENAME,
       ]);
     } finally {
       db.close();

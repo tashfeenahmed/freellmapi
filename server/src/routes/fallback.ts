@@ -3,6 +3,7 @@
  * It integrates named profiles dynamically into the fallback routing logic and aggregates
  * monthly token consumption and rate limits (RPM/RPD/TPM/TPD) across configured models.
  */
+import { getModelEgress, presentModelEgress } from '../services/model-egress.js';
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -357,6 +358,8 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       retiredUpstream: r.tombstone_source === 'upstream_eol',
       retiredReason: r.tombstone_source === 'upstream_eol' ? (r.tombstone_reason ?? null) : null,
       keyCount: rowKeyCount,
+      // This model's own network route (#1947), password masked; null = inherit.
+      egress: presentModelEgress(getModelEgress(db, r.model_db_id)),
     };
   }));
 });

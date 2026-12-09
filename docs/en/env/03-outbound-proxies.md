@@ -8,6 +8,7 @@ Sources: [`.env.example`](../../../.env.example) (proxy block), [`docker-compose
 
 - [Proxy chain precedence](#proxy-chain-precedence)
 - [Fetch Relay transport](#fetch-relay-transport-summary)
+- [Per-model network route](#per-model-network-route)
 - [Scheme support](#scheme-support)
 - [NO_PROXY bypasses](#no_proxy-bypasses)
 - [Docker: 127.0.0.1 is the container](#docker-127001-is-the-container)
@@ -46,6 +47,22 @@ For the full application-layer Fetch Relay transport (`PROXY_MODE=fetch-relay`, 
 - `resolvePerKeyDispatcher()` keeps a bounded LRU map (`PER_KEY_CACHE_MAX = 32`, evicts oldest; failed builds cached briefly `PER_KEY_FAILURE_TTL_MS = 30s`) keyed by the key's proxy URL — unlike the global dispatcher (TTL 30s), a per-key entry cannot go stale because the URL is the key.
 - A per-key override says *which* proxy to use, not *that* the request must be proxied — the same bypasses still apply: global `proxy_enabled == false`, `proxy_bypass` per-platform list, `NO_PROXY`, and local/LAN destinations still go direct. Failure to build a per-key dispatcher falls through to the global proxy or direct.
 - Configured per key in the dashboard/API (`proxy_url` on the key row); same `http`/`https`/`socks*` schemes and redaction apply.
+
+## Per-model network route
+
+`#1947`: one model can have its own route, set on its model page under **Proxy settings**. Use it when one provider model is blocked in your region and the other models must stay direct.
+
+| Route | Behaviour |
+| --- | --- |
+| Inherit (default) | No change: key proxy, then the platform switch, then the global proxy, as above. |
+| Direct connection | Always direct, also when the global proxy is on or the key has a proxy. A platform in `PROXY_REQUIRED_PLATFORMS` refuses the request instead. |
+| Through a proxy | Always through the model's proxy URL, also when the global proxy is off or the platform is in the bypass list. An empty URL uses the global proxy address. |
+
+- A model route never falls back to another path. If its proxy cannot be opened, or it has no URL and there is no global address, the request fails and the fallback chain moves on to the next model.
+- The route applies to chat requests, retries and failover, the model **Test** button and model health probes. Key health checks and model discovery are per key, so they keep the key route.
+- Stored in `model_egress` (one row per model, deleted with the model). The URL is encrypted like a key proxy URL. `GET /api/fallback` returns `egress` with the password masked. `PATCH /api/models/:id` takes `egress: { mode, proxyUrl }`, or `null` for inherit. `POST /api/models/:id/egress/test` tries a route against the provider endpoint before you save it.
+- Keys → Outbound proxy lists all models with their own route, with a reset button for each.
+- Code: `withModelEgress()` in `server/src/lib/proxy.ts`, `server/src/services/model-egress.ts`.
 
 ## Scheme support
 

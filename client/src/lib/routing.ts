@@ -1,6 +1,7 @@
 // Routing/model-table domain types and pure helpers, extracted from
 // FallbackPage so the Models page, the per-model detail page, and the command
 // palette share one module instead of importing from a page component.
+import type { ModelEgress } from './model-egress'
 
 export interface FallbackEntry {
   modelDbId: number
@@ -50,6 +51,8 @@ export interface FallbackEntry {
   // so the gateway disabled it by itself — distinct from a switch the user
   // flipped off. `retiredReason` is the upstream wording. See #634.
   retiredUpstream?: boolean
+  // Per-model network route (#1947); absent = inherit.
+  egress?: ModelEgress | null
   retiredReason?: string | null
   keyCount: number
   // Logical-model grouping (sent by the server when unify is relevant). Absent

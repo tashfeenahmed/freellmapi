@@ -1,4 +1,6 @@
 import { getDb, getSetting as dbGetSetting, setSetting as dbSetSetting } from '../db/index.js';
+import type { ModelEgress } from '../lib/proxy.js';
+import { getModelEgress } from './model-egress.js';
 import { getProvider, hasProvider, resolveProvider } from '../providers/index.js';
 import { decrypt } from '../lib/crypto.js';
 import { decryptProxyUrl } from '../lib/key-proxy.js';
@@ -283,6 +285,11 @@ export interface RouteResult {
    * path simply mean "no override".
    */
   proxyUrl?: string;
+  /**
+   * This model's own network route (#1947), undefined when it inherits. Read
+   * from an in-memory map (services/model-egress.ts), so it costs no query.
+   */
+  egress?: ModelEgress;
   // Daily limits for this model, so a 429 handler can tell a genuine daily
   // exhaustion (escalate the cooldown) from a transient per-minute spike.
   rpdLimit: number | null;
@@ -1872,6 +1879,7 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
       keyLabel: key.label || null,
       // Decrypted once here, at the point the row is already in hand (#590).
       proxyUrl,
+      egress: getModelEgress(db, entry.model_db_id),
       platform: entry.platform,
       displayName: entry.display_name,
       contextWindow: entry.context_window,
