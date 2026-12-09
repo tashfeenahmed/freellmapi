@@ -260,6 +260,49 @@ describe('GoogleProvider', () => {
     });
   });
 
+  // Issue #2351: API keys with control characters (e.g. U+000A newline, U+007F DEL)
+  it('throws descriptive error for API keys with control characters and DEL', async () => {
+    // Test control character: newline U+000A at index 4
+    const keyWithControl = 'AIza\nSyA'; // newline at index 4
+    const chatErr = await provider.chatCompletion(keyWithControl, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErr).toBeDefined();
+    expect(chatErr.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+000A\)/);
+    expect(isKeyAuthError(chatErr)).toBe(true);
+
+    const streamGen = provider.streamChatCompletion(keyWithControl, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErr = await streamGen.next().catch(e => e);
+    expect(streamErr).toBeDefined();
+    expect(streamErr.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+000A\)/);
+    expect(isKeyAuthError(streamErr)).toBe(true);
+
+    const validationResult = await provider.validateKey(keyWithControl);
+    expect(validationResult).toEqual({
+      valid: false,
+      error: expect.stringMatching(/contains control character at index 4/),
+    });
+
+    // Test DEL: U+007F at index 4
+    const keyWithDel = 'AIza\x7fSyA'; // DEL at index 4
+    const chatErrDel = await provider.chatCompletion(keyWithDel, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErrDel).toBeDefined();
+    expect(chatErrDel.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+007F\)/);
+    expect(isKeyAuthError(chatErrDel)).toBe(true);
+
+    const streamGenDel = provider.streamChatCompletion(keyWithDel, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErrDel = await streamGenDel.next().catch(e => e);
+    expect(streamErrDel).toBeDefined();
+    expect(streamErrDel.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+007F\)/);
+    expect(isKeyAuthError(streamErrDel)).toBe(true);
+
+    const validationResultDel = await provider.validateKey(keyWithDel);
+    expect(validationResultDel).toEqual({
+      valid: false,
+      error: expect.stringMatching(/contains control character at index 4/),
+    });
+  });
+
   it('should translate system messages to systemInstruction', async () => {
     let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {

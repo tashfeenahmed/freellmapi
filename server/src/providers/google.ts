@@ -23,26 +23,27 @@ export { sanitizeForGemini } from '../lib/gemini-wire.js';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 /**
- * Validate that an API key contains only ASCII characters valid for HTTP headers.
+ * Validate that an API key contains only printable ASCII characters valid for HTTP headers.
  * Google API keys must be valid ByteString values for the x-goog-api-key header.
- * Returns an error message string if the key contains non-ASCII characters (e.g. ellipsis U+2026),
- * or null if the key is valid ASCII.
+ * Returns an error message string if the key contains non-printable ASCII characters (e.g. control characters, DEL, or non-ASCII like ellipsis U+2026),
+ * or null if the key is valid printable ASCII.
  */
 export function apiKeyAsciiError(apiKey: string): string | null {
   for (let i = 0; i < apiKey.length; i++) {
     const code = apiKey.codePointAt(i)!;
-    if (code > 0x7f) {
-      return `Invalid API key: contains non-ASCII character at index ${i} (U+${code.toString(16).toUpperCase().padStart(4, '0')}). ` +
-        `API keys must contain only ASCII characters. This usually indicates a corrupted or truncated key (e.g. UI ellipsis "…" was stored as part of the key).`;
+    if (code < 0x20 || code > 0x7e) {
+      const kind = code > 0x7f ? 'non-ASCII' : 'control';
+      return `Invalid API key: contains ${kind} character at index ${i} (U+${code.toString(16).toUpperCase().padStart(4, '0')}). ` +
+        `API keys must contain only printable ASCII characters. This usually indicates a corrupted or truncated key (e.g. UI ellipsis "…" was stored as part of the key).`;
     }
   }
   return null;
 }
 
 /**
- * Validate that an API key contains only ASCII characters valid for HTTP headers.
+ * Validate that an API key contains only printable ASCII characters valid for HTTP headers.
  * Google API keys must be valid ByteString values for the x-goog-api-key header.
- * Throws a descriptive error if the key contains non-ASCII characters (e.g. ellipsis U+2026).
+ * Throws a descriptive error if the key contains non-printable ASCII characters (e.g. control characters, DEL, or non-ASCII like ellipsis U+2026).
  */
 function validateApiKeyAscii(apiKey: string): void {
   const err = apiKeyAsciiError(apiKey);
