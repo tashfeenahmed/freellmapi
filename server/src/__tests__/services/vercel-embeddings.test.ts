@@ -113,6 +113,7 @@ describe('Vercel AI Gateway embeddings', () => {
       caught = err;
     }
     expect(caught).toMatchObject({ status: 502 });
+    expect((caught as Error)?.message).not.toContain('vercel-test-key');
     expect(JSON.stringify(caught)).not.toContain('vercel-test-key');
   });
 });
