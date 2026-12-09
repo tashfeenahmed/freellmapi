@@ -17,7 +17,7 @@ import { providerTimeoutMs } from '../lib/provider-timeout.js';
 import { isAbortLikeError } from '../lib/error-classify.js';
 import { contentToString } from '../lib/content.js';
 import { bearerAuthHeader } from '../lib/credential.js';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 // Shared with the media/embeddings custom-endpoint paths; re-exported so
 // existing imports keep working (#1331).
@@ -214,8 +214,10 @@ export class OpenAICompatProvider extends BaseProvider {
     const rescue = rescueInlineToolCalls(failed, toolNames);
     if (!rescue.detected || !rescue.calls?.length) return null;
     const schemas = toolSchemaMap(options?.tools);
-    const rescued = rescue.calls.map((c, i) => ({
-      id: `call_rescued_${i + 1}`,
+    // Random, not a per-turn counter: call_rescued_1 came back on every turn,
+    // so one conversation could hold the same tool-call id twice.
+    const rescued = rescue.calls.map(c => ({
+      id: `call_rescued_${randomUUID().replace(/-/g, '').slice(0, 24)}`,
       type: 'function' as const,
       function: { name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name)) },
     }));

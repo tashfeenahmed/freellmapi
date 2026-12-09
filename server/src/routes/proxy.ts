@@ -115,6 +115,14 @@ function shortRequestId(requestId: string): string {
   return requestId.replace(/-/g, '').slice(0, 6);
 }
 
+/** A tool-call id we mint ourselves (the upstream sent none, or we rescued the
+ *  call from text). A per-turn counter (call_rescued_1) repeated on every turn,
+ *  so one conversation could hold the same id twice and a result could be
+ *  matched to the wrong call. Kept short, like a provider-minted id. */
+export function syntheticToolCallId(label: string): string {
+  return `call_${label}_${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
+}
+
 /**
  * Stamp the execution id onto a body that was stored by an EARLIER request
  * (response cache hit, idempotency replay). The id goes on the outbound copy
@@ -3031,11 +3039,10 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // double-encoded arguments against the request's schemas, drop
           // calls whose args still aren't valid JSON.
           const schemas = toolSchemaMap(tools);
-          let syntheticStreamIds = 0;
           const completedCalls = [...toolCallAcc.entries()]
             .sort((a, b) => a[0] - b[0])
             .map(([, acc]) => ({
-              id: acc.id && acc.id.length > 0 ? acc.id : `call_stream_${++syntheticStreamIds}`,
+              id: acc.id && acc.id.length > 0 ? acc.id : syntheticToolCallId('stream'),
               type: 'function' as const,
               function: { name: acc.name, arguments: repairToolArguments(acc.args || '{}', schemas.get(acc.name)) },
             }))
@@ -3051,7 +3058,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               if (!rescue.calls) throw new Error(`unparseable inline tool-call dialect from ${route.displayName}: ${heldText.slice(0, 120)}`);
               let rescuedIds = 0;
               for (const c of rescue.calls) {
-                completedCalls.push({ id: `call_rescued_${++rescuedIds}`, type: 'function', function: { name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name)) } });
+                rescuedIds++;
+                completedCalls.push({ id: syntheticToolCallId('rescued'), type: 'function', function: { name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name)) } });
               }
               heldText = rescue.cleanText;
               console.log(`[Proxy] Rescued ${rescuedIds} inline tool call(s) from ${route.displayName} into structured tool_calls`);
@@ -3333,8 +3341,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               throw new Error(`unparseable inline tool-call dialect from ${route.displayName}: ${respText.slice(0, 120)}`);
             }
             const schemas = toolSchemaMap(tools);
-            respMsg.tool_calls = rescue.calls.map((c, i) => ({
-              id: `call_rescued_${i + 1}`,
+            respMsg.tool_calls = rescue.calls.map(c => ({
+              id: syntheticToolCallId('rescued'),
               type: 'function' as const,
               function: { name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name)) },
             }));

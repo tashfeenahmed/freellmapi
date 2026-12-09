@@ -142,7 +142,7 @@ describe('proxy stream turn-integrity', () => {
     const call = tcFrame.choices[0].delta.tool_calls[0];
     expect(call.function.name).toBe('Read');
     expect(JSON.parse(call.function.arguments)).toEqual({ file_path: '/tmp/a' });
-    expect(call.id).toBe('call_stream_1'); // synthesized — upstream sent none
+    expect(call.id).toMatch(/^call_stream_[0-9a-f]{24}$/); // synthesized — upstream sent none
     const finishes = fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean);
     expect(finishes).toEqual(['tool_calls']);
   });
@@ -167,7 +167,7 @@ describe('proxy stream turn-integrity', () => {
     // ...a structured call does, with the correct terminal reason.
     const tcFrame = fs.find(f => f.choices?.[0]?.delta?.tool_calls);
     expect(tcFrame.choices[0].delta.tool_calls[0].function.name).toBe('Read');
-    expect(tcFrame.choices[0].delta.tool_calls[0].id).toBe('call_rescued_1');
+    expect(tcFrame.choices[0].delta.tool_calls[0].id).toMatch(/^call_rescued_[0-9a-f]{24}$/);
     expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
   });
 
@@ -437,6 +437,52 @@ describe('proxy stream turn-integrity', () => {
     expect(fs.map(f => f.choices?.[0]?.delta?.content ?? '').join('')).toBe('Hello world');
   });
 
+  // A per-turn counter (call_rescued_1 / call_stream_1) came back on every turn,
+  // so one conversation could hold the same tool-call id twice.
+  it('never reuses a synthesized tool-call id on a later turn', async () => {
+    // No id on the streamed call, so the gateway has to mint one.
+    const tcChunk = (frag: object) => ({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { tool_calls: [frag] }, finish_reason: null }] });
+    const origFetch = global.fetch;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      const urlStr = typeof url === 'string' ? url : url.toString();
+      if (!urlStr.includes('api.groq.com')) return origFetch(url as any, init);
+      const stream = JSON.parse(String((init as RequestInit)?.body ?? '{}')).stream === true;
+      if (stream) {
+        return new Response(sse(
+          roleChunk,
+          tcChunk({ index: 0, function: { name: 'Read', arguments: '{"file_path":"/tmp/a"}' } }),
+          finishChunk('tool_calls'),
+          '[DONE]',
+        ), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(JSON.stringify({
+        id: 'r1', object: 'chat.completion', created: 1, model: 'm',
+        choices: [{ index: 0, message: { role: 'assistant', content: '<function=Read{"file_path": "/tmp/a"}</function>' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 5, completion_tokens: 9, total_tokens: 14 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    const ids: string[] = [];
+    for (const turn of ['first turn', 'second turn']) {
+      const r = await request(app, '/v1/chat/completions', {
+        stream: false, tools: TOOLS, messages: [{ role: 'user', content: `non-stream id test ${turn}` }],
+      });
+      expect(r.status).toBe(200);
+      ids.push(r.body.choices[0].message.tool_calls[0].id);
+    }
+    for (const turn of ['first turn', 'second turn']) {
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, tools: TOOLS, messages: [{ role: 'user', content: `stream id test ${turn}` }],
+      });
+      expect(r.status).toBe(200);
+      const tcFrame = frames(r.text).find(f => f.choices?.[0]?.delta?.tool_calls);
+      ids.push(tcFrame.choices[0].delta.tool_calls[0].id);
+    }
+    expect(ids.slice(0, 2).every(id => /^call_rescued_[0-9a-f]{24}$/.test(id))).toBe(true);
+    expect(ids.slice(2).every(id => /^call_stream_[0-9a-f]{24}$/.test(id))).toBe(true);
+    expect(new Set(ids).size).toBe(4);
+  });
+
   it('rescues a non-streaming inline dialect answer into structured tool_calls', async () => {
     const origFetch = global.fetch;
     vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -455,7 +501,7 @@ describe('proxy stream turn-integrity', () => {
     const msg = r.body.choices[0].message;
     expect(msg.tool_calls).toHaveLength(1);
     expect(msg.tool_calls[0].function.name).toBe('Read');
-    expect(msg.tool_calls[0].id).toBe('call_rescued_1');
+    expect(msg.tool_calls[0].id).toMatch(/^call_rescued_[0-9a-f]{24}$/);
     expect(msg.content).toBeNull();
     expect(r.body.choices[0].finish_reason).toBe('tool_calls');
   });

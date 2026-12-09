@@ -790,6 +790,21 @@ describe('OpenAICompatProvider - platform instances', () => {
       expect(JSON.parse(tc![0].function.arguments)).toEqual({ file_path: 'sample.txt' });
     });
 
+    // A per-turn counter (call_rescued_1) repeated on every turn, so one
+    // conversation could hold the same tool-call id twice.
+    it('non-stream: every rescued call gets a fresh id', async () => {
+      const failing = { ok: false, status: 400, statusText: 'Bad Request', json: () => Promise.resolve(failBody) } as any;
+      vi.spyOn(global, 'fetch').mockResolvedValueOnce(failing).mockResolvedValueOnce(failing);
+
+      const first = await provider.chatCompletion('key', [{ role: 'user', content: 'read sample.txt' }], 'llama-3.3-70b-versatile', { tools, tool_choice: 'auto' });
+      const second = await provider.chatCompletion('key', [{ role: 'user', content: 'read sample.txt' }], 'llama-3.3-70b-versatile', { tools, tool_choice: 'auto' });
+      const a = first.choices[0].message.tool_calls![0].id;
+      const b = second.choices[0].message.tool_calls![0].id;
+      expect(a).toMatch(/^call_rescued_[0-9a-f]{24}$/);
+      expect(b).toMatch(/^call_rescued_[0-9a-f]{24}$/);
+      expect(a).not.toBe(b);
+    });
+
     it('stream: yields a synthesized tool_calls turn instead of throwing', async () => {
       vi.spyOn(global, 'fetch').mockResolvedValueOnce({
         ok: false, status: 400, statusText: 'Bad Request',

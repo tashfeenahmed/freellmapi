@@ -51,6 +51,35 @@ describe('POST /v1/responses (#96)', () => {
     expect((await post(app, '/v1/responses', { model: 'auto' }, key)).status).toBe(400);
   });
 
+  // A per-turn counter (call_rescued_1) repeated on every turn, so one
+  // conversation could hold the same tool-call id twice.
+  it('gives a rescued inline tool call a fresh call_id on every turn', async () => {
+    mockRouteRequest.mockClear();
+    mockRouteRequest.mockReturnValue(fakeRoute({
+      async chatCompletion() {
+        return {
+          id: 'c', object: 'chat.completion', created: 0, model: 'fake-model',
+          choices: [{ index: 0, message: { role: 'assistant', content: '<function=Read{"file_path": "/tmp/a"}</function>' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        };
+      },
+      async *streamChatCompletion() { /* unused */ },
+    }));
+    const tools = [{ type: 'function', name: 'Read', parameters: { type: 'object', properties: { file_path: { type: 'string' } } } }];
+
+    const ids: string[] = [];
+    for (const turn of ['first turn', 'second turn']) {
+      const { status, text } = await post(app, '/v1/responses', { input: `read it, ${turn}`, tools, stream: false }, key);
+      expect(status).toBe(200);
+      const call = JSON.parse(text).output.find((o: any) => o.type === 'function_call');
+      expect(call?.name).toBe('Read');
+      ids.push(call.call_id);
+    }
+    expect(ids[0]).toMatch(/^call_rescued_[0-9a-f]{24}$/);
+    expect(ids[1]).toMatch(/^call_rescued_[0-9a-f]{24}$/);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it('accepts Codex additional_tools metadata items', async () => {
     mockRouteRequest.mockClear();
     mockRouteRequest.mockReturnValue(fakeRoute({

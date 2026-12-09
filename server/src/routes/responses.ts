@@ -32,6 +32,7 @@ import {
   completionReasoningText,
   traceRouteEvent,
   logRequest,
+  syntheticToolCallId,
 } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, setFallbackHeaders, exhaustionErrorPayload, setExhaustionHeaders, type AttemptRecord } from '../lib/fallback-loop.js';
 import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
@@ -1640,8 +1641,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             throw new Error(`unparseable inline tool-call dialect from ${route.displayName}: ${text.slice(0, 120)}`);
           }
           console.log(`[Responses] Rescued ${rescue.calls.length} inline tool call(s) from ${route.displayName}`);
-          toolCalls = rescue.calls.map((c, i) => ({
-            id: `call_rescued_${i + 1}`,
+          toolCalls = rescue.calls.map(c => ({
+            id: syntheticToolCallId('rescued'),
             type: 'function' as const,
             function: { name: c.name, arguments: repairToolArguments(c.arguments, toolSchemas.get(c.name)) },
           }));
