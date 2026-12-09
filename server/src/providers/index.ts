@@ -569,6 +569,22 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://router.requesty.ai/v1',
 }));
 
+// Vercel AI Gateway — OpenAI-compatible gateway (ai-gateway.vercel.sh/v1).
+// Every Vercel team gets a free tier covering a subset of the catalog with
+// lower per-model rate limits (429 on cap, retry after a short wait) and a
+// $5/month credit that starts on the first request; purchasing credits moves
+// the account to the paid tier and the monthly free credit no longer applies
+// (pricing page last updated 2026-11-13). /v1/models answers 200 without a key,
+// so validation probes /v1/credits, which 401s for a missing/invalid key
+// (live-probed 2026-12-10). Catalog rows live in the hosted catalog (premium
+// now, free after the 30-day age gate): only the free-tier subset is eligible.
+register(new OpenAICompatProvider({
+  platform: 'vercel',
+  name: 'Vercel AI Gateway',
+  baseUrl: 'https://ai-gateway.vercel.sh/v1',
+  validateUrl: 'https://ai-gateway.vercel.sh/v1/credits',
+}));
+
 // NavyAI — OpenAI-compatible unified API (api.navy/v1). Free key from the
 // Discord-backed dashboard; the free plan is 150K tokens/day and 20 RPM.
 // Live smoke tests required an explicit User-Agent header.

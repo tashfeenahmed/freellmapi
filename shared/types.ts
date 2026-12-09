@@ -244,6 +244,14 @@ export type Platform =
   // Requesty — OpenAI-compatible router with no-card free models/credits.
   // Catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'requesty'
+  // Vercel AI Gateway — OpenAI-compatible gateway (ai-gateway.vercel.sh/v1).
+  // Every Vercel team gets a free tier covering a subset of the catalog with
+  // lower per-model rate limits (429 on cap, retry after a short wait). The
+  // free tier includes a $5/month credit that starts on the first request and
+  // stops applying once credits are purchased (pricing page last updated
+  // 2026-11-13). /v1/models is public, so key validation probes /v1/credits.
+  // Catalog rows live in the hosted catalog (premium now, free after 30 days).
+  | 'vercel'
   // NavyAI — OpenAI-compatible unified API. Free plan is 150K tokens/day and
   // 20 RPM; catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'navy'

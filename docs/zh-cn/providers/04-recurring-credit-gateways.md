@@ -37,3 +37,15 @@ Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出�
 ElectronHub 的嵌入使用 `/v1/embeddings`，编码为 float，与聊天共用同一个每周钱包。接受向量之前，会检查返回的模型 ID、维度、向量值是否有限以及批次索引。迁移中不附带任何嵌入模型行。
 
 来源：[Inferbase 定价](https://inferbase.ai/pricing)、[SimpleLLM API](https://simplellm.eu/docs/)、[SimpleLLM 限额](https://simplellm.eu/docs/reference/getRateLimit.html)、[ElectronHub 嵌入](https://docs.electronhub.ai/api-reference/embeddings)。
+
+## Vercel AI Gateway
+
+2026 年 12 月 10 日加入。`vercel` 使用现成的 `OpenAICompatProvider`，基础 URL 为 `https://ai-gateway.vercel.sh/v1`；模型行只通过经过签名的目录下发。`GET /v1/models` 公开可访问（无密钥返回 200；2026-12-10 实测 532 行，其中 28 个嵌入模型），因此密钥校验探测 `GET /v1/credits`，缺失或无效密钥时返回 401。
+
+| 提供方 | API 基础 URL | 只读密钥校验 | 共享免费额度 |
+| --- | --- | --- | --- |
+| `vercel` | `https://ai-gateway.vercel.sh/v1` | `GET /v1/credits` | 每个团队都有免费档，覆盖目录中的一部分模型，且每个模型的限流更低（达上限即 429，稍候重试），并包含**每月 $5 额度**；额度从首次请求开始，购买额度后不再适用（定价页最后更新于 2026-11-13）。 |
+
+导入 `VERCEL_API_KEY` 或 `AI_GATEWAY_API_KEY`，或在密钥页选择对应的提供方。嵌入使用 `/v1/embeddings`，与聊天共用同一份账户额度；迁移中不附带任何嵌入模型行。错误遵循 `{ error: { message, type, param, code } }`：401 表示鉴权失败，402 表示没有正余额或已达到预算，429 表示限流。
+
+来源：[Vercel AI Gateway 定价](https://vercel.com/docs/ai-gateway/pricing)、[限流](https://vercel.com/docs/ai-gateway/rate-limits)、[鉴权](https://vercel.com/docs/ai-gateway/authentication)。

@@ -733,6 +733,9 @@ describe('OpenAICompatProvider - platform instances', () => {
     { platform: 'opencode',   name: 'OpenCode Zen',  baseUrl: 'https://opencode.ai/zen/v1' },
     { platform: 'aion',       name: 'Aion Labs',     baseUrl: 'https://api.aionlabs.ai/v1' },
     { platform: 'requesty',   name: 'Requesty',      baseUrl: 'https://router.requesty.ai/v1' },
+    // vercel's /v1/models is public (200 with no key), so it carries a
+    // validateUrl pointing at /v1/credits; chat routing is stock openai-compat.
+    { platform: 'vercel',     name: 'Vercel AI Gateway', baseUrl: 'https://ai-gateway.vercel.sh/v1' },
     { platform: 'navy',       name: 'NavyAI',        baseUrl: 'https://api.navy/v1' },
     { platform: 'nara',       name: 'NaraRouter',    baseUrl: 'https://router.bynara.id/v1' },
     { platform: 'sealion',    name: 'SEA-LION',      baseUrl: 'https://api.sea-lion.ai/v1' },

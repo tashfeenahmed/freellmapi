@@ -230,6 +230,8 @@ export const EMBEDDING_PLATFORMS = new Set([
   'llmtr',
   'silvr',
   'freeai',
+  // Vercel AI Gateway exposes an OpenAI-compatible POST /embeddings.
+  'vercel',
 ]);
 
 interface ProviderCallResult {
@@ -607,6 +609,8 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       return openAiStyleEmbed('https://integrate.api.nvidia.com/v1/embeddings', row.platform, key, row.model_id, inputs, { input_type: inputType ?? 'query' }, dimensions);
     case 'openrouter':
       return openAiStyleEmbed('https://openrouter.ai/api/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
+    case 'vercel':
+      return openAiStyleEmbed('https://ai-gateway.vercel.sh/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'sealion':
       return openAiStyleEmbed('https://api.sea-lion.ai/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'speka':
