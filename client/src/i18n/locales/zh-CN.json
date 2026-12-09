@@ -309,7 +309,23 @@
     "disableAll": "全部停用",
     "enableAllHint": "启用所有显示的模型，然后保存",
     "disableAllHint": "停用所有显示的模型，然后保存",
-    "enabledOfShown": "显示的 {shown} 个模型中有 {enabled} 个在链中"
+    "enabledOfShown": "显示的 {shown} 个模型中有 {enabled} 个在链中",
+    "egressHeading": "网络路由",
+    "egressInherit": "继承",
+    "egressDirect": "直接连接",
+    "egressProxy": "通过代理",
+    "egressProxyUrl": "代理或 VPN 地址",
+    "egressGlobalProxy": "全局代理",
+    "egressViaProxy": "通过代理 {host}",
+    "egressInheritNow": "使用密钥、提供方和全局设置。当前：{route}。",
+    "egressProxyEmpty": "留空则使用全局代理地址。",
+    "egressHint": "只有此提供方的这个模型使用此路由。健康检查和重试也使用它。",
+    "egressTest": "测试路由",
+    "egressTestOk": "已在 {ms} ms 内连接到提供方",
+    "egressTestFail": "无法连接到提供方：{reason}",
+    "egressBadgeProxy": "代理",
+    "egressAccordion": "代理设置",
+    "egressInheritShort": "继承（{route}）"
   },
   "strategies": {
     "explore": "探索未测模型",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "无法复制到剪贴板",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "使用独立路由的模型",
+    "modelRoutesHint": "这些模型不使用上方设置。请在模型页面中更改。",
+    "modelRoutesReset": "重置",
+    "modelRoutesResetAll": "全部重置"
   },
   "backups": {
     "title": "备份",

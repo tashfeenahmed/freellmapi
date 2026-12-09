@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Şəbəkə marşrutu",
+    "egressInherit": "Defolt",
+    "egressDirect": "Birbaşa bağlantı",
+    "egressProxy": "Proxy vasitəsilə",
+    "egressProxyUrl": "Proxy və ya VPN ünvanı",
+    "egressGlobalProxy": "qlobal proxy",
+    "egressViaProxy": "Proxy {host} vasitəsilə",
+    "egressInheritNow": "Açar, təminatçı və qlobal ayarlardan istifadə edir. İndi: {route}.",
+    "egressProxyEmpty": "Boş qalsa, qlobal proxy ünvanı istifadə olunur.",
+    "egressHint": "Bu marşrutdan yalnız bu təminatçının modeli istifadə edir. Sağlamlıq yoxlamaları və təkrar cəhdlər də ondan istifadə edir.",
+    "egressTest": "Marşrutu yoxla",
+    "egressTestOk": "Təminatçıya {ms} ms-də çatıldı",
+    "egressTestFail": "Təminatçıya çatmaq mümkün olmadı: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxy ayarları",
+    "egressInheritShort": "Defolt ({route})"
   },
   "strategies": {
     "explore": "Ölçülməmiş modelləri araşdır",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Öz marşrutu olan modellər",
+    "modelRoutesHint": "Bu modellər yuxarıdakı ayarlara məhəl qoymur. Birini model səhifəsində dəyişin.",
+    "modelRoutesReset": "Sıfırla",
+    "modelRoutesResetAll": "Hamısını sıfırla"
   },
   "backups": {
     "title": "Backups",

@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Tinklo maršrutas",
+    "egressInherit": "Paveldėti",
+    "egressDirect": "Tiesioginis ryšys",
+    "egressProxy": "Per proxy",
+    "egressProxyUrl": "Proxy arba VPN adresas",
+    "egressGlobalProxy": "bendrasis proxy",
+    "egressViaProxy": "Per proxy {host}",
+    "egressInheritNow": "Naudoja rakto, tiekėjo ir bendruosius nustatymus. Dabar: {route}.",
+    "egressProxyEmpty": "Jei tuščia, naudojamas bendrojo proxy adresas.",
+    "egressHint": "Šį maršrutą naudoja tik šio tiekėjo modelis. Būklės patikros ir pakartojimai taip pat jį naudoja.",
+    "egressTest": "Tikrinti maršrutą",
+    "egressTestOk": "Tiekėjas pasiektas per {ms} ms",
+    "egressTestFail": "Nepavyko pasiekti tiekėjo: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxy nustatymai",
+    "egressInheritShort": "Paveldėti ({route})"
   },
   "strategies": {
     "explore": "Tyrinėti neišmatuotus modelius",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modeliai su savo maršrutu",
+    "modelRoutesHint": "Šie modeliai nepaiso aukščiau esančių nustatymų. Keiskite modelio puslapyje.",
+    "modelRoutesReset": "Atkurti",
+    "modelRoutesResetAll": "Atkurti visus"
   },
   "backups": {
     "title": "Backups",

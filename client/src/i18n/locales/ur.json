@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "نیٹ ورک راستہ",
+    "egressInherit": "ڈیفالٹ استعمال کریں",
+    "egressDirect": "براہ راست کنکشن",
+    "egressProxy": "پراکسی کے ذریعے",
+    "egressProxyUrl": "پراکسی یا VPN کا پتہ",
+    "egressGlobalProxy": "عالمی پراکسی",
+    "egressViaProxy": "پراکسی {host} کے ذریعے",
+    "egressInheritNow": "کلید، فراہم کنندہ اور عالمی ترتیبات استعمال کرتا ہے۔ ابھی: {route}۔",
+    "egressProxyEmpty": "خالی ہو تو عالمی پراکسی کا پتہ استعمال ہوتا ہے۔",
+    "egressHint": "یہ راستہ صرف اس فراہم کنندہ کا یہ ماڈل استعمال کرتا ہے۔ صحت کی جانچ اور دوبارہ کوششیں بھی اسی کو استعمال کرتی ہیں۔",
+    "egressTest": "راستہ جانچیں",
+    "egressTestOk": "فراہم کنندہ تک {ms} ms میں رسائی ہوئی",
+    "egressTestFail": "فراہم کنندہ تک رسائی نہیں ہو سکی: {reason}",
+    "egressBadgeProxy": "پراکسی",
+    "egressAccordion": "پراکسی کی ترتیبات",
+    "egressInheritShort": "ڈیفالٹ ({route})"
   },
   "strategies": {
     "explore": "غیر پیمائش شدہ ماڈلز دریافت کریں",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "اپنے راستے والے ماڈلز",
+    "modelRoutesHint": "یہ ماڈلز اوپر کی ترتیبات کو نظر انداز کرتے ہیں۔ ماڈل کے صفحے پر تبدیل کریں۔",
+    "modelRoutesReset": "ری سیٹ",
+    "modelRoutesResetAll": "سب ری سیٹ کریں"
   },
   "backups": {
     "title": "Backups",

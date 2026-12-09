@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "নেটওয়ার্ক রুট",
+    "egressInherit": "ডিফল্ট",
+    "egressDirect": "সরাসরি সংযোগ",
+    "egressProxy": "প্রক্সির মাধ্যমে",
+    "egressProxyUrl": "প্রক্সি বা VPN ঠিকানা",
+    "egressGlobalProxy": "গ্লোবাল প্রক্সি",
+    "egressViaProxy": "প্রক্সি {host} এর মাধ্যমে",
+    "egressInheritNow": "কী, প্রদানকারী এবং গ্লোবাল সেটিংস ব্যবহার করে। এখন: {route}।",
+    "egressProxyEmpty": "খালি থাকলে গ্লোবাল প্রক্সি ঠিকানা ব্যবহার হয়।",
+    "egressHint": "শুধু এই প্রদানকারীর মডেল এই রুট ব্যবহার করে। হেলথ চেক এবং পুনরায় চেষ্টাও এটি ব্যবহার করে।",
+    "egressTest": "রুট পরীক্ষা করুন",
+    "egressTestOk": "{ms} ms এ প্রদানকারীর কাছে পৌঁছেছে",
+    "egressTestFail": "প্রদানকারীর কাছে পৌঁছানো যায়নি: {reason}",
+    "egressBadgeProxy": "প্রক্সি",
+    "egressAccordion": "প্রক্সি সেটিংস",
+    "egressInheritShort": "ডিফল্ট ({route})"
   },
   "strategies": {
     "explore": "অপরিমাপিত মডেল অন্বেষণ করুন",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "নিজস্ব রুটসহ মডেল",
+    "modelRoutesHint": "এই মডেলগুলো উপরের সেটিংস উপেক্ষা করে। মডেলের পাতায় পরিবর্তন করুন।",
+    "modelRoutesReset": "রিসেট",
+    "modelRoutesResetAll": "সব রিসেট"
   },
   "backups": {
     "title": "Backups",

@@ -309,7 +309,23 @@
     "disableAll": "Выключить все",
     "enableAllHint": "Включить все показанные модели, затем сохранить",
     "disableAllHint": "Выключить все показанные модели, затем сохранить",
-    "enabledOfShown": "В цепочке {enabled} из {shown} показанных моделей"
+    "enabledOfShown": "В цепочке {enabled} из {shown} показанных моделей",
+    "egressHeading": "Сетевой маршрут",
+    "egressInherit": "Наследовать",
+    "egressDirect": "Прямое подключение",
+    "egressProxy": "Через прокси",
+    "egressProxyUrl": "Адрес прокси или VPN",
+    "egressGlobalProxy": "глобальный прокси",
+    "egressViaProxy": "Через прокси {host}",
+    "egressInheritNow": "Использует настройки ключа, провайдера и глобальные настройки. Сейчас: {route}.",
+    "egressProxyEmpty": "Если пусто, используется адрес глобального прокси.",
+    "egressHint": "Этот маршрут использует только эта модель провайдера. Проверки состояния и повторы тоже идут по нему.",
+    "egressTest": "Проверить маршрут",
+    "egressTestOk": "Провайдер доступен за {ms} мс",
+    "egressTestFail": "Не удалось связаться с провайдером: {reason}",
+    "egressBadgeProxy": "Прокси",
+    "egressAccordion": "Настройки прокси",
+    "egressInheritShort": "Наследовать ({route})"
   },
   "strategies": {
     "explore": "Исследовать неизмеренные модели",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Модели со своим маршрутом",
+    "modelRoutesHint": "Эти модели не используют настройки выше. Измените маршрут на странице модели.",
+    "modelRoutesReset": "Сбросить",
+    "modelRoutesResetAll": "Сбросить все"
   },
   "backups": {
     "title": "Backups",

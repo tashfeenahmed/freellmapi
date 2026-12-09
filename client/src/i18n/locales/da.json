@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Netværksrute",
+    "egressInherit": "Arv",
+    "egressDirect": "Direkte forbindelse",
+    "egressProxy": "Via en proxy",
+    "egressProxyUrl": "Proxy- eller VPN-adresse",
+    "egressGlobalProxy": "global proxy",
+    "egressViaProxy": "Via proxy {host}",
+    "egressInheritNow": "Bruger nøglens, udbyderens og de globale indstillinger. Nu: {route}.",
+    "egressProxyEmpty": "Tom bruger den globale proxyadresse.",
+    "egressHint": "Kun denne udbyders model bruger denne rute. Sundhedstjek og genforsøg bruger den også.",
+    "egressTest": "Test rute",
+    "egressTestOk": "Nåede udbyderen på {ms} ms",
+    "egressTestFail": "Kunne ikke nå udbyderen: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxyindstillinger",
+    "egressInheritShort": "Arv ({route})"
   },
   "strategies": {
     "explore": "Udforsk umålte modeller",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modeller med egen rute",
+    "modelRoutesHint": "Disse modeller ignorerer indstillingerne ovenfor. Skift en på dens modelside.",
+    "modelRoutesReset": "Nulstil",
+    "modelRoutesResetAll": "Nulstil alle"
   },
   "backups": {
     "title": "Backups",

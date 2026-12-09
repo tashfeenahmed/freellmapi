@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "נתיב רשת",
+    "egressInherit": "ירושה",
+    "egressDirect": "חיבור ישיר",
+    "egressProxy": "דרך פרוקסי",
+    "egressProxyUrl": "כתובת פרוקסי או VPN",
+    "egressGlobalProxy": "פרוקסי גלובלי",
+    "egressViaProxy": "דרך פרוקסי {host}",
+    "egressInheritNow": "משתמש בהגדרות המפתח, הספק וההגדרות הגלובליות. כעת: {route}.",
+    "egressProxyEmpty": "אם ריק, נעשה שימוש בכתובת הפרוקסי הגלובלי.",
+    "egressHint": "רק המודל הזה של הספק משתמש בנתיב הזה. גם בדיקות תקינות וניסיונות חוזרים משתמשים בו.",
+    "egressTest": "בדיקת נתיב",
+    "egressTestOk": "הספק הושג תוך {ms} ms",
+    "egressTestFail": "לא ניתן להגיע לספק: {reason}",
+    "egressBadgeProxy": "פרוקסי",
+    "egressAccordion": "הגדרות פרוקסי",
+    "egressInheritShort": "ירושה ({route})"
   },
   "strategies": {
     "explore": "חקירת דגמים שטרם נמדדו",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "מודלים עם נתיב משלהם",
+    "modelRoutesHint": "מודלים אלה מתעלמים מההגדרות שלמעלה. שנו אותם בדף המודל.",
+    "modelRoutesReset": "איפוס",
+    "modelRoutesResetAll": "איפוס הכול"
   },
   "backups": {
     "title": "Backups",

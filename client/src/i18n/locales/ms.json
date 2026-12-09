@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Laluan rangkaian",
+    "egressInherit": "Warisi",
+    "egressDirect": "Sambungan terus",
+    "egressProxy": "Melalui proksi",
+    "egressProxyUrl": "Alamat proksi atau VPN",
+    "egressGlobalProxy": "proksi global",
+    "egressViaProxy": "Melalui proksi {host}",
+    "egressInheritNow": "Menggunakan tetapan kunci, penyedia dan global. Kini: {route}.",
+    "egressProxyEmpty": "Jika kosong, alamat proksi global digunakan.",
+    "egressHint": "Hanya model penyedia ini yang menggunakan laluan ini. Semakan kesihatan dan cubaan semula juga menggunakannya.",
+    "egressTest": "Uji laluan",
+    "egressTestOk": "Penyedia dicapai dalam {ms} ms",
+    "egressTestFail": "Tidak dapat mencapai penyedia: {reason}",
+    "egressBadgeProxy": "Proksi",
+    "egressAccordion": "Tetapan proksi",
+    "egressInheritShort": "Warisi ({route})"
   },
   "strategies": {
     "explore": "Teroka model yang belum diukur",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Model dengan laluan sendiri",
+    "modelRoutesHint": "Model ini mengabaikan tetapan di atas. Ubah pada halaman model.",
+    "modelRoutesReset": "Set semula",
+    "modelRoutesResetAll": "Set semula semua"
   },
   "backups": {
     "title": "Backups",

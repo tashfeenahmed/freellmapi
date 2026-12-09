@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "مسیر شبکه",
+    "egressInherit": "پیش‌فرض",
+    "egressDirect": "اتصال مستقیم",
+    "egressProxy": "از طریق پراکسی",
+    "egressProxyUrl": "نشانی پراکسی یا VPN",
+    "egressGlobalProxy": "پراکسی سراسری",
+    "egressViaProxy": "از طریق پراکسی {host}",
+    "egressInheritNow": "از تنظیمات کلید، ارائه دهنده و تنظیمات سراسری استفاده می‌کند. اکنون: {route}.",
+    "egressProxyEmpty": "اگر خالی بماند، نشانی پراکسی سراسری استفاده می‌شود.",
+    "egressHint": "فقط مدل این ارائه دهنده از این مسیر استفاده می‌کند. بررسی سلامت و تلاش‌های دوباره هم از آن استفاده می‌کنند.",
+    "egressTest": "آزمایش مسیر",
+    "egressTestOk": "ارائه دهنده در {ms} ms پاسخ داد",
+    "egressTestFail": "دسترسی به ارائه دهنده ممکن نشد: {reason}",
+    "egressBadgeProxy": "پراکسی",
+    "egressAccordion": "تنظیمات پراکسی",
+    "egressInheritShort": "پیش‌فرض ({route})"
   },
   "strategies": {
     "explore": "کاوش مدل‌های اندازه‌گیری‌نشده",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "مدل‌هایی با مسیر اختصاصی",
+    "modelRoutesHint": "این مدل‌ها تنظیمات بالا را نادیده می‌گیرند. آن را در صفحه مدل تغییر دهید.",
+    "modelRoutesReset": "بازنشانی",
+    "modelRoutesResetAll": "بازنشانی همه"
   },
   "backups": {
     "title": "Backups",

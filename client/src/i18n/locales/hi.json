@@ -309,7 +309,23 @@
     "disableAll": "सभी बंद करें",
     "enableAllHint": "दिखाए गए सभी मॉडल चालू करें, फिर सहेजें",
     "disableAllHint": "दिखाए गए सभी मॉडल बंद करें, फिर सहेजें",
-    "enabledOfShown": "दिखाए गए {shown} में से {enabled} मॉडल चेन में हैं"
+    "enabledOfShown": "दिखाए गए {shown} में से {enabled} मॉडल चेन में हैं",
+    "egressHeading": "नेटवर्क रूट",
+    "egressInherit": "डिफ़ॉल्ट",
+    "egressDirect": "सीधा कनेक्शन",
+    "egressProxy": "प्रॉक्सी के माध्यम से",
+    "egressProxyUrl": "प्रॉक्सी या VPN पता",
+    "egressGlobalProxy": "ग्लोबल प्रॉक्सी",
+    "egressViaProxy": "प्रॉक्सी {host} के माध्यम से",
+    "egressInheritNow": "कुंजी, प्रदाता और ग्लोबल सेटिंग्स का उपयोग करता है। अभी: {route}।",
+    "egressProxyEmpty": "खाली होने पर ग्लोबल प्रॉक्सी पता उपयोग होता है।",
+    "egressHint": "केवल इस प्रदाता का मॉडल यह रूट उपयोग करता है। हेल्थ चेक और पुनः प्रयास भी इसका उपयोग करते हैं।",
+    "egressTest": "रूट जाँचें",
+    "egressTestOk": "{ms} ms में प्रदाता तक पहुँचा",
+    "egressTestFail": "प्रदाता तक नहीं पहुँच सका: {reason}",
+    "egressBadgeProxy": "प्रॉक्सी",
+    "egressAccordion": "प्रॉक्सी सेटिंग्स",
+    "egressInheritShort": "डिफ़ॉल्ट ({route})"
   },
   "strategies": {
     "explore": "बिना मापे गए मॉडल एक्सप्लोर करें",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "अपने रूट वाले मॉडल",
+    "modelRoutesHint": "ये मॉडल ऊपर की सेटिंग्स को अनदेखा करते हैं। इन्हें मॉडल पेज पर बदलें।",
+    "modelRoutesReset": "रीसेट",
+    "modelRoutesResetAll": "सभी रीसेट करें"
   },
   "backups": {
     "title": "Backups",

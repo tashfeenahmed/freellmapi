@@ -309,7 +309,23 @@
     "disableAll": "Tout désactiver",
     "enableAllHint": "Activer tous les modèles affichés, puis enregistrer",
     "disableAllHint": "Désactiver tous les modèles affichés, puis enregistrer",
-    "enabledOfShown": "{enabled} des {shown} modèles affichés sont dans la chaîne"
+    "enabledOfShown": "{enabled} des {shown} modèles affichés sont dans la chaîne",
+    "egressHeading": "Route réseau",
+    "egressInherit": "Hériter",
+    "egressDirect": "Connexion directe",
+    "egressProxy": "Via un proxy",
+    "egressProxyUrl": "Adresse du proxy ou VPN",
+    "egressGlobalProxy": "proxy global",
+    "egressViaProxy": "Via le proxy {host}",
+    "egressInheritNow": "Utilise les paramètres de la clé, du fournisseur et globaux. Actuellement : {route}.",
+    "egressProxyEmpty": "Vide utilise l'adresse du proxy global.",
+    "egressHint": "Seul le modèle de ce fournisseur utilise cette route. Les vérifications d'état et les nouvelles tentatives l'utilisent aussi.",
+    "egressTest": "Tester la route",
+    "egressTestOk": "Fournisseur atteint en {ms} ms",
+    "egressTestFail": "Impossible d'atteindre le fournisseur : {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Paramètres du proxy",
+    "egressInheritShort": "Hériter ({route})"
   },
   "strategies": {
     "explore": "Explorer les modèles non mesurés",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modèles avec leur propre route",
+    "modelRoutesHint": "Ces modèles ignorent les paramètres ci-dessus. Modifiez-les sur la page du modèle.",
+    "modelRoutesReset": "Réinitialiser",
+    "modelRoutesResetAll": "Tout réinitialiser"
   },
   "backups": {
     "title": "Sauvegardes",

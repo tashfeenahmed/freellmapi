@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "ਨੈੱਟਵਰਕ ਰੂਟ",
+    "egressInherit": "ਡਿਫੌਲਟ ਵਰਤੋ",
+    "egressDirect": "ਸਿੱਧਾ ਕਨੈਕਸ਼ਨ",
+    "egressProxy": "ਪ੍ਰੌਕਸੀ ਰਾਹੀਂ",
+    "egressProxyUrl": "ਪ੍ਰੌਕਸੀ ਜਾਂ VPN ਪਤਾ",
+    "egressGlobalProxy": "ਗਲੋਬਲ ਪ੍ਰੌਕਸੀ",
+    "egressViaProxy": "ਪ੍ਰੌਕਸੀ {host} ਰਾਹੀਂ",
+    "egressInheritNow": "ਕੁੰਜੀ, ਪ੍ਰਦਾਤਾ ਅਤੇ ਗਲੋਬਲ ਸੈਟਿੰਗਾਂ ਵਰਤਦਾ ਹੈ। ਹੁਣ: {route}।",
+    "egressProxyEmpty": "ਖਾਲੀ ਹੋਣ 'ਤੇ ਗਲੋਬਲ ਪ੍ਰੌਕਸੀ ਪਤਾ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।",
+    "egressHint": "ਸਿਰਫ਼ ਇਸ ਪ੍ਰਦਾਤਾ ਦਾ ਇਹ ਮਾਡਲ ਇਹ ਰੂਟ ਵਰਤਦਾ ਹੈ। ਹੈਲਥ ਚੈੱਕ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਵੀ ਇਸਨੂੰ ਵਰਤਦੀਆਂ ਹਨ।",
+    "egressTest": "ਰੂਟ ਟੈਸਟ ਕਰੋ",
+    "egressTestOk": "{ms} ms ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਤੱਕ ਪਹੁੰਚਿਆ",
+    "egressTestFail": "ਪ੍ਰਦਾਤਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ: {reason}",
+    "egressBadgeProxy": "ਪ੍ਰੌਕਸੀ",
+    "egressAccordion": "ਪ੍ਰੌਕਸੀ ਸੈਟਿੰਗਾਂ",
+    "egressInheritShort": "ਡਿਫੌਲਟ ({route})"
   },
   "strategies": {
     "explore": "ਬਿਨਾਂ ਮਾਪੇ ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕਰੋ",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "ਆਪਣੇ ਰੂਟ ਵਾਲੇ ਮਾਡਲ",
+    "modelRoutesHint": "ਇਹ ਮਾਡਲ ਉੱਪਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਵਰਤਦੇ। ਮਾਡਲ ਦੇ ਪੰਨੇ 'ਤੇ ਬਦਲੋ।",
+    "modelRoutesReset": "ਰੀਸੈੱਟ",
+    "modelRoutesResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ"
   },
   "backups": {
     "title": "Backups",

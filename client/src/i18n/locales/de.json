@@ -309,7 +309,23 @@
     "disableAll": "Alle ausschalten",
     "enableAllHint": "Alle angezeigten Modelle einschalten, dann speichern",
     "disableAllHint": "Alle angezeigten Modelle ausschalten, dann speichern",
-    "enabledOfShown": "{enabled} von {shown} angezeigten Modellen sind in der Kette"
+    "enabledOfShown": "{enabled} von {shown} angezeigten Modellen sind in der Kette",
+    "egressHeading": "Netzwerkroute",
+    "egressInherit": "Übernehmen",
+    "egressDirect": "Direkte Verbindung",
+    "egressProxy": "Über einen Proxy",
+    "egressProxyUrl": "Proxy- oder VPN-Adresse",
+    "egressGlobalProxy": "globaler Proxy",
+    "egressViaProxy": "Über Proxy {host}",
+    "egressInheritNow": "Nutzt die Einstellungen von Schlüssel, Anbieter und global. Aktuell: {route}.",
+    "egressProxyEmpty": "Leer nutzt die globale Proxy-Adresse.",
+    "egressHint": "Nur das Modell dieses Anbieters nutzt diese Route. Statusprüfungen und Wiederholungen nutzen sie auch.",
+    "egressTest": "Route testen",
+    "egressTestOk": "Anbieter in {ms} ms erreicht",
+    "egressTestFail": "Anbieter nicht erreichbar: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Proxy-Einstellungen",
+    "egressInheritShort": "Übernehmen ({route})"
   },
   "strategies": {
     "explore": "Unvermessene Modelle erkunden",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modelle mit eigener Route",
+    "modelRoutesHint": "Diese Modelle ignorieren die Einstellungen oben. Ändern Sie sie auf der jeweiligen Modellseite.",
+    "modelRoutesReset": "Zurücksetzen",
+    "modelRoutesResetAll": "Alle zurücksetzen"
   },
   "backups": {
     "title": "Backups",

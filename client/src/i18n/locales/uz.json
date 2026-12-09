@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Tarmoq marshruti",
+    "egressInherit": "Meros olish",
+    "egressDirect": "To'g'ridan-to'g'ri ulanish",
+    "egressProxy": "Proksi orqali",
+    "egressProxyUrl": "Proksi yoki VPN manzili",
+    "egressGlobalProxy": "global proksi",
+    "egressViaProxy": "{host} proksi orqali",
+    "egressInheritNow": "Kalit, provayder va global sozlamalardan foydalanadi. Hozir: {route}.",
+    "egressProxyEmpty": "Bo'sh bo'lsa, global proksi manzili ishlatiladi.",
+    "egressHint": "Bu marshrutdan faqat shu provayderning modeli foydalanadi. Holat tekshiruvlari va qayta urinishlar ham undan foydalanadi.",
+    "egressTest": "Marshrutni sinash",
+    "egressTestOk": "Provayderga {ms} ms da ulanildi",
+    "egressTestFail": "Provayderga ulanib bo'lmadi: {reason}",
+    "egressBadgeProxy": "Proksi",
+    "egressAccordion": "Proksi sozlamalari",
+    "egressInheritShort": "Meros ({route})"
   },
   "strategies": {
     "explore": "O'lchanmagan modellarni o'rganish",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "O'z marshrutiga ega modellar",
+    "modelRoutesHint": "Bu modellar yuqoridagi sozlamalarni e'tiborsiz qoldiradi. Model sahifasida o'zgartiring.",
+    "modelRoutesReset": "Tiklash",
+    "modelRoutesResetAll": "Hammasini tiklash"
   },
   "backups": {
     "title": "Backups",

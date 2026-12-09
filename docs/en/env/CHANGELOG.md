@@ -6,6 +6,7 @@ Revision history for `docs/env/`, listing the commits that shaped the runtime co
 
 | Commit | Date | Summary |
 | --- | --- | --- |
+| _(via #1947)_ | 2026-12-09 | feat(proxy): per-model network route. A model can inherit, go direct, or go through its own proxy (or the global address), with no fallback to another path. Stored encrypted in `model_egress`; applies to chat, failover, model test and model probes. |
 | _(via #2217)_ | 2026-12-02 | fix(proxy): make opt-in `STREAM_KEEPALIVE_MS` (off by default, recommended `10000` ms) request-scoped across all streaming routes (OpenAI Chat/Completions, Anthropic `/v1/messages`, Responses `/v1/responses`, Ollama, Gemini), stop it at commit, preserve pre-content failover and protocol-valid in-stream errors, and flush headers only for non-SSE formats. |
 | `46ea0de` | 2026-09-02 | feat(proxy): honor TRUST_PROXY for reverse-proxied client IPs (#1041) — adds `TRUST_PROXY` (`false\|true\|<hops>\|addr/CIDR`, `.env.example:314`, `server/src/lib/config.ts:95-110` `parseTrustProxy`) forwarded to Express `trust proxy` so Analytics + `PROXY_RATE_LIMIT_RPM`/`ADMIN_RATE_LIMIT_RPM` see real client IP; default `false` (no spoof). |
 | `4a8f095` | 2026-09-01 | Prune the quota observation log in 5k-row chunks (#1124) — quota audit trail refinement: chunk `20k→5k` rows (`QUOTA_OBSERVATIONS_PRUNE_CHUNK`) to keep each 60s tick near `250ms` budget (`QUOTA_OBSERVATIONS_PRUNE_BUDGET_MS`, `server/src/services/request-retention.ts:89-90`), backlog drains one chunk per minute until `done`. |

@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "நெட்வொர்க் வழி",
+    "egressInherit": "மரபுரிமை",
+    "egressDirect": "நேரடி இணைப்பு",
+    "egressProxy": "ப்ராக்ஸி வழியாக",
+    "egressProxyUrl": "ப்ராக்ஸி அல்லது VPN முகவரி",
+    "egressGlobalProxy": "உலகளாவிய ப்ராக்ஸி",
+    "egressViaProxy": "ப்ராக்ஸி {host} வழியாக",
+    "egressInheritNow": "விசை, வழங்குநர் மற்றும் உலகளாவிய அமைப்புகளைப் பயன்படுத்துகிறது. இப்போது: {route}.",
+    "egressProxyEmpty": "காலியாக இருந்தால் உலகளாவிய ப்ராக்ஸி முகவரி பயன்படும்.",
+    "egressHint": "இந்த வழங்குநரின் இந்த மாடல் மட்டுமே இந்த வழியைப் பயன்படுத்தும். நிலை சோதனைகளும் மறுமுயற்சிகளும் இதைப் பயன்படுத்தும்.",
+    "egressTest": "வழியைச் சோதி",
+    "egressTestOk": "{ms} ms இல் வழங்குநரை அடைந்தது",
+    "egressTestFail": "வழங்குநரை அடைய முடியவில்லை: {reason}",
+    "egressBadgeProxy": "ப்ராக்ஸி",
+    "egressAccordion": "ப்ராக்ஸி அமைப்புகள்",
+    "egressInheritShort": "மரபுரிமை ({route})"
   },
   "strategies": {
     "explore": "அளவிடப்படாத மாதிரிகளை ஆராயுங்கள்",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "சொந்த வழி கொண்ட மாடல்கள்",
+    "modelRoutesHint": "இந்த மாடல்கள் மேலே உள்ள அமைப்புகளைப் புறக்கணிக்கின்றன. மாடல் பக்கத்தில் மாற்றவும்.",
+    "modelRoutesReset": "மீட்டமை",
+    "modelRoutesResetAll": "அனைத்தையும் மீட்டமை"
   },
   "backups": {
     "title": "Backups",

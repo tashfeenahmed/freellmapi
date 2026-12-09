@@ -309,7 +309,23 @@
     "disableAll": "تعطيل الكل",
     "enableAllHint": "فعّل كل النماذج المعروضة ثم احفظ",
     "disableAllHint": "عطّل كل النماذج المعروضة ثم احفظ",
-    "enabledOfShown": "{enabled} من {shown} من النماذج المعروضة داخل السلسلة"
+    "enabledOfShown": "{enabled} من {shown} من النماذج المعروضة داخل السلسلة",
+    "egressHeading": "مسار الشبكة",
+    "egressInherit": "الافتراضي",
+    "egressDirect": "اتصال مباشر",
+    "egressProxy": "عبر وكيل",
+    "egressProxyUrl": "عنوان الوكيل أو VPN",
+    "egressGlobalProxy": "الوكيل العام",
+    "egressViaProxy": "عبر الوكيل {host}",
+    "egressInheritNow": "يستخدم إعدادات المفتاح والمزود والإعدادات العامة. حاليًا: {route}.",
+    "egressProxyEmpty": "إذا تُرك فارغًا يُستخدم عنوان الوكيل العام.",
+    "egressHint": "يستخدم نموذج هذا المزود فقط هذا المسار. وتستخدمه أيضًا فحوصات الحالة وإعادة المحاولات.",
+    "egressTest": "اختبار المسار",
+    "egressTestOk": "تم الوصول إلى المزود في {ms} ms",
+    "egressTestFail": "تعذر الوصول إلى المزود: {reason}",
+    "egressBadgeProxy": "وكيل",
+    "egressAccordion": "إعدادات الوكيل",
+    "egressInheritShort": "الافتراضي ({route})"
   },
   "strategies": {
     "explore": "استكشاف النماذج غير المقيسة",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "نماذج لها مسار خاص",
+    "modelRoutesHint": "تتجاهل هذه النماذج الإعدادات أعلاه. غيّر أيًا منها في صفحة النموذج.",
+    "modelRoutesReset": "إعادة تعيين",
+    "modelRoutesResetAll": "إعادة تعيين الكل"
   },
   "backups": {
     "title": "Backups",

@@ -309,7 +309,23 @@
     "disableAll": "Disable all",
     "enableAllHint": "Turn on every model shown, then Save",
     "disableAllHint": "Turn off every model shown, then Save",
-    "enabledOfShown": "{enabled} of {shown} shown models are in the chain"
+    "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "egressHeading": "Rută de rețea",
+    "egressInherit": "Moștenește",
+    "egressDirect": "Conexiune directă",
+    "egressProxy": "Prin proxy",
+    "egressProxyUrl": "Adresă proxy sau VPN",
+    "egressGlobalProxy": "proxy global",
+    "egressViaProxy": "Prin proxy {host}",
+    "egressInheritNow": "Folosește setările cheii, furnizorului și globale. Acum: {route}.",
+    "egressProxyEmpty": "Gol folosește adresa proxy globală.",
+    "egressHint": "Doar modelul acestui furnizor folosește această rută. Verificările de stare și reîncercările o folosesc și ele.",
+    "egressTest": "Testează ruta",
+    "egressTestOk": "Furnizor atins în {ms} ms",
+    "egressTestFail": "Furnizorul nu poate fi atins: {reason}",
+    "egressBadgeProxy": "Proxy",
+    "egressAccordion": "Setări proxy",
+    "egressInheritShort": "Moștenește ({route})"
   },
   "strategies": {
     "explore": "Explorează modelele nemăsurate",
@@ -770,7 +786,11 @@
     "groupHandleCopyFailed": "Couldn't copy to the clipboard",
     "capUsagePercent": "{used} of {cap} ({pct}%)",
     "capWarning80": "Over 80% of this cap — the server logs a budget alert at this point.",
-    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset."
+    "capExhaustedWarning": "Cap reached — new requests are rejected until the monthly reset.",
+    "modelRoutes": "Modele cu rută proprie",
+    "modelRoutesHint": "Aceste modele ignoră setările de mai sus. Modifică-le pe pagina modelului.",
+    "modelRoutesReset": "Resetează",
+    "modelRoutesResetAll": "Resetează tot"
   },
   "backups": {
     "title": "Backups",
