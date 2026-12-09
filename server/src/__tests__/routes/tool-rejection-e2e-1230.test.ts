@@ -5,7 +5,7 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { setRoutingStrategy, setExploreEnabled } from '../../services/router.js';
-import { resetToolCapability } from '../../lib/tool-capability.js';
+import { resetToolCapability, TOOL_REJECTION_LIMIT } from '../../lib/tool-capability.js';
 import { clearCooldownsForKey } from '../../services/ratelimit.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 import { addToActiveChain } from '../helpers/chain.js';
@@ -109,24 +109,31 @@ describe('a relay that rejects tool calls stops costing every tool request a hop
     resetToolCapability();
   });
 
-  it('learns from one served tool request and skips the rejected hop afterwards', async () => {
-    // Request 1: bad is first, rejects with 400, good serves it.
-    const first = await chat(true);
-    expect(first.status).toBe(200);
-    expect(first.body.choices[0].message.content).toBe('OK');
-    expect(bad.hits.tools).toBe(1);
-    expect(good.hits.tools).toBe(1);
+  it('defers the relay for tool requests once it rejected enough distinct ones, and only for those', async () => {
+    // bad is first, rejects with 400, good serves it. One served request is
+    // not enough evidence against bad (Bug 4): it stays first for tool
+    // requests until it has rejected TOOL_REJECTION_LIMIT distinct ones. A
+    // plain turn after each keeps bad's general health clean, so only the
+    // tool evidence decides where a tool request lands.
+    for (let i = 1; i <= TOOL_REJECTION_LIMIT; i++) {
+      const res = await chat(true);
+      expect(res.status).toBe(200);
+      expect(res.body.choices[0].message.content).toBe('OK');
+      expect(bad.hits.tools).toBe(i);
+      expect(good.hits.tools).toBe(i);
+      expect((await chat(false)).status).toBe(200);
+      expect(bad.hits.plain).toBe(i);
+    }
 
-    // Requests 2 and 3: good proved the request was fine, so bad is tried last
-    // and is never reached.
+    // From then on bad is tried last for tool requests and is never reached.
     for (let i = 0; i < 2; i++) expect((await chat(true)).status).toBe(200);
-    expect(bad.hits.tools).toBe(1);
-    expect(good.hits.tools).toBe(3);
+    expect(bad.hits.tools).toBe(TOOL_REJECTION_LIMIT);
+    expect(good.hits.tools).toBe(TOOL_REJECTION_LIMIT + 2);
 
     // Plain chat is untouched: bad is still first in line and serves it.
     const plain = await chat(false);
     expect(plain.status).toBe(200);
-    expect(bad.hits.plain).toBe(1);
+    expect(bad.hits.plain).toBe(TOOL_REJECTION_LIMIT + 1);
     expect(good.hits.plain).toBe(0);
   });
 });

@@ -164,15 +164,26 @@ describe('tool-request rejections are remembered per model (#1230)', () => {
 });
 
 describe('a served tool request settles who was at fault (#1230)', () => {
-  it('defers the models that rejected the same request straight away', () => {
+  // Bug 4: one request is not enough evidence. A model whose 400 was followed
+  // by another model's success used to be deferred for 6h on the spot.
+  it('a success elsewhere does not defer the models that rejected the same request', () => {
     const state = toolState();
     recordRetryableFailure(routeFor(models[0], keyA), BAD_REQUEST(), state);
     recordRetryableFailure(routeFor(models[1], keyA), BAD_REQUEST(), state);
-    expect(benched(models[0])).toBe(false);
     recordUpstreamSuccess(routeFor(models[2], keyA), 100, state);
-    expect(benched(models[0])).toBe(true);
-    expect(benched(models[1])).toBe(true);
+    expect(benched(models[0])).toBe(false);
+    expect(benched(models[1])).toBe(false);
     expect(benched(models[2])).toBe(false);
+  });
+
+  it('those rejections still count, so the limit of distinct requests defers the model', () => {
+    for (let i = 0; i < TOOL_REJECTION_LIMIT; i++) {
+      expect(benched(models[0])).toBe(false);
+      const state = toolState();
+      recordRetryableFailure(routeFor(models[0], keyA), BAD_REQUEST(), state);
+      recordUpstreamSuccess(routeFor(models[2], keyA), 100, state);
+    }
+    expect(benched(models[0])).toBe(true);
   });
 
   it('clears a model that serves a tool request after all', () => {

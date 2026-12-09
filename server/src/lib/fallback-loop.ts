@@ -55,7 +55,7 @@ import {
   isStreamTruncatedError,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
-import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
+import { clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
 import { parseProviderReportedSize } from './provider-size-parser.js';
 import { checkKeyHealth, markKeyHealthyFromRequest } from '../services/health.js';
 import { noteModelRetirementSignal } from '../services/model-retirement.js';
@@ -788,14 +788,16 @@ export function recordAuthFailure(route: RouteResult, state: FallbackState): voi
  * (the provider's usage.total_tokens for non-stream, an estimate for stream).
  */
 export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: number, state?: FallbackState): void {
-  // A tool-carrying request that was served proves two things (#1230): this
-  // model does handle tools, and the request itself was well-formed, so the
-  // models that answered it with a 400 earlier in this chain are the ones at
-  // fault. Defer those for tool requests without waiting for more evidence.
+  // A tool-carrying request that was served proves this model does handle
+  // tools (#1230), so its own rejection record is cleared. It does NOT condemn
+  // the models that answered the same request with a 400 earlier in the chain
+  // (Bug 4): a 400 can come from a strictness the winner happens to tolerate,
+  // and benching on one request let a single odd turn push a healthy model to
+  // the back for every agent for hours. Those rejections were already counted
+  // by noteToolRejection, which benches only after TOOL_REJECTION_LIMIT
+  // distinct requests.
   if (state?.wantsTools === true) {
-    const winner = toolCapabilityKey(route.platform, route.modelId, route.endpointScope);
-    clearToolRejections(winner);
-    for (const tk of state.toolRejects ?? []) if (tk !== winner) benchForTools(tk);
+    clearToolRejections(toolCapabilityKey(route.platform, route.modelId, route.endpointScope));
   }
   recordRequest(route.platform, route.modelId, route.keyId);
   recordTokens(route.platform, route.modelId, route.keyId, rateLimitTokens);
