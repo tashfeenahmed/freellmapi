@@ -46,7 +46,7 @@ import {
 import { sanitizeProviderErrorMessage } from './error-redaction.js';
 import { newClientAbortError, isUpstreamClassificationOutput } from './error-classify.js';
 import { logRequest } from './request-log.js';
-import { getStickyModel, setStickyModel, type SessionScope } from '../routes/proxy.js';
+import { getStickyModel, setStickyModel, getSessionKey, type SessionScope } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
 
 export interface InboundChatRequest {
@@ -229,6 +229,8 @@ export async function runInboundChat(
   const schemas = toolSchemaMap(input.tools);
 
   const options: CompletionOptions = {
+    // Scopes per-conversation provider state (Google's thought signatures).
+    sessionKey: getSessionKey(input.messages, input.sessionId) || undefined,
     temperature: input.temperature,
     max_tokens: maxTokens,
     top_p: input.topP,

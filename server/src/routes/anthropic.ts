@@ -23,7 +23,7 @@ import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { convertDocumentBlock, documentRejectionMessage } from '../lib/anthropic-documents.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { logRequest } from '../lib/request-log.js';
-import { extractApiToken, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages, sessionScopeFor, isStickySideRequest, type SessionScope } from './proxy.js';
+import { extractApiToken, getStickyModel, setStickyModel, getSessionKey, providerSafeStop, sessionIdentityMessages, sessionScopeFor, isStickySideRequest, type SessionScope } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, type ExhaustionBody, setFallbackHeaders, setExhaustionHeaders, type AttemptRecord, type FallbackState, REASONING_HOLD_MAX_MS } from '../lib/fallback-loop.js';
 import { routedViaValue } from '../lib/header-value.js';
 import { keepalivePinger, startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
@@ -761,7 +761,12 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // when the wall-clock retry budget expires mid-attempt, canceling the
   // in-flight upstream instead of waiting for a stalled attempt to time out.
   const hedgeAbort = new AbortController();
-  const dispatchOptions = { ...completionOptions, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) };
+  const dispatchOptions = {
+    ...completionOptions,
+    signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]),
+    // Scopes per-conversation provider state (Google's thought signatures).
+    sessionKey: getSessionKey(sessionMessages, sessionScope) || undefined,
+  };
 
   // Decision routing (#1354): with the 'decision' strategy on, a decision
   // model picks which preset (Smartest / Fastest / Balanced / Most reliable)

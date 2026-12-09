@@ -411,7 +411,7 @@ export function sessionKeyFor(messages: ChatMessage[], scope: SessionScope, stra
   return scopedSessionKey(messages, scope, strategyKey);
 }
 
-function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string | SessionScope, strategyKey?: string): string {
+export function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string | SessionScope, strategyKey?: string): string {
   if (typeof sessionIdHeader === 'object' && sessionIdHeader !== null) {
     return scopedSessionKey(messages, sessionIdHeader, strategyKey);
   }
@@ -2586,6 +2586,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // which do not change as the conversation grows. The same-model +
   // field-actually-missing gates below still guard a mis-keyed restore.
   const reasoningSessionKey = getSessionKey(sessionMessages, sessionScope, strategyKey);
+  // Per-conversation provider state (Google's thought signatures) is scoped by
+  // this; no strategy in it, so switching profiles mid-conversation keeps it.
+  const conversationKey = getSessionKey(sessionMessages, sessionScope) || undefined;
   // A handoff can only fire when a prior model is on record for this session.
   // Check after recordIncomingMessages, which clears the prior model on a
   // fresh conversation. Stable across the retry loop (the prior model only
@@ -2890,7 +2893,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         try {
           const gen = route.provider.streamChatCompletion(
             route.apiKey, outboundMessages, route.modelId,
-            { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, stream_options: parsed.data.stream_options, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]), onSseComment: ping },
+            { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, stream_options: parsed.data.stream_options, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]), onSseComment: ping, sessionKey: conversationKey },
             quotaContextForRoute(route, 'chat/completions'),
           );
 
@@ -3292,7 +3295,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       } else {
         const result = await route.provider.chatCompletion(
           route.apiKey, outboundMessages, route.modelId,
-          { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) },
+          { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]), sessionKey: conversationKey },
           quotaContextForRoute(route, 'chat/completions'),
         );
 

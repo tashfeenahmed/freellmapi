@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { ChatMessage } from '@freellmapi/shared/types.js';
 import { GoogleProvider } from '../../providers/google.js';
 import { isStreamTruncatedError } from '../../lib/error-classify.js';
 
@@ -882,6 +883,154 @@ describe('GoogleProvider', () => {
     expect(toolDeltas[0].function.name).toBe('get_weather');
     expect(toolDeltas[0].function.arguments).toBe('{"city":"Karachi"}');
     expect(chunks[chunks.length - 1].choices[0].finish_reason).toBe('tool_calls');
+  });
+
+  // ── Thought signatures belong to one conversation ─────────────────────────
+  // Two agents making the same call (same tool, same arguments) used to share
+  // the name/arguments cache key, so one agent's signature was replayed with
+  // the other agent's history. CompletionOptions.sessionKey scopes the cache.
+  // Each test uses arguments no other test uses: the cache is module-global.
+
+  function toolCallReply(sig: string, call: { id?: string; name: string; args: Record<string, unknown> }): any {
+    return {
+      ok: true,
+      json: () => Promise.resolve({
+        candidates: [{
+          content: { parts: [{ thoughtSignature: sig, functionCall: call }] },
+          finishReason: 'STOP',
+        }],
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+      }),
+    };
+  }
+
+  function textReply(): any {
+    return {
+      ok: true,
+      json: () => Promise.resolve({
+        candidates: [{ content: { parts: [{ text: 'done' }] }, finishReason: 'STOP' }],
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+      }),
+    };
+  }
+
+  // The client echoes the call back under an id it rewrote, so only the
+  // name/arguments key can find the signature.
+  function replayOf(name: string, args: string, id: string): ChatMessage[] {
+    return [
+      { role: 'user', content: 'Check the repo' },
+      { role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name, arguments: args } }] },
+      { role: 'tool', tool_call_id: id, content: 'ok' },
+    ];
+  }
+
+  function replayedSignature(body: any): string | undefined {
+    return body.contents.find((c: any) => c.role === 'model')?.parts[0]?.thoughtSignature;
+  }
+
+  it('keeps each conversation\'s thought signature when two make the same call', async () => {
+    const bodies: any[] = [];
+    const replies = [
+      toolCallReply('sig_conv_A', { id: 'gem_conv_a', name: 'run_shell', args: { cmd: 'git status #scope-1' } }),
+      toolCallReply('sig_conv_B', { id: 'gem_conv_b', name: 'run_shell', args: { cmd: 'git status #scope-1' } }),
+      textReply(),
+    ];
+    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      bodies.push(JSON.parse((init as any).body));
+      return replies[bodies.length - 1];
+    });
+
+    const ask: ChatMessage[] = [{ role: 'user', content: 'Check the repo' }];
+    await provider.chatCompletion('test-key', ask, 'gemini-2.5-pro', { sessionKey: 'conv-A' });
+    await provider.chatCompletion('test-key', ask, 'gemini-2.5-pro', { sessionKey: 'conv-B' });
+    await provider.chatCompletion(
+      'test-key',
+      replayOf('run_shell', '{"cmd":"git status #scope-1"}', 'toolu_rewritten_a'),
+      'gemini-2.5-pro',
+      { sessionKey: 'conv-A' },
+    );
+
+    expect(replayedSignature(bodies[2])).toBe('sig_conv_A');
+  });
+
+  it('does not replay one conversation\'s signature in another', async () => {
+    const bodies: any[] = [];
+    const replies = [
+      toolCallReply('sig_only_C', { id: 'gem_conv_c', name: 'read_file', args: { path: 'README.md#scope-2' } }),
+      textReply(),
+    ];
+    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      bodies.push(JSON.parse((init as any).body));
+      return replies[bodies.length - 1];
+    });
+
+    await provider.chatCompletion('test-key', [{ role: 'user', content: 'Read it' }], 'gemini-2.5-pro', { sessionKey: 'conv-C' });
+    await provider.chatCompletion(
+      'test-key',
+      replayOf('read_file', '{"path":"README.md#scope-2"}', 'toolu_rewritten_d'),
+      'gemini-2.5-pro',
+      { sessionKey: 'conv-D' },
+    );
+
+    // Conversation D never got this call: the documented sentinel, not C's.
+    expect(replayedSignature(bodies[1])).toBe('context_engineering_is_the_way_to_go');
+  });
+
+  it('scopes thought signatures on the streaming path too', async () => {
+    let replayBody: any;
+    vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(sseResponse([
+        'data: {"candidates":[{"content":{"parts":[{"thoughtSignature":"sig_stream_E","functionCall":{"id":"gem_stream_e","name":"list_dir","args":{"path":"src#scope-3"}}}]}}]}\n\n',
+        'data: {"candidates":[{"content":{"parts":[]},"finishReason":"STOP"}]}\n\n',
+      ]))
+      .mockResolvedValueOnce(sseResponse([
+        'data: {"candidates":[{"content":{"parts":[{"thoughtSignature":"sig_stream_F","functionCall":{"id":"gem_stream_f","name":"list_dir","args":{"path":"src#scope-3"}}}]}}]}\n\n',
+        'data: {"candidates":[{"content":{"parts":[]},"finishReason":"STOP"}]}\n\n',
+      ]))
+      .mockImplementationOnce(async (_url, init) => {
+        replayBody = JSON.parse((init as any).body);
+        return sseResponse([
+          'data: {"candidates":[{"content":{"parts":[{"text":"done"}]},"finishReason":"STOP"}]}\n\n',
+        ]);
+      });
+
+    const ask: ChatMessage[] = [{ role: 'user', content: 'List it' }];
+    await collect(provider.streamChatCompletion('test-key', ask, 'gemini-2.5-pro', { sessionKey: 'conv-E' }));
+    await collect(provider.streamChatCompletion('test-key', ask, 'gemini-2.5-pro', { sessionKey: 'conv-F' }));
+    await collect(provider.streamChatCompletion(
+      'test-key',
+      replayOf('list_dir', '{"path":"src#scope-3"}', 'toolu_rewritten_e'),
+      'gemini-2.5-pro',
+      { sessionKey: 'conv-E' },
+    ));
+
+    expect(replayedSignature(replayBody)).toBe('sig_stream_E');
+  });
+
+  it('gives a functionCall without an id a random one', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({
+        candidates: [{
+          content: {
+            parts: [
+              { functionCall: { name: 'read_file', args: { path: 'a.ts#scope-4' } } },
+              { functionCall: { name: 'read_file', args: { path: 'b.ts#scope-4' } } },
+            ],
+          },
+          finishReason: 'STOP',
+        }],
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+      }),
+    } as any);
+
+    const result = await provider.chatCompletion('test-key', [{ role: 'user', content: 'Read both' }], 'gemini-2.5-pro');
+
+    // call_<ms>_<n> could repeat across concurrent requests in one millisecond.
+    const ids = (result.choices[0].message.tool_calls ?? []).map(call => call.id);
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(id).toMatch(/^call_[0-9a-f]{24}$/);
+    expect(new Set(ids).size).toBe(2);
   });
 
   // ── timeoutMs plumbing ────────────────────────────────────────────────────

@@ -197,6 +197,10 @@ export interface CompletionOptions extends ExtendedSamplingOptions {
    * the surface can forward a keep-alive while nothing else is flowing. Never
    * serialized into the request body. */
   onSseComment?: (comment: string) => void;
+  /** Opaque per-conversation key (the sticky-session key). A provider that
+   *  keeps per-conversation state scopes it by this (Google's thought-signature
+   *  cache). Never sent upstream. */
+  sessionKey?: string;
   /**
    * Anthropic compatibility metadata from a `/v1/messages` caller (#1589):
    * the request's `safeguards` field and `anthropic-beta` header, carried

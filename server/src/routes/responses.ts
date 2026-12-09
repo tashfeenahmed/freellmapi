@@ -26,6 +26,7 @@ import {
   getRequestGroupId,
   getStickyModel,
   setStickyModel,
+  getSessionKey,
   sessionIdentityMessages,
   sessionScopeFor,
   streamReasoningText,
@@ -988,7 +989,12 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // when the wall-clock retry budget expires mid-attempt, canceling the
   // in-flight upstream instead of waiting for a stalled attempt to time out.
   const hedgeAbort = new AbortController();
-  const dispatchOpts = { ...completionOpts, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) };
+  const dispatchOpts = {
+    ...completionOpts,
+    signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]),
+    // Scopes per-conversation provider state (Google's thought signatures).
+    sessionKey: getSessionKey(sessionMessages, sessionScope) || undefined,
+  };
 
   // ── Fusion: Responses-API virtual model ────────────────────────────────
   // `fusion` is intentionally not a catalog row. The chat route handles this

@@ -7,6 +7,7 @@ import type {
   ChatToolDefinition,
   TokenUsage,
 } from '@freellmapi/shared/types.js';
+import { randomUUID } from 'node:crypto';
 import { BaseProvider, providerHttpError, type CompletionOptions, type KeyValidationResult } from './base.js';
 import { contentToString } from '../lib/content.js';
 import { proxyFetch } from '../lib/proxy.js';
@@ -47,6 +48,12 @@ function googleHttpError(res: Response, body: any) {
 // opaque tool ids. Strictly additive: a cache miss yields exactly the previous
 // behavior (the request may 400 and fail over, as before). Bounded with a TTL so
 // it can't grow unbounded.
+//
+// Both keys are scoped by the request's session key (CompletionOptions.
+// sessionKey). A signature belongs to the conversation that produced it; two
+// agents making the same call (git status, Read README.md) used to share the
+// name/arguments key, so one agent's signature was sent with the other's
+// history. Without a session key the scope is empty, as before.
 const THOUGHT_SIG_TTL_MS = 30 * 60 * 1000; // 30 min — longer than any single tool loop
 const THOUGHT_SIG_MAX = 5000;
 const thoughtSigCache = new Map<string, { sig: string; exp: number }>();
@@ -101,9 +108,15 @@ function rememberThoughtSigKey(key: string | undefined, sig: string | undefined)
   thoughtSigCache.set(key, { sig, exp: Date.now() + THOUGHT_SIG_TTL_MS });
 }
 
-function rememberThoughtSig(callId: string | undefined, sig: string | undefined, name?: string, args?: unknown): void {
-  rememberThoughtSigKey(callId ? `id:${callId}` : undefined, sig);
-  rememberThoughtSigKey(thoughtSigCallKey(name, args), sig);
+function thoughtSigScope(sessionKey: string | undefined): string {
+  return sessionKey ? `s:${sessionKey}|` : '';
+}
+
+function rememberThoughtSig(sessionKey: string | undefined, callId: string | undefined, sig: string | undefined, name?: string, args?: unknown): void {
+  const scope = thoughtSigScope(sessionKey);
+  const callKey = thoughtSigCallKey(name, args);
+  rememberThoughtSigKey(callId ? `${scope}id:${callId}` : undefined, sig);
+  rememberThoughtSigKey(callKey ? `${scope}${callKey}` : undefined, sig);
 }
 
 function recallThoughtSigKey(key: string | undefined): string | undefined {
@@ -117,9 +130,11 @@ function recallThoughtSigKey(key: string | undefined): string | undefined {
   return hit.sig;
 }
 
-function recallThoughtSig(callId: string | undefined, name?: string, args?: unknown): string | undefined {
-  return recallThoughtSigKey(callId ? `id:${callId}` : undefined)
-    ?? recallThoughtSigKey(thoughtSigCallKey(name, args));
+function recallThoughtSig(sessionKey: string | undefined, callId: string | undefined, name?: string, args?: unknown): string | undefined {
+  const scope = thoughtSigScope(sessionKey);
+  const callKey = thoughtSigCallKey(name, args);
+  return recallThoughtSigKey(callId ? `${scope}id:${callId}` : undefined)
+    ?? recallThoughtSigKey(callKey ? `${scope}${callKey}` : undefined);
 }
 
 interface GeminiPart {
@@ -431,7 +446,7 @@ async function userContentToParts(content: ChatMessage['content']): Promise<Gemi
 // Translate OpenAI messages to Gemini format. Content may arrive as a string,
 // null, or the OpenAI multimodal array envelope. System/assistant/tool messages
 // flatten to text; user messages additionally carry images as inlineData parts.
-async function toGeminiContents(messages: ChatMessage[]): Promise<{
+async function toGeminiContents(messages: ChatMessage[], sessionKey?: string): Promise<{
   contents: GeminiContent[];
   systemInstruction?: { parts: Array<{ text: string }> };
 }> {
@@ -466,7 +481,7 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
           // sentinel so a signature-less replay still passes the strict 400
           // check (parallel calls get it on every part — harmless, since the
           // sentinel means "skip validation").
-          const known = call.thought_signature ?? recallThoughtSig(call.id, call.function.name, call.function.arguments);
+          const known = call.thought_signature ?? recallThoughtSig(sessionKey, call.id, call.function.name, call.function.arguments);
           if (!known) noteDummyThoughtSignature(call.function.name);
           const sig = known ?? DUMMY_THOUGHT_SIGNATURE;
           parts.push({
@@ -520,20 +535,21 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
   };
 }
 
-function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0): ChatToolCall[] {
+function extractToolCalls(parts: GeminiPart[] | undefined, sessionKey?: string): ChatToolCall[] {
   const calls: ChatToolCall[] = [];
   if (!parts) return calls;
 
-  let fallbackIndex = firstIndex;
   for (const part of parts) {
     if (!part.functionCall?.name) continue;
 
-    const id = part.functionCall.id ?? `call_${Date.now()}_${fallbackIndex++}`;
+    // Random when Gemini sends none: call_<ms>_<n> could repeat across
+    // concurrent requests in the same millisecond.
+    const id = part.functionCall.id ?? `call_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
     const args = normalizeGeminiArgs(part.functionCall.args);
     // Cache the signature keyed by the id we hand the client, so when the client
     // echoes this call back (without the signature, as OpenAI format requires)
     // we can re-attach it and Gemini accepts the history.
-    rememberThoughtSig(id, part.thoughtSignature, part.functionCall.name, args);
+    rememberThoughtSig(sessionKey, id, part.thoughtSignature, part.functionCall.name, args);
     calls.push({
       id,
       type: 'function',
@@ -596,7 +612,7 @@ export class GoogleProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
-    const translated = await toGeminiContents(messages);
+    const translated = await toGeminiContents(messages, options?.sessionKey);
     const request = contentsForModel(modelId, translated.contents, translated.systemInstruction);
 
     const tools = toGeminiTools(options?.tools);
@@ -642,7 +658,7 @@ export class GoogleProvider extends BaseProvider {
     const data = await res.json() as GeminiResponse;
     const candidate = data.candidates?.[0];
     const parts = candidate?.content?.parts;
-    const toolCalls = extractToolCalls(parts);
+    const toolCalls = extractToolCalls(parts, options?.sessionKey);
     const text = extractText(parts);
     const reasoningContent = extractReasoningContent(parts);
 
@@ -679,7 +695,7 @@ export class GoogleProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
-    const translated = await toGeminiContents(messages);
+    const translated = await toGeminiContents(messages, options?.sessionKey);
     const request = contentsForModel(modelId, translated.contents, translated.systemInstruction);
 
     const tools = toGeminiTools(options?.tools);
@@ -793,7 +809,7 @@ export class GoogleProvider extends BaseProvider {
 
           const text = extractText(parts);
           const reasoningContent = extractReasoningContent(parts);
-          const toolCalls = extractToolCalls(parts, nextToolIndex).filter(call => {
+          const toolCalls = extractToolCalls(parts, options?.sessionKey).filter(call => {
             const key = `${call.id}:${call.function.name}:${call.function.arguments}`;
             if (seenToolCallKeys.has(key)) return false;
             seenToolCallKeys.add(key);
