@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Правила кључних речи",
+    "rulesHint": "Додај моделе из каталога у овај ланац по називу",
+    "rulesInclude": "Додај моделе чији назив садржи",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Осим назива који садрже",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Тренутно поклапања: {count}",
+    "rulesMore": "Још {count}",
+    "rulesNone": "Ниједан модел из каталога не одговара овим речима.",
+    "rulesNote": "Нови модели који одговарају улазе у овај ланац када се каталог ажурира. Модел који уклоните остаје ван.",
+    "rulesSaved": "Додаје: {words}",
+    "rulesSavedHint": "Модели из каталога са овим речима у називу аутоматски улазе у овај ланац.",
+    "rulesFailed": "Није могуће сачувати правила кључних речи."
   },
   "updates": {
     "versionAvailable": "Доступна је верзија {version}",

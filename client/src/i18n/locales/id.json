@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Aturan kata kunci",
+    "rulesHint": "Tambahkan model katalog ke rantai ini berdasarkan nama",
+    "rulesInclude": "Tambahkan model yang namanya berisi",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Kecuali nama yang berisi",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Cocok sekarang: {count}",
+    "rulesMore": "+{count} lainnya",
+    "rulesNone": "Tidak ada model katalog yang cocok dengan kata-kata ini.",
+    "rulesNote": "Model baru yang cocok masuk ke rantai ini saat katalog diperbarui. Model yang Anda hapus tetap di luar.",
+    "rulesSaved": "Menambahkan: {words}",
+    "rulesSavedHint": "Model katalog dengan kata-kata ini di namanya masuk ke rantai ini secara otomatis.",
+    "rulesFailed": "Tidak dapat menyimpan aturan kata kunci."
   },
   "updates": {
     "versionAvailable": "Versi {version} tersedia",

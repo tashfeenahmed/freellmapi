@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "कीवर्ड नियम",
+    "rulesHint": "नाम से कैटलॉग मॉडल इस चेन में जोड़ें",
+    "rulesInclude": "वे मॉडल जोड़ें जिनके नाम में हो",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "उन नामों को छोड़कर जिनमें हो",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "अभी मेल खाते: {count}",
+    "rulesMore": "+{count} और",
+    "rulesNone": "इन शब्दों से कोई कैटलॉग मॉडल मेल नहीं खाता।",
+    "rulesNote": "कैटलॉग अपडेट होने पर नए मेल खाते मॉडल इस चेन में जुड़ जाते हैं। आपका हटाया मॉडल बाहर ही रहता है।",
+    "rulesSaved": "जोड़ता है: {words}",
+    "rulesSavedHint": "नाम में ये शब्द वाले कैटलॉग मॉडल अपने आप इस चेन में जुड़ते हैं।",
+    "rulesFailed": "कीवर्ड नियम सहेजे नहीं जा सके।"
   },
   "updates": {
     "versionAvailable": "संस्करण {version} उपलब्ध है",

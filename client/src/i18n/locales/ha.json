@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Dokokin kalmomin bincike",
+    "rulesHint": "Ƙara samfuran kasida zuwa wannan sarkar ta suna",
+    "rulesInclude": "Ƙara samfuran da sunansu ya ƙunshi",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Ban da sunayen da suka ƙunshi",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Masu dacewa yanzu: {count}",
+    "rulesMore": "+{count} ƙari",
+    "rulesNone": "Babu samfurin kasida da ya dace da waɗannan kalmomi.",
+    "rulesNote": "Sababbin samfuran da suka dace suna shiga wannan sarkar idan kasidar ta sabunta. Samfurin da ka cire yana zama a waje.",
+    "rulesSaved": "Yana ƙarawa: {words}",
+    "rulesSavedHint": "Samfuran kasida masu waɗannan kalmomi a sunansu suna shiga wannan sarkar kai tsaye.",
+    "rulesFailed": "An kasa ajiye dokokin kalmomin bincike."
   },
   "updates": {
     "versionAvailable": "Sigar {version} tana nan",

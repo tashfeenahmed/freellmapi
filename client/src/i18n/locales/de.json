@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Stichwortregeln",
+    "rulesHint": "Katalogmodelle per Name zu dieser Kette hinzufügen",
+    "rulesInclude": "Modelle hinzufügen, deren Name enthält",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Außer Namen, die enthalten",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Aktuelle Treffer: {count}",
+    "rulesMore": "+{count} weitere",
+    "rulesNone": "Kein Katalogmodell passt zu diesen Wörtern.",
+    "rulesNote": "Neue passende Modelle kommen in diese Kette, wenn der Katalog aktualisiert wird. Ein entferntes Modell bleibt draußen.",
+    "rulesSaved": "Fügt hinzu: {words}",
+    "rulesSavedHint": "Katalogmodelle mit diesen Wörtern im Namen kommen automatisch in diese Kette.",
+    "rulesFailed": "Die Stichwortregeln konnten nicht gespeichert werden."
   },
   "updates": {
     "versionAvailable": "Version {version} ist verfügbar",

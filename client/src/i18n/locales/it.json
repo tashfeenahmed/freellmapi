@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Regole per parole chiave",
+    "rulesHint": "Aggiungi modelli del catalogo a questa catena per nome",
+    "rulesInclude": "Aggiungi i modelli il cui nome contiene",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Tranne i nomi che contengono",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Corrispondenze attuali: {count}",
+    "rulesMore": "+{count} altri",
+    "rulesNone": "Nessun modello del catalogo corrisponde a queste parole.",
+    "rulesNote": "I nuovi modelli corrispondenti entrano in questa catena quando il catalogo si aggiorna. Un modello che rimuovi resta fuori.",
+    "rulesSaved": "Aggiunge: {words}",
+    "rulesSavedHint": "I modelli del catalogo con queste parole nel nome entrano automaticamente in questa catena.",
+    "rulesFailed": "Impossibile salvare le regole per parole chiave."
   },
   "updates": {
     "versionAvailable": "È disponibile la versione {version}",

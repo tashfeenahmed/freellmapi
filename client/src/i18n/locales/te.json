@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "కీవర్డ్ నియమాలు",
+    "rulesHint": "పేరు ఆధారంగా కేటలాగ్ మోడల్‌లను ఈ చైన్‌కు జోడించండి",
+    "rulesInclude": "పేరులో ఇది ఉన్న మోడల్‌లను జోడించు",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ఇది ఉన్న పేర్లు తప్ప",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ఇప్పుడు సరిపోలేవి: {count}",
+    "rulesMore": "+{count} మరిన్ని",
+    "rulesNone": "ఈ పదాలకు ఏ కేటలాగ్ మోడల్ కూడా సరిపోలలేదు.",
+    "rulesNote": "కేటలాగ్ అప్‌డేట్ అయినప్పుడు కొత్తగా సరిపోలే మోడల్‌లు ఈ చైన్‌లో చేరతాయి. మీరు తీసివేసిన మోడల్ బయటే ఉంటుంది.",
+    "rulesSaved": "జోడిస్తుంది: {words}",
+    "rulesSavedHint": "పేరులో ఈ పదాలు ఉన్న కేటలాగ్ మోడల్‌లు ఆటోమేటిక్‌గా ఈ చైన్‌లో చేరతాయి.",
+    "rulesFailed": "కీవర్డ్ నియమాలను సేవ్ చేయలేకపోయాము."
   },
   "updates": {
     "versionAvailable": "వెర్షన్ {version} అందుబాటులో ఉంది",

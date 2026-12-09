@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "कीवर्ड नियम",
+    "rulesHint": "नावानुसार कॅटलॉग मॉडेल्स या साखळीत जोडा",
+    "rulesInclude": "ज्यांच्या नावात हे आहे ते मॉडेल्स जोडा",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ज्या नावांत हे आहे ती वगळून",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "सध्या जुळणारे: {count}",
+    "rulesMore": "+{count} आणखी",
+    "rulesNone": "या शब्दांशी कोणतेही कॅटलॉग मॉडेल जुळत नाही.",
+    "rulesNote": "कॅटलॉग अपडेट झाल्यावर जुळणारे नवीन मॉडेल्स या साखळीत सामील होतात. तुम्ही काढलेले मॉडेल बाहेरच राहते.",
+    "rulesSaved": "जोडते: {words}",
+    "rulesSavedHint": "नावात हे शब्द असलेली कॅटलॉग मॉडेल्स आपोआप या साखळीत सामील होतात.",
+    "rulesFailed": "कीवर्ड नियम सेव्ह करता आले नाहीत."
   },
   "updates": {
     "versionAvailable": "आवृत्ती {version} उपलब्ध आहे",

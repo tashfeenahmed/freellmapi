@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Anahtar kelime kuralları",
+    "rulesHint": "Katalog modellerini adlarına göre bu zincire ekle",
+    "rulesInclude": "Adında şunu içeren modelleri ekle",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Şunu içeren adlar hariç",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Şu an eşleşen: {count}",
+    "rulesMore": "+{count} tane daha",
+    "rulesNone": "Bu kelimelerle eşleşen katalog modeli yok.",
+    "rulesNote": "Katalog güncellendiğinde eşleşen yeni modeller bu zincire eklenir. Kaldırdığınız model dışarıda kalır.",
+    "rulesSaved": "Ekler: {words}",
+    "rulesSavedHint": "Adında bu kelimeler geçen katalog modelleri bu zincire otomatik eklenir.",
+    "rulesFailed": "Anahtar kelime kuralları kaydedilemedi."
   },
   "updates": {
     "versionAvailable": "{version} sürümü kullanılabilir",

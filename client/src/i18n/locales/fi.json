@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Avainsanasäännöt",
+    "rulesHint": "Lisää katalogin malleja tähän ketjuun nimen perusteella",
+    "rulesInclude": "Lisää mallit, joiden nimessä on",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Paitsi nimet, joissa on",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Osumia nyt: {count}",
+    "rulesMore": "+{count} lisää",
+    "rulesNone": "Mikään katalogin malli ei vastaa näitä sanoja.",
+    "rulesNote": "Uudet vastaavat mallit liittyvät tähän ketjuun, kun katalogi päivittyy. Poistamasi malli pysyy poissa.",
+    "rulesSaved": "Lisää: {words}",
+    "rulesSavedHint": "Katalogin mallit, joiden nimessä on nämä sanat, liittyvät tähän ketjuun automaattisesti.",
+    "rulesFailed": "Avainsanasääntöjä ei voitu tallentaa."
   },
   "updates": {
     "versionAvailable": "Versio {version} on saatavilla",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "သော့ချက်စာလုံး စည်းမျဉ်းများ",
+    "rulesHint": "ကတ်တလော့ မော်ဒယ်များကို အမည်ဖြင့် ဤချိန်းထဲ ထည့်ရန်",
+    "rulesInclude": "အမည်တွင် ဤစာလုံးပါသော မော်ဒယ်များကို ထည့်ရန်",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ဤစာလုံးပါသော အမည်များမှလွဲ၍",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ယခု ကိုက်ညီမှု: {count}",
+    "rulesMore": "+{count} ခု ထပ်",
+    "rulesNone": "ဤစာလုံးများနှင့် ကိုက်ညီသော ကတ်တလော့ မော်ဒယ် မရှိပါ။",
+    "rulesNote": "ကတ်တလော့ အပ်ဒိတ်ဖြစ်သောအခါ ကိုက်ညီသော မော်ဒယ်အသစ်များ ဤချိန်းထဲ ဝင်လာမည်။ သင်ဖယ်ရှားသော မော်ဒယ်သည် အပြင်တွင်သာ ရှိနေမည်။",
+    "rulesSaved": "ထည့်မည်: {words}",
+    "rulesSavedHint": "အမည်တွင် ဤစာလုံးများပါသော ကတ်တလော့ မော်ဒယ်များသည် ဤချိန်းထဲ အလိုအလျောက် ဝင်လာမည်။",
+    "rulesFailed": "သော့ချက်စာလုံး စည်းမျဉ်းများကို မသိမ်းနိုင်ပါ။"
   },
   "updates": {
     "versionAvailable": "ဗားရှင်း {version} ရရှိနိုင်ပါပြီ",

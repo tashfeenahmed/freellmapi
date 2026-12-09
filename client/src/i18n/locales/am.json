@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "የቁልፍ ቃል ደንቦች",
+    "rulesHint": "የካታሎግ ሞዴሎችን በስም ወደዚህ ሰንሰለት ያክሉ",
+    "rulesInclude": "ስማቸው የሚከተለውን የያዘ ሞዴሎችን ያክሉ",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ስማቸው የሚከተለውን የያዘ ካልሆነ በስተቀር",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "አሁን የሚዛመዱ: {count}",
+    "rulesMore": "+{count} ተጨማሪ",
+    "rulesNone": "ከእነዚህ ቃላት ጋር የሚዛመድ የካታሎግ ሞዴል የለም።",
+    "rulesNote": "ካታሎጉ ሲዘመን አዲስ የሚዛመዱ ሞዴሎች ወደዚህ ሰንሰለት ይገባሉ። ያስወገዱት ሞዴል ተመልሶ አይገባም።",
+    "rulesSaved": "ያክላል: {words}",
+    "rulesSavedHint": "ስማቸው እነዚህን ቃላት የያዘ የካታሎግ ሞዴሎች በራስ-ሰር ወደዚህ ሰንሰለት ይገባሉ።",
+    "rulesFailed": "የቁልፍ ቃል ደንቦቹን ማስቀመጥ አልተቻለም።"
   },
   "updates": {
     "versionAvailable": "ስሪት {version} ይገኛል",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Reguli după cuvinte cheie",
+    "rulesHint": "Adaugă modele din catalog în acest lanț după nume",
+    "rulesInclude": "Adaugă modelele al căror nume conține",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Cu excepția numelor care conțin",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Potriviri acum: {count}",
+    "rulesMore": "+încă {count}",
+    "rulesNone": "Niciun model din catalog nu se potrivește cu aceste cuvinte.",
+    "rulesNote": "Modelele noi care se potrivesc intră în acest lanț când catalogul se actualizează. Un model pe care îl elimini rămâne în afară.",
+    "rulesSaved": "Adaugă: {words}",
+    "rulesSavedHint": "Modelele din catalog cu aceste cuvinte în nume intră automat în acest lanț.",
+    "rulesFailed": "Nu s-au putut salva regulile după cuvinte cheie."
   },
   "updates": {
     "versionAvailable": "Versiunea {version} este disponibilă",

@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Nyckelordsregler",
+    "rulesHint": "Lägg till katalogmodeller i denna kedja efter namn",
+    "rulesInclude": "Lägg till modeller vars namn innehåller",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Utom namn som innehåller",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Matchar nu: {count}",
+    "rulesMore": "+{count} till",
+    "rulesNone": "Ingen katalogmodell matchar dessa ord.",
+    "rulesNote": "Nya matchande modeller läggs till i denna kedja när katalogen uppdateras. En modell du tar bort förblir borta.",
+    "rulesSaved": "Lägger till: {words}",
+    "rulesSavedHint": "Katalogmodeller med dessa ord i namnet läggs automatiskt till i denna kedja.",
+    "rulesFailed": "Det gick inte att spara nyckelordsreglerna."
   },
   "updates": {
     "versionAvailable": "Version {version} är tillgänglig",

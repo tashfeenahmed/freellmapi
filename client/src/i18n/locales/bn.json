@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "কীওয়ার্ড নিয়ম",
+    "rulesHint": "নাম দিয়ে ক্যাটালগ মডেল এই শৃঙ্খলে যোগ করুন",
+    "rulesInclude": "যেসব মডেলের নামে আছে সেগুলো যোগ করুন",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "তবে যেসব নামে আছে সেগুলো বাদে",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "এখন মিলছে: {count}",
+    "rulesMore": "আরও +{count}",
+    "rulesNone": "এই শব্দগুলোর সাথে কোনো ক্যাটালগ মডেল মেলে না।",
+    "rulesNote": "ক্যাটালগ আপডেট হলে নতুন মিলে যাওয়া মডেল এই শৃঙ্খলে যোগ হয়। আপনি যে মডেল সরান সেটি বাইরেই থাকে।",
+    "rulesSaved": "যোগ করে: {words}",
+    "rulesSavedHint": "নামে এই শব্দগুলো থাকা ক্যাটালগ মডেল এই শৃঙ্খলে স্বয়ংক্রিয়ভাবে যোগ হয়।",
+    "rulesFailed": "কীওয়ার্ড নিয়ম সংরক্ষণ করা যায়নি।"
   },
   "updates": {
     "versionAvailable": "সংস্করণ {version} উপলব্ধ",

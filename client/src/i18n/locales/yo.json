@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Àwọn òfin ọ̀rọ̀ pàtàkì",
+    "rulesHint": "Fi àwọn awoṣe katalogi kún ẹwẹ̀ yìí nípa orúkọ",
+    "rulesInclude": "Fi àwọn awoṣe tí orúkọ wọn ní",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Àyàfi àwọn orúkọ tí ó ní",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Àwọn tí ó bá mu báyìí: {count}",
+    "rulesMore": "+{count} sí i",
+    "rulesNone": "Kò sí awoṣe katalogi tí ó bá àwọn ọ̀rọ̀ yìí mu.",
+    "rulesNote": "Àwọn awoṣe tuntun tí ó bá mu máa darapọ̀ mọ́ ẹwẹ̀ yìí nígbà tí katalogi bá ṣe àtúnṣe. Awoṣe tí o yọ kúrò máa wà níta.",
+    "rulesSaved": "Ó ń fi kún: {words}",
+    "rulesSavedHint": "Àwọn awoṣe katalogi tí orúkọ wọn ní àwọn ọ̀rọ̀ yìí máa darapọ̀ mọ́ ẹwẹ̀ yìí fúnra wọn.",
+    "rulesFailed": "A kò lè fi àwọn òfin ọ̀rọ̀ pàtàkì pamọ́."
   },
   "updates": {
     "versionAvailable": "Ẹ̀yà {version} wà",

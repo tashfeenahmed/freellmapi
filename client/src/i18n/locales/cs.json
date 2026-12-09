@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Pravidla klíčových slov",
+    "rulesHint": "Přidávejte modely z katalogu do tohoto řetězce podle názvu",
+    "rulesInclude": "Přidat modely, jejichž název obsahuje",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Kromě názvů, které obsahují",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Nyní odpovídá: {count}",
+    "rulesMore": "+{count} dalších",
+    "rulesNone": "Těmto slovům neodpovídá žádný model z katalogu.",
+    "rulesNote": "Nové odpovídající modely se přidají do tohoto řetězce při aktualizaci katalogu. Model, který odeberete, zůstane mimo.",
+    "rulesSaved": "Přidává: {words}",
+    "rulesSavedHint": "Modely z katalogu s těmito slovy v názvu se do tohoto řetězce přidávají automaticky.",
+    "rulesFailed": "Pravidla klíčových slov se nepodařilo uložit."
   },
   "updates": {
     "versionAvailable": "Je k dispozici verze {version}",

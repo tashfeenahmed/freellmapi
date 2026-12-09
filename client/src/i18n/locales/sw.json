@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Kanuni za maneno muhimu",
+    "rulesHint": "Ongeza miundo ya katalogi kwenye mnyororo huu kwa jina",
+    "rulesInclude": "Ongeza miundo ambayo jina lake lina",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Isipokuwa majina yenye",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Zinazolingana sasa: {count}",
+    "rulesMore": "+{count} zaidi",
+    "rulesNone": "Hakuna muundo wa katalogi unaolingana na maneno haya.",
+    "rulesNote": "Miundo mipya inayolingana huingia kwenye mnyororo huu katalogi inaposasishwa. Muundo unaoondoa hubaki nje.",
+    "rulesSaved": "Inaongeza: {words}",
+    "rulesSavedHint": "Miundo ya katalogi yenye maneno haya kwenye jina huingia kwenye mnyororo huu yenyewe.",
+    "rulesFailed": "Imeshindwa kuhifadhi kanuni za maneno muhimu."
   },
   "updates": {
     "versionAvailable": "Toleo {version} linapatikana",

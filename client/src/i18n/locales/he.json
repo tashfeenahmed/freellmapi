@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "כללי מילות מפתח",
+    "rulesHint": "הוסף מודלים מהקטלוג לשרשרת זו לפי שם",
+    "rulesInclude": "הוסף מודלים שהשם שלהם מכיל",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "חוץ משמות שמכילים",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "תואמים כעת: {count}",
+    "rulesMore": "+{count} נוספים",
+    "rulesNone": "אף מודל בקטלוג לא תואם למילים האלה.",
+    "rulesNote": "מודלים חדשים שתואמים מצטרפים לשרשרת זו כשהקטלוג מתעדכן. מודל שהסרת נשאר בחוץ.",
+    "rulesSaved": "מוסיף: {words}",
+    "rulesSavedHint": "מודלים בקטלוג שבשמם מופיעות מילים אלה מצטרפים לשרשרת זו אוטומטית.",
+    "rulesFailed": "לא ניתן לשמור את כללי מילות המפתח."
   },
   "updates": {
     "versionAvailable": "גרסה {version} זמינה",

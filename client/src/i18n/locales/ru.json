@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Правила по ключевым словам",
+    "rulesHint": "Добавлять модели каталога в эту цепочку по имени",
+    "rulesInclude": "Добавлять модели, в имени которых есть",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Кроме имён, в которых есть",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Совпадений сейчас: {count}",
+    "rulesMore": "Ещё {count}",
+    "rulesNone": "Ни одна модель каталога не подходит под эти слова.",
+    "rulesNote": "Новые подходящие модели попадают в эту цепочку при обновлении каталога. Удалённая вами модель не вернётся.",
+    "rulesSaved": "Добавляет: {words}",
+    "rulesSavedHint": "Модели каталога с этими словами в имени автоматически попадают в эту цепочку.",
+    "rulesFailed": "Не удалось сохранить правила по ключевым словам."
   },
   "updates": {
     "versionAvailable": "Доступна версия {version}",

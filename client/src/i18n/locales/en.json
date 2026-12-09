@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Keyword rules",
+    "rulesHint": "Add catalog models to this chain by name",
+    "rulesInclude": "Add models whose name contains",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Except names that contain",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Matches now: {count}",
+    "rulesMore": "+{count} more",
+    "rulesNone": "No catalog model matches these words.",
+    "rulesNote": "New matching models join this chain when the catalog updates. A model you remove stays out.",
+    "rulesSaved": "Adds: {words}",
+    "rulesSavedHint": "Catalog models with these words in their name join this chain automatically.",
+    "rulesFailed": "Could not save the keyword rules."
   },
   "updates": {
     "versionAvailable": "Version {version} is available",

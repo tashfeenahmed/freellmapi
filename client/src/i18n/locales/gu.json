@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "કીવર્ડ નિયમો",
+    "rulesHint": "નામ દ્વારા કેટલોગ મોડેલ આ સાંકળમાં ઉમેરો",
+    "rulesInclude": "જે મોડેલના નામમાં આ હોય તે ઉમેરો",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "સિવાય કે જે નામમાં આ હોય",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "હાલ મેળ ખાતા: {count}",
+    "rulesMore": "+{count} વધુ",
+    "rulesNone": "આ શબ્દો સાથે કોઈ કેટલોગ મોડેલ મેળ ખાતું નથી.",
+    "rulesNote": "કેટલોગ અપડેટ થાય ત્યારે નવા મેળ ખાતા મોડેલ આ સાંકળમાં જોડાય છે. તમે દૂર કરેલું મોડેલ બહાર જ રહે છે.",
+    "rulesSaved": "ઉમેરે છે: {words}",
+    "rulesSavedHint": "નામમાં આ શબ્દો ધરાવતા કેટલોગ મોડેલ આપમેળે આ સાંકળમાં જોડાય છે.",
+    "rulesFailed": "કીવર્ડ નિયમો સાચવી શકાયા નહીં."
   },
   "updates": {
     "versionAvailable": "સંસ્કરણ {version} ઉપલબ્ધ છે",

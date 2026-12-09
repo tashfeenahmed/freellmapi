@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Правила за ключовими словами",
+    "rulesHint": "Додавати моделі каталогу до цього ланцюжка за назвою",
+    "rulesInclude": "Додавати моделі, у назві яких є",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Крім назв, у яких є",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Збігів зараз: {count}",
+    "rulesMore": "Ще {count}",
+    "rulesNone": "Жодна модель каталогу не відповідає цим словам.",
+    "rulesNote": "Нові відповідні моделі потрапляють до цього ланцюжка під час оновлення каталогу. Вилучена вами модель не повернеться.",
+    "rulesSaved": "Додає: {words}",
+    "rulesSavedHint": "Моделі каталогу з цими словами в назві автоматично потрапляють до цього ланцюжка.",
+    "rulesFailed": "Не вдалося зберегти правила за ключовими словами."
   },
   "updates": {
     "versionAvailable": "Доступна версія {version}",

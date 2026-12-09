@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Quy tắc từ khoá",
+    "rulesHint": "Thêm mô hình từ danh mục vào chuỗi này theo tên",
+    "rulesInclude": "Thêm mô hình có tên chứa",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Trừ tên có chứa",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Đang khớp: {count}",
+    "rulesMore": "+{count} nữa",
+    "rulesNone": "Không có mô hình nào trong danh mục khớp với các từ này.",
+    "rulesNote": "Mô hình mới phù hợp sẽ vào chuỗi này khi danh mục cập nhật. Mô hình bạn đã xoá sẽ không được thêm lại.",
+    "rulesSaved": "Thêm: {words}",
+    "rulesSavedHint": "Mô hình trong danh mục có các từ này trong tên sẽ tự động vào chuỗi này.",
+    "rulesFailed": "Không lưu được quy tắc từ khoá."
   },
   "updates": {
     "versionAvailable": "Đã có phiên bản {version}",

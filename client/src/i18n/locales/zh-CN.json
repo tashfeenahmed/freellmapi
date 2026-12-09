@@ -1376,7 +1376,20 @@
     "strategyBalanced": "平衡",
     "strategySmartest": "最智能",
     "strategyFastest": "最快",
-    "strategyReliable": "最稳定"
+    "strategyReliable": "最稳定",
+    "rules": "关键词规则",
+    "rulesHint": "按名称把目录模型加入这条链",
+    "rulesInclude": "加入名称包含以下词的模型",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "名称包含以下词的除外",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "当前匹配：{count}",
+    "rulesMore": "另有 {count} 个",
+    "rulesNone": "没有目录模型匹配这些词。",
+    "rulesNote": "目录更新时，新的匹配模型会加入这条链。您移除的模型不会再加回来。",
+    "rulesSaved": "加入：{words}",
+    "rulesSavedHint": "名称包含这些词的目录模型会自动加入这条链。",
+    "rulesFailed": "无法保存关键词规则。"
   },
   "updates": {
     "versionAvailable": "版本 {version} 可用",

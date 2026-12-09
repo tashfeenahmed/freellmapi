@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "Mga patakaran sa keyword",
+    "rulesHint": "Magdagdag ng mga modelo mula sa katalogo sa chain na ito ayon sa pangalan",
+    "rulesInclude": "Idagdag ang mga modelong may pangalang naglalaman ng",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "Maliban sa mga pangalang naglalaman ng",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "Tugma ngayon: {count}",
+    "rulesMore": "+{count} pa",
+    "rulesNone": "Walang modelo sa katalogo na tugma sa mga salitang ito.",
+    "rulesNote": "Sumasali sa chain na ito ang mga bagong tugmang modelo kapag nag-update ang katalogo. Hindi na babalik ang modelong inalis mo.",
+    "rulesSaved": "Nagdadagdag: {words}",
+    "rulesSavedHint": "Awtomatikong sumasali sa chain na ito ang mga modelo sa katalogo na may ganitong mga salita sa pangalan.",
+    "rulesFailed": "Hindi ma-save ang mga patakaran sa keyword."
   },
   "updates": {
     "versionAvailable": "Available na ang bersyon {version}",

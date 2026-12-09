@@ -1376,7 +1376,20 @@
     "strategyBalanced": "Balanced",
     "strategySmartest": "Smartest",
     "strategyFastest": "Fastest",
-    "strategyReliable": "Most reliable"
+    "strategyReliable": "Most reliable",
+    "rules": "ಕೀವರ್ಡ್ ನಿಯಮಗಳು",
+    "rulesHint": "ಹೆಸರಿನ ಮೂಲಕ ಕ್ಯಾಟಲಾಗ್ ಮಾದರಿಗಳನ್ನು ಈ ಚೈನ್‌ಗೆ ಸೇರಿಸಿ",
+    "rulesInclude": "ಹೆಸರಿನಲ್ಲಿ ಇದನ್ನು ಹೊಂದಿರುವ ಮಾದರಿಗಳನ್ನು ಸೇರಿಸಿ",
+    "rulesIncludePlaceholder": "coder, devstral",
+    "rulesExclude": "ಇದನ್ನು ಹೊಂದಿರುವ ಹೆಸರುಗಳನ್ನು ಹೊರತುಪಡಿಸಿ",
+    "rulesExcludePlaceholder": "mini",
+    "rulesMatches": "ಈಗಿನ ಹೊಂದಾಣಿಕೆಗಳು: {count}",
+    "rulesMore": "+{count} ಇನ್ನಷ್ಟು",
+    "rulesNone": "ಈ ಪದಗಳಿಗೆ ಯಾವುದೇ ಕ್ಯಾಟಲಾಗ್ ಮಾದರಿ ಹೊಂದುವುದಿಲ್ಲ.",
+    "rulesNote": "ಕ್ಯಾಟಲಾಗ್ ಅಪ್‌ಡೇಟ್ ಆದಾಗ ಹೊಂದುವ ಹೊಸ ಮಾದರಿಗಳು ಈ ಚೈನ್‌ಗೆ ಸೇರುತ್ತವೆ. ನೀವು ತೆಗೆದುಹಾಕಿದ ಮಾದರಿ ಹೊರಗೇ ಉಳಿಯುತ್ತದೆ.",
+    "rulesSaved": "ಸೇರಿಸುತ್ತದೆ: {words}",
+    "rulesSavedHint": "ಹೆಸರಿನಲ್ಲಿ ಈ ಪದಗಳಿರುವ ಕ್ಯಾಟಲಾಗ್ ಮಾದರಿಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಈ ಚೈನ್‌ಗೆ ಸೇರುತ್ತವೆ.",
+    "rulesFailed": "ಕೀವರ್ಡ್ ನಿಯಮಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ."
   },
   "updates": {
     "versionAvailable": "ಆವೃತ್ತಿ {version} ಲಭ್ಯವಿದೆ",
