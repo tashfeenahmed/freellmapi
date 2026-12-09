@@ -222,7 +222,7 @@ export function createApp(config?: Config) {
   // the dashboard session gate because real Ollama clients do not use that
   // auth scheme. Its legacy /api/embeddings handler explicitly falls through
   // when it sees a valid dashboard session.
-  // The same per-IP limiter as /v1 runs first: key-required mode is a
+  // The same limiter as /v1 runs first: key-required mode is a
   // brute-forceable credential check without it. Dashboard traffic on the
   // shared /api/embeddings path shares the (generous, configurable) budget.
   app.use(
@@ -317,9 +317,10 @@ export function createApp(config?: Config) {
   app.use('/v1/t/:token', createProxyRateLimiter(cfg.proxyRateLimitRpm));
   app.use('/v1/t/:token', urlTokenRouter);
 
-  // OpenAI-compatible proxy. Per-IP rate limiting (#35 item #6) runs first so
-  // it throttles unauthenticated brute-force / flood attempts before any
-  // routing work. Tune via PROXY_RATE_LIMIT_RPM; 0 disables it.
+  // OpenAI-compatible proxy. Rate limiting (#35 item #6) runs first so it
+  // throttles unauthenticated brute-force / flood attempts before any routing
+  // work: per credential for a valid key, per IP otherwise (see
+  // middleware/rateLimit.ts). Tune via PROXY_RATE_LIMIT_RPM; 0 disables it.
   app.use('/v1', createProxyRateLimiter(cfg.proxyRateLimitRpm));
   // Anthropic-compatible Messages API (`POST /v1/messages`, `/count_tokens`) for
   // Claude Code and anything else speaking the Anthropic SDK. Mounted BEFORE the
@@ -334,7 +335,7 @@ export function createApp(config?: Config) {
   app.use('/v1', responsesRouter);
 
   // Native Gemini wire surface for Gemini CLI and Gemini-lineage agents.
-  app.use('/v1beta', createProxyRateLimiter(cfg.proxyRateLimitRpm));
+  app.use('/v1beta', createProxyRateLimiter(cfg.proxyRateLimitRpm, { queryKey: true }));
   app.use('/v1beta', geminiRouter);
 
   // MCP server (Model Context Protocol over stateless Streamable HTTP):

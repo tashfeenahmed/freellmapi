@@ -43,14 +43,17 @@ describe('Proxy per-IP rate limiting (#35 item #6)', () => {
     const app = createApp();
 
     // First 3 requests pass the limiter (they 401 on auth, but the limiter is
-    // upstream of auth, so each one still counts against the window).
+    // upstream of auth, so each one still counts against the window). They are
+    // relayed by a same-host proxy for a remote client: a direct loopback peer
+    // without a key skips the per-IP limit (Bug 1).
+    const remote = { 'X-Forwarded-For': '203.0.113.7' };
     for (let i = 0; i < 3; i++) {
-      const res = await request(app);
+      const res = await request(app, remote);
       expect(res.status).not.toBe(429);
     }
 
     // The 4th trips the limit.
-    const limited = await request(app);
+    const limited = await request(app, remote);
     expect(limited.status).toBe(429);
     expect(limited.body.error.type).toBe('rate_limit_error');
     expect(limited.headers.get('retry-after')).toBeTruthy();
