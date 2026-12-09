@@ -617,7 +617,8 @@ describe('POST /v1/responses model routing priority (#579)', () => {
   }
 
   it('an explicit model wins over a sticky session', async () => {
-    setStickyModel([], stickyId, 'sess-explicit-wins');
+    // Seeded under the scoped key the route reads (credential + session + lane, Bug 2).
+    setStickyModel([], stickyId, { credential: 'unified', session: 'sess-explicit-wins', lane: 'main', toolNames: [] });
     const { status } = await post(app, '/v1/responses', {
       model: 'pinned-responses-model',
       input: followUp,
@@ -630,7 +631,8 @@ describe('POST /v1/responses model routing priority (#579)', () => {
   });
 
   it('a sticky session wins over auto routing when no model is sent', async () => {
-    setStickyModel([], stickyId, 'sess-sticky-wins');
+    // Seeded under the scoped key the route reads (credential + session + lane, Bug 2).
+    setStickyModel([], stickyId, { credential: 'unified', session: 'sess-sticky-wins', lane: 'main', toolNames: [] });
     const { status } = await post(app, '/v1/responses', {
       input: followUp,
     }, key, { 'x-session-id': 'sess-sticky-wins' });

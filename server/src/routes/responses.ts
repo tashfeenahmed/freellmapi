@@ -26,6 +26,7 @@ import {
   getStickyModel,
   setStickyModel,
   sessionIdentityMessages,
+  sessionScopeFor,
   streamReasoningText,
   completionReasoningText,
   traceRouteEvent,
@@ -830,11 +831,13 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     return;
   }
   completionOpts.max_tokens = budgetCheck.maxTokens;
-  // Optional client-managed session affinity (mirrors /chat/completions).
-  const rawSessionId = req.headers['x-codex-session-id']
-    ?? req.headers['session-id']
-    ?? req.headers['x-session-id'];
-  const sessionIdHeader = Array.isArray(rawSessionId) ? rawSessionId[0] : rawSessionId;
+  // Optional client-managed session affinity (mirrors /chat/completions). Codex
+  // sends the root thread as session-id on every sub-agent thread too, so the
+  // thread-id lane keeps their sticky state apart (Bug 2).
+  const sessionScope = sessionScopeFor(req, auth, {
+    promptCacheKey: (reqData as { prompt_cache_key?: unknown }).prompt_cache_key,
+    tools,
+  });
   const requestedModelLabel = reqData.model ?? 'auto';
   // What routing acts on. Usually the id the client sent; a Claude alias from
   // GET /v1/models routes through the Claude family map instead (a pinned
@@ -859,7 +862,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     // Strict over the tier's pool; an empty tier falls through to plain auto.
     groupChain = aliasTierChain;
     stickyStrategyKey = `tier:${aliasTierChain[0]!.model_db_id}`;
-    const sticky = getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey);
+    const sticky = getStickyModel(sessionMessages, sessionScope, stickyStrategyKey);
     preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
   } else if (isAutoModel(routedModel)) {
     try {
@@ -875,7 +878,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     }
     stickyStrategyKey = resolvedChain.strategyKey === 'auto' ? undefined : resolvedChain.strategyKey;
     preferredModel = resolveStickyPreference(
-      getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey),
+      getStickyModel(sessionMessages, sessionScope, stickyStrategyKey),
       resolvedChain.chain,
     );
   } else if (isFusionModel(routedModel)) {
@@ -903,7 +906,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // Read and write the group's sticky member under the same key; the
       // success path saves under stickyStrategyKey, as on /v1/chat/completions.
       stickyStrategyKey = routedModel;
-      const sticky = getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey);
+      const sticky = getStickyModel(sessionMessages, sessionScope, stickyStrategyKey);
       preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
     } else {
       const enabled = db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(routedModel) as { id: number } | undefined;
@@ -1551,7 +1554,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           res.end();
 
           recordUpstreamSuccess(route, upstreamUsage?.total_tokens ?? inputTokens + outputTokens, state);
-          setStickyModel(sessionMessages, route.modelDbId, sessionIdHeader, stickyStrategyKey);
+          setStickyModel(sessionMessages, route.modelDbId, sessionScope, stickyStrategyKey);
           traceRouteEvent('Responses', {
             event: 'ok',
             requestId: requestGroupId,
@@ -1684,7 +1687,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // tokens against the rate-limit ledger; promptTokens/completionTokens
       // above already carry the chars/4 estimate.
       recordUpstreamSuccess(route, result.usage?.total_tokens ?? (promptTokens + completionTokens), state);
-      setStickyModel(sessionMessages, route.modelDbId, sessionIdHeader, stickyStrategyKey);
+      setStickyModel(sessionMessages, route.modelDbId, sessionScope, stickyStrategyKey);
 
       res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
       setFallbackHeaders(res, attempt, attemptLog);

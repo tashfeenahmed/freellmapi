@@ -22,7 +22,7 @@ import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { convertDocumentBlock, documentRejectionMessage } from '../lib/anthropic-documents.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { logRequest } from '../lib/request-log.js';
-import { extractApiToken, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages } from './proxy.js';
+import { extractApiToken, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages, sessionScopeFor, isStickySideRequest, type SessionScope } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, type ExhaustionBody, setFallbackHeaders, setExhaustionHeaders, type AttemptRecord, type FallbackState, REASONING_HOLD_MAX_MS } from '../lib/fallback-loop.js';
 import { routedViaValue } from '../lib/header-value.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
@@ -634,9 +634,12 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
 
   // Session affinity: Claude Code stamps every request in a session with
   // X-Claude-Code-Session-Id. When auto-routing, stick the whole session to one
-  // model so it doesn't flap between free providers mid-conversation.
-  const rawSession = req.headers['x-claude-code-session-id'] ?? req.headers['x-session-id'];
-  const sessionId = Array.isArray(rawSession) ? rawSession[0] : rawSession;
+  // model so it doesn't flap between free providers mid-conversation. The scope
+  // adds the credential and the subagent lane (x-claude-code-agent-id), since
+  // subagents share their parent's session id (Bug 2).
+  const sessionScope = sessionScopeFor(req, auth, { tools });
+  // Compaction and tool-less side calls read the sticky model but never write it.
+  const stickySideRequest = isStickySideRequest(req, tools);
 
   // Same-model cross-provider failover (#932). A pin resolves to ONE catalog
   // row, and until now that row was the only thing the request preferred: when
@@ -689,11 +692,11 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     // The strict chain already fixes the model; the only preference left is
     // which member served this session last. Passing a non-member would make
     // routeRequest splice an off-group model into the chain and break the pin.
-    const sticky = getStickyModel(sessionMessages, sessionId, stickyScope);
+    const sticky = getStickyModel(sessionMessages, sessionScope, stickyScope);
     preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
   }
   if (preferredModel == null && !groupChain) {
-    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionId, strategyKey), resolvedChain?.chain);
+    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionScope, strategyKey), resolvedChain?.chain);
   }
 
   // Thin adapter over the shared fallback loop (lib/fallback-loop.ts): the
@@ -758,7 +761,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
         try {
           await streamCompletion(res, route, messages, routeOptions, {
             start, attempt, attemptLog, clientGone: () => clientGone, requestedModel, estimatedInputTokens, tools, pinnedModelId,
-            sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state,
+            sessionScope, stickySideRequest, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state,
           });
           return 'done';
         } catch (err: any) {
@@ -839,7 +842,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       // Remember this model for the rest of the auto-routed session. A pin used
       // to make this a no-op (the pin fixed the model); a group pin still has a
       // provider choice to remember, recorded under the group's own scope.
-      if (!resolved.pinned || stickyScope) setStickyModel(sessionMessages, route.modelDbId, sessionId, stickyScope ?? strategyKey);
+      if ((!resolved.pinned || stickyScope) && !stickySideRequest) setStickyModel(sessionMessages, route.modelDbId, sessionScope, stickyScope ?? strategyKey);
 
       const anthropicResponse: AnthropicMessageResponse = {
         id: newMessageId(),
@@ -894,7 +897,9 @@ interface StreamCtx {
   estimatedInputTokens: number;
   tools?: ChatToolDefinition[];
   pinnedModelId: string | null;
-  sessionId?: string;
+  sessionScope: SessionScope;
+  /** Side call (compaction, tool-less): never writes the sticky model. */
+  stickySideRequest: boolean;
   /** Pre-compression messages that key the sticky session (#1889). */
   sessionMessages: ChatMessage[];
   pinned: boolean;
@@ -1223,7 +1228,7 @@ async function streamCompletion(
     res.end();
 
     recordUpstreamSuccess(route, upstreamUsage?.total_tokens ?? inputTokens + outputTokens, ctx.state);
-    if (!ctx.pinned || ctx.stickyScope) setStickyModel(ctx.sessionMessages, route.modelDbId, ctx.sessionId, ctx.stickyScope ?? ctx.strategyKey);
+    if ((!ctx.pinned || ctx.stickyScope) && !ctx.stickySideRequest) setStickyModel(ctx.sessionMessages, route.modelDbId, ctx.sessionScope, ctx.stickyScope ?? ctx.strategyKey);
     logRequest(route.platform, route.modelId, route.keyId, 'success', inputTokens, outputTokens, Date.now() - ctx.start, null, null, ctx.pinnedModelId, null, 'http');
   } catch (err: any) {
     if (err instanceof StreamAlreadyStarted) throw err;

@@ -272,11 +272,140 @@ export function sessionIdentityMessages(messages: ChatMessage[]): ChatMessage[] 
   if (firstUserIndex !== -1) {
     const firstUser = out[firstUserIndex]!;
     out[firstUserIndex] = { ...firstUser, content: contentToString(firstUser.content ?? '') };
+    // The leading system prompt is part of the header-less fingerprint
+    // (scopedSessionKey), so it is snapshotted for the same reason.
+    for (let i = 0; i < firstUserIndex; i++) {
+      const message = out[i]!;
+      if (message.role === 'system') out[i] = { ...message, content: contentToString(message.content ?? '') };
+    }
   }
   return out;
 }
 
-function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): string {
+/**
+ * Who a conversation belongs to (Bug 2). Sticky routing, reasoning replay and
+ * context handoff are all keyed by it. Without the credential and the agent
+ * lane, Claude Code subagents (which share their parent's session id), Codex
+ * sub-threads, and header-less clients that open with the same text all
+ * landed on one key and overwrote or read each other's state.
+ */
+export interface SessionScope {
+  /** The authenticated credential: 'unified' or 'profile:<id>'. */
+  credential: string;
+  /** Client session id from a header or the body's prompt_cache_key. */
+  session?: string;
+  /** Agent lane inside the session: the sub-agent or thread id, else 'main'. */
+  lane: string;
+  /** The request's tool names, part of the header-less fingerprint. */
+  toolNames: string[];
+}
+
+// Session headers in precedence order. Claude Code: x-claude-code-session-id;
+// Codex: session-id (older builds x-codex-session-id); generic: x-session-id.
+const SESSION_ID_HEADERS = ['x-claude-code-session-id', 'session-id', 'session_id', 'x-codex-session-id', 'x-session-id'];
+// Lane headers: Claude Code marks subagent requests with x-claude-code-agent-id,
+// Codex sends the conversation thread as thread-id.
+const SESSION_LANE_HEADERS = ['x-claude-code-agent-id', 'thread-id'];
+
+function firstHeaderValue(req: Request, name: string): string | undefined {
+  const raw = req.headers[name];
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim();
+  return value || undefined;
+}
+
+function toolNamesOf(tools: ReadonlyArray<unknown> | null | undefined): string[] {
+  const names: string[] = [];
+  for (const tool of tools ?? []) {
+    const t = tool as { name?: unknown; function?: { name?: unknown } } | null;
+    const name = t?.function?.name ?? t?.name;
+    if (typeof name === 'string' && name) names.push(name);
+  }
+  return names;
+}
+
+export function sessionScopeFor(
+  req: Request,
+  auth: ResolvedAuth,
+  opts: { promptCacheKey?: unknown; tools?: ReadonlyArray<unknown> | null } = {},
+): SessionScope {
+  let session: string | undefined;
+  for (const name of SESSION_ID_HEADERS) {
+    session = firstHeaderValue(req, name);
+    if (session) break;
+  }
+  if (!session && typeof opts.promptCacheKey === 'string' && opts.promptCacheKey.trim()) {
+    session = opts.promptCacheKey.trim();
+  }
+  let lane = 'main';
+  for (const name of SESSION_LANE_HEADERS) {
+    const value = firstHeaderValue(req, name);
+    if (value) { lane = value; break; }
+  }
+  return {
+    credential: auth.kind === 'profile' ? `profile:${auth.profileId}` : 'unified',
+    session,
+    lane,
+    toolNames: toolNamesOf(opts.tools),
+  };
+}
+
+/**
+ * A side request shares the main conversation's session and lane: Claude
+ * Code's compaction call, and its tool-less calls such as title or summary
+ * generation (its agent loop sends tools on every turn). It may read the
+ * conversation's sticky model but must not overwrite it, or the main agent's
+ * next turn jumps to whatever model happened to serve the side call (Bug 2).
+ */
+export function isStickySideRequest(req: Request, tools: ReadonlyArray<unknown> | null | undefined): boolean {
+  const compaction = firstHeaderValue(req, 'x-claude-code-compaction');
+  if (compaction && !/^(0|false|no)$/i.test(compaction)) return true;
+  return (tools?.length ?? 0) === 0 && firstHeaderValue(req, 'x-claude-code-session-id') !== undefined;
+}
+
+/** FREELLMAPI_SESSION_FINGERPRINT=first_message restores the pre-Bug-2
+ *  header-less key (first user message only). Default 'full'. */
+function sessionFingerprintMode(): 'full' | 'first_message' {
+  return process.env.FREELLMAPI_SESSION_FINGERPRINT?.trim().toLowerCase() === 'first_message' ? 'first_message' : 'full';
+}
+
+function scopedSessionKey(messages: ChatMessage[], scope: SessionScope, strategyKey?: string): string {
+  if (scope.session) {
+    const key = `ses:${scope.credential}:${scope.session}:${scope.lane}`;
+    return strategyKey ? `${key}::${strategyKey}` : key;
+  }
+  const firstUserIndex = messages.findIndex(m => m.role === 'user');
+  if (firstUserIndex === -1) return '';
+  const text = contentToString(messages[firstUserIndex]!.content ?? '');
+  if (!text) return '';
+  if (sessionFingerprintMode() === 'first_message') {
+    const payload = strategyKey ? `${text}::${strategyKey}` : text;
+    return crypto.createHash('sha1').update(payload).digest('hex');
+  }
+  // Header-less: the first user turn alone let two agents that open with the
+  // same text ("continue", a shared template) share one key. The system prompt
+  // before it and the tool set tell agents apart; the credential and lane keep
+  // profiles and threads apart.
+  const system = messages.slice(0, firstUserIndex)
+    .filter(m => m.role === 'system')
+    .map(m => contentToString(m.content ?? ''))
+    .join('\n');
+  const tools = [...scope.toolNames].sort().join('\n');
+  const digest = crypto.createHash('sha1')
+    .update(JSON.stringify([scope.credential, scope.lane, system, tools, text, strategyKey ?? '']))
+    .digest('hex');
+  return `fp:${digest}`;
+}
+
+/** Exported for tests: the key sticky routing, reasoning replay and context
+ *  handoff use for this conversation. */
+export function sessionKeyFor(messages: ChatMessage[], scope: SessionScope, strategyKey?: string): string {
+  return scopedSessionKey(messages, scope, strategyKey);
+}
+
+function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string | SessionScope, strategyKey?: string): string {
+  if (typeof sessionIdHeader === 'object' && sessionIdHeader !== null) {
+    return scopedSessionKey(messages, sessionIdHeader, strategyKey);
+  }
   if (sessionIdHeader) {
     return strategyKey ? `hdr:${sessionIdHeader}::${strategyKey}` : `hdr:${sessionIdHeader}`;
   }
@@ -289,7 +418,7 @@ function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string, strate
   return crypto.createHash('sha1').update(payload).digest('hex');
 }
 
-export function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): number | undefined {
+export function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string | SessionScope, strategyKey?: string): number | undefined {
   const hasAssistant = messages.some(m => m.role === 'assistant');
   if (!hasAssistant) return undefined;
 
@@ -306,7 +435,7 @@ export function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string
   return entry.modelDbId;
 }
 
-export function setStickyModel(messages: ChatMessage[], modelDbId: number, sessionIdHeader?: string, strategyKey?: string) {
+export function setStickyModel(messages: ChatMessage[], modelDbId: number, sessionIdHeader?: string | SessionScope, strategyKey?: string) {
   const key = getSessionKey(messages, sessionIdHeader, strategyKey);
   if (!key) return;
   stickySessionMap.set(key, { modelDbId, lastUsed: Date.now() });
@@ -2377,11 +2506,13 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     // and persist the result on success below.
   }
 
-  // Optional client-managed session affinity (see getSessionKey). Express
-  // lower-cases header names; a repeated header arrives as an array — take
-  // the first value.
-  const rawSessionId = req.headers['x-session-id'];
-  const sessionIdHeader = Array.isArray(rawSessionId) ? rawSessionId[0] : rawSessionId;
+  // Optional client-managed session affinity (see sessionScopeFor): the
+  // credential, the client's session id and the agent lane together, so
+  // concurrent agents never share sticky, reasoning or handoff state.
+  const sessionScope = sessionScopeFor(req, auth, {
+    promptCacheKey: (req.body as { prompt_cache_key?: unknown } | undefined)?.prompt_cache_key,
+    tools,
+  });
 
   let resolvedChain: ResolvedChain | undefined;
   let strategyKey: string | undefined;
@@ -2396,7 +2527,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // be semantically wrong.
   const isAutoRouted = !requestedModel || isAutoModel(requestedModel);
   const handoffMode = isAutoRouted ? getContextHandoffMode() : ('off' as const);
-  const sessionKey = handoffMode !== 'off' ? getSessionKey(sessionMessages, sessionIdHeader, strategyKey) : '';
+  const sessionKey = handoffMode !== 'off' ? getSessionKey(sessionMessages, sessionScope, strategyKey) : '';
   if (handoffMode !== 'off' && sessionKey) {
     recordIncomingMessages(sessionKey, messages);
   }
@@ -2407,13 +2538,12 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // recording above, request logging, compression and the response cache all
   // keep seeing exactly what the client sent.
   //
-  // Header-less clients are covered: without x-session-id, getSessionKey hashes
-  // the FIRST user message, which does not change as the conversation grows —
-  // the same stability sticky sessions already rely on. Its known weakness is
-  // shared here: two conversations opening with identical text share a key, so
-  // the same-model + field-actually-missing gates below are what keep a
-  // mis-keyed restore from reaching a payload it does not belong in.
-  const reasoningSessionKey = getSessionKey(sessionMessages, sessionIdHeader, strategyKey);
+  // The key carries the credential and agent lane (Bug 2), so one agent's
+  // trace is never replayed into another's request. Header-less clients are
+  // keyed by their first user message, leading system prompt and tool names,
+  // which do not change as the conversation grows. The same-model +
+  // field-actually-missing gates below still guard a mis-keyed restore.
+  const reasoningSessionKey = getSessionKey(sessionMessages, sessionScope, strategyKey);
   // A handoff can only fire when a prior model is on record for this session.
   // Check after recordIncomingMessages, which clears the prior model on a
   // fresh conversation. Stable across the retry loop (the prior model only
@@ -2439,10 +2569,10 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     // empty tier falls through to plain auto, as on /v1/messages.
     groupChain = aliasTierChain;
     stickyStrategyKey = `tier:${aliasTierChain[0]!.model_db_id}`;
-    const sticky = getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey);
+    const sticky = getStickyModel(sessionMessages, sessionScope, stickyStrategyKey);
     preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
   } else if (isAutoModel(requestedModel)) {
-    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionIdHeader, strategyKey), resolvedChain?.chain);
+    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionScope, strategyKey), resolvedChain?.chain);
   } else if (requestedModel) {
     const db = getDb();
     // Unify ON: a requested id (canonical slug OR any provider's model_id) maps
@@ -2481,7 +2611,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         return;
       }
       stickyStrategyKey = requestedModel;
-      const sticky = getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey);
+      const sticky = getStickyModel(sessionMessages, sessionScope, stickyStrategyKey);
       // Only prefer the sticky member if it's actually IN this group — passing a
       // non-member as preferredModelDbId would make routeRequest inject an
       // off-group model and break strict pinning.
@@ -2506,7 +2636,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       }
     }
   } else {
-    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionIdHeader, strategyKey), resolvedChain?.chain);
+    preferredModel = resolveStickyPreference(getStickyModel(sessionMessages, sessionScope, strategyKey), resolvedChain?.chain);
   }
 
   // For analytics: the model id the client pinned, null when auto-routed
@@ -3052,7 +3182,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             });
           }
 
-          setStickyModel(sessionMessages, route.modelDbId, sessionIdHeader, stickyStrategyKey);
+          setStickyModel(sessionMessages, route.modelDbId, sessionScope, stickyStrategyKey);
           if (handoffMode !== 'off' && sessionKey) recordSuccessfulModel({ sessionKey, modelKey });
           // #797: remember this turn's thinking trace so the next request from
           // the same session can restore it (clients strip it on replay).
@@ -3260,7 +3390,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         // from (set to the requested model id at the top of the loop). Matches the
         // streaming success path; without it, "prefer last successful provider"
         // is lost for non-streaming group-pinned sessions. (#341 review)
-        setStickyModel(sessionMessages, route.modelDbId, sessionIdHeader, stickyStrategyKey);
+        setStickyModel(sessionMessages, route.modelDbId, sessionScope, stickyStrategyKey);
         if (handoffMode !== 'off' && sessionKey) recordSuccessfulModel({ sessionKey, modelKey });
 
         res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
