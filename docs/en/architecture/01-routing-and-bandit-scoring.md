@@ -30,6 +30,110 @@ The enabled fallback chain is sourced from (in priority order):
 
 Each chain row (`ChainRow`) carries the model's static metadata (`intelligence_rank`, `size_label`, `monthly_token_budget`, rate limits, capabilities) plus the **endpoint scope** (`''` for catalog models, the relay's normalized `base_url` for relay models) so two relays serving the same `model_id` are scored and rate-limited independently.
 
+### Optional native quality floor and one paid tail (API only)
+
+Off by default. This opt-in backend policy narrows **auto-routing** to qualifying
+catalog free-tier routes, then permits exactly one operator-selected paid or
+unknown-cost route as a final fallback. There is no dashboard control yet, no
+additional model list, and no benchmark or external-rating dependency.
+
+Use the dashboard-session-authenticated `GET /api/fallback/quality-policy` and
+`PUT /api/fallback/quality-policy` endpoints. The unified inference API key does not
+replace a dashboard session for this endpoint. For example, send this JSON in a
+PUT with `Authorization: Bearer <dashboard-session-token>`:
+
+```json
+{
+  "qualityPolicy": {
+    "floor": { "sizeLabel": "Large", "intelligenceRank": 10 },
+    "paidFallbackModelDbId": 123
+  }
+}
+```
+
+Replace `123` with the database row ID (`model_db_id` in `GET /api/fallback`) of
+an already configured non-catalog-free chat route, typically a user-added custom
+endpoint. The route must be enabled and have a healthy/unknown enabled key that
+can serve its model; custom routes also require their endpoint/key binding. The
+policy does **not** create a paid account, add credentials, or enable any model.
+Both GET and a successful PUT return `{ "qualityPolicy": ... }`. Invalid IDs,
+floors or fallback routes return 400 **before any settings are written**.
+Configuration uses the existing settings table; no migration is needed.
+
+The floor is the existing rough native intelligence ordering
+(`intelligenceComposite(size_label, intelligence_rank)`), **not a claim of measured
+model quality**. Tiers run `Small < Medium < Large < Frontier`; any higher tier
+qualifies, regardless of its valid rank. Within the floor's tier, lower rank is
+better and equality qualifies: `Large, 10` admits `Large` ranks 1–10 and every
+`Frontier` rank, but no `Medium` model. Valid ranks are integers 1–1000. Unknown
+tiers or invalid/missing rank metadata fail closed. This floor is independent of
+any generic rating imported into other tools and does not use such a rating.
+
+On each auto request the router checks current catalog metadata and enabled
+chain membership, then ranks qualifying free candidates using the selected
+strategy. Only built-in routes with `models.source = 'catalog'` and no custom key
+binding count as catalog free-tier candidates. `user`, `discovered`, custom
+endpoints and unknown provenance are **not** assumed free. The catalog's
+paid-equivalent analytics prices are not route billing metadata. **Catalog
+provenance is not a billing guarantee**: funded accounts, provider policy changes
+and quota overages remain the operator's responsibility. The designated tail is
+an explicit allowance to use that one non-catalog-free route, not proof it is paid.
+
+Sticky preferences cannot inject below-floor or excluded routes, and a paid
+sticky choice cannot hold the next request ahead of available eligible free
+routes. Exploration, reliability filtering, context-margin preferences and tool
+bench deferrals cannot move paid ahead of qualifying free. Reliability can defer
+qualifying free routes, but they remain ahead of paid. Ordinary capability,
+context, key, cooldown, budget and request-level skip gates still apply. The paid
+tail is considered only after those free candidates cannot serve. If it also
+cannot serve or fails, the normal exhaustion/error response is returned: no weaker
+free model or other paid route is substituted. Existing retry/time budgets still
+bound the attempt loop and may end a request before it reaches the tail.
+
+The active or explicitly named chain remains authoritative, including disabled
+rows and `auto_include_new_models`. Even global axis aliases (`auto:smart`, etc.)
+stay within the active chain's opt-ins while this policy is on. New catalog models
+become candidates through the existing chain auto-inclusion mechanism, not a
+policy-managed allowlist. The paid row must also be enabled in the selected chain;
+a missing, disabled or excluded reference does not unlock any substitute.
+**Explicit model requests intentionally retain their existing pin/fallback
+semantics and bypass this policy**; stickiness is not explicit intent. Fusion
+panel selection and dashboard score previews are not quality-policy filters.
+Auto selectors (`auto`, `auto:<axis>`, `auto:<chain>`, case-insensitively), omitted
+models and blank selectors are not explicit pins, including when passed through
+Responses, Gemini or Ollama adapters.
+
+While the policy is enabled, auto chat requests bypass **both reads and writes**
+for ordinary JSON/SSE response caching: cached answers cannot be checked against
+current route availability. Clearing the policy restores legacy caching;
+pre-policy legacy entries remain subject to the ordinary cache lifetime.
+
+Existing completed-retry protection remains available for non-streaming chat
+requests when the client sends `Idempotency-Key`. The validated auto policy is
+included in the request fingerprint only while enabled; off-policy requests and
+explicit pins retain their legacy fingerprints. A completed retry with the same
+key, body and policy replays the original result without a new provider dispatch.
+This can return the original paid answer even after free capacity returns: it is
+a retry of the original completion, not a new paid inference. Enabling, changing
+the floor or paid tail, or clearing the policy conflicts with an existing claim
+(`409 idempotency_key_conflict`); use a new key for a new request under the changed
+policy. Idempotency replay/conflict checks precede ordinary cache hits. Malformed
+saved auto policy still returns 503 before replay; explicit pins keep their
+existing cache/replay behavior.
+
+Protection is completed-only and best-effort within the existing replay window:
+concurrent in-flight duplicates are not deduplicated, and storage failures can
+disable replay protection. It is not an exactly-once guarantee. Streaming retains
+its existing lack of idempotency support.
+
+To disable and restore legacy routing, PUT `{ "qualityPolicy": null }`; GET then
+returns the same null value. Clearing the policy leaves chains, strategy, keys
+and generic routing settings unchanged. Policy writes invalidate the existing
+routing-settings snapshot immediately, including null clearing. A malformed saved
+value is **not** treated as disabled: auto-routing and the policy GET return a
+503 configuration error until an authenticated PUT replaces or clears it.
+Explicit model pins still retain their existing behavior.
+
 ### Match Tier
 
 `match_tier` (default 0) is an **outer sort key** that dominates score. It is set only when a unified group resolves a slug (e.g. `glm-4.7`) to a provider-specific model (`z-ai/glm-4.5`) — the matched member gets `match_tier = 1` so it never outranks a direct `model_id` request, no matter how good its live numbers are.

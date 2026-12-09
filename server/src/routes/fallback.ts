@@ -7,7 +7,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
-import { getAllPenalties, getRoutingScores, getRoutingStrategy, setRoutingStrategy, setCustomWeights, getExploreEnabled, setExploreEnabled, getPeakHoursConfig, setPeakHoursConfig, getActiveRoutingWeights, getKeySelectionStrategy, setKeySelectionStrategy } from '../services/router.js';
+import { getAllPenalties, getRoutingScores, getRoutingStrategy, setRoutingStrategy, setCustomWeights, getExploreEnabled, setExploreEnabled, getPeakHoursConfig, setPeakHoursConfig, getActiveRoutingWeights, getKeySelectionStrategy, setKeySelectionStrategy, routableKeyIdsForModel, getQualityPolicy, setQualityPolicy } from '../services/router.js';
 import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
@@ -21,7 +21,48 @@ import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
 import { reasoningControlFor } from '../lib/reasoning-control.js';
 
+import { qualityPolicySchema, isCatalogFree, QualityPolicyConfigurationError, type PolicyModel } from '../services/quality-policy.js';
+import { getProvider } from '../providers/index.js';
+import type { Platform } from '@freellmapi/shared/types.js';
+
 export const fallbackRouter = Router();
+
+// Dashboard-session authenticated by app.ts; a separate endpoint keeps policy
+// validation atomic without changing the existing routing-settings writer.
+fallbackRouter.get('/quality-policy', (_req: Request, res: Response) => {
+  try {
+    res.json({ qualityPolicy: getQualityPolicy() });
+  } catch (err) {
+    if (!(err instanceof QualityPolicyConfigurationError)) throw err;
+    res.status(err.status).json({ error: { message: err.message } });
+  }
+});
+fallbackRouter.put('/quality-policy', (req: Request, res: Response) => {
+  const parsed = z.object({ qualityPolicy: qualityPolicySchema.nullable() }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
+    return;
+  }
+  const policy = parsed.data.qualityPolicy;
+  if (policy !== null) {
+    const db = getDb();
+    const model = db.prepare('SELECT * FROM models WHERE id = ? AND enabled = 1')
+      .get(policy.paidFallbackModelDbId) as PolicyModel | undefined;
+    const customKey = model?.platform === 'custom'
+      ? db.prepare("SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom'").get(model.key_id) as { base_url: string | null } | undefined
+      : undefined;
+    const validEndpoint = model?.platform !== 'custom'
+      || z.string().url().regex(/^https?:\/\//i).safeParse(customKey?.base_url).success;
+    const provider = model ? getProvider(model.platform as Platform) : undefined;
+    if (!model || isCatalogFree(model) || !provider || provider.supportsChat === false || !validEndpoint
+      || routableKeyIdsForModel(model.id).length === 0) {
+      res.status(400).json({ error: { message: 'paidFallbackModelDbId must name an enabled non-catalog-free route with a usable configured key' } });
+      return;
+    }
+  }
+  setQualityPolicy(policy);
+  res.json({ qualityPolicy: getQualityPolicy() });
+});
 
 // Dashboard-session authenticated by app.ts. Polling only reads saved quota
 // observations and request history, never provider endpoints or key material.

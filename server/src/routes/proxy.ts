@@ -4,7 +4,8 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import type { ChatMessage, ChatToolCall, TokenUsage } from '@freellmapi/shared/types.js';
-import { type RouteResult, type ResolvedChain, type ChainRow, routeRequest, resolveRoutingChain, resolveModelGroupCandidates, resolveStickyPreference, hasEnabledToolsModel, routingReserveTokens, failureAttributionFor } from '../services/router.js';
+import { type RouteResult, type ResolvedChain, type ChainRow, routeRequest, resolveRoutingChain, resolveModelGroupCandidates, resolveStickyPreference, hasEnabledToolsModel, routingReserveTokens, failureAttributionFor, getAutoRoutingQualityPolicy } from '../services/router.js';
+import { QualityPolicyConfigurationError } from '../services/quality-policy.js';
 import { secondsUntilNextMonth, nextMonthResetAt } from '../services/key-budget.js';
 import { runEmbeddings, EmbeddingsError, clientEmbeddingInputType } from '../services/embeddings.js';
 import { runRerank, RerankError, rerankRetryAfterSec } from '../services/rerank.js';
@@ -2425,6 +2426,62 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     return;
   }
 
+  // Validate before replay and bind completed retries to this policy snapshot.
+  // Ordinary response caching still bypasses policy routing's live eligibility.
+  let qualityPolicy: ReturnType<typeof getAutoRoutingQualityPolicy>;
+  try {
+    qualityPolicy = getAutoRoutingQualityPolicy(requestedModel);
+  } catch (err) {
+    if (!(err instanceof QualityPolicyConfigurationError)) throw err;
+    res.status(err.status).json({ error: { message: err.message, type: 'server_error' }, execution_id: requestGroupId });
+    return;
+  }
+
+  // ── Idempotency-Key (services/idempotency.ts) ──
+  // Optional caller-scoped dedup for NON-streaming requests: a client that
+  // times out and retries with the same Idempotency-Key gets the ORIGINAL
+  // response replayed (zero provider cost) instead of burning a second
+  // free-tier slot. Only a SHA-256 hash of the key is stored. Reusing a key
+  // with different content or active policy is a 409 conflict. Streaming always
+  // bypasses idempotency; only completed JSON responses are stored.
+  const idemKeyRaw = req.headers['idempotency-key'] ?? req.headers['Idempotency-Key'];
+  const idemKey = !stream ? normalizeIdempotencyKey(idemKeyRaw) : null;
+  const idemFingerprint = idemKey
+    ? computeIdempotencyFingerprint({
+        model: requestedModel,
+        messages,
+        temperature,
+        top_p,
+        max_tokens,
+        tools,
+        tool_choice,
+        generationOptions: { stop, parallel_tool_calls, ...samplingParams, ...(qualityPolicy ? { qualityPolicy } : {}) },
+      })
+    : null;
+  if (idemKey && idemFingerprint) {
+    const keyHash = hashIdempotencyKey(idemKey);
+    const claim = lookupIdempotencyReplay(keyHash, idemFingerprint);
+    if (claim.kind === 'replay') {
+      // Replay consumes NO provider quota — same zero-cost rationale as a
+      // cache hit, so request/usage bookkeeping is skipped here too.
+      res.setHeader('X-Routed-Via', 'idempotency');
+      res.status(claim.status).json(withExecutionId(claim.body, requestGroupId));
+      return;
+    }
+    if (claim.kind === 'conflict') {
+      res.status(409).json({
+        error: {
+          message: 'idempotency_key_conflict',
+          type: 'invalid_request_error',
+        },
+        execution_id: requestGroupId,
+      });
+      return;
+    }
+    // kind === 'miss': no prior claim (or it expired) — proceed normally
+    // and persist the result on success below.
+  }
+
   // ── Response cache (services/cache.ts) ──
   // Opt-in exact-match cache. An identical earlier request is replayed from an
   // in-memory LRU without spending any provider quota. Computed here, after
@@ -2437,7 +2494,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // Streaming requests participate in the cache too: same canonical key (the
   // request content is identical), but hits are looked up in the streaming
   // store and replayed as SSE rather than JSON (see below).
-  const cacheKey = (cacheActive(cacheDirective) && isCacheableTemperature(temperature))
+  const cacheKey = (!qualityPolicy && cacheActive(cacheDirective) && isCacheableTemperature(temperature))
     ? computeCacheKey({
         model: requestedModel, messages, temperature, top_p, max_tokens, tools, tool_choice, parallel_tool_calls,
         // Normalized stop (providerSafeStop), i.e. what is actually forwarded.
@@ -2496,52 +2553,6 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         return;
       }
     }
-  }
-
-  // ── Idempotency-Key (services/idempotency.ts) ──
-  // Optional caller-scoped dedup for NON-streaming requests: a client that
-  // times out and retries with the same Idempotency-Key gets the ORIGINAL
-  // response replayed (zero provider cost) instead of burning a second
-  // free-tier slot. Only a SHA-256 hash of the key is stored. Reusing a key
-  // with different request content is a 409 conflict. Streaming always
-  // bypasses (like the response cache) — a stream cannot be replayed as a
-  // unit, and the open connection is itself the retry signal.
-  const idemKeyRaw = req.headers['idempotency-key'] ?? req.headers['Idempotency-Key'];
-  const idemKey = !stream ? normalizeIdempotencyKey(idemKeyRaw) : null;
-  const idemFingerprint = idemKey
-    ? computeIdempotencyFingerprint({
-        model: requestedModel,
-        messages,
-        temperature,
-        top_p,
-        max_tokens,
-        tools,
-        tool_choice,
-        generationOptions: { stop, parallel_tool_calls, ...samplingParams },
-      })
-    : null;
-  if (idemKey && idemFingerprint) {
-    const keyHash = hashIdempotencyKey(idemKey);
-    const claim = lookupIdempotencyReplay(keyHash, idemFingerprint);
-    if (claim.kind === 'replay') {
-      // Replay consumes NO provider quota — same zero-cost rationale as a
-      // cache hit, so request/usage bookkeeping is skipped here too.
-      res.setHeader('X-Routed-Via', 'idempotency');
-      res.status(claim.status).json(withExecutionId(claim.body, requestGroupId));
-      return;
-    }
-    if (claim.kind === 'conflict') {
-      res.status(409).json({
-        error: {
-          message: 'idempotency_key_conflict',
-          type: 'invalid_request_error',
-        },
-        execution_id: requestGroupId,
-      });
-      return;
-    }
-    // kind === 'miss': no prior claim (or it expired) — proceed normally
-    // and persist the result on success below.
   }
 
   // Optional client-managed session affinity (see getSessionKey). Express
