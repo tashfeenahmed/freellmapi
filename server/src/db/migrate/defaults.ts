@@ -55,6 +55,12 @@ import * as embeddingRateLimits from '../migrations/20261117_000001_embedding_ra
 import * as customEmbeddingInputType from '../migrations/20261117_000002_custom_embedding_input_type.js';
 import * as embeddingSourceProvenance from '../migrations/20261118_000001_embedding_source_provenance.js';
 import * as oidcIdentities from '../migrations/20261124_000001_oidc_identities.js';
+import * as mediaSourceProvenance from '../migrations/20261125_000001_media_source_provenance.js';
+import * as customDecisionFormat from '../migrations/20261130_000001_custom_decision_format.js';
+import * as requestAttemptsPointer from '../migrations/20261201_000001_request_attempts_pointer.js';
+import * as chainRetirementMark from '../migrations/20261203_000001_chain_retirement_mark.js';
+import * as chainKeywordRules from '../migrations/20261209_000001_chain_keyword_rules.js';
+import * as modelEgress from '../migrations/20261209_000002_model_egress.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -121,6 +127,12 @@ export const EMBEDDING_RATE_LIMITS_FILENAME = '20261117_000001_embedding_rate_li
 export const CUSTOM_EMBEDDING_INPUT_TYPE_FILENAME = '20261117_000002_custom_embedding_input_type.ts';
 export const EMBEDDING_SOURCE_PROVENANCE_FILENAME = '20261118_000001_embedding_source_provenance.ts';
 export const OIDC_IDENTITIES_FILENAME = '20261124_000001_oidc_identities.ts';
+export const MEDIA_SOURCE_PROVENANCE_FILENAME = '20261125_000001_media_source_provenance.ts';
+export const CUSTOM_DECISION_FORMAT_FILENAME = '20261130_000001_custom_decision_format.ts';
+export const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_pointer.ts';
+export const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
+export const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
+export const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -179,4 +191,10 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: CUSTOM_EMBEDDING_INPUT_TYPE_FILENAME, module: customEmbeddingInputType },
   { filename: EMBEDDING_SOURCE_PROVENANCE_FILENAME, module: embeddingSourceProvenance },
   { filename: OIDC_IDENTITIES_FILENAME, module: oidcIdentities },
+  { filename: MEDIA_SOURCE_PROVENANCE_FILENAME, module: mediaSourceProvenance },
+  { filename: CUSTOM_DECISION_FORMAT_FILENAME, module: customDecisionFormat },
+  { filename: REQUEST_ATTEMPTS_POINTER_FILENAME, module: requestAttemptsPointer },
+  { filename: CHAIN_RETIREMENT_MARK_FILENAME, module: chainRetirementMark },
+  { filename: CHAIN_KEYWORD_RULES_FILENAME, module: chainKeywordRules },
+  { filename: MODEL_EGRESS_FILENAME, module: modelEgress },
 ];

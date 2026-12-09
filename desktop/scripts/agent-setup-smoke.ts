@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { DatabaseSync } from 'node:sqlite';
 import { app, BrowserWindow } from 'electron';
 import catalog from '../../client/src/data/agent-tools.json';
 import { registerAgentSetup } from '../src/agent-setup.js';
@@ -49,6 +50,16 @@ async function smoke() {
   window.webContents.selectAll();
   window.webContents.delete();
   await wait(async () => await cardCount() === catalog.length, 'clearing search did not restore the full catalog');
+  // OpenCode 2.4 copies auth.json into opencode.db once and then prefers that
+  // stored row over every file. Seed a stale row (a licence key typed earlier)
+  // so Connect has to replace it.
+  const opencodeDb = path.join(process.env.XDG_DATA_HOME!, 'opencode', 'opencode.db');
+  fs.mkdirSync(path.dirname(opencodeDb), { recursive: true });
+  const seeded = new DatabaseSync(opencodeDb);
+  seeded.exec('CREATE TABLE credential (id TEXT PRIMARY KEY, integration_id TEXT NOT NULL, label TEXT, value TEXT NOT NULL, connector_id TEXT, method_id TEXT, active INTEGER, time_created INTEGER, time_updated INTEGER)');
+  seeded.prepare("INSERT INTO credential (id, integration_id, label, value, active, time_created, time_updated) VALUES ('c1', 'freellmapi', 'API key', ?, 1, 1, 1)")
+    .run(JSON.stringify({ type: 'key', key: 'fla_stale_licence_key' }));
+  seeded.close();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   const claude = path.join(home, '.claude/settings.json');
   fs.writeFileSync(claude, '{"unrelated":"keep"}');
@@ -76,7 +87,13 @@ async function smoke() {
       const content = files.map(file => fs.readFileSync(file, 'utf8')).join('\n');
       assert.ok(content.includes(origin), tool.id + ' gateway URL missing');
       assert.ok(content.includes(isTerminalAgent(tool.id) ? 'FREELLMAPI_API_KEY' : key), tool.id + ' credential missing');
-      assert.ok(!isTerminalAgent(tool.id) || !content.includes(key));
+      // Terminal agents get the key from the launch environment, never from a
+      // config file. Codex is the one exception: it loads $CODEX_HOME/.env at
+      // startup, and its desktop app and IDE extensions have no other source
+      // for the key (#2225), so the key may be in that .env file and only there.
+      const keyFiles = files.filter(file => fs.readFileSync(file, 'utf8').includes(key));
+      if (tool.id === 'codex') assert.deepEqual(keyFiles.map(file => path.basename(file)), ['.env'], 'codex key outside .env');
+      else assert.ok(!isTerminalAgent(tool.id) || keyFiles.length === 0, tool.id + ' key written to a config file');
       if (tool.id === 'hermes' && process.platform === 'win32') assert.equal(files[0], path.join(process.env.LOCALAPPDATA!, 'hermes', 'config.yaml'));
       if (tool.id === 'goose' && process.platform === 'win32') assert.ok(files[0].includes(path.join('Block', 'goose', 'config')));
       if (tool.id === 'roo') assert.ok((await textAt(card + ' .detail')).includes('Import'));
@@ -90,6 +107,13 @@ async function smoke() {
       // Re-running the real IPC action must be a no-op on every file.
       const again = await js('window.__FREEAPI_AGENT_SETUP__.connect(' + JSON.stringify(tool.id) + ')');
       assert.ok(again.ok && again.files.every((file: { changed: boolean }) => !file.changed), tool.id + ' was not idempotent');
+    }
+    if (tool.id === 'opencode') {
+      const stored = new DatabaseSync(opencodeDb);
+      const row = stored.prepare("SELECT value FROM credential WHERE integration_id = 'freellmapi'").all()[0] as { value: string };
+      stored.close();
+      assert.deepEqual(JSON.parse(row.value), { type: 'key', key }, 'OpenCode stored credential not updated');
+      assert.ok(JSON.parse(fs.readFileSync(path.join(process.env.XDG_CONFIG_HOME!, 'opencode', 'opencode.json'), 'utf8')).provider.freellmapi.options.apiKey === key);
     }
     console.log('[agent setup] passed ' + tool.name);
   }

@@ -10,6 +10,7 @@ import { ArtifactPanel, ARTIFACT_PANEL_TRANSITION_MS } from '@/components/playgr
 import { ARTIFACT_WIDTH_STORAGE_KEY, clampArtifactWidth, readArtifactWidth } from '@/lib/artifact-panel-size'
 import { extractArtifacts, type Artifact, type ArtifactKind } from '@/lib/artifacts'
 import { CopyButton } from '@/components/copy-button'
+import { PausedKeysBanner } from '@/components/paused-keys-banner'
 import { toast } from '@/lib/toast'
 import {
   ACCEPT_ATTRIBUTE,
@@ -18,6 +19,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_TEXT_BYTES,
   MAX_TOTAL_IMAGE_BYTES,
+  attachedTextBytes,
   attachmentImages,
   classifyFile,
   composeText,
@@ -53,6 +55,17 @@ import {
   type SamplingSettings,
 } from '@/lib/playground-sampling'
 import {
+  readReasoningPrefs,
+  reasoningControlFor,
+  reasoningRequestParams,
+  resolveReasoning,
+  setReasoningChoice,
+  writeReasoningPrefs,
+  type ReasoningChoice,
+  type ReasoningControl,
+  type ReasoningPrefs,
+} from '@/lib/playground-reasoning'
+import {
   SIDEBAR_OPEN_KEY,
   autoTitle,
   createConversation,
@@ -81,6 +94,8 @@ interface FallbackEntry {
   sizeLabel: string
   intelligenceRank: number
   supportsVision: boolean
+  /** Reasoning knobs this row is known to honor; absent when none (#2028). */
+  reasoning?: ReasoningControl
   keyCount: number
 }
 
@@ -266,6 +281,9 @@ export default function PlaygroundPage() {
     setSampling(next)
     writeSampling(next)
   }
+  // Reasoning effort and thinking budget, remembered per model (#2028) in
+  // localStorage like the sampling knobs, keyed by the picker value.
+  const [reasoningPrefs, setReasoningPrefs] = useState<ReasoningPrefs>(() => readReasoningPrefs())
   // "Search the web" (#1174): look the question up with POST /v1/search first
   // and hand the model numbered sources to cite. A preference like the
   // sampling knobs, so it is remembered here rather than per conversation.
@@ -446,6 +464,17 @@ export default function PlaygroundPage() {
   // Collapse the same model from multiple providers into one option (value =
   // canonical id, which the proxy resolves to the whole group).
   const modelOptions = buildModelOptions(availableModels, unifyOn)
+
+  // What the picked option is known to honor (null for Auto, Fusion, chains
+  // and every model the server lists without `reasoning`), and the choice the
+  // rail shows and the next request sends.
+  const reasoningControl = reasoningControlFor(selectedModel, availableModels)
+  const reasoningChoice = resolveReasoning(reasoningPrefs, selectedModel, reasoningControl)
+  const updateReasoning = (next: ReasoningChoice) => {
+    const prefs = setReasoningChoice(reasoningPrefs, selectedModel, next)
+    setReasoningPrefs(prefs)
+    writeReasoningPrefs(prefs)
+  }
 
   // Picker values that can accept images. A unified option counts as vision-
   // capable when ANY of its providers is, because routing picks a vision member
@@ -780,6 +809,8 @@ export default function PlaygroundPage() {
     if (files.length === 0) return
     const accepted: Attachment[] = []
     let imageBytes = pendingImages.reduce((sum, url) => sum + dataUrlBytes(url), 0)
+    // Text files share one per-message budget, because they all land in the prompt.
+    let textBytes = attachedTextBytes(attachments)
 
     for (const file of files) {
       if (attachments.length + accepted.length >= MAX_ATTACHMENTS) {
@@ -801,17 +832,21 @@ export default function PlaygroundPage() {
           imageBytes += dataUrlBytes(dataUrl)
           accepted.push({ id: `${Date.now()}-${accepted.length}-${file.name}`, kind, name: file.name, dataUrl })
         } else {
-          const text = await readTextAttachment(file)
+          const text = await readTextAttachment(file, textBytes)
+          textBytes += file.size
           accepted.push({ id: `${Date.now()}-${accepted.length}-${file.name}`, kind, name: file.name, text })
         }
       } catch (err) {
         const reason = err instanceof AttachmentError ? err.reason : 'unreadable'
-        toast.error(reason === 'too-large'
-          ? t('playground.attachTooLarge', {
-              name: file.name,
-              max: formatBytes(kind === 'image' ? MAX_IMAGE_BYTES : MAX_TEXT_BYTES),
-            })
-          : t('playground.attachFailed', { name: file.name }))
+        toast.error(reason !== 'too-large'
+          ? t('playground.attachFailed', { name: file.name })
+          : kind === 'text'
+            ? t('playground.attachTextTooLarge', {
+                name: file.name,
+                size: formatBytes(file.size),
+                max: formatBytes(MAX_TEXT_BYTES),
+              })
+            : t('playground.attachTooLarge', { name: file.name, max: formatBytes(MAX_IMAGE_BYTES) }))
       }
     }
     if (accepted.length > 0) setAttachments(prev => [...prev, ...accepted])
@@ -893,6 +928,9 @@ export default function PlaygroundPage() {
         // and max_tokens, spelled as /v1/chat/completions parses them. An
         // untouched rail adds nothing at all, leaving provider defaults alone.
         ...samplingRequestParams(sampling),
+        // reasoning_effort (+ reasoning.max_tokens when a budget is on) only
+        // for a model known to honor them; nothing at all otherwise.
+        ...reasoningRequestParams(reasoningChoice),
       }
       if (selectedModel !== 'auto') body.model = selectedModel
       // Everything streams: fusion so you can watch the panel and the judge
@@ -918,12 +956,24 @@ export default function PlaygroundPage() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: { message: `HTTP ${res.status}` } }))
+        const isPausedRateLimit =
+          res.status === 429 &&
+          (err.error?.code === 'rate_limit_exceeded' ||
+            typeof err.error?.pausedKeyCount === 'number' ||
+            typeof err.error?.retryAtMs === 'number')
         // A refused request still ends an exchange, and the question that
         // provoked it is worth keeping — save the error bubble along with it.
         const failed: ChatMessage[] = [...newMessages, {
           role: 'assistant',
           isError: true,
           content: err.error?.message ?? t('common.unknownError'),
+          ...(isPausedRateLimit ? {
+            pauseInfo: {
+              pausedKeyCount: typeof err.error?.pausedKeyCount === 'number' ? err.error.pausedKeyCount : undefined,
+              retryAtMs: typeof err.error?.retryAtMs === 'number' ? err.error.retryAtMs : null,
+              allReturnSameMinute: typeof err.error?.allReturnSameMinute === 'boolean' ? err.error.allReturnSameMinute : undefined,
+            },
+          } : {}),
         }]
         setMessages(failed)
         await persistConversation(failed)
@@ -1101,9 +1151,11 @@ export default function PlaygroundPage() {
                           className={`group relative text-sm leading-relaxed ${
                             msg.role === 'user'
                               ? 'rounded-2xl bg-primary px-4 py-2.5 text-primary-foreground'
-                              : msg.isError
-                                ? 'rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-2.5 text-destructive'
-                                : 'w-full'
+                              : msg.isError && msg.pauseInfo
+                                ? 'w-full'
+                                : msg.isError
+                                  ? 'rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-2.5 text-destructive'
+                                  : 'w-full'
                           }`}
                         >
                           {msg.images && msg.images.length > 0 && (
@@ -1113,7 +1165,16 @@ export default function PlaygroundPage() {
                               ))}
                             </div>
                           )}
-                          {msg.isError ? (
+                          {msg.isError && msg.pauseInfo ? (
+                            <PausedKeysBanner
+                              compact
+                              override={{
+                                pausedCount: msg.pauseInfo.pausedKeyCount,
+                                soonestResumeAtMs: msg.pauseInfo.retryAtMs ?? null,
+                                allReturnSameMinute: msg.pauseInfo.allReturnSameMinute,
+                              }}
+                            />
+                          ) : msg.isError ? (
                             <div className="flex items-start gap-2">
                               <CircleAlert className="mt-0.5 size-4 shrink-0" />
                               <div className="min-w-0">
@@ -1343,6 +1404,8 @@ export default function PlaygroundPage() {
         onSystemPromptChange={updateSystemPrompt}
         sampling={sampling}
         onSamplingChange={updateSampling}
+        reasoning={reasoningControl && reasoningChoice ? { control: reasoningControl, choice: reasoningChoice } : null}
+        onReasoningChange={updateReasoning}
         webSearch={webSearch}
         onWebSearchChange={updateWebSearch}
         webSearchAvailable={webSearchAvailable}

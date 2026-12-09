@@ -15,11 +15,12 @@ FreeLLMAPI는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습
 
 모델 계열 736개와 무료 엔드포인트 1,313개가 담긴 전체 카탈로그를 둘러보세요. **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)**
 
-[English](README.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [O'zbekcha](README.uz.md) · **한국어** · [日本語](README.ja.md)
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [Беларуская](README.be.md) · [O'zbekcha](README.uz.md) · **한국어** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md)
 
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="macOS용 다운로드"></a>
   <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Microsoft Store에서 받기"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Windows용 다운로드"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Docker로 직접 호스팅"></a>
   <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Google Play에서 받기"></a>
   <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="App Store에서 다운로드"></a>
@@ -157,7 +158,7 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 - **Fusion.** 가상 모델 `fusion`을 지정하면 라우터가 여러 무료 모델에 같은 프롬프트를 동시에 보냅니다. 평가 모델이 초안을 종합해 최종 답변 하나를 만듭니다. [Fusion 사용법](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **이미지, 영상, 음성 생성.** `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`로 미디어 모델을 제공하는 곳에 요청을 보냅니다. 이미지와 음성은 사용자 지정 OpenAI 호환 엔드포인트도 지원합니다. 영상 생성 API는 작업을 바로 처리하는 제공자와 큐에 넣어 처리하는 제공자 모두에서 완성된 MP4를 반환합니다.
 - **도구 호출과 구조화된 출력.** OpenAI 형식의 `tools`를 제공자에게 전달하고, 일반 텍스트로 돌아온 도구 호출은 `tool_calls`로 변환합니다. `response_format`, `seed`, `logprobs`, 페널티 등 샘플링 옵션도 제공자에 맞춰 전달합니다.
-- **라우팅 전략 6가지.** 모델별 속도, 성능, 안정성 점수에 따라 체인 순서를 정합니다. 429나 5xx 응답이 오면 해당 키에 재시도 대기 시간을 두고, 키를 교체하며 다음 모델을 시도합니다. [라우팅 동작](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **라우팅 전략 7가지.** 모델별 속도, 성능, 안정성 점수에 따라 체인 순서를 정합니다. 429나 5xx 응답이 오면 해당 키에 재시도 대기 시간을 두고, 키를 교체하며 다음 모델을 시도합니다. [라우팅 동작](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **모델 통합과 프로필.** 여러 곳에서 제공하는 같은 모델은 목록에 하나로 표시하며, 실패하면 같은 그룹 안에서 다른 제공자를 시도합니다. 코딩용이나 이미지 입력용처럼 이름을 붙인 폴백 체인은 대시보드에서 바꾸거나 요청마다 `auto:<profile>`로 지정할 수 있습니다. 기존 사용자 지정 체인의 이름은 체인 관리자에서 바꿀 수 있습니다.
 - **키별 사용량 추적.** `(platform, model, key)` 조합별로 분당·일일 요청 수(RPM/RPD)와 토큰 수(TPM/TPD)를 집계합니다. 제공자가 알려 주는 한도를 반영해 어느 한도도 넘지 않도록 라우팅합니다.
 - **자동 카탈로그 갱신.** freellmapi.co의 서명된 카탈로그를 하루 두 번 동기화해 모델 추가, 할당량 변경, 제공자별 호환성 수정 사항을 반영합니다. 무료 버전에서는 실시간 피드에 올라온 모델을 30일 뒤 월간 스냅샷에서 받고, 프리미엄에서는 당일 받습니다. [프리미엄](#premium-live-catalog)
@@ -185,6 +186,8 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 <http://localhost:3001>에 접속해 **열쇠(Keys)** 페이지에 제공자 키를 추가하세요. **폴백 체인**에서 모델 순서를 바꿀 수 있습니다. OpenAI SDK에는 **열쇠** 페이지 상단의 통합 API 키를 복사해 넣으세요.
 
+처음 접속하면 대시보드 계정을 만듭니다. 기본 설치는 포트를 이 컴퓨터(`127.0.0.1`)에만 공개하므로, 이 컴퓨터의 브라우저에서는 코드 없이 계정을 만들 수 있습니다. 포트를 LAN에 열었거나(`HOST_BIND=0.0.0.0`), `docker run`만 사용하거나, 앞에 리버스 프록시가 있으면 화면에서 일회용 설정 코드를 입력하라고 합니다. 서버는 시작할 때 이 코드를 로그에 남깁니다. `docker compose logs freellmapi`로 확인하세요. 이전에 설치했다면 예전 `docker-compose.yml`을 업데이트하기 전까지 코드를 요구합니다.
+
 Windows에서는 Microsoft Store 앱으로 시작하는 게 가장 쉽습니다. 서명된 앱이라 Smart App Control에 막히지 않고 자동으로 업데이트됩니다. GitHub Releases에 있는 `.exe`는 같은 앱의 서명 없는 설치 파일입니다. Android에서는 실험 단계인 Termux 설치를 써 볼 수 있습니다. **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** · [GitHub Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) · [Termux 설치 안내](docs/en/install/02-android-termux.md)
 
 Docker Compose, 로컬 개발, 선언형 시작 설정, 프로덕션 빌드, LAN 접속, 백업은 설치 문서에 정리되어 있습니다. **[설치 및 배포](docs/en/install/01-install.md)**
@@ -198,6 +201,8 @@ Docker Compose, 로컬 개발, 선언형 시작 설정, 프로덕션 빌드, LAN
 ![FreeLLMAPI 데스크톱 앱](repo-assets/desktop.png)
 
 GitHub 릴리스마다 macOS용 `.dmg`와 Windows용 `.exe`가 올라옵니다. Windows에서는 Smart App Control을 통과하고 자동 업데이트도 되는 Microsoft Store 버전을 권장합니다. 트레이 팝업에서 통합 API 키를 복사하면 바로 쓸 수 있습니다. 계정이나 비밀번호 설정은 필요 없습니다. **[릴리스에서 다운로드](https://github.com/tashfeenahmed/freellmapi/releases/latest)** · **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** · [소스에서 빌드하는 방법과 데이터 저장 위치](docs/en/install/01-install.md#desktop-app)
+
+**Store 없이 Windows에 설치하기:** Store에서 설치가 안 되면("문제가 발생했습니다" 등) [최신 릴리스](https://github.com/tashfeenahmed/freellmapi/releases/latest)에서 `FreeLLMAPI-Setup-<version>.exe`(설치 파일, 자동 업데이트) 또는 `FreeLLMAPI-<version>-win.zip`(포터블: 압축을 풀고 `FreeLLMAPI.exe` 실행)을 받으세요. 둘 다 서명되지 않았으므로 SmartScreen에 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요. Smart App Control은 앱별 예외가 없으니, 막히면 Store 버전이나 [Docker](docs/en/install/01-install.md#docker-compose)를 쓰세요.
 
 macOS 12 Monterey 이상에서는 **arm64(Apple Silicon)**와 **x64(Intel)** 중 Mac에 맞는 버전을 고르세요. 두 버전 모두 ZIP 파일로도 받을 수 있습니다.
 
@@ -325,7 +330,7 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 ## 제약 사항
 
-무료 플랜을 여러 개 묶어도 최상위 모델을 쓸 수 없고, 응답 시간은 일정하지 않으며, SLA도 없습니다. 성능이 좋은 모델부터 일일 한도에 걸리기 때문에 하루가 끝나 갈수록 답변 품질이 떨어질 수 있습니다. 일일 한도는 UTC 자정에 초기화됩니다. 실제 서비스에 적용하기 전에 제약 사항을 확인하세요. **[제약 사항 자세히 보기](docs/en/architecture/00-high-level-index.md#limitations)**
+무료 플랜을 여러 개 묶어도 최상위 모델을 쓸 수 없고, 응답 시간은 일정하지 않으며, SLA도 없습니다. 성능이 좋은 모델부터 일일 한도에 걸리기 때문에 하루가 끝나 갈수록 답변 품질이 떨어질 수 있습니다. 대부분의 일일 사용량은 최근 24시간 기준으로 계산하고, Google은 태평양 시간 자정에 초기화됩니다. 일일 할당량 초과 오류로 멈춘 모델은 다음 UTC 자정이나 제공자의 Retry-After가 끝난 뒤 다시 사용됩니다. 실제 서비스에 적용하기 전에 제약 사항을 확인하세요. **[제약 사항 자세히 보기](docs/en/architecture/00-high-level-index.md#limitations)**
 
 <a name="contributing"></a>
 
@@ -335,13 +340,13 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 처음 기여한다면 아래 작업부터 시작해 보세요.
 
-- **제공자 추가.** `server/src/providers/openai-compat.ts`를 참고해 새 제공자를 만들고 `server/src/providers/index.ts`에 등록하세요. `server/src/db/index.ts`에 모델의 초기 데이터를 추가하고 `server/src/__tests__/providers/`에 테스트를 작성하세요.
+- **제공자 추가.** `server/src/providers/openai-compat.ts`를 참고해 새 제공자를 만들고 `server/src/providers/index.ts`에 등록하세요. `server/src/db/migrations/`에 새 마이그레이션을 만들어 모델의 초기 데이터를 추가하고 `server/src/__tests__/providers/`에 테스트를 작성하세요.
 - **엔드포인트 추가.** `/v1/realtime` 같은 OpenAI 호환 엔드포인트를 추가할 수 있습니다. 제공자 기본 클래스에 메서드를 추가하고 어댑터에서 지원하는 메서드를 선언하면 됩니다.
 - **라우터 개선.** 비용, 정상 동작 여부, 속도를 함께 고려하는 라우팅이나 응답 시간에 가중치를 주는 우선순위, 특정 리전 고정 같은 작업이 있습니다.
 - **대시보드 개선.** 분석 페이지 차트, 키 교체 흐름, `.env`에서 키를 일괄로 가져오는 기능 등을 다듬을 수 있습니다.
 - **문서 보강.** 사용 예제, Go나 Rust 클라이언트 코드, Docker나 Fly 배포 안내 등을 추가해 주세요.
 
-`npm install && npm run dev`를 실행하면 서버는 3001번 포트, 대시보드는 5173번 포트에서 뜨며 둘 다 HMR을 지원합니다. 환경을 같은 방식으로 다시 구성하려면 Bash에서 `./scripts/dev-bootstrap.sh`, PowerShell에서 `.\scripts\dev-bootstrap.ps1`을 실행하세요. 두 스크립트 모두 기존 `.env`를 유지합니다. PR에는 테스트를 포함하고, 기존 테스트가 `npm test`에서 모두 통과하는지 확인하고, 저장소의 `.editorconfig`와 tsconfig 기본 설정을 따르세요. DB 마이그레이션 절차와 전체 작업 흐름은 기여 가이드에 있습니다. [기여 가이드](./CONTRIBUTING.md)
+`npm install && npm run dev`를 실행하면 서버는 3001번 포트, 대시보드는 5173번 포트에서 뜨며 둘 다 HMR을 지원합니다. 환경을 같은 방식으로 다시 구성하려면 Bash에서 `./scripts/dev-bootstrap.sh`, PowerShell에서 `.\scripts\dev-bootstrap.ps1`을 실행하세요. 두 스크립트 모두 기존 `.env`를 유지합니다. PR에는 테스트를 포함하고, 기존 테스트가 `npm test`에서 모두 통과하는지 확인하고, 저장소의 tsconfig 기본 설정을 따르세요. DB 마이그레이션 절차와 전체 작업 흐름은 기여 가이드에 있습니다. [기여 가이드](./CONTRIBUTING.md)
 
 ### 기여자
 
@@ -525,6 +530,31 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 <a href="https://github.com/FabioLeitao"><img src="https://images.weserv.nl/?url=github.com/FabioLeitao.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FabioLeitao" /></a>
 <a href="https://github.com/dirtious15"><img src="https://images.weserv.nl/?url=github.com/dirtious15.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dirtious15" /></a>
 <a href="https://github.com/Aniketchavan7"><img src="https://images.weserv.nl/?url=github.com/Aniketchavan7.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Aniketchavan7" /></a>
+<a href="https://github.com/eltociear"><img src="https://images.weserv.nl/?url=github.com/eltociear.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltociear" /></a>
+<a href="https://github.com/flipcyde101"><img src="https://images.weserv.nl/?url=github.com/flipcyde101.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@flipcyde101" /></a>
+<a href="https://github.com/FNICKE"><img src="https://images.weserv.nl/?url=github.com/FNICKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FNICKE" /></a>
+<a href="https://github.com/georgehadji"><img src="https://images.weserv.nl/?url=github.com/georgehadji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@georgehadji" /></a>
+<a href="https://github.com/mamehi"><img src="https://images.weserv.nl/?url=github.com/mamehi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mamehi" /></a>
+<a href="https://github.com/MuhammadAhmadRaza087"><img src="https://images.weserv.nl/?url=github.com/MuhammadAhmadRaza087.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@MuhammadAhmadRaza087" /></a>
+<a href="https://github.com/prascli"><img src="https://images.weserv.nl/?url=github.com/prascli.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@prascli" /></a>
+<a href="https://github.com/SASU004"><img src="https://images.weserv.nl/?url=github.com/SASU004.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SASU004" /></a>
+<a href="https://github.com/SHMOUKE"><img src="https://images.weserv.nl/?url=github.com/SHMOUKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SHMOUKE" /></a>
+<a href="https://github.com/Tushar49"><img src="https://images.weserv.nl/?url=github.com/Tushar49.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Tushar49" /></a>
+<a href="https://github.com/Volko61"><img src="https://images.weserv.nl/?url=github.com/Volko61.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Volko61" /></a>
+<a href="https://github.com/chuenchen309"><img src="https://images.weserv.nl/?url=github.com/chuenchen309.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@chuenchen309" /></a>
+<a href="https://github.com/ixABK"><img src="https://images.weserv.nl/?url=github.com/ixABK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@ixABK" /></a>
+<a href="https://github.com/zhangsheng377"><img src="https://images.weserv.nl/?url=github.com/zhangsheng377.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhangsheng377" /></a>
+<a href="https://github.com/bogda23"><img src="https://images.weserv.nl/?url=github.com/bogda23.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bogda23" /></a>
+<a href="https://github.com/clauwebmartins"><img src="https://images.weserv.nl/?url=github.com/clauwebmartins.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@clauwebmartins" /></a>
+<a href="https://github.com/iamraydoan"><img src="https://images.weserv.nl/?url=github.com/iamraydoan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@iamraydoan" /></a>
+<a href="https://github.com/OSBLACK"><img src="https://images.weserv.nl/?url=github.com/OSBLACK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@OSBLACK" /></a>
+<a href="https://github.com/xFleepyx"><img src="https://images.weserv.nl/?url=github.com/xFleepyx.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@xFleepyx" /></a>
+<a href="https://github.com/aka-khannaji"><img src="https://images.weserv.nl/?url=github.com/aka-khannaji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@aka-khannaji" /></a>
+<a href="https://github.com/Cadenadb"><img src="https://images.weserv.nl/?url=github.com/Cadenadb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Cadenadb" /></a>
+<a href="https://github.com/rahulpandharkar"><img src="https://images.weserv.nl/?url=github.com/rahulpandharkar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@rahulpandharkar" /></a>
+<a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
+<a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
+<a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
 
 <a name="disclaimer"></a>
 

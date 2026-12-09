@@ -13,7 +13,8 @@
 // Usage: node scripts/refresh-mac-update-metadata.mjs <dmg> <latest-mac.yml>
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /** sha512, base64 — the encoding electron-updater compares against. */
 export function hashFile(path) {
@@ -89,7 +90,7 @@ export function rewriteUpdateMetadata(yamlText, { fileName, sha512, size }) {
 }
 
 // Only run the CLI when invoked directly, so the test can import the helpers.
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [dmgPath, ymlPath] = process.argv.slice(2);
   if (!dmgPath || !ymlPath) {
     console.error('usage: refresh-mac-update-metadata.mjs <dmg> <latest-mac.yml>');

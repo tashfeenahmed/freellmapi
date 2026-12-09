@@ -553,6 +553,7 @@ function GeneralSection({ open }: { open: boolean }) {
   const { theme, setTheme } = useTheme()
   const loginItem = useDesktopLoginItem()
   const [systemDateMode, setSystemDateMode] = useState<SystemDateMode>('off')
+  const [readyOnlyModels, setReadyOnlyModels] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -564,8 +565,26 @@ function GeneralSection({ open }: { open: boolean }) {
         }
       })
       .catch(() => { /* keep default when offline/test env */ })
+    apiFetch<{ enabled: boolean }>('/api/settings/models-ready-only')
+      .then(res => {
+        if (!cancelled && typeof res.enabled === 'boolean') setReadyOnlyModels(res.enabled)
+      })
+      .catch(() => { /* keep default when offline/test env */ })
     return () => { cancelled = true }
   }, [open])
+
+  function updateReadyOnlyModels(next: boolean) {
+    const prev = readyOnlyModels
+    setReadyOnlyModels(next)
+    apiFetch<{ enabled: boolean }>('/api/settings/models-ready-only', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next }),
+    })
+      .then(res => setReadyOnlyModels(res.enabled))
+      .catch(() => {
+        setReadyOnlyModels(prev)
+      })
+  }
 
   function updateSystemDateMode(next: SystemDateMode) {
     const prev = systemDateMode
@@ -615,6 +634,17 @@ function GeneralSection({ open }: { open: boolean }) {
             ]}
             ariaLabel={t('settings.injectSystemDate')}
             className="w-full grid-cols-3 sm:w-72"
+          />
+        )}
+      />
+      <Row
+        label={t('settings.readyOnlyModels')}
+        hint={t('settings.readyOnlyModelsHelp')}
+        control={(
+          <Switch
+            aria-label={t('settings.readyOnlyModels')}
+            checked={readyOnlyModels}
+            onCheckedChange={checked => updateReadyOnlyModels(checked)}
           />
         )}
       />

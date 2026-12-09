@@ -15,11 +15,12 @@ Onlarca sağlayıcının ücretsiz kullanım kotalarını ve özel OpenAI uyumlu
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · tüm kataloğa göz atın: 736 model ailesi, 1.313 ücretsiz uç nokta
 
-[English](README.md) · **Türkçe** · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md)
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · **Türkçe** · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · [Беларуская](README.be.md) · [O'zbekcha](README.uz.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md)
 
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos-tr.svg" height="48" alt="macOS için indir"></a>
   <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store-tr.svg" height="48" alt="Microsoft Store’dan edinin"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows-tr.svg" height="48" alt="Windows için indirin"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker-tr.svg" height="48" alt="Docker ile kendi ortamınızda çalıştırın"></a>
   <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store-tr.svg" height="48" alt="Google Play’den edinin"></a>
   <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store-tr.svg" height="48" alt="App Store’dan indirin"></a>
@@ -156,7 +157,7 @@ Temmuz 2026 tarihli herkese açık belgelere dayanır; düzeltmelerinizi bekliyo
 - **Fusion (çok modelli sentez)** — sanal `fusion` modelini istediğinizde yönlendirici, isteminizi farklı ücretsiz modellere paralel gönderir. Ardından bir değerlendirme modeli taslaklardan tek bir yanıt oluşturur. [Ayrıntılar →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Görüntü, video ve konuşma üretimi** — `/v1/images/generations`, `/v1/videos/generations` ve `/v1/audio/speech`, ilgili medya modellerini sunan sağlayıcılara yönlendirilir. Görüntü ve konuşma için özel OpenAI uyumlu medya uç noktaları da kullanılabilir. Eşzamanlı ve kuyruklu sağlayıcıların video işleri ortak bir biçime dönüştürülür ve tamamlanmış MP4 döndürülür.
 - **Araç çağırma ve yapılandırılmış çıktılar** — OpenAI tarzı `tools` çağrıları sağlayıcılar arasında aktarılır; düz metin olarak gelen araç çağrıları gerçek `tool_calls` nesnelerine dönüştürülür. `response_format`, `seed`, `logprobs`, cezalar ve diğer örnekleme parametreleri sağlayıcı bazında iletilir.
-- **Akıllı yönlendirme, altı strateji** — modellerin canlı hız, yetenek ve güvenilirlik puanları zincirinizi sıralar. Otomatik yedek modele geçiş, 429/5xx hatalarında bekleme süreleri ve anahtar döndürmeyle sıradaki modeli dener. [Yönlendirme ayrıntıları →](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **Akıllı yönlendirme, yedi strateji** — modellerin canlı hız, yetenek ve güvenilirlik puanları zincirinizi sıralar. Otomatik yedek modele geçiş, 429/5xx hatalarında bekleme süreleri ve anahtar döndürmeyle sıradaki modeli dener. [Yönlendirme ayrıntıları →](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **Birleştirilmiş modeller ve profiller** — birden çok sağlayıcıdaki aynı model tek girdide toplanır; hata durumunda geçiş kesin olarak bu grup içinde yapılır. Adlandırılmış yedek zincir profilleri (kodlama veya görsel işleme zinciri gibi) panelden ya da istek başına `auto:<profile>` ile seçilebilir. Özel zincirler zincir yöneticisinden yeniden adlandırılabilir.
 - **Anahtar bazında hız sınırı takibi** — her `(platform, model, key)` için RPM/RPD/TPM/TPD sayaçları, sağlayıcının bildirdiği üst sınırları öğrenerek yönlendirmenin kotaları aşmasını önler.
 - **Kendini güncelleyen model kataloğu** — yönlendirici, freellmapi.co üzerinden imzalı kataloğu günde iki kez eşitler. Yeni modeller, kota değişiklikleri ve sağlayıcı uyumluluk düzeltmeleri otomatik gelir. Ücretsiz kurulumlar, modellerin canlı akışa katıldıktan 30 gün sonra eklendiği aylık görüntüyü izler; Premium aynı gün alır. [Premium →](#premium-live-catalog)
@@ -184,6 +185,8 @@ Bash’e aktarmadan önce okumak ister misiniz? [Betik burada](https://freellmap
 
 http://localhost:3001 adresini açın, **Anahtarlar (Keys)** sayfasına sağlayıcı anahtarlarınızı ekleyin, **Yedek Model Zinciri (Fallback Chain)** sırasını istediğiniz gibi düzenleyin ve **Anahtarlar** sayfasının üst kısmından birleşik API anahtarınızı alın. OpenAI SDK’nızda bu birleşik anahtarı kullanın.
 
+İlk ziyarette panel hesabı oluşturulur. Varsayılan kurulum bağlantı noktasını yalnızca bu bilgisayarda (`127.0.0.1`) yayımlar; bu nedenle bu bilgisayardaki tarayıcı hesabı kod olmadan oluşturur. Bağlantı noktası yerel ağa açıksa (`HOST_BIND=0.0.0.0`), düz `docker run` kullanıyorsanız veya önünde bir ters vekil sunucu varsa, form tek kullanımlık bir kurulum kodu ister. Sunucu bu kodu başlangıçta günlüğüne yazar: `docker compose logs freellmapi` ile okuyun. Daha önceki bir kurulum eski `docker-compose.yml` dosyasını korur ve bu dosya güncellenene kadar kodu ister.
+
 Windows’ta en kolay yol, masaüstü uygulamasını **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** üzerinden kurmaktır: imzalıdır (Smart App Control engellemez) ve kendini günceller. İmzasız `.exe` yükleyicisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) bölümündedir (aşağıda). Android için deneysel [Termux rehberine](docs/en/install/02-android-termux.md) bakın.
 
 Docker Compose, yerel geliştirme, bildirimsel başlangıç yapılandırması, üretim derlemeleri, yerel ağ erişimi ve yedeklemeler için **[kurulum rehberine](docs/en/install/01-install.md)** bakın.
@@ -197,6 +200,8 @@ Docker Compose, yerel geliştirme, bildirimsel başlangıç yapılandırması, �
 ![FreeLLMAPI masaüstü uygulaması](repo-assets/desktop.png)
 
 **[Releases bölümünden indirin](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — her sürüme macOS `.dmg` ve Windows `.exe` yükleyicileri eklenir. Windows’ta **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** sürümünü tercih edin: imzalı olduğu için Smart App Control engellemez ve Store onu güncel tutar. Hesap veya parola oluşturmanız gerekmez; ihtiyacınız olan tek kimlik bilgisi tepsi panelindeki birleşik API anahtarıdır. Kaynaktan derleme adımları ve veri konumları: [masaüstü uygulaması rehberi](docs/en/install/01-install.md#desktop-app).
+
+**Store olmadan Windows:** Store uygulamayı yükleyemiyorsa (örneğin "Bir sorun oluştu"), [en son sürümü](https://github.com/tashfeenahmed/freellmapi/releases/latest) açın ve `FreeLLMAPI-Setup-<version>.exe` (yükleyici, kendini günceller) ya da `FreeLLMAPI-<version>-win.zip` (taşınabilir: arşivi açıp `FreeLLMAPI.exe` dosyasını çalıştırın) indirin. İkisi de imzasızdır; SmartScreen "Windows bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır**’a tıklayın. Smart App Control’de uygulama bazında istisna yoktur: engellerse Store sürümünü veya [Docker](docs/en/install/01-install.md#docker-compose) kullanın.
 
 macOS 12 Monterey ve sonrası için **arm64 (Apple Silicon)** veya **x64 (Intel)** sürümünü seçin. Her iki Mac derlemesinin ZIP paketi de sunulur.
 
@@ -323,7 +328,7 @@ Kurulum yöntemine göre ayrıntılı yanıtlar: **[parolalar, günlükler ve ka
 
 ## Sınırlamalar
 
-Ücretsiz planları birleştirmenin bedelleri vardır: en ileri düzey modeller yoktur, gecikmeler değişkendir ve hizmet düzeyi garantisi (SLA) sunulmaz. En iyi modeller günlük kotalarına ulaştıkça uç noktanın yanıt kalitesi günün ilerleyen saatlerinde düşebilir; kotalar UTC gece yarısında sıfırlanır. Buna dayalı gerçek bir ürün geliştirmeden önce **[sınırlamalar listesini](docs/en/architecture/00-high-level-index.md#limitations)** okuyun.
+Ücretsiz planları birleştirmenin bedelleri vardır: en ileri düzey modeller yoktur, gecikmeler değişkendir ve hizmet düzeyi garantisi (SLA) sunulmaz. En iyi modeller günlük kotalarına ulaştıkça uç noktanın yanıt kalitesi günün ilerleyen saatlerinde düşebilir; günlük sayaçların çoğu kayan 24 saatlik pencere kullanır, Google kotaları Pasifik saatiyle gece yarısında sıfırlanır ve açık bir günlük kota hatasıyla beklemeye alınan model bir sonraki UTC gece yarısında ya da sağlayıcının Retry-After süresi bitince geri döner. Buna dayalı gerçek bir ürün geliştirmeden önce **[sınırlamalar listesini](docs/en/architecture/00-high-level-index.md#limitations)** okuyun.
 
 <a id="contributing"></a>
 
@@ -331,13 +336,13 @@ Kurulum yöntemine göre ayrıntılı yanıtlar: **[parolalar, günlükler ve ka
 
 Katkılarınızı bekliyoruz! Geliştirme süreci, PR beklentileri ve AI/LLM destekli katkı politikası için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın. Kısaca: bu katkılar kabul edilir ve diğer PR’larla aynı kalite ölçütlerine tabidir. İlk katkı önerileri:
 
-- **Sağlayıcı ekleyin** — `server/src/providers/openai-compat.ts` dosyasını şablon olarak kopyalayın, `server/src/providers/index.ts` içine bağlayın, modellerini `server/src/db/index.ts` içinde tanımlayın ve `server/src/__tests__/providers/` dizinine test ekleyin.
+- **Sağlayıcı ekleyin** — `server/src/providers/openai-compat.ts` dosyasını şablon olarak kopyalayın, `server/src/providers/index.ts` içine bağlayın, modellerini `server/src/db/migrations/` altında yeni bir geçişle tanımlayın ve `server/src/__tests__/providers/` dizinine test ekleyin.
 - **Uç nokta ekleyin** — diğer OpenAI uyumlu arayüzler (örneğin `/v1/realtime`). Sağlayıcı temel sınıfına yeni yöntemler eklenebilir; bağdaştırıcılar hangilerini desteklediklerini bildirir.
 - **Yönlendiriciyi iyileştirin** — maliyeti gözeten yönlendirme (ucuzluk, sağlık ve hız dengesi), gecikmeye göre daha iyi önceliklendirme, belirli bir bölgeye sabitleme.
 - **Paneli iyileştirin** — Analiz sayfasına grafikler, anahtar döndürme deneyimi, `.env` üzerinden toplu anahtar aktarımı.
 - **Belgelere katkıda bulunun** — daha fazla örnek, Go/Rust gibi diller için istemci kodları, Docker veya Fly için dağıtım tarifleri.
 
-`npm install && npm run dev`, sunucuyu :3001 ve paneli :5173 üzerinde HMR desteğiyle başlatır. Tekrarlanabilir kurulum için Bash’te `./scripts/dev-bootstrap.sh`, PowerShell’de `.\scripts\dev-bootstrap.ps1` kullanın; ikisi de mevcut `.env` dosyasını korur. PR’lar test içermeli, mevcut testlerin geçmesini sağlamalı (`npm test`) ve depodaki `.editorconfig` / tsconfig varsayılanlarına uymalıdır. Veritabanı geçiş iş akışı ve tüm katkı süreci [CONTRIBUTING.md](./CONTRIBUTING.md) dosyasındadır.
+`npm install && npm run dev`, sunucuyu :3001 ve paneli :5173 üzerinde HMR desteğiyle başlatır. Tekrarlanabilir kurulum için Bash’te `./scripts/dev-bootstrap.sh`, PowerShell’de `.\scripts\dev-bootstrap.ps1` kullanın; ikisi de mevcut `.env` dosyasını korur. PR’lar test içermeli, mevcut testlerin geçmesini sağlamalı (`npm test`) ve depodaki tsconfig varsayılanlarına uymalıdır. Veritabanı geçiş iş akışı ve tüm katkı süreci [CONTRIBUTING.md](./CONTRIBUTING.md) dosyasındadır.
 
 ### Katkıda bulunanlar
 
@@ -521,6 +526,31 @@ Katkılarınızı bekliyoruz! Geliştirme süreci, PR beklentileri ve AI/LLM des
 <a href="https://github.com/FabioLeitao"><img src="https://images.weserv.nl/?url=github.com/FabioLeitao.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FabioLeitao" /></a>
 <a href="https://github.com/dirtious15"><img src="https://images.weserv.nl/?url=github.com/dirtious15.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dirtious15" /></a>
 <a href="https://github.com/Aniketchavan7"><img src="https://images.weserv.nl/?url=github.com/Aniketchavan7.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Aniketchavan7" /></a>
+<a href="https://github.com/eltociear"><img src="https://images.weserv.nl/?url=github.com/eltociear.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltociear" /></a>
+<a href="https://github.com/flipcyde101"><img src="https://images.weserv.nl/?url=github.com/flipcyde101.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@flipcyde101" /></a>
+<a href="https://github.com/FNICKE"><img src="https://images.weserv.nl/?url=github.com/FNICKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FNICKE" /></a>
+<a href="https://github.com/georgehadji"><img src="https://images.weserv.nl/?url=github.com/georgehadji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@georgehadji" /></a>
+<a href="https://github.com/mamehi"><img src="https://images.weserv.nl/?url=github.com/mamehi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mamehi" /></a>
+<a href="https://github.com/MuhammadAhmadRaza087"><img src="https://images.weserv.nl/?url=github.com/MuhammadAhmadRaza087.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@MuhammadAhmadRaza087" /></a>
+<a href="https://github.com/prascli"><img src="https://images.weserv.nl/?url=github.com/prascli.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@prascli" /></a>
+<a href="https://github.com/SASU004"><img src="https://images.weserv.nl/?url=github.com/SASU004.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SASU004" /></a>
+<a href="https://github.com/SHMOUKE"><img src="https://images.weserv.nl/?url=github.com/SHMOUKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SHMOUKE" /></a>
+<a href="https://github.com/Tushar49"><img src="https://images.weserv.nl/?url=github.com/Tushar49.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Tushar49" /></a>
+<a href="https://github.com/Volko61"><img src="https://images.weserv.nl/?url=github.com/Volko61.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Volko61" /></a>
+<a href="https://github.com/chuenchen309"><img src="https://images.weserv.nl/?url=github.com/chuenchen309.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@chuenchen309" /></a>
+<a href="https://github.com/ixABK"><img src="https://images.weserv.nl/?url=github.com/ixABK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@ixABK" /></a>
+<a href="https://github.com/zhangsheng377"><img src="https://images.weserv.nl/?url=github.com/zhangsheng377.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhangsheng377" /></a>
+<a href="https://github.com/bogda23"><img src="https://images.weserv.nl/?url=github.com/bogda23.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bogda23" /></a>
+<a href="https://github.com/clauwebmartins"><img src="https://images.weserv.nl/?url=github.com/clauwebmartins.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@clauwebmartins" /></a>
+<a href="https://github.com/iamraydoan"><img src="https://images.weserv.nl/?url=github.com/iamraydoan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@iamraydoan" /></a>
+<a href="https://github.com/OSBLACK"><img src="https://images.weserv.nl/?url=github.com/OSBLACK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@OSBLACK" /></a>
+<a href="https://github.com/xFleepyx"><img src="https://images.weserv.nl/?url=github.com/xFleepyx.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@xFleepyx" /></a>
+<a href="https://github.com/aka-khannaji"><img src="https://images.weserv.nl/?url=github.com/aka-khannaji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@aka-khannaji" /></a>
+<a href="https://github.com/Cadenadb"><img src="https://images.weserv.nl/?url=github.com/Cadenadb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Cadenadb" /></a>
+<a href="https://github.com/rahulpandharkar"><img src="https://images.weserv.nl/?url=github.com/rahulpandharkar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@rahulpandharkar" /></a>
+<a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
+<a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
+<a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
 
 <a id="disclaimer"></a>
 

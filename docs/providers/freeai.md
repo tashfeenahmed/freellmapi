@@ -1,7 +1,8 @@
 # Free.ai
 
-The Free.ai integration currently supports **Kokoro text-to-speech only** through
-`POST /v1/audio/speech`. Model rows are distributed by the signed catalog; there
+The Free.ai integration currently supports **text-to-speech only** through
+`POST /v1/audio/speech`, with the models `kokoro`, `melotts`, `chatterbox`,
+`qwen3-tts` and `vibevoice`. Model rows are distributed by the signed catalog; there
 are no bundled seeds or changes to premium/free catalog timing.
 
 Get a key at <https://free.ai/account/#api-keys>. The confirmed free account tier
@@ -10,8 +11,8 @@ a card. These are account allowances, not a grant per model. Premium external
 models require purchased tokens and are not included by this adapter.
 
 Use model `kokoro`, voice `af_heart` and `response_format: "wav"`. If the format is
-omitted, WAV is returned. Standard OpenAI voice names map to `af_heart`; native
-voice names pass through. Other audio formats and untested models are rejected
+omitted, WAV is returned. Standard OpenAI voice names map to `af_heart` on Kokoro
+and to `default` on the other models; native voice names pass through. Other audio formats and untested models are rejected
 before generation. The adapter calls Free.ai's native `/v1/tts/`, then retrieves
 the WAV from its fixed output host without forwarding the credential or following
 redirects. It checks the output bytes before returning them.
@@ -31,6 +32,10 @@ spending quota or recording a misleading validation error. Existing `unknown`
 and `healthy` key states remain usable for inference; their status is not proof
 that the credential is valid. The supplied key is still sent on actual
 generation requests; this integration does not advertise anonymous access.
+
+On the Keys page a new Free.ai key shows as `unchecked` with a grey note that
+Free.ai can't check a key without spending quota. That is not an error: the key
+routes normally and turns `healthy` after it serves its first request.
 
 Kokoro generated valid WAV files during live testing. Two tested Qwen aliases
 returned the same backend identity under conflicting advertised names; the other

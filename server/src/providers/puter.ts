@@ -4,6 +4,22 @@ import { BaseProvider, providerHttpError, type CompletionOptions } from './base.
 
 // Wire IDs only. No route is discovered or enabled without the signed catalog.
 const pinned: Record<string,string> = {
+  "seed-2-0-lite-260428": "byteplus:byteplus/seed-2-0-lite-260428",
+  "deepseek-v4-flash-ga-260731": "byteplus:byteplus/deepseek-v4-flash-ga-260731",
+  "zai-glm-5-3": "mistralai:mistralai/zai-glm-5-3",
+  "zai-glm-5-3-flash": "mistralai:mistralai/zai-glm-5-3-flash",
+  "deepseek-v4-1-flash-1017": "mistralai:mistralai/deepseek-v4-1-flash-1017",
+  "glm-5-3-flash-260828": "byteplus:byteplus/glm-5-3-flash-260828",
+  "deepseek-v4-1-flash-261017": "byteplus:byteplus/deepseek-v4-1-flash-261017",
+  "deepseek-v4-1-flash-economy-261017": "byteplus:byteplus/deepseek-v4-1-flash-economy-261017",
+  "deepseek-v4-1-flash-260910": "byteplus:byteplus/deepseek-v4-1-flash-260910",
+  "deepseek-v4-pro-ga-260813": "byteplus:byteplus/deepseek-v4-pro-ga-260813",
+  "seed-2-0-mini-260428": "byteplus:byteplus/seed-2-0-mini-260428",
+  "dola-seed-2-1-turbo-260628": "byteplus:byteplus/dola-seed-2-1-turbo-260628",
+  "kimi-k2.7-code-highspeed": "moonshotai:moonshotai/kimi-k2.7-code-highspeed",
+  "seed-2-0-code-preview-260328": "byteplus:byteplus/seed-2-0-code-preview-260328",
+  "seed-2-0-pro-260328": "byteplus:byteplus/seed-2-0-pro-260328",
+  "glm-5-2-260617": "byteplus:byteplus/glm-5-2-260617",
   "qwen-max": "alibaba:qwen/qwen-max",
   "qwen3-omni-flash": "alibaba:qwen/qwen3-omni-flash",
   "qwen3.5-omni-plus": "alibaba:qwen/qwen3.5-omni-plus",
@@ -40,7 +56,11 @@ const pinned: Record<string,string> = {
   "kimi-k2.6": "moonshotai:moonshotai/kimi-k2.6",
   "gemini-4-hydrogen": "google:google/gemini-4-hydrogen",
   "qwen4-max": "alibaba:qwen/qwen4-max",
+  "qwen3.8-max-0902": "alibaba:qwen/qwen3.8-max-0902",
+  "qwen4-35b-a3b": "infron:qwen/qwen4-35b-a3b",
+  "kimi-k3.1-pro-highspeed": "moonshotai:moonshotai/kimi-k3.1-pro-highspeed",
   "qwen3.8-max": "alibaba:qwen/qwen3.8-max",
+  "qwen3.7-max-2026-05-17": "alibaba:qwen/qwen3.7-max-2026-05-17",
   "qwen3.7-max": "alibaba:qwen/qwen3.7-max",
   "qwen3.7-flash": "alibaba:qwen/qwen3.7-flash",
   "qwen3.6-flash": "alibaba:qwen/qwen3.6-flash",
@@ -90,6 +110,7 @@ function usage(raw?: {prompt_tokens?:number; completion_tokens?:number}) {
   const p=count(raw?.prompt_tokens), c=count(raw?.completion_tokens);
   return {prompt_tokens:p,completion_tokens:c,total_tokens:p+c};
 }
+const chatTimeoutMs=(opts?:CompletionOptions)=>opts?.timeoutMs??90000;
 export class PuterProvider extends BaseProvider {
   readonly platform='puter' as const;
   readonly name='Puter';
@@ -105,7 +126,9 @@ export class PuterProvider extends BaseProvider {
     if(opts.tools?.length || opts.tool_choice)throw new Error('Puter tool calls are not supported');
     const r=await this.fetchWithTimeout(origin+'/drivers/call',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
       body:JSON.stringify({interface:'puter-chat-completion',driver:'ai-chat',method:'complete',args:{model:pinned[model],messages,stream,normalize:true,refusalFallback:false,
-        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},opts.timeoutMs??90000,{signal:opts.signal,timeoutBounds:'request'});
+        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},chatTimeoutMs(opts),
+      // A stream outlives any fixed deadline: its body is bounded by the stall watchdog instead (#2271).
+      {signal:opts.signal,timeoutBounds:stream?'headers':'request'});
     if(!r.ok){await r.body?.cancel();throw providerHttpError(r,'Puter native request returned HTTP '+r.status);}
     return r;
   }
@@ -121,14 +144,16 @@ export class PuterProvider extends BaseProvider {
     const r=await this.call(key,messages,model,opts,true);
     if(!r.body)throw new Error('Missing Puter stream');
     const reader=r.body.getReader(),decoder=new TextDecoder(),id=randomUUID(),created=Math.floor(Date.now()/1000);
+    const read=this.watchedStreamRead(reader,chatTimeoutMs(opts));
     let buf='',finished=false,sawText=false;
     try{
       for(;;){
-        const {done,value}=await reader.read();buf+=decoder.decode(value,{stream:!done});
+        const {done,value}=await read();buf+=decoder.decode(value,{stream:!done});
         const lines=buf.split('\n');buf=done?'':lines.pop()!;
         if(buf.length>2_000_000)throw new Error('Oversized Puter stream frame');
         for(const raw of lines){
           const line=raw.trim();if(!line)continue;
+          if(line.length>2_000_000)throw new Error('Oversized Puter stream frame');
           const e=JSON.parse(line);
           if(e.error||e.type==='error'||e.type==='refusal_fallback'||e.usageDetails?.fallbackModel)throw new Error('Puter returned an error or substituted stream');
           if(e.type==='text'&&typeof e.text==='string' && e.text){sawText=true;yield {id,created,object:'chat.completion.chunk',model,choices:[{index:0,delta:{content:e.text},finish_reason:null}]};}

@@ -46,7 +46,7 @@ interface Catalog {
 | `monthlyTokenBudget` | String label (e.g. `"1M"`, `"2x"`) for headroom guardrail |
 | `contextWindow` | Max context (tokens) |
 | `enabled` | Catalog-level enable (force-disables if false) |
-| `supportsVision` / `supportsTools` | Capability flags |
+| `supportsVision` / `supportsTools` | Capability flags for this platform and model. `true` or `false` is final. Absent or `null` means not checked: the app turns the flag on only when the vendor documents it for that model (`server/src/lib/model-capabilities.ts`), else off |
 | `modality` | `'text'` (default) → `models` table; `'image'`/`'audio'` → `media_models` |
 | `mediaNote` | Short display for media models |
 | `requestStyle` | Adapter flavor (e.g. Cloudflare images: `'json'` \| `'multipart'`) |
@@ -90,7 +90,7 @@ Applied inside **one transaction** (`applyCatalog`):
 | `enabled: true` | **Never re-enables** a model the user turned off |
 | User-created rows (`source = 'user'`) | **Never updated, never deleted, never adopted** — on `platform:model_id` collision, user row wins, catalog entry skipped |
 | Catalog models user deleted | Stay deleted via **tombstones** (`catalog_model_tombstones` table) |
-| Auto-retired (410/end-of-life) | **Disabled, not deleted** — catalog listing them enabled lifts retirement (#634) |
+| Auto-retired (410/end-of-life) | **Disabled, not deleted** — catalog listing them enabled lifts retirement (#634). Only the chain rows the retirement switched off (`disabled_by_retirement = 1`) come back on; a chain where the user had switched the model off stays off (#2240) |
 | Models vanished from catalog | **Deleted** (fallback_config first, FK order) |
 
 ### Provenance Column (`source`)
@@ -99,7 +99,7 @@ Replaces the old `size_label NOT IN ('User','Custom')` heuristic. Values:
 
 - `'catalog'` — created by catalog sync
 - `'user'` — declarative config, admin add, custom endpoint
-- `'declarative'` — from declarative config file
+- `'discovered'`: found by built-in model discovery (#1348); a catalog listing adopts the row, and once the catalog manages the platform, other discovered rows on it are retired
 
 ---
 
@@ -110,7 +110,7 @@ syncCatalog(force=false)
   ├─ GET /v1/latest?since=<appliedVersion> (with Bearer license if set)
   ├─ 304 → up_to_date
   ├─ Verify signature (Ed25519)
-  ├─ Parse + structural validation (isCatalog)
+  ├─ Parse + structural validation (catalogShapeProblems)
   ├─ version < MIN_CATALOG_VERSION? → skipped_older (would roll back migrations)
   ├─ Same version+tier as applied? → up_to_date
   ├─ applyCatalog(db, catalog) → transactional upsert/insert/delete
@@ -136,7 +136,7 @@ reapplyCachedCatalog()
 
 ## 6. Model-Age Gate (30 Days)
 
-Models older than 30 days from `generatedAt` are **excluded from the live tier** (free tier trailing snapshot). The catalog service enforces this; the client just receives what the tier provides.
+Models newer than 30 days are **excluded from the monthly tier** (free installs get them about 30 days later). The live (Premium) tier gets them at once. The catalog service enforces this; the client just receives what the tier provides.
 
 ---
 
@@ -219,10 +219,10 @@ startCatalogSync(scheduler: Scheduler)
 
 - **Never** come from catalog. Created via:
   - `POST /api/media/custom` (generative media / STT)
-  - `POST /api/custom-endpoint` (chat relays)
+  - `POST /api/keys/custom` (chat relays)
   - Declarative config file
 - Bound to `api_keys` row carrying their endpoint (`key_id` on `models` row).
-- `endpoint_scope = 'custom:<base_url_hash>'` distinguishes relays serving same `model_id`.
+- `endpoint_scope` = the relay's normalized `base_url` distinguishes relays serving same `model_id`.
 - Catalog sync **skips** `platform = 'custom'` and unknown platforms (older binary).
 
 ---
@@ -237,8 +237,7 @@ startCatalogSync(scheduler: Scheduler)
 | `refreshLicenseStatus()` | Validate license against catalog service |
 | `getSyncState()` | Dashboard status panel |
 | `startCatalogSync(scheduler)` | Register 12h interval + boot delay |
-| `isCatalog(value)` | Structural validation (fail loud on garbled body) |
-| `routableContextWindow(platform, modelId, cw)` | GitHub gpt-4.1 override (8000) |
+| `catalogShapeProblems(value)` | Structural validation (fail loud on garbled body) |
 
 ---
 

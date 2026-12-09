@@ -49,6 +49,7 @@ const REVEAL_RATE_LIMIT_RPM = 60;
 const REVEAL_PATH_RE = /^\/[^/]+\/reveal\/?$/;
 import { errorHandler } from './middleware/errorHandler.js';
 import { collapseDoubledV1Prefix } from './middleware/doubled-v1.js';
+import { addMissingV1Prefix } from './middleware/missing-v1.js';
 import { clientContextMiddleware } from './lib/client-context.js';
 import type { Config } from './lib/config.js';
 import { loadConfig } from './lib/config.js';
@@ -213,6 +214,9 @@ export function createApp(config?: Config) {
   // it, so the request gets the same body limits, rate limiting and auth as
   // the canonical path.
   app.use(collapseDoubledV1Prefix);
+  // The opposite slip (#1913): an OpenAI client given the bare origin as its
+  // base URL calls `/models` and `/chat/completions` with no `/v1`.
+  app.use(addMissingV1Prefix);
   app.use(cors({
     origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
       callback(null, !origin || allowedCorsOrigins.has(origin));
@@ -229,6 +233,18 @@ export function createApp(config?: Config) {
   // their sessions off mid-conversation. body-parser skips requests whose
   // body was already parsed, so the second parser only sees what the first
   // didn't own; an over-limit body throws from whichever parser matched.
+  // A POST to the bare base URL (`/v1` or `/v1/`) is a chat completion from a
+  // client that uses the URL exactly as typed instead of appending
+  // `/chat/completions` — Tencent WorkBuddy's custom-model form does this.
+  // Before this it fell through to the SPA fallback and got the dashboard's
+  // index.html with a 200, which clients report as an opaque parse failure.
+  // A POST there has no other meaning, so route it to the chat handler. The
+  // rewrite runs before every /v1 middleware so they all see the real path.
+  app.post(['/v1', '/v1/'], (req, _res, next) => {
+    req.url = '/v1/chat/completions' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
+    next();
+  });
+
   app.use(
     ['/v1', '/v1beta', '/mcp', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings'],
     express.json({ limit: cfg.requestBodyLimitBytes }),
@@ -377,6 +393,21 @@ export function createApp(config?: Config) {
   // instead of index.html.
   app.use(statusRouter);
 
+  // Unmatched API-surface paths get a JSON 404 that names the right URL, never
+  // the dashboard's HTML (which reached clients as a 200 or an HTML 404 that
+  // OpenAI SDKs can't parse).
+  app.use(['/v1', '/v1beta'], (req, res) => {
+    res.status(404).json({
+      error: {
+        message: `No endpoint at ${req.method} ${req.originalUrl.split('?')[0]}. `
+          + 'For OpenAI-compatible clients, set the base URL to <this server>/v1; '
+          + 'if the client wants the full address, use <this server>/v1/chat/completions.',
+        type: 'invalid_request_error',
+        code: 'unknown_endpoint',
+      },
+    });
+  });
+
   // Error handler (for API routes)
   app.use(errorHandler);
 
@@ -417,7 +448,9 @@ export function createApp(config?: Config) {
     }));
     // SPA fallback — serve index.html for non-API routes
     app.use((req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/v1/') || req.path.startsWith('/v1beta/')) {
+      // Only page navigations get index.html; a POST/PUT/DELETE that reached
+      // here is an API call to a path nobody owns.
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/') || req.path.startsWith('/v1/') || req.path.startsWith('/v1beta/')) {
         next();
         return;
       }

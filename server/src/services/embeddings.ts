@@ -7,6 +7,8 @@
 // `model: "auto"` (or empty) routes to the configured default family — so auto
 // always works: with one provider it just uses that one, with several it gets
 // cross-provider redundancy for free.
+import { endpoints, embeddingWidths } from '../providers/daily-gateways.js';
+import { randomUUID } from 'node:crypto';
 import { getDb, getSetting } from '../db/index.js';
 import { secondsUntilNextMonth } from './key-budget.js';
 import { noteBudgetAlerts } from './budget-alerts.js';
@@ -33,6 +35,14 @@ import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { apifyEmbed } from './apify-embeddings.js';
+import { ApifyRunError } from './apify-run.js';
+
+const ROBOFLOW_CLIP_DIMS = new Map<string, number>([
+  ['clip/ViT-B-16', 512], ['clip/ViT-B-32', 512], ['clip/RN50', 1024], ['clip/RN101', 512],
+  ['clip/RN50x4', 640], ['clip/RN50x16', 768], ['clip/RN50x64', 1024],
+  ['clip/ViT-L-14', 768], ['clip/ViT-L-14-336px', 768],
+]);
 
 export interface EmbeddingModelRow {
   id: number;
@@ -74,6 +84,25 @@ export type EmbeddingInputType = 'query' | 'passage';
  *  a bogus input_type is as fatal upstream as a missing one. */
 export function asEmbeddingInputType(value: string | null | undefined): EmbeddingInputType | null {
   return value === 'query' || value === 'passage' ? value : null;
+}
+
+/** Read the optional `input_type` a client sends on /v1/embeddings. Clients
+ *  speak several dialects, so the common synonyms map to the two sides and
+ *  anything else (null, a number, an unknown word) is ignored: the request
+ *  keeps the behaviour it had before the field was honoured, never a 400. */
+export function clientEmbeddingInputType(value: unknown): EmbeddingInputType | undefined {
+  if (typeof value !== 'string') return undefined;
+  switch (value.trim().toLowerCase()) {
+    case 'query':
+    case 'search_query':
+      return 'query';
+    case 'passage':
+    case 'document':
+    case 'search_document':
+      return 'passage';
+    default:
+      return undefined;
+  }
 }
 
 /**
@@ -181,6 +210,8 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
 export const EMBEDDING_PLATFORMS = new Set([
+  'apify',
+  'roboflow',
   'tanod',
   'freeinference',
   'jamai',
@@ -189,6 +220,8 @@ export const EMBEDDING_PLATFORMS = new Set([
   'openrouter',
   'cloudflare',
   'huggingface',
+  'meganova',
+  'voidai',
   'cohere',
   'sealion',
   'speka',
@@ -229,13 +262,13 @@ async function openAiStyleEmbed(
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -247,7 +280,7 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai'].includes(platform) && (
     j?.model !== modelId || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -502,12 +535,46 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
   return { modelDbId: Number(model.lastInsertRowid), created: true };
 }
 
-async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number): Promise<ProviderCallResult> {
+async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
+    case 'apify':
+      if (row.dimensions !== 768) throw new EmbeddingsError('Invalid Apify catalog dimensions', 400);
+      try { return await apifyEmbed(row.model_id, key, inputs, dimensions ?? row.dimensions, (inputType ?? row.input_type) === 'query'); }
+      catch (err) {
+        if (err instanceof ApifyRunError) throw new EmbeddingsError(err.message, err.status);
+        throw new EmbeddingsError('Apify embedding request did not complete', 502);
+      }
+    case 'roboflow': {
+      const checkpoint = row.model_id;
+      const expected = ROBOFLOW_CLIP_DIMS.get(checkpoint);
+      if (!key || key === 'no-key') throw new EmbeddingsError('Roboflow API key required', 401);
+      if (!expected || expected !== row.dimensions || (dimensions !== undefined && dimensions !== expected))
+        throw new EmbeddingsError('Roboflow requires a named CLIP checkpoint and its native dimensions', 400);
+      const r = await proxyFetch('https://serverless.roboflow.com/clip/embed_text', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({ id: randomUUID(), model_id: checkpoint, clip_version_id: checkpoint.slice(5), text: inputs }),
+      }, 'roboflow', 'embedding', FETCH_TIMEOUT_MS);
+      if (!r.ok) {
+        await r.body?.cancel();
+        throw new EmbeddingsError('Roboflow embeddings error (HTTP ' + r.status + ')', r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
+      }
+      const body = await r.json().catch(() => null) as { resolved_model?: { model_id?: string }; embeddings?: number[][] } | null;
+      if (body?.resolved_model?.model_id !== checkpoint || !Array.isArray(body.embeddings) || body.embeddings.length !== inputs.length ||
+          body.embeddings.some(v => !Array.isArray(v) || v.length !== expected || !v.every(Number.isFinite) || !v.some(n => n !== 0)))
+        throw new EmbeddingsError('Roboflow returned different or malformed CLIP embeddings', 502);
+      return { vectors: body.embeddings, inputTokens: null };
+    }
     case 'tanod':
       try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
       catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
+    case 'meganova':
+    case 'voidai': {
+      const width = embeddingWidths[row.platform].get(row.model_id);
+      if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);
+      return openAiStyleEmbed(endpoints[row.platform] + '/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
     case 'freeinference':
       return freeInferenceEmbed(row, key, inputs, dimensions);
     case 'custom': {
@@ -515,25 +582,29 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       // An asymmetric endpoint (NVIDIA Nemotron 3.5) rejects a request that
       // carries no input_type with 400, so the operator's choice travels with
       // the model row. A symmetric custom endpoint keeps the exact body it
-      // has always sent: no input_type field at all.
-      const inputType = asEmbeddingInputType(row.input_type);
+      // has always sent: no input_type field at all. The client's side only
+      // overrides the stored one, so it never reaches a symmetric endpoint.
+      const storedInputType = asEmbeddingInputType(row.input_type);
+      const effectiveInputType = storedInputType ? (inputType ?? storedInputType) : null;
       return openAiStyleEmbed(
         `${credential.baseUrl}/embeddings`,
         row.platform,
         key,
         row.model_id,
         inputs,
-        inputType ? { input_type: inputType } : {},
+        effectiveInputType ? { input_type: effectiveInputType } : {},
         dimensions,
       );
     }
     case 'google':
       return openAiStyleEmbed('https://generativelanguage.googleapis.com/v1beta/openai/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'nvidia':
-      // NeMo Retriever NIMs require input_type; 'query' is the symmetric-safe
-      // choice for a gateway that can't know whether this is index or query time.
+      // NeMo Retriever NIMs require input_type. Honour the caller's side when it
+      // says which one it is ('passage' while indexing, 'query' while
+      // searching); fall back to 'query' so existing callers keep the exact
+      // behaviour they had before this hint existed.
       // MRL models (e.g. llama-nemotron-embed-1b-v2) accept dimensions and truncate.
-      return openAiStyleEmbed('https://integrate.api.nvidia.com/v1/embeddings', row.platform, key, row.model_id, inputs, { input_type: 'query' }, dimensions);
+      return openAiStyleEmbed('https://integrate.api.nvidia.com/v1/embeddings', row.platform, key, row.model_id, inputs, { input_type: inputType ?? 'query' }, dimensions);
     case 'openrouter':
       return openAiStyleEmbed('https://openrouter.ai/api/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
     case 'sealion':
@@ -673,7 +744,7 @@ function logEmbeddingRequest(
  * request body. The override is independent of the model's native dimension — the
  * family registry still pins the canonical dimension, this just lets callers ask
  * for a smaller vector at the cost of some accuracy. */
-export async function runEmbeddings(model: string | undefined, inputs: string[], dimensions?: number): Promise<EmbeddingsResult> {
+export async function runEmbeddings(model: string | undefined, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<EmbeddingsResult> {
   const family = resolveFamily(model);
   if (!family) {
     throw new EmbeddingsError(
@@ -683,7 +754,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
 
   const chain = (getDb().prepare(
     'SELECT * FROM embedding_models WHERE family = ? AND enabled = 1 ORDER BY priority',
-  ).all(family) as EmbeddingModelRow[]);
+  ).all(family) as EmbeddingModelRow[]).filter(r => r.platform !== 'meganova' || model === r.model_id);
   if (chain.length === 0) {
     throw new EmbeddingsError(`No enabled providers for embedding family '${family}'.`, 503);
   }
@@ -787,7 +858,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
       // provider-account minute budget, exactly like a chat attempt.
       const leaseId = acquireLease(row.platform, ledgerModelId, credential.id, estimatedTokens);
       try {
-        const out = await callProvider(row, credential, inputs, dimensions);
+        const out = await callProvider(row, credential, inputs, dimensions, inputType);
         if (out.vectors.length !== inputs.length || out.vectors.some(v => !Array.isArray(v) || v.length === 0)) {
           throw new EmbeddingsError('upstream returned malformed embeddings', 502);
         }

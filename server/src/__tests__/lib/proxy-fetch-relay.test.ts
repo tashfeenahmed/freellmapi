@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import http from 'http';
+import net from 'net';
 import {
   applyProxyBypass,
   applyProxyEnabled,
@@ -160,15 +162,43 @@ describe('fetch-relay transport', () => {
   });
 
   it('still passes the probe on a forward-proxy 401, which is the upstream talking', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('unauthorized', { status: 401 }));
-
-    const result = await probeProxyUrl('http://proxy.corp.test:8080', {
-      mode: 'forward',
-      targetUrl: 'https://api.provider.test/v1/models',
+    // npm-undici fetch is not spy-able under Vitest ESM (#2155), so a global
+    // fetch stub never sees this path. Stand up a real HTTP forward proxy and
+    // an origin that answers 401. ProxyAgent tunnels HTTP with CONNECT by
+    // default, so the target is http (not https) and the 401 comes from the
+    // origin through the tunnel — the upstream talking, not a token rejection.
+    const origin = http.createServer((_req, res) => {
+      res.writeHead(401);
+      res.end('unauthorized');
     });
+    const proxy = http.createServer((_req, res) => { res.writeHead(400); res.end(); });
+    proxy.on('connect', (req, clientSock, head) => {
+      const [host, port] = (req.url ?? '').split(':');
+      const originSock = net.connect(Number(port), host, () => {
+        clientSock.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        if (head.length) originSock.write(head);
+        originSock.pipe(clientSock);
+        clientSock.pipe(originSock);
+      });
+      originSock.on('error', () => clientSock.destroy());
+      clientSock.on('error', () => originSock.destroy());
+    });
+    await new Promise<void>(r => origin.listen(0, '127.0.0.1', () => r()));
+    await new Promise<void>(r => proxy.listen(0, '127.0.0.1', () => r()));
+    const originPort = (origin.address() as { port: number }).port;
+    const proxyPort = (proxy.address() as { port: number }).port;
+    try {
+      const result = await probeProxyUrl(`http://127.0.0.1:${proxyPort}`, {
+        mode: 'forward',
+        targetUrl: `http://127.0.0.1:${originPort}/v1/models`,
+      });
 
-    expect(result.ok).toBe(true);
-    expect(result.status).toBe(401);
+      expect(result.ok).toBe(true);
+      expect(result.status).toBe(401);
+    } finally {
+      proxy.close();
+      origin.close();
+    }
   });
 
   // socks5:// cannot carry an application-layer relay request at all, so

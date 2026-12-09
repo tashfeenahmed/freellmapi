@@ -1,3 +1,4 @@
+import { isToolcallDecision } from '../lib/specialist-ids.js';
 import type {
   ChatMessage,
   ChatCompletionResponse,
@@ -16,7 +17,7 @@ import type { QuotaMetric } from '@freellmapi/shared/types.js';
 import { providerTimeoutMs } from '../lib/provider-timeout.js';
 import { isAbortLikeError } from '../lib/error-classify.js';
 import { contentToString } from '../lib/content.js';
-import { bearerAuthHeader } from '../lib/credential.js';
+import { bearerAuthHeader, isAnonymousCredential } from '../lib/credential.js';
 import { createHash } from 'node:crypto';
 
 // Shared with the media/embeddings custom-endpoint paths; re-exported so
@@ -64,6 +65,35 @@ export function isOpencodeEndpoint(baseUrl: string): boolean {
     return false;
   }
   return OPENCODE_HOST_SUFFIXES.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/** Hosts that ARE Anthropic's own API. */
+const ANTHROPIC_HOSTS = ['api.anthropic.com'];
+
+/** The API version Anthropic's native routes require on every request. */
+export const ANTHROPIC_API_VERSION = '2023-06-01';
+
+/** Anthropic's `GET /v1/models` answers 20 models per page unless asked for
+ *  more; 1000 is the documented maximum, far above its catalog size. */
+export const ANTHROPIC_MODELS_PAGE_LIMIT = 1000;
+
+/**
+ * Whether a base URL points at Anthropic's own API. Anthropic serves an
+ * OpenAI-compatible `/v1/chat/completions`, so a custom endpoint at
+ * `https://api.anthropic.com/v1` chats fine, but `GET /v1/models` is a native
+ * route that answers 400 "anthropic-version: header is required" without that
+ * header. Health checks, model discovery and the scheduled custom-model sync
+ * all read that route, so all three failed. Gated on the host, the same way
+ * isOpencodeEndpoint gates its session header.
+ */
+export function isAnthropicEndpoint(baseUrl: string): boolean {
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return ANTHROPIC_HOSTS.includes(host);
 }
 
 /**
@@ -188,6 +218,7 @@ export class OpenAICompatProvider extends BaseProvider {
   /** True only for a custom endpoint whose host is Moonshot's own API; see
    * isMoonshotEndpoint(). Gates the assistant `partial` prefill flag (#1038). */
   private readonly forwardsPartial: boolean;
+  private readonly strictCustomMessages: boolean;
   /** Optional provider-reported quota endpoint (#1403). */
   private readonly quotaProbe?: QuotaProbeSpec;
 
@@ -213,7 +244,16 @@ export class OpenAICompatProvider extends BaseProvider {
     this.keyless = opts.keyless ?? false;
     this.forceSingleToolCall = opts.forceSingleToolCall ?? false;
     this.forwardsPartial = opts.platform === 'custom' && isMoonshotEndpoint(opts.baseUrl);
+    // #2315: 1min.ai rejects replay fields. Other custom hosts (including
+    // OpenCode Zen and DeepSeek) can require them on a tool follow-up.
+    let host: string | undefined;
+    try { host = new URL(opts.baseUrl).hostname; } catch { /* Invalid endpoints fail at dispatch. */ }
+    this.strictCustomMessages = opts.platform === 'custom' && (host === '1min.ai' || host === 'api.1min.ai');
     this.quotaProbe = opts.quotaProbe;
+  }
+
+  override get apiBaseUrl(): string {
+    return this.baseUrl;
   }
 
   /** Resolve the parallel_tool_calls flag to send upstream. For providers that
@@ -223,6 +263,17 @@ export class OpenAICompatProvider extends BaseProvider {
   private resolveParallelToolCalls(options?: CompletionOptions): boolean | undefined {
     if (this.forceSingleToolCall && options?.tools && options.tools.length > 0) return false;
     return options?.parallel_tool_calls;
+  }
+
+  /** Headers a catalog route needs beyond the bearer. Anthropic's native
+   * `GET /models` rejects a request without `anthropic-version`, and its
+   * documented auth header is `x-api-key`, so the same key goes there too.
+   * Empty for every other endpoint. */
+  private catalogHeaders(apiKey: string): Record<string, string> {
+    if (!isAnthropicEndpoint(this.baseUrl)) return {};
+    const headers: Record<string, string> = { 'anthropic-version': ANTHROPIC_API_VERSION };
+    if (!isAnonymousCredential(apiKey)) headers['x-api-key'] = apiKey.trim();
+    return headers;
   }
 
   /** Headers the endpoint requires beyond auth. OpenCode's gateway rejects chat
@@ -334,7 +385,7 @@ export class OpenAICompatProvider extends BaseProvider {
    */
   private static readonly STRICT_PLATFORMS = new Set(['mistral', 'groq', 'cerebras']);
   private messagesForPlatform(messages: ChatMessage[], modelId: string): ChatMessage[] {
-    if (OpenAICompatProvider.STRICT_PLATFORMS.has(this.platform)) {
+    if (this.strictCustomMessages || OpenAICompatProvider.STRICT_PLATFORMS.has(this.platform)) {
       // Rebuild every message from a whitelist of keys, so `partial` and the
       // reasoning extensions never reach these platforms.
       return messages.map((m) => {
@@ -425,6 +476,7 @@ export class OpenAICompatProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
+    if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
     return this.chatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 
@@ -587,6 +639,7 @@ export class OpenAICompatProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
+    if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
     yield* this.streamChatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 
@@ -726,6 +779,7 @@ export class OpenAICompatProvider extends BaseProvider {
       method: 'GET',
       headers: {
         ...this.authHeader(apiKey),
+        ...this.catalogHeaders(apiKey),
         ...this.extraHeaders,
       },
       // 'request' bounds: a catalog body that hangs mid-transfer must not
@@ -746,7 +800,12 @@ export class OpenAICompatProvider extends BaseProvider {
    *  model discovery (#488); unlike validateKey it always hits /models, never a
    *  provider-specific validateUrl, because the caller wants the catalog. */
   fetchModelCatalog(apiKey: string, quotaContext?: QuotaObservationContext): Promise<Response> {
-    return this.fetchCatalogEndpoint(this.modelsUrl, apiKey, quotaContext);
+    // Anthropic pages its catalog; ask for one page that holds all of it.
+    // modelsUrl itself stays bare, since callers strip `/models` off it.
+    const url = isAnthropicEndpoint(this.baseUrl)
+      ? `${this.modelsUrl}?limit=${ANTHROPIC_MODELS_PAGE_LIMIT}`
+      : this.modelsUrl;
+    return this.fetchCatalogEndpoint(url, apiKey, quotaContext);
   }
 
   async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {

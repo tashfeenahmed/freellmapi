@@ -21,6 +21,7 @@ import {
 } from '../services/auth.js';
 import { getActiveCooldownsForKeys, clearCooldownsForKey, clearApinexCheckinCooldownsForKey } from '../services/ratelimit.js';
 import { getMonthlyBudgetCaps, getMonthlyUsage, nextMonthResetAt } from '../services/key-budget.js';
+import { visibleHealthError } from '../services/health.js';
 import { resolveCustomEndpointKey, customEndpointKeyIds, siblingEndpointKeyId, endpointHasCredential, normalizeGroupLabel, setCustomEndpointGroup } from '../services/custom-endpoint.js';
 import { registerCustomModels, registerCustomChatModels } from '../services/custom-model-register.js';
 import { registerCustomMediaModel } from '../services/custom-media-register.js';
@@ -83,8 +84,11 @@ const PLATFORMS = [
   'nabh',
   'zro',
   'novai',
+  'apify',
+  'hfspaces',
   'varosity',
   'speechflow',
+  'sttai',
   'meldport',
   'rime',
   'typecast',
@@ -92,6 +96,10 @@ const PLATFORMS = [
   'silvr',
   'freetts',
   'freeinference',
+  'meganova',
+  'munito',
+  'voidai',
+  'roboflow',
   'freemodel',
   'beatapi',
   'apinex',
@@ -378,10 +386,22 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
   `).all() as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
   const countsByPlatform = new Map(countRows.map(r => [r.platform, r]));
 
+  const modelRows = db.prepare(`
+    SELECT
+      platform,
+      COUNT(*) AS model_count,
+      MIN(intelligence_rank) AS best_rank
+    FROM models
+    WHERE enabled = 1
+    GROUP BY platform
+  `).all() as Array<{ platform: string; model_count: number; best_rank: number }>;
+  const modelsByPlatform = new Map(modelRows.map(r => [r.platform, r]));
+
   const providers = getAllProviders()
     .filter(p => p.platform !== 'custom')
     .map(p => {
       const counts = countsByPlatform.get(p.platform);
+      const modelStats = modelsByPlatform.get(p.platform);
       const keyCount = counts?.total_keys ?? 0;
       return {
         platform: p.platform,
@@ -389,10 +409,13 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
         // 'search' keys serve /v1/search and the agents' web_search tools,
         // never chat (#1174); the dashboard groups them separately.
         kind: isSearchPlatform(p.platform) ? 'search' as const : 'chat' as const,
+        supportsChat: p.supportsChat !== false,
         keyless: p.keyless,
         configured: keyCount > 0,
         keyCount,
         enabledKeyCount: counts?.enabled_keys ?? 0,
+        modelCount: modelStats?.model_count ?? 0,
+        bestRank: modelStats?.best_rank ?? null,
       };
     })
     .filter(p => p.configured || !UNLISTED_PLATFORMS.has(p.platform))
@@ -496,12 +519,17 @@ keysRouter.get('/', (_req: Request, res: Response) => {
     // month" instead of only the cap (OpenRouter's GET /api/v1/key returns
     // limit_remaining for the same reason).
     const monthlyUsage = getMonthlyUsage(Number(row.id));
+    const provider = resolveProvider(row.platform);
+    const apiUrl = row.platform === 'custom'
+      ? (row.base_url ?? null)
+      : (provider?.getApiBaseUrl(realKey) ?? null);
     return {
       id: row.id,
       platform: row.platform,
       label: row.label,
       maskedKey,
       baseUrl: row.base_url ?? null,
+      apiUrl,
       // Optional custom-endpoint group label (#1176); null = legacy single
       // "Custom" group.
       groupLabel: row.group_label ?? null,
@@ -526,6 +554,11 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       // unexplained "unchecked". modelsAvailable says whether this install has
       // any of the provider's models to serve that first request with.
       autoHealthCheck: resolveProvider(row.platform)?.supportsKeyValidation !== false,
+      // #1545: why it is never checked, so the dashboard can explain it in
+      // neutral copy ("can't check without spending quota") instead of red.
+      ...(resolveProvider(row.platform)?.keyCheckUnavailableReason
+        ? { keyCheckUnavailable: resolveProvider(row.platform)!.keyCheckUnavailableReason! }
+        : {}),
       // Search keys serve engines, not models, so they never count as missing models.
       ...(resolveProvider(row.platform)?.supportsKeyValidation === false && !isSearchPlatform(row.platform)
         ? { modelsAvailable: modelCountFor(row.platform) }
@@ -543,7 +576,8 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       // Null = never verified. Exposed so the dashboard can say which it is;
       // it changes no routing.
       verificationBasis: row.verification_basis ?? null,
-      lastHealthError: row.last_health_error ?? null,
+      // #1545: never a stale probe error for a provider that is not probed.
+      lastHealthError: visibleHealthError(row.platform, row.base_url, row.last_health_error),
       // The model_id list this key is limited to; null = serves everything (#657).
       modelScope: scope ? [...scope] : null,
       // The per-key proxy override with its password masked (#590). '' = no

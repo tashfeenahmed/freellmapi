@@ -79,6 +79,7 @@ Agents page in the dashboard shows the same commands with your key filled in.
 | ZCode | `setup-zcode` | `/v1` |
 | Zero | `setup-zero` | `/v1` |
 | Zed, JetBrains AI | [Ollama emulation](01-agent-clients.md#ollama-clients) | Ollama `/api` |
+| Dyad | `setup-dyad` prints the values | `/v1` |
 | Cursor | `setup-cursor` prints the guide | public `https://…/v1` |
 | Anything else | `setup-generic` prints a ready block | `/v1` |
 

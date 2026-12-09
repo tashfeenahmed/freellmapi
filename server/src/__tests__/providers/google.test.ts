@@ -137,6 +137,37 @@ describe('GoogleProvider', () => {
         new Response(new Uint8Array([1]), { status: 200, headers: { 'content-type': 'image/png', 'content-length': String(9 * 1024 * 1024) } }));
       expect(parts.some((p: any) => p.inlineData)).toBe(false);
     });
+
+    // A chunked body has no content-length: the cap must apply while reading (#2270).
+    function chunked(total: number) {
+      const chunk = new Uint8Array(1024 * 1024).fill(7);
+      const state = { pulled: 0, cancelled: false };
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (state.pulled >= total) { controller.close(); return; }
+          const part = chunk.subarray(0, Math.min(chunk.length, total - state.pulled));
+          state.pulled += part.length;
+          controller.enqueue(part);
+        },
+        cancel() { state.cancelled = true; },
+      }, { highWaterMark: 0 });
+      return { state, response: () => new Response(body, { status: 200, headers: { 'content-type': 'image/png' } }) };
+    }
+
+    it('stops reading a chunked image with no content-length once it passes the cap', async () => {
+      const stream = chunked(64 * 1024 * 1024);
+      const { parts } = await send('http://203.0.113.5/endless.png', stream.response);
+      expect(parts.some((p: any) => p.inlineData)).toBe(false);
+      expect(stream.state.cancelled).toBe(true);
+      expect(stream.state.pulled).toBeLessThanOrEqual(10 * 1024 * 1024);
+    });
+
+    it('still inlines a chunked image under the cap', async () => {
+      const stream = chunked(3 * 1024 * 1024 + 5);
+      const { parts } = await send('http://203.0.113.5/ok.png', stream.response);
+      const inline = parts.find((p: any) => p.inlineData);
+      expect(Buffer.from(inline.inlineData.data, 'base64').length).toBe(3 * 1024 * 1024 + 5);
+    });
   });
 
   it('should throw on API error', async () => {

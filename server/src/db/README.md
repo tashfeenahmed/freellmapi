@@ -7,14 +7,15 @@ Create them with:
 npm run db:migration:create --name=add_embedding_index
 ```
 
-In local development, run pending migrations manually with:
+Startup (`initDb()`) applies pending migrations automatically unless
+`NODE_ENV=development`. This includes production, tests and `npm run dev`,
+which does not set `NODE_ENV`. With `NODE_ENV=development`, startup applies
+nothing and exits if the database was never migrated; run pending migrations
+manually with:
 
 ```sh
 npm run db:migration:up
 ```
-
-Production startup applies pending migrations automatically. Tests auto-run
-migrations from `initDb()` so each test DB starts with the full schema.
 
 Use `db:migration:fresh` only for local development or tests. It drops app
 tables, then runs all migrations so the DB is immediately usable:

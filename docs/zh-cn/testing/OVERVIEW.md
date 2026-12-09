@@ -20,4 +20,4 @@
 
 - 唯一入口：仓库根目录的 `npm test` 按顺序运行 bootstrap 和 hook 检查，然后是 server、cli、client 工作区。
 - 服务器测试是确定性且注意副作用的：不发起真实的提供方调用，服务器绑定 `127.0.0.1`，共享状态通过在 fork 池中串行运行文件来隔离。
-- CI 是同一个矩阵，跑在受支持 Node 区间的两端（20 和 22）——如果本地 `npm test && npm run build` 通过，CI 也应当同意。
+- CI 在受支持的 Node 区间内的 Node 20、22 和 24 上运行相同的步骤。如果本地 `npm test && npm run lint && npm run build` 通过，CI 也应当同意。

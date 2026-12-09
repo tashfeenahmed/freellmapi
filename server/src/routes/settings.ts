@@ -38,6 +38,7 @@ import {
   getSystemDateMode,
   setSystemDateMode,
 } from '../lib/system-date.js';
+import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
 
 export const settingsRouter = Router();
 
@@ -73,6 +74,30 @@ settingsRouter.put('/update-check', (req: Request, res: Response) => {
   }
   setSetting(UPDATE_CHECK_SETTING, parsed.data.enabled ? '1' : '0');
   res.json({ enabled: isAutoUpdateCheckEnabled() });
+});
+
+// Ready-only default for GET /v1/models (#2051). Off unless the operator turns
+// it on, so the full catalog (#289) stays the default for new installations.
+// When on, a listing request that names no filter of its own gets only what
+// can take a request right now; see services/model-listing.ts.
+const modelsReadyOnlySchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-ready-only', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsReadyOnlyDefault() });
+});
+
+settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
+  const parsed = modelsReadyOnlySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid ready-only models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
 });
 
 // Opt-in system-date injection into outbound system prompts (#1931).

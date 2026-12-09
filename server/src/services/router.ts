@@ -1,4 +1,6 @@
 import { getDb, getSetting as dbGetSetting, setSetting as dbSetSetting } from '../db/index.js';
+import type { ModelEgress } from '../lib/proxy.js';
+import { getModelEgress } from './model-egress.js';
 import { getProvider, hasProvider, resolveProvider } from '../providers/index.js';
 import { decrypt } from '../lib/crypto.js';
 import { decryptProxyUrl } from '../lib/key-proxy.js';
@@ -14,6 +16,7 @@ import {
   acquireLease,
   releaseLease,
   getSoonestCooldownExpiry,
+  getPausedKeysSummary,
   modelWindowUsedFraction,
 } from './ratelimit.js';
 import {
@@ -27,11 +30,11 @@ import {
   observedSpeedRank, TIMEOUT_LATENCY_CAP_MS,
   type HeadroomThresholds,
 } from './scoring.js';
-import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure } from '../lib/error-classify.js';
+import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure } from '../lib/error-classify.js';
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
 import { applyModelWeightOverride, getModelWeightOverrides } from './model-weight-overrides.js';
-import { modelsWithOverriddenField, getCatalogModelTombstone } from './model-state.js';
+import { modelsWithOverriddenField, retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { parseBudget } from '../lib/budget.js';
 import { platformDropsResponseFormat } from '../lib/sampling-params.js';
 import { passesContextWindowFloor } from '../lib/min-context-window.js';
@@ -74,6 +77,61 @@ export function formatResetEta(soonestResetMs: number | null | undefined, now = 
   const mins = Math.round(secs / 60);
   if (mins < 90) return `~${mins}m`;
   return `~${Math.round(mins / 60)}h`;
+}
+
+/**
+ * Plain-English relative return time for client-facing messages
+ * (e.g. "in about 6 minutes"). Returns null when unknown or already lapsed.
+ */
+export function formatRelativeReturnTime(resumeAtMs: number | null | undefined, now = Date.now()): string | null {
+  if (resumeAtMs == null) return null;
+  const deltaMs = resumeAtMs - now;
+  if (deltaMs <= 0) return null;
+  const secs = Math.round(deltaMs / 1000);
+  if (secs < 45) return 'in under a minute';
+  const mins = Math.round(secs / 60);
+  if (mins <= 1) return 'in about 1 minute';
+  if (mins < 90) return `in about ${mins} minutes`;
+  const hours = Math.round(mins / 60);
+  if (hours <= 1) return 'in about 1 hour';
+  return `in about ${hours} hours`;
+}
+
+/**
+ * Short, plain-English rate-limit/paused-keys error message for API clients.
+ * Always states how many keys are paused (when known), when the first comes
+ * back in relative time (when known), and what to do.
+ */
+export function formatPausedKeysMessage(
+  pausedKeyCount: number,
+  soonestResumeAtMs: number | null | undefined,
+  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
+): string {
+  const eta = formatRelativeReturnTime(soonestResumeAtMs, opts?.now);
+  const prefix = opts?.prefix ? `${opts.prefix} ` : '';
+  const budgetNote = opts?.timedOut && opts.budgetMs
+    ? ` (retry time budget ${Math.round(opts.budgetMs / 1000)}s exceeded)`
+    : '';
+  const action = 'Add keys from more providers in Keys.';
+
+  if (pausedKeyCount === 1) {
+    const first = eta
+      ? `${prefix}1 key is paused by provider free limits and comes back ${eta}${budgetNote}.`
+      : `${prefix}1 key is paused by provider free limits and will come back on its own${budgetNote}.`;
+    return `${first} ${action}`;
+  }
+  if (pausedKeyCount > 1) {
+    const first = eta
+      ? (opts?.allReturnSameMinute
+        ? `${prefix}${pausedKeyCount} keys are paused by provider free limits and come back ${eta}${budgetNote}.`
+        : `${prefix}${pausedKeyCount} keys are paused by provider free limits, and the first comes back ${eta}${budgetNote}.`)
+      : `${prefix}${pausedKeyCount} keys are paused by provider free limits and will come back on their own${budgetNote}.`;
+    return `${first} ${action}`;
+  }
+  const first = eta
+    ? `${prefix}All available keys hit provider free limits, and the first comes back ${eta}${budgetNote}.`
+    : `${prefix}All available keys hit provider free limits right now${budgetNote}.`;
+  return `${first} ${action}`;
 }
 
 const EXHAUSTION_ADVICE = 'Add more API keys or wait for rate limits to reset.';
@@ -227,6 +285,11 @@ export interface RouteResult {
    * path simply mean "no override".
    */
   proxyUrl?: string;
+  /**
+   * This model's own network route (#1947), undefined when it inherits. Read
+   * from an in-memory map (services/model-egress.ts), so it costs no query.
+   */
+  egress?: ModelEgress;
   // Daily limits for this model, so a 429 handler can tell a genuine daily
   // exhaustion (escalate the cooldown) from a transient per-minute spike.
   rpdLimit: number | null;
@@ -288,7 +351,7 @@ const DECAY_AMOUNT = 1;            // remove this much penalty per decay interva
  * Record an upstream failure for a model — increases its penalty so it sinks in
  * priority. Default weight is the LIGHT one for ordinary upstream failures
  * (5xx/timeout/empty stream, +1); callers that know they saw a hard limit
- * signal (429/402) pass the heavier weight — a quota limit is the stronger,
+ * signal (a 429) pass the heavier weight — a quota limit is the stronger,
  * longer-lived health cue.
  */
 export function recordModelFailure(modelDbId: number, weight = PENALTY_PER_FAIL) {
@@ -523,10 +586,19 @@ export function setProviderMomentAttribution(enabled: boolean): void {
   refreshStatsCache(getDb(), true);
 }
 
-// The failure_attribution value for one attempt error, or null when the
-// feature is off or the error is not a provider-moment failure. Route call
-// sites pass this straight through to logRequest.
+// The failure_attribution value for one attempt error. Route call sites pass
+// this straight through to logRequest.
+//   'key_scoped'      — the key or its account failed (an empty wallet, a
+//                       suspended plan, an invalid key; isKeyScopedFailure).
+//                       Always tagged, whatever the switch below says: the
+//                       fallback loop already keeps these out of the model's
+//                       failure window unconditionally (#2271), and the stats
+//                       cache keeps them out of the MODEL's reliability while
+//                       still counting them against the key.
+//   'provider_moment' — only with the #1347 switch on.
+//   null              — everything else.
 export function failureAttributionFor(err: any): string | null {
+  if (isKeyScopedFailure(err)) return 'key_scoped';
   if (!isProviderMomentAttributionEnabled()) return null;
   return isProviderMomentFailure(err) ? 'provider_moment' : null;
 }
@@ -642,7 +714,7 @@ export function setPeakHoursConfig(patch: Partial<PeakHoursConfig>): void {
 //                       key first, so the key closest to its cap is held back
 //                       instead of being the next one to 429.
 const KEY_SELECTION_KEY = 'key_selection_strategy';
-const VALID_KEY_SELECTIONS: KeySelectionStrategy[] = ['auto', 'least-remaining'];
+const VALID_KEY_SELECTIONS: KeySelectionStrategy[] = ['auto', 'least-remaining', 'round-robin'];
 export const DEFAULT_KEY_SELECTION: KeySelectionStrategy = 'auto';
 
 export function getKeySelectionStrategy(): KeySelectionStrategy {
@@ -921,11 +993,19 @@ export function refreshStatsCache(db: Db, force = false): void {
   const pmExcluded = isProviderMomentAttributionEnabled()
     ? " AND (failure_attribution IS NULL OR failure_attribution <> 'provider_moment')"
     : '';
+  // #2271 follow-up: 'key_scoped' failures (an empty wallet, a suspended plan,
+  // an invalid key) are evidence about the KEY: counted apart so the per-key
+  // aggregate keeps them and the per-model one drops them. Rows logged before
+  // the tag existed are NULL and keep counting against the model until they
+  // age out of the 7-day window. No backfill: it would fix at most a week of
+  // rows, and the stored text is a sanitized message without the structured
+  // status the classifier trusts first.
   const buckets = db.prepare(`
     SELECT platform, model_id, key_id,
       CAST((julianday('now') - julianday(created_at)) AS INTEGER) AS age_days,
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
+      SUM(CASE WHEN status <> 'success' AND failure_attribution = 'key_scoped' THEN 1 ELSE 0 END) AS key_scoped,
       SUM(CASE WHEN status = 'success' THEN output_tokens ELSE 0 END) AS succ_out,
       SUM(CASE WHEN status = 'success' THEN latency_ms ELSE 0 END) AS succ_lat,
       SUM(CASE WHEN status = 'success' AND ttfb_ms IS NOT NULL THEN ttfb_ms ELSE 0 END) AS succ_ttfb_sum,
@@ -937,7 +1017,7 @@ export function refreshStatsCache(db: Db, force = false): void {
     GROUP BY platform, model_id, key_id, age_days
   `).all(since) as Array<{
     platform: string; model_id: string; key_id: number | null; age_days: number; total: number; successes: number;
-    succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
+    key_scoped: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
     timeouts: number; timeout_lat: number;
   }>;
 
@@ -952,9 +1032,11 @@ export function refreshStatsCache(db: Db, force = false): void {
   // its handful of successes were quick.
   interface Acc { wSucc: number; wFail: number; wOut: number; wLat: number; wTtfbSum: number; wTtfbCnt: number; wTimeouts: number }
   const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
-  const addBucket = (a: Acc, w: number, b: (typeof buckets)[number]): void => {
+  // keyLevel: the per-key aggregate also counts key-scoped failures; the
+  // per-model one does not (they say nothing about the model).
+  const addBucket = (a: Acc, w: number, b: (typeof buckets)[number], keyLevel: boolean): void => {
     a.wSucc += w * b.successes;
-    a.wFail += w * (b.total - b.successes);
+    a.wFail += w * (b.total - b.successes - (keyLevel ? 0 : b.key_scoped));
     a.wOut += w * b.succ_out;
     a.wLat += w * (b.succ_lat + b.timeout_lat);
     a.wTtfbSum += w * (b.succ_ttfb_sum + b.timeout_lat);
@@ -977,12 +1059,12 @@ export function refreshStatsCache(db: Db, force = false): void {
     const w = decayWeight(b.age_days);
     let a = acc.get(key);
     if (!a) acc.set(key, a = emptyAcc());
-    addBucket(a, w, b);
+    addBucket(a, w, b, false);
     if (b.key_id != null) {
       const kk = `${key}:${b.key_id}`;
       let ka = keyAcc.get(kk);
       if (!ka) keyAcc.set(kk, ka = emptyAcc());
-      addBucket(ka, w, b);
+      addBucket(ka, w, b, true);
     }
   }
 
@@ -1701,15 +1783,22 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
   // cursor over the platform's key list (#651).
   const rrKey = modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope);
   let idx = roundRobinIndex.get(rrKey) ?? 0;
-  let ranked = orderKeysByScore(entry, keys);
-
-  // Remaining-quota weighting (#919) layers on top: it re-sorts whatever order
-  // we were going to walk anyway — the bandit ranking when there is per-key
-  // data, otherwise the round-robin rotation starting at the live cursor — so
-  // ties fall back to that order instead of to rowid.
-  if (keys.length > 1 && quotaWeightingApplies(entry)) {
-    const base = ranked ?? Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
-    ranked = orderKeysByRemainingQuota(entry, base);
+  const keySelection = getKeySelectionStrategy();
+  let ranked: KeyRow[] | null = null;
+  if (keySelection === 'round-robin') {
+    // Under pure round-robin (#2022), ignore per-key bandit scores and walk the
+    // configured keys in cyclic cursor order, keeping gates/cooldowns intact.
+    ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
+  } else {
+    ranked = orderKeysByScore(entry, keys);
+    // Remaining-quota weighting (#919) layers on top: it re-sorts whatever order
+    // we were going to walk anyway — the bandit ranking when there is per-key
+    // data, otherwise the round-robin rotation starting at the live cursor — so
+    // ties fall back to that order instead of to rowid.
+    if (keys.length > 1 && quotaWeightingApplies(entry)) {
+      const base = ranked ?? Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
+      ranked = orderKeysByRemainingQuota(entry, base);
+    }
   }
 
   // A custom model belongs to exactly one endpoint (#212), but an endpoint can
@@ -1790,6 +1879,7 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
       keyLabel: key.label || null,
       // Decrypted once here, at the point the row is already in hand (#590).
       proxyUrl,
+      egress: getModelEgress(db, entry.model_db_id),
       platform: entry.platform,
       displayName: entry.display_name,
       contextWindow: entry.context_window,
@@ -2010,13 +2100,94 @@ export function pinnedModelFitsRequestSize(modelDbId: number, estimatedTokens: n
   return !entry || rowFitsRequestSize(entry, estimatedTokens);
 }
 
+export interface PinnedModelUnavailableInfo {
+  reason: 'disabled' | 'no_key' | 'paused' | 'rate_limited' | 'too_large' | 'unavailable';
+  error: string;
+  pausedKeyCount?: number;
+  retryAtMs?: number;
+  allReturnSameMinute?: boolean;
+}
+
+/**
+ * Explain why routePinnedModel returned null for a single model (used by the
+ * dashboard's model Test button so paused keys do not look like missing keys).
+ */
+export function diagnosePinnedModelUnavailable(
+  modelDbId: number,
+  estimatedTokens = 1000,
+  now = Date.now(),
+): PinnedModelUnavailableInfo {
+  const db = getDb();
+  const entry = getModelChainRow(db, modelDbId);
+  if (!entry) {
+    return {
+      reason: 'disabled',
+      error: 'This model is turned off. Enable it in Models to test it.',
+    };
+  }
+  if (!rowFitsRequestSize(entry, estimatedTokens)) {
+    return {
+      reason: 'too_large',
+      error: 'This request is too large for this model.',
+    };
+  }
+  if (!hasProvider(entry.platform as Platform)) {
+    return {
+      reason: 'unavailable',
+      error: 'No provider is available for this model.',
+    };
+  }
+
+  const allKeys = db.prepare(
+    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')",
+  ).all(entry.platform) as { id: number; model_scope_json: string | null }[];
+  const endpointKeyIds = entry.platform === 'custom' && entry.key_id != null
+    ? customEndpointKeyIds(db, entry.key_id)
+    : null;
+  const eligibleKeyIds = allKeys
+    .filter(k => (!endpointKeyIds || endpointKeyIds.has(k.id)) && scopeAllows(parseModelScope(k.model_scope_json), entry.model_id))
+    .map(k => k.id);
+
+  if (eligibleKeyIds.length === 0) {
+    return {
+      reason: 'no_key',
+      error: 'No enabled API key is set up for this model. Add keys from more providers in Keys.',
+    };
+  }
+
+  const paused = getPausedKeysSummary(now, {
+    platform: entry.platform,
+    modelId: entry.model_id,
+    keyIds: eligibleKeyIds,
+  });
+  if (paused.pausedKeyCount > 0) {
+    return {
+      reason: 'paused',
+      pausedKeyCount: paused.pausedKeyCount,
+      ...(paused.soonestResumeAtMs != null ? { retryAtMs: paused.soonestResumeAtMs } : {}),
+      allReturnSameMinute: paused.allReturnSameMinute,
+      error: formatPausedKeysMessage(paused.pausedKeyCount, paused.soonestResumeAtMs, {
+        now,
+        allReturnSameMinute: paused.allReturnSameMinute,
+      }),
+    };
+  }
+
+  return {
+    reason: 'rate_limited',
+    error: formatPausedKeysMessage(0, null, { now }),
+  };
+}
+
 /**
  * Resolve a logical model group's member db ids to an ordered ChainRow[] for
  * strict group-pin routing (the "unify" feature). Each catalog-enabled member
  * is hydrated as a ChainRow carrying its active-profile/manual priority, then
  * ordered by the active strategy via orderChain. Auto-chain enabled/disabled is
  * intentionally ignored here because an explicit model request should still be
- * able to use a direct model that the user removed from auto routing.
+ * able to use a direct model that the user removed from auto routing. The one
+ * exception is a model retired upstream whose switch is still off (#2142): the
+ * provider answers 410 for it, so naming it must not dispatch to it.
  *
  * Pass the result to routeRequest() as `prefetchedChain` and DO NOT pass a
  * `preferredModelDbId` that isn't already one of these rows — otherwise the
@@ -2049,7 +2220,7 @@ export function resolveModelGroupCandidates(
              m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
       FROM models m
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
-      WHERE m.id = ? AND m.enabled = 1
+      WHERE m.id = ? AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(null)}
     `)
     : db.prepare(`
       SELECT m.id as model_db_id, COALESCE(pm.priority, fc.priority, 0) as priority,
@@ -2061,7 +2232,7 @@ export function resolveModelGroupCandidates(
       FROM models m
       LEFT JOIN profile_models pm ON pm.profile_id = ? AND pm.model_db_id = m.id
       LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
-      WHERE m.id = ? AND m.enabled = 1
+      WHERE m.id = ? AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(activeProfileId)}
     `);
 
   const rows: ChainRow[] = [];
@@ -2185,13 +2356,25 @@ export function getOrderedFusionChain(estimatedTokens: number, exactOutputReserv
  * row; dedupes a model id that exists on multiple platforms by intelligence
  * rank, matching how /v1/models picks a representative row.
  */
-export function resolveFusionCandidate(modelId: string): FusionCandidate | null {
+export function resolveFusionCandidate(
+  modelId: string,
+  /**
+   * Also resolve a model retired upstream whose switch is off. Only for callers
+   * that check whether a saved id still NAMES a model (saved-config pruning): a
+   * retirement is reversible, so it must not silently drop the id from the
+   * user's saved panel. Never for dispatch.
+   */
+  options: { includeRetired?: boolean } = {},
+): FusionCandidate | null {
   const db = getDb();
+  const retiredFilter = options.includeRetired
+    ? ''
+    : `AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}`;
   const rows = db.prepare(`
     SELECT m.id as model_db_id, m.platform, m.model_id, m.display_name,
            m.size_label, m.supports_vision, m.supports_tools
     FROM models m
-    WHERE m.model_id = ? AND m.enabled = 1
+    WHERE m.model_id = ? AND m.enabled = 1 ${retiredFilter}
     ORDER BY m.intelligence_rank ASC, m.id ASC
   `).all(modelId) as {
     model_db_id: number; platform: string; model_id: string; display_name: string;
@@ -2264,7 +2447,7 @@ export function resolveFusionCandidate(modelId: string): FusionCandidate | null 
  *   global one. Set by the `auto:<axis>` aliases (ResolvedChain.strategyOverride,
  *   #1628); leave unset everywhere else.
  */
-export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy): RouteResult {
+export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
   const db = getDb();
 
   const rawChain = prefetchedChain ?? getActiveChain(db);
@@ -2354,20 +2537,18 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
                m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
         FROM models m
         WHERE m.id = ? AND m.enabled = 1
+          AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))}
       `).get(preferredModelDbId) as ChainRow | undefined;
 
       // A model retired upstream (#634: 410 end-of-life) must not be re-added
-      // by a client pin — the row stays `models.enabled = 1` by design, but the
-      // chain tables are off and the provider answers 410 on every call. An
-      // explicit pin bypasses both chain tables, so skip the injection and let
-      // the request fall through to the rest of the chain (or the normal
-      // exhaustion error when nothing is left). A user tombstone still pins:
-      // that deletion is dashboard-managed, and the user asking by name is
-      // newer intent than their own earlier delete.
-      const retiredUpstream = pinnedRow
-        && getCatalogModelTombstone(db, 'chat', pinnedRow.platform, pinnedRow.model_id)?.source === 'upstream_eol';
-
-      if (pinnedRow && !retiredUpstream) {
+      // by a client pin while its switch is off — the row stays
+      // `models.enabled = 1` by design, but the provider answers 410 on every
+      // call. The SQL filter above skips the injection, so the request falls
+      // through to the rest of the chain (or the normal exhaustion error when
+      // nothing is left). Same rule as every other selector (#2142). A user
+      // tombstone still pins: that deletion is dashboard-managed, and the user
+      // asking by name is newer intent than their own earlier delete.
+      if (pinnedRow) {
         sortedChain.unshift(pinnedRow);
       }
     }
@@ -2419,6 +2600,8 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   const marginDeferred: ChainRow[] = [];
   const toolDeferred: ChainRow[] = [];
   for (const e of routableChain) {
+    // Personal interaction only: a sticky choice or preset is not an explicit request.
+    if (e.platform === 'meganova' && explicitModel !== e.model_id) continue;
     if (requireTools && e.model_db_id !== preferredModelDbId && isToolBenched(e.platform, e.model_id, e.endpoint_scope)) {
       toolDeferred.push(e);
       continue;

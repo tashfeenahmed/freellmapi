@@ -298,6 +298,31 @@ jobs:
           printf '%s\n' 'block return out quick proto udp from any to any port 443' | sudo pfctl -f -
           sudo pfctl -E
 
+      # Windows code signing via SignPath Foundation (optional, same fallback
+      # pattern as macOS above). When SIGNPATH_API_TOKEN is absent, tagged runs
+      # emit a warning and publish unsigned Windows installers. When present,
+      # SIGNPATH_ORGANIZATION_ID is required so a half-configured setup fails
+      # fast rather than silently shipping unsigned binaries.
+      - name: Validate Windows signing credentials
+        id: wincreds
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID || vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SIGNPATH_API_TOKEN:-}" ]; then
+            echo "::warning::No SIGNPATH_API_TOKEN secret — building UNSIGNED Windows installers. Configure SignPath Foundation secrets (SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID) for signed Windows releases."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${SIGNPATH_ORGANIZATION_ID:-}" ]; then
+            echo "::error::SIGNPATH_API_TOKEN is set but SIGNPATH_ORGANIZATION_ID is missing. Set SIGNPATH_ORGANIZATION_ID as a repository secret or variable."
+            exit 1
+          fi
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
       - name: Package installer
         shell: bash
         env:
@@ -312,6 +337,8 @@ jobs:
           # silently shadow the API key — the two cannot coexist. The API key
           # also does not expire the way an app-specific password does.
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/') && steps.maccreds.outputs.signed == 'true' && 'true' || 'false' }}
+          WIN_SIGNED: ${{ steps.wincreds.outputs.signed == 'true' && 'true' || 'false' }}
+          WIN_PUBLISHER_NAME: ${{ vars.SIGNPATH_PUBLISHER_NAME || 'SignPath Foundation' }}
           # No CSC_LINK / CSC_KEY_PASSWORD: the step above imported the
           # certificate into a keychain of our own and exported CSC_KEYCHAIN +
           # CSC_NAME through $GITHUB_ENV. Setting CSC_LINK here would send
@@ -343,12 +370,120 @@ jobs:
           # makes desktop/ the detected project root.
           mv package.json "$RUNNER_TEMP/root-package.json"
           cd desktop
+          extra_args=()
+          if [ "$WIN_SIGNED" = true ]; then
+            # Pass 1 for SignPath: stage FreeLLMAPI.exe + the NSIS uninstaller
+            # into $WIN_SIGN_STAGE_DIR and write publisherName into app-update.yml
+            # so electron-updater enforces signature checks on future updates.
+            export WIN_SIGN_MODE=collect
+            export WIN_SIGN_STAGE_DIR="$RUNNER_TEMP/win-sign-inner-unsigned"
+            rm -rf "$WIN_SIGN_STAGE_DIR"
+            extra_args+=(
+              "-c.win.signtoolOptions.sign=./scripts/win-sign-hook.mjs"
+              "-c.win.signtoolOptions.publisherName=$WIN_PUBLISHER_NAME"
+            )
+          fi
           # --publish never: the publish provider in electron-builder.yml exists
           # so latest*.yml update metadata gets GENERATED, not so electron-builder
           # uploads. The "Attach installer to release" step below owns publishing.
           # Preserve successful downloads/unpacked builds between transient
           # GitHub HTTP 5xx failures. Real packaging failures still fail fast.
-          bash scripts/retry-network-step.sh npx --no-install electron-builder ${{ matrix.ebArgs }} --publish never
+          bash scripts/retry-network-step.sh npx --no-install electron-builder ${{ matrix.ebArgs }} --publish never ${extra_args[@]+"${extra_args[@]}"}
+
+      # SignPath Foundation two-pass Windows signing.
+      # Request 1 signs FreeLLMAPI.exe and the NSIS uninstaller stub; Pass 2
+      # repackages the portable .zip and NSIS installer with those signed
+      # binaries; Request 2 signs FreeLLMAPI-Setup-*.exe and refreshes
+      # latest.yml + the .blockmap so auto-update hashes match the signed file.
+      - name: Upload unsigned Windows app and uninstaller for SignPath
+        id: upload-win-inner
+        if: steps.wincreds.outputs.signed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signpath-win-inner
+          path: ${{ runner.temp }}/win-sign-inner-unsigned/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign Windows app and uninstaller with SignPath
+        if: steps.wincreds.outputs.signed == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID || vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'freellmapi' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || '' }}
+          github-artifact-id: ${{ steps.upload-win-inner.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: ${{ runner.temp }}/win-sign-inner-signed
+
+      - name: Repackage Windows installer and zip with signed inner binaries
+        if: steps.wincreds.outputs.signed == 'true'
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          WIN_PUBLISHER_NAME: ${{ vars.SIGNPATH_PUBLISHER_NAME || 'SignPath Foundation' }}
+        run: |
+          set -euo pipefail
+          node desktop/scripts/win-sign-hook.mjs apply-inner \
+            "$RUNNER_TEMP/win-sign-inner-signed" \
+            "$RUNNER_TEMP/win-sign-inner-unsigned"
+          rm -f desktop/dist-electron/*.exe desktop/dist-electron/*.zip \
+            desktop/dist-electron/*.blockmap desktop/dist-electron/latest.yml
+          [ ! -f package.json ] || mv package.json "$RUNNER_TEMP/root-package.json"
+          cd desktop
+          export WIN_SIGN_MODE=inject
+          export WIN_SIGN_SIGNED_DIR="$RUNNER_TEMP/win-sign-inner-signed"
+          bash scripts/retry-network-step.sh npx --no-install electron-builder --win --x64 \
+            --prepackaged dist-electron/win-unpacked --publish never \
+            -c.win.signtoolOptions.sign=./scripts/win-sign-hook.mjs \
+            "-c.win.signtoolOptions.publisherName=$WIN_PUBLISHER_NAME"
+
+      - name: Upload unsigned Windows NSIS installer for SignPath
+        id: upload-win-setup
+        if: steps.wincreds.outputs.signed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signpath-win-setup
+          path: desktop/dist-electron/FreeLLMAPI-Setup-*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign Windows NSIS installer with SignPath
+        if: steps.wincreds.outputs.signed == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID || vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'freellmapi' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || '' }}
+          github-artifact-id: ${{ steps.upload-win-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: ${{ runner.temp }}/win-sign-setup-signed
+
+      - name: Install signed Windows setup and refresh update metadata
+        if: steps.wincreds.outputs.signed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          signed_setups=("$RUNNER_TEMP/win-sign-setup-signed"/FreeLLMAPI-Setup-*.exe)
+          if [ "${#signed_setups[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one signed FreeLLMAPI-Setup-*.exe, found ${#signed_setups[@]}"
+            exit 1
+          fi
+          setup="desktop/dist-electron/$(basename "${signed_setups[0]}")"
+          cp -f "${signed_setups[0]}" "$setup"
+          # Signing rewrites the NSIS installer in place, so refresh latest.yml
+          # and the differential .blockmap to match the signed bytes.
+          node desktop/scripts/refresh-mac-update-metadata.mjs \
+            "$setup" desktop/dist-electron/latest.yml
+          app_builder=$(cd desktop && node -p "require('app-builder-bin').appBuilderPath")
+          "$app_builder" blockmap --input "$setup" --output "$setup.blockmap" --compression gzip
 
       # #1759: the installed app died at launch on Windows 11 with "GPU process
       # isn't usable. Goodbye." when the folder ACL lacked S-1-15-2-2. Launch a
@@ -358,6 +493,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./desktop/scripts/smoke-win-gpu-sandbox.ps1 desktop/dist-electron
+
+      - name: Verify Windows code signatures
+        if: steps.wincreds.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          WIN_PUBLISHER_NAME: ${{ vars.SIGNPATH_PUBLISHER_NAME || 'SignPath Foundation' }}
+        run: |
+          ./desktop/scripts/verify-win-signatures.ps1 `
+            -Dist desktop/dist-electron `
+            -ExpectedPublisher "$env:WIN_PUBLISHER_NAME"
 
       - name: Smoke-test packaged macOS backend
         if: runner.os == 'macOS'
@@ -626,13 +771,46 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" artifacts/latest-mac.yml --clobber
 
   # Only once every platform has attached its installers does the release go
-  # public. A release created published (the old recipe) is left alone.
+  # public. Also computes SHA-256 checksums for every downloadable installer,
+  # attaches SHA256SUMS.txt, and adds the checksums table to the release notes.
+  # A release created published (the old recipe) is left alone.
   publish:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
     needs: [build, macos-release]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: desktop/scripts
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '20'
+
+      - name: Download platform installers for checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '*-installer*'
+          path: release-artifacts
+
+      - name: Attach SHA-256 checksums and update release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$GITHUB_REF_NAME" --json body --jq '.body // ""' > "$RUNNER_TEMP/notes-in.md"
+          node desktop/scripts/release-checksums.mjs \
+            --dir release-artifacts \
+            --sums-out "$RUNNER_TEMP/SHA256SUMS.txt" \
+            --notes-in "$RUNNER_TEMP/notes-in.md" \
+            --notes-out "$RUNNER_TEMP/notes-out.md"
+          cat "$RUNNER_TEMP/SHA256SUMS.txt"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/SHA256SUMS.txt" --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes-out.md"
+
       - name: Publish the draft once installers are attached
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
