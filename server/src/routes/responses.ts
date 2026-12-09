@@ -35,7 +35,7 @@ import {
 } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, setFallbackHeaders, exhaustionErrorPayload, setExhaustionHeaders, type AttemptRecord } from '../lib/fallback-loop.js';
 import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
-import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
+import { keepalivePinger, startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { samplingParamSchemaFields, pickSamplingParams, type ResponseFormat } from '../lib/sampling-params.js';
 import { enforceJsonContent } from '../lib/structured-output.js';
@@ -1311,6 +1311,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         let headersSentEarly = false;
         const sendSseHeaders = () => {
           if (headersSentEarly) return;
+          // Bug 6: an earlier attempt's keep-alive ping already sent them.
+          if (res.headersSent) { headersSentEarly = true; return; }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
@@ -1319,18 +1321,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           headersSentEarly = true;
         };
 
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
+        // #1642: heartbeat for the silent reasoning window. A bare SSE
+        // comment resets client idle watchdogs without committing content:
+        // it neither commits the response nor disarms the retry budget, and an
+        // attempt that fails after one still fails over (Bug 6). Upstream SSE
+        // comments are forwarded the same way.
         let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
+        const keepaliveMs = streamKeepaliveMs();
+        const ping = keepalivePinger(keepaliveMs, () => streamSettled || clientGone, () => {
+          sendSseHeaders();
+          res.write(': keepalive\n\n');
+        });
+        const keepaliveStop = startStreamKeepalive(keepaliveMs, () => streamSettled, ping);
 
         // Open the text output item and stream `text` as its first delta.
         // The text item takes the next free output index (it is NOT always 0 —
@@ -1360,7 +1362,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             route.apiKey,
             messages,
             route.modelId,
-            routeOpts,
+            { ...routeOpts, onSseComment: ping },
             quotaContextForRoute(route, 'responses'),
           );
 
@@ -1588,10 +1590,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           // A committed stream can't fail over (bytes already sent) — surface a
           // response.failed event honestly and stop. A pre-commit failure throws
           // through to the shared loop for cooldown + failover.
-          // streamStarted = real events went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so this attempt is
-          // on the wire and can no longer fail over invisibly.
-          if (streamStarted || headersSentEarly) {
+          // streamStarted = real events went out. A keep-alive ping alone does
+          // not count (Bug 6): the next attempt can still answer on this stream.
+          if (streamStarted) {
             const safe = sanitizeProviderErrorMessage(streamErr.message);
             traceRouteEvent('Responses', {
               event: 'fail',
@@ -1738,10 +1739,17 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     },
     onFatal: (route, err, attempt) => {
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' } });
+      const error = { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' };
+      // Bug 6: after a keep-alive ping only an SSE event can carry the error.
+      if (res.headersSent) {
+        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error } });
+        res.end();
+        return;
+      }
+      res.status(502).json({ error });
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
-      if (streamStarted) {
+      if (streamStarted || res.headersSent) {
         // Headers are already on the wire — the honest status/Retry-After can
         // only travel in the failed-event payload.
         sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
@@ -1753,9 +1761,10 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
     onExhausted: (exhaustion, info) => {
-      // The streaming skeleton may already be on the wire — close the SSE stream
-      // with a failed event instead of writing JSON onto a committed response.
-      if (streamStarted) {
+      // The streaming skeleton (or a keep-alive ping, Bug 6) may already be on
+      // the wire — close the SSE stream with a failed event instead of writing
+      // JSON onto a committed response.
+      if (streamStarted || res.headersSent) {
         sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
         res.end();
       } else {

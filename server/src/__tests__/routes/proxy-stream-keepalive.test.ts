@@ -10,13 +10,13 @@ import { mintDashboardToken } from '../helpers/auth.js';
 // carry comment-line pings during that silence, and with it unset (default)
 // the byte stream must be byte-for-byte what it was before.
 
-async function streamRequest(app: Express, body: any, signal?: AbortSignal) {
+async function streamRequest(app: Express, body: any, signal?: AbortSignal, path = '/v1/chat/completions') {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
   const addr = server.address() as any;
-  const res = await fetch(`http://127.0.0.1:${addr.port}/v1/chat/completions`, {
+  const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getUnifiedApiKey() },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getUnifiedApiKey(), 'anthropic-version': '2023-06-01' },
     body: JSON.stringify(body),
     signal,
   });
@@ -55,19 +55,47 @@ function mockSilentThenStream(delayMs: number, body: string) {
   return { calls: () => calls };
 }
 
-/** Upstream that goes quiet for `delayMs`, then dies mid-response. */
-function mockSilentThenDie(delayMs: number) {
+/**
+ * Bug 6: the first upstream call stays silent for `delayMs` (long enough for a
+ * ping) and then ends without a finish_reason (a truncated stream). Later
+ * calls answer `later` at once: a stream body, or an HTTP status to fail with.
+ */
+function mockFirstSilentThenTruncated(delayMs: number, later: string | number) {
   const origFetch = global.fetch;
   let calls = 0;
   vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
     const urlStr = typeof url === 'string' ? url : url.toString();
     if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
     calls++;
+    if (calls > 1) {
+      if (typeof later === 'number') return new Response(JSON.stringify({ error: { message: 'upstream down' } }), { status: later, headers: { 'Content-Type': 'application/json' } });
+      return new Response(later, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        setTimeout(() => {
-          controller.error(new Error('upstream exploded mid-stream'));
-        }, delayMs);
+        setTimeout(() => controller.close(), delayMs);
+      },
+    });
+    return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  });
+  return { calls: () => calls };
+}
+
+/** Bug 6: an upstream that never sends a byte. On abort it errors the body
+ *  with the signal's reason, as undici does. */
+function mockStalled() {
+  const origFetch = global.fetch;
+  let calls = 0;
+  vi.spyOn(global, 'fetch').mockImplementation(async (url, init: any) => {
+    const urlStr = typeof url === 'string' ? url : url.toString();
+    if (/127\.0\.0\.1|localhost/.test(urlStr)) return origFetch(url as any, init);
+    calls++;
+    const signal: AbortSignal | undefined = init?.signal;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        signal?.addEventListener('abort', () => {
+          try { controller.error(signal.reason ?? new DOMException('The operation was aborted.', 'AbortError')); } catch { /* closed */ }
+        }, { once: true });
       },
     });
     return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
@@ -99,9 +127,10 @@ describe('proxy SSE keep-alive (#1642)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete process.env.STREAM_KEEPALIVE_MS;
+    delete process.env.FALLBACK_FIRST_BYTE_DEADLINE_MS;
   });
 
-  async function restKey() {
+  async function restKey(platform = 'groq', key = 'gsk_keepalive') {
     // mint a groq key through the dashboard API (same shape as the other
     // stream-integrity suites)
     const server = app.listen(0, '127.0.0.1');
@@ -110,7 +139,7 @@ describe('proxy SSE keep-alive (#1642)', () => {
     const res = await fetch(`http://127.0.0.1:${addr.port}/api/keys`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + dashToken },
-      body: JSON.stringify({ platform: 'groq', key: 'gsk_keepalive', label: 't' }),
+      body: JSON.stringify({ platform, key, label: 't' }),
     });
     const status = res.status;
     await res.json().catch(() => null);
@@ -135,7 +164,7 @@ describe('proxy SSE keep-alive (#1642)', () => {
     expect(frames.some(f => f.choices?.[0]?.delta?.content === 'finally.')).toBe(true);
   }, 15000);
 
-  it('default (unset): a silent window streams no pings at all', async () => {
+  it('default (unset, 15s): a short silent window streams no ping', async () => {
     expect(process.env.STREAM_KEEPALIVE_MS).toBeUndefined();
     const up = mockSilentThenStream(500, sse(roleChunk, textChunk('no heartbeat here.'), finishChunk('stop'), '[DONE]'));
     const r = await streamRequest(app, { stream: true, messages: [{ role: 'user', content: 'keepalive default-off test' }] });
@@ -144,17 +173,56 @@ describe('proxy SSE keep-alive (#1642)', () => {
     expect(r.text).not.toContain(': keepalive');
   }, 15000);
 
-  it('once a ping committed the response, a dying stream ends honestly instead of failing over', async () => {
-    // The documented trade of opting in: after bytes hit the wire there is no
-    // invisible retry. The client gets an SSE error frame, not a hang, and
-    // exactly one upstream was tried.
+  // Bug 6: a ping carries no content, so it no longer gives up failover.
+  it('a stream that dies after a ping fails over: the next attempt answers on the same SSE stream', async () => {
     process.env.STREAM_KEEPALIVE_MS = '1000'; // 1s is the helper's floor
-    const up = mockSilentThenDie(1500);
-    const r = await streamRequest(app, { stream: true, messages: [{ role: 'user', content: 'keepalive committed trade test' }] });
+    expect((await restKey('cerebras', 'csk_keepalive')).status).toBe(201);
+    const up = mockFirstSilentThenTruncated(1500, sse(roleChunk, textChunk('second attempt answers.'), finishChunk('stop'), '[DONE]'));
+    const r = await streamRequest(app, { stream: true, messages: [{ role: 'user', content: 'keepalive failover test' }] });
     expect(r.status).toBe(200);
-    expect(up.calls()).toBe(1);
+    expect(up.calls()).toBe(2);
     expect(r.text).toContain(': keepalive');
-    expect(r.text).toContain('"stream_error"');
-    expect(r.text).toContain('data: [DONE]');
+    expect(r.text).not.toContain('"stream_error"');
+    const frames = r.text.split('\n')
+      .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
+      .map(l => JSON.parse(l.slice(6)));
+    expect(frames.some(f => f.choices?.[0]?.delta?.content === 'second attempt answers.')).toBe(true);
+  }, 15000);
+
+  it('/v1/messages: a stream that dies after a ping fails over too', async () => {
+    process.env.STREAM_KEEPALIVE_MS = '1000';
+    expect((await restKey('cerebras', 'csk_keepalive')).status).toBe(201);
+    const up = mockFirstSilentThenTruncated(1500, sse(roleChunk, textChunk('claude code gets this.'), finishChunk('stop'), '[DONE]'));
+    const r = await streamRequest(app, { model: 'auto', max_tokens: 256, stream: true, messages: [{ role: 'user', content: 'messages keepalive failover test' }] }, undefined, '/v1/messages');
+    expect(r.status).toBe(200);
+    expect(up.calls()).toBe(2);
+    expect(r.text).toContain('event: ping');
+    expect(r.text).toContain('claude code gets this.');
+    expect(r.text).toContain('"stop_reason":"end_turn"');
+    expect(r.text).not.toContain('event: error');
+  }, 15000);
+
+  it('when every attempt fails after a ping, the error goes out as an SSE frame', async () => {
+    process.env.STREAM_KEEPALIVE_MS = '1000';
+    expect((await restKey('cerebras', 'csk_keepalive')).status).toBe(201);
+    const up = mockFirstSilentThenTruncated(1500, 500);
+    const r = await streamRequest(app, { stream: true, messages: [{ role: 'user', content: 'keepalive exhaustion test' }] });
+    expect(r.status).toBe(200);
+    expect(up.calls()).toBeGreaterThanOrEqual(2);
+    expect(r.text).toContain(': keepalive');
+    const errorFrame = r.text.split('\n').find(l => l.startsWith('data: {') && l.includes('"error"'));
+    expect(errorFrame).toBeDefined();
+    expect(r.text.trimEnd().endsWith('data: [DONE]')).toBe(true);
+  }, 15000);
+
+  it('the first-byte deadline covers the first attempt too', async () => {
+    process.env.FALLBACK_FIRST_BYTE_DEADLINE_MS = '600';
+    const up = mockStalled();
+    const started = Date.now();
+    const r = await streamRequest(app, { stream: true, messages: [{ role: 'user', content: 'deadline test' }] });
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(up.calls()).toBe(1);
+    expect(r.status).not.toBe(200);
+    expect(r.text).toContain('no first byte within');
   }, 15000);
 });

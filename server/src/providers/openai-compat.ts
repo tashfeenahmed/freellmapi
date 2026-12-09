@@ -560,7 +560,7 @@ export class OpenAICompatProvider extends BaseProvider {
     // also budgets the first stream read — NIM-style providers send SSE
     // headers instantly, then prefill long prompts for minutes.
     yield* this.guardInBandCreditsError(
-      this.readSseStream(res, { firstByteTimeoutMs: options?.timeoutMs ?? this.timeoutMs }),
+      this.readSseStream(res, { firstByteTimeoutMs: options?.timeoutMs ?? this.timeoutMs, onComment: options?.onSseComment }),
     );
   }
 

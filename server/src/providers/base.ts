@@ -193,6 +193,10 @@ export interface CompletionOptions extends ExtendedSamplingOptions {
    * finish. Composed with the per-attempt timeout in fetchWithTimeout; never
    * serialized into the request body. */
   signal?: AbortSignal;
+  /** Called for each SSE comment line the upstream stream carries (Bug 6), so
+   * the surface can forward a keep-alive while nothing else is flowing. Never
+   * serialized into the request body. */
+  onSseComment?: (comment: string) => void;
   /**
    * Anthropic compatibility metadata from a `/v1/messages` caller (#1589):
    * the request's `safeguards` field and `anthropic-beta` header, carried
@@ -236,6 +240,10 @@ export interface SseStreamOptions {
   /** Mid-stream inactivity budget; defaults to streamStallTimeoutMs(platform)
    * (per-platform env > global env > 90s). 0 disables the watchdog. */
   stallTimeoutMs?: number;
+  /** Called with each SSE comment line (`: ...`) the upstream sends, e.g. a
+   * provider's "processing" heartbeat, so a surface can forward it (Bug 6).
+   * A throw from it is ignored: it must never break the upstream read. */
+  onComment?: (comment: string) => void;
 }
 
 export interface KeyValidationFailure {
@@ -543,6 +551,10 @@ export abstract class BaseProvider {
 
         for (const line of lines) {
           const trimmed = line.trim();
+          if (trimmed.startsWith(':')) {
+            try { opts?.onComment?.(trimmed); } catch { /* never break the upstream read */ }
+            continue;
+          }
           if (!trimmed || !trimmed.startsWith('data:')) continue;
           const data = trimmed.slice(5).replace(/^ /, '');
           if (data === '[DONE]') return;

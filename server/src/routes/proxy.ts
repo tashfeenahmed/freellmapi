@@ -42,7 +42,7 @@ import { buildModelListing, servableContextWindow, type NormalizedModel } from '
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
-import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
+import { keepalivePinger, startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 
 export const proxyRouter = Router();
 
@@ -1733,6 +1733,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
         let headersSentEarly = false;
         const sendSseHeaders = () => {
           if (headersSentEarly) return;
+          // Bug 6: an earlier attempt's keep-alive ping already sent them.
+          if (res.headersSent) { headersSentEarly = true; return; }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
@@ -1758,22 +1760,21 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
 
         // #1642: optional heartbeat for the silent reasoning window. A bare
         // SSE comment resets client idle watchdogs without committing content.
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
+        // A ping carries no content: it neither commits the response nor
+        // disarms the retry budget, and a failure after it fails over (Bug 6).
+        const keepaliveMs = streamKeepaliveMs();
+        const ping = keepalivePinger(keepaliveMs, () => streamSettled || clientGone, () => {
+          sendSseHeaders();
+          res.write(': keepalive\n\n');
+        });
+        const keepaliveStop = startStreamKeepalive(keepaliveMs, () => streamSettled, ping);
 
         try {
           const gen = route.provider.streamChatCompletion(
             route.apiKey,
             messages,
             route.modelId,
-            { temperature, max_tokens, top_p, stop, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) },
+            { temperature, max_tokens, top_p, stop, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]), onSseComment: ping },
             quotaContextForRoute(route, 'chat/completions'),
           );
 
@@ -1850,10 +1851,9 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // headerSent = real content went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so the response
-          // is on the wire and this attempt can no longer fail over invisibly.
-          if (headerSent || headersSentEarly) {
+          // headerSent = real content went out. A keep-alive ping alone does
+          // not count (Bug 6): the next attempt can still answer.
+          if (headerSent) {
             console.error(`[Proxy] Mid-stream legacy completion error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
             try { res.write(`data: ${JSON.stringify(payload)}\n\n`); } catch { /* socket gone */ }
@@ -1971,7 +1971,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
     },
     onFatal: (route, err, attempt) => {
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({
+      sendProxyError(res, 502, {
         error: {
           message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
           type: 'provider_error',
@@ -1982,15 +1982,29 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      sendProxyError(res, exhaustion.status, { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
     onExhausted: (exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      sendProxyError(res, exhaustion.status, { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
   });
 });
+
+// Bug 6: a keep-alive ping may have flushed the SSE headers before every
+// attempt failed; the error can then only travel as an SSE error frame.
+function sendProxyError(res: Response, status: number, body: Record<string, unknown>): void {
+  if (!res.headersSent) {
+    res.status(status).json(body);
+    return;
+  }
+  try {
+    res.write(`data: ${JSON.stringify(body)}\n\n`);
+    res.write('data: [DONE]\n\n');
+    res.end();
+  } catch { /* socket gone */ }
+}
 
 proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   const start = Date.now();
@@ -2804,6 +2818,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         let headersSentEarly = false;
         const sendSseHeaders = () => {
           if (headersSentEarly) return;
+          // Bug 6: an earlier attempt's keep-alive ping already sent them.
+          if (res.headersSent) { headersSentEarly = true; return; }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
@@ -2843,23 +2859,22 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           res.write(frame);
         };
 
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
+        // #1642: heartbeat for the silent window. A bare SSE comment resets
+        // client idle watchdogs without committing content: an attempt that
+        // fails after a ping still fails over (Bug 6), so a ping neither
+        // commits the response nor disarms the retry budget.
         let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
+        const keepaliveMs = streamKeepaliveMs();
+        const ping = keepalivePinger(keepaliveMs, () => streamSettled || clientGone, () => {
+          sendSseHeaders();
+          res.write(': keepalive\n\n');
+        });
+        const keepaliveStop = startStreamKeepalive(keepaliveMs, () => streamSettled, ping);
 
         try {
           const gen = route.provider.streamChatCompletion(
             route.apiKey, outboundMessages, route.modelId,
-            { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, stream_options: parsed.data.stream_options, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]) },
+            { temperature, max_tokens, top_p, stop, tools, tool_choice, parallel_tool_calls, stream_options: parsed.data.stream_options, ...samplingParams, contextBudget, signal: AbortSignal.any([clientAbort.signal, hedgeAbort.signal]), onSseComment: ping },
             quotaContextForRoute(route, 'chat/completions'),
           );
 
@@ -3225,10 +3240,10 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // headerSent = real content went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so the response
-          // is on the wire and this attempt can no longer fail over invisibly.
-          if (headerSent || headersSentEarly) {
+          // headerSent = real content went out. A keep-alive ping alone does
+          // not count (Bug 6): it carried no content, so the next attempt can
+          // still answer on the same SSE stream.
+          if (headerSent) {
             // Mid-stream error after real payload reached the client — finish
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
@@ -3501,7 +3516,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     onFatal: (route, err, attempt) => {
       // Non-retryable error (bare 4xx, etc.): don't retry.
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({
+      sendProxyError(res, 502, {
         error: {
           message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
           type: 'provider_error',
@@ -3513,12 +3528,12 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       // No more models available.
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      sendProxyError(res, exhaustion.status, { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
     onExhausted: (exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      sendProxyError(res, exhaustion.status, { error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
   });
 });

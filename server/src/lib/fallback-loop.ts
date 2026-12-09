@@ -190,6 +190,20 @@ export const REASONING_HOLD_MAX_MS = 15_000;
 export const HEDGE_BENCH_MIN_SILENT_FRACTION = 0.75;
 export const FALLBACK_TIME_BUDGET_SETTING = 'fallback_time_budget_ms';
 
+// Bug 6: one deadline for the FIRST BYTE across all attempts of a request, the
+// first two included (the retry budget above exempts those, #751). Without it
+// a request could sit through two silent attempts of a full provider timeout
+// each. Counted from the start of the fallback loop; an attempt's first token
+// (ctx.disarmHedge) stops it. FALLBACK_FIRST_BYTE_DEADLINE_MS, 0 = off.
+export const DEFAULT_FIRST_BYTE_DEADLINE_MS = 240_000;
+
+export function firstByteDeadlineMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.FALLBACK_FIRST_BYTE_DEADLINE_MS;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_FIRST_BYTE_DEADLINE_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_FIRST_BYTE_DEADLINE_MS;
+}
+
 export function getFallbackTimeBudgetMs(): number {
   let stored: string | undefined;
   try {
@@ -969,10 +983,13 @@ export function formatAttemptTrail(attempts: AttemptRecord[]): string {
  * knowable while headers are still open, on either path.
  */
 export function setFallbackHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   failedAttempts: number,
   trail: AttemptRecord[] | undefined,
 ): void {
+  // A keep-alive ping may have flushed the headers already (Bug 6); a late
+  // setHeader would throw, and the trail can no longer travel as a header.
+  if (res.headersSent) return;
   if (failedAttempts > 0) res.setHeader('X-Fallback-Attempts', String(failedAttempts));
   if (trail && trail.length > 0) {
     const value = trail
@@ -1032,11 +1049,11 @@ export function exhaustionErrorPayload(body: ExhaustionBody): { message: string;
  * never on a committed SSE stream).
  */
 export function setExhaustionHeaders(
-  res: { setHeader(name: string, value: string): void },
+  res: { setHeader(name: string, value: string): void; headersSent?: boolean },
   body: ExhaustionBody,
   now = Date.now(),
 ): void {
-  if (body.retryAtMs == null) return;
+  if (body.retryAtMs == null || res.headersSent) return;
   res.setHeader('Retry-After', String(Math.max(0, Math.ceil((body.retryAtMs - now) / 1000))));
 }
 
@@ -1045,6 +1062,9 @@ export interface ExhaustionContext {
   // True when the wall-clock retry budget stopped the loop before maxRetries.
   timedOut?: boolean;
   budgetMs?: number;
+  // True when the overall first-byte deadline (Bug 6) stopped the loop; then
+  // budgetMs carries that deadline.
+  firstByteDeadline?: boolean;
   // Set (to the failure count) when the circuit-breaker guardrail stopped the
   // loop; renders as a 503 instead of a rate-limit exhaustion.
   breakerFails?: number;
@@ -1095,7 +1115,9 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   const safeLastError = sanitizeProviderErrorMessage(lastError?.message);
   const attempts = ctx?.attempts ?? [];
   const trail = attempts.length > 0 ? ` Attempt trail: ${formatAttemptTrail(attempts)}.` : '';
-  const budgetNote = ctx?.timedOut
+  const budgetNote = ctx?.timedOut && ctx.firstByteDeadline
+    ? ` (stopped: no first byte within ${Math.round((ctx.budgetMs ?? 0) / 1000)}s across all attempts; raise FALLBACK_FIRST_BYTE_DEADLINE_MS to wait longer)`
+    : ctx?.timedOut
     ? ` (stopped early: retry time budget ${Math.round((ctx.budgetMs ?? 0) / 1000)}s exceeded — one failover hop is always allowed, and past that the budget stops starting further retries and cancels an attempt still waiting on its first byte; raise FALLBACK_TIME_BUDGET_MS or the fallback_time_budget_ms setting to allow a longer failover chain)`
     : '';
   const everyAttempt = (cls: AttemptErrorClass | ReadonlySet<AttemptErrorClass>): boolean =>
@@ -1518,6 +1540,8 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
   const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
   const startedAt = Date.now();
+  const deadlineMs = firstByteDeadlineMs();
+  const deadlineAt = deadlineMs > 0 ? startedAt + deadlineMs : Infinity;
   const attempts: AttemptRecord[] = hooks.attemptLog ?? [];
   const keyOrdinals = new Map<string, number>();
   const keyOrdinal = (route: RouteResult): number => {
@@ -1605,6 +1629,13 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       );
       return;
     }
+    if (Date.now() >= deadlineAt) {
+      hooks.onExhausted(
+        exhaustedRetryError(lastError, maxRetries, { attempts, timedOut: true, budgetMs: deadlineMs, firstByteDeadline: true }),
+        { attempts, timedOut: true },
+      );
+      return;
+    }
 
     // Per-attempt trace record: pushed exactly once per dispatched attempt, on
     // whichever exit the attempt takes. startOffsetMs/durationMs bracket the
@@ -1654,11 +1685,19 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         hedgeTimer = undefined;
       }
     };
-    if (attempt > 1 && budgetMs > 0 && hooks.abortInFlight) {
-      const remaining = budgetMs - (Date.now() - startedAt);
+    // The first-byte deadline (Bug 6) covers every attempt, the first two
+    // included; whichever of the two fires first aborts the attempt.
+    const budgetAt = attempt > 1 && budgetMs > 0 ? startedAt + budgetMs : Infinity;
+    const hedgeAt = Math.min(budgetAt, deadlineAt);
+    let hedgeIsDeadline = false;
+    if (hedgeAt !== Infinity && hooks.abortInFlight) {
+      const remaining = hedgeAt - Date.now();
       if (remaining > 0) {
+        hedgeIsDeadline = deadlineAt < budgetAt;
         hedgeTimer = setTimeout(() => {
-          console.log(`[FallbackLoop] retry time budget (${budgetMs}ms) expired with no first byte on ${route.platform}/${route.modelId} — aborting stalled upstream`);
+          console.log(hedgeIsDeadline
+            ? `[FallbackLoop] first-byte deadline (${deadlineMs}ms) expired with no first byte on ${route.platform}/${route.modelId} — aborting stalled upstream`
+            : `[FallbackLoop] retry time budget (${budgetMs}ms) expired with no first byte on ${route.platform}/${route.modelId} — aborting stalled upstream`);
           hooks.abortInFlight?.();
         }, remaining);
       }
@@ -1721,7 +1760,9 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         }
         console.log(`[FallbackLoop] retry time budget expired mid-attempt on ${route.platform}/${route.modelId} after ${(elapsedMs / 1000).toFixed(1)}s — rendering timedOut exhaustion ${ownedWholeBudget ? `and benching the route (silent for the whole ${budgetMs}ms budget)` : 'without benching'}`);
         hooks.onExhausted(
-          exhaustedRetryError(lastError, maxRetries, { attempts, timedOut: true, budgetMs }),
+          exhaustedRetryError(lastError, maxRetries, hedgeIsDeadline
+            ? { attempts, timedOut: true, budgetMs: deadlineMs, firstByteDeadline: true }
+            : { attempts, timedOut: true, budgetMs }),
           { attempts, timedOut: true },
         );
         traceAttempt('timeout', err);

@@ -1,22 +1,24 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { streamKeepaliveMs, startStreamKeepalive } from '../../lib/stream-keepalive.js';
+import { streamKeepaliveMs, startStreamKeepalive, keepalivePinger, DEFAULT_KEEPALIVE_MS } from '../../lib/stream-keepalive.js';
 
 // #1642: SSE keep-alive pings for the uncommitted streaming window. The
 // helper carries the env parsing and the timer lifecycle; the route pumps
 // wire it to a real response (covered by proxy-stream-keepalive.test.ts).
 
 describe('streamKeepaliveMs (#1642)', () => {
-  it('defaults to 0 (feature off) when STREAM_KEEPALIVE_MS is unset or blank', () => {
-    expect(streamKeepaliveMs({})).toBe(0);
-    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '' })).toBe(0);
-    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '   ' })).toBe(0);
+  // Bug 6: on by default now that an attempt can fail over after a ping.
+  it('defaults to 15s when STREAM_KEEPALIVE_MS is unset or blank', () => {
+    expect(DEFAULT_KEEPALIVE_MS).toBe(15000);
+    expect(streamKeepaliveMs({})).toBe(15000);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '' })).toBe(15000);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '   ' })).toBe(15000);
   });
 
-  it('treats 0, negatives, and garbage as off', () => {
+  it('0 turns it off; negatives and garbage keep the default', () => {
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '0' })).toBe(0);
-    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '-5' })).toBe(0);
-    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'abc' })).toBe(0);
-    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'Infinity' })).toBe(0);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '-5' })).toBe(15000);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'abc' })).toBe(15000);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'Infinity' })).toBe(15000);
   });
 
   it('accepts a positive interval and floors it at 1s', () => {
@@ -66,5 +68,30 @@ describe('startStreamKeepalive (#1642)', () => {
     stop();
     vi.advanceTimersByTime(5000);
     expect(keepalive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('keepalivePinger (Bug 6)', () => {
+  it('writes at most once a second, and never when off or done', () => {
+    let t = 0;
+    let done = false;
+    const writes: number[] = [];
+    const ping = keepalivePinger(15000, () => done, () => writes.push(t), () => t);
+    ping(); // t=0
+    t = 400; ping(); // throttled
+    t = 1000; ping();
+    t = 1500; ping(); // throttled
+    expect(writes).toEqual([0, 1000]);
+    done = true;
+    t = 5000; ping();
+    expect(writes).toEqual([0, 1000]);
+    const off: number[] = [];
+    keepalivePinger(0, () => false, () => off.push(1))();
+    expect(off).toEqual([]);
+  });
+
+  it('lets a write failure propagate so the interval stops', () => {
+    const ping = keepalivePinger(1000, () => false, () => { throw new Error('socket gone'); });
+    expect(() => ping()).toThrow('socket gone');
   });
 });
