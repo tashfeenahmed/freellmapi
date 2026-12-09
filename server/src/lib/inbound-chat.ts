@@ -46,7 +46,7 @@ import {
 import { sanitizeProviderErrorMessage } from './error-redaction.js';
 import { newClientAbortError, isUpstreamClassificationOutput } from './error-classify.js';
 import { logRequest } from './request-log.js';
-import { getStickyModel, setStickyModel } from '../routes/proxy.js';
+import { getStickyModel, setStickyModel, type SessionScope } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
 
 export interface InboundChatRequest {
@@ -63,7 +63,8 @@ export interface InboundChatRequest {
   topK?: number;
   responseFormat?: CompletionOptions['response_format'];
   reasoningEffort?: CompletionOptions['reasoning_effort'];
-  sessionId?: string;
+  /** A session header value (Ollama), or the request's session scope (Gemini). */
+  sessionId?: string | SessionScope;
   endpoint: string;
 }
 
@@ -101,7 +102,7 @@ interface ResolvedPin {
   pinnedLabel: string | null;
 }
 
-function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): ResolvedPin {
+function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string | SessionScope): ResolvedPin {
   const requested = model?.trim();
   const auto = !requested || requested.toLowerCase() === 'auto' || requested.toLowerCase().startsWith('auto:');
   if (auto) {

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { buildModelListing, type NormalizedModel } from '../services/model-listing.js';
-import { extractApiToken } from './proxy.js';
+import { extractApiToken, sessionScopeFor } from './proxy.js';
 import { resolveAuth, prependSystemPrompt, type ResolvedAuth } from '../lib/system-prompt.js';
 import { runInboundChat, type InboundChatWire } from '../lib/inbound-chat.js';
 import {
@@ -197,9 +197,13 @@ async function handleGenerate(req: Request, res: Response, stream: boolean): Pro
     req,
     stream ? ':streamGenerateContent' : ':generateContent',
   );
-  const rawSession = req.headers['x-goog-request-id'] ?? req.headers['x-session-id'];
-  const sessionId = Array.isArray(rawSession) ? rawSession[0] : rawSession;
   const tools = geminiToolsToChatTools(body.tools);
+  // Sticky-session scope, as on the other surfaces (Bug 2): a session header
+  // such as x-session-id, else credential + lane + system + tools + first turn.
+  // Not x-goog-request-id: by Google's naming it is per REQUEST (gemini-cli and
+  // the genai SDKs don't send it), so as a session id every request became a
+  // new session and sticky routing never held.
+  const sessionScope = sessionScopeFor(req, auth, { tools });
   await runInboundChat(req, res, {
     model: resolveGeminiModel(model),
     // Server-enforced system prompt (#411): enforced prompt FIRST so the
@@ -219,7 +223,7 @@ async function handleGenerate(req: Request, res: Response, stream: boolean): Pro
     toolChoice: tools ? geminiToolChoice(body.toolConfig) : undefined,
     responseFormat: geminiResponseFormat(generation),
     reasoningEffort: effortFromGeminiThinking(generation),
-    sessionId,
+    sessionId: sessionScope,
     endpoint: stream ? 'gemini/streamGenerateContent' : 'gemini/generateContent',
   }, streamWire(String(req.query.alt ?? '').toLowerCase() === 'sse'));
 }
