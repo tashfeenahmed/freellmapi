@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GoogleProvider } from '../../providers/google.js';
-import { isStreamTruncatedError } from '../../lib/error-classify.js';
+import { isStreamTruncatedError, isKeyAuthError } from '../../lib/error-classify.js';
 
 describe('GoogleProvider', () => {
   let provider: GoogleProvider;
@@ -226,6 +226,38 @@ describe('GoogleProvider', () => {
       }),
     } as any);
     await expect(provider.validateKey('region-blocked-key')).rejects.toThrow(/inconclusive/i);
+  });
+
+  // Issue #2351: API keys with non-ASCII characters (e.g. ellipsis U+2026 at index 957)
+  // cause Undici ByteString errors when setting the x-goog-api-key header.
+  // The fix validates API keys early and throws a descriptive error before the fetch call.
+  it('throws descriptive error for API keys with non-ASCII characters (ellipsis U+2026 at index 957)', async () => {
+    // Create an API key with ellipsis character (U+2026) at index 957
+    const baseKey = 'AIzaSyA'; // 8 chars
+    const padding = 'x'.repeat(949); // 949 chars to reach index 957
+    const ellipsis = '\u2026'; // U+2026 (ellipsis character, value 8230)
+    const keyWithEllipsis = baseKey + padding + ellipsis + 'rest';
+
+    // Test chatCompletion throws before making a fetch call
+    const chatErr = await provider.chatCompletion(keyWithEllipsis, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErr).toBeDefined();
+    expect(chatErr.message).toMatch(/Invalid API key: contains non-ASCII character at index 956/);
+    expect(isKeyAuthError(chatErr)).toBe(true);
+
+    // Test streamChatCompletion throws before making a fetch call
+    const streamGen = provider.streamChatCompletion(keyWithEllipsis, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErr = await streamGen.next().catch(e => e);
+    expect(streamErr).toBeDefined();
+    expect(streamErr.message).toMatch(/Invalid API key: contains non-ASCII character at index 956/);
+    expect(isKeyAuthError(streamErr)).toBe(true);
+
+    // Test validateKey returns { valid: false, error: ... } instead of throwing
+    const validationResult = await provider.validateKey(keyWithEllipsis);
+    expect(validationResult).toEqual({
+      valid: false,
+      error: expect.stringMatching(/Invalid API key: contains non-ASCII character at index 956/),
+    });
   });
 
   it('should translate system messages to systemInstruction', async () => {

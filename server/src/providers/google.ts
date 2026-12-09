@@ -22,6 +22,35 @@ export { sanitizeForGemini } from '../lib/gemini-wire.js';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
+/**
+ * Validate that an API key contains only ASCII characters valid for HTTP headers.
+ * Google API keys must be valid ByteString values for the x-goog-api-key header.
+ * Returns an error message string if the key contains non-ASCII characters (e.g. ellipsis U+2026),
+ * or null if the key is valid ASCII.
+ */
+export function apiKeyAsciiError(apiKey: string): string | null {
+  for (let i = 0; i < apiKey.length; i++) {
+    const code = apiKey.codePointAt(i)!;
+    if (code > 0x7f) {
+      return `Invalid API key: contains non-ASCII character at index ${i} (U+${code.toString(16).toUpperCase().padStart(4, '0')}). ` +
+        `API keys must contain only ASCII characters. This usually indicates a corrupted or truncated key (e.g. UI ellipsis "…" was stored as part of the key).`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Validate that an API key contains only ASCII characters valid for HTTP headers.
+ * Google API keys must be valid ByteString values for the x-goog-api-key header.
+ * Throws a descriptive error if the key contains non-ASCII characters (e.g. ellipsis U+2026).
+ */
+function validateApiKeyAscii(apiKey: string): void {
+  const err = apiKeyAsciiError(apiKey);
+  if (err !== null) {
+    throw new Error(err);
+  }
+}
+
 function googleHttpError(res: Response, body: any) {
   const err = providerHttpError(res, `Google API error ${res.status}: ${body?.error?.message ?? res.statusText}`, body);
   // Gemini's human-readable message can omit the quota window. Keep only the
@@ -609,6 +638,7 @@ export class GoogleProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
+    validateApiKeyAscii(apiKey);
     const translated = await toGeminiContents(messages);
     const request = contentsForModel(modelId, translated.contents, translated.systemInstruction);
 
@@ -692,6 +722,7 @@ export class GoogleProvider extends BaseProvider {
     options?: CompletionOptions,
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
+    validateApiKeyAscii(apiKey);
     const translated = await toGeminiContents(messages);
     const request = contentsForModel(modelId, translated.contents, translated.systemInstruction);
 
@@ -885,6 +916,10 @@ export class GoogleProvider extends BaseProvider {
   }
 
   async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+    const asciiErr = apiKeyAsciiError(apiKey);
+    if (asciiErr !== null) {
+      return { valid: false, error: asciiErr };
+    }
     // Transport errors propagate — health.ts marks status='error' without
     // counting toward auto-disable.
     const res = await this.fetchWithTimeout(
