@@ -1,5 +1,18 @@
 import type { Server } from 'node:http';
 
+// Bug 8: how long a shutdown waits for in-flight requests before exiting
+// anyway. An agent turn can stream for minutes, and the old fixed 8 s cut every
+// open stream on each restart or self-update. SHUTDOWN_DRAIN_TIMEOUT_MS; 8000
+// restores the old cut-off, 0 exits without waiting.
+export const DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS = 120_000;
+
+export function shutdownDrainTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.SHUTDOWN_DRAIN_TIMEOUT_MS;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS;
+}
+
 /**
  * In a container the server is PID 1, and PID 1 gets no default action for
  * SIGTERM: without a handler `docker stop` — and every Watchtower self-update —
@@ -16,13 +29,13 @@ export function installGracefulShutdown(options: {
 }): void {
   const proc = options.proc ?? process;
   const logger = options.logger ?? console;
-  const graceMs = options.graceMs ?? 8_000;
+  const graceMs = options.graceMs ?? shutdownDrainTimeoutMs();
   let stopping = false;
 
   const shutdown = (signal: string) => {
     if (stopping) return;
     stopping = true;
-    logger.log(`[server] ${signal} received — finishing in-flight requests and shutting down`);
+    logger.log(`[server] ${signal} received — finishing in-flight requests (up to ${Math.round(graceMs / 1000)} s) and shutting down`);
     const force = setTimeout(() => {
       logger.error(`[server] still busy after ${graceMs} ms — exiting anyway`);
       proc.exit(1);

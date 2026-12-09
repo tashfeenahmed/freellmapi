@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import http from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installGracefulShutdown } from '../../lib/graceful-shutdown.js';
+import { installGracefulShutdown, shutdownDrainTimeoutMs, DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS } from '../../lib/graceful-shutdown.js';
 
 function fakeProcess() {
   const emitter = new EventEmitter();
@@ -9,8 +9,56 @@ function fakeProcess() {
   return { proc: { once: emitter.once.bind(emitter), exit } as any, emitter, exit };
 }
 
+describe('shutdownDrainTimeoutMs', () => {
+  it('defaults to 120 s when unset, blank or invalid', () => {
+    expect(DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS).toBe(120_000);
+    expect(shutdownDrainTimeoutMs({})).toBe(120_000);
+    expect(shutdownDrainTimeoutMs({ SHUTDOWN_DRAIN_TIMEOUT_MS: '' })).toBe(120_000);
+    expect(shutdownDrainTimeoutMs({ SHUTDOWN_DRAIN_TIMEOUT_MS: 'later' })).toBe(120_000);
+    expect(shutdownDrainTimeoutMs({ SHUTDOWN_DRAIN_TIMEOUT_MS: '-1' })).toBe(120_000);
+  });
+
+  it('reads a number; 0 means exit without waiting', () => {
+    expect(shutdownDrainTimeoutMs({ SHUTDOWN_DRAIN_TIMEOUT_MS: '8000' })).toBe(8000);
+    expect(shutdownDrainTimeoutMs({ SHUTDOWN_DRAIN_TIMEOUT_MS: '0' })).toBe(0);
+  });
+});
+
 describe('installGracefulShutdown', () => {
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete process.env.SHUTDOWN_DRAIN_TIMEOUT_MS;
+  });
+
+  // Bug 8: an agent's stream that needs longer than the old 8 s still finishes.
+  it('waits up to 120 s by default for in-flight requests', async () => {
+    vi.useFakeTimers();
+    const busy = { close: vi.fn(), closeIdleConnections: vi.fn() } as unknown as http.Server;
+    const { proc, emitter, exit } = fakeProcess();
+    installGracefulShutdown({ servers: () => [busy], closeDb: vi.fn(), proc, logger: { log: vi.fn(), error: vi.fn() } });
+
+    emitter.emit('SIGTERM');
+    vi.advanceTimersByTime(8_000);
+    expect(exit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(119_999 - 8_000);
+    expect(exit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('SHUTDOWN_DRAIN_TIMEOUT_MS sets the drain window', async () => {
+    vi.useFakeTimers();
+    process.env.SHUTDOWN_DRAIN_TIMEOUT_MS = '30000';
+    const busy = { close: vi.fn(), closeIdleConnections: vi.fn() } as unknown as http.Server;
+    const { proc, emitter, exit } = fakeProcess();
+    installGracefulShutdown({ servers: () => [busy], closeDb: vi.fn(), proc, logger: { log: vi.fn(), error: vi.fn() } });
+
+    emitter.emit('SIGTERM');
+    vi.advanceTimersByTime(29_999);
+    expect(exit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(exit).toHaveBeenCalledWith(1);
+  });
 
   it('closes the server and the database on SIGTERM, then exits 0', async () => {
     const server = http.createServer((_req, res) => res.end('ok'));

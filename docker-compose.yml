@@ -32,6 +32,9 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+    # Docker SIGKILLs after this; the server drains in-flight requests (agent
+    # streams) for up to SHUTDOWN_DRAIN_TIMEOUT_MS (120s) first, so keep it higher.
+    stop_grace_period: 130s
     healthcheck:
       test:
         [
@@ -62,6 +65,9 @@ services:
       WATCHTOWER_LABEL_ENABLE: "true"
       WATCHTOWER_SCOPE: freellmapi
       WATCHTOWER_CLEANUP: "true"
+      # How long an update waits for freellmapi to drain before killing it
+      # (Watchtower's default is 30s). Keep it above SHUTDOWN_DRAIN_TIMEOUT_MS.
+      WATCHTOWER_TIMEOUT: 130s
     labels:
       com.centurylinklabs.watchtower.scope: freellmapi
     volumes:

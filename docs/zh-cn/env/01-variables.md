@@ -24,6 +24,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `HOST_BIND` | `127.0.0.1` | 仅 Docker 有效：容器的端口发布在宿主机的哪个接口上。默认值让仪表盘/API 只能从运行 Docker 的那台机器访问；设为 `0.0.0.0` 可对局域网开放（例如树莓派上的 `http://192.168.1.x:3001`）——只在可信网络上这么做，因为这个代理是单用户的，唯一的防护就是统一 API 密钥。 |
 | `DASHBOARD_ORIGINS` | 允许 `localhost:5173`、`127.0.0.1:5173`、`[::1]:5173` | 额外允许从浏览器调用 API 的来源，逗号分隔。只有当仪表盘部署在与 API 不同的主机上时才需要（例如 `http://my-server.local`）。 |
 | `CSP_UPGRADE_INSECURE_REQUESTS` | 自动（未设置） | 控制 Content-Security-Policy 的 `upgrade-insecure-requests` 指令（#682）。未设置：仅当请求经 TLS 到达、或位于 HTTPS 反向代理之后（`X-Forwarded-Proto: https`）时才输出该指令，纯 HTTP 的局域网安装仍可正常渲染。`true`：即使走纯 HTTP 也强制开启该指令（很少有用）。`false`：即使在 HTTPS 之后也强制关闭（例如存在混合内容的反向代理）。 |
+| `SHUTDOWN_DRAIN_TIMEOUT_MS` | `120000` | 关闭时（SIGTERM/SIGINT：`docker stop`、自更新、Ctrl-C）等待进行中请求（如智能体的长时间流式响应）完成的最长时间，超时后强制退出。旧的固定值为 `8000`；`0` 表示不等待立即退出。Docker 会在自身的停止超时后强杀容器，因此该超时要更长：`docker-compose.yml` 将 `stop_grace_period` 和 Watchtower 的 `WATCHTOWER_TIMEOUT` 设为 `130s`，直接 `docker run` 需加 `--stop-timeout 130`。再按一次 Ctrl-C 立即退出。启动时读取。 |
 
 ## 出站代理（本地目的地）
 
