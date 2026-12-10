@@ -1037,6 +1037,9 @@ async function dispatchFetch(
   requestType: ProxyRequestType,
   timeoutMs: number | undefined,
 ): Promise<Response> {
+  // Ensure NO_PROXY rules and proxy config are loaded before any bypass check.
+  if (!_initialized) applyProxyUrl('');
+
   // #590: a per-key proxy override (set via withKeyProxy around the provider
   // call) takes precedence over the global proxy for THIS request. Empty
   // string (the store default) means "fall back to global".
