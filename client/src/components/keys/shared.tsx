@@ -69,6 +69,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'freetts', label: 'FreeTTS (personal use only; watermarked TTS)', url: 'https://freetts.org/dashboard?section=api-keys' },
   { value: 'voidai', label: 'VoidAI (daily credits; verified Discord required)', url: 'https://voidai.app/dashboard/settings' },
   { value: 'meganova', label: 'MegaNova (interactive only; turn off paid overages)', url: 'https://console.meganova.ai' },
+  { value: 'kado', label: 'Kado (opt-in interactive chat; responses may include sponsors; use one client profile per user)', url: 'https://kado.so/dashboard/keys' },
   { value: 'munito', label: 'Munito AI (daily free chat; use an unfunded, phone-verified account)', url: 'https://console.munito.ai/keys' },
   { value: 'freeinference', label: 'FreeInference (research; requests logged)', url: 'https://freeinference.org' },
   { value: 'freemodel', label: 'FreeModel (monthly allowance; Telegram verification)', url: 'https://freemodel.in/dashboard' },

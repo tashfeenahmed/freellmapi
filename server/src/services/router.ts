@@ -2601,7 +2601,7 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   const toolDeferred: ChainRow[] = [];
   for (const e of routableChain) {
     // Personal interaction only: a sticky choice or preset is not an explicit request.
-    if (e.platform === 'meganova' && explicitModel !== e.model_id) continue;
+    if ((e.platform === 'meganova' || e.platform === 'kado') && explicitModel !== e.model_id) continue;
     if (requireTools && e.model_db_id !== preferredModelDbId && isToolBenched(e.platform, e.model_id, e.endpoint_scope)) {
       toolDeferred.push(e);
       continue;

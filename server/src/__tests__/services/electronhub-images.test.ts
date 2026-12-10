@@ -14,7 +14,7 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.restoreAllMocks(); getDb().close(); });
 describe('ElectronHub image dispatch', () => {
-  it.each(['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b'])('routes catalog-managed %s to the correct image endpoint', async model => {
+  it.each(['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein'])('routes catalog-managed %s to the correct image endpoint', async model => {
     seed(model); const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ model, data: [{ b64_json: image }] }));
     expect(await runImageGeneration(model, { prompt: 'A blue circle' })).toMatchObject({ platform: 'electronhub', modelId: model, images: [{ b64_json: image }] });
     const [url, init] = fetch.mock.calls[0]; expect(url).toBe('https://api.electronhub.ai/v1/images/generations'); expect(init?.redirect).toBe('error');

@@ -6,18 +6,22 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 export const endpoints = {
   meganova: 'https://api.meganova.ai/v1',
   voidai: 'https://api.voidai.app/v1',
+  kado: 'https://api.kado.so/v1',
   munito: 'https://api.munito.ai/inference/v1',
 } as const;
 export type Gateway = keyof typeof endpoints;
-const names: Record<Gateway, string> = { meganova: 'MegaNova', voidai: 'VoidAI', munito: 'Munito AI' };
+const names: Record<Gateway, string> = { meganova: 'MegaNova', voidai: 'VoidAI', munito: 'Munito AI', kado: 'Kado' };
 export const megaRankId = 'BAAI/bge-reranker-v2-m3';
 export const embeddingWidths = {
+  munito: new Map([['google/embeddinggemma-2', 768], ['microsoft/harrier-oss-v1-0.6b', 1024]]),
   meganova: new Map([['Qwen/Qwen3-Embedding-8B', 4096]]),
   voidai: new Map([['text-embedding-3-small', 1536], ['text-embedding-3-large', 3072]]),
 };
 // Transport allowlists are not seeds: the signed catalog alone controls visibility.
 const chatModels: Record<Gateway, ReadonlySet<string>> = {
+  kado: new Set(['kado']),
   munito: new Set([
+    'deepseek-ai/deepseek-v4.1-flash-1017',
     'zai-org/glm-5.3-flash',
     'deepseek-ai/deepseek-v4-flash',
     'qwen/qwen3.8-27b',
@@ -109,6 +113,13 @@ export class DailyGateway extends OpenAICompatProvider {
     if (!key.trim() || key.trim() === 'no-key') return {valid:false,error:this.name+' key required'};
     if (!this.supportsKeyValidation) throw new Error(this.name+' model discovery is public; validate with a real request');
     return super.validateKey(key, ctx);
+  }
+  protected override requestIdentity(options?: CompletionOptions): Record<string, string> {
+    if (this.gateway !== 'kado') return {};
+    if (!options?.kadoSubject || !/^[a-f0-9]{64}$/.test(options.kadoSubject)) {
+      throw providerRequestError('Kado requires explicitly selected, authenticated interactive chat', 'model');
+    }
+    return { safety_identifier: options.kadoSubject };
   }
   private check(key:string, model:string) {
     if (!key.trim() || key.trim() === 'no-key') throw Object.assign(new Error(this.name+' key required'), {status:401});

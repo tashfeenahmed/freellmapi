@@ -304,6 +304,25 @@ function toolcallAdapter(platform: 'kilo' | 'openrouter'): Adapter {
   };
 }
 const ADAPTERS: Record<string, Adapter> = {
+  munito: async (cred, model, body, signal) => {
+    const entries = Object.entries(body.questions);
+    if (model !== 'perplexity-ai/pplx-decider-v1.3' || typeof body.state !== 'string' || entries.length !== 1)
+      throw new DecisionError('Munito requires one text choice question', 400);
+    const [id, q] = entries[0]!;
+    if (q.type !== 'choice' || !q.criteria || Array.isArray(q.criteria) || typeof q.criteria !== 'object')
+      throw new DecisionError('Munito requires named text choices', 400);
+    const choices = Object.entries(q.criteria).map(([value, description]) => ({value, description}));
+    if (choices.length < 2 || choices.some(c => !c.value || (c.description != null && typeof c.description !== 'string')))
+      throw new DecisionError('Munito requires at least two text choices', 400);
+    const result = await upstream(endpoints.munito + '/decisions', 'munito', {
+      method:'POST', redirect:'error', headers:{ Authorization:'Bearer '+cred.key, 'Content-Type':'application/json', 'munito-service-tier':'flex' },
+      body: JSON.stringify({ model, input:body.state, questions:[{type:'choice', instructions:q.instructions, choices}] }),
+    }, signal) as {model?:string;error?:unknown;answers?:{type?:string;choice?:string}[];usage?:unknown} | null;
+    const answer = result?.answers?.[0];
+    if (result?.error || result?.model !== model || result.answers?.length !== 1 || answer?.type !== 'choice' ||
+        !choices.some(c => c.value === answer.choice)) throw new DecisionError('Munito returned a substituted or invalid decision', 502);
+    return {answers:{[id]:{type:'choice',choice:answer.choice}}, usage:usageOf(result.usage)};
+  },
   meganova: async (cred, model, body, signal) => {
     const qs=Object.entries(body.questions);
     if(model!==megaRankId || typeof body.state!=='string' || qs.length!==1) throw new DecisionError('This reranker takes one text relevance choice',400);

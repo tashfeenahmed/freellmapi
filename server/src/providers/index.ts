@@ -131,6 +131,7 @@ register(new FreeInferenceProvider());
 register(new DailyGateway('meganova'));
 register(new DailyGateway('voidai'));
 register(new DailyGateway('munito'));
+register(new DailyGateway('kado'));
 register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());

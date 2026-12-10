@@ -125,6 +125,7 @@ export type Platform =
   | 'meganova'
   | 'voidai'
   | 'munito'
+  | 'kado'
   // Personal BYOK client; shared monthly account allowance, Telegram verification.
   | 'freemodel'
   // Hosted gateways; model rows are delivered by the signed catalog only.
