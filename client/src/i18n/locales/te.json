@@ -1234,7 +1234,10 @@
       "pi": "మీ సొంత ఎక్స్‌టెన్షన్‌లు, నైపుణ్యాలు, ప్రాంప్ట్ టెంప్లేట్‌లతో మీరు తీర్చిదిద్దే కనీస టెర్మినల్ ఏజెంట్.",
       "reasonix": "DeepSeek కోసం రూపొందించిన టెర్మినల్ కోడింగ్ ఏజెంట్; దీర్ఘ సెషన్లు కూడా చౌకగా ఉండేలా ప్రిఫిక్స్ క్యాషింగ్ చుట్టూ నిర్మించబడింది.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "వేరు వేరు worktrees లో లోకల్ git రిపోలను సవరించడానికి కోడింగ్ ఏజెంట్‌ను అనుమతిస్తుంది. ఈ కంప్యూటర్ నుండి మాత్రమే పనిచేస్తుంది.",
     "chatOnly": "చాట్ సెషన్",
     "chatSubtitle": "స్వతంత్ర చాట్ · స్థానికంగా నిల్వ చేయబడింది",
-    "repoPathOptional": "రిపోజిటరీ మార్గం (ఐచ్ఛికం)",
-    "newSessionDescriptionOptional": "స్థానికంగా నిల్వ చేయబడిన స్వతంత్ర చాట్ కోసం మార్గాన్ని ఖాళీగా ఉంచండి, లేదా కొత్త agent/… బ్రాంచ్‌లో పని చేయడానికి git రిపోను నమోదు చేయండి.",
-    "createChat": "చాట్ ప్రారంభించండి",
     "attachRepo": "రిపోను జతచేయి…",
     "attachRepoTitle": "git రిపోజిటరీని జతచేయండి",
     "attachRepoDescription": "మీ సంభాషణ చరిత్రను అలాగే ఉంచుతూ ఈ సెషన్ కోసం agent/… బ్రాంచ్‌పై కొత్త git worktree ను సృష్టిస్తుంది.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

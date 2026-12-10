@@ -32,7 +32,7 @@ import {
   type AgentSessionRecord,
 } from '../db/index.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { WorkspaceEscapeError, listJobs, stopJob } from '../agent/index.js';
+import { WorkspaceEscapeError, listJobs, stopJob, type AgentMessage } from '../agent/index.js';
 import { git } from '../services/agent-git.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
 import {
@@ -71,7 +71,19 @@ export function isAgentEnabled(): boolean {
 const KEEPALIVE_MS = 15_000;
 const DEFAULT_MODEL = 'auto';
 const DEFAULT_TITLE = 'New session';
-const DEFAULT_CHAT_TITLE = 'New chat';
+
+/**
+ * A handed-over conversation as session messages: empty turns dropped, and a
+ * user turn that would read as the text dialect's tool results escaped.
+ */
+export function seedMessages(seed: Array<{ role: 'user' | 'assistant'; content: string }>): AgentMessage[] {
+  return seed
+    .filter((m) => m.content.trim())
+    .map((m) => ({
+      role: m.role,
+      content: m.role === 'user' && m.content.startsWith('[tool_result') ? ` ${m.content}` : m.content,
+    }));
+}
 
 export const agentRouter = Router();
 
@@ -270,8 +282,18 @@ agentRouter.delete('/projects/:id', (req: Request, res: Response) => {
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
 
+/** Most messages a conversation handed over from the Playground may carry. */
+export const MAX_SEED_MESSAGES = 400;
+const SEED_MESSAGE_CHARS = 100_000;
+
 const createSchema = z.object({
-  repoPath: z.string().trim().max(4096).optional(),
+  // Every new session works in a repository; chat without one is the Playground's job.
+  repoPath: z.string().trim().min(1, 'Choose a git repository for this session.').max(4096),
+  /** An earlier conversation (from the Playground) the session carries on from. */
+  seed: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(SEED_MESSAGE_CHARS),
+  })).max(MAX_SEED_MESSAGES).optional(),
   projectId: z.string().trim().max(128).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   model: z.string().trim().min(1).max(256).optional(),
@@ -299,16 +321,11 @@ agentRouter.post('/sessions', async (req: Request, res: Response) => {
   const projectId = projectIdOrFail(parsed.data.projectId ?? '', res);
   if (projectId === undefined) return;
 
-  const repoInput = parsed.data.repoPath ?? '';
-  const title = parsed.data.title ?? (repoInput ? DEFAULT_TITLE : DEFAULT_CHAT_TITLE);
-  let repo = { repoPath: '', worktreePath: '', branch: '', baseCommit: '' };
-  if (repoInput) {
-    const wt = await prepareWorktree(repoInput, title, res);
-    if (!wt) return;
-    repo = wt;
-  }
+  const title = parsed.data.title ?? DEFAULT_TITLE;
+  const repo = await prepareWorktree(parsed.data.repoPath, title, res);
+  if (!repo) return;
 
-  const session = createAgentSession({
+  let session = createAgentSession({
     id: randomUUID(),
     projectId,
     title,
@@ -316,6 +333,8 @@ agentRouter.post('/sessions', async (req: Request, res: Response) => {
     ...repo,
     allowCommands: false,
   });
+  const seed = seedMessages(parsed.data.seed ?? []);
+  if (seed.length) session = updateAgentSession(session.id, { messages: seed });
   res.json(toDTO(session));
 });
 

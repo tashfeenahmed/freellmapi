@@ -1234,7 +1234,10 @@
       "pi": "Ƙaramin wakilin terminal da kuke tsara shi da naku ƙarin abubuwa, ƙwarewa da samfuran umarni.",
       "reasonix": "Wakilin rubuta lamba a tasha da aka gina don DeepSeek, bisa ajiyar prefix domin dogayen zama su kasance masu arha.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "Yana barin wakilin rubuta lamba ya gyara ma'ajiyoyin git na gida a worktrees daban-daban. Yana aiki daga wannan kwamfuta kaɗai.",
     "chatOnly": "Zaman tattaunawa",
     "chatSubtitle": "Tattaunawa mai zaman kanta · an adana a gida",
-    "repoPathOptional": "Hanyar ma'ajiya (na zaɓi)",
-    "newSessionDescriptionOptional": "Bar hanya fanko don tattaunawa mai zaman kanta da aka adana a gida, ko shigar da ma'ajiyar git don aiki a sabon reshen agent/….",
-    "createChat": "Fara tattaunawa",
     "attachRepo": "Haɗa repo…",
     "attachRepoTitle": "Haɗa ma'ajiyar git",
     "attachRepoDescription": "Yana ƙirƙirar sabon git worktree a kan reshen agent/… don wannan zaman aiki tare da kiyaye tarihin tattaunawa.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

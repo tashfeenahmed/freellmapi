@@ -1234,7 +1234,10 @@
       "pi": "ایک سادہ ٹرمینل ایجنٹ، جسے آپ اپنی ایکسٹینشنز، مہارتوں اور پرامپٹ ٹیمپلیٹس سے ڈھالتے ہیں۔",
       "reasonix": "DeepSeek کے لیے بنایا گیا ٹرمینل کوڈنگ ایجنٹ، جو پریفکس کیشنگ کے گرد بنا ہے تاکہ لمبے سیشن بھی سستے رہیں۔",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "کوڈنگ ایجنٹ کو الگ worktrees میں مقامی git ریپوزٹریز ترمیم کرنے دیتا ہے۔ صرف اس کمپیوٹر سے کام کرتا ہے۔",
     "chatOnly": "چیٹ سیشن",
     "chatSubtitle": "آزاد چیٹ · مقامی طور پر محفوظ",
-    "repoPathOptional": "ریپوزٹری کا راستہ (اختیاری)",
-    "newSessionDescriptionOptional": "مقامی طور پر محفوظ آزاد چیٹ کے لیے راستہ خالی چھوڑیں، یا نئی agent/… برانچ میں کام کرنے کے لیے git ریپو درج کریں۔",
-    "createChat": "چیٹ شروع کریں",
     "attachRepo": "ریپو منسلک کریں…",
     "attachRepoTitle": "git ریپوزٹری منسلک کریں",
     "attachRepoDescription": "گفتگو کی تاریخ محفوظ رکھتے ہوئے اس سیشن کے لیے agent/… برانچ پر ایک نئی git worktree بناتا ہے۔",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

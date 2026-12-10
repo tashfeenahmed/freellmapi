@@ -59,6 +59,12 @@ async function createSession(extra: Record<string, unknown> = {}) {
   return { repo, session: res.body };
 }
 
+/** A session without a repository, as older versions created them (the API no longer does). */
+let legacySeq = 0;
+function legacyChat(title: string) {
+  return createAgentSession({ id: `legacy-chat-${++legacySeq}`, title, model: 'auto' });
+}
+
 interface EventStream {
   frames: any[];
   waitFor: (pred: (f: any, i: number) => boolean, timeoutMs?: number) => Promise<any>;
@@ -250,8 +256,39 @@ describe('agent sessions', () => {
     }
   }, GIT_TIMEOUT);
 
-  it('creates an independent chat session without repoPath and deletes it cleanly', async () => {
+  it('refuses to create a session without a repository', async () => {
     const res = await api('POST', '/api/agent/sessions', { title: 'Quick chat' });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain('repoPath');
+  });
+
+  it('seeds a new session with a handed-over conversation', async () => {
+    const { session } = await createSession({
+      title: 'From the Playground',
+      seed: [
+        { role: 'user', content: 'How should the rate limiter be split?' },
+        { role: 'assistant', content: 'By provider, then by key.' },
+        { role: 'assistant', content: '   ' },
+        { role: 'user', content: '[tool_result name=x id=y]\nnot really a result' },
+      ],
+    });
+    const detail = await api('GET', `/api/agent/sessions/${session.id}`);
+    expect(detail.body.messages).toEqual([
+      { role: 'user', content: 'How should the rate limiter be split?' },
+      { role: 'assistant', content: 'By provider, then by key.' },
+      { role: 'user', content: ' [tool_result name=x id=y]\nnot really a result' },
+    ]);
+  }, GIT_TIMEOUT);
+
+  it('refuses a seed longer than the limit', async () => {
+    const seed = Array.from({ length: 401 }, () => ({ role: 'user', content: 'hi' }));
+    const res = await api('POST', '/api/agent/sessions', { repoPath: newRepo().dir, seed });
+    expect(res.status).toBe(400);
+  });
+
+  it('still opens and deletes an older session that has no repository', async () => {
+    const chat = legacyChat('Quick chat');
+    const res = await api('GET', `/api/agent/sessions/${chat.id}`);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       title: 'Quick chat',
@@ -585,9 +622,7 @@ describe('chat-only sessions and attach-repo', () => {
   });
 
   it('runs a tool-free chat turn, then attaches a git repo while preserving history', async () => {
-    const created = await api('POST', '/api/agent/sessions', { title: 'Design idea' });
-    expect(created.status).toBe(200);
-    const id = created.body.id;
+    const id = legacyChat('Design idea').id;
 
     expect((await api('GET', `/api/agent/sessions/${id}/changes`)).body).toEqual({ uncommitted: [], commits: [] });
     const diffErr = await api('GET', `/api/agent/sessions/${id}/changes/diff?path=README.md`);
@@ -667,8 +702,7 @@ describe('agent projects and routed model attribution', () => {
     expect(renamedProj.body.name).toBe('API Core');
 
     // Create independent chat, move into project, then attach repo inheriting project's repoPath
-    const chat = await api('POST', '/api/agent/sessions', { title: 'Independent' });
-    expect(chat.status).toBe(200);
+    const chat = { body: legacyChat('Independent') };
     expect(chat.body.projectId).toBe('');
 
     const moved = await api('PATCH', `/api/agent/sessions/${chat.body.id}`, {

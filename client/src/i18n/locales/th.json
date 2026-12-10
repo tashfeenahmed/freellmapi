@@ -1234,7 +1234,10 @@
       "pi": "เอเจนต์เทอร์มินัลแบบมินิมอลที่คุณปรับแต่งได้ด้วยส่วนขยาย ทักษะ และเทมเพลตพรอมต์ของคุณเอง",
       "reasonix": "เอเจนต์เขียนโค้ดบนเทอร์มินัลที่สร้างมาเพื่อ DeepSeek โดยออกแบบรอบ prefix caching ให้เซสชันยาว ๆ ยังคงประหยัด",
       "zcode": "เอเจนต์เขียนโค้ดของ Z.ai สำหรับโมเดล GLM เชื่อมต่อกับ endpoint ที่เข้ากันได้กับ OpenAI ผ่านทะเบียนผู้ให้บริการ"
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "อนุญาตให้เอเจนต์เขียนโค้ดแก้ไข git repo ในเครื่องใน worktree แยก ใช้งานได้จากเครื่องนี้เท่านั้น",
     "chatOnly": "เซสชันแชท",
     "chatSubtitle": "แชทอิสระ · บันทึกไว้ในเครื่อง",
-    "repoPathOptional": "เส้นทาง Repository (ไม่บังคับ)",
-    "newSessionDescriptionOptional": "เว้นว่างเส้นทางเพื่อเริ่มแชทอิสระที่บันทึกในเครื่อง หรือระบุ git repo เพื่อทำงานบน branch agent/… ใหม่",
-    "createChat": "เริ่มแชท",
     "attachRepo": "แนบ repo…",
     "attachRepoTitle": "แนบ git repository",
     "attachRepoDescription": "สร้าง git worktree ใหม่บน branch agent/… สำหรับเซสชันนี้โดยยังคงประวัติการสนทนาไว้",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

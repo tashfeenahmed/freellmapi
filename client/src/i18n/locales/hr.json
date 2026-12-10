@@ -1234,7 +1234,10 @@
       "pi": "Minimalistički terminalski agent koji oblikujete vlastitim proširenjima, vještinama i predlošcima upita.",
       "reasonix": "Terminalski agent za programiranje izrađen za DeepSeek, oko predmemoriranja prefiksa, kako bi duge sesije ostale jeftine.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "Omogućuje agentu za kodiranje uređivanje lokalnih git repozitorija u zasebnim worktreejima. Radi samo s ovog računala.",
     "chatOnly": "Sesija razgovora",
     "chatSubtitle": "Neovisni razgovor · spremljeno lokalno",
-    "repoPathOptional": "Putanja repozitorija (neobavezno)",
-    "newSessionDescriptionOptional": "Ostavite putanju praznom za neovisni lokalni razgovor ili unesite git repozitorij za rad na novoj grani agent/….",
-    "createChat": "Pokreni razgovor",
     "attachRepo": "Poveži repo…",
     "attachRepoTitle": "Poveži git repozitorij",
     "attachRepoDescription": "Stvara novi git worktree na grani agent/… za ovu sesiju uz očuvanje povijesti razgovora.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

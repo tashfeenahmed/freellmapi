@@ -160,11 +160,19 @@ export interface UpdateAgentProjectInput {
   repoPath?: string
 }
 
+/** One turn of a conversation handed over to a new session. */
+export interface SeedMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export interface CreateAgentSessionInput {
-  repoPath?: string
+  repoPath: string
   projectId?: string
   title?: string
   model?: string
+  /** An earlier conversation (from the Playground) the session carries on from. */
+  seed?: SeedMessage[]
 }
 
 export interface UpdateAgentSessionInput {

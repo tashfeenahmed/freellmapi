@@ -72,6 +72,16 @@ function useChangeCounts(sessions: AgentSession[], live: Record<string, { count:
   return counts
 }
 
+/** The `?session=` of the address, removed once read so a reload keeps the user's own choice. */
+function sessionFromUrl(): string | null {
+  const url = new URL(window.location.href)
+  const id = url.searchParams.get('session')
+  if (!id) return null
+  url.searchParams.delete('session')
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  return id
+}
+
 function Workbench() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
@@ -82,7 +92,8 @@ function Workbench() {
     queryFn: () => (listAgentProjects ? listAgentProjects() : Promise.resolve([])),
     retry: false,
   })
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // A link can name the session to open (the Playground's handover does).
+  const [selectedId, setSelectedId] = useState<string | null>(() => sessionFromUrl())
   const [newOpen, setNewOpen] = useState(false)
   const [newProjectId, setNewProjectId] = useState('')
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: AgentProject | null }>({ open: false })

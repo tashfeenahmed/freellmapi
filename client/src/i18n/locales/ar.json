@@ -1234,7 +1234,10 @@
       "pi": "إطار وكيل بسيط في الطرفية تُشكّله بإضافاتك ومهاراتك وقوالب أوامرك الخاصة.",
       "reasonix": "وكيل برمجة للطرفية مصمّم أصلًا لـ DeepSeek، مبني حول التخزين المؤقت للبادئات لتبقى الجلسات الطويلة رخيصة.",
       "zcode": "وكيل البرمجة من Z.ai لنماذج GLM الخاصة به، ويتصل بأي نقطة نهاية متوافقة مع OpenAI عبر سجل المزودات."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "تتيح لوكيل برمجة تعديل مستودعات git المحلية في worktrees منفصلة. تعمل من هذا الجهاز فقط.",
     "chatOnly": "جلسة محادثة",
     "chatSubtitle": "محادثة مستقلة · محفوظة محلياً",
-    "repoPathOptional": "مسار المستودع (اختياري)",
-    "newSessionDescriptionOptional": "اترك المسار فارغاً لبدء محادثة مستقلة محفوظة محلياً، أو أدخل مستودع git للعمل في فرع agent/… جديد.",
-    "createChat": "بدء المحادثة",
     "attachRepo": "ربط مستودع…",
     "attachRepoTitle": "ربط مستودع git",
     "attachRepoDescription": "ينشئ git worktree جديداً على فرع agent/… لهذه الجلسة مع الاحتفاظ بسجل المحادثة.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

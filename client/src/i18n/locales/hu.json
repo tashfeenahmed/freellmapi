@@ -1234,7 +1234,10 @@
       "pi": "Minimalista terminálügynök, amelyet saját bővítményekkel, készségekkel és promptsablonokkal alakíthat.",
       "reasonix": "DeepSeekre szabott terminálos kódolóügynök, amely a prefix-gyorsítótárra épül, így a hosszú munkamenetek is olcsók maradnak.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "Lehetővé teszi egy kódoló ügynöknek, hogy helyi git tárolókat szerkesszen külön worktree-kben. Csak erről a számítógépről működik.",
     "chatOnly": "Csevegés",
     "chatSubtitle": "Független csevegés · helyben tárolva",
-    "repoPathOptional": "Tároló útvonala (opcionális)",
-    "newSessionDescriptionOptional": "Hagyja üresen az útvonalat a helyben tárolt független csevegéshez, vagy adjon meg egy git tárolót új agent/… ágon való munkához.",
-    "createChat": "Csevegés indítása",
     "attachRepo": "Tároló csatolása…",
     "attachRepoTitle": "Git tároló csatolása",
     "attachRepoDescription": "Új git worktree-t hoz létre egy agent/… ágon ehhez a munkamenethez, megtartva a beszélgetés előzményeit.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

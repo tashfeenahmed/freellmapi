@@ -1234,7 +1234,10 @@
       "pi": "직접 만든 확장, 스킬, 프롬프트 템플릿으로 다듬어 쓰는 미니멀한 터미널 에이전트.",
       "reasonix": "DeepSeek 네이티브 터미널 코딩 에이전트로, 프리픽스 캐싱을 중심으로 설계되어 긴 세션도 저렴하게 유지됩니다.",
       "zcode": "Z.ai의 GLM 모델용 코딩 에이전트. 제공자 레지스트리를 통해 OpenAI 호환 엔드포인트를 사용할 수 있습니다."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "코딩 에이전트가 별도의 워크트리에서 로컬 git 저장소를 편집할 수 있게 합니다. 이 컴퓨터에서만 작동합니다.",
     "chatOnly": "채팅 세션",
     "chatSubtitle": "독립 채팅 · 로컬에 저장됨",
-    "repoPathOptional": "저장소 경로(선택 사항)",
-    "newSessionDescriptionOptional": "저장소 경로를 비워 두면 로컬에 저장되는 독립 채팅을 시작하고, git 저장소를 입력하면 새 agent/… 브랜치에서 작업합니다.",
-    "createChat": "채팅 시작",
     "attachRepo": "저장소 연결…",
     "attachRepoTitle": "git 저장소 연결",
     "attachRepoDescription": "대화 기록을 유지한 채 이 세션을 위해 agent/… 브랜치에 새 git 워크트리를 만듭니다.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

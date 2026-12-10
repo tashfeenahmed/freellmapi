@@ -375,7 +375,7 @@ describe('AgentWorkbenchPage', () => {
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Not a git repository: D:/nope')
   })
 
-  it('starts an independent chat session without a repoPath and can attach a repo later', async () => {
+  it('needs a repository for a new session, and lets an older chat session attach one', async () => {
     const chatOnly: AgentSession = {
       ...session,
       id: 'c1',
@@ -393,19 +393,18 @@ describe('AgentWorkbenchPage', () => {
       branch: 'agent/brainstorm',
       baseCommit: 'abcdef1234567890abcdef1234567890abcdef12',
     }
-    vi.mocked(listAgentSessions).mockResolvedValue([])
-    vi.mocked(createAgentSession).mockResolvedValue(chatOnly)
+    vi.mocked(listAgentSessions).mockResolvedValue([chatOnly])
     vi.mocked(attachAgentRepo).mockResolvedValue(attached)
 
     await mount()
-    vi.mocked(listAgentSessions).mockResolvedValue([chatOnly])
     click(buttonByText('New session'))
     type(container.querySelector<HTMLInputElement>('#workbench-session-title')!, 'Brainstorm')
-    expect(buttonByText('Start chat')).toBeDefined()
+    expect(buttonByText('Create session')!.disabled).toBe(true)
     act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
     await flush()
+    expect(createAgentSession).not.toHaveBeenCalled()
+    click(buttonByText('Cancel'))
 
-    expect(createAgentSession).toHaveBeenCalledWith({ title: 'Brainstorm' })
     expect(getChanges).not.toHaveBeenCalled()
     expect(changesToggle()).toBeNull()
     expect(viewSwitch()).toBeNull()

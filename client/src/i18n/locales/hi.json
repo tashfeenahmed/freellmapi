@@ -1234,7 +1234,10 @@
       "pi": "एक न्यूनतम टर्मिनल एजेंट, जिसे आप अपने एक्सटेंशन, स्किल्स और प्रॉम्प्ट टेम्पलेट से ढालते हैं।",
       "reasonix": "DeepSeek के लिए बना टर्मिनल कोडिंग एजेंट, प्रीफ़िक्स कैशिंग के इर्द-गिर्द बनाया गया ताकि लंबे सेशन भी सस्ते रहें।",
       "zcode": "GLM मॉडलों के लिए Z.ai का कोडिंग एजेंट; प्रदाता रजिस्ट्री से किसी भी OpenAI-संगत एंडपॉइंट से जुड़ता है।"
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "कोडिंग एजेंट को अलग-अलग worktree में लोकल git रिपॉजिटरी संपादित करने देता है। केवल इसी कंप्यूटर से काम करता है।",
     "chatOnly": "चैट सत्र",
     "chatSubtitle": "स्वतंत्र चैट · स्थानीय रूप से सहेजी गई",
-    "repoPathOptional": "रिपॉजिटरी पथ (वैकल्पिक)",
-    "newSessionDescriptionOptional": "स्थानीय रूप से सहेजी जाने वाली स्वतंत्र चैट के लिए पथ खाली छोड़ें, या नई agent/… ब्रांच में काम करने के लिए git रिपॉजिटरी दर्ज करें।",
-    "createChat": "चैट शुरू करें",
     "attachRepo": "रिपो जोड़ें…",
     "attachRepoTitle": "git रिपॉजिटरी जोड़ें",
     "attachRepoDescription": "बातचीत का इतिहास सुरक्षित रखते हुए इस सत्र के लिए agent/… ब्रांच पर एक नई git worktree बनाता है।",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

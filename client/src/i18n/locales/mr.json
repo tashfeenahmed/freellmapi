@@ -1234,7 +1234,10 @@
       "pi": "एक किमान टर्मिनल एजंट, जो तुम्ही तुमच्या स्वतःच्या एक्सटेन्शन, कौशल्ये आणि प्रॉम्प्ट टेम्पलेट्सने घडवता.",
       "reasonix": "DeepSeek साठी बनवलेला टर्मिनल कोडिंग एजंट, प्रीफिक्स कॅशिंगभोवती रचलेला जेणेकरून दीर्घ सेशनही स्वस्त राहतील.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "कोडिंग एजंटला स्वतंत्र worktree मध्ये लोकल git रेपो संपादित करू देते. केवळ या संगणकावरून कार्य करते.",
     "chatOnly": "चॅट सत्र",
     "chatSubtitle": "स्वतंत्र चॅट · स्थानिकरीत्या जतन केलेले",
-    "repoPathOptional": "रेपॉजिटरी मार्ग (पर्यायी)",
-    "newSessionDescriptionOptional": "स्थानिकरीत्या जतन केलेल्या स्वतंत्र चॅटसाठी मार्ग रिकामा ठेवा, किंवा नवीन agent/… शाखेत काम करण्यासाठी git रेपो प्रविष्ट करा.",
-    "createChat": "चॅट सुरू करा",
     "attachRepo": "रेपो जोडा…",
     "attachRepoTitle": "git रेपॉजिटरी जोडा",
     "attachRepoDescription": "तुमचा संवादाचा इतिहास कायम ठेवून या सत्रासाठी agent/… शाखेवर नवीन git worktree तयार करते.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

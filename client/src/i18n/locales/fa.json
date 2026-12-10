@@ -1234,7 +1234,10 @@
       "pi": "یک عامل مینیمال ترمینال که با افزونه‌ها، مهارت‌ها و قالب‌های پرامپت خودتان شکلش می‌دهید.",
       "reasonix": "عامل کدنویسی ترمینال که برای DeepSeek ساخته شده و حول کش پیشوند طراحی شده تا جلسه‌های طولانی ارزان بمانند.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "به عامل برنامه‌نویسی اجازه می‌دهد مخازن git محلی را در worktreeهای جداگانه ویرایش کند. فقط از این رایانه کار می‌کند.",
     "chatOnly": "نشست گفتگو",
     "chatSubtitle": "گفتگوی مستقل · ذخیره شده به‌صورت محلی",
-    "repoPathOptional": "مسیر مخزن (اختیاری)",
-    "newSessionDescriptionOptional": "برای گفتگوی مستقل ذخیره‌شده به‌صورت محلی مسیر را خالی بگذارید، یا یک مخزن git وارد کنید تا روی شاخه agent/… جدید کار کند.",
-    "createChat": "شروع گفتگو",
     "attachRepo": "اتصال مخزن…",
     "attachRepoTitle": "اتصال یک مخزن git",
     "attachRepoDescription": "با حفظ تاریخچه گفتگو، یک git worktree جدید روی شاخه agent/… برای این نشست می‌سازد.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

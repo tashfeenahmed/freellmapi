@@ -1234,7 +1234,10 @@
       "pi": "Minimalistický terminálový agent, ktorý si prispôsobíte vlastnými rozšíreniami, zručnosťami a šablónami promptov.",
       "reasonix": "Terminálový agent na programovanie stavaný pre DeepSeek, postavený na cachovaní prefixov, aby dlhé relácie zostali lacné.",
       "zcode": "Z.ai's coding agent for its GLM models, speaking any OpenAI-compatible endpoint through a provider registry."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "Umožňuje programovaciemu agentovi upravovať lokálne git repozitáre v oddelených worktree. Funguje iba z tohto počítača.",
     "chatOnly": "Chatovacia relácia",
     "chatSubtitle": "Nezávislý chat · uložený lokálne",
-    "repoPathOptional": "Cesta k repozitáru (voliteľné)",
-    "newSessionDescriptionOptional": "Nechajte cestu prázdnu pre nezávislý lokálny chat alebo zadajte git repozitár na prácu v novej vetve agent/….",
-    "createChat": "Začať chat",
     "attachRepo": "Pripojiť repo…",
     "attachRepoTitle": "Pripojiť git repozitár",
     "attachRepoDescription": "Vytvorí nový git worktree vo vetve agent/… pre túto reláciu so zachovaním histórie konverzácie.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

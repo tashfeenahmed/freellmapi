@@ -7,23 +7,29 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useI18n } from '@/i18n'
-import { createAgentSession, type AgentProject, type AgentSession } from '@/lib/agent-api'
+import { createAgentSession, type AgentProject, type AgentSession, type SeedMessage } from '@/lib/agent-api'
 import { ModelSelector } from './ModelSelector'
 
-// Starts a session, either as an independent chat stored locally or inside a
-// dedicated git worktree when a repository path is provided. Mounted only while
-// open so a closed dialog carries no stale input or error into the next launch.
+// Starts a session in its own git worktree of the repository given. With
+// `seed` it carries on a conversation handed over from the Playground. Mounted
+// only while open so a closed dialog carries no stale input or error into the
+// next launch.
 
 export function NewSessionDialog({
   open,
   projects = [],
   initialProjectId = '',
+  initialTitle = '',
+  seed,
   onOpenChange,
   onCreated,
 }: {
   open: boolean
   projects?: AgentProject[]
   initialProjectId?: string
+  initialTitle?: string
+  /** A conversation the new session continues. */
+  seed?: SeedMessage[]
   onOpenChange: (open: boolean) => void
   onCreated: (session: AgentSession) => void
 }) {
@@ -32,13 +38,14 @@ export function NewSessionDialog({
   const [projectId, setProjectId] = useState(initialProjectId)
   const [repoPath, setRepoPath] = useState(initialProj?.repoPath ?? '')
   const [repoTouched, setRepoTouched] = useState(false)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(initialTitle)
   const [model, setModel] = useState('auto')
 
   const create = useMutation({
     mutationFn: () =>
       createAgentSession({
-        ...(repoPath.trim() ? { repoPath: repoPath.trim() } : {}),
+        repoPath: repoPath.trim(),
+        ...(seed?.length ? { seed } : {}),
         ...(projectId ? { projectId } : {}),
         ...(title.trim() ? { title: title.trim() } : {}),
         ...(model && model !== 'auto' ? { model } : {}),
@@ -60,7 +67,7 @@ export function NewSessionDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (create.isPending) return
+    if (create.isPending || !repoPath.trim()) return
     create.mutate()
   }
 
@@ -70,8 +77,10 @@ export function NewSessionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup maxWidth="max-w-md">
-        <DialogTitle>{t('workbench.newSession')}</DialogTitle>
-        <DialogDescription className="mt-1 text-xs">{t('workbench.newSessionDescriptionOptional')}</DialogDescription>
+        <DialogTitle>{seed ? t('workbench.handoffTitle') : t('workbench.newSession')}</DialogTitle>
+        <DialogDescription className="mt-1 text-xs">
+          {seed ? t('workbench.handoffDescription', { count: seed.length }) : t('workbench.newSessionDescription')}
+        </DialogDescription>
         <form onSubmit={submit} className="mt-4 space-y-4">
           {projects.length > 0 && (
             <div className="space-y-1.5">
@@ -92,10 +101,11 @@ export function NewSessionDialog({
             </div>
           )}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="workbench-repo-path">{t('workbench.repoPathOptional')}</Label>
+            <Label className="text-xs" htmlFor="workbench-repo-path">{t('workbench.repoPath')}</Label>
             <Input
               id="workbench-repo-path"
               autoFocus
+              required
               value={repoPath}
               onChange={e => {
                 setRepoTouched(true)
@@ -133,12 +143,8 @@ export function NewSessionDialog({
             <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={create.isPending}>
-              {create.isPending
-                ? t('workbench.creating')
-                : hasRepo
-                  ? t('workbench.create')
-                  : t('workbench.createChat')}
+            <Button type="submit" size="sm" disabled={create.isPending || !hasRepo}>
+              {create.isPending ? t('workbench.creating') : t('workbench.create')}
             </Button>
           </div>
         </form>

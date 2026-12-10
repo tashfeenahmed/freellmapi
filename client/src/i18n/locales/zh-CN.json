@@ -1234,7 +1234,10 @@
       "pi": "一个极简的终端智能体，用你自己的扩展、技能和提示词模板来塑造它。",
       "reasonix": "为 DeepSeek 原生打造的终端编程智能体，围绕前缀缓存设计，长会话也能保持低成本。",
       "zcode": "Z.ai 为其 GLM 模型打造的编程智能体，可通过提供方注册表连接任意 OpenAI 兼容端点。"
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "发现新版本",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "允许编程智能体在独立工作树中编辑本地 git 仓库。仅限本机使用。",
     "chatOnly": "独立对话",
     "chatSubtitle": "独立对话 · 仅存储在本地数据库",
-    "repoPathOptional": "仓库路径（可选）",
-    "newSessionDescriptionOptional": "留空仓库路径可开启仅在本地保存的独立对话，或填写 git 仓库以在新的 agent/… 分支中工作。",
-    "createChat": "开始对话",
     "attachRepo": "关联仓库…",
     "attachRepoTitle": "关联 git 仓库",
     "attachRepoDescription": "为此会话在 agent/… 分支上创建新的 git 工作树，并保留现有对话历史。",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }

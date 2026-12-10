@@ -1234,7 +1234,10 @@
       "pi": "Um agente de terminal minimalista que você molda com suas próprias extensões, habilidades e modelos de prompt.",
       "reasonix": "Um agente de programação para o terminal nativo do DeepSeek, construído em torno do cache de prefixo para que sessões longas continuem baratas.",
       "zcode": "O agente de código da Z.ai para seus modelos GLM, que fala com qualquer endpoint compatível com OpenAI por meio de um registro de provedores."
-    }
+    },
+    "workbenchTitle": "Built-in workbench",
+    "workbenchDescription": "Or skip the setup: an agent that runs inside FreeLLMAPI, reads and edits a repository on this computer, and is tuned for free models.",
+    "workbenchOpen": "Open workbench"
   },
   "update": {
     "available": "New version available",
@@ -1454,9 +1457,6 @@
     "settingsHelp": "Permite que um agente de código edite repositórios git locais em worktrees separados. Funciona apenas neste computador.",
     "chatOnly": "Sessão de chat",
     "chatSubtitle": "Chat independente · salvo localmente",
-    "repoPathOptional": "Caminho do repositório (opcional)",
-    "newSessionDescriptionOptional": "Deixe o caminho vazio para um chat independente salvo localmente ou informe um repositório git para trabalhar em um novo branch agent/….",
-    "createChat": "Iniciar chat",
     "attachRepo": "Anexar repo…",
     "attachRepoTitle": "Anexar um repositório git",
     "attachRepoDescription": "Cria um novo worktree git em um branch agent/… para esta sessão mantendo o histórico da conversa.",
@@ -1566,6 +1566,10 @@
     "command_clear": "Start the agent's context fresh; the history stays",
     "command_init": "Have the agent write AGENTS.md for this repository",
     "command_continue": "Let a paused agent keep going",
-    "command_memory": "Open the memory and always-allowed commands"
+    "command_memory": "Open the memory and always-allowed commands",
+    "handoff": "Continue in Workbench",
+    "handoffHint": "Carry this conversation on in a workbench session that can read and edit a repository",
+    "handoffTitle": "Continue in Workbench",
+    "handoffDescription": "Pick the repository to work in. The new session starts with this conversation ({count} messages), so the agent picks up where you left off."
   }
 }
