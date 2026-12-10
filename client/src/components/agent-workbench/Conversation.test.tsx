@@ -28,6 +28,7 @@ vi.mock('@/hooks/use-agent-events', () => ({
 
 const detail = (over: Partial<AgentSessionDetail> = {}): AgentSessionDetail => ({
   id: 's1',
+  projectId: '',
   title: 'Split rate-limit helpers',
   status: 'idle',
   model: 'auto',
@@ -273,5 +274,43 @@ describe('Conversation', () => {
     emit({ type: 'status', status: 'running' })
     expect(textarea().disabled).toBe(true)
     expect(events.calls).toBe(0)
+  })
+
+  it('streams live phases and thought process, and renders model attribution and collapsed trace on messages', async () => {
+    await mount()
+    emit({ type: 'status', status: 'running' })
+    emit({ type: 'phase', phase: 'thinking' })
+    expect(container.textContent).toContain('Thinking…')
+
+    emit({ type: 'reasoning_delta', text: 'Checking config loader. ' })
+    expect(container.textContent).toContain('Thought process')
+    expect(container.textContent).toContain('Checking config loader.')
+
+    emit({ type: 'phase', phase: 'subagent', detail: 'spawn_subagent' })
+    expect(container.textContent).toContain('Running subagent (spawn_subagent)…')
+
+    emit({ type: 'phase', phase: 'responding' })
+    emit({ type: 'message_delta', text: 'Updated ' })
+    expect(container.textContent).toContain('Writing response…')
+    expect(container.textContent).toContain('Updated')
+
+    emit({
+      type: 'message',
+      role: 'assistant',
+      content: 'All set.',
+      model: 'groq/llama-3.3-70b',
+      reasoning: 'Verified config.',
+    })
+    emit({ type: 'status', status: 'idle' })
+
+    const assistant = container.querySelector('[data-role="assistant"]')!
+    expect(assistant.textContent).toContain('All set.')
+    expect(assistant.textContent).toContain('groq/llama-3.3-70b')
+    const traceBtn = [...assistant.querySelectorAll('button')].find(b => b.textContent?.includes('Thought process'))!
+    expect(traceBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(assistant.textContent).not.toContain('Verified config.')
+    act(() => traceBtn.click())
+    expect(traceBtn.getAttribute('aria-expanded')).toBe('true')
+    expect(assistant.textContent).toContain('Verified config.')
   })
 })

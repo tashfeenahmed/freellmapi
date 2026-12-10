@@ -4,8 +4,20 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nProvider } from '@/i18n'
-import type { AgentEvent, AgentSession, AgentStatus, ChangeSet } from '@/lib/agent-api'
-import { createAgentSession, getAgentStatus, getChanges, listAgentSessions, updateAgentSession } from '@/lib/agent-api'
+import type { AgentEvent, AgentProject, AgentSession, AgentStatus, ChangeSet } from '@/lib/agent-api'
+import {
+  attachAgentRepo,
+  createAgentProject,
+  createAgentSession,
+  deleteAgentProject,
+  deleteAgentSession,
+  getAgentStatus,
+  getChanges,
+  listAgentProjects,
+  listAgentSessions,
+  updateAgentProject,
+  updateAgentSession,
+} from '@/lib/agent-api'
 import AgentWorkbenchPage from './AgentWorkbenchPage'
 
 const events = vi.hoisted(() => ({
@@ -16,10 +28,16 @@ const events = vi.hoisted(() => ({
 
 vi.mock('@/lib/agent-api', () => ({
   getAgentStatus: vi.fn(),
+  listAgentProjects: vi.fn(),
+  createAgentProject: vi.fn(),
+  updateAgentProject: vi.fn(),
+  deleteAgentProject: vi.fn(),
   listAgentSessions: vi.fn(),
   getChanges: vi.fn(),
   createAgentSession: vi.fn(),
+  attachAgentRepo: vi.fn(),
   updateAgentSession: vi.fn(),
+  deleteAgentSession: vi.fn(),
 }))
 vi.mock('@/hooks/use-agent-events', () => ({
   useAgentEvents: (sessionId: string | null, onEvent: (e: AgentEvent) => void) => {
@@ -50,6 +68,7 @@ vi.mock('@/components/ui/dialog', () => ({
 
 const session: AgentSession = {
   id: 's1',
+  projectId: '',
   title: 'Split rate-limit helpers',
   status: 'idle',
   model: 'auto',
@@ -84,7 +103,13 @@ beforeEach(() => {
   vi.mocked(listAgentSessions).mockReset().mockResolvedValue([session])
   vi.mocked(getChanges).mockReset().mockResolvedValue(emptyChanges)
   vi.mocked(createAgentSession).mockReset()
+  vi.mocked(attachAgentRepo).mockReset()
   vi.mocked(updateAgentSession).mockReset()
+  vi.mocked(deleteAgentSession).mockReset()
+  vi.mocked(listAgentProjects).mockReset().mockResolvedValue([])
+  vi.mocked(createAgentProject).mockReset()
+  vi.mocked(updateAgentProject).mockReset()
+  vi.mocked(deleteAgentProject).mockReset()
   events.emit = null
   events.sessionId = null
   events.conversationMounts = 0
@@ -330,5 +355,96 @@ describe('AgentWorkbenchPage', () => {
     await flush()
     expect(createAgentSession).toHaveBeenCalledWith({ repoPath: 'D:/nope' })
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Not a git repository: D:/nope')
+  })
+
+  it('starts an independent chat session without a repoPath and can attach a repo later', async () => {
+    const chatOnly: AgentSession = {
+      ...session,
+      id: 'c1',
+      title: 'Brainstorm',
+      repoPath: '',
+      worktreePath: '',
+      branch: '',
+      baseCommit: '',
+      hasNodeModules: false,
+    }
+    const attached: AgentSession = {
+      ...chatOnly,
+      repoPath: 'D:/code/repo',
+      worktreePath: 'D:/code/.freellmapi-worktrees/repo/brainstorm',
+      branch: 'agent/brainstorm',
+      baseCommit: 'abcdef1234567890abcdef1234567890abcdef12',
+    }
+    vi.mocked(listAgentSessions).mockResolvedValue([])
+    vi.mocked(createAgentSession).mockResolvedValue(chatOnly)
+    vi.mocked(attachAgentRepo).mockResolvedValue(attached)
+
+    await mount()
+    vi.mocked(listAgentSessions).mockResolvedValue([chatOnly])
+    click(buttonByText('New session'))
+    type(container.querySelector<HTMLInputElement>('#workbench-session-title')!, 'Brainstorm')
+    expect(buttonByText('Start chat')).toBeDefined()
+    act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+    await flush()
+
+    expect(createAgentSession).toHaveBeenCalledWith({ title: 'Brainstorm' })
+    expect(getChanges).not.toHaveBeenCalled()
+    expect(changesToggle()).toBeNull()
+    expect(viewSwitch()).toBeNull()
+    expect(container.textContent).toContain('Independent chat · stored locally')
+    expect(events.conversationMounts).toBe(1)
+
+    vi.mocked(listAgentSessions).mockResolvedValue([attached])
+    click(buttonByText('Attach repo…'))
+    type(container.querySelector<HTMLInputElement>('#workbench-attach-repo-path')!, 'D:/code/repo')
+    act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+    await flush()
+
+    expect(attachAgentRepo).toHaveBeenCalledWith('c1', 'D:/code/repo')
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(changesToggle()).not.toBeNull()
+    expect(viewSwitch()).not.toBeNull()
+    expect(container.textContent).toContain('based on abcdef1')
+    expect(events.conversationMounts).toBe(1)
+  })
+
+  it('groups sessions by project, renames a session, and deletes a session', async () => {
+    const project: AgentProject = { id: 'p1', name: 'Core API', repoPath: 'D:/code/repo', createdAt: 1, updatedAt: 1 }
+    const projSession: AgentSession = { ...session, id: 's-proj', projectId: 'p1', title: 'Grouped session' }
+    const chat: AgentSession = {
+      ...session,
+      id: 'c-ind',
+      projectId: '',
+      title: 'Loose brainstorm',
+      repoPath: '',
+      worktreePath: '',
+      branch: '',
+      baseCommit: '',
+    }
+    vi.mocked(listAgentProjects).mockResolvedValue([project])
+    vi.mocked(listAgentSessions).mockResolvedValue([projSession, chat])
+    vi.mocked(updateAgentSession).mockResolvedValue({ ...projSession, title: 'Renamed session' })
+    vi.mocked(deleteAgentSession).mockResolvedValue({ branchDeleted: false })
+
+    await mount()
+    expect(container.textContent).toContain('Core API')
+    expect(container.textContent).toContain('Independent chats')
+    expect(container.textContent).toContain('Grouped session')
+    expect(container.textContent).toContain('Loose brainstorm')
+
+    const renameBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Rename"]')!
+    act(() => renameBtn.click())
+    const renameInput = container.querySelector<HTMLInputElement>('#workbench-rename-session')!
+    type(renameInput, 'Renamed session')
+    act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+    await flush()
+    expect(updateAgentSession).toHaveBeenCalledWith('s-proj', { title: 'Renamed session' })
+
+    const deleteBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Delete"]')!
+    act(() => deleteBtn.click())
+    expect(container.textContent).toContain('Delete session')
+    click(buttonByText('Delete session'))
+    await flush()
+    expect(deleteAgentSession).toHaveBeenCalledWith('s-proj', false)
   })
 })

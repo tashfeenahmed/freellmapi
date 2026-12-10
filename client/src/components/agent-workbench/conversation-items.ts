@@ -15,7 +15,7 @@ export interface ToolItem {
 
 export type ConversationItem =
   | { kind: 'user'; text: string }
-  | { kind: 'assistant'; text: string }
+  | { kind: 'assistant'; text: string; model?: string; reasoning?: string }
   | ToolItem
   | { kind: 'approval'; callId: string; command: string; cwd: string; approved?: boolean }
   | { kind: 'error'; message: string }
@@ -89,7 +89,14 @@ export function itemsFromHistory(messages: AgentMessage[]): ConversationItem[] {
   for (const [index, m] of messages.entries()) {
     if (m.role === 'assistant') {
       const { text, calls } = m.tool_calls?.length ? { text: (m.content ?? '').trim(), calls: [] } : splitTextCalls(m.content ?? '')
-      if (text) items.push({ kind: 'assistant', text })
+      if (text || m.reasoning) {
+        items.push({
+          kind: 'assistant',
+          text,
+          ...(m.model ? { model: m.model } : {}),
+          ...(m.reasoning ? { reasoning: m.reasoning } : {}),
+        })
+      }
       for (const call of m.tool_calls ?? []) {
         items.push({ kind: 'tool', id: call.id, name: call.function.name, args: parseArgs(call.function.arguments || '{}') })
       }
@@ -118,7 +125,17 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
   switch (e.type) {
     case 'message':
       if (e.role === 'user') return [...items, { kind: 'user', text: e.content }]
-      if (e.role === 'assistant' && e.content.trim()) return [...items, { kind: 'assistant', text: e.content.trim() }]
+      if (e.role === 'assistant' && (e.content.trim() || e.reasoning)) {
+        return [
+          ...items,
+          {
+            kind: 'assistant',
+            text: e.content.trim(),
+            ...(e.model ? { model: e.model } : {}),
+            ...(e.reasoning ? { reasoning: e.reasoning } : {}),
+          },
+        ]
+      }
       return items
     case 'tool_call':
       return [...items, { kind: 'tool', id: e.id, name: e.name, args: e.args ?? {} }]

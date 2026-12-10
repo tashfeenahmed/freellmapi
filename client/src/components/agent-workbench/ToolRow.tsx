@@ -16,6 +16,7 @@ function targetOf(name: string, args: Record<string, unknown>): string {
     case 'glob_search': return str(args.pattern)
     case 'grep_search': return str(args.query)
     case 'list_directory': return str(args.path) || '.'
+    case 'spawn_subagent': return str(args.role) ? `${str(args.role)}: ${str(args.task)}` : str(args.task)
     default: return str(args.path) || str(Object.values(args).find(v => typeof v === 'string'))
   }
 }

@@ -10,10 +10,12 @@ import type { ApiError } from '@/lib/api'
 
 export function Composer({
   busy,
+  hasWorktree = true,
   onSend,
   onStop,
 }: {
   busy: boolean
+  hasWorktree?: boolean
   onSend: (prompt: string) => Promise<void>
   onStop: () => Promise<void>
 }) {
@@ -65,7 +67,7 @@ export function Composer({
           onKeyDown={onKeyDown}
           disabled={busy || sending}
           rows={1}
-          placeholder={t('workbench.composerPlaceholder')}
+          placeholder={hasWorktree ? t('workbench.composerPlaceholder') : t('workbench.chatComposerPlaceholder')}
           aria-label={t('workbench.composerLabel')}
           className="max-h-48 min-h-9 resize-none border-0 bg-transparent px-1.5 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
         />

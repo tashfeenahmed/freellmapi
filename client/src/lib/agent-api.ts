@@ -11,8 +11,17 @@ export interface AgentStatus {
   gitAvailable: boolean
 }
 
+export interface AgentProject {
+  id: string
+  name: string
+  repoPath: string
+  createdAt: number
+  updatedAt: number
+}
+
 export interface AgentSession {
   id: string
+  projectId: string
   title: string
   status: AgentSessionStatus
   model: string
@@ -38,6 +47,8 @@ export interface AgentMessage {
   name?: string
   tool_call_id?: string
   tool_calls?: AgentToolCall[]
+  model?: string
+  reasoning?: string
   timestamp?: number
 }
 
@@ -73,7 +84,10 @@ export interface ChangeSet {
 /** Frames of the session event stream (AgentFrame on the server). */
 export type AgentEvent =
   | { type: 'status'; status: AgentSessionStatus }
-  | { type: 'message'; role: string; content: string }
+  | { type: 'phase'; phase: string; detail?: string }
+  | { type: 'reasoning_delta'; text: string }
+  | { type: 'message_delta'; text: string }
+  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
   | { type: 'approval_required'; callId: string; command: string; cwd: string }
@@ -81,8 +95,19 @@ export type AgentEvent =
   | { type: 'changes'; count: number }
   | { type: 'error'; message: string }
 
+export interface CreateAgentProjectInput {
+  name: string
+  repoPath?: string
+}
+
+export interface UpdateAgentProjectInput {
+  name?: string
+  repoPath?: string
+}
+
 export interface CreateAgentSessionInput {
-  repoPath: string
+  repoPath?: string
+  projectId?: string
   title?: string
   model?: string
 }
@@ -90,6 +115,7 @@ export interface CreateAgentSessionInput {
 export interface UpdateAgentSessionInput {
   title?: string
   model?: string
+  projectId?: string
   allowCommands?: boolean
 }
 
@@ -122,10 +148,24 @@ function post<T>(path: string, body?: unknown): Promise<T> {
 
 export const getAgentStatus = () => apiFetch<AgentStatus>('/api/agent/status')
 
+export const listAgentProjects = () => apiFetch<AgentProject[]>('/api/agent/projects')
+
+export const createAgentProject = (input: CreateAgentProjectInput) =>
+  post<AgentProject>('/api/agent/projects', input)
+
+export const updateAgentProject = (id: string, patch: UpdateAgentProjectInput) =>
+  apiFetch<AgentProject>(`/api/agent/projects/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+
+export const deleteAgentProject = (id: string) =>
+  apiFetch<{ deleted: true }>(`/api/agent/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
 export const listAgentSessions = () => apiFetch<AgentSession[]>('/api/agent/sessions')
 
 export const createAgentSession = (input: CreateAgentSessionInput) =>
   post<AgentSession>('/api/agent/sessions', input)
+
+export const attachAgentRepo = (id: string, repoPath?: string) =>
+  post<AgentSession>(`${base(id)}/attach-repo`, repoPath ? { repoPath } : {})
 
 export const getAgentSession = (id: string) => apiFetch<AgentSessionDetail>(base(id))
 
