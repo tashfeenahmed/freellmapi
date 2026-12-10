@@ -60,7 +60,7 @@ describe('persisted key health diagnostics', () => {
   it('redacts secrets before persisting or logging transport errors', async () => {
     const id = seedKey();
     validateKey.mockRejectedValue(new Error('Bearer secret-token-value-1234567890 failed at https://api.example.test/models'));
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     // Seeded as 'unknown', and a transport error preserves that rather than
     // demoting to 'error' — the diagnostic is still recorded either way.
@@ -69,7 +69,7 @@ describe('persisted key health diagnostics', () => {
       status: 'unknown',
       last_health_error: 'Bearer [redacted] failed at [redacted-url]',
     });
-    expect(String(error.mock.calls[0][0])).not.toContain('secret-token-value');
+    expect(String(warn.mock.calls[0][0])).not.toContain('secret-token-value');
   });
 
   it('clears the previous reason after a successful probe', async () => {
