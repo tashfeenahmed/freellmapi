@@ -56,9 +56,23 @@ async function listedEgress(id: number) {
 }
 
 describe('model network route API (#1947)', () => {
+  // Save and clear all proxy env vars (both upper- and lower-case) so
+  // applyProxyUrl('') starts with no ambient proxy, regardless of host env.
+  // readEnv() in proxy.ts checks both process.env[NAME] and process.env[name].
+  const proxyEnvKeys = [
+    'PROXY_URL', 'proxy_url',
+    'ALL_PROXY', 'all_proxy',
+    'HTTPS_PROXY', 'https_proxy',
+    'HTTP_PROXY', 'http_proxy',
+  ] as const;
+  const savedProxyEnv: Partial<Record<typeof proxyEnvKeys[number], string>> = {};
+
   beforeEach(() => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
-    delete process.env.PROXY_URL;
+    for (const key of proxyEnvKeys) {
+      savedProxyEnv[key] = process.env[key];
+      delete process.env[key];
+    }
     initDb(':memory:');
     app = createApp();
     dashToken = mintDashboardToken();
@@ -67,6 +81,10 @@ describe('model network route API (#1947)', () => {
   });
 
   afterEach(() => {
+    for (const key of proxyEnvKeys) {
+      if (savedProxyEnv[key] !== undefined) process.env[key] = savedProxyEnv[key];
+      else delete process.env[key];
+    }
     vi.restoreAllMocks();
   });
 
