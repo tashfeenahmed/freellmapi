@@ -68,7 +68,15 @@ describe('AgentLoop', () => {
     const loop = new AgentLoop(baseOptions({ fetchImpl, approve, requireApproval: new Set(['run_command']) }));
     const result = await loop.run('Write a file then run a command', []);
 
-    expect(result).toEqual({ ok: true, output: 'All done.', iterations: 3, messages: expect.any(Array), contextStart: 0, digest: '' });
+    expect(result).toEqual({
+      ok: true,
+      output: 'All done.',
+      iterations: 3,
+      messages: expect.any(Array),
+      contextStart: 0,
+      digest: '',
+      changedFiles: ['a.txt'],
+    });
     expect(approve).toHaveBeenCalledTimes(1);
     expect(approve.mock.calls[0][0].name).toBe('run_command');
     expect(await fs.readFile(path.join(tempDir, 'a.txt'), 'utf8')).toBe('hello');

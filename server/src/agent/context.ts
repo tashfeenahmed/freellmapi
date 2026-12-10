@@ -141,7 +141,7 @@ export class ContextManager {
   addAssistantMessage(
     content: string,
     tool_calls?: OpenAIToolCall[],
-    meta?: { model?: string; reasoning?: string },
+    meta?: { model?: string; reasoning?: string; ms?: number },
   ): void {
     this.addMessage({
       role: 'assistant',
@@ -149,6 +149,7 @@ export class ContextManager {
       tool_calls: tool_calls && tool_calls.length > 0 ? tool_calls : undefined,
       ...(meta?.model ? { model: meta.model } : {}),
       ...(meta?.reasoning ? { reasoning: meta.reasoning } : {}),
+      ...(typeof meta?.ms === 'number' ? { ms: meta.ms } : {}),
       timestamp: Date.now(),
     });
   }

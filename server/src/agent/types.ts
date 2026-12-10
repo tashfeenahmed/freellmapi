@@ -75,6 +75,28 @@ export interface AgentMessage {
   model?: string;
   reasoning?: string;
   timestamp?: number;
+  /** How long the model took to produce this assistant message, in ms. Never sent to the model. */
+  ms?: number;
+  /** Set on the last message of a turn: what the turn did. Never sent to the model. */
+  summary?: TurnSummary;
+}
+
+/** What one turn did, shown as a card under the agent's final answer. */
+export interface TurnSummary {
+  durationMs: number;
+  steps: number;
+  promptTokens: number;
+  completionTokens: number;
+  /** Files the file tools wrote this turn, relative to the worktree. */
+  files: string[];
+  /** The harness's own check when the agent finished, if one ran. */
+  verify?: { command: string; ok: boolean };
+  /** Calls a guardrail refused this turn. */
+  blocked: number;
+  /** Protected files a command changed anyway (the file tools cannot). */
+  protectedTouched?: string[];
+  /** How the turn ended. */
+  outcome: 'done' | 'paused' | 'error' | 'cancelled';
 }
 
 export interface ContextConfig {
@@ -145,6 +167,19 @@ export interface AgentLoopOptions {
   sessionId?: string;
   /** Decides per call whether to ask; overrides `requireApproval` when given. */
   needsApproval?: (call: ParsedToolCall) => boolean;
+  /** Guardrail check before any call runs: a reason refuses the call, null lets it through. */
+  checkCall?: (call: ParsedToolCall) => string | null;
+  /** Prompt tokens this run may use before it pauses; 0 or undefined means no limit. */
+  maxTurnTokens?: number;
+  /** The check run when the agent finishes after changing files (checked finish). */
+  verify?: VerifyHook;
+  /** Failed checks the agent gets to fix before the run ends anyway (default 2). */
+  maxVerifyRounds?: number;
+}
+
+export interface VerifyHook {
+  command: string;
+  run: (signal?: AbortSignal) => Promise<{ ok: boolean; output: string; skipped?: boolean }>;
 }
 
 export interface AgentRunResult {
@@ -156,6 +191,12 @@ export interface AgentRunResult {
   messages: AgentMessage[];
   /** True when the run stopped at the step limit and can be continued. */
   paused?: boolean;
+  /** Files the file tools wrote during the run. */
+  changedFiles?: string[];
+  /** Result of the checked finish, when it ran. */
+  verify?: { command: string; ok: boolean };
+  /** Calls a guardrail refused. */
+  blocked?: number;
   contextStart: number;
   digest: string;
   /** Lowered budget when the provider refused a request as too long. */
@@ -179,8 +220,21 @@ export interface AgentToolResultEvent {
 export interface AgentMessageEvent {
   role: Role;
   content: string;
+  ms?: number;
   model?: string;
   reasoning?: string;
+}
+
+export interface AgentVerifyEvent {
+  command: string;
+  status: 'running' | 'passed' | 'failed';
+  output?: string;
+}
+
+export interface AgentGuardrailEvent {
+  id: string;
+  name: string;
+  reason: string;
 }
 
 export interface AgentPhaseEvent {
@@ -221,6 +275,8 @@ export interface AgentLoopEvents {
   finish: [AgentFinishEvent];
   compaction: [AgentCompactionEvent];
   usage: [TokenUsage];
+  verify: [AgentVerifyEvent];
+  guardrail: [AgentGuardrailEvent];
   context: [AgentContextEvent];
   error: [Error];
 }

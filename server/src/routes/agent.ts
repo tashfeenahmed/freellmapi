@@ -7,7 +7,7 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import {
@@ -26,13 +26,24 @@ import {
   getSetting,
   listAgentProjects,
   listAgentSessions,
+  topAgentCommands,
   updateAgentProject,
   updateAgentSession,
   type AgentProjectRecord,
   type AgentSessionRecord,
 } from '../db/index.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { WorkspaceEscapeError, listJobs, stopJob, type AgentMessage } from '../agent/index.js';
+import {
+  BUILT_IN_BLOCKS,
+  BUILT_IN_PROTECTED_PATHS,
+  WorkspaceEscapeError,
+  listJobs,
+  parseGuardrails,
+  pickVerifyCommand,
+  scanDiffForSecrets,
+  stopJob,
+  type AgentMessage,
+} from '../agent/index.js';
 import { git } from '../services/agent-git.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
 import {
@@ -53,7 +64,10 @@ import {
   compactSession,
   disposeSession,
   draftCommitMessage,
+  GLOBAL_SCOPE,
+  getGuardrails,
   isBusy,
+  saveGuardrails,
   resolveApproval,
   resolveQuestion,
   scopeOf,
@@ -109,6 +123,20 @@ function projectToDTO(p: AgentProjectRecord) {
   };
 }
 
+/** A Node project whose package.json declares dependencies that are not installed. */
+export function dependenciesMissing(worktreePath: string): boolean {
+  if (existsSync(join(worktreePath, 'node_modules'))) return false;
+  try {
+    const pkg = JSON.parse(readFileSync(join(worktreePath, 'package.json'), 'utf8')) as Record<string, unknown>;
+    return ['dependencies', 'devDependencies', 'optionalDependencies'].some((k) => {
+      const deps = pkg[k];
+      return Boolean(deps) && typeof deps === 'object' && Object.keys(deps as object).length > 0;
+    });
+  } catch {
+    return false; // no package.json, or one that is not JSON
+  }
+}
+
 function toDTO(s: AgentSessionRecord) {
   const hasWorktree = Boolean(s.worktreePath);
   return {
@@ -123,6 +151,7 @@ function toDTO(s: AgentSessionRecord) {
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
     hasNodeModules: hasWorktree && existsSync(join(s.worktreePath, 'node_modules')),
+    depsMissing: hasWorktree && dependenciesMissing(s.worktreePath),
     worktreeMissing: worktreeMissing(s),
     todos: s.todos,
     usage: s.usage,
@@ -418,7 +447,12 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
 // ── Turns ─────────────────────────────────────────────────────────────────────
 
 const promptSchema = z.object({ prompt: z.string().trim().min(1).max(100_000) });
-const approvalSchema = z.object({ callId: z.string().min(1).max(512), approved: z.boolean(), always: z.boolean().optional() });
+const approvalSchema = z.object({
+  callId: z.string().min(1).max(512),
+  approved: z.boolean(),
+  // true is the older form of 'project'.
+  always: z.union([z.boolean(), z.enum(['project', 'global'])]).optional(),
+});
 const answerSchema = z.object({ questionId: z.string().min(1).max(128), answer: z.string().trim().min(1).max(10_000) });
 const compactSchema = z.object({ focus: z.string().trim().max(2_000).optional() });
 const memorySchema = z.object({
@@ -444,7 +478,8 @@ agentRouter.post('/sessions/:id/approval', (req: Request, res: Response) => {
   if (!session) return;
   const parsed = approvalSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  if (!resolveApproval(session.id, parsed.data.callId, parsed.data.approved, parsed.data.always ?? false)) {
+  const always = parsed.data.always === true ? 'project' : parsed.data.always || false;
+  if (!resolveApproval(session.id, parsed.data.callId, parsed.data.approved, always)) {
     return fail(res, 404, 'not_found_error', 'No command with that id is waiting for approval.');
   }
   res.json({ ok: true });
@@ -529,15 +564,21 @@ agentRouter.delete('/sessions/:id/memories/:key', (req: Request, res: Response) 
 agentRouter.get('/sessions/:id/rules', (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
-  res.json({ rules: listAgentCommandRules(scopeOf(session)) });
+  res.json(rulesDTO(session));
 });
+
+/** This project's "Always allow" rules, and the ones that apply in every repository. */
+function rulesDTO(session: AgentSessionRecord) {
+  return { rules: listAgentCommandRules(scopeOf(session)), globalRules: listAgentCommandRules(GLOBAL_SCOPE) };
+}
 
 agentRouter.delete('/sessions/:id/rules', (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
   const prefix = typeof req.query.prefix === 'string' ? req.query.prefix : '';
-  if (!deleteAgentCommandRule(scopeOf(session), prefix)) return fail(res, 404, 'not_found_error', 'No such rule.');
-  res.json({ rules: listAgentCommandRules(scopeOf(session)) });
+  const scope = req.query.global === '1' ? GLOBAL_SCOPE : scopeOf(session);
+  if (!deleteAgentCommandRule(scope, prefix)) return fail(res, 404, 'not_found_error', 'No such rule.');
+  res.json(rulesDTO(session));
 });
 
 // ── Files (for @ mentions) and background commands ───────────────────────────
@@ -619,10 +660,48 @@ agentRouter.get('/sessions/:id/events', (req: Request, res: Response) => {
   });
 });
 
+// ── Guardrails ────────────────────────────────────────────────────────────────
+
+const guardrailsSchema = z.object({
+  protectedPaths: z.array(z.string().max(200)).max(50),
+  blockedCommands: z.array(z.string().max(200)).max(50),
+  verifyCommand: z.string().max(500),
+  checkedFinish: z.boolean(),
+  turnTokenBudget: z.number().int().min(0).max(100_000_000),
+});
+
+function guardrailsDTO(session: AgentSessionRecord) {
+  const scope = scopeOf(session);
+  const settings = getGuardrails(scope);
+  const known = topAgentCommands(scope, 20).map((c) => c.command);
+  return {
+    settings,
+    builtInProtectedPaths: BUILT_IN_PROTECTED_PATHS,
+    builtInBlocked: BUILT_IN_BLOCKS.map((b) => ({ label: b.label, reason: b.reason })),
+    // What the checked finish would run today.
+    effectiveVerifyCommand: pickVerifyCommand(settings.verifyCommand, known),
+  };
+}
+
+agentRouter.get('/sessions/:id/guardrails', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (session) res.json(guardrailsDTO(session));
+});
+
+agentRouter.put('/sessions/:id/guardrails', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = guardrailsSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  // parseGuardrails trims, de-duplicates and drops blanks.
+  saveGuardrails(scopeOf(session), parseGuardrails(JSON.stringify(parsed.data)));
+  res.json(guardrailsDTO(session));
+});
+
 // ── Changes ───────────────────────────────────────────────────────────────────
 
 const pathSchema = z.object({ path: z.string().min(1).max(4096) });
-const commitSchema = z.object({ message: z.string().trim().min(1).max(10_000) });
+const commitSchema = z.object({ message: z.string().trim().min(1).max(10_000), allowSecrets: z.boolean().optional() });
 const shaSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/, 'expected a commit id') });
 
 agentRouter.get('/sessions/:id/changes', async (req: Request, res: Response) => {
@@ -667,6 +746,22 @@ agentRouter.post('/sessions/:id/commit', async (req: Request, res: Response) => 
   if (!session || !requireWorktree(session, res)) return;
   const parsed = commitSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
+  if (!parsed.data.allowSecrets) {
+    const staged = await git(session.worktreePath, ['diff', '--cached', '--no-color', '--no-ext-diff', '-U0']).catch(() => null);
+    const findings = staged ? scanDiffForSecrets(staged.stdout) : [];
+    if (findings.length) {
+      return res.status(409).json({
+        error: {
+          type: 'secrets_found',
+          message: `The kept changes look like they contain ${findings.length === 1 ? 'a secret' : 'secrets'}: ${findings
+            .slice(0, 3)
+            .map((f) => `${f.kind} in ${f.file}:${f.line}`)
+            .join(', ')}${findings.length > 3 ? ', …' : ''}.`,
+          findings,
+        },
+      });
+    }
+  }
   await reviewing(res, async () => {
     const { sha } = await commitKept(session.worktreePath, parsed.data.message);
     return { sha, changes: await listChanges(session.worktreePath, session.baseCommit) };

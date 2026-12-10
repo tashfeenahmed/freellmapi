@@ -7,7 +7,10 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, createAgentSession, updateAgentSession, getUnifiedApiKey } from '../../db/index.js';
 import { loadConfig } from '../../lib/config.js';
-import { runtimeLimits } from '../../services/agent-runtime.js';
+import { commandNeedsApproval, guardrailReason, runtimeLimits } from '../../services/agent-runtime.js';
+import { addAgentCommandRule } from '../../db/index.js';
+import { parseGuardrails } from '../../agent/index.js';
+import { dependenciesMissing } from '../../routes/agent.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 import { makeTempRepo, type TempRepo } from '../helpers/temp-repo.js';
 
@@ -592,6 +595,22 @@ describe('agent changes', () => {
     expect(all.body.uncommitted).toEqual([]);
   }, GIT_TIMEOUT);
 
+  it('refuses to commit kept changes that contain a secret unless told to', async () => {
+    const { session } = await createSession();
+    const id = session.id;
+    fs.writeFileSync(path.join(session.worktreePath, 'config.js'), "export const key = 'AKIAABCDEFGHIJKLMNOP'\n");
+    await api('POST', `/api/agent/sessions/${id}/changes/keep`, { path: 'config.js' });
+
+    const refused = await api('POST', `/api/agent/sessions/${id}/commit`, { message: 'Add config' });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.type).toBe('secrets_found');
+    expect(refused.body.error.findings).toEqual([{ file: 'config.js', line: 1, kind: 'AWS access key' }]);
+    expect(refused.body.error.message).toContain('config.js:1');
+
+    const forced = await api('POST', `/api/agent/sessions/${id}/commit`, { message: 'Add config', allowSecrets: true });
+    expect(forced.status).toBe(200);
+  }, GIT_TIMEOUT);
+
   it('shows the files and diff of a commit on the session branch, and nothing else', async () => {
     const { session } = await createSession();
     const id = session.id;
@@ -955,5 +974,82 @@ describe('agent harness routes', () => {
     expect(last.content).toContain('Explain @notes-helper.ts please');
     expect(last.content).toContain('[Attached files]');
     expect(last.content).toContain('export const marker = 42;');
+  }, GIT_TIMEOUT);
+});
+
+describe('dependency notice', () => {
+  it('flags only a Node project that declares dependencies and has none installed', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellm-deps-'));
+    try {
+      expect(dependenciesMissing(dir)).toBe(false);
+      fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'node --test' } }));
+      expect(dependenciesMissing(dir)).toBe(false);
+      fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { vitest: '^3.0.0' } }));
+      expect(dependenciesMissing(dir)).toBe(true);
+      fs.mkdirSync(path.join(dir, 'node_modules'));
+      expect(dependenciesMissing(dir)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('agent guardrails', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('reads defaults, saves cleaned settings per project, and reports the built-ins', async () => {
+    const { session } = await createSession();
+    const id = session.id;
+
+    const initial = await api('GET', `/api/agent/sessions/${id}/guardrails`);
+    expect(initial.status).toBe(200);
+    expect(initial.body.settings).toMatchObject({ protectedPaths: [], checkedFinish: true, turnTokenBudget: 1_000_000 });
+    expect(initial.body.builtInProtectedPaths).toContain('.env');
+    expect(initial.body.builtInBlocked).toContainEqual({ label: 'git push', reason: 'it publishes commits to a remote' });
+
+    const saved = await api('PUT', `/api/agent/sessions/${id}/guardrails`, {
+      protectedPaths: [' test/ ', 'test/', ''],
+      blockedCommands: ['docker'],
+      verifyCommand: 'npm test',
+      checkedFinish: false,
+      turnTokenBudget: 50_000,
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.body.settings).toEqual({
+      protectedPaths: ['test/'],
+      blockedCommands: ['docker'],
+      verifyCommand: 'npm test',
+      checkedFinish: false,
+      turnTokenBudget: 50_000,
+    });
+    expect(saved.body.effectiveVerifyCommand).toBe('npm test');
+
+    const bad = await api('PUT', `/api/agent/sessions/${id}/guardrails`, { protectedPaths: 'test/' });
+    expect(bad.status).toBe(400);
+  }, GIT_TIMEOUT);
+
+  it('refuses protected writes and blocked commands for the session', async () => {
+    const { session } = await createSession();
+    const record = { ...session, worktreePath: session.worktreePath } as any;
+    const guards = parseGuardrails(JSON.stringify({ protectedPaths: ['test/'], blockedCommands: ['docker'] }));
+    const call = (name: string, args: Record<string, unknown>) => ({ id: 'c', name, arguments: args });
+
+    expect(guardrailReason(record, guards, call('write_file', { path: 'test/a.test.js', content: '' }))).toMatch(/protected/);
+    expect(guardrailReason(record, guards, call('edit_file', { path: path.join(session.worktreePath, '.env') }))).toMatch(/protected/);
+    expect(guardrailReason(record, guards, call('write_file', { path: 'src/a.js', content: '' }))).toBeNull();
+    expect(guardrailReason(record, guards, call('run_command', { command: 'git push' }))).toMatch(/remote/);
+    expect(guardrailReason(record, guards, call('run_command', { command: 'docker ps' }))).toMatch(/docker/);
+    expect(guardrailReason(record, guards, call('run_command', { command: 'npm test' }))).toBeNull();
+  }, GIT_TIMEOUT);
+
+  it('lets an "always allow everywhere" rule cover every repository', async () => {
+    const { session } = await createSession();
+    const record = { ...session, allowCommands: false } as any;
+    const call = { id: 'c', name: 'run_command', arguments: { command: 'cargo check --all' } };
+    expect(commandNeedsApproval(record, call)).toBe(true);
+    addAgentCommandRule('global', 'cargo check');
+    expect(commandNeedsApproval(record, call)).toBe(false);
   }, GIT_TIMEOUT);
 });

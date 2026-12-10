@@ -22,6 +22,7 @@ import { formatOpenAITools, formatSystemPromptWithTools, parseToolCalls } from '
 import { ContextManager, estimateTokens } from './context.js';
 import { fallbackDigest, summarizeConversation } from './compaction.js';
 import { splitThinkTag, ThinkTagStreamFilter } from '../lib/think-tags.js';
+import { isVerifyCommand, sameCommand } from './guardrails.js';
 
 export const DENIED_RESULT = 'The user denied this command.';
 export const CANCELLED_RESULT = 'Cancelled by the user.';
@@ -30,6 +31,26 @@ export const DEFAULT_MAX_ITERATIONS = 200;
 const REPEAT_FAILURE_LIMIT = 3;
 const REPEAT_NOTE =
   'This exact call has now failed several times in a row. Stop repeating it: read the error, check your assumptions (paths, arguments, the command itself) and try a different approach, or explain what is blocking you.';
+/** Prefix of a tool result a guardrail refused. */
+export const BLOCKED_PREFIX = 'Blocked by a guardrail: ';
+/** Prefix of the user-role message the harness adds when its own check fails. */
+export const CHECK_PREFIX = '[Harness check]';
+const HYPOTHESIS_NOTE =
+  'Your fixes have not made this pass yet. Before editing again: re-read the failing code and the whole error output, then state in one or two sentences your hypothesis about the root cause, and only then change the code.';
+/** Identical calls, with no file written in between, before the loop warns and then pauses. */
+const NO_PROGRESS_WARN = 3;
+const NO_PROGRESS_STOP = 6;
+const NO_PROGRESS_NOTE =
+  'You have made this exact call several times without changing any file in between, so its result will not change. Use what you already have, or try a different approach.';
+/** Calls that legitimately repeat: polling a background job, updating the plan, asking the user. */
+const REPEATABLE = new Set(['command_output', 'update_todos', 'ask_user', 'remember', 'forget']);
+const FILE_WRITERS = new Set(['write_file', 'edit_file']);
+const CHECK_OUTPUT_CHARS = 4000;
+
+function tailChars(text: string, max: number): string {
+  return text.length <= max ? text : `…${text.slice(text.length - max)}`;
+}
+
 /** Tools whose effects can change files a cached read refers to. */
 const INVALIDATES_READS = new Set(['write_file', 'edit_file', 'run_command']);
 
@@ -90,6 +111,13 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
   private readonly autoCompact: boolean;
   private readonly sessionId?: string;
   private readonly needsApproval?: (call: ParsedToolCall) => boolean;
+  private readonly checkCall?: (call: ParsedToolCall) => string | null;
+  private readonly maxTurnTokens: number;
+  private readonly verify?: AgentLoopOptions['verify'];
+  private readonly maxVerifyRounds: number;
+  /** Prompt tokens and refused calls in the current run. */
+  private runPromptTokens = 0;
+  private runBlocked = 0;
 
   constructor(opts: AgentLoopOptions) {
     super();
@@ -112,6 +140,10 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     this.autoCompact = opts.autoCompact ?? true;
     this.sessionId = opts.sessionId;
     this.needsApproval = opts.needsApproval;
+    this.checkCall = opts.checkCall;
+    this.maxTurnTokens = opts.maxTurnTokens ?? 0;
+    this.verify = opts.verify;
+    this.maxVerifyRounds = opts.maxVerifyRounds ?? 2;
   }
 
   private newContext(history: AgentMessage[], contextStart: number, digest: string): ContextManager {
@@ -197,12 +229,29 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
 
     const toolContext: ToolContext = { workspaceDir: this.workspaceDir, signal, sessionId: this.sessionId };
     let learnedBudget: number | undefined;
+    this.runPromptTokens = 0;
+    this.runBlocked = 0;
+    // Files written this run, whether any were written since the last passing
+    // check, and the checked-finish state.
+    const changedFiles = new Set<string>();
+    let dirty = false;
+    let verifyRounds = 0;
+    let verifyResult: { command: string; ok: boolean } | undefined;
+    // A check command that keeps failing across edits: time to step back.
+    let checkFailures = 0;
+    let editedSinceCheckFailure = false;
+    // Identical calls since the last file write.
+    const sinceWrite = new Map<string, number>();
     const base = () => ({
       messages: context.transcript(),
       contextStart: context.contextStart,
       digest: context.digest,
+      ...(changedFiles.size ? { changedFiles: [...changedFiles] } : {}),
+      ...(this.runBlocked ? { blocked: this.runBlocked } : {}),
+      ...(verifyResult ? { verify: verifyResult } : {}),
       ...(learnedBudget ? { learnedBudget } : {}),
     });
+    const pause = (iterations: number, error: string): AgentRunResult => ({ ok: false, paused: true, error, iterations, ...base() });
     const aborted = (iterations: number): AgentRunResult => ({
       ok: false,
       error: 'Agent run was aborted.',
@@ -219,6 +268,12 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     let iteration = 0;
     while (iteration < this.maxIterations) {
       if (signal?.aborted) return aborted(iteration);
+      if (this.maxTurnTokens > 0 && this.runPromptTokens >= this.maxTurnTokens) {
+        return pause(
+          iteration,
+          `Paused: this turn has sent ${this.runPromptTokens.toLocaleString('en-US')} prompt tokens, over its budget of ${this.maxTurnTokens.toLocaleString('en-US')}. Continue to let the agent keep going.`,
+        );
+      }
       iteration++;
 
       if (this.autoCompact && context.needsCompaction()) {
@@ -229,9 +284,11 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
 
       let completion: Completion | undefined;
       let overflowRetried = false;
+      let callStarted = Date.now();
       while (!completion) {
         try {
           this.emit('phase', { phase: 'thinking' });
+          callStarted = Date.now();
           completion = await this.sendChatCompletion(context, signal);
         } catch (err: unknown) {
           if (signal?.aborted) return aborted(iteration);
@@ -261,6 +318,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
         this.emit('message', {
           role: 'assistant',
           content: parsed.thought,
+          ms: Date.now() - callStarted,
           ...(completion.model ? { model: completion.model } : {}),
           ...(completion.reasoning ? { reasoning: completion.reasoning } : {}),
         });
@@ -273,10 +331,39 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
       context.addAssistantMessage(
         completion.content,
         native ? parsed.toolCalls.map(toOpenAIToolCall) : undefined,
-        { model: completion.model, reasoning: completion.reasoning },
+        { model: completion.model, reasoning: completion.reasoning, ms: Date.now() - callStarted },
       );
 
       if (parsed.toolCalls.length === 0) {
+        // Checked finish: the agent says it is done after changing files and
+        // has not run the check since. Run it; a failure goes back to the agent.
+        if (this.verify && dirty && verifyRounds < this.maxVerifyRounds) {
+          const { command } = this.verify;
+          this.emit('phase', { phase: 'verifying', detail: command });
+          this.emit('verify', { command, status: 'running' });
+          let check: { ok: boolean; output: string; skipped?: boolean };
+          try {
+            check = await this.verify.run(signal);
+          } catch (err) {
+            check = { ok: false, output: err instanceof Error ? err.message : String(err) };
+          }
+          if (signal?.aborted) return aborted(iteration);
+          if (!check.skipped) {
+            dirty = false;
+            verifyResult = { command, ok: check.ok };
+            const output = tailChars(check.output, CHECK_OUTPUT_CHARS);
+            this.emit('verify', { command, status: check.ok ? 'passed' : 'failed', output });
+            if (!check.ok) {
+              verifyRounds++;
+              if (verifyRounds < this.maxVerifyRounds) {
+                context.addUserMessage(
+                  `${CHECK_PREFIX} \`${command}\` failed after your changes, so the task is not done yet:\n\n\`\`\`text\n${output}\n\`\`\`\n\n${HYPOTHESIS_NOTE} If the failure has nothing to do with your change, say so and explain why instead.`,
+                );
+                continue;
+              }
+            }
+          }
+        }
         this.emit('phase', { phase: 'responding' });
         const output = parsed.thought || completion.content || '(Completed)';
         this.emit('finish', { result: output, iterations: iteration });
@@ -324,13 +411,55 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
           let output = result.output || result.error || (result.success ? 'Success' : 'Failed');
 
           const signature = `${call.name}:${JSON.stringify(call.arguments)}`;
-          if (!result.success && result.error !== DENIED_RESULT) {
+          const refused = result.error === DENIED_RESULT || (result.error ?? '').startsWith(BLOCKED_PREFIX);
+          if (!result.success && !refused) {
             failureStreak = signature === lastFailure ? failureStreak + 1 : 1;
             lastFailure = signature;
             if (failureStreak >= REPEAT_FAILURE_LIMIT) output = `${output}\n\n[Harness note] ${REPEAT_NOTE}`;
           } else if (signature === lastFailure) {
             lastFailure = '';
             failureStreak = 0;
+          }
+
+          if (FILE_WRITERS.has(call.name) && result.success) {
+            if (typeof call.arguments.path === 'string') changedFiles.add(call.arguments.path.replace(/\\/g, '/'));
+            dirty = true;
+            editedSinceCheckFailure = true;
+            sinceWrite.clear();
+          }
+
+          if (call.name === 'run_command' && typeof call.arguments.command === 'string' && !refused) {
+            const command = call.arguments.command;
+            const isCheck = this.verify ? sameCommand(command, this.verify.command) || isVerifyCommand(command) : isVerifyCommand(command);
+            if (isCheck && result.success && !(result.data as { background?: boolean } | undefined)?.background) {
+              if (!this.verify || sameCommand(command, this.verify.command)) dirty = false;
+              checkFailures = 0;
+            } else if (isCheck && !result.success) {
+              checkFailures = editedSinceCheckFailure || checkFailures === 0 ? checkFailures + 1 : checkFailures;
+              editedSinceCheckFailure = false;
+              if (checkFailures >= 2) output = `${output}\n\n[Harness note] ${HYPOTHESIS_NOTE}`;
+            }
+          }
+
+          if (!REPEATABLE.has(call.name) && !cachedReads[i]) {
+            const seen = (sinceWrite.get(signature) ?? 0) + 1;
+            sinceWrite.set(signature, seen);
+            if (seen >= NO_PROGRESS_STOP) {
+              if (native) context.addToolResult(call.id, call.name, output);
+              else textResults.push({ id: call.id, name: call.name, output });
+              this.emit('tool_result', { id: call.id, name: call.name, result });
+              // Answer every call the pause leaves unrun, in this batch and later ones.
+              for (const rest of parsed.toolCalls.slice(parsed.toolCalls.indexOf(call) + 1)) {
+                if (native) context.addToolResult(rest.id, rest.name, CANCELLED_RESULT);
+                else textResults.push({ id: rest.id, name: rest.name, output: CANCELLED_RESULT });
+              }
+              context.addTextToolResults(textResults);
+              return pause(
+                iteration,
+                `Paused: the agent made the same ${call.name} call ${seen} times without changing any file. Continue to let it try again, or give it a hint.`,
+              );
+            }
+            if (seen >= NO_PROGRESS_WARN) output = `${output}\n\n[Harness note] ${NO_PROGRESS_NOTE}`;
           }
 
           if (INVALIDATES_READS.has(call.name) && result.success) reads.clear();
@@ -346,13 +475,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     }
 
     if (signal?.aborted) return aborted(iteration);
-    return {
-      ok: false,
-      paused: true,
-      error: `Paused after ${this.maxIterations} steps. Continue to let the agent keep going.`,
-      iterations: iteration,
-      ...base(),
-    };
+    return pause(iteration, `Paused after ${this.maxIterations} steps. Continue to let the agent keep going.`);
   }
 
   private readKey(call: ParsedToolCall): string {
@@ -416,8 +539,19 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     return batches;
   }
 
+  /** The guardrail refusal for `call`, or undefined when it may run. */
+  private refuse(call: ParsedToolCall): ToolResult | undefined {
+    const reason = this.checkCall?.(call);
+    if (!reason) return undefined;
+    this.runBlocked++;
+    this.emit('guardrail', { id: call.id, name: call.name, reason });
+    return { success: false, error: `${BLOCKED_PREFIX}${reason}. Do not try to get around this; continue without it, or tell the user what you need and why.` };
+  }
+
   private async runSingleCall(call: ParsedToolCall, toolContext: ToolContext): Promise<ToolResult> {
     this.emit('tool_call', { id: call.id, name: call.name, args: call.arguments });
+    const refusal = this.refuse(call);
+    if (refusal) return refusal;
     if (await this.isApproved(call)) {
       return this.toolRegistry.execute(call.name, call.arguments, toolContext);
     }
@@ -428,7 +562,7 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     for (const call of calls) {
       this.emit('tool_call', { id: call.id, name: call.name, args: call.arguments });
     }
-    return Promise.all(calls.map((call) => this.toolRegistry.execute(call.name, call.arguments, toolContext)));
+    return Promise.all(calls.map((call) => this.refuse(call) ?? this.toolRegistry.execute(call.name, call.arguments, toolContext)));
   }
 
   /** Tools outside `requireApproval` run without asking. A missing or throwing `approve` denies. */
@@ -526,9 +660,12 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
     const completion = raw?.completion_tokens;
     if (typeof prompt === 'number' && typeof completion === 'number') {
       const cached = raw?.prompt_tokens_details?.cached_tokens ?? raw?.cache_read_input_tokens;
+      this.runPromptTokens += prompt;
       this.emit('usage', { prompt, completion, ...(typeof cached === 'number' ? { cached } : {}) });
     } else {
-      this.emit('usage', { prompt: context.estimateViewTokens(), completion: estimateTokens(output), estimated: true });
+      const estimated = context.estimateViewTokens();
+      this.runPromptTokens += estimated;
+      this.emit('usage', { prompt: estimated, completion: estimateTokens(output), estimated: true });
     }
   }
 

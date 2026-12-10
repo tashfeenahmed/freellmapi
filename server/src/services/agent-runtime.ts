@@ -11,6 +11,11 @@ import * as path from 'node:path';
 import {
   AgentLoop,
   CHAT_GUIDE,
+  blockedReason,
+  parseGuardrails,
+  pickVerifyCommand,
+  protectedBy,
+  runCommandTool,
   buildSystemPrompt,
   commandPrefix,
   createDefaultTools,
@@ -28,7 +33,16 @@ import {
   shouldReflect,
   stopSessionJobs,
 } from '../agent/index.js';
-import type { AgentMessage, ParsedToolCall, PromptFacts, TodoItem, ToolDefinition } from '../agent/index.js';
+import type {
+  AgentMessage,
+  GuardrailSettings,
+  ParsedToolCall,
+  PromptFacts,
+  TodoItem,
+  ToolDefinition,
+  TurnSummary,
+  VerifyHook,
+} from '../agent/index.js';
 import {
   EMPTY_USAGE,
   addAgentCommandRule,
@@ -58,7 +72,7 @@ export type AgentFrame =
   | { type: 'phase'; phase: string; detail?: string }
   | { type: 'reasoning_delta'; text: string }
   | { type: 'message_delta'; text: string }
-  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
+  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string; ms?: number }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
   | { type: 'approval_required'; callId: string; command: string; cwd: string; outside: boolean; prefix: string; canAlwaysAllow: boolean }
@@ -74,12 +88,18 @@ export type AgentFrame =
   | { type: 'job_start'; jobId: string; command: string; cwd: string }
   | { type: 'job_output'; jobId: string; text: string }
   | { type: 'job_exit'; jobId: string; exitCode: number | null }
+  | { type: 'verify'; command: string; status: 'running' | 'passed' | 'failed'; output?: string }
+  | { type: 'guardrail'; callId: string; name: string; reason: string }
+  | { type: 'turn_summary'; summary: TurnSummary }
   | { type: 'error'; message: string };
 
 interface PendingApproval {
   frame: Extract<AgentFrame, { type: 'approval_required' }>;
-  resolve: (approved: boolean, always?: boolean) => void;
+  resolve: (approved: boolean, always?: AlwaysScope) => void;
 }
+
+/** Where an "Always allow" answer applies: this project, or every repository. */
+export type AlwaysScope = false | 'project' | 'global';
 
 interface PendingQuestion {
   frame: Extract<AgentFrame, { type: 'question' }>;
@@ -350,7 +370,85 @@ export function commandNeedsApproval(session: AgentSessionRecord, call: ParsedTo
   if (where.ok && where.outside) return true;
   if (session.allowCommands) return false;
   const command = typeof call.arguments.command === 'string' ? call.arguments.command : '';
-  return !isAllowedByRules(command, listAgentCommandRules(scopeOf(session)));
+  return !isAllowedByRules(command, [...listAgentCommandRules(scopeOf(session)), ...listAgentCommandRules(GLOBAL_SCOPE)]);
+}
+
+// ── Guardrails ───────────────────────────────────────────────────────────────
+
+/** Scope of rules and guardrails that apply to every repository. */
+export const GLOBAL_SCOPE = 'global';
+const GUARDRAILS_PREFIX = 'agent_guardrails:';
+
+export function getGuardrails(scope: string): GuardrailSettings {
+  return parseGuardrails(getSetting(`${GUARDRAILS_PREFIX}${scope}`));
+}
+
+export function saveGuardrails(scope: string, settings: GuardrailSettings): GuardrailSettings {
+  setSetting(`${GUARDRAILS_PREFIX}${scope}`, JSON.stringify(settings));
+  return getGuardrails(scope);
+}
+
+/** `target` relative to the worktree, with forward slashes, or null when it is outside. */
+function worktreeRelative(worktreePath: string, target: unknown): string | null {
+  if (typeof target !== 'string' || !target.trim()) return null;
+  const abs = path.resolve(worktreePath, target);
+  const rel = path.relative(worktreePath, abs);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return rel.replace(/\\/g, '/');
+}
+
+/** Why a guardrail refuses `call`, or null. File tools stay confined to the worktree elsewhere. */
+export function guardrailReason(session: AgentSessionRecord, guards: GuardrailSettings, call: ParsedToolCall): string | null {
+  if (call.name === 'write_file' || call.name === 'edit_file') {
+    const rel = worktreeRelative(session.worktreePath, call.arguments.path);
+    if (!rel) return null;
+    const pattern = protectedBy(rel, guards.protectedPaths);
+    return pattern ? `"${rel}" is a protected path (${pattern}) and cannot be changed` : null;
+  }
+  if (call.name === 'run_command' && typeof call.arguments.command === 'string') {
+    const reason = blockedReason(call.arguments.command, guards.blockedCommands);
+    return reason ? `this command is not allowed because ${reason}` : null;
+  }
+  return null;
+}
+
+/** Paths in `git status` that a guardrail protects: changed by a command, since the file tools refuse them. */
+async function protectedChanges(worktreePath: string, guards: GuardrailSettings): Promise<string[]> {
+  try {
+    const out = (await git(worktreePath, ['status', '--porcelain', '--untracked-files=all'])).stdout;
+    return out
+      .split('\n')
+      .map((line) => line.slice(3).trim().replace(/^"|"$/g, '').split(' -> ').pop() ?? '')
+      .filter((p) => p && protectedBy(p, guards.protectedPaths) !== null)
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
+const VERIFY_TIMEOUT_MS = 5 * 60_000;
+let verifySeq = 0;
+
+/** The checked-finish hook: runs the project's check command, asking first when the rules require it. */
+function verifyHook(session: AgentSessionRecord, entry: RuntimeEntry, guards: GuardrailSettings): VerifyHook | undefined {
+  if (!session.worktreePath || !guards.checkedFinish) return undefined;
+  const known = topAgentCommands(scopeOf(session), 20).map((c) => c.command);
+  const command = pickVerifyCommand(guards.verifyCommand, known);
+  if (!command || blockedReason(command, guards.blockedCommands)) return undefined;
+  return {
+    command,
+    run: async (signal) => {
+      const call: ParsedToolCall = { id: `verify-${++verifySeq}`, name: 'run_command', arguments: { command }, raw: '' };
+      if (commandNeedsApproval(session, call) && !(await askApproval(session, entry, call))) {
+        return { ok: false, output: '', skipped: true };
+      }
+      const result = await runCommandTool.execute(
+        { command, timeoutMs: VERIFY_TIMEOUT_MS },
+        { workspaceDir: session.worktreePath, signal, sessionId: session.id },
+      );
+      return { ok: result.success, output: result.output ?? result.error ?? '' };
+    },
+  };
 }
 
 function askApproval(session: AgentSessionRecord, entry: RuntimeEntry, call: ParsedToolCall): Promise<boolean> {
@@ -362,7 +460,9 @@ function askApproval(session: AgentSessionRecord, entry: RuntimeEntry, call: Par
       frame,
       resolve: (approved, always) => {
         entry.pending = undefined;
-        if (approved && always && frame.canAlwaysAllow) addAgentCommandRule(scopeOf(session), frame.prefix);
+        if (approved && always && frame.canAlwaysAllow) {
+          addAgentCommandRule(always === 'global' ? GLOBAL_SCOPE : scopeOf(session), frame.prefix);
+        }
         broadcast(id, { type: 'approval_resolved', callId: call.id, approved });
         if (!entry.abort?.signal.aborted) setStatus(id, 'running');
         resolve(approved);
@@ -374,7 +474,7 @@ function askApproval(session: AgentSessionRecord, entry: RuntimeEntry, call: Par
 }
 
 /** Answers the open approval. False when no approval with that call id is waiting. */
-export function resolveApproval(id: string, callId: string, approved: boolean, always = false): boolean {
+export function resolveApproval(id: string, callId: string, approved: boolean, always: AlwaysScope = false): boolean {
   const pending = runtimes.get(id)?.pending;
   if (!pending || pending.frame.callId !== callId) return false;
   pending.resolve(approved, always);
@@ -505,6 +605,7 @@ function addUsage(usage: AgentSessionUsage, u: { prompt: number; completion: num
 interface LoopSetup {
   loop: AgentLoop;
   budget: number;
+  guards: GuardrailSettings;
 }
 
 async function createLoop(
@@ -517,6 +618,7 @@ async function createLoop(
   const { gatewayUrl, apiKey } = gatewayConfig();
   const budget = await contextBudget(session.model);
   const scope = scopeOf(session);
+  const guards = getGuardrails(scope);
   let todos = session.todos;
 
   const sessionTools = createSessionTools({
@@ -558,6 +660,9 @@ async function createLoop(
     timeoutMs: 180_000,
     requireApproval: new Set(['run_command']),
     needsApproval: (call) => hasWorktree && commandNeedsApproval(session, call),
+    checkCall: (call) => (hasWorktree ? guardrailReason(session, guards, call) : null),
+    maxTurnTokens: guards.turnTokenBudget,
+    verify: verifyHook(session, entry, guards),
     approve: (call) => askApproval(session, entry, call),
     fetchImpl: gatewayFetch,
     contextBudget: budget,
@@ -566,7 +671,7 @@ async function createLoop(
     getTodos: () => todos,
     sessionId: id,
   });
-  return { loop, budget };
+  return { loop, budget, guards };
 }
 
 /**
@@ -600,7 +705,9 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   let usage = { ...EMPTY_USAGE, ...session.usage };
   let compactions = session.compactions;
 
-  const { loop } = await createLoop(session, entry, {
+  const startedAt = Date.now();
+  const usageBefore = { prompt: usage.promptTokens, completion: usage.completionTokens };
+  const { loop, guards } = await createLoop(session, entry, {
     setTodos: (todos) => {
       if (getAgentSession(id)) updateAgentSession(id, { todos });
       broadcast(id, { type: 'todos', todos });
@@ -614,11 +721,14 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   loop.on('phase', (p) => broadcast(id, { type: 'phase', phase: p.phase, ...(p.detail ? { detail: p.detail } : {}) }));
   loop.on('reasoning_delta', (d) => broadcast(id, { type: 'reasoning_delta', text: d.text }));
   loop.on('message_delta', (d) => broadcast(id, { type: 'message_delta', text: d.text }));
+  loop.on('verify', (v) => broadcast(id, { type: 'verify', ...v }));
+  loop.on('guardrail', (g) => broadcast(id, { type: 'guardrail', callId: g.id, name: g.name, reason: g.reason }));
   loop.on('message', (m) =>
     broadcast(id, {
       type: 'message',
       role: m.role,
       content: m.content,
+      ...(typeof m.ms === 'number' ? { ms: m.ms } : {}),
       ...(m.model ? { model: m.model } : {}),
       ...(m.reasoning ? { reasoning: m.reasoning } : {}),
     }),
@@ -675,12 +785,18 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   let failure: string | undefined;
   let paused = false;
   let iterations = 0;
+  let changedFiles: string[] = [];
+  let verified: TurnSummary['verify'];
+  let blocked = 0;
   try {
     const result = await loop.run(fullPrompt, session.messages, abort.signal);
     messages = result.messages;
     contextStart = result.contextStart;
     digest = result.digest;
     iterations = result.iterations;
+    changedFiles = result.changedFiles ?? [];
+    verified = result.verify;
+    blocked = result.blocked ?? 0;
     if (result.learnedBudget) setSetting(`${LEARNED_BUDGET_PREFIX}${session.model}`, String(result.learnedBudget));
     if (result.paused) paused = true;
     else if (!result.ok && !abort.signal.aborted) failure = result.error ?? 'The agent stopped unexpectedly.';
@@ -691,7 +807,24 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
 
   entry.abort = undefined;
   if (!getAgentSession(id)) return; // deleted while running
+  const touched = hasWorktree ? await protectedChanges(worktreePath, guards) : [];
+  const summary: TurnSummary = {
+    durationMs: Date.now() - startedAt,
+    steps: iterations,
+    promptTokens: usage.promptTokens - usageBefore.prompt,
+    completionTokens: usage.completionTokens - usageBefore.completion,
+    files: changedFiles,
+    blocked,
+    outcome: abort.signal.aborted ? 'cancelled' : failure ? 'error' : paused ? 'paused' : 'done',
+    ...(verified ? { verify: verified } : {}),
+    ...(touched.length ? { protectedTouched: touched } : {}),
+  };
+  if (messages.length > before) {
+    const last = messages.length - 1;
+    messages = [...messages.slice(0, last), { ...messages[last], summary }];
+  }
   updateAgentSession(id, { messages, contextStart, digest, usage, compactions });
+  broadcast(id, { type: 'turn_summary', summary });
   if (failure) broadcast(id, { type: 'error', message: failure });
   setStatus(id, failure ? 'error' : paused ? 'paused' : 'idle');
 
