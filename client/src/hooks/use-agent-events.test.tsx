@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
-import { useAgentEvents } from './use-agent-events'
+import { STALL_MS, useAgentEvents } from './use-agent-events'
 import type { AgentEvent } from '@/lib/agent-api'
 
 const enc = new TextEncoder()
@@ -125,6 +125,29 @@ describe('useAgentEvents', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1900) })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops a stream that has gone silent and opens a new one', async () => {
+    vi.useFakeTimers()
+    const signals: AbortSignal[] = []
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
+      signals.push(init.signal!)
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          init.signal!.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')))
+        },
+      })
+      return sse(body)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => root.render(<Probe id="s1" onEvent={() => {}} />))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(STALL_MS - 100) })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(2200) })
+    expect(signals[0].aborted).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
