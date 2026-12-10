@@ -52,6 +52,7 @@ import * as keyVerificationBasis from '../migrations/20261105_000001_key_verific
 import * as modelMonthlyUsage from '../migrations/20261111_000001_model_monthly_usage.js';
 import * as profileRoutingStrategy from '../migrations/20261111_000002_profile_routing_strategy.js';
 import * as agentSessions from '../migrations/20261122_000001_agent_sessions.js';
+import * as agentProjects from '../migrations/20261127_000001_agent_projects.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -115,6 +116,7 @@ export const KEY_VERIFICATION_BASIS_FILENAME = '20261105_000001_key_verification
 export const MODEL_MONTHLY_USAGE_FILENAME = '20261111_000001_model_monthly_usage.ts';
 export const PROFILE_ROUTING_STRATEGY_FILENAME = '20261111_000002_profile_routing_strategy.ts';
 export const AGENT_SESSIONS_FILENAME = '20261122_000001_agent_sessions.ts';
+export const AGENT_PROJECTS_FILENAME = '20261127_000001_agent_projects.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -170,4 +172,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: MODEL_MONTHLY_USAGE_FILENAME, module: modelMonthlyUsage },
   { filename: PROFILE_ROUTING_STRATEGY_FILENAME, module: profileRoutingStrategy },
   { filename: AGENT_SESSIONS_FILENAME, module: agentSessions },
+  { filename: AGENT_PROJECTS_FILENAME, module: agentProjects },
 ];

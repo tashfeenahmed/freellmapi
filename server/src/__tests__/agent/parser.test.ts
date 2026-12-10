@@ -24,6 +24,14 @@ describe('tool formatting', () => {
     for (const t of tools) expect(systemPrompt).toContain(`### ${t.name}`);
     expect(systemPrompt).toContain('<tool_call name="read_file">');
   });
+
+  it('omits tool calling instructions when no tools are available', () => {
+    const systemPrompt = formatSystemPromptWithTools([], 'Chat prompt.');
+    expect(systemPrompt.startsWith('Chat prompt.')).toBe(true);
+    expect(systemPrompt).toContain('## Response Formatting');
+    expect(systemPrompt).not.toContain('## Tool Calling Instructions');
+    expect(systemPrompt).not.toContain('<tool_call');
+  });
 });
 
 describe('parseToolCalls', () => {

@@ -11,12 +11,19 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import {
+  attachAgentSessionRepo,
+  createAgentProject,
   createAgentSession,
+  deleteAgentProject,
   deleteAgentSession,
+  getAgentProject,
   getAgentSession,
   getSetting,
+  listAgentProjects,
   listAgentSessions,
+  updateAgentProject,
   updateAgentSession,
+  type AgentProjectRecord,
   type AgentSessionRecord,
 } from '../db/index.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
@@ -37,6 +44,7 @@ import {
   cancelTurn,
   disposeSession,
   draftCommitMessage,
+  isBusy,
   resolveApproval,
   startTurn,
   subscribe,
@@ -51,6 +59,7 @@ export function isAgentEnabled(): boolean {
 const KEEPALIVE_MS = 15_000;
 const DEFAULT_MODEL = 'auto';
 const DEFAULT_TITLE = 'New session';
+const DEFAULT_CHAT_TITLE = 'New chat';
 
 export const agentRouter = Router();
 
@@ -66,9 +75,21 @@ function invalid(res: Response, error: z.ZodError): void {
   fail(res, 400, 'invalid_request_error', `Invalid request: ${detail}`);
 }
 
+function projectToDTO(p: AgentProjectRecord) {
+  return {
+    id: p.id,
+    name: p.name,
+    repoPath: p.repoPath,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
+
 function toDTO(s: AgentSessionRecord) {
+  const hasWorktree = Boolean(s.worktreePath);
   return {
     id: s.id,
+    projectId: s.projectId,
     title: s.title,
     status: s.status,
     model: s.model,
@@ -77,10 +98,36 @@ function toDTO(s: AgentSessionRecord) {
     branch: s.branch,
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
-    hasNodeModules: existsSync(join(s.worktreePath, 'node_modules')),
+    hasNodeModules: hasWorktree && existsSync(join(s.worktreePath, 'node_modules')),
     createdAt: s.createdAt,
     updatedAt: s.updatedAt,
   };
+}
+
+/** Ensures a session has a worktree attached before serving git/diff actions. */
+function requireWorktree(session: AgentSessionRecord, res: Response): boolean {
+  if (session.worktreePath) return true;
+  fail(res, 409, 'no_worktree', 'This session is not attached to a repository.');
+  return false;
+}
+
+/** Validates a local git repository and cuts a session worktree, or sends the HTTP error. */
+async function prepareWorktree(
+  repoPath: string,
+  title: string,
+  res: Response,
+): Promise<{ repoPath: string; worktreePath: string; branch: string; baseCommit: string } | null> {
+  if (!(await gitAvailable())) {
+    fail(res, 503, 'git_missing', 'git was not found on this computer. Install git and try again.');
+    return null;
+  }
+  const repoTop = await repoTopLevel(repoPath);
+  if (!repoTop) {
+    fail(res, 400, 'not_a_git_repo', 'That folder is not inside a git repository.');
+    return null;
+  }
+  const wt = await createWorktree({ repoPath: repoTop, title });
+  return { repoPath: repoTop, worktreePath: wt.worktreePath, branch: wt.branch, baseCommit: wt.baseCommit };
 }
 
 /** The session named by `:id`, or a 404 already sent. */
@@ -118,17 +165,109 @@ agentRouter.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+/** Validates a non-empty repoPath resolves to a git repository root, or answers with 400/503. */
+async function resolveRepoOrFail(repoPath: string, res: Response): Promise<string | null> {
+  if (!repoPath) return '';
+  if (!(await gitAvailable())) {
+    fail(res, 503, 'git_missing', 'git was not found on this computer. Install git and try again.');
+    return null;
+  }
+  const repoTop = await repoTopLevel(repoPath);
+  if (!repoTop) {
+    fail(res, 400, 'not_a_git_repo', 'That folder is not inside a git repository.');
+    return null;
+  }
+  return repoTop;
+}
+
+/** Validates an optional projectId (empty string unassigns). Answers 404 when missing. */
+function projectIdOrFail(projectId: string | undefined, res: Response): string | undefined {
+  if (projectId === undefined || projectId === '') return projectId;
+  if (!getAgentProject(projectId)) {
+    fail(res, 404, 'not_found_error', 'Agent project not found.');
+    return undefined;
+  }
+  return projectId;
+}
+
+/** The project named by `:id`, or a 404 already sent. */
+function projectOr404(req: Request, res: Response): AgentProjectRecord | undefined {
+  const project = getAgentProject(String(req.params.id));
+  if (!project) fail(res, 404, 'not_found_error', 'Agent project not found.');
+  return project;
+}
+
+// ── Projects ──────────────────────────────────────────────────────────────────
+
+const projectCreateSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  repoPath: z.string().trim().max(4096).optional(),
+});
+
+const projectPatchSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  repoPath: z.string().trim().max(4096).optional(),
+});
+
+agentRouter.get('/projects', (_req: Request, res: Response) => {
+  res.json(listAgentProjects().map(projectToDTO));
+});
+
+agentRouter.post('/projects', async (req: Request, res: Response) => {
+  const parsed = projectCreateSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+
+  const repoPath = await resolveRepoOrFail(parsed.data.repoPath ?? '', res);
+  if (repoPath === null) return;
+
+  const project = createAgentProject({
+    id: randomUUID(),
+    name: parsed.data.name,
+    repoPath,
+  });
+  res.json(projectToDTO(project));
+});
+
+agentRouter.patch('/projects/:id', async (req: Request, res: Response) => {
+  const project = projectOr404(req, res);
+  if (!project) return;
+  const parsed = projectPatchSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+
+  const patch: { name?: string; repoPath?: string } = {};
+  if (parsed.data.name !== undefined) patch.name = parsed.data.name;
+  if (parsed.data.repoPath !== undefined) {
+    const repoPath = await resolveRepoOrFail(parsed.data.repoPath, res);
+    if (repoPath === null) return;
+    patch.repoPath = repoPath;
+  }
+  res.json(projectToDTO(updateAgentProject(project.id, patch)));
+});
+
+agentRouter.delete('/projects/:id', (req: Request, res: Response) => {
+  const project = projectOr404(req, res);
+  if (!project) return;
+  deleteAgentProject(project.id);
+  res.json({ deleted: true });
+});
+
 // ── Sessions ──────────────────────────────────────────────────────────────────
 
 const createSchema = z.object({
-  repoPath: z.string().trim().min(1).max(4096),
+  repoPath: z.string().trim().max(4096).optional(),
+  projectId: z.string().trim().max(128).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   model: z.string().trim().min(1).max(256).optional(),
+});
+
+const attachRepoSchema = z.object({
+  repoPath: z.string().trim().max(4096).optional(),
 });
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   model: z.string().trim().min(1).max(256).optional(),
+  projectId: z.string().trim().max(128).optional(),
   allowCommands: z.boolean().optional(),
 });
 
@@ -139,25 +278,49 @@ agentRouter.get('/sessions', (_req: Request, res: Response) => {
 agentRouter.post('/sessions', async (req: Request, res: Response) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  if (!(await gitAvailable())) {
-    return fail(res, 503, 'git_missing', 'git was not found on this computer. Install git and try again.');
-  }
-  const repoTop = await repoTopLevel(parsed.data.repoPath);
-  if (!repoTop) return fail(res, 400, 'not_a_git_repo', 'That folder is not inside a git repository.');
 
-  const title = parsed.data.title ?? DEFAULT_TITLE;
-  const wt = await createWorktree({ repoPath: repoTop, title });
+  const projectId = projectIdOrFail(parsed.data.projectId ?? '', res);
+  if (projectId === undefined) return;
+
+  const repoInput = parsed.data.repoPath ?? '';
+  const title = parsed.data.title ?? (repoInput ? DEFAULT_TITLE : DEFAULT_CHAT_TITLE);
+  let repo = { repoPath: '', worktreePath: '', branch: '', baseCommit: '' };
+  if (repoInput) {
+    const wt = await prepareWorktree(repoInput, title, res);
+    if (!wt) return;
+    repo = wt;
+  }
+
   const session = createAgentSession({
     id: randomUUID(),
+    projectId,
     title,
     model: parsed.data.model ?? DEFAULT_MODEL,
-    repoPath: repoTop,
-    worktreePath: wt.worktreePath,
-    branch: wt.branch,
-    baseCommit: wt.baseCommit,
+    ...repo,
     allowCommands: false,
   });
   res.json(toDTO(session));
+});
+
+agentRouter.post('/sessions/:id/attach-repo', async (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = attachRepoSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  if (session.worktreePath) {
+    return fail(res, 409, 'already_attached', 'This session is already attached to a repository.');
+  }
+  if (isBusy(session)) {
+    return fail(res, 409, 'session_busy', 'Wait for the current turn to finish before attaching a repository.');
+  }
+  const targetRepo = parsed.data.repoPath || (session.projectId ? getAgentProject(session.projectId)?.repoPath ?? '' : '');
+  if (!targetRepo) {
+    return fail(res, 400, 'invalid_request_error', 'repoPath: Required');
+  }
+  const wt = await prepareWorktree(targetRepo, session.title || DEFAULT_TITLE, res);
+  if (!wt) return;
+  const updated = attachAgentSessionRepo(session.id, wt);
+  res.json(toDTO(updated));
 });
 
 agentRouter.get('/sessions/:id', (req: Request, res: Response) => {
@@ -170,6 +333,7 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   if (!session) return;
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
+  if (parsed.data.projectId !== undefined && projectIdOrFail(parsed.data.projectId, res) === undefined) return;
   res.json(toDTO(updateAgentSession(session.id, parsed.data)));
 });
 
@@ -180,13 +344,15 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
   if (!(await disposeSession(session.id))) {
     return fail(res, 409, 'session_busy', 'The agent turn is still stopping. Try again in a moment.');
   }
-  const result = await removeWorktree({
-    repoPath: session.repoPath,
-    worktreePath: session.worktreePath,
-    branch: session.branch,
-    baseCommit: session.baseCommit,
-    deleteBranch: req.query.deleteBranch === '1',
-  });
+  const result = session.worktreePath
+    ? await removeWorktree({
+      repoPath: session.repoPath,
+      worktreePath: session.worktreePath,
+      branch: session.branch,
+      baseCommit: session.baseCommit,
+      deleteBranch: req.query.deleteBranch === '1',
+    })
+    : { branchDeleted: false };
   deleteAgentSession(session.id);
   res.json(result);
 });
@@ -251,12 +417,14 @@ const shaSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/, 'expected
 
 agentRouter.get('/sessions/:id/changes', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (session) await reviewing(res, () => listChanges(session.worktreePath, session.baseCommit));
+  if (!session) return;
+  if (!session.worktreePath) return res.json({ uncommitted: [], commits: [] });
+  await reviewing(res, () => listChanges(session.worktreePath, session.baseCommit));
 });
 
 agentRouter.get('/sessions/:id/changes/diff', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (!session) return;
+  if (!session || !requireWorktree(session, res)) return;
   const parsed = pathSchema.safeParse({ path: req.query.path });
   if (!parsed.success) return invalid(res, parsed.error);
   await reviewing(res, () => fileDiff(session.worktreePath, parsed.data.path));
@@ -265,7 +433,7 @@ agentRouter.get('/sessions/:id/changes/diff', async (req: Request, res: Response
 for (const [action, apply] of [['keep', keepFile], ['undo', undoFile]] as const) {
   agentRouter.post(`/sessions/:id/changes/${action}`, async (req: Request, res: Response) => {
     const session = sessionOr404(req, res);
-    if (!session) return;
+    if (!session || !requireWorktree(session, res)) return;
     const parsed = pathSchema.safeParse(req.body);
     if (!parsed.success) return invalid(res, parsed.error);
     await reviewing(res, async () => {
@@ -277,7 +445,7 @@ for (const [action, apply] of [['keep', keepFile], ['undo', undoFile]] as const)
 
 agentRouter.post('/sessions/:id/changes/undo-all', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (!session) return;
+  if (!session || !requireWorktree(session, res)) return;
   await reviewing(res, async () => {
     await undoAll(session.worktreePath);
     return listChanges(session.worktreePath, session.baseCommit);
@@ -286,7 +454,7 @@ agentRouter.post('/sessions/:id/changes/undo-all', async (req: Request, res: Res
 
 agentRouter.post('/sessions/:id/commit', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (!session) return;
+  if (!session || !requireWorktree(session, res)) return;
   const parsed = commitSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   await reviewing(res, async () => {
@@ -297,7 +465,7 @@ agentRouter.post('/sessions/:id/commit', async (req: Request, res: Response) => 
 
 agentRouter.get('/sessions/:id/commits/:sha', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (!session) return;
+  if (!session || !requireWorktree(session, res)) return;
   const parsed = shaSchema.safeParse({ sha: req.params.sha });
   if (!parsed.success) return invalid(res, parsed.error);
   await reviewing(res, () => commitDetails(session.worktreePath, session.baseCommit, parsed.data.sha));
@@ -305,5 +473,6 @@ agentRouter.get('/sessions/:id/commits/:sha', async (req: Request, res: Response
 
 agentRouter.post('/sessions/:id/commit-draft', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (session) res.json({ message: await draftCommitMessage(session) });
+  if (!session || !requireWorktree(session, res)) return;
+  res.json({ message: await draftCommitMessage(session) });
 });

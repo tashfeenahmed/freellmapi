@@ -114,6 +114,11 @@ describe('resolveInWorkspace', () => {
     fs.symlinkSync(path.join(root, 'real'), path.join(root, 'alias'), 'junction');
     expect(resolveInWorkspace(root, 'alias/a.txt')).toBe(path.join(realRoot(), 'real', 'a.txt'));
   });
+
+  it('rejects an empty workspace root', () => {
+    expect(() => resolveInWorkspace('', 'a.txt')).toThrow(WorkspaceEscapeError);
+    expect(() => resolveInWorkspace('   ', 'a.txt')).toThrow(WorkspaceEscapeError);
+  });
 });
 
 describe('file tools are confined to the workspace', () => {

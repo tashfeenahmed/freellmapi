@@ -70,6 +70,8 @@ export interface AgentMessage {
   name?: string;
   tool_call_id?: string;
   tool_calls?: OpenAIToolCall[];
+  model?: string;
+  reasoning?: string;
   timestamp?: number;
 }
 
@@ -131,6 +133,17 @@ export interface AgentToolResultEvent {
 export interface AgentMessageEvent {
   role: Role;
   content: string;
+  model?: string;
+  reasoning?: string;
+}
+
+export interface AgentPhaseEvent {
+  phase: string;
+  detail?: string;
+}
+
+export interface AgentDeltaEvent {
+  text: string;
 }
 
 export interface AgentFinishEvent {
@@ -142,6 +155,9 @@ export interface AgentLoopEvents {
   tool_call: [AgentToolCallEvent];
   tool_result: [AgentToolResultEvent];
   message: [AgentMessageEvent];
+  phase: [AgentPhaseEvent];
+  reasoning_delta: [AgentDeltaEvent];
+  message_delta: [AgentDeltaEvent];
   approval_required: [AgentApprovalEvent];
   finish: [AgentFinishEvent];
   error: [Error];

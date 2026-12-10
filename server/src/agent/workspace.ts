@@ -30,6 +30,9 @@ function isMissing(err: unknown): boolean {
  * tail is appended. A dangling link counts as an escape.
  */
 export function resolveInWorkspace(root: string, target: string): string {
+  if (!root || !root.trim()) {
+    throw new WorkspaceEscapeError(target);
+  }
   const lexicalRoot = path.resolve(root);
   const realRoot = fs.realpathSync.native(lexicalRoot);
   const absolute = path.resolve(lexicalRoot, target);

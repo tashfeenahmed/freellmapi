@@ -3,8 +3,8 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
 
-import { AgentLoop } from '../../agent/index.js';
-import type { AgentLoopOptions, OpenAIToolCall, ParsedToolCall, ToolResult } from '../../agent/index.js';
+import { AgentLoop, createSubagentTool } from '../../agent/index.js';
+import type { AgentLoopOptions, AgentMessage, OpenAIToolCall, ParsedToolCall, ToolResult } from '../../agent/index.js';
 
 type Reply = { content?: string; tool_calls?: OpenAIToolCall[] };
 
@@ -377,5 +377,131 @@ describe('AgentLoop', () => {
       { role: 'tool', id: 'call_a', content: 'first done' },
       { role: 'tool', id: 'call_b', content: 'Cancelled by the user.' },
     ]);
+  });
+
+  it('streams SSE deltas, extracts reasoning and X-Routed-Via model attribution', async () => {
+    const encoder = new TextEncoder();
+    const sseBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const chunks = [
+          'data: {"model":"fallback-m","choices":[{"delta":{"reasoning_content":"Plan step 1. "}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"<think>Inspecting carefully.</think>Final "}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"answer."}}]}\n\n',
+          'data: [DONE]\n\n',
+        ];
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    });
+    const fetchImpl = vi.fn(async () => {
+      return new Response(sseBody, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream', 'X-Routed-Via': 'groq/llama-3.3-70b' },
+      });
+    }) as unknown as typeof fetch;
+
+    const phases: string[] = [];
+    const rDeltas: string[] = [];
+    const mDeltas: string[] = [];
+    const emitted: Array<{ content: string; model?: string; reasoning?: string }> = [];
+
+    const loop = new AgentLoop(baseOptions({ fetchImpl }));
+    loop.on('phase', (p) => phases.push(p.phase));
+    loop.on('reasoning_delta', (d) => rDeltas.push(d.text));
+    loop.on('message_delta', (d) => mDeltas.push(d.text));
+    loop.on('message', (m) => emitted.push({ content: m.content, model: m.model, reasoning: m.reasoning }));
+
+    const result = await loop.run('Explain this', []);
+    expect(result.ok).toBe(true);
+    expect(result.output).toBe('Final answer.');
+    expect(phases).toEqual(['thinking', 'responding']);
+    expect(rDeltas.join('')).toBe('Plan step 1. Inspecting carefully.');
+    expect(mDeltas.join('')).toBe('Final answer.');
+    expect(emitted).toEqual([
+      {
+        content: 'Final answer.',
+        model: 'groq/llama-3.3-70b',
+        reasoning: 'Plan step 1. \nInspecting carefully.',
+      },
+    ]);
+    const saved = result.messages.find((m: AgentMessage) => m.role === 'assistant');
+    expect(saved?.model).toBe('groq/llama-3.3-70b');
+    expect(saved?.reasoning).toBe('Plan step 1. \nInspecting carefully.');
+  });
+
+  it('runs consecutive read-only tool calls in parallel and preserves result order', async () => {
+    await fs.writeFile(path.join(tempDir, 'a.txt'), 'alpha');
+    await fs.writeFile(path.join(tempDir, 'b.txt'), 'beta');
+    const started: string[] = [];
+    let releaseFirst!: () => void;
+    const gate = new Promise<void>((r) => {
+      releaseFirst = r;
+    });
+
+    const slowRead = {
+      name: 'read_file',
+      description: 'read',
+      parameters: { type: 'object' as const, properties: { path: { type: 'string' } } },
+      execute: async (args: Record<string, unknown>) => {
+        const p = String(args.path);
+        started.push(p);
+        if (p === 'a.txt') await gate;
+        else releaseFirst();
+        return { success: true, output: `read:${p}` };
+      },
+    };
+
+    const { fetchImpl, bodies } = scriptedFetch([
+      {
+        tool_calls: [
+          toolCall('c1', 'read_file', { path: 'a.txt' }),
+          toolCall('c2', 'read_file', { path: 'b.txt' }),
+        ],
+      },
+      { content: 'Both read.' },
+    ]);
+
+    const result = await new AgentLoop(baseOptions({ fetchImpl, tools: [slowRead] })).run('Read both', []);
+    expect(result.ok).toBe(true);
+    expect(started).toEqual(['a.txt', 'b.txt']);
+    expect(bodies[1].messages.slice(-2).map((m: any) => m.content)).toEqual(['read:a.txt', 'read:b.txt']);
+  });
+
+  it('runs a read-only spawn_subagent loop and omits mutating tools', async () => {
+    await fs.writeFile(path.join(tempDir, 'info.txt'), 'subagent-data');
+    const seenToolNames: string[][] = [];
+    let step = 0;
+    const fetchImpl = vi.fn(async (_url: any, init: any) => {
+      const body = JSON.parse(init.body);
+      seenToolNames.push((body.tools ?? []).map((t: any) => t.function.name));
+      step++;
+      if (step === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { tool_calls: [toolCall('s1', 'read_file', { path: 'info.txt' })] } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json', 'X-Routed-Via': 'openrouter/qwen' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: 'Found subagent-data in info.txt.' } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json', 'X-Routed-Via': 'openrouter/qwen' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const tool = createSubagentTool({
+      gatewayUrl: 'http://127.0.0.1:3001/v1',
+      apiKey: 'k',
+      defaultModel: 'auto',
+      fetchImpl,
+    });
+    const out = await tool.execute({ task: 'Find info', role: 'explore' }, { workspaceDir: tempDir });
+    expect(out.success).toBe(true);
+    expect(out.output).toContain('[explore via openrouter/qwen]');
+    expect(out.output).toContain('Found subagent-data in info.txt.');
+    expect(seenToolNames[0]).toEqual(['read_file', 'glob_search', 'grep_search', 'list_directory']);
+
+    const noRepo = await tool.execute({ task: 'Find info' }, { workspaceDir: '' });
+    expect(noRepo.success).toBe(false);
   });
 });

@@ -5,7 +5,7 @@
 // still flagged as running as interrupted.
 
 import type { Response } from 'express';
-import { AgentLoop, resolveInWorkspace } from '../agent/index.js';
+import { AgentLoop, createDefaultTools, createSubagentTool, resolveInWorkspace } from '../agent/index.js';
 import type { ParsedToolCall } from '../agent/index.js';
 import {
   getAgentSession,
@@ -20,7 +20,10 @@ import { listChanges } from './agent-changes.js';
 
 export type AgentFrame =
   | { type: 'status'; status: AgentSessionStatus }
-  | { type: 'message'; role: string; content: string }
+  | { type: 'phase'; phase: string; detail?: string }
+  | { type: 'reasoning_delta'; text: string }
+  | { type: 'message_delta'; text: string }
+  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
   | { type: 'approval_required'; callId: string; command: string; cwd: string }
@@ -47,7 +50,14 @@ const SYSTEM_PROMPT = [
   'who decides which changes to keep. Shell commands may need the user\'s approval before they run;',
   'if a command is denied, continue without it or explain what you need.',
   'Read the relevant code before changing it, keep changes focused on the request,',
+  'use spawn_subagent when parallel exploration or review in a fresh read-only context will speed up larger tasks,',
   'and finish with a short plain summary of what you changed.',
+].join(' ');
+
+const CHAT_SYSTEM_PROMPT = [
+  'You are a helpful coding and software engineering assistant.',
+  'This session is not attached to a local git repository yet, so no filesystem or shell tools are available.',
+  'Help the user brainstorm, plan, debug, or draft code; they can attach a repository later when ready to edit files.',
 ].join(' ');
 
 // Tools whose result can change the worktree.
@@ -172,26 +182,49 @@ export function startTurn(session: AgentSessionRecord, prompt: string): boolean 
 
 async function runTurn(session: AgentSessionRecord, prompt: string, entry: RuntimeEntry, abort: AbortController): Promise<void> {
   const { id, worktreePath } = session;
+  const hasWorktree = Boolean(worktreePath);
   const { gatewayUrl, apiKey } = gatewayConfig();
   const loop = new AgentLoop({
     gatewayUrl,
     apiKey,
     model: session.model,
-    workspaceDir: worktreePath,
-    systemPrompt: SYSTEM_PROMPT,
-    requireApproval: session.allowCommands ? new Set() : new Set(['run_command']),
+    workspaceDir: hasWorktree ? worktreePath : '',
+    systemPrompt: hasWorktree ? SYSTEM_PROMPT : CHAT_SYSTEM_PROMPT,
+    tools: hasWorktree
+      ? [
+          ...createDefaultTools(),
+          createSubagentTool({
+            gatewayUrl,
+            apiKey,
+            defaultModel: session.model,
+            fetchImpl: gatewayFetch,
+          }),
+        ]
+      : [],
+    requireApproval: hasWorktree && !session.allowCommands ? new Set(['run_command']) : new Set(),
     approve: (call) => askApproval(id, entry, call, worktreePath),
     fetchImpl: gatewayFetch,
   });
 
   // Change counts run one after another and finish before the turn's last status frame.
   let changes = Promise.resolve();
-  loop.on('message', (m) => broadcast(id, { type: 'message', role: m.role, content: m.content }));
+  loop.on('phase', (p) => broadcast(id, { type: 'phase', phase: p.phase, ...(p.detail ? { detail: p.detail } : {}) }));
+  loop.on('reasoning_delta', (d) => broadcast(id, { type: 'reasoning_delta', text: d.text }));
+  loop.on('message_delta', (d) => broadcast(id, { type: 'message_delta', text: d.text }));
+  loop.on('message', (m) =>
+    broadcast(id, {
+      type: 'message',
+      role: m.role,
+      content: m.content,
+      ...(m.model ? { model: m.model } : {}),
+      ...(m.reasoning ? { reasoning: m.reasoning } : {}),
+    }),
+  );
   loop.on('tool_call', (c) => broadcast(id, { type: 'tool_call', id: c.id, name: c.name, args: c.args }));
   loop.on('tool_result', (r) => {
     const output = r.result.output ?? r.result.error ?? '';
     broadcast(id, { type: 'tool_result', id: r.id, name: r.name, ok: r.result.success, output });
-    if (CHANGING_TOOLS.has(r.name)) {
+    if (hasWorktree && CHANGING_TOOLS.has(r.name)) {
       changes = changes.then(async () => {
         try {
           const set = await listChanges(worktreePath, session.baseCommit);

@@ -250,10 +250,21 @@ describe('agent sessions', () => {
     }
   }, GIT_TIMEOUT);
 
-  it('rejects a body without repoPath', async () => {
-    const res = await api('POST', '/api/agent/sessions', { title: 'x' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.type).toBe('invalid_request_error');
+  it('creates an independent chat session without repoPath and deletes it cleanly', async () => {
+    const res = await api('POST', '/api/agent/sessions', { title: 'Quick chat' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      title: 'Quick chat',
+      repoPath: '',
+      worktreePath: '',
+      branch: '',
+      baseCommit: '',
+      hasNodeModules: false,
+    });
+    const del = await api('DELETE', `/api/agent/sessions/${res.body.id}`);
+    expect(del.status).toBe(200);
+    expect(del.body).toEqual({ branchDeleted: false });
+    expect((await api('GET', `/api/agent/sessions/${res.body.id}`)).status).toBe(404);
   });
 
   it('answers 404 for an unknown session', async () => {
@@ -565,5 +576,160 @@ describe('agent changes', () => {
     const draft = await api('POST', `/api/agent/sessions/${session.id}/commit-draft`);
     expect(draft.status).toBe(200);
     expect(draft.body).toEqual({ message: 'Agent changes' });
+  }, GIT_TIMEOUT);
+});
+
+describe('chat-only sessions and attach-repo', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('runs a tool-free chat turn, then attaches a git repo while preserving history', async () => {
+    const created = await api('POST', '/api/agent/sessions', { title: 'Design idea' });
+    expect(created.status).toBe(200);
+    const id = created.body.id;
+
+    expect((await api('GET', `/api/agent/sessions/${id}/changes`)).body).toEqual({ uncommitted: [], commits: [] });
+    const diffErr = await api('GET', `/api/agent/sessions/${id}/changes/diff?path=README.md`);
+    expect(diffErr.status).toBe(409);
+    expect(diffErr.body.error.type).toBe('no_worktree');
+
+    const { bodies } = stubGateway([{ content: 'Let us plan the refactor first.' }]);
+    const events = await openEvents(id);
+    try {
+      const prompt = await api('POST', `/api/agent/sessions/${id}/prompt`, { prompt: 'How should we split this?' });
+      expect(prompt.status).toBe(202);
+      await events.waitForStatusAfter('message', 'idle');
+    } finally {
+      events.close();
+    }
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].tools).toBeUndefined();
+    expect(bodies[0].tool_choice).toBeUndefined();
+    expect(bodies[0].messages[0].content).not.toContain('## Tool Calling Instructions');
+
+    const repo = newRepo();
+    const attached = await api('POST', `/api/agent/sessions/${id}/attach-repo`, { repoPath: repo.dir });
+    expect(attached.status).toBe(200);
+    expect(attached.body.branch).toBe('agent/design-idea');
+    expect(fs.existsSync(attached.body.worktreePath)).toBe(true);
+
+    const again = await api('POST', `/api/agent/sessions/${id}/attach-repo`, { repoPath: repo.dir });
+    expect(again.status).toBe(409);
+    expect(again.body.error.type).toBe('already_attached');
+
+    const detail = await api('GET', `/api/agent/sessions/${id}`);
+    expect(detail.body.messages.map((m: any) => m.content)).toEqual([
+      'How should we split this?',
+      'Let us plan the refactor first.',
+    ]);
+
+    const nextGateway = stubGateway([{ content: 'Now editing in the worktree.' }]);
+    const events2 = await openEvents(id);
+    try {
+      await api('POST', `/api/agent/sessions/${id}/prompt`, { prompt: 'Now inspect README.md' });
+      await events2.waitForStatusAfter('message', 'idle');
+    } finally {
+      events2.close();
+    }
+    expect(nextGateway.bodies[0].tools).toHaveLength(8);
+    expect(nextGateway.bodies[0].tools.map((t: any) => t.function.name)).toContain('spawn_subagent');
+    expect(nextGateway.bodies[0].messages.some((m: any) => m.content === 'How should we split this?')).toBe(true);
+  }, GIT_TIMEOUT);
+});
+
+describe('agent projects and routed model attribution', () => {
+  it('manages projects, moves chats into projects, attaches using project repo, and deletes safely', async () => {
+    const nonGit = fs.mkdtempSync(path.join(os.tmpdir(), 'freellm-not-git-'));
+    try {
+      const badProj = await api('POST', '/api/agent/projects', { name: 'Bad', repoPath: nonGit });
+      expect(badProj.status).toBe(400);
+      expect(badProj.body.error.type).toBe('not_a_git_repo');
+    } finally {
+      fs.rmSync(nonGit, { recursive: true, force: true });
+    }
+
+    const repo = newRepo();
+    const createdProj = await api('POST', '/api/agent/projects', { name: 'Backend Core', repoPath: repo.dir });
+    expect(createdProj.status).toBe(200);
+    expect(createdProj.body.name).toBe('Backend Core');
+    expect(createdProj.body.repoPath).toBe(fs.realpathSync(repo.dir));
+
+    const listProj = await api('GET', '/api/agent/projects');
+    expect(listProj.status).toBe(200);
+    expect(listProj.body.some((p: any) => p.id === createdProj.body.id)).toBe(true);
+
+    const renamedProj = await api('PATCH', `/api/agent/projects/${createdProj.body.id}`, { name: 'API Core' });
+    expect(renamedProj.status).toBe(200);
+    expect(renamedProj.body.name).toBe('API Core');
+
+    // Create independent chat, move into project, then attach repo inheriting project's repoPath
+    const chat = await api('POST', '/api/agent/sessions', { title: 'Independent' });
+    expect(chat.status).toBe(200);
+    expect(chat.body.projectId).toBe('');
+
+    const moved = await api('PATCH', `/api/agent/sessions/${chat.body.id}`, {
+      title: 'Moved Idea',
+      projectId: createdProj.body.id,
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.body.projectId).toBe(createdProj.body.id);
+
+    const missingProj = await api('PATCH', `/api/agent/sessions/${chat.body.id}`, { projectId: 'missing-proj' });
+    expect(missingProj.status).toBe(404);
+
+    // Run a chat turn returning SSE with X-Routed-Via & reasoning, verify persisted attribution
+    const encoder = new TextEncoder();
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith(base)) return realFetch(input, init);
+      const stream = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(
+            encoder.encode(
+              'data: {"choices":[{"delta":{"reasoning_content":"Thinking first.","content":"Routed answer."}}]}\n\n',
+            ),
+          );
+          c.enqueue(encoder.encode('data: [DONE]\n\n'));
+          c.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream', 'X-Routed-Via': 'cerebras/llama-3.3-70b' },
+      });
+    }) as typeof fetch;
+
+    const events = await openEvents(chat.body.id);
+    try {
+      const prompt = await api('POST', `/api/agent/sessions/${chat.body.id}/prompt`, { prompt: 'Say hi' });
+      expect(prompt.status).toBe(202);
+      await events.waitForStatusAfter('message', 'idle');
+      const frames = (events as any).frames as Array<{ type: string; model?: string; reasoning?: string }>;
+      const msgFrame = frames?.find((f) => f.type === 'message' && f.model);
+      if (msgFrame) expect(msgFrame.model).toBe('cerebras/llama-3.3-70b');
+    } finally {
+      events.close();
+    }
+
+    const detail = await api('GET', `/api/agent/sessions/${chat.body.id}`);
+    const lastAssistant = [...detail.body.messages].reverse().find((m: any) => m.role === 'assistant');
+    expect(lastAssistant?.model).toBe('cerebras/llama-3.3-70b');
+    expect(lastAssistant?.reasoning).toBe('Thinking first.');
+
+    // Attach repo without body.repoPath — inherits project's repoPath
+    const attached = await api('POST', `/api/agent/sessions/${chat.body.id}/attach-repo`, {});
+    expect(attached.status).toBe(200);
+    expect(attached.body.repoPath).toBe(fs.realpathSync(repo.dir));
+
+    // Delete project: session stays intact with projectId reset to ''
+    const delProj = await api('DELETE', `/api/agent/projects/${createdProj.body.id}`);
+    expect(delProj.status).toBe(200);
+    expect(delProj.body).toEqual({ deleted: true });
+
+    const afterDel = await api('GET', `/api/agent/sessions/${chat.body.id}`);
+    expect(afterDel.status).toBe(200);
+    expect(afterDel.body.projectId).toBe('');
   }, GIT_TIMEOUT);
 });

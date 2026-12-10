@@ -29,6 +29,17 @@ export function formatSystemPromptWithTools(
   tools: ToolDefinition[],
   basePrompt: string = 'You are an autonomous AI software engineering assistant.',
 ): string {
+  const formatting = `## Response Formatting
+Respond in GitHub-flavored Markdown:
+- Use headings and bullet points where they help.
+- Put code, configs, diffs and terminal output in fenced code blocks with a language identifier. When showing a file, put its path at the top of the block.
+- Render directory structures as a tree inside a \`\`\`text block.
+- End with a short summary of what you did and the outcome.`;
+
+  if (tools.length === 0) {
+    return `${basePrompt}\n\n${formatting}\n`;
+  }
+
   const toolDescriptions = tools
     .map((t) => `### ${t.name}
 Description: ${t.description}
@@ -38,12 +49,7 @@ ${JSON.stringify(t.parameters, null, 2)}`)
 
   return `${basePrompt}
 
-## Response Formatting
-Respond in GitHub-flavored Markdown:
-- Use headings and bullet points where they help.
-- Put code, configs, diffs and terminal output in fenced code blocks with a language identifier. When showing a file, put its path at the top of the block.
-- Render directory structures as a tree inside a \`\`\`text block.
-- End with a short summary of what you did and the outcome.
+${formatting}
 
 ## Tool Calling Instructions
 You have access to the following tools to inspect, modify, and execute commands in the project:
