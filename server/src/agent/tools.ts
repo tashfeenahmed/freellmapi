@@ -491,40 +491,48 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
       return { success: false, error: `Could not read file for editing at "${filePath}": ${message}` };
     }
 
-    let modifiedContent = originalContent;
+    // Match on LF text whatever the file uses, so a CRLF checkout (git's
+    // autocrlf on Windows) takes the same targets the model reads back, then
+    // write the file back with its own line endings.
+    const crlf = originalContent.includes('\r\n');
+    const toLf = (text: string) => (crlf ? text.replace(/\r\n/g, '\n') : text);
+    let modifiedContent = toLf(originalContent);
     let replacementsMade = 0;
 
     // Apply batch edits if provided
     if (Array.isArray(edits) && edits.length > 0) {
       for (const edit of edits) {
         if (!edit.target) continue;
-        if (!modifiedContent.includes(edit.target)) {
+        const editTarget = toLf(edit.target);
+        if (!modifiedContent.includes(editTarget)) {
           return {
             success: false,
             error: `Target text not found in "${filePath}":\n"""\n${edit.target}\n"""`,
           };
         }
         // A replacer function keeps `$&`, `$$` and friends in the replacement literal.
-        const editReplacement = edit.replacement ?? '';
-        modifiedContent = modifiedContent.replace(edit.target, () => editReplacement);
+        const editReplacement = toLf(edit.replacement ?? '');
+        modifiedContent = modifiedContent.replace(editTarget, () => editReplacement);
         replacementsMade++;
       }
     }
     // Apply single target/replacement
     else if (target !== undefined && replacement !== undefined) {
-      if (!modifiedContent.includes(target)) {
+      const lfTarget = toLf(target);
+      if (!modifiedContent.includes(lfTarget)) {
         return {
           success: false,
           error: `Target text not found in "${filePath}". Ensure exact whitespace and newline matches.\nTarget snippet:\n"""\n${target}\n"""`,
         };
       }
-      modifiedContent = modifiedContent.replace(target, () => replacement);
+      const lfReplacement = toLf(replacement);
+      modifiedContent = modifiedContent.replace(lfTarget, () => lfReplacement);
       replacementsMade = 1;
     }
     // Apply unified diff patch
     else if (patch) {
       try {
-        const applied = applyUnifiedPatch(modifiedContent, patch);
+        const applied = applyUnifiedPatch(modifiedContent, toLf(patch));
         modifiedContent = applied.text;
         replacementsMade = applied.hunks;
       } catch (err: unknown) {
@@ -538,6 +546,7 @@ export const editFileTool: ToolDefinition<EditFileArgs> = {
       };
     }
 
+    if (crlf) modifiedContent = modifiedContent.replace(/\n/g, '\r\n');
     try {
       await fs.writeFile(fullPath, modifiedContent, 'utf8');
       const diff = computeUnifiedDiff(filePath, originalContent, modifiedContent);

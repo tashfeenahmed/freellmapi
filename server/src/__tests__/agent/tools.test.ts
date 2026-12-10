@@ -207,6 +207,27 @@ describe('write_file edge cases', () => {
 });
 
 describe('edit_file edge cases', () => {
+  it('matches LF targets in a CRLF file and keeps the file CRLF', async () => {
+    const filePath = 'cart.js';
+    await fs.writeFile(path.join(tempDir, filePath), 'export function a() {\r\n  return 1\r\n}\r\n')
+
+    const single = await editFileTool.execute(
+      { path: filePath, target: '  return 1\n}', replacement: '  return 2\n}\n\nexport const b = 3' },
+      { workspaceDir: tempDir },
+    );
+    expect(single.success).toBe(true);
+    expect(await fs.readFile(path.join(tempDir, filePath), 'utf8')).toBe(
+      'export function a() {\r\n  return 2\r\n}\r\n\r\nexport const b = 3\r\n',
+    );
+
+    const batch = await editFileTool.execute(
+      { path: filePath, edits: [{ target: 'a() {\n', replacement: 'a(): number {\n' }] },
+      { workspaceDir: tempDir },
+    );
+    expect(batch.success).toBe(true);
+    expect(await fs.readFile(path.join(tempDir, filePath), 'utf8')).toContain('a(): number {\r\n');
+  });
+
   it('applies batch edits in sequence', async () => {
     const filePath = 'batch.txt';
     await fs.writeFile(path.join(tempDir, filePath), 'foo bar baz qux');
