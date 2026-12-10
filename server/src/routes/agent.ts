@@ -7,8 +7,8 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import {
   attachAgentSessionRepo,
@@ -46,12 +46,14 @@ import {
 } from '../agent/index.js';
 import { git } from '../services/agent-git.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
+import { FolderRefusedError, folderRefusal, prepareFolder, removeFolderSnapshot } from '../services/agent-folder.js';
 import {
   CommitNotFoundError,
   NothingKeptError,
   commitDetails,
   commitKept,
   fileDiff,
+  acceptFile,
   keepFile,
   listChanges,
   undoAll,
@@ -147,6 +149,8 @@ function toDTO(s: AgentSessionRecord) {
     model: s.model,
     repoPath: s.repoPath,
     worktreePath: s.worktreePath,
+    /** Where the agent works: its own git worktree, directly in a plain folder, or nowhere (an older chat). */
+    kind: isFolderSession(s) ? 'folder' : s.worktreePath ? 'worktree' : 'chat',
     branch: s.branch,
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
@@ -163,7 +167,11 @@ function toDTO(s: AgentSessionRecord) {
   };
 }
 
-/** Ensures a session has a worktree attached before serving git/diff actions. */
+/** A session working directly in a plain folder (tracked by a snapshot, no branch). */
+export function isFolderSession(s: Pick<AgentSessionRecord, 'worktreePath' | 'repoPath' | 'branch'>): boolean {
+  return Boolean(s.worktreePath) && !s.branch && s.worktreePath === s.repoPath;
+}
+
 /** True when the session had a worktree whose folder has since been deleted from disk. */
 export function worktreeMissing(session: AgentSessionRecord): boolean {
   return Boolean(session.worktreePath) && !existsSync(session.worktreePath);
@@ -191,9 +199,21 @@ function turnAllowed(session: AgentSessionRecord, res: Response): boolean {
   return false;
 }
 
-/** Validates a local git repository and cuts a session worktree, or sends the HTTP error. */
-async function prepareWorktree(
-  repoPath: string,
+/** True when `target` is an existing directory. */
+function isDirectory(target: string): boolean {
+  try {
+    return statSync(target).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Prepares where a session works, or sends the HTTP error: a new worktree for
+ * a git repository, or the folder itself (tracked by a snapshot) for a plain folder.
+ */
+async function prepareWorkspace(
+  target: string,
   title: string,
   res: Response,
 ): Promise<{ repoPath: string; worktreePath: string; branch: string; baseCommit: string } | null> {
@@ -201,13 +221,25 @@ async function prepareWorktree(
     fail(res, 503, 'git_missing', 'git was not found on this computer. Install git and try again.');
     return null;
   }
-  const repoTop = await repoTopLevel(repoPath);
-  if (!repoTop) {
-    fail(res, 400, 'not_a_git_repo', 'That folder is not inside a git repository.');
+  const repoTop = await repoTopLevel(target);
+  if (repoTop) {
+    const wt = await createWorktree({ repoPath: repoTop, title });
+    return { repoPath: repoTop, worktreePath: wt.worktreePath, branch: wt.branch, baseCommit: wt.baseCommit };
+  }
+  if (!isDirectory(target)) {
+    fail(res, 400, 'folder_not_found', 'That folder does not exist.');
     return null;
   }
-  const wt = await createWorktree({ repoPath: repoTop, title });
-  return { repoPath: repoTop, worktreePath: wt.worktreePath, branch: wt.branch, baseCommit: wt.baseCommit };
+  try {
+    const { folder, baseCommit } = await prepareFolder(target);
+    return { repoPath: folder, worktreePath: folder, branch: '', baseCommit };
+  } catch (err) {
+    if (err instanceof FolderRefusedError) {
+      fail(res, 400, 'folder_refused', err.message);
+      return null;
+    }
+    throw err;
+  }
 }
 
 /** The session named by `:id`, or a 404 already sent. */
@@ -245,7 +277,10 @@ agentRouter.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-/** Validates a non-empty repoPath resolves to a git repository root, or answers with 400/503. */
+/**
+ * Validates a project's non-empty repoPath: a git repository resolves to its
+ * root, a plain folder to itself. Answers with 400/503 otherwise.
+ */
 async function resolveRepoOrFail(repoPath: string, res: Response): Promise<string | null> {
   if (!repoPath) return '';
   if (!(await gitAvailable())) {
@@ -253,11 +288,17 @@ async function resolveRepoOrFail(repoPath: string, res: Response): Promise<strin
     return null;
   }
   const repoTop = await repoTopLevel(repoPath);
-  if (!repoTop) {
-    fail(res, 400, 'not_a_git_repo', 'That folder is not inside a git repository.');
+  if (repoTop) return repoTop;
+  if (!isDirectory(repoPath)) {
+    fail(res, 400, 'folder_not_found', 'That folder does not exist.');
     return null;
   }
-  return repoTop;
+  const refusal = folderRefusal(repoPath);
+  if (refusal) {
+    fail(res, 400, 'folder_refused', refusal);
+    return null;
+  }
+  return resolve(repoPath);
 }
 
 /** Validates an optional projectId (empty string unassigns). Answers 404 when missing. */
@@ -339,7 +380,7 @@ const SEED_MESSAGE_CHARS = 100_000;
 
 const createSchema = z.object({
   // Every new session works in a repository; chat without one is the Playground's job.
-  repoPath: z.string().trim().min(1, 'Choose a git repository for this session.').max(4096),
+  repoPath: z.string().trim().min(1, 'Choose a folder or git repository for this session.').max(4096),
   /** An earlier conversation (from the Playground) the session carries on from. */
   seed: z.array(z.object({
     role: z.enum(['user', 'assistant']),
@@ -373,7 +414,7 @@ agentRouter.post('/sessions', async (req: Request, res: Response) => {
   if (projectId === undefined) return;
 
   const title = parsed.data.title ?? DEFAULT_TITLE;
-  const repo = await prepareWorktree(parsed.data.repoPath, title, res);
+  const repo = await prepareWorkspace(parsed.data.repoPath, title, res);
   if (!repo) return;
 
   let session = createAgentSession({
@@ -404,7 +445,7 @@ agentRouter.post('/sessions/:id/attach-repo', async (req: Request, res: Response
   if (!targetRepo) {
     return fail(res, 400, 'invalid_request_error', 'repoPath: Required');
   }
-  const wt = await prepareWorktree(targetRepo, session.title || DEFAULT_TITLE, res);
+  const wt = await prepareWorkspace(targetRepo, session.title || DEFAULT_TITLE, res);
   if (!wt) return;
   const updated = attachAgentSessionRepo(session.id, wt);
   res.json(toDTO(updated));
@@ -430,6 +471,13 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
   // Never remove a worktree a command may still be running in.
   if (!(await disposeSession(session.id))) {
     return fail(res, 409, 'session_busy', 'The agent turn is still stopping. Try again in a moment.');
+  }
+  if (isFolderSession(session)) {
+    deleteAgentSession(session.id);
+    // The folder stays as it is. Its snapshot goes once no session works there.
+    const stillUsed = listAgentSessions().some((s) => s.worktreePath === session.worktreePath);
+    if (!stillUsed) await removeFolderSnapshot(session.worktreePath);
+    return res.json({ branchDeleted: false });
   }
   const result = session.worktreePath
     ? await removeWorktree({
@@ -701,6 +749,12 @@ agentRouter.put('/sessions/:id/guardrails', (req: Request, res: Response) => {
 // ── Changes ───────────────────────────────────────────────────────────────────
 
 const pathSchema = z.object({ path: z.string().min(1).max(4096) });
+
+/** The session's changes. A folder session's kept changes are already accepted, so it lists no commits. */
+async function changesOf(session: AgentSessionRecord) {
+  const changes = await listChanges(session.worktreePath, session.baseCommit);
+  return isFolderSession(session) ? { ...changes, commits: [] } : changes;
+}
 const commitSchema = z.object({ message: z.string().trim().min(1).max(10_000), allowSecrets: z.boolean().optional() });
 const shaSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/, 'expected a commit id') });
 
@@ -708,7 +762,7 @@ agentRouter.get('/sessions/:id/changes', async (req: Request, res: Response) => 
   const session = sessionOr404(req, res);
   if (!session) return;
   if (!session.worktreePath || worktreeMissing(session)) return res.json({ uncommitted: [], commits: [] });
-  await reviewing(res, () => listChanges(session.worktreePath, session.baseCommit));
+  await reviewing(res, () => changesOf(session));
 });
 
 agentRouter.get('/sessions/:id/changes/diff', async (req: Request, res: Response) => {
@@ -719,15 +773,17 @@ agentRouter.get('/sessions/:id/changes/diff', async (req: Request, res: Response
   await reviewing(res, () => fileDiff(session.worktreePath, parsed.data.path));
 });
 
-for (const [action, apply] of [['keep', keepFile], ['undo', undoFile]] as const) {
+for (const action of ['keep', 'undo'] as const) {
   agentRouter.post(`/sessions/:id/changes/${action}`, async (req: Request, res: Response) => {
     const session = sessionOr404(req, res);
     if (!session || !requireWorktree(session, res)) return;
     const parsed = pathSchema.safeParse(req.body);
     if (!parsed.success) return invalid(res, parsed.error);
+    // A folder has no branch to commit to, so keeping a change accepts it outright.
+    const apply = action === 'undo' ? undoFile : isFolderSession(session) ? acceptFile : keepFile;
     await reviewing(res, async () => {
       await apply(session.worktreePath, parsed.data.path);
-      return listChanges(session.worktreePath, session.baseCommit);
+      return changesOf(session);
     });
   });
 }
@@ -737,13 +793,16 @@ agentRouter.post('/sessions/:id/changes/undo-all', async (req: Request, res: Res
   if (!session || !requireWorktree(session, res)) return;
   await reviewing(res, async () => {
     await undoAll(session.worktreePath);
-    return listChanges(session.worktreePath, session.baseCommit);
+    return changesOf(session);
   });
 });
 
 agentRouter.post('/sessions/:id/commit', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session || !requireWorktree(session, res)) return;
+  if (isFolderSession(session)) {
+    return fail(res, 409, 'folder_session', 'This session works in a plain folder, which has no branch to commit to. Keep changes instead.');
+  }
   const parsed = commitSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   if (!parsed.data.allowSecrets) {

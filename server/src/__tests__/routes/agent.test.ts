@@ -248,14 +248,79 @@ describe('agent sessions', () => {
     expect(one.body.messages).toEqual([]);
   }, GIT_TIMEOUT);
 
-  it('rejects a folder that is not a git repo', async () => {
+  it('works directly in a plain folder, tracking changes outside it', async () => {
+    const snapshots = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-snapshots-'));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-norepo-'));
+    const previous = process.env.FREELLMAPI_FOLDER_SNAPSHOTS;
+    process.env.FREELLMAPI_FOLDER_SNAPSHOTS = snapshots;
     try {
-      const res = await api('POST', '/api/agent/sessions', { repoPath: dir });
-      expect(res.status).toBe(400);
-      expect(res.body.error.type).toBe('not_a_git_repo');
+      fs.writeFileSync(path.join(dir, 'notes.txt'), 'one\n');
+      fs.writeFileSync(path.join(dir, 'todo.txt'), 'a\n');
+      fs.mkdirSync(path.join(dir, 'node_modules'));
+      fs.writeFileSync(path.join(dir, 'node_modules', 'big.js'), 'x');
+
+      const res = await api('POST', '/api/agent/sessions', { repoPath: dir, title: 'Folder' });
+      expect(res.status).toBe(200);
+      const s = res.body;
+      expect(s.kind).toBe('folder');
+      expect(s.branch).toBe('');
+      expect(fs.realpathSync.native(s.worktreePath)).toBe(fs.realpathSync.native(dir));
+      // Nothing is written into the user's folder.
+      expect(fs.readdirSync(dir).sort()).toEqual(['node_modules', 'notes.txt', 'todo.txt']);
+      expect(fs.readdirSync(snapshots)).toHaveLength(1);
+
+      expect((await api('GET', `/api/agent/sessions/${s.id}/changes`)).body).toEqual({ uncommitted: [], commits: [] });
+      fs.writeFileSync(path.join(dir, 'notes.txt'), 'one\ntwo\n');
+      fs.writeFileSync(path.join(dir, 'todo.txt'), 'b\n');
+      fs.writeFileSync(path.join(dir, 'new.txt'), 'new\n');
+      fs.writeFileSync(path.join(dir, 'node_modules', 'more.js'), 'y');
+      const changed = await api('GET', `/api/agent/sessions/${s.id}/changes`);
+      expect(changed.body.uncommitted.map((c: any) => c.path).sort()).toEqual(['new.txt', 'notes.txt', 'todo.txt']);
+      const diff = await api('GET', `/api/agent/sessions/${s.id}/changes/diff?path=notes.txt`);
+      expect(diff.body.diff).toContain('+two');
+
+      // Keeping accepts the change outright: it leaves the list and survives Undo all.
+      const kept = await api('POST', `/api/agent/sessions/${s.id}/changes/keep`, { path: 'notes.txt' });
+      expect(kept.status).toBe(200);
+      expect(kept.body.uncommitted.map((c: any) => c.path).sort()).toEqual(['new.txt', 'todo.txt']);
+      expect(kept.body.commits).toEqual([]);
+      const undone = await api('POST', `/api/agent/sessions/${s.id}/changes/undo-all`);
+      expect(undone.body.uncommitted).toEqual([]);
+      expect(fs.readFileSync(path.join(dir, 'notes.txt'), 'utf8')).toBe('one\ntwo\n');
+      expect(fs.readFileSync(path.join(dir, 'todo.txt'), 'utf8')).toBe('a\n');
+      expect(fs.existsSync(path.join(dir, 'new.txt'))).toBe(false);
+      expect(fs.existsSync(path.join(dir, 'node_modules', 'more.js'))).toBe(true);
+
+      const commit = await api('POST', `/api/agent/sessions/${s.id}/commit`, { message: 'x' });
+      expect(commit.status).toBe(409);
+      expect(commit.body.error.type).toBe('folder_session');
+
+      // A second session shares the snapshot; it goes only with the last session.
+      const second = await api('POST', '/api/agent/sessions', { repoPath: dir, title: 'Folder 2' });
+      expect(second.body.kind).toBe('folder');
+      expect(fs.readdirSync(snapshots)).toHaveLength(1);
+      expect((await api('DELETE', `/api/agent/sessions/${s.id}`)).status).toBe(200);
+      expect(fs.readdirSync(snapshots)).toHaveLength(1);
+      expect((await api('DELETE', `/api/agent/sessions/${second.body.id}`)).status).toBe(200);
+      expect(fs.readdirSync(snapshots)).toHaveLength(0);
+      expect(fs.readFileSync(path.join(dir, 'notes.txt'), 'utf8')).toBe('one\ntwo\n');
     } finally {
+      if (previous === undefined) delete process.env.FREELLMAPI_FOLDER_SNAPSHOTS;
+      else process.env.FREELLMAPI_FOLDER_SNAPSHOTS = previous;
       fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(snapshots, { recursive: true, force: true });
+    }
+  }, GIT_TIMEOUT);
+
+  it('refuses a missing folder, a drive root and the home folder', async () => {
+    const missing = await api('POST', '/api/agent/sessions', { repoPath: path.join(os.tmpdir(), 'freellmapi-does-not-exist-xyz') });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.type).toBe('folder_not_found');
+    for (const target of [path.parse(os.tmpdir()).root, os.homedir()]) {
+      const res = await api('POST', '/api/agent/sessions', { repoPath: target });
+      expect(res.status).toBe(400);
+      // The home folder may itself be a git repository on some machines.
+      if (res.body.error.type !== 'not_a_git_repo') expect(res.body.error.type).toBe('folder_refused');
     }
   }, GIT_TIMEOUT);
 
@@ -728,9 +793,13 @@ describe('agent projects and routed model attribution', () => {
   it('manages projects, moves chats into projects, attaches using project repo, and deletes safely', async () => {
     const nonGit = fs.mkdtempSync(path.join(os.tmpdir(), 'freellm-not-git-'));
     try {
-      const badProj = await api('POST', '/api/agent/projects', { name: 'Bad', repoPath: nonGit });
+      const folderProj = await api('POST', '/api/agent/projects', { name: 'Folder', repoPath: nonGit });
+      expect(folderProj.status).toBe(200);
+      expect(fs.realpathSync.native(folderProj.body.repoPath)).toBe(fs.realpathSync.native(nonGit));
+      await api('DELETE', `/api/agent/projects/${folderProj.body.id}`);
+      const badProj = await api('POST', '/api/agent/projects', { name: 'Bad', repoPath: path.join(nonGit, 'missing') });
       expect(badProj.status).toBe(400);
-      expect(badProj.body.error.type).toBe('not_a_git_repo');
+      expect(badProj.body.error.type).toBe('folder_not_found');
     } finally {
       fs.rmSync(nonGit, { recursive: true, force: true });
     }

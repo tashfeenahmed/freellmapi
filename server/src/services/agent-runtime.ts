@@ -334,6 +334,7 @@ export async function promptFacts(session: AgentSessionRecord): Promise<PromptFa
   return {
     ...facts,
     worktreePath: session.worktreePath,
+    folder: !session.branch && session.worktreePath === session.repoPath,
     repoPath: session.repoPath,
     branch: session.branch,
     baseCommit: session.baseCommit,

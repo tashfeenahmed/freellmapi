@@ -126,13 +126,13 @@ async function flush() {
   for (let i = 0; i < 5; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) })
 }
 
-async function mount() {
+async function mount(opts: { folder?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   act(() => root.render(
     <QueryClientProvider client={client}>
       <I18nProvider initialLocale="en">
         <WorkbenchEventsProvider sessionId="s1">
-          <ChangesPanel sessionId="s1" />
+          <ChangesPanel sessionId="s1" folder={opts.folder} />
         </WorkbenchEventsProvider>
       </I18nProvider>
     </QueryClientProvider>,
@@ -229,6 +229,16 @@ describe('ChangesPanel', () => {
     expect(posts()).toEqual([{ path: `${S}/changes/undo-all`, body: undefined }])
     expect(rows()).toEqual([])
     expect(container.textContent).toContain('No uncommitted changes')
+  })
+
+  it('in a plain folder, offers no commit or branch history and explains Keep', async () => {
+    await mount({ folder: true })
+    expect(container.textContent).toContain('Changed in this folder')
+    expect(container.textContent).toContain('Keep accepts a change for good')
+    expect(buttonByText('Commit branch…')).toBeUndefined()
+    expect(container.textContent).not.toContain('On this branch')
+    await click(buttonByText('Keep file'))
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/changes/keep', body: { path: 'src/lib/window.ts' } })
   })
 
   it('disables Commit when no file is kept', async () => {

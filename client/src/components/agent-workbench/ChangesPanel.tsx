@@ -26,13 +26,17 @@ import { useWorkbenchEvent } from './workbench-events'
 // The change set shares its query with the page's count; keep, undo and commit
 // answer with a fresh change set, which goes straight into that cache.
 
-export function ChangesPanel({ sessionId }: { sessionId: string }) {
-  return <SessionChanges key={sessionId} sessionId={sessionId} />
+export function ChangesPanel({ sessionId, folder = false }: {
+  sessionId: string
+  /** A plain-folder session: keeping accepts a change outright, and there is no branch to commit. */
+  folder?: boolean
+}) {
+  return <SessionChanges key={sessionId} sessionId={sessionId} folder={folder} />
 }
 
 const changesKey = (sessionId: string) => ['agent', 'changes', sessionId]
 
-function SessionChanges({ sessionId }: { sessionId: string }) {
+function SessionChanges({ sessionId, folder }: { sessionId: string; folder: boolean }) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const changes = useQuery({ queryKey: changesKey(sessionId), queryFn: () => getChanges(sessionId) })
@@ -75,12 +79,12 @@ function SessionChanges({ sessionId }: { sessionId: string }) {
     <section aria-label={t('workbench.changes')} className="flex flex-col gap-5 p-3">
       <div className="space-y-2">
         <h3 className="flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground">
-          {t('workbench.uncommitted')}
+          {t(folder ? 'workbench.folderChanges' : 'workbench.uncommitted')}
           {uncommitted.length > 0 && <Stats additions={additions} deletions={deletions} />}
         </h3>
 
         {uncommitted.length === 0 ? (
-          <p className="px-1 text-sm text-muted-foreground">{t('workbench.noUncommitted')}</p>
+          <p className="px-1 text-sm text-muted-foreground">{t(folder ? 'workbench.noFolderChanges' : 'workbench.noUncommitted')}</p>
         ) : (
           <>
             <ul className="space-y-0.5">
@@ -122,16 +126,19 @@ function SessionChanges({ sessionId }: { sessionId: string }) {
                 {t('workbench.undoAll')}
               </ConfirmButton>
               <span className="flex-1" />
-              <Button size="sm" disabled={busy || keptCount === 0} onClick={() => setCommitOpen(true)}>
-                {t('workbench.commitBranch')}
-              </Button>
+              {!folder && (
+                <Button size="sm" disabled={busy || keptCount === 0} onClick={() => setCommitOpen(true)}>
+                  {t('workbench.commitBranch')}
+                </Button>
+              )}
             </div>
+            {folder && <p className="px-1 text-xs text-muted-foreground">{t('workbench.folderKeepHint')}</p>}
           </>
         )}
         {error && <p role="alert" className="px-1 text-xs text-destructive">{error}</p>}
       </div>
 
-      <div className="space-y-2">
+      {!folder && <div className="space-y-2">
         <h3 className="px-1 text-xs font-medium text-muted-foreground">{t('workbench.onBranch')}</h3>
         {commits.length === 0 ? (
           <p className="px-1 text-sm text-muted-foreground">{t('workbench.noCommits')}</p>
@@ -140,7 +147,7 @@ function SessionChanges({ sessionId }: { sessionId: string }) {
             {commits.map(c => <li key={c.sha}><CommitRow sessionId={sessionId} commit={c} /></li>)}
           </ul>
         )}
-      </div>
+      </div>}
 
       {commitOpen && (
         <CommitDialog sessionId={sessionId} keptCount={keptCount} onOpenChange={setCommitOpen} onCommitted={store} />

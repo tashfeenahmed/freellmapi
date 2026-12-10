@@ -5,6 +5,9 @@
 import type { TodoItem } from './types.js';
 import { renderTodos } from './compaction.js';
 
+const WORKTREE_INTRO = "working in a private copy (a git worktree on its own branch) of the user's repository.";
+const FOLDER_INTRO = "working directly in one of the user's folders.";
+
 export const WORKING_GUIDE = `You are a software engineering agent working in a private copy (a git worktree on its own branch) of the user's repository. You have tools to read, search and edit files and to run shell commands. Work autonomously until the task is done, then report.
 
 # How to work
@@ -39,6 +42,8 @@ export interface PromptFacts {
   shells: string;
   date: string;
   worktreePath?: string;
+  /** The session works directly in the user's own folder, which is not a git repository. */
+  folder?: boolean;
   branch?: string;
   baseCommit?: string;
   repoPath?: string;
@@ -71,8 +76,11 @@ export function buildSystemPrompt(facts: PromptFacts): string {
   const env = [
     `- Operating system: ${facts.os}`,
     `- Shells: ${facts.shells}`,
-    facts.worktreePath ? `- Working directory (your repository copy): ${facts.worktreePath}` : '',
-    facts.repoPath ? `- The user's original checkout (do not edit it): ${facts.repoPath}` : '',
+    facts.worktreePath && facts.folder
+      ? `- Working directory: ${facts.worktreePath}. This is the user's own folder, not a copy, and it is not a git repository, so git commands do not work here. Every change you make is recorded and the user can undo it, but edit only what the task needs.`
+      : '',
+    facts.worktreePath && !facts.folder ? `- Working directory (your repository copy): ${facts.worktreePath}` : '',
+    facts.repoPath && !facts.folder ? `- The user's original checkout (do not edit it): ${facts.repoPath}` : '',
     facts.branch ? `- Branch: ${facts.branch}${facts.baseCommit ? `, cut from ${facts.baseCommit.slice(0, 10)}` : ''}` : '',
     `- Today's date: ${facts.date}`,
   ].filter(Boolean).join('\n');
@@ -90,12 +98,15 @@ export function buildSystemPrompt(facts: PromptFacts): string {
     : '';
 
   return [
-    WORKING_GUIDE,
+    facts.folder ? WORKING_GUIDE.replace(WORKTREE_INTRO, FOLDER_INTRO) : WORKING_GUIDE,
     section('Project instructions (AGENTS.md)', (facts.projectInstructions ?? '') + nested),
     section('Memory', [memory, commands].filter(Boolean).join('\n\n')),
     section('Environment', env),
     section('Repository layout', facts.tree ? `\`\`\`text\n${facts.tree}\n\`\`\`` : ''),
-    section('Git status at the start of this turn', facts.gitStatus ? `\`\`\`text\n${facts.gitStatus}\n\`\`\`` : ''),
+    section(
+      facts.folder ? 'Files changed since the session started' : 'Git status at the start of this turn',
+      facts.gitStatus ? `\`\`\`text\n${facts.gitStatus}\n\`\`\`` : '',
+    ),
     section('Current plan', facts.todos?.length ? renderTodos(facts.todos) : ''),
     section('Background commands running', facts.jobs?.length ? facts.jobs.map((j) => `- ${j}`).join('\n') : ''),
   ].join('');

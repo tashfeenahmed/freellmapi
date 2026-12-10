@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useI18n } from '@/i18n'
 import { deleteAgentSession, updateAgentSession, type AgentSession } from '@/lib/agent-api'
+import { isFolderSession } from './workspace'
 
 export function RenameSessionDialog({
   open,
@@ -82,7 +83,8 @@ export function DeleteSessionDialog({
 }) {
   const { t } = useI18n()
   const [deleteBranch, setDeleteBranch] = useState(false)
-  const hasWorktree = Boolean(session.worktreePath)
+  const folder = isFolderSession(session)
+  const hasWorktree = Boolean(session.worktreePath) && !folder
 
   const remove = useMutation({
     mutationFn: () => deleteAgentSession(session.id, hasWorktree && deleteBranch),
@@ -97,9 +99,11 @@ export function DeleteSessionDialog({
       <DialogPopup maxWidth="max-w-sm">
         <DialogTitle>{t('workbench.deleteSessionTitle')}</DialogTitle>
         <DialogDescription className="mt-1 text-xs">
-          {hasWorktree
-            ? t('workbench.deleteSessionWorktreeHint', { title: session.title || t('workbench.untitled') })
-            : t('workbench.deleteSessionChatHint', { title: session.title || t('workbench.untitled') })}
+          {folder
+            ? t('workbench.deleteSessionFolderHint', { title: session.title || t('workbench.untitled') })
+            : hasWorktree
+              ? t('workbench.deleteSessionWorktreeHint', { title: session.title || t('workbench.untitled') })
+              : t('workbench.deleteSessionChatHint', { title: session.title || t('workbench.untitled') })}
         </DialogDescription>
         <div className="mt-4 space-y-4">
           {hasWorktree && (

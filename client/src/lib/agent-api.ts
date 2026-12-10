@@ -65,6 +65,8 @@ export interface AgentSession {
   model: string
   repoPath: string
   worktreePath: string
+  /** Its own git worktree on a branch, or directly in a plain folder (older servers send nothing). */
+  kind?: 'worktree' | 'folder' | 'chat'
   branch: string
   baseCommit: string
   allowCommands: boolean

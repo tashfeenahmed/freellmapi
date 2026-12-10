@@ -3,6 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { Folder, FolderGit2, Pencil, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { AttachRepoDialog } from '@/components/agent-workbench/AttachRepoDialog'
 import { ChangesPanel } from '@/components/agent-workbench/ChangesPanel'
+import { isFolderSession, workspaceLabel } from '@/components/agent-workbench/workspace'
 import { GuardrailsDialog } from '@/components/agent-workbench/GuardrailsDialog'
 import { Conversation } from '@/components/agent-workbench/Conversation'
 import { ModelSelector } from '@/components/agent-workbench/ModelSelector'
@@ -193,7 +194,7 @@ function Workbench() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden [&_svg]:stroke-[1.5]">
         <div className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-            {selected ? (selected.branch || t('workbench.chatOnly')) : ''}
+            {selected ? workspaceLabel(selected, t) : ''}
           </span>
           {(!selected || hasWorktree) && (
             <ViewSwitch
@@ -257,13 +258,13 @@ function Workbench() {
                 </div>
                 {tabs && (
                   <div role="tabpanel" hidden={layout.tab !== 'changes'} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                    <ChangesPanel sessionId={selected.id} />
+                    <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} />
                   </div>
                 )}
               </div>
               {hasWorktree && !tabs && layout.changesOpen && (
                 <aside aria-label={t('workbench.changes')} className="flex w-[360px] shrink-0 flex-col overflow-y-auto border-s">
-                  <ChangesPanel sessionId={selected.id} />
+                  <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} />
                 </aside>
               )}
             </>
@@ -395,9 +396,11 @@ function SessionHeader({
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {hasWorktree
-              ? t('workbench.basedOn', { sha: session.baseCommit.slice(0, 7) })
-              : t('workbench.chatSubtitle')}
+            {isFolderSession(session)
+              ? <span title={session.worktreePath}>{t('workbench.folderSubtitle', { path: session.worktreePath })}</span>
+              : hasWorktree
+                ? t('workbench.basedOn', { sha: session.baseCommit.slice(0, 7) })
+                : t('workbench.chatSubtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -232,6 +232,18 @@ export async function keepFile(wt: string, target: string): Promise<void> {
   await run(wt, ['add', '-A', '--', gitPath(wt, target)]);
 }
 
+/**
+ * Keep a change for good, in a folder session: it joins the snapshot the
+ * session measures from, so it leaves the list and Undo all leaves it alone.
+ */
+export async function acceptFile(wt: string, target: string): Promise<void> {
+  const rel = gitPath(wt, target);
+  await run(wt, ['add', '-A', '--', rel]);
+  const staged = await run(wt, ['diff', '--cached', '--quiet'], { allowCodes: [1] });
+  if (staged.code === 0) return;
+  await run(wt, ['commit', '-q', '--no-verify', '-m', `Kept ${rel}`]);
+}
+
 export async function undoFile(wt: string, target: string): Promise<void> {
   const rel = gitPath(wt, target);
   if (await inHead(wt, rel)) {

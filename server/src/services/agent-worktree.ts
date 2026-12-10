@@ -28,7 +28,7 @@ export async function repoTopLevel(target: string): Promise<string | null> {
     return null;
   }
   // 128 is git's "fatal: not a git repository".
-  const result = await git(target, ['rev-parse', '--show-toplevel'], { allowCodes: [128] });
+  const result = await git(target, ['rev-parse', '--show-toplevel'], { allowCodes: [128], noSnapshot: true });
   const top = result.stdout.trim();
   return result.code === 0 && top ? path.resolve(top) : null;
 }

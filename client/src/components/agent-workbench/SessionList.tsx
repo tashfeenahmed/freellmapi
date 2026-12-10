@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useI18n } from '@/i18n'
+import { workspaceLabel } from './workspace'
 import { cn } from '@/lib/utils'
 import type { AgentProject, AgentSession } from '@/lib/agent-api'
 
@@ -59,7 +60,7 @@ function SessionRow({
           {session.title || t('workbench.untitled')}
         </span>
         <span className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">{session.branch || t('workbench.chatOnly')}</span>
+          <span className="min-w-0 flex-1 truncate">{workspaceLabel(session, t)}</span>
           {countText && <span className="shrink-0 tabular-nums">{countText}</span>}
         </span>
       </button>

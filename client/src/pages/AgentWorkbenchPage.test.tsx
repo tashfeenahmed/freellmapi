@@ -237,7 +237,7 @@ describe('AgentWorkbenchPage', () => {
   it('turning the switch on PATCHes {allowCommands:true} and shows the warning text', async () => {
     vi.mocked(updateAgentSession).mockResolvedValue({ ...session, allowCommands: true })
     await mount()
-    const warning = 'Shell commands run in this worktree without asking first'
+    const warning = "Shell commands run in this session's folder without asking first"
     expect(container.textContent).not.toContain(warning)
     const toggle = container.querySelector<HTMLElement>('[role="switch"]')!
     expect(toggle.getAttribute('aria-checked')).toBe('false')
@@ -255,7 +255,7 @@ describe('AgentWorkbenchPage', () => {
     await flush()
     expect(container.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('false')
     expect(container.textContent).toContain('Could not change this setting.')
-    expect(container.textContent).not.toContain('Shell commands run in this worktree without asking first')
+    expect(container.textContent).not.toContain("Shell commands run in this session's folder without asking first")
   })
 
   it('keeps the Tabs view across a remount, read from localStorage', async () => {
@@ -337,7 +337,7 @@ describe('AgentWorkbenchPage', () => {
       'Typo sweepagent/typo-sweep2 files',
     ])
     expect(container.textContent).toContain('based on 0123456')
-    expect(container.textContent).not.toContain('Dependencies not installed in this worktree')
+    expect(container.textContent).not.toContain('Dependencies not installed in this folder')
     expect(changesToggle()!.textContent).toBe('Changes2')
     click(rows[1].querySelector('button'))
     expect(container.querySelector('[data-stub="conversation"]')?.textContent).toBe('s2')
@@ -346,7 +346,7 @@ describe('AgentWorkbenchPage', () => {
   it('shows the dependencies notice when the worktree has no node_modules', async () => {
     vi.mocked(listAgentSessions).mockResolvedValue([{ ...session, hasNodeModules: false }])
     await mount()
-    expect(container.textContent).toContain('Dependencies not installed in this worktree')
+    expect(container.textContent).toContain('Dependencies not installed in this folder')
   })
 
   it('creates a session from the dialog and selects it', async () => {
@@ -412,7 +412,7 @@ describe('AgentWorkbenchPage', () => {
     expect(events.conversationMounts).toBe(1)
 
     vi.mocked(listAgentSessions).mockResolvedValue([attached])
-    click(buttonByText('Attach repo…'))
+    click(buttonByText('Attach folder…'))
     type(container.querySelector<HTMLInputElement>('#workbench-attach-repo-path')!, 'D:/code/repo')
     act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
     await flush()

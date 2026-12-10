@@ -116,6 +116,7 @@ export function NewSessionDialog({
               aria-describedby={create.isError ? 'workbench-new-session-error' : undefined}
               className="font-mono text-xs"
             />
+            <p className="text-xs text-muted-foreground">{t('workbench.workspacePathHint')}</p>
             <FieldError id="workbench-new-session-error" error={create.isError ? (create.error as Error).message : null} />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
