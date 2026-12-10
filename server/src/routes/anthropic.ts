@@ -27,7 +27,8 @@ import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstream
 import { logRequest } from '../lib/request-log.js';
 import { extractApiToken, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, type ExhaustionBody, setFallbackHeaders, setExhaustionHeaders, type AttemptRecord, type FallbackState, REASONING_HOLD_MAX_MS } from '../lib/fallback-loop.js';
-import { routedViaValue } from '../lib/header-value.js';
+import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
+import { isFusionModel, runFusion, fusionConfigSchema, FusionError, FUSION_MODEL_ID } from '../services/fusion.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries } from '../services/anthropic-map.js';
@@ -137,6 +138,10 @@ const messagesSchema = z.object({
     type: z.string().optional(),
     budget_tokens: z.number().int().optional(),
   }).passthrough().nullable().optional(),
+  // The virtual `fusion` model's inline config, the same field the OpenAI and
+  // Responses surfaces accept (#2305). Optional; the schema is passthrough, so
+  // this only gives the field a type.
+  fusion: fusionConfigSchema.optional(),
 }).passthrough();
 
 type AnthropicRequest = z.infer<typeof messagesSchema>;
@@ -729,6 +734,26 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // safety margin (#956 review).
   const outputReserve = routingReserveTokens(max_tokens);
   const estimatedTotal = estimatedInputTokens + imageCount * IMAGE_TOKEN_ESTIMATE + outputReserve;
+
+  // ── Fusion: virtual multi-model synthesis (#2305) ──────────────────────────
+  // `fusion` is intentionally not a catalog row, and the model resolution
+  // below answers it 404 "not in the catalog" even though the OpenAI and
+  // Responses surfaces serve it. Intercept the virtual id here — after the
+  // shared translation, vision gate and compression, before catalog
+  // resolution — so Claude Code (which only speaks the Messages API) gets the
+  // same panel + judge behavior as the other two surfaces.
+  if (isFusionModel(requestedModel) || isFusionModel(routedModel)) {
+    await runFusionMessages(res, {
+      messages,
+      completionOptions,
+      fusionConfig: body.fusion ?? {},
+      estimatedTotal,
+      estimatedInputTokens,
+      stream: stream === true,
+      vision: hasImage,
+    });
+    return;
+  }
 
   // Resolve the model through the operator's Claude-family map (opus/sonnet/
   // haiku/default → auto | a pinned catalog model). A concrete catalog id pins
@@ -1499,6 +1524,215 @@ anthropicRouter.post('/messages/count_tokens', (req: Request, res: Response) => 
   res.json({ input_tokens: estimateInputTokens(compressionResult.messages, tools) });
 });
 
+// ── Fusion on the Messages surface (#2305) ────────────────────────────────────
+// Render one Fusion outcome on the Anthropic wire. Mirrors the fusion branch
+// of /v1/chat/completions (routes/proxy.ts) and /v1/responses
+// (routes/responses.ts): the same runFusion call, translated to Anthropic's
+// message envelope and SSE event sequence.
+
+interface FusionSurfaceOptions {
+  messages: ChatMessage[];
+  completionOptions: Record<string, unknown>;
+  fusionConfig: Record<string, unknown>;
+  estimatedTotal: number;
+  estimatedInputTokens: number;
+  stream: boolean;
+  vision: boolean;
+}
+
+async function runFusionMessages(res: Response, opts: FusionSurfaceOptions): Promise<void> {
+  // Keep the fan-out tied to the caller's socket: a disconnected client must
+  // not leave a bounded-but-expensive panel running in the background.
+  const fusionAbort = new AbortController();
+  const onClose = (): void => { fusionAbort.abort(newClientAbortError()); };
+  res.on('close', onClose);
+  const options = { ...opts.completionOptions, signal: fusionAbort.signal };
+  try {
+    if (opts.stream) {
+      await streamFusionResult(res, opts, options);
+      return;
+    }
+    const { response, routedVia } = await runFusion({
+      messages: opts.messages,
+      config: opts.fusionConfig as any,
+      options: options as any,
+      estimatedTokens: opts.estimatedTotal,
+      vision: opts.vision,
+    });
+    const message = (response as any)?.choices?.[0]?.message;
+    res.setHeader('X-Routed-Via', safeHeaderValue(routedVia));
+    res.json(fusionMessageEnvelope(response, message));
+  } catch (err: any) {
+    if (err instanceof FusionError) {
+      sendError(res, err.status, fusionErrorType(err.status), err.message);
+    } else {
+      sendError(res, 502, 'api_error', `fusion error: ${sanitizeProviderErrorMessage(err?.message)}`);
+    }
+  } finally {
+    res.removeListener('close', onClose);
+  }
+}
+
+// Anthropic's error vocabulary for a Fusion failure, mapped from the
+// FusionError status the same way anthropicErrorType maps exhaustion bodies:
+// 5xx is an upstream failure (api_error), a panel that cannot fit the prompt
+// is request_too_large, 429 keeps rate_limit_error; anything else is a bad
+// request. `server_error` is not an Anthropic error type.
+function fusionErrorType(status: number): string {
+  if (status === 429) return 'rate_limit_error';
+  if (status === 413) return 'request_too_large';
+  if (status >= 500) return 'api_error';
+  return 'invalid_request_error';
+}
+
+function fusionMessageEnvelope(response: any, message: any): Record<string, unknown> {
+  const text = contentToString(message?.content ?? '');
+  const toolCalls: ChatToolCall[] = Array.isArray(message?.tool_calls) ? message.tool_calls : [];
+  const content: Array<Record<string, unknown>> = [];
+  if (text) content.push({ type: 'text', text });
+  for (const call of toolCalls) {
+    content.push({ type: 'tool_use', id: call.id, name: call.function.name, input: parseToolInput(call.function.arguments) });
+  }
+  return {
+    id: newMessageId(),
+    type: 'message',
+    role: 'assistant',
+    model: FUSION_MODEL_ID,
+    content,
+    stop_reason: mapStopReason(response?.choices?.[0]?.finish_reason, toolCalls.length > 0),
+    stop_sequence: null,
+    usage: {
+      input_tokens: response?.usage?.prompt_tokens ?? 0,
+      output_tokens: response?.usage?.completion_tokens ?? 0,
+    },
+  };
+}
+
+async function streamFusionResult(
+  res: Response,
+  opts: FusionSurfaceOptions,
+  options: Record<string, unknown>,
+): Promise<void> {
+  // Defer the SSE headers to the first frame, the same way the main streaming
+  // path does (sseHeadersFlushed): a FusionError raised before any panel or
+  // judge output then leaves the headers untouched, so sendError answers with
+  // a JSON error envelope instead of an event-stream carrying one error frame.
+  let sseFlushed = false;
+  const flushSse = (): void => {
+    if (sseFlushed) return;
+    sseFlushed = true;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    // The panel + judge trail is not part of the Messages wire format; the
+    // standard header still identifies this stream as Fusion before it commits.
+    res.setHeader('X-Routed-Via', FUSION_MODEL_ID);
+  };
+  let clientGone = false;
+  const onGone = (): void => { clientGone = true; };
+  res.on('close', onGone);
+  let messageStarted = false;
+  let textBlockOpen = false;
+  // One counter for every content block, the same way streamCompletion does:
+  // a tool-only answer must start its tool_use block at index 0, so the text
+  // path takes nextIndex++ when it opens and the tool path nextIndex++ per call.
+  let textBlockIndex = -1;
+  let nextIndex = 0;
+  let streamed = '';
+  let settled = false;
+  // Fusion fans out to several upstream models before the judge can emit a
+  // token; that gap can exceed a client's idle timeout even though the
+  // connection is healthy (same reasoning as routes/responses.ts).
+  const stopKeepalive = startStreamKeepalive(
+    streamKeepaliveMs(),
+    () => settled || clientGone || res.writableEnded || res.destroyed,
+    () => { try { flushSse(); writeSse(res, 'ping', { type: 'ping' }); } catch { /* socket gone */ } },
+  );
+  const messageId = newMessageId();
+  const ensureMessageStart = (): void => {
+    if (messageStarted) return;
+    messageStarted = true;
+    flushSse();
+    writeSse(res, 'message_start', {
+      type: 'message_start',
+      message: {
+        id: messageId, type: 'message', role: 'assistant', model: FUSION_MODEL_ID,
+        content: [], stop_reason: null, stop_sequence: null,
+        usage: { input_tokens: opts.estimatedInputTokens, output_tokens: 0 },
+      },
+    });
+  };
+  try {
+    const { response } = await runFusion({
+      messages: opts.messages,
+      config: opts.fusionConfig as any,
+      options: options as any,
+      estimatedTokens: opts.estimatedTotal,
+      vision: opts.vision,
+      hooks: {
+        // Stream the judge's synthesis live as text deltas, so the final
+        // answer appears as it is written instead of after the wait.
+        onJudgeDelta: (delta: string) => {
+          if (!delta) return;
+          ensureMessageStart();
+          if (!textBlockOpen) {
+            textBlockOpen = true;
+            textBlockIndex = nextIndex++;
+            writeSse(res, 'content_block_start', { type: 'content_block_start', index: textBlockIndex, content_block: { type: 'text', text: '' } });
+          }
+          writeSse(res, 'content_block_delta', { type: 'content_block_delta', index: textBlockIndex, delta: { type: 'text_delta', text: delta } });
+          streamed += delta;
+        },
+      },
+    });
+    stopKeepalive();
+    const message = (response as any)?.choices?.[0]?.message;
+    const finalText = contentToString(message?.content ?? '');
+    const toolCalls: ChatToolCall[] = Array.isArray(message?.tool_calls) ? message.tool_calls : [];
+    ensureMessageStart();
+    if (textBlockOpen) {
+      // Deltas already streamed: top the block up only if the final answer
+      // extends what reached the client (best-of / single-survivor paths
+      // never streamed a delta at all).
+      if (finalText.length > streamed.length && finalText.startsWith(streamed)) {
+        writeSse(res, 'content_block_delta', { type: 'content_block_delta', index: textBlockIndex, delta: { type: 'text_delta', text: finalText.slice(streamed.length) } });
+      }
+      writeSse(res, 'content_block_stop', { type: 'content_block_stop', index: textBlockIndex });
+    } else if (finalText) {
+      textBlockOpen = true;
+      textBlockIndex = nextIndex++;
+      writeSse(res, 'content_block_start', { type: 'content_block_start', index: textBlockIndex, content_block: { type: 'text', text: '' } });
+      writeSse(res, 'content_block_delta', { type: 'content_block_delta', index: textBlockIndex, delta: { type: 'text_delta', text: finalText } });
+      writeSse(res, 'content_block_stop', { type: 'content_block_stop', index: textBlockIndex });
+    }
+    for (const call of toolCalls) {
+      const idx = nextIndex++;
+      writeSse(res, 'content_block_start', {
+        type: 'content_block_start',
+        index: idx,
+        content_block: { type: 'tool_use', id: call.id, name: call.function.name, input: {} },
+      });
+      writeSse(res, 'content_block_delta', { type: 'content_block_delta', index: idx, delta: { type: 'input_json_delta', partial_json: call.function.arguments } });
+      writeSse(res, 'content_block_stop', { type: 'content_block_stop', index: idx });
+    }
+    const usage = {
+      input_tokens: (response as any)?.usage?.prompt_tokens ?? opts.estimatedInputTokens,
+      output_tokens: (response as any)?.usage?.completion_tokens ?? 0,
+    };
+    writeSse(res, 'message_delta', {
+      type: 'message_delta',
+      delta: { stop_reason: mapStopReason((response as any)?.choices?.[0]?.finish_reason, toolCalls.length > 0), stop_sequence: null },
+      usage,
+    });
+    writeSse(res, 'message_stop', { type: 'message_stop' });
+    res.end();
+  } finally {
+    settled = true;
+    stopKeepalive();
+    res.removeListener('close', onGone);
+  }
+}
+
 // Anthropic-compatible GET /v1/models. Content-negotiated: only answers when
 // the caller speaks Anthropic (sends an `anthropic-version` header, as Claude
 // Code does) — otherwise it calls next() and the OpenAI-shaped handler in
@@ -1537,7 +1771,14 @@ anthropicRouter.get('/models', (req: Request, res: Response, next: NextFunction)
   }
   const data = [
     ...(autoListed
-      ? [{ type: 'model' as const, id: 'auto', display_name: 'Auto (router picks the best available model)', created_at: MODEL_CREATED_AT }]
+      ? [
+        { type: 'model' as const, id: 'auto', display_name: 'Auto (router picks the best available model)', created_at: MODEL_CREATED_AT },
+        // The virtual fusion model routes over the same active chain as
+        // `auto`, so it is available exactly when auto is (#2305). Listed
+        // here so Anthropic clients discover it like the OpenAI-shaped list
+        // does (routes/proxy.ts).
+        { type: 'model' as const, id: FUSION_MODEL_ID, display_name: 'Fusion (panel of models answer in parallel, a judge synthesizes one answer)', created_at: MODEL_CREATED_AT },
+      ]
       : []),
     // Only when something can actually serve them: advertising a Sonnet slot
     // backed by an empty pool would trade "0 models" for a model that 503s.

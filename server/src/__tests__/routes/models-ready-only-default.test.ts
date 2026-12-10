@@ -271,7 +271,9 @@ describe('GET /v1/models ready-only default (#2051)', () => {
 
     await setReadyOnly(true);
     const after = await ids('/v1/models', anthropic());
-    expect(after).toEqual(['auto', ...CLAUDE_ALIASES, 'ready-model']);
+    // `fusion` rides along with `auto` on both shapes now (#2305): it routes
+    // over the same active chain, so ready-only must keep listing it too.
+    expect(after).toEqual(['auto', 'fusion', ...CLAUDE_ALIASES, 'ready-model']);
     expect(await ids('/v1/models?execution_status=all', anthropic())).toEqual(before);
   });
 
