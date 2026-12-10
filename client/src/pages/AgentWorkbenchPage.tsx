@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Folder, FolderGit2, Pencil, Trash2, TriangleAlert } from 'lucide-react'
+import { Folder, FolderGit2, Pencil, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { AttachRepoDialog } from '@/components/agent-workbench/AttachRepoDialog'
 import { ChangesPanel } from '@/components/agent-workbench/ChangesPanel'
+import { GuardrailsDialog } from '@/components/agent-workbench/GuardrailsDialog'
 import { Conversation } from '@/components/agent-workbench/Conversation'
 import { ModelSelector } from '@/components/agent-workbench/ModelSelector'
 import { NewSessionDialog } from '@/components/agent-workbench/NewSessionDialog'
@@ -359,6 +360,7 @@ function SessionHeader({
   const hasWorktree = Boolean(session.worktreePath)
   const busy = session.status === 'running' || session.status === 'waiting_approval' || session.status === 'waiting_answer'
   const [modelPending, setModelPending] = useState(false)
+  const [guardrailsOpen, setGuardrailsOpen] = useState(false)
 
   const changeModel = async (model: string) => {
     setModelPending(true)
@@ -405,7 +407,19 @@ function SessionHeader({
             disabled={busy || modelPending}
           />
           {hasWorktree ? (
-            <AllowCommandsSwitch session={session} />
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setGuardrailsOpen(true)}
+                title={t('workbench.guardrailsHint')}
+                className="shrink-0 text-muted-foreground"
+              >
+                <ShieldCheck className="size-3.5" strokeWidth={1.5} />
+                {t('workbench.guardrails')}
+              </Button>
+              <AllowCommandsSwitch session={session} />
+            </>
           ) : (
             <Button variant="outline" size="sm" disabled={busy} onClick={onAttachRepo} className="shrink-0">
               <FolderGit2 className="size-3.5" />
@@ -430,7 +444,7 @@ function SessionHeader({
           {t('workbench.worktreeMissing')}
         </p>
       )}
-      {hasWorktree && !session.worktreeMissing && !session.hasNodeModules && (
+      {hasWorktree && !session.worktreeMissing && (session.depsMissing ?? !session.hasNodeModules) && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <TriangleAlert className="size-3.5 shrink-0" />
           {t('workbench.depsMissing')}
@@ -442,6 +456,7 @@ function SessionHeader({
           {t('workbench.allowCommandsWarning')}
         </p>
       )}
+      {guardrailsOpen && <GuardrailsDialog sessionId={session.id} onOpenChange={setGuardrailsOpen} />}
     </div>
   )
 }

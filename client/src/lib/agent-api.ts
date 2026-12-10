@@ -69,6 +69,8 @@ export interface AgentSession {
   baseCommit: string
   allowCommands: boolean
   hasNodeModules: boolean
+  /** A Node project (has package.json) whose dependencies are not installed. */
+  depsMissing?: boolean
   /** The worktree folder was deleted from disk after the session was created. */
   worktreeMissing?: boolean
   todos: TodoItem[]
@@ -97,7 +99,44 @@ export interface AgentMessage {
   model?: string
   reasoning?: string
   timestamp?: number
+  /** How long the model took for this message, in ms. */
+  ms?: number
+  /** Set on the last message of a turn. */
+  summary?: TurnSummary
 }
+
+/** What one turn did (TurnSummary on the server). */
+export interface TurnSummary {
+  durationMs: number
+  steps: number
+  promptTokens: number
+  completionTokens: number
+  files: string[]
+  verify?: { command: string; ok: boolean }
+  blocked: number
+  protectedTouched?: string[]
+  outcome: 'done' | 'paused' | 'error' | 'cancelled'
+}
+
+export interface GuardrailSettings {
+  protectedPaths: string[]
+  blockedCommands: string[]
+  verifyCommand: string
+  checkedFinish: boolean
+  turnTokenBudget: number
+}
+
+export interface GuardrailsView {
+  settings: GuardrailSettings
+  builtInProtectedPaths: string[]
+  /** Commands refused everywhere: a short example and why. */
+  builtInBlocked: Array<{ label: string; reason: string }>
+  /** What the checked finish runs today: the configured command, or one learned from the project. */
+  effectiveVerifyCommand: string
+}
+
+/** Where "Always allow" applies. */
+export type AlwaysScope = 'project' | 'global'
 
 export interface AgentSessionDetail extends AgentSession {
   messages: AgentMessage[]
@@ -134,7 +173,7 @@ export type AgentEvent =
   | { type: 'phase'; phase: string; detail?: string }
   | { type: 'reasoning_delta'; text: string }
   | { type: 'message_delta'; text: string }
-  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
+  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string; ms?: number }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
   | { type: 'approval_required'; callId: string; command: string; cwd: string; outside?: boolean; prefix?: string; canAlwaysAllow?: boolean }
@@ -150,6 +189,9 @@ export type AgentEvent =
   | { type: 'job_start'; jobId: string; command: string; cwd: string }
   | { type: 'job_output'; jobId: string; text: string }
   | { type: 'job_exit'; jobId: string; exitCode: number | null }
+  | { type: 'verify'; command: string; status: 'running' | 'passed' | 'failed'; output?: string }
+  | { type: 'guardrail'; callId: string; name: string; reason: string }
+  | { type: 'turn_summary'; summary: TurnSummary }
   | { type: 'error'; message: string }
 
 export interface CreateAgentProjectInput {
@@ -243,8 +285,13 @@ export const deleteAgentSession = (id: string, deleteBranch = false) =>
 export const sendAgentPrompt = (id: string, prompt: string) =>
   post<{ status: 'running' }>(`${base(id)}/prompt`, { prompt })
 
-export const answerApproval = (id: string, callId: string, approved: boolean, always = false) =>
+export const answerApproval = (id: string, callId: string, approved: boolean, always?: AlwaysScope) =>
   post<{ ok: true }>(`${base(id)}/approval`, { callId, approved, ...(always ? { always } : {}) })
+
+export const getGuardrails = (id: string) => apiFetch<GuardrailsView>(`${base(id)}/guardrails`)
+
+export const saveGuardrails = (id: string, settings: GuardrailSettings) =>
+  apiFetch<GuardrailsView>(`${base(id)}/guardrails`, { method: 'PUT', body: JSON.stringify(settings) })
 
 export const answerQuestion = (id: string, questionId: string, answer: string) =>
   post<{ ok: true }>(`${base(id)}/answer`, { questionId, answer })
@@ -267,10 +314,16 @@ export const addAgentMemory = (id: string, key: string, text: string, global = f
 export const deleteAgentMemory = (id: string, key: string) =>
   apiFetch<{ deleted: true }>(`${base(id)}/memories/${encodeURIComponent(key)}`, { method: 'DELETE' })
 
-export const listCommandRules = (id: string) => apiFetch<{ rules: string[] }>(`${base(id)}/rules`)
+/** "Always allow" rules: this project's, and those for every repository. */
+export interface CommandRules {
+  rules: string[]
+  globalRules?: string[]
+}
 
-export const deleteCommandRule = (id: string, prefix: string) =>
-  apiFetch<{ rules: string[] }>(`${base(id)}/rules?prefix=${encodeURIComponent(prefix)}`, { method: 'DELETE' })
+export const listCommandRules = (id: string) => apiFetch<CommandRules>(`${base(id)}/rules`)
+
+export const deleteCommandRule = (id: string, prefix: string, global = false) =>
+  apiFetch<CommandRules>(`${base(id)}/rules?prefix=${encodeURIComponent(prefix)}${global ? '&global=1' : ''}`, { method: 'DELETE' })
 
 export const searchSessionFiles = (id: string, q: string) =>
   apiFetch<{ files: string[] }>(`${base(id)}/files?q=${encodeURIComponent(q)}`)
@@ -293,8 +346,9 @@ export const undoChange = (id: string, path: string) => post<ChangeSet>(`${base(
 
 export const undoAllChanges = (id: string) => post<ChangeSet>(`${base(id)}/changes/undo-all`)
 
-export const commitKept = (id: string, message: string) =>
-  post<{ sha: string; changes: ChangeSet }>(`${base(id)}/commit`, { message })
+/** Refused with code 'secrets_found' when the kept changes look like they hold a credential. */
+export const commitKept = (id: string, message: string, allowSecrets = false) =>
+  post<{ sha: string; changes: ChangeSet }>(`${base(id)}/commit`, { message, ...(allowSecrets ? { allowSecrets } : {}) })
 
 export const getCommitDetails = (id: string, sha: string) =>
   apiFetch<CommitDetails>(`${base(id)}/commits/${encodeURIComponent(sha)}`)

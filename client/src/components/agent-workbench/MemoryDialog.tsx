@@ -28,7 +28,14 @@ export function MemoryDialog({ sessionId, open, onOpenChange }: { sessionId: str
     void queryClient.invalidateQueries({ queryKey: ['agent-rules', sessionId] })
   }
   const removeMemory = useMutation({ mutationFn: (key: string) => deleteAgentMemory(sessionId, key), onSuccess: refresh })
-  const removeRule = useMutation({ mutationFn: (prefix: string) => deleteCommandRule(sessionId, prefix), onSuccess: refresh })
+  const removeRule = useMutation({
+    mutationFn: ({ prefix, global }: { prefix: string; global: boolean }) => deleteCommandRule(sessionId, prefix, global),
+    onSuccess: refresh,
+  })
+  const allRules = [
+    ...(rules.data?.rules ?? []).map(prefix => ({ prefix, global: false })),
+    ...(rules.data?.globalRules ?? []).map(prefix => ({ prefix, global: true })),
+  ]
 
   const [key, setKey] = useState('')
   const [text, setText] = useState('')
@@ -99,16 +106,17 @@ export function MemoryDialog({ sessionId, open, onOpenChange }: { sessionId: str
           </form>
           <section className="space-y-1.5">
             <h3 className="text-xs font-medium">{t('workbench.rulesTitle')}</h3>
-            {rules.data?.rules.length === 0 && <p className="text-xs text-muted-foreground">{t('workbench.rulesEmpty')}</p>}
+            {rules.data && allRules.length === 0 && <p className="text-xs text-muted-foreground">{t('workbench.rulesEmpty')}</p>}
             <div className="flex flex-wrap gap-1.5">
-              {rules.data?.rules.map(prefix => (
-                <span key={prefix} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px]">
+              {allRules.map(({ prefix, global }) => (
+                <span key={`${global ? 'g' : 'p'}:${prefix}`} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px]">
                   {prefix}
+                  {global && <span className="font-sans text-muted-foreground">{t('workbench.ruleEverywhere')}</span>}
                   <button
                     type="button"
                     aria-label={t('workbench.ruleDelete', { prefix })}
                     className="text-muted-foreground hover:text-foreground"
-                    onClick={() => removeRule.mutate(prefix)}
+                    onClick={() => removeRule.mutate({ prefix, global })}
                   >
                     <Trash2 className="size-3" />
                   </button>

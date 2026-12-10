@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentMessage } from '@/lib/agent-api'
+import type { AgentEvent, AgentMessage, TurnSummary } from '@/lib/agent-api'
 
 // What the conversation shows, built from the saved history and then from live
 // events. Tool calls and their results become one item, so a tool reads as a
@@ -11,6 +11,16 @@ export interface ToolItem {
   args: Record<string, unknown>
   /** Missing while the tool runs. `ok` is unknown for results read back from history. */
   result?: { ok?: boolean; output: string }
+  /** Why a guardrail refused the call, when one did. */
+  blocked?: string
+}
+
+/** The harness's own check after the agent said it was done (checked finish). */
+export interface CheckItem {
+  kind: 'check'
+  command: string
+  status: 'running' | 'passed' | 'failed'
+  output?: string
 }
 
 export interface JobItem {
@@ -26,8 +36,10 @@ export interface JobItem {
 
 export type ConversationItem =
   | { kind: 'user'; text: string; attachments?: string[] }
-  | { kind: 'assistant'; text: string; model?: string; reasoning?: string }
+  | { kind: 'assistant'; text: string; model?: string; reasoning?: string; ms?: number }
   | ToolItem
+  | CheckItem
+  | { kind: 'summary'; summary: TurnSummary }
   | {
     kind: 'approval'
     callId: string
@@ -66,6 +78,23 @@ export function mentionsOf(text: string): string[] {
 
 // The loop's fixed results for a denied or cancelled call (server/src/agent/loop.ts).
 const FAILED_RESULTS = new Set(['The user denied this command.', 'Cancelled by the user.'])
+// Prefixes the loop gives a refused call's result and a failed check message (loop.ts).
+const BLOCKED_PREFIX = 'Blocked by a guardrail: '
+export const CHECK_PREFIX = '[Harness check]'
+
+/** The reason in a refused call's result, without the instructions to the model. */
+function blockedReasonOf(output: string): string | undefined {
+  if (!output.startsWith(BLOCKED_PREFIX)) return undefined
+  return output.slice(BLOCKED_PREFIX.length).split('. Do not try')[0]
+}
+
+/** A failed check the harness sent the agent: the command and its output. */
+export function parseCheckMessage(content: string): CheckItem | null {
+  if (!content.startsWith(CHECK_PREFIX)) return null
+  const command = /`([^`]+)`/.exec(content)?.[1] ?? ''
+  const output = /```text\n([\s\S]*?)\n```/.exec(content)?.[1]
+  return { kind: 'check', command, status: 'failed', ...(output !== undefined ? { output } : {}) }
+}
 
 function parseArgs(raw: string): Record<string, unknown> {
   try {
@@ -121,7 +150,12 @@ function textResults(content: string): { name: string; id: string; output: strin
 }
 
 function resultOf(output: string): ToolItem['result'] {
-  return FAILED_RESULTS.has(output) ? { ok: false, output } : { output }
+  return FAILED_RESULTS.has(output) || output.startsWith(BLOCKED_PREFIX) ? { ok: false, output } : { output }
+}
+
+function withResult(tool: ToolItem, output: string): ToolItem {
+  const blocked = blockedReasonOf(output)
+  return { ...tool, result: resultOf(output), ...(blocked ? { blocked } : {}) }
 }
 
 /** The saved conversation as items. System prompts are left out. */
@@ -139,6 +173,7 @@ export function itemsFromHistory(messages: AgentMessage[]): ConversationItem[] {
           text,
           ...(m.model ? { model: m.model } : {}),
           ...(m.reasoning ? { reasoning: m.reasoning } : {}),
+          ...(typeof m.ms === 'number' ? { ms: m.ms } : {}),
         })
       }
       for (const call of m.tool_calls ?? []) {
@@ -147,20 +182,24 @@ export function itemsFromHistory(messages: AgentMessage[]): ConversationItem[] {
       pending = calls.map((c, n) => ({ kind: 'tool', id: `text-${index}-${n}`, name: c.name, args: c.args }))
       items.push(...pending)
     } else if (m.role === 'tool') {
-      const tool = items.find((i): i is ToolItem => i.kind === 'tool' && i.id === m.tool_call_id)
-      if (tool) tool.result = resultOf(m.content)
-      else items.push({ kind: 'tool', id: m.tool_call_id ?? `tool-${index}`, name: m.name ?? '', args: {}, result: resultOf(m.content) })
+      const at = items.findIndex(i => i.kind === 'tool' && i.id === m.tool_call_id)
+      if (at !== -1) items[at] = withResult(items[at] as ToolItem, m.content)
+      else items.push(withResult({ kind: 'tool', id: m.tool_call_id ?? `tool-${index}`, name: m.name ?? '', args: {} }, m.content))
     } else if (m.role === 'user' && m.content?.startsWith('[tool_result')) {
       for (const r of textResults(m.content)) {
         const at = pending.findIndex(p => p.name === r.name && !p.result)
-        if (at !== -1) pending[at].result = resultOf(r.output)
-        else items.push({ kind: 'tool', id: r.id, name: r.name, args: {}, result: resultOf(r.output) })
+        if (at !== -1) Object.assign(pending[at], withResult(pending[at], r.output))
+        else items.push(withResult({ kind: 'tool', id: r.id, name: r.name, args: {} }, r.output))
       }
       pending = []
+    } else if (m.role === 'user' && m.content?.startsWith(CHECK_PREFIX)) {
+      const check = parseCheckMessage(m.content)
+      if (check) items.push(check)
     } else if (m.role === 'user') {
       const { text, attachments } = splitAttachments(m.content)
       items.push({ kind: 'user', text, ...(attachments ? { attachments } : {}) })
     }
+    if (m.summary) items.push({ kind: 'summary', summary: m.summary })
   }
   return items.filter(i => !(i.kind === 'tool' && QUIET_TOOLS.has(i.name)))
 }
@@ -194,6 +233,7 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
             text: e.content.trim(),
             ...(e.model ? { model: e.model } : {}),
             ...(e.reasoning ? { reasoning: e.reasoning } : {}),
+            ...(typeof e.ms === 'number' ? { ms: e.ms } : {}),
           },
         ]
       }
@@ -208,6 +248,20 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
       if (at === -1) return [...items, { kind: 'tool', id: e.id, name: e.name, args: {}, result }]
       return items.map((i, n) => (n === at ? { ...i as ToolItem, result } : i))
     }
+    case 'guardrail': {
+      const at = items.findIndex(i => i.kind === 'tool' && i.id === e.callId)
+      if (at === -1) return [...items, { kind: 'tool', id: e.callId, name: e.name, args: {}, blocked: e.reason }]
+      return items.map((i, n) => (n === at ? { ...i as ToolItem, blocked: e.reason } : i))
+    }
+    case 'verify': {
+      if (e.status === 'running') return [...items, { kind: 'check', command: e.command, status: 'running' }]
+      const at = items.findLastIndex(i => i.kind === 'check' && i.status === 'running')
+      const done: CheckItem = { kind: 'check', command: e.command, status: e.status, ...(e.output !== undefined ? { output: e.output } : {}) }
+      if (at === -1) return [...items, done]
+      return items.map((i, n) => (n === at ? done : i))
+    }
+    case 'turn_summary':
+      return [...items, { kind: 'summary', summary: e.summary }]
     case 'approval_required':
       // A reconnecting client is sent the open approval again.
       if (items.some(i => i.kind === 'approval' && i.callId === e.callId)) return items
@@ -288,4 +342,15 @@ export function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`
   return String(Math.round(n))
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string
+
+/** A duration for display: 850ms, 12.3s, 4m 05s. */
+export function formatDuration(ms: number, t: Translate): string {
+  if (ms < 1000) return t('workbench.durationMs', { ms: Math.round(ms) })
+  if (ms < 60_000) return t('workbench.durationSeconds', { seconds: (ms / 1000).toFixed(ms < 10_000 ? 1 : 0) })
+  const minutes = Math.floor(ms / 60_000)
+  const seconds = String(Math.floor((ms % 60_000) / 1000)).padStart(2, '0')
+  return t('workbench.durationMinutes', { minutes, seconds })
 }

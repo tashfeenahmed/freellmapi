@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, CircleX, Loader2 } from 'lucide-react'
+import { ChevronRight, CircleX, Loader2, ShieldAlert } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import type { ToolItem } from './conversation-items'
@@ -52,15 +52,17 @@ export function ToolRow({ tool }: { tool: ToolItem }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const target = targetOf(tool.name, tool.args)
-  const failed = tool.result?.ok === false
-  const stats = tool.result && !failed ? lineStats(tool.name, tool.args) : null
+  const blocked = tool.blocked
+  const failed = !blocked && tool.result?.ok === false
+  const stats = tool.result && !failed && !blocked ? lineStats(tool.name, tool.args) : null
+  const done = Boolean(tool.result || blocked)
 
   return (
     <div data-tool={tool.name} className="min-w-0">
       <button
         type="button"
         aria-expanded={open}
-        disabled={!tool.result}
+        disabled={!done}
         onClick={() => setOpen(o => !o)}
         className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-xs transition-colors hover:bg-muted/60 disabled:hover:bg-transparent"
       >
@@ -72,10 +74,21 @@ export function ToolRow({ tool }: { tool: ToolItem }) {
             {`+${stats.added}`}{stats.removed !== undefined && ` −${stats.removed}`}
           </span>
         )}
-        {!tool.result && <Loader2 aria-label={t('workbench.toolRunning')} className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
+        {blocked && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-foreground" title={blocked}>
+            <ShieldAlert aria-hidden className="size-3.5" strokeWidth={1.5} />
+            {t('workbench.toolBlocked')}
+          </span>
+        )}
+        {!done && <Loader2 aria-label={t('workbench.toolRunning')} className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
         {failed && <CircleX aria-label={t('workbench.toolFailed')} className="size-3.5 shrink-0 text-muted-foreground" />}
       </button>
-      {open && tool.result && (
+      {open && blocked && (
+        <p className="mt-1 ml-5.5 rounded-lg border bg-muted/40 p-2.5 text-xs leading-relaxed text-muted-foreground">
+          {t('workbench.toolBlockedReason', { reason: blocked })}
+        </p>
+      )}
+      {open && !blocked && tool.result && (
         <pre className="mt-1 ml-5.5 max-h-72 overflow-auto rounded-lg border bg-muted/40 p-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-muted-foreground">
           {tool.result.output || t('workbench.toolNoOutput')}
         </pre>

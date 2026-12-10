@@ -361,7 +361,7 @@ describe('Conversation harness features', () => {
     emit({ ...approval, prefix: 'npm test', canAlwaysAllow: true } as AgentEvent)
     act(() => buttonByText('Always allow npm test')!.click())
     await flush()
-    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_7', approved: true, always: true } })
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_7', approved: true, always: 'project' } })
 
     emit({ type: 'approval_required', callId: 'call_8', command: 'ls', cwd: 'D:/elsewhere', outside: true, canAlwaysAllow: false })
     expect(container.textContent).toContain("runs outside the session's copy")
@@ -451,3 +451,73 @@ describe('Conversation harness features', () => {
     expect(container.querySelector('[data-job="j1"]')!.textContent).toContain('Exited (0)')
   })
 })
+
+describe('Conversation guardrails and turn summary', () => {
+  it('allows a command everywhere, and answers from the keyboard', async () => {
+    await mount()
+    emit({ ...approval, prefix: 'npm test', canAlwaysAllow: true } as AgentEvent)
+    act(() => buttonByText('Everywhere')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_7', approved: true, always: 'global' } })
+
+    emit({ type: 'approval_required', callId: 'call_9', command: 'npm run lint', cwd: 'D:/repo', canAlwaysAllow: false })
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', altKey: true })) })
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_9', approved: true } })
+  })
+
+  it('marks a refused call as blocked, shows the check and closes the turn with a summary', async () => {
+    await mount()
+    emit({ type: 'status', status: 'running' })
+    emit({ type: 'tool_call', id: 'w', name: 'write_file', args: { path: '.env', content: 'X=1' } })
+    emit({ type: 'guardrail', callId: 'w', name: 'write_file', reason: '".env" is a protected path (.env) and cannot be changed' })
+    emit({ type: 'tool_result', id: 'w', name: 'write_file', ok: false, output: 'Blocked by a guardrail: ".env" is a protected path' })
+    expect(container.querySelector('[data-tool="write_file"]')!.textContent).toContain('Blocked')
+
+    emit({ type: 'message', role: 'assistant', content: 'Done.', model: 'kilo/m', ms: 12_300 })
+    expect(container.textContent).toContain('kilo/m · 12s')
+
+    emit({ type: 'verify', command: 'npm test', status: 'running' })
+    expect(container.querySelector('[data-check="running"]')!.textContent).toContain('npm test')
+    emit({ type: 'verify', command: 'npm test', status: 'failed', output: 'FAIL cart' })
+    expect(container.querySelector('[data-check="running"]')).toBeNull()
+    expect(container.querySelector('[data-check="failed"]')).not.toBeNull()
+
+    emit({
+      type: 'turn_summary',
+      summary: {
+        durationMs: 125_000, steps: 9, promptTokens: 40_000, completionTokens: 1_500,
+        files: ['src/cart.js'], verify: { command: 'npm test', ok: true }, blocked: 1, outcome: 'done',
+      },
+    })
+    const card = container.querySelector('[data-turn-summary="done"]')!
+    expect(card.textContent).toContain('2m 05s')
+    expect(card.textContent).toContain('Steps: 9')
+    expect(card.textContent).toContain('41.5k tokens')
+    expect(card.textContent).toContain('Files changed: 1')
+    expect(card.textContent).toContain('Checked')
+    expect(card.textContent).toContain('Calls refused by guardrails: 1')
+  })
+
+  it('rebuilds checks, blocked calls and summaries from the saved conversation', async () => {
+    const messages: AgentMessage[] = [
+      { role: 'user', content: 'Fix the cart' },
+      { role: 'assistant', content: '', tool_calls: [{ id: 'g', type: 'function', function: { name: 'run_command', arguments: '{"command":"git push"}' } }] },
+      { role: 'tool', tool_call_id: 'g', name: 'run_command', content: 'Blocked by a guardrail: this command is not allowed because it publishes commits to a remote. Do not try to get around this.' },
+      { role: 'assistant', content: 'Done.', ms: 900 },
+      { role: 'user', content: '[Harness check] `npm test` failed after your changes, so the task is not done yet:\n\n```text\nFAIL cart\n```\n\nRe-read.' },
+      {
+        role: 'assistant', content: 'Fixed.',
+        summary: { durationMs: 4_000, steps: 3, promptTokens: 900, completionTokens: 100, files: [], blocked: 1, outcome: 'done', verify: { command: 'npm test', ok: true } },
+      },
+    ]
+    session = detail({ messages })
+    await mount()
+    expect(container.querySelector('[data-tool="run_command"]')!.textContent).toContain('Blocked')
+    expect(container.querySelector('[data-check="failed"]')!.textContent).toContain('npm test')
+    expect([...container.querySelectorAll('[data-role="user"]')].map(n => n.textContent)).toEqual(['Fix the cart'])
+    expect(container.querySelector('[data-turn-summary="done"]')!.textContent).toContain('No files changed')
+    expect(container.textContent).toContain('900ms')
+  })
+})
+

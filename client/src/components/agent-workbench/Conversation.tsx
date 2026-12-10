@@ -19,6 +19,7 @@ import {
   type AgentSessionDetail,
   type AgentSessionStatus,
   type AgentUsage,
+  type AlwaysScope,
   type TodoItem,
 } from '@/lib/agent-api'
 import { ApprovalRow } from './ApprovalRow'
@@ -26,6 +27,7 @@ import { Composer, type SlashCommand } from './Composer'
 import { ContextBar } from './ContextBar'
 import {
   applyEvent,
+  formatDuration,
   formatTokens,
   groupSteps,
   itemsWithDivider,
@@ -40,6 +42,7 @@ import { PlanPanel } from './PlanPanel'
 import { QuestionRow } from './QuestionRow'
 import { StepsGroup } from './StepsGroup'
 import { ToolRow } from './ToolRow'
+import { CheckRow, TurnSummaryCard } from './TurnRows'
 import { useWorkbenchEvent } from './workbench-events'
 
 // The selected session's conversation: its saved history, then what happens
@@ -330,6 +333,8 @@ function phaseLabel(
       return t('workbench.phaseResponding')
     case 'compacting':
       return t('workbench.phaseCompacting')
+    case 'verifying':
+      return phase.detail ? t('workbench.phaseVerifying', { command: phase.detail }) : t('workbench.working')
     default:
       return t('workbench.working')
   }
@@ -403,7 +408,7 @@ function CompactionDivider({ item }: { item: Extract<ConversationItem, { kind: '
 }
 
 interface ItemHandlers {
-  approve: (callId: string, approved: boolean, always?: boolean) => Promise<void>
+  approve: (callId: string, approved: boolean, always?: AlwaysScope) => Promise<void>
   answer: (questionId: string, answer: string) => Promise<void>
   stopJob: (jobId: string) => Promise<void>
 }
@@ -436,9 +441,9 @@ function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandle
         <div data-role="assistant" className="space-y-1">
           {item.reasoning && <ThoughtTrace reasoning={item.reasoning} defaultOpen={false} />}
           {item.text && <Markdown>{item.text}</Markdown>}
-          {item.model && (
+          {(item.model || item.ms !== undefined) && (
             <p className="font-mono text-[11px] text-muted-foreground/80">
-              {item.model}
+              {[item.model, item.ms !== undefined ? formatDuration(item.ms, t) : ''].filter(Boolean).join(' · ')}
             </p>
           )}
         </div>
@@ -468,6 +473,10 @@ function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandle
       )
     case 'compaction':
       return <CompactionDivider item={item} />
+    case 'check':
+      return <CheckRow check={item} />
+    case 'summary':
+      return <TurnSummaryCard summary={item.summary} />
     case 'memories':
       return (
         <p className="flex items-start gap-1.5 px-2 text-xs text-muted-foreground">

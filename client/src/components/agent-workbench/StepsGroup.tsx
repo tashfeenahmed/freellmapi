@@ -13,7 +13,7 @@ export function StepsGroup({ tools, live }: { tools: ToolItem[]; live: boolean }
   const [toggled, setToggled] = useState<boolean | null>(null)
   const open = toggled ?? live
   const running = tools.some(tool => !tool.result)
-  const failed = tools.filter(tool => tool.result?.ok === false).length
+  const failed = tools.filter(tool => tool.result?.ok === false && !tool.blocked).length
   const names = [...new Set(tools.map(tool => tool.name))]
 
   return (

@@ -25,6 +25,8 @@ export function CommitDialog({
   const [drafting, setDrafting] = useState(true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The server found what looks like a credential in the kept changes.
+  const [secrets, setSecrets] = useState(false)
   const edited = useRef(false)
 
   useEffect(() => {
@@ -36,19 +38,25 @@ export function CommitDialog({
     return () => { current = false }
   }, [sessionId])
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const commit = async (allowSecrets: boolean) => {
     if (!message.trim() || keptCount === 0 || pending) return
     setPending(true)
     setError(null)
     try {
-      const result = await commitKept(sessionId, message.trim())
+      const result = await commitKept(sessionId, message.trim(), allowSecrets)
       onCommitted(result.changes)
       onOpenChange(false)
     } catch (err) {
-      setError((err as Error).message || t('common.unknownError'))
+      const e = err as Error & { code?: string }
+      setSecrets(e.code === 'secrets_found')
+      setError(e.message || t('common.unknownError'))
       setPending(false)
     }
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    void commit(false)
   }
 
   return (
@@ -56,7 +64,7 @@ export function CommitDialog({
       <DialogPopup maxWidth="max-w-md">
         <DialogTitle>{t('workbench.commitTitle')}</DialogTitle>
         <DialogDescription className="mt-1 text-xs">{t('workbench.commitDescription')}</DialogDescription>
-        <form onSubmit={e => void submit(e)} className="mt-4 space-y-4">
+        <form onSubmit={submit} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs" htmlFor="workbench-commit-message">{t('workbench.commitMessage')}</Label>
             <Textarea
@@ -75,11 +83,17 @@ export function CommitDialog({
             />
             <FieldError id="workbench-commit-error" error={error} />
             {keptCount === 0 && <p className="text-xs text-muted-foreground">{t('workbench.nothingKept')}</p>}
+            {secrets && <p className="text-xs text-muted-foreground">{t('workbench.secretsHint')}</p>}
           </div>
           <div className="flex items-center justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
+            {secrets && (
+              <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void commit(true)}>
+                {t('workbench.commitAnyway')}
+              </Button>
+            )}
             <Button type="submit" size="sm" disabled={!message.trim() || keptCount === 0 || pending}>
               {pending ? t('workbench.committing') : t('workbench.commit')}
             </Button>
