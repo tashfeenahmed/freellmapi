@@ -40,7 +40,7 @@ function SessionRow({
 }) {
   const { t } = useI18n()
   const countText = count ? (count === 1 ? t('workbench.fileCountOne') : t('workbench.fileCount', { count })) : null
-  const busy = session.status === 'running' || session.status === 'waiting_approval'
+  const busy = session.status === 'running' || session.status === 'waiting_approval' || session.status === 'waiting_answer'
 
   return (
     <li

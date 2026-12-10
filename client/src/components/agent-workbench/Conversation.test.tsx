@@ -38,6 +38,11 @@ const detail = (over: Partial<AgentSessionDetail> = {}): AgentSessionDetail => (
   baseCommit: '0123456789abcdef0123456789abcdef01234567',
   allowCommands: false,
   hasNodeModules: true,
+  todos: [],
+  usage: { promptTokens: 0, completionTokens: 0, cachedTokens: 0, calls: 0, contextTokens: 0, contextBudget: 0, estimated: false },
+  contextStart: 0,
+  digest: '',
+  compactions: 0,
   createdAt: 1,
   updatedAt: 1,
   messages: [],
@@ -57,6 +62,8 @@ beforeEach(() => {
   vi.mocked(apiFetch).mockReset().mockImplementation(async (path: string, init?: RequestInit) => {
     if (!init?.method) {
       if (path === '/api/agent/sessions/s1') return session
+      if (path === '/api/agent/sessions/s1/context') return { tokens: 1200, budget: 100000, contextStart: 0, digest: '', compactions: 0, usage: session.usage }
+      if (path === '/api/agent/sessions/s1/jobs') return { jobs: [] }
       throw new Error(`unexpected GET ${path}`)
     }
     if (path.endsWith('/prompt')) return { status: 'running' }
@@ -160,29 +167,32 @@ describe('Conversation', () => {
     expect(posts()[1]).toEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_8', approved: false } })
   })
 
-  it('disables the composer while status is running or waiting_approval', async () => {
+  it('turns Send into Stop while status is running or waiting, and keeps the box open for typing ahead', async () => {
     await mount()
     expect(textarea().disabled).toBe(false)
     expect(buttonByText('Stop')).toBeUndefined()
 
     emit({ type: 'status', status: 'running' })
-    expect(textarea().disabled).toBe(true)
+    expect(textarea().disabled).toBe(false)
     expect(container.textContent).toContain('Working…')
     expect(buttonByText('Stop')).toBeDefined()
 
     emit({ type: 'status', status: 'waiting_approval' })
-    expect(textarea().disabled).toBe(true)
+    expect(buttonByText('Stop')).toBeDefined()
+
+    emit({ type: 'status', status: 'waiting_answer' })
+    expect(container.textContent).toContain('Waiting for your answer…')
     expect(buttonByText('Stop')).toBeDefined()
 
     emit({ type: 'status', status: 'idle' })
-    expect(textarea().disabled).toBe(false)
+    expect(buttonByText('Stop')).toBeUndefined()
     expect(container.textContent).not.toContain('Working…')
   })
 
-  it('starts disabled when the loaded session is already running', async () => {
+  it('starts with Stop when the loaded session is already running', async () => {
     session = detail({ status: 'running' })
     await mount()
-    expect(textarea().disabled).toBe(true)
+    expect(buttonByText('Stop')).toBeDefined()
   })
 
   it('sending a prompt POSTs /prompt', async () => {
@@ -195,7 +205,7 @@ describe('Conversation', () => {
     await flush()
     expect(posts()).toEqual([{ path: '/api/agent/sessions/s1/prompt', body: { prompt: 'Split the helpers into their own file' } }])
     expect(textarea().value).toBe('')
-    expect(textarea().disabled).toBe(true)
+    expect(buttonByText('Stop')).toBeDefined()
   })
 
   it('shows an inline note when the prompt is refused with 409', async () => {
@@ -272,7 +282,7 @@ describe('Conversation', () => {
     events.calls = 0
     // A status event re-renders the Conversation only, not the provider holding the stream.
     emit({ type: 'status', status: 'running' })
-    expect(textarea().disabled).toBe(true)
+    expect(buttonByText('Stop')).toBeDefined()
     expect(events.calls).toBe(0)
   })
 
@@ -312,5 +322,132 @@ describe('Conversation', () => {
     act(() => traceBtn.click())
     expect(traceBtn.getAttribute('aria-expanded')).toBe('true')
     expect(assistant.textContent).toContain('Verified config.')
+  })
+})
+
+describe('Conversation harness features', () => {
+  it('shows the plan from todos events with progress', async () => {
+    await mount()
+    emit({ type: 'todos', todos: [
+      { id: '1', text: 'Read the loader', status: 'done' },
+      { id: '2', text: 'Split the helpers', status: 'in_progress' },
+      { id: '3', text: 'Run the tests', status: 'pending' },
+    ] })
+    const plan = container.querySelector('[aria-label="Plan"]')!
+    expect(plan.textContent).toContain('1/3')
+    expect(plan.querySelector('[data-status="in_progress"]')!.textContent).toBe('Split the helpers')
+  })
+
+  it('shows the context meter from the context endpoint and live context events', async () => {
+    await mount()
+    expect(container.textContent).toContain('1.2k / 100k')
+    emit({ type: 'context', tokens: 54_000, budget: 100_000 })
+    expect(container.textContent).toContain('54.0k / 100k')
+    expect(container.querySelector('[role="meter"]')!.getAttribute('aria-valuenow')).toBe('54000')
+  })
+
+  it('answers an ask_user question with an option and records the answer', async () => {
+    await mount()
+    emit({ type: 'status', status: 'waiting_answer' })
+    emit({ type: 'question', questionId: 'q1', question: 'Which file layout?', options: ['One file', 'Per helper'] })
+    act(() => buttonByText('Per helper')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/answer', body: { questionId: 'q1', answer: 'Per helper' } })
+    expect(container.textContent).toContain('Answered: Per helper')
+  })
+
+  it('offers Always allow for a simple command and warns for one outside the repository copy', async () => {
+    await mount()
+    emit({ ...approval, prefix: 'npm test', canAlwaysAllow: true } as AgentEvent)
+    act(() => buttonByText('Always allow npm test')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/approval', body: { callId: 'call_7', approved: true, always: true } })
+
+    emit({ type: 'approval_required', callId: 'call_8', command: 'ls', cwd: 'D:/elsewhere', outside: true, canAlwaysAllow: false })
+    expect(container.textContent).toContain("runs outside the session's copy")
+    expect(buttonByText('Always allow ls')).toBeUndefined()
+  })
+
+  it('folds consecutive tool calls into one steps row, and hides plan updates', async () => {
+    await mount()
+    emit({ type: 'status', status: 'running' })
+    emit({ type: 'tool_call', id: 'a', name: 'read_file', args: { path: 'a.ts' } })
+    emit({ type: 'tool_result', id: 'a', name: 'read_file', ok: true, output: 'x' })
+    emit({ type: 'tool_call', id: 't', name: 'update_todos', args: {} })
+    emit({ type: 'tool_call', id: 'b', name: 'grep_search', args: { query: 'limit' } })
+    emit({ type: 'tool_result', id: 'b', name: 'grep_search', ok: true, output: 'y' })
+    expect(container.textContent).toContain('2 steps')
+    expect(container.querySelector('[data-tool="update_todos"]')).toBeNull()
+    // The group still being worked in stays open.
+    expect(container.querySelector('[data-tool="read_file"]')).not.toBeNull()
+  })
+
+  it('runs /compact with a focus and shows the divider the server announces', async () => {
+    vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => {
+      if (!init?.method) {
+        if (path.endsWith('/context')) return { tokens: 0, budget: 0 }
+        if (path.endsWith('/jobs')) return { jobs: [] }
+        return session
+      }
+      if (path.endsWith('/compact')) return { compacted: true, contextStart: 4, digest: '## Goal' }
+      return { ok: true }
+    })
+    await mount()
+    typeInto(textarea(), '/compact the rate limiter')
+    pressEnter(textarea())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/compact', body: { focus: 'the rate limiter' } })
+    emit({ type: 'compaction', digest: '## Goal\nSplit helpers', contextStart: 4, beforeTokens: 90_000, afterTokens: 12_000, auto: false })
+    expect(container.textContent).toContain('Earlier turns summarized (90.0k → 12.0k)')
+  })
+
+  it('picks a file for an @ mention from the file search', async () => {
+    vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => {
+      if (!init?.method) {
+        if (path.includes('/files?q=')) return { files: ['server/src/rate-limit.ts', 'server/src/index.ts'] }
+        if (path.endsWith('/context')) return { tokens: 0, budget: 0 }
+        if (path.endsWith('/jobs')) return { jobs: [] }
+        return session
+      }
+      return { status: 'running' }
+    })
+    await mount()
+    typeInto(textarea(), 'Look at @rate')
+    await flush()
+    const options = container.querySelectorAll('[role="option"]')
+    expect(options).toHaveLength(2)
+    pressEnter(textarea())
+    expect(textarea().value).toBe('Look at @server/src/rate-limit.ts ')
+    expect(posts()).toEqual([])
+  })
+
+  it('shows attached files as chips instead of their contents', async () => {
+    session = detail({ messages: [
+      { role: 'user', content: 'Explain @a.ts\n\n[Attached files]\n<file path="a.ts">\nconst secret = 1\n</file>' },
+    ] })
+    await mount()
+    expect(container.querySelector('[data-role="user"]')!.textContent).toBe('Explain @a.ts')
+    expect(container.textContent).not.toContain('const secret')
+    expect(container.textContent).toContain('a.ts')
+  })
+
+  it('offers Continue when the agent paused', async () => {
+    await mount()
+    emit({ type: 'status', status: 'paused' })
+    act(() => buttonByText('Continue')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/continue', body: undefined })
+  })
+
+  it('streams a background command and stops it', async () => {
+    await mount()
+    emit({ type: 'job_start', jobId: 'j1', command: 'npm run dev', cwd: '.' })
+    emit({ type: 'job_output', jobId: 'j1', text: 'ready on :5173\n' })
+    expect(container.querySelector('[data-job="j1"]')!.textContent).toContain('ready on :5173')
+    act(() => (container.querySelector('[data-job="j1"] button') as HTMLButtonElement).click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/jobs/j1/stop', body: undefined })
+    emit({ type: 'job_exit', jobId: 'j1', exitCode: 0 })
+    expect(container.querySelector('[data-job="j1"]')!.textContent).toContain('Exited (0)')
   })
 })

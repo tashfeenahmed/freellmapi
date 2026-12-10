@@ -13,12 +13,56 @@ export interface ToolItem {
   result?: { ok?: boolean; output: string }
 }
 
+export interface JobItem {
+  kind: 'job'
+  jobId: string
+  command: string
+  cwd: string
+  /** The newest output, capped (see JOB_TAIL_CHARS). */
+  output: string
+  running: boolean
+  exitCode: number | null
+}
+
 export type ConversationItem =
-  | { kind: 'user'; text: string }
+  | { kind: 'user'; text: string; attachments?: string[] }
   | { kind: 'assistant'; text: string; model?: string; reasoning?: string }
   | ToolItem
-  | { kind: 'approval'; callId: string; command: string; cwd: string; approved?: boolean }
+  | {
+    kind: 'approval'
+    callId: string
+    command: string
+    cwd: string
+    approved?: boolean
+    outside?: boolean
+    prefix?: string
+    canAlwaysAllow?: boolean
+  }
+  | { kind: 'question'; questionId: string; question: string; options: string[]; answer?: string }
+  | { kind: 'compaction'; auto: boolean; digest: string; beforeTokens?: number; afterTokens?: number }
+  | { kind: 'memories'; added: Array<{ key: string; text: string }> }
+  | JobItem
   | { kind: 'error'; message: string }
+
+/** Tools that report through their own rows (plan panel, question row), not as tool rows. */
+export const QUIET_TOOLS = new Set(['update_todos', 'ask_user'])
+
+/** Marker the server puts before the contents of @-mentioned files (agent-runtime.ts). */
+export const ATTACHED_MARKER = '\n\n[Attached files]\n'
+const JOB_TAIL_CHARS = 20_000
+
+/** A user prompt without the inlined files, and the paths of those files. */
+export function splitAttachments(text: string): { text: string; attachments?: string[] } {
+  const at = text.indexOf(ATTACHED_MARKER)
+  if (at === -1) return { text }
+  const files = [...text.slice(at).matchAll(/<file path="([^"]+)"/g)].map(m => m[1])
+  return { text: text.slice(0, at), ...(files.length ? { attachments: files } : {}) }
+}
+
+/** The @path mentions in a prompt, as the server will resolve them. */
+export function mentionsOf(text: string): string[] {
+  return [...new Set([...text.matchAll(/(?:^|\s)@([\w./\\-]+[\w])/g)].map(m => m[1]))]
+}
 
 // The loop's fixed results for a denied or cancelled call (server/src/agent/loop.ts).
 const FAILED_RESULTS = new Set(['The user denied this command.', 'Cancelled by the user.'])
@@ -114,17 +158,34 @@ export function itemsFromHistory(messages: AgentMessage[]): ConversationItem[] {
       }
       pending = []
     } else if (m.role === 'user') {
-      items.push({ kind: 'user', text: m.content })
+      const { text, attachments } = splitAttachments(m.content)
+      items.push({ kind: 'user', text, ...(attachments ? { attachments } : {}) })
     }
   }
-  return items
+  return items.filter(i => !(i.kind === 'tool' && QUIET_TOOLS.has(i.name)))
+}
+
+/**
+ * The saved conversation with a divider where the model's view starts: what
+ * came before it is only seen by the model through the summary.
+ */
+export function itemsWithDivider(messages: AgentMessage[], contextStart: number, digest: string): ConversationItem[] {
+  if (contextStart <= 0 || contextStart > messages.length) return itemsFromHistory(messages)
+  return [
+    ...itemsFromHistory(messages.slice(0, contextStart)),
+    { kind: 'compaction', auto: true, digest },
+    ...itemsFromHistory(messages.slice(contextStart)),
+  ]
 }
 
 /** The items after one live event. Events that change nothing return the same array. */
 export function applyEvent(items: ConversationItem[], e: AgentEvent): ConversationItem[] {
   switch (e.type) {
     case 'message':
-      if (e.role === 'user') return [...items, { kind: 'user', text: e.content }]
+      if (e.role === 'user') {
+        const { text, attachments } = splitAttachments(e.content)
+        return [...items, { kind: 'user', text, ...(attachments ? { attachments } : {}) }]
+      }
       if (e.role === 'assistant' && (e.content.trim() || e.reasoning)) {
         return [
           ...items,
@@ -138,19 +199,46 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
       }
       return items
     case 'tool_call':
+      if (QUIET_TOOLS.has(e.name)) return items
       return [...items, { kind: 'tool', id: e.id, name: e.name, args: e.args ?? {} }]
     case 'tool_result': {
       const result = { ok: e.ok, output: e.output }
       const at = items.findIndex(i => i.kind === 'tool' && i.id === e.id)
+      if (at === -1 && QUIET_TOOLS.has(e.name)) return items
       if (at === -1) return [...items, { kind: 'tool', id: e.id, name: e.name, args: {}, result }]
       return items.map((i, n) => (n === at ? { ...i as ToolItem, result } : i))
     }
     case 'approval_required':
       // A reconnecting client is sent the open approval again.
       if (items.some(i => i.kind === 'approval' && i.callId === e.callId)) return items
-      return [...items, { kind: 'approval', callId: e.callId, command: e.command, cwd: e.cwd }]
+      return [...items, {
+        kind: 'approval',
+        callId: e.callId,
+        command: e.command,
+        cwd: e.cwd,
+        outside: e.outside,
+        prefix: e.prefix,
+        canAlwaysAllow: e.canAlwaysAllow,
+      }]
     case 'approval_resolved':
       return resolveApproval(items, e.callId, e.approved)
+    case 'question':
+      if (items.some(i => i.kind === 'question' && i.questionId === e.questionId)) return items
+      return [...items, { kind: 'question', questionId: e.questionId, question: e.question, options: e.options }]
+    case 'question_resolved':
+      return resolveQuestion(items, e.questionId, e.answer)
+    case 'compaction':
+      return [...items, { kind: 'compaction', auto: e.auto, digest: e.digest, beforeTokens: e.beforeTokens, afterTokens: e.afterTokens }]
+    case 'memories':
+      return e.added.length ? [...items, { kind: 'memories', added: e.added }] : items
+    case 'job_start':
+      return [...items, { kind: 'job', jobId: e.jobId, command: e.command, cwd: e.cwd, output: '', running: true, exitCode: null }]
+    case 'job_output':
+      return items.map(i => (i.kind === 'job' && i.jobId === e.jobId
+        ? { ...i, output: (i.output + e.text).slice(-JOB_TAIL_CHARS) }
+        : i))
+    case 'job_exit':
+      return items.map(i => (i.kind === 'job' && i.jobId === e.jobId ? { ...i, running: false, exitCode: e.exitCode } : i))
     case 'error':
       return [...items, { kind: 'error', message: e.message }]
     default:
@@ -160,4 +248,44 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
 
 export function resolveApproval(items: ConversationItem[], callId: string, approved: boolean): ConversationItem[] {
   return items.map(i => (i.kind === 'approval' && i.callId === callId ? { ...i, approved } : i))
+}
+
+export function resolveQuestion(items: ConversationItem[], questionId: string, answer: string): ConversationItem[] {
+  return items.map(i => (i.kind === 'question' && i.questionId === questionId ? { ...i, answer } : i))
+}
+
+/** A run of consecutive tool rows, shown as one collapsible "N steps" group. */
+export interface StepGroup {
+  kind: 'steps'
+  tools: ToolItem[]
+}
+
+/**
+ * Folds runs of two or more consecutive tool rows into step groups, so a long
+ * run reads as a few lines. Other items pass through unchanged.
+ */
+export function groupSteps(items: ConversationItem[]): Array<ConversationItem | StepGroup> {
+  const out: Array<ConversationItem | StepGroup> = []
+  let run: ToolItem[] = []
+  const flush = () => {
+    if (run.length >= 2) out.push({ kind: 'steps', tools: run })
+    else out.push(...run)
+    run = []
+  }
+  for (const item of items) {
+    if (item.kind === 'tool') run.push(item)
+    else {
+      flush()
+      out.push(item)
+    }
+  }
+  flush()
+  return out
+}
+
+/** A token count for display: 950, 12.3k, 1.2M. */
+export function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`
+  return String(Math.round(n))
 }

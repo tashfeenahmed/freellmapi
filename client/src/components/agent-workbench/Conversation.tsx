@@ -1,31 +1,70 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronRight, CircleAlert, Loader2 } from 'lucide-react'
+import { Brain, ChevronRight, CircleAlert, Layers, Loader2, Play } from 'lucide-react'
 import { Markdown } from '@/components/markdown'
+import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import {
   answerApproval,
+  answerQuestion,
   cancelAgentTurn,
+  clearAgentContext,
+  compactAgentSession,
+  continueAgentTurn,
+  getAgentContext,
   getAgentSession,
+  listAgentJobs,
+  searchSessionFiles,
   sendAgentPrompt,
+  stopAgentJob,
   type AgentSessionDetail,
   type AgentSessionStatus,
+  type AgentUsage,
+  type TodoItem,
 } from '@/lib/agent-api'
 import { ApprovalRow } from './ApprovalRow'
-import { Composer } from './Composer'
-import { applyEvent, itemsFromHistory, resolveApproval, type ConversationItem } from './conversation-items'
+import { Composer, type SlashCommand } from './Composer'
+import { ContextBar } from './ContextBar'
+import {
+  applyEvent,
+  formatTokens,
+  groupSteps,
+  itemsWithDivider,
+  resolveApproval,
+  resolveQuestion,
+  type ConversationItem,
+  type StepGroup,
+} from './conversation-items'
+import { JobRow } from './JobRow'
+import { MemoryDialog } from './MemoryDialog'
+import { PlanPanel } from './PlanPanel'
+import { QuestionRow } from './QuestionRow'
+import { StepsGroup } from './StepsGroup'
 import { ToolRow } from './ToolRow'
 import { useWorkbenchEvent } from './workbench-events'
 
 // The selected session's conversation: its saved history, then what happens
-// live. A new session id starts from a clean slate.
+// live. A new session id starts from a clean slate. Above it a context meter,
+// below it the agent's plan and the composer.
 
 export function Conversation({ sessionId, hasWorktree }: { sessionId: string; hasWorktree?: boolean }) {
   return <SessionConversation key={sessionId} sessionId={sessionId} hasWorktree={hasWorktree} />
 }
 
-const BUSY: AgentSessionStatus[] = ['running', 'waiting_approval']
+const BUSY: AgentSessionStatus[] = ['running', 'waiting_approval', 'waiting_answer']
 // Within this distance of the bottom the view follows new items.
 const STICK_PX = 80
+
+/** The prompt /init sends: the agent studies the repository and writes AGENTS.md. */
+const INIT_PROMPT = [
+  'Study this repository and write (or update) AGENTS.md at its root: a short guide for an agent working here.',
+  'Cover: what the project is, how it is laid out, the commands to install, build, test, lint and run it',
+  '(check they work), code conventions you can see, and anything easy to get wrong.',
+  'Keep it under 120 lines and only state what you verified.',
+].join(' ')
+
+const EMPTY_USAGE: AgentUsage = {
+  promptTokens: 0, completionTokens: 0, cachedTokens: 0, calls: 0, contextTokens: 0, contextBudget: 0, estimated: false,
+}
 
 function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; hasWorktree?: boolean }) {
   const { t } = useI18n()
@@ -34,49 +73,96 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const [detail, setDetail] = useState<AgentSessionDetail | null>(null)
   const [history, setHistory] = useState<ConversationItem[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
+  const [live, setLive] = useState<ConversationItem[]>([])
+  const [todos, setTodos] = useState<TodoItem[]>([])
+  const [usage, setUsage] = useState<AgentUsage>(EMPTY_USAGE)
+  const [context, setContext] = useState<{ tokens: number; budget: number }>({ tokens: 0, budget: 0 })
+  const [compactions, setCompactions] = useState(0)
+  const [compacting, setCompacting] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
+
   useEffect(() => {
     let current = true
     getAgentSession(sessionId).then(
       d => {
         if (!current) return
         setDetail(d)
-        setHistory(itemsFromHistory(d.messages))
+        setHistory(itemsWithDivider(d.messages, d.contextStart ?? 0, d.digest ?? ''))
+        setTodos(d.todos ?? [])
+        if (d.usage) {
+          setUsage(d.usage)
+          if (d.usage.contextBudget) setContext({ tokens: d.usage.contextTokens, budget: d.usage.contextBudget })
+        }
+        setCompactions(d.compactions ?? 0)
       },
       () => { if (current) setLoadFailed(true) },
     )
+    // The estimate for the next turn, from the server's view of the session.
+    getAgentContext(sessionId).then(
+      c => { if (current) setContext({ tokens: c.tokens, budget: c.budget }) },
+      () => {},
+    )
+    // Background commands still running from earlier turns.
+    listAgentJobs(sessionId).then(
+      ({ jobs }) => {
+        if (!current) return
+        const running = (jobs ?? []).filter(j => j.running)
+        if (running.length) {
+          setLive(items => [
+            ...items,
+            ...running.map(j => ({
+              kind: 'job' as const, jobId: j.id, command: j.command, cwd: j.cwd, output: '', running: true, exitCode: null,
+            })),
+          ])
+        }
+      },
+      () => {},
+    )
     return () => { current = false }
   }, [sessionId])
-  const [live, setLive] = useState<ConversationItem[]>([])
+
   const [liveStatus, setLiveStatus] = useState<AgentSessionStatus | null>(null)
   const [livePhase, setLivePhase] = useState<{ phase: string; detail?: string } | null>(null)
   const [liveReasoning, setLiveReasoning] = useState('')
   const [liveDraft, setLiveDraft] = useState('')
 
   useWorkbenchEvent(e => {
-    if (e.type === 'status') {
-      setLiveStatus(e.status)
-      if (!BUSY.includes(e.status)) {
-        setLivePhase(null)
-        setLiveReasoning('')
-        setLiveDraft('')
-      }
-      return
-    }
-    if (e.type === 'phase') {
-      setLivePhase({ phase: e.phase, detail: e.detail })
-      return
-    }
-    if (e.type === 'reasoning_delta') {
-      setLiveReasoning(r => r + e.text)
-      return
-    }
-    if (e.type === 'message_delta') {
-      setLiveDraft(d => d + e.text)
-      return
-    }
-    if (e.type === 'message' && e.role === 'assistant') {
-      setLiveReasoning('')
-      setLiveDraft('')
+    switch (e.type) {
+      case 'status':
+        setLiveStatus(e.status)
+        if (!BUSY.includes(e.status)) {
+          setLivePhase(null)
+          setLiveReasoning('')
+          setLiveDraft('')
+        }
+        return
+      case 'phase':
+        setLivePhase({ phase: e.phase, detail: e.detail })
+        return
+      case 'reasoning_delta':
+        setLiveReasoning(r => r + e.text)
+        return
+      case 'message_delta':
+        setLiveDraft(d => d + e.text)
+        return
+      case 'todos':
+        setTodos(e.todos)
+        return
+      case 'usage':
+        setUsage(e.usage)
+        return
+      case 'context':
+        setContext({ tokens: e.tokens, budget: e.budget })
+        return
+      case 'compaction':
+        setCompactions(c => c + 1)
+        break
+      case 'message':
+        if (e.role === 'assistant') {
+          setLiveReasoning('')
+          setLiveDraft('')
+        }
+        break
     }
     setLive(items => applyEvent(items, e))
   })
@@ -85,14 +171,16 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const status = liveStatus ?? detail?.status ?? 'idle'
   const busy = BUSY.includes(status)
   const inWorktree = hasWorktree ?? (detail ? Boolean(detail.worktreePath) : true)
-  const count = history.length + live.length
+  const all = [...history, ...live]
+  const rows = groupSteps(all)
 
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  const liveChars = live.reduce((n, i) => n + (i.kind === 'job' ? i.output.length : 0), 0)
   useLayoutEffect(() => {
     const el = scroller.current
     if (el && stick.current) el.scrollTop = el.scrollHeight
-  }, [count, busy, liveReasoning.length, liveDraft.length])
+  }, [all.length, busy, liveReasoning.length, liveDraft.length, liveChars])
   useEffect(() => {
     const el = scroller.current
     if (!el) return
@@ -101,9 +189,18 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
 
-  const answer = async (callId: string, approved: boolean) => {
-    await answerApproval(sessionId, callId, approved)
-    setLive(prev => resolveApproval(prev, callId, approved))
+  const handlers: ItemHandlers = {
+    approve: async (callId, approved, always) => {
+      await answerApproval(sessionId, callId, approved, always)
+      setLive(prev => resolveApproval(prev, callId, approved))
+    },
+    answer: async (questionId, answer) => {
+      await answerQuestion(sessionId, questionId, answer)
+      setLive(prev => resolveQuestion(prev, questionId, answer))
+    },
+    stopJob: async jobId => {
+      await stopAgentJob(sessionId, jobId)
+    },
   }
 
   const send = async (prompt: string) => {
@@ -112,19 +209,66 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     setLiveStatus('running')
   }
 
+  const keepGoing = async () => {
+    await continueAgentTurn(sessionId)
+    setLiveStatus('running')
+  }
+
+  const compact = async (focus?: string) => {
+    setCompacting(true)
+    try {
+      const result = await compactAgentSession(sessionId, focus)
+      // The server's compaction frame adds the divider; this covers "nothing to compact".
+      if (!result.compacted) setLive(items => [...items, { kind: 'error', message: t('workbench.nothingToCompact') }])
+    } finally {
+      setCompacting(false)
+    }
+  }
+
+  const command = async (name: SlashCommand, arg: string) => {
+    switch (name) {
+      case 'compact':
+        return compact(arg || undefined)
+      case 'clear': {
+        await clearAgentContext(sessionId)
+        setLive(items => [...items, { kind: 'compaction', auto: false, digest: '' }])
+        const c = await getAgentContext(sessionId).catch(() => null)
+        if (c) setContext({ tokens: c.tokens, budget: c.budget })
+        return
+      }
+      case 'init':
+        return send(INIT_PROMPT)
+      case 'continue':
+        return keepGoing()
+      case 'memory':
+        setMemoryOpen(true)
+    }
+  }
+
   return (
     <section aria-label={t('workbench.conversation')} className="flex min-h-0 flex-1 flex-col">
+      <ContextBar
+        tokens={context.tokens}
+        budget={context.budget}
+        usage={usage}
+        compactions={compactions}
+        busy={busy}
+        compacting={compacting}
+        onCompact={() => void compact()}
+        onMemory={() => setMemoryOpen(true)}
+      />
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-4">
           {loadFailed && <p className="text-sm text-muted-foreground">{t('workbench.historyFailed')}</p>}
-          {detail && count === 0 && !busy && (
+          {detail && all.length === 0 && !busy && (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {inWorktree ? t('workbench.conversationEmpty') : t('workbench.chatEmpty')}
             </p>
           )}
-          {/* Both lists only grow, so an index key stays with its item. */}
-          {history.map((item, i) => <Item key={`h${i}`} item={item} onAnswer={answer} />)}
-          {live.map((item, i) => <Item key={`l${i}`} item={item} onAnswer={answer} />)}
+          {/* The list only grows at its end, so an index key stays with its row. */}
+          {rows.map((row, i) => (
+            <Row key={`${i}-${row.kind}`} row={row} live={busy && i === rows.length - 1} handlers={handlers} />
+          ))}
           {busy && (
             <div className="space-y-2">
               {liveReasoning && (
@@ -137,15 +281,35 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
                 <Loader2 aria-hidden className="size-3.5 animate-spin" />
                 {status === 'waiting_approval'
                   ? t('workbench.waitingApproval')
-                  : phaseLabel(livePhase, t)}
+                  : status === 'waiting_answer'
+                    ? t('workbench.waitingAnswer')
+                    : phaseLabel(livePhase, t)}
               </p>
+            </div>
+          )}
+          {status === 'paused' && (
+            <div className="flex items-center gap-3 rounded-xl border px-3 py-2 text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1">{t('workbench.pausedNote')}</span>
+              <Button size="sm" variant="outline" onClick={() => void keepGoing()}>
+                <Play aria-hidden className="size-3.5" />
+                {t('workbench.continue')}
+              </Button>
             </div>
           )}
         </div>
       </div>
       <div className="mx-auto w-full max-w-3xl">
-        <Composer busy={busy} hasWorktree={inWorktree} onSend={send} onStop={() => cancelAgentTurn(sessionId).then(() => undefined)} />
+        <PlanPanel todos={todos} />
+        <Composer
+          busy={busy}
+          hasWorktree={inWorktree}
+          onSend={send}
+          onStop={() => cancelAgentTurn(sessionId).then(() => undefined)}
+          onCommand={command}
+          searchFiles={async q => (await searchSessionFiles(sessionId, q)).files}
+        />
       </div>
+      {memoryOpen && <MemoryDialog sessionId={sessionId} open onOpenChange={setMemoryOpen} />}
     </section>
   )
 }
@@ -164,6 +328,8 @@ function phaseLabel(
       return phase.detail ? t('workbench.phaseSubagent', { detail: phase.detail }) : t('workbench.working')
     case 'responding':
       return t('workbench.phaseResponding')
+    case 'compacting':
+      return t('workbench.phaseCompacting')
     default:
       return t('workbench.working')
   }
@@ -200,14 +366,69 @@ function ThoughtTrace({ reasoning, defaultOpen = false }: { reasoning: string; d
   )
 }
 
-function Item({ item, onAnswer }: { item: ConversationItem; onAnswer: (callId: string, approved: boolean) => Promise<void> }) {
+/** A divider where the model's view of the conversation starts again. */
+function CompactionDivider({ item }: { item: Extract<ConversationItem, { kind: 'compaction' }> }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const label = !item.digest
+    ? t('workbench.contextCleared')
+    : item.beforeTokens !== undefined && item.afterTokens !== undefined
+      ? t('workbench.compactedTokens', { before: formatTokens(item.beforeTokens), after: formatTokens(item.afterTokens) })
+      : t('workbench.compacted')
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        <button
+          type="button"
+          disabled={!item.digest}
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+          className="inline-flex items-center gap-1 hover:text-foreground disabled:hover:text-muted-foreground"
+        >
+          <Layers aria-hidden className="size-3" strokeWidth={1.5} />
+          {label}
+          {item.digest && <ChevronRight aria-hidden className={`size-3 ${open ? 'rotate-90' : ''}`} />}
+        </button>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      {open && item.digest && (
+        <div className="rounded-xl border bg-muted/30 px-3 py-2 text-xs">
+          <Markdown>{item.digest}</Markdown>
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface ItemHandlers {
+  approve: (callId: string, approved: boolean, always?: boolean) => Promise<void>
+  answer: (questionId: string, answer: string) => Promise<void>
+  stopJob: (jobId: string) => Promise<void>
+}
+
+function Row({ row, live, handlers }: { row: ConversationItem | StepGroup; live: boolean; handlers: ItemHandlers }) {
+  if (row.kind === 'steps') return <StepsGroup tools={row.tools} live={live} />
+  return <Item item={row} handlers={handlers} />
+}
+
+function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandlers }) {
+  const { t } = useI18n()
   switch (item.kind) {
     case 'user':
       return (
-        <div className="flex justify-end">
+        <div className="flex flex-col items-end gap-1">
           <div data-role="user" className="max-w-[80%] rounded-2xl bg-muted px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
             {item.text}
           </div>
+          {item.attachments && (
+            <div className="flex max-w-[80%] flex-wrap justify-end gap-1">
+              {item.attachments.map(path => (
+                <span key={path} className="rounded-md border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{path}</span>
+              ))}
+            </div>
+          )}
         </div>
       )
     case 'assistant':
@@ -230,9 +451,34 @@ function Item({ item, onAnswer }: { item: ConversationItem; onAnswer: (callId: s
           command={item.command}
           cwd={item.cwd}
           approved={item.approved}
-          onAnswer={approved => onAnswer(item.callId, approved)}
+          outside={item.outside}
+          prefix={item.prefix}
+          canAlwaysAllow={item.canAlwaysAllow}
+          onAnswer={(approved, always) => handlers.approve(item.callId, approved, always)}
         />
       )
+    case 'question':
+      return (
+        <QuestionRow
+          question={item.question}
+          options={item.options}
+          answer={item.answer}
+          onAnswer={answer => handlers.answer(item.questionId, answer)}
+        />
+      )
+    case 'compaction':
+      return <CompactionDivider item={item} />
+    case 'memories':
+      return (
+        <p className="flex items-start gap-1.5 px-2 text-xs text-muted-foreground">
+          <Brain aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={1.5} />
+          <span className="min-w-0">
+            {t('workbench.remembered', { keys: item.added.map(m => m.key).join(', ') })}
+          </span>
+        </p>
+      )
+    case 'job':
+      return <JobRow job={item} onStop={() => handlers.stopJob(item.jobId)} />
     case 'error':
       return (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm text-destructive">

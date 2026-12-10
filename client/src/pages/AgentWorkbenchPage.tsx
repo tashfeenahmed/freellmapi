@@ -336,7 +336,7 @@ function SessionHeader({
 }) {
   const { t } = useI18n()
   const hasWorktree = Boolean(session.worktreePath)
-  const busy = session.status === 'running' || session.status === 'waiting_approval'
+  const busy = session.status === 'running' || session.status === 'waiting_approval' || session.status === 'waiting_answer'
   const [modelPending, setModelPending] = useState(false)
 
   const changeModel = async (model: string) => {

@@ -78,6 +78,11 @@ const session: AgentSession = {
   baseCommit: '0123456789abcdef0123456789abcdef01234567',
   allowCommands: false,
   hasNodeModules: true,
+  todos: [],
+  usage: { promptTokens: 0, completionTokens: 0, cachedTokens: 0, calls: 0, contextTokens: 0, contextBudget: 0, estimated: false },
+  contextStart: 0,
+  digest: '',
+  compactions: 0,
   createdAt: 1,
   updatedAt: 1,
 }

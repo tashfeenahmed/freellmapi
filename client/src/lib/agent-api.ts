@@ -3,7 +3,45 @@
 
 import { apiFetch } from '@/lib/api'
 
-export type AgentSessionStatus = 'idle' | 'running' | 'waiting_approval' | 'interrupted' | 'error'
+export type AgentSessionStatus = 'idle' | 'running' | 'waiting_approval' | 'waiting_answer' | 'paused' | 'interrupted' | 'error'
+
+export type TodoStatus = 'pending' | 'in_progress' | 'done'
+
+export interface TodoItem {
+  id: string
+  text: string
+  status: TodoStatus
+}
+
+export interface AgentUsage {
+  promptTokens: number
+  completionTokens: number
+  cachedTokens: number
+  calls: number
+  contextTokens: number
+  contextBudget: number
+  estimated: boolean
+}
+
+export interface AgentMemory {
+  scope: string
+  key: string
+  text: string
+  source: 'agent' | 'learned' | 'user'
+  uses: number
+  global: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+export interface AgentJob {
+  id: string
+  command: string
+  cwd: string
+  running: boolean
+  exitCode: number | null
+  startedAt: number
+}
 
 export interface AgentStatus {
   enabled: boolean
@@ -31,6 +69,13 @@ export interface AgentSession {
   baseCommit: string
   allowCommands: boolean
   hasNodeModules: boolean
+  todos: TodoItem[]
+  usage: AgentUsage
+  /** Index in the saved messages of the first one the model still sees. */
+  contextStart: number
+  /** Summary of everything before contextStart. */
+  digest: string
+  compactions: number
   createdAt: number
   updatedAt: number
 }
@@ -90,9 +135,19 @@ export type AgentEvent =
   | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
-  | { type: 'approval_required'; callId: string; command: string; cwd: string }
+  | { type: 'approval_required'; callId: string; command: string; cwd: string; outside?: boolean; prefix?: string; canAlwaysAllow?: boolean }
   | { type: 'approval_resolved'; callId: string; approved: boolean }
+  | { type: 'question'; questionId: string; question: string; options: string[] }
+  | { type: 'question_resolved'; questionId: string; answer: string }
   | { type: 'changes'; count: number }
+  | { type: 'todos'; todos: TodoItem[] }
+  | { type: 'usage'; usage: AgentUsage }
+  | { type: 'context'; tokens: number; budget: number }
+  | { type: 'compaction'; digest: string; contextStart: number; beforeTokens: number; afterTokens: number; auto: boolean }
+  | { type: 'memories'; added: Array<{ key: string; text: string }> }
+  | { type: 'job_start'; jobId: string; command: string; cwd: string }
+  | { type: 'job_output'; jobId: string; text: string }
+  | { type: 'job_exit'; jobId: string; exitCode: number | null }
   | { type: 'error'; message: string }
 
 export interface CreateAgentProjectInput {
@@ -178,8 +233,42 @@ export const deleteAgentSession = (id: string, deleteBranch = false) =>
 export const sendAgentPrompt = (id: string, prompt: string) =>
   post<{ status: 'running' }>(`${base(id)}/prompt`, { prompt })
 
-export const answerApproval = (id: string, callId: string, approved: boolean) =>
-  post<{ ok: true }>(`${base(id)}/approval`, { callId, approved })
+export const answerApproval = (id: string, callId: string, approved: boolean, always = false) =>
+  post<{ ok: true }>(`${base(id)}/approval`, { callId, approved, ...(always ? { always } : {}) })
+
+export const answerQuestion = (id: string, questionId: string, answer: string) =>
+  post<{ ok: true }>(`${base(id)}/answer`, { questionId, answer })
+
+export const continueAgentTurn = (id: string) => post<{ status: 'running' }>(`${base(id)}/continue`)
+
+export const getAgentContext = (id: string) =>
+  apiFetch<{ tokens: number; budget: number; contextStart: number; digest: string; compactions: number; usage: AgentUsage }>(`${base(id)}/context`)
+
+export const compactAgentSession = (id: string, focus?: string) =>
+  post<{ compacted: boolean; contextStart: number; digest: string }>(`${base(id)}/compact`, focus ? { focus } : {})
+
+export const clearAgentContext = (id: string) => post<AgentSession>(`${base(id)}/clear`)
+
+export const listAgentMemories = (id: string) => apiFetch<AgentMemory[]>(`${base(id)}/memories`)
+
+export const addAgentMemory = (id: string, key: string, text: string, global = false) =>
+  post<AgentMemory>(`${base(id)}/memories`, { key, text, global })
+
+export const deleteAgentMemory = (id: string, key: string) =>
+  apiFetch<{ deleted: true }>(`${base(id)}/memories/${encodeURIComponent(key)}`, { method: 'DELETE' })
+
+export const listCommandRules = (id: string) => apiFetch<{ rules: string[] }>(`${base(id)}/rules`)
+
+export const deleteCommandRule = (id: string, prefix: string) =>
+  apiFetch<{ rules: string[] }>(`${base(id)}/rules?prefix=${encodeURIComponent(prefix)}`, { method: 'DELETE' })
+
+export const searchSessionFiles = (id: string, q: string) =>
+  apiFetch<{ files: string[] }>(`${base(id)}/files?q=${encodeURIComponent(q)}`)
+
+export const listAgentJobs = (id: string) => apiFetch<{ jobs: AgentJob[] }>(`${base(id)}/jobs`)
+
+export const stopAgentJob = (id: string, jobId: string) =>
+  post<{ ok: true }>(`${base(id)}/jobs/${encodeURIComponent(jobId)}/stop`)
 
 export const cancelAgentTurn = (id: string) => post<{ ok: true }>(`${base(id)}/cancel`)
 
