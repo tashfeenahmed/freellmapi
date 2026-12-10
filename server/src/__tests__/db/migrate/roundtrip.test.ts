@@ -57,6 +57,7 @@ const MODEL_MONTHLY_USAGE_FILENAME = '20261111_000001_model_monthly_usage.ts';
 const PROFILE_ROUTING_STRATEGY_FILENAME = '20261111_000002_profile_routing_strategy.ts';
 const AGENT_SESSIONS_FILENAME = '20261122_000001_agent_sessions.ts';
 const AGENT_PROJECTS_FILENAME = '20261127_000001_agent_projects.ts';
+const AGENT_HARNESS_FILENAME = '20261210_000001_agent_harness.ts';
 
 interface SchemaRow {
   type: string;
@@ -161,6 +162,7 @@ describe('migration round trip', () => {
         PROFILE_ROUTING_STRATEGY_FILENAME,
         AGENT_SESSIONS_FILENAME,
         AGENT_PROJECTS_FILENAME,
+        AGENT_HARNESS_FILENAME,
       ]);
     } finally {
       db.close();

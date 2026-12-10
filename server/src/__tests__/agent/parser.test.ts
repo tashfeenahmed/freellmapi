@@ -12,7 +12,7 @@ describe('tool formatting', () => {
 
   it('formats tools as OpenAI function definitions', () => {
     const openAITools = formatOpenAITools(tools);
-    expect(openAITools.length).toBe(7);
+    expect(openAITools.length).toBe(9);
     expect(openAITools[0].type).toBe('function');
     expect(openAITools[0].function.name).toBe('run_command');
     expect(openAITools[0].function.parameters).toBe(tools[0].parameters);
@@ -21,7 +21,7 @@ describe('tool formatting', () => {
   it('documents every tool and the text call syntax in the system prompt', () => {
     const systemPrompt = formatSystemPromptWithTools(tools, 'Base prompt here.');
     expect(systemPrompt.startsWith('Base prompt here.')).toBe(true);
-    for (const t of tools) expect(systemPrompt).toContain(`### ${t.name}`);
+    for (const t of tools) expect(systemPrompt).toContain(`### ${t.name}(`);
     expect(systemPrompt).toContain('<tool_call name="read_file">');
   });
 

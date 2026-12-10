@@ -40,11 +40,18 @@ Respond in GitHub-flavored Markdown:
     return `${basePrompt}\n\n${formatting}\n`;
   }
 
+  // Native function calling already carries each tool's full JSON schema, so
+  // the prompt only lists a compact signature per tool. That is enough for
+  // models on the <tool_call> text dialect and saves thousands of tokens on
+  // every request for the rest.
   const toolDescriptions = tools
-    .map((t) => `### ${t.name}
-Description: ${t.description}
-Parameters:
-${JSON.stringify(t.parameters, null, 2)}`)
+    .map((t) => {
+      const required = new Set(t.parameters.required ?? []);
+      const params = Object.entries(t.parameters.properties)
+        .map(([name, schema]) => `${name}${required.has(name) ? '' : '?'}: ${schema.enum ? schema.enum.join('|') : schema.type}`)
+        .join(', ');
+      return `### ${t.name}(${params})\n${t.description}`;
+    })
     .join('\n\n');
 
   return `${basePrompt}
@@ -52,7 +59,7 @@ ${JSON.stringify(t.parameters, null, 2)}`)
 ${formatting}
 
 ## Tool Calling Instructions
-You have access to the following tools to inspect, modify, and execute commands in the project:
+You have these tools to inspect, modify, and run things in the project (\`?\` marks an optional argument):
 
 ${toolDescriptions}
 

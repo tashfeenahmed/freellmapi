@@ -53,6 +53,7 @@ import * as modelMonthlyUsage from '../migrations/20261111_000001_model_monthly_
 import * as profileRoutingStrategy from '../migrations/20261111_000002_profile_routing_strategy.js';
 import * as agentSessions from '../migrations/20261122_000001_agent_sessions.js';
 import * as agentProjects from '../migrations/20261127_000001_agent_projects.js';
+import * as agentHarness from '../migrations/20261210_000001_agent_harness.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -117,6 +118,7 @@ export const MODEL_MONTHLY_USAGE_FILENAME = '20261111_000001_model_monthly_usage
 export const PROFILE_ROUTING_STRATEGY_FILENAME = '20261111_000002_profile_routing_strategy.ts';
 export const AGENT_SESSIONS_FILENAME = '20261122_000001_agent_sessions.ts';
 export const AGENT_PROJECTS_FILENAME = '20261127_000001_agent_projects.ts';
+export const AGENT_HARNESS_FILENAME = '20261210_000001_agent_harness.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -173,4 +175,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: PROFILE_ROUTING_STRATEGY_FILENAME, module: profileRoutingStrategy },
   { filename: AGENT_SESSIONS_FILENAME, module: agentSessions },
   { filename: AGENT_PROJECTS_FILENAME, module: agentProjects },
+  { filename: AGENT_HARNESS_FILENAME, module: agentHarness },
 ];

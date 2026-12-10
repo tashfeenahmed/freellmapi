@@ -68,7 +68,7 @@ describe('AgentLoop', () => {
     const loop = new AgentLoop(baseOptions({ fetchImpl, approve, requireApproval: new Set(['run_command']) }));
     const result = await loop.run('Write a file then run a command', []);
 
-    expect(result).toEqual({ ok: true, output: 'All done.', iterations: 3, messages: expect.any(Array) });
+    expect(result).toEqual({ ok: true, output: 'All done.', iterations: 3, messages: expect.any(Array), contextStart: 0, digest: '' });
     expect(approve).toHaveBeenCalledTimes(1);
     expect(approve.mock.calls[0][0].name).toBe('run_command');
     expect(await fs.readFile(path.join(tempDir, 'a.txt'), 'utf8')).toBe('hello');
@@ -130,7 +130,7 @@ describe('AgentLoop', () => {
 
     const result = await loop.run('Read data.txt and tell me what it says', []);
 
-    expect(result).toEqual({ ok: true, output: 'The file contains: Sample target data inside', iterations: 2, messages: expect.any(Array) });
+    expect(result).toEqual({ ok: true, output: 'The file contains: Sample target data inside', iterations: 2, messages: expect.any(Array), contextStart: 0, digest: '' });
     expect(toolOutput).toContain('1: Sample target data inside');
     expect(events).toEqual([
       'message:assistant',
@@ -205,7 +205,7 @@ describe('AgentLoop', () => {
     expect(headers[0].Authorization).toBe('Bearer test-key');
     expect(bodies[0].model).toBe('test-model');
     expect(bodies[0].max_tokens).toBe(8192);
-    expect(bodies[0].tools.map((t: any) => t.function.name)).toHaveLength(7);
+    expect(bodies[0].tools.map((t: any) => t.function.name)).toHaveLength(9);
 
     const custom = scriptedFetch([{ content: 'Done.' }]);
     await new AgentLoop(baseOptions({ fetchImpl: custom.fetchImpl, maxTokens: 16384 })).run('Hello', []);
@@ -270,7 +270,7 @@ describe('AgentLoop', () => {
     expect(toolCalls).toEqual([]);
   });
 
-  it('gives up after maxIterations', async () => {
+  it('pauses (rather than fails) at maxIterations', async () => {
     const { fetchImpl } = scriptedFetch([
       { tool_calls: [toolCall('c', 'list_directory', {})] },
     ]);
@@ -281,9 +281,12 @@ describe('AgentLoop', () => {
 
     expect(result).toEqual({
       ok: false,
-      error: 'Reached maximum iterations limit (2) without finalizing.',
+      paused: true,
+      error: 'Paused after 2 steps. Continue to let the agent keep going.',
       iterations: 2,
       messages: expect.any(Array),
+      contextStart: 0,
+      digest: '',
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(finish).not.toHaveBeenCalled();
@@ -305,6 +308,8 @@ describe('AgentLoop', () => {
       error: 'Failed to communicate with LLM gateway: Gateway returned HTTP 429: Rate limit reached',
       iterations: 1,
       messages: expect.any(Array),
+      contextStart: 0,
+      digest: '',
     });
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toContain('HTTP 429');

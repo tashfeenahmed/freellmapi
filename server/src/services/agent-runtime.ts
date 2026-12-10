@@ -1,20 +1,55 @@
 // In-memory side of agent sessions: the turn running for each session, the
-// browsers listening to its event stream, and the command waiting for the
-// user's Allow or Deny. The session row in the database is the durable side;
-// this map is gone after a restart, which is why startup marks any session
-// still flagged as running as interrupted.
+// browsers listening to its event stream, and anything waiting on the user (a
+// command approval or a question). The session row in the database is the
+// durable side; this map is gone after a restart, which is why startup marks
+// any session still flagged as running as interrupted.
 
 import type { Response } from 'express';
-import { AgentLoop, createDefaultTools, createSubagentTool, resolveInWorkspace } from '../agent/index.js';
-import type { ParsedToolCall } from '../agent/index.js';
+import * as os from 'node:os';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import * as path from 'node:path';
 import {
+  AgentLoop,
+  CHAT_GUIDE,
+  buildSystemPrompt,
+  commandPrefix,
+  createDefaultTools,
+  createSessionTools,
+  createSubagentTool,
+  describeShells,
+  htmlToText,
+  isAllowedByRules,
+  isCompoundCommand,
+  jobEvents,
+  listJobs,
+  normalizeCommand,
+  reflectOnTurn,
+  resolveCommandCwd,
+  shouldReflect,
+  stopSessionJobs,
+} from '../agent/index.js';
+import type { AgentMessage, ParsedToolCall, PromptFacts, TodoItem, ToolDefinition } from '../agent/index.js';
+import {
+  EMPTY_USAGE,
+  addAgentCommandRule,
+  deleteAgentMemory,
   getAgentSession,
+  getSetting,
   getUnifiedApiKey,
+  listAgentCommandRules,
+  listAgentMemories,
+  recordAgentCommand,
+  setSetting,
+  topAgentCommands,
   updateAgentSession,
+  upsertAgentMemory,
   type AgentSessionRecord,
   type AgentSessionStatus,
+  type AgentSessionUsage,
 } from '../db/index.js';
 import { loadConfig } from '../lib/config.js';
+import { assessProviderUrl } from '../lib/url-guard.js';
+import { runSearch, searchAvailable } from './search.js';
 import { git } from './agent-git.js';
 import { listChanges } from './agent-changes.js';
 
@@ -26,14 +61,30 @@ export type AgentFrame =
   | { type: 'message'; role: string; content: string; model?: string; reasoning?: string }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
-  | { type: 'approval_required'; callId: string; command: string; cwd: string }
+  | { type: 'approval_required'; callId: string; command: string; cwd: string; outside: boolean; prefix: string; canAlwaysAllow: boolean }
   | { type: 'approval_resolved'; callId: string; approved: boolean }
+  | { type: 'question'; questionId: string; question: string; options: string[] }
+  | { type: 'question_resolved'; questionId: string; answer: string }
   | { type: 'changes'; count: number }
+  | { type: 'todos'; todos: TodoItem[] }
+  | { type: 'usage'; usage: AgentSessionUsage }
+  | { type: 'context'; tokens: number; budget: number }
+  | { type: 'compaction'; digest: string; contextStart: number; beforeTokens: number; afterTokens: number; auto: boolean }
+  | { type: 'memories'; added: Array<{ key: string; text: string }> }
+  | { type: 'job_start'; jobId: string; command: string; cwd: string }
+  | { type: 'job_output'; jobId: string; text: string }
+  | { type: 'job_exit'; jobId: string; exitCode: number | null }
   | { type: 'error'; message: string };
 
 interface PendingApproval {
   frame: Extract<AgentFrame, { type: 'approval_required' }>;
-  resolve: (approved: boolean) => void;
+  resolve: (approved: boolean, always?: boolean) => void;
+}
+
+interface PendingQuestion {
+  frame: Extract<AgentFrame, { type: 'question' }>;
+  resolve: (answer: string) => void;
+  reject: () => void;
 }
 
 interface RuntimeEntry {
@@ -42,28 +93,24 @@ interface RuntimeEntry {
   /** Settles when the running turn has finished and saved its messages. */
   done?: Promise<void>;
   pending?: PendingApproval;
+  question?: PendingQuestion;
 }
-
-const SYSTEM_PROMPT = [
-  'You are a coding assistant working inside a private copy of the user\'s git repository.',
-  'The current directory is that copy. Every file you create, edit or delete is shown to the user afterwards,',
-  'who decides which changes to keep. Shell commands may need the user\'s approval before they run;',
-  'if a command is denied, continue without it or explain what you need.',
-  'Read the relevant code before changing it, keep changes focused on the request,',
-  'use spawn_subagent when parallel exploration or review in a fresh read-only context will speed up larger tasks,',
-  'and finish with a short plain summary of what you changed.',
-].join(' ');
-
-const CHAT_SYSTEM_PROMPT = [
-  'You are a helpful coding and software engineering assistant.',
-  'This session is not attached to a local git repository yet, so no filesystem or shell tools are available.',
-  'Help the user brainstorm, plan, debug, or draft code; they can attach a repository later when ready to edit files.',
-].join(' ');
 
 // Tools whose result can change the worktree.
 const CHANGING_TOOLS = new Set(['write_file', 'edit_file', 'run_command']);
 const FALLBACK_COMMIT_MESSAGE = 'Agent changes';
 const MAX_SUBJECT = 72;
+export const CONTINUE_PROMPT = 'Continue where you left off.';
+export const MAX_STEPS_SETTING = 'agent_max_steps';
+const DEFAULT_MAX_STEPS = 200;
+const MAX_OUTPUT_TOKENS = 8192;
+const DEFAULT_WINDOW = 128_000;
+const LEARNED_BUDGET_PREFIX = 'agent_learned_budget:';
+const AGENTS_FILE = 'AGENTS.md';
+const MAX_INSTRUCTIONS_CHARS = 20_000;
+/** Files mentioned with @ are inlined when they are at most this many lines. */
+const MAX_INLINE_LINES = 400;
+export const ATTACHED_MARKER = '\n\n[Attached files]\n';
 
 const runtimes = new Map<string, RuntimeEntry>();
 
@@ -89,11 +136,17 @@ export function broadcast(id: string, frame: AgentFrame): void {
   }
 }
 
-/** Adds an SSE response to the session's listeners and replays any open approval. Returns the unsubscribe. */
+// Background command output goes to whoever watches the session.
+jobEvents.on('start', (j) => broadcast(j.sessionId, { type: 'job_start', jobId: j.id, command: j.command, cwd: j.cwd }));
+jobEvents.on('output', (e) => broadcast(e.sessionId, { type: 'job_output', jobId: e.jobId, text: e.text }));
+jobEvents.on('exit', (e) => broadcast(e.sessionId, { type: 'job_exit', jobId: e.jobId, exitCode: e.exitCode }));
+
+/** Adds an SSE response to the session's listeners and replays anything waiting on the user. Returns the unsubscribe. */
 export function subscribe(id: string, res: Response): () => void {
   const entry = entryFor(id);
   entry.subscribers.add(res);
   if (entry.pending) res.write(`data: ${JSON.stringify(entry.pending.frame)}\n\n`);
+  if (entry.question) res.write(`data: ${JSON.stringify(entry.question.frame)}\n\n`);
   return () => {
     entry.subscribers.delete(res);
   };
@@ -106,7 +159,12 @@ function setStatus(id: string, status: AgentSessionStatus): void {
 }
 
 export function isBusy(session: AgentSessionRecord): boolean {
-  return session.status === 'running' || session.status === 'waiting_approval' || !!runtimes.get(session.id)?.abort;
+  return (
+    session.status === 'running' ||
+    session.status === 'waiting_approval' ||
+    session.status === 'waiting_answer' ||
+    !!runtimes.get(session.id)?.abort
+  );
 }
 
 /** The OpenAI-compatible base URL of this server's own gateway, and the key it accepts. */
@@ -122,28 +180,189 @@ export function gatewayConfig(): { gatewayUrl: string; apiKey: string } {
 // Looked up at call time so a replaced global fetch (tests) is honoured.
 const gatewayFetch: typeof fetch = (input, init) => fetch(input, init);
 
-function approvalCwd(worktreePath: string, cwd: unknown): string {
-  if (typeof cwd !== 'string' || cwd.trim() === '') return worktreePath;
+/** Where memories, command rules and command stats of a session are kept. */
+export function scopeOf(session: Pick<AgentSessionRecord, 'projectId' | 'repoPath'>): string {
+  if (session.projectId) return session.projectId;
+  if (session.repoPath) return `repo:${session.repoPath}`;
+  return 'global';
+}
+
+// ── Context budget ───────────────────────────────────────────────────────────
+
+const windowCache = new Map<string, { window: number | null; at: number }>();
+const WINDOW_TTL_MS = 5 * 60_000;
+
+/** The model's context window as the gateway's own /models listing reports it. */
+async function modelWindow(model: string): Promise<number | null> {
+  const hit = windowCache.get(model);
+  if (hit && Date.now() - hit.at < WINDOW_TTL_MS) return hit.window;
+  let window: number | null = null;
   try {
-    return resolveInWorkspace(worktreePath, cwd);
+    const { gatewayUrl, apiKey } = gatewayConfig();
+    const res = await gatewayFetch(`${gatewayUrl}/models`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: Array<{ id?: string; context_window?: number | null; context_length?: number | null }> };
+      const row = json.data?.find((m) => m.id === model);
+      const value = row?.context_window ?? row?.context_length;
+      window = typeof value === 'number' && value > 0 ? value : null;
+    }
   } catch {
-    return cwd; // the tool refuses it anyway; show the user what was asked
+    window = null;
+  }
+  windowCache.set(model, { window, at: Date.now() });
+  return window;
+}
+
+function learnedBudget(model: string): number | undefined {
+  const raw = getSetting(`${LEARNED_BUDGET_PREFIX}${model}`);
+  const n = raw ? Number(raw) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+/** Tokens the model view may use: the window minus room for the answer and a 10% margin. */
+export async function contextBudget(model: string): Promise<number> {
+  const window = (await modelWindow(model)) ?? DEFAULT_WINDOW;
+  const fromWindow = Math.floor((window - Math.min(MAX_OUTPUT_TOKENS, window / 4)) * 0.9);
+  const learned = learnedBudget(model);
+  return Math.max(4_000, learned ? Math.min(learned, fromWindow) : fromWindow);
+}
+
+function maxSteps(): number {
+  const n = Number(getSetting(MAX_STEPS_SETTING));
+  return Number.isFinite(n) && n >= 5 ? Math.min(Math.floor(n), 2000) : DEFAULT_MAX_STEPS;
+}
+
+// ── System prompt facts ──────────────────────────────────────────────────────
+
+function capLines(text: string, max: number): string {
+  const lines = text.split('\n');
+  return lines.length <= max ? text : `${lines.slice(0, max).join('\n')}\n... (${lines.length - max} more)`;
+}
+
+/** Top two levels of tracked and new files, folders first. */
+async function repoTree(worktree: string): Promise<string> {
+  try {
+    const out = (await git(worktree, ['ls-files', '--cached', '--others', '--exclude-standard'])).stdout;
+    const top = new Map<string, Set<string>>();
+    for (const file of out.split('\n').filter(Boolean)) {
+      const [first, second] = file.split('/');
+      if (!top.has(first)) top.set(first, new Set());
+      if (second !== undefined && file.includes('/')) top.get(first)!.add(file.split('/').length > 2 ? `${second}/` : second);
+    }
+    const entries = [...top.entries()].sort(([a, ac], [b, bc]) => (bc.size > 0 ? 1 : 0) - (ac.size > 0 ? 1 : 0) || a.localeCompare(b));
+    const lines: string[] = [];
+    for (const [name, children] of entries) {
+      if (children.size === 0) {
+        lines.push(name);
+        continue;
+      }
+      lines.push(`${name}/`);
+      const kids = [...children].sort();
+      for (const kid of kids.slice(0, 12)) lines.push(`  ${kid}`);
+      if (kids.length > 12) lines.push(`  ... ${kids.length - 12} more`);
+    }
+    return capLines(lines.join('\n'), 80);
+  } catch {
+    return '';
   }
 }
 
-function askApproval(id: string, entry: RuntimeEntry, call: ParsedToolCall, worktreePath: string): Promise<boolean> {
+async function nestedAgentsFiles(worktree: string): Promise<string[]> {
+  try {
+    const out = (await git(worktree, ['ls-files', '--', `*/${AGENTS_FILE}`])).stdout;
+    return out.split('\n').filter(Boolean).slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
+function readInstructions(worktree: string): string {
+  const file = path.join(worktree, AGENTS_FILE);
+  try {
+    if (!existsSync(file) || statSync(file).size > 1_000_000) return '';
+    const text = readFileSync(file, 'utf8');
+    return text.length > MAX_INSTRUCTIONS_CHARS ? `${text.slice(0, MAX_INSTRUCTIONS_CHARS)}\n[... truncated]` : text;
+  } catch {
+    return '';
+  }
+}
+
+function memoryScopes(session: AgentSessionRecord): string[] {
+  const scope = scopeOf(session);
+  return scope === 'global' ? ['global'] : [scope, 'global'];
+}
+
+export async function promptFacts(session: AgentSessionRecord): Promise<PromptFacts> {
+  const hasWorktree = Boolean(session.worktreePath);
+  const memories = listAgentMemories(memoryScopes(session)).map((m) => ({ key: m.key, text: m.text, source: m.source }));
+  const facts: PromptFacts = {
+    os: `${os.type()} ${os.release()} (${process.platform}, ${os.arch()})`,
+    shells: hasWorktree ? describeShells() : 'none in this session',
+    date: new Date().toISOString().slice(0, 10),
+    memories,
+    todos: session.todos,
+  };
+  if (!hasWorktree) return facts;
+  const [tree, nested, status] = await Promise.all([
+    repoTree(session.worktreePath),
+    nestedAgentsFiles(session.worktreePath),
+    git(session.worktreePath, ['status', '--short']).then((r) => r.stdout.trim(), () => ''),
+  ]);
+  return {
+    ...facts,
+    worktreePath: session.worktreePath,
+    repoPath: session.repoPath,
+    branch: session.branch,
+    baseCommit: session.baseCommit,
+    tree,
+    projectInstructions: readInstructions(session.worktreePath),
+    nestedInstructions: nested,
+    knownCommands: topAgentCommands(scopeOf(session), 8).map((c) => c.command),
+    gitStatus: capLines(status || '(clean)', 40),
+    jobs: listJobs(session.id).filter((j) => j.running).map((j) => `${j.id}: ${j.command}`),
+  };
+}
+
+// ── Approvals and questions ──────────────────────────────────────────────────
+
+function approvalFrame(call: ParsedToolCall, worktreePath: string): PendingApproval['frame'] {
+  const command = typeof call.arguments.command === 'string' ? call.arguments.command : '';
+  const where = resolveCommandCwd(worktreePath, call.arguments.cwd);
+  const outside = where.ok && where.outside;
+  return {
+    type: 'approval_required',
+    callId: call.id,
+    command,
+    cwd: where.ok ? where.path : String(call.arguments.cwd ?? worktreePath),
+    outside,
+    prefix: commandPrefix(command),
+    canAlwaysAllow: !outside && !isCompoundCommand(command) && commandPrefix(command) !== '',
+  };
+}
+
+/** Whether a command must wait for the user. Outside the worktree it always does. */
+export function commandNeedsApproval(session: AgentSessionRecord, call: ParsedToolCall): boolean {
+  if (call.name !== 'run_command') return false;
+  const where = resolveCommandCwd(session.worktreePath, call.arguments.cwd);
+  if (where.ok && where.outside) return true;
+  if (session.allowCommands) return false;
+  const command = typeof call.arguments.command === 'string' ? call.arguments.command : '';
+  return !isAllowedByRules(command, listAgentCommandRules(scopeOf(session)));
+}
+
+function askApproval(session: AgentSessionRecord, entry: RuntimeEntry, call: ParsedToolCall): Promise<boolean> {
+  const id = session.id;
   if (entry.abort?.signal.aborted) return Promise.resolve(false);
   return new Promise((resolve) => {
-    const frame: PendingApproval['frame'] = {
-      type: 'approval_required',
-      callId: call.id,
-      command: typeof call.arguments.command === 'string' ? call.arguments.command : '',
-      cwd: approvalCwd(worktreePath, call.arguments.cwd),
-    };
+    const frame = approvalFrame(call, session.worktreePath);
     entry.pending = {
       frame,
-      resolve: (approved) => {
+      resolve: (approved, always) => {
         entry.pending = undefined;
+        if (approved && always && frame.canAlwaysAllow) addAgentCommandRule(scopeOf(session), frame.prefix);
         broadcast(id, { type: 'approval_resolved', callId: call.id, approved });
         if (!entry.abort?.signal.aborted) setStatus(id, 'running');
         resolve(approved);
@@ -155,11 +374,199 @@ function askApproval(id: string, entry: RuntimeEntry, call: ParsedToolCall, work
 }
 
 /** Answers the open approval. False when no approval with that call id is waiting. */
-export function resolveApproval(id: string, callId: string, approved: boolean): boolean {
+export function resolveApproval(id: string, callId: string, approved: boolean, always = false): boolean {
   const pending = runtimes.get(id)?.pending;
   if (!pending || pending.frame.callId !== callId) return false;
-  pending.resolve(approved);
+  pending.resolve(approved, always);
   return true;
+}
+
+let questionSeq = 0;
+
+function askQuestion(id: string, entry: RuntimeEntry, question: string, options: string[]): Promise<string> {
+  if (entry.abort?.signal.aborted) return Promise.reject(new Error('cancelled'));
+  return new Promise((resolve, reject) => {
+    const frame: PendingQuestion['frame'] = { type: 'question', questionId: `q${++questionSeq}`, question, options };
+    entry.question = {
+      frame,
+      resolve: (answer) => {
+        entry.question = undefined;
+        broadcast(id, { type: 'question_resolved', questionId: frame.questionId, answer });
+        if (!entry.abort?.signal.aborted) setStatus(id, 'running');
+        resolve(answer);
+      },
+      reject: () => {
+        entry.question = undefined;
+        reject(new Error('cancelled'));
+      },
+    };
+    setStatus(id, 'waiting_answer');
+    broadcast(id, frame);
+  });
+}
+
+export function resolveQuestion(id: string, questionId: string, answer: string): boolean {
+  const q = runtimes.get(id)?.question;
+  if (!q || q.frame.questionId !== questionId) return false;
+  q.resolve(answer);
+  return true;
+}
+
+// ── Web ──────────────────────────────────────────────────────────────────────
+
+const MAX_FETCH_CHARS = 20_000;
+
+async function webFetch(url: string): Promise<string> {
+  const verdict = await assessProviderUrl(url, { blockPrivate: true });
+  if (!verdict.allowed) throw new Error(`Refused to fetch ${url}: ${verdict.reason ?? 'not allowed'}`);
+  const res = await fetch(url, {
+    redirect: 'manual',
+    headers: { 'User-Agent': 'freellmapi-agent', Accept: 'text/html,text/plain,application/json,*/*;q=0.5' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (res.status >= 300 && res.status < 400) {
+    const location = res.headers.get('location');
+    if (!location) throw new Error(`HTTP ${res.status} without a location`);
+    return `[${url} redirects to ${new URL(location, url).toString()} — fetch that URL if you need it]`;
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+  const type = res.headers.get('content-type') ?? '';
+  if (!/text|json|xml|javascript/.test(type)) throw new Error(`Not a text response (${type || 'unknown type'}).`);
+  const raw = await res.text();
+  const text = /html/.test(type) ? htmlToText(raw) : raw;
+  return text.length > MAX_FETCH_CHARS ? `${text.slice(0, MAX_FETCH_CHARS)}\n[... ${text.length - MAX_FETCH_CHARS} more characters]` : text;
+}
+
+async function webSearch(query: string, maxResults: number): Promise<string> {
+  const result = await runSearch(query, { maxResults, topic: 'general' });
+  const lines = result.results.map((r, i) => `${i + 1}. ${r.title}\n   ${r.url}\n   ${(r.content ?? '').replace(/\s+/g, ' ').slice(0, 400)}`);
+  return [result.answer ? `Answer: ${result.answer}\n` : '', lines.join('\n') || 'No results.'].join('');
+}
+
+function hasSearch(): boolean {
+  try {
+    return searchAvailable();
+  } catch {
+    return false;
+  }
+}
+
+// ── @ mentions ───────────────────────────────────────────────────────────────
+
+/**
+ * Inlines the files a prompt mentions as `@path` (small ones in full, larger
+ * ones as a pointer), after a marker the dashboard hides.
+ */
+export function expandMentions(prompt: string, worktree: string): string {
+  if (!worktree) return prompt;
+  const seen = new Set<string>();
+  const blocks: string[] = [];
+  for (const match of prompt.matchAll(/(?:^|\s)@([\w./\\-]+[\w])/g)) {
+    const rel = match[1];
+    if (seen.has(rel) || seen.size >= 10) continue;
+    seen.add(rel);
+    const where = resolveCommandCwd(worktree, '.');
+    if (!where.ok) break;
+    let full: string;
+    try {
+      full = path.resolve(worktree, rel);
+      if (!full.startsWith(path.resolve(worktree)) || !statSync(full).isFile()) continue;
+    } catch {
+      continue;
+    }
+    try {
+      const text = readFileSync(full, 'utf8');
+      const lines = text.split('\n');
+      blocks.push(
+        lines.length <= MAX_INLINE_LINES
+          ? `<file path="${rel}">\n${text}\n</file>`
+          : `<file path="${rel}" lines="${lines.length}">(large file: read the parts you need with read_file)</file>`,
+      );
+    } catch {
+      // unreadable: leave the mention as plain text
+    }
+  }
+  return blocks.length ? `${prompt}${ATTACHED_MARKER}${blocks.join('\n\n')}` : prompt;
+}
+
+// ── Turns ────────────────────────────────────────────────────────────────────
+
+function addUsage(usage: AgentSessionUsage, u: { prompt: number; completion: number; cached?: number; estimated?: boolean }): AgentSessionUsage {
+  return {
+    ...usage,
+    promptTokens: usage.promptTokens + u.prompt,
+    completionTokens: usage.completionTokens + u.completion,
+    cachedTokens: usage.cachedTokens + (u.cached ?? 0),
+    calls: usage.calls + 1,
+    estimated: usage.estimated || !!u.estimated,
+  };
+}
+
+interface LoopSetup {
+  loop: AgentLoop;
+  budget: number;
+}
+
+async function createLoop(
+  session: AgentSessionRecord,
+  entry: RuntimeEntry,
+  hooks: { setTodos: (todos: TodoItem[]) => void },
+): Promise<LoopSetup> {
+  const { id, worktreePath } = session;
+  const hasWorktree = Boolean(worktreePath);
+  const { gatewayUrl, apiKey } = gatewayConfig();
+  const budget = await contextBudget(session.model);
+  const scope = scopeOf(session);
+  let todos = session.todos;
+
+  const sessionTools = createSessionTools({
+    setTodos: (next) => {
+      todos = next;
+      hooks.setTodos(next);
+    },
+    remember: (key, text) => {
+      upsertAgentMemory(scope, key, text, 'agent');
+      broadcast(id, { type: 'memories', added: [{ key, text }] });
+    },
+    forget: (key) => deleteAgentMemory(scope, key) || deleteAgentMemory('global', key),
+    ask: (question, options) => askQuestion(id, entry, question, options),
+    webFetch,
+    ...(hasSearch() ? { webSearch } : {}),
+  });
+
+  const tools: ToolDefinition[] = hasWorktree
+    ? [
+        ...createDefaultTools(),
+        createSubagentTool({ gatewayUrl, apiKey, defaultModel: session.model, fetchImpl: gatewayFetch }),
+        ...sessionTools,
+      ]
+    : sessionTools;
+
+  const facts = await promptFacts(session);
+  const memory = facts.memories?.length ? `\n\n# Memory\n${facts.memories.map((m) => `- ${m.key}: ${m.text}`).join('\n')}` : '';
+  const systemPrompt = hasWorktree ? buildSystemPrompt(facts) : `${CHAT_GUIDE}${memory}\n\nToday's date: ${facts.date}`;
+
+  const loop = new AgentLoop({
+    gatewayUrl,
+    apiKey,
+    model: session.model,
+    workspaceDir: hasWorktree ? worktreePath : '',
+    systemPrompt,
+    tools,
+    maxIterations: maxSteps(),
+    maxTokens: MAX_OUTPUT_TOKENS,
+    timeoutMs: 180_000,
+    requireApproval: new Set(['run_command']),
+    needsApproval: (call) => hasWorktree && commandNeedsApproval(session, call),
+    approve: (call) => askApproval(session, entry, call),
+    fetchImpl: gatewayFetch,
+    contextBudget: budget,
+    contextStart: session.contextStart,
+    digest: session.digest,
+    getTodos: () => todos,
+    sessionId: id,
+  });
+  return { loop, budget };
 }
 
 /**
@@ -173,7 +580,13 @@ export function startTurn(session: AgentSessionRecord, prompt: string): boolean 
   entry.abort = abort;
   setStatus(session.id, 'running');
   entry.done = runTurn(session, prompt, entry, abort)
-    .catch((err) => console.error('[agent] turn failed to finish:', err instanceof Error ? err.message : err))
+    .catch((err) => {
+      console.error('[agent] turn failed to finish:', err instanceof Error ? err.message : err);
+      if (getAgentSession(session.id)) {
+        broadcast(session.id, { type: 'error', message: err instanceof Error ? err.message : String(err) });
+        setStatus(session.id, 'error');
+      }
+    })
     .finally(() => {
       if (entry.abort === abort) entry.abort = undefined;
     });
@@ -183,31 +596,21 @@ export function startTurn(session: AgentSessionRecord, prompt: string): boolean 
 async function runTurn(session: AgentSessionRecord, prompt: string, entry: RuntimeEntry, abort: AbortController): Promise<void> {
   const { id, worktreePath } = session;
   const hasWorktree = Boolean(worktreePath);
-  const { gatewayUrl, apiKey } = gatewayConfig();
-  const loop = new AgentLoop({
-    gatewayUrl,
-    apiKey,
-    model: session.model,
-    workspaceDir: hasWorktree ? worktreePath : '',
-    systemPrompt: hasWorktree ? SYSTEM_PROMPT : CHAT_SYSTEM_PROMPT,
-    tools: hasWorktree
-      ? [
-          ...createDefaultTools(),
-          createSubagentTool({
-            gatewayUrl,
-            apiKey,
-            defaultModel: session.model,
-            fetchImpl: gatewayFetch,
-          }),
-        ]
-      : [],
-    requireApproval: hasWorktree && !session.allowCommands ? new Set(['run_command']) : new Set(),
-    approve: (call) => askApproval(id, entry, call, worktreePath),
-    fetchImpl: gatewayFetch,
+  const scope = scopeOf(session);
+  let usage = { ...EMPTY_USAGE, ...session.usage };
+  let compactions = session.compactions;
+
+  const { loop } = await createLoop(session, entry, {
+    setTodos: (todos) => {
+      if (getAgentSession(id)) updateAgentSession(id, { todos });
+      broadcast(id, { type: 'todos', todos });
+    },
   });
 
   // Change counts run one after another and finish before the turn's last status frame.
   let changes = Promise.resolve();
+  // run_command calls by id, so their results can be counted per command.
+  const calls = new Map<string, string>();
   loop.on('phase', (p) => broadcast(id, { type: 'phase', phase: p.phase, ...(p.detail ? { detail: p.detail } : {}) }));
   loop.on('reasoning_delta', (d) => broadcast(id, { type: 'reasoning_delta', text: d.text }));
   loop.on('message_delta', (d) => broadcast(id, { type: 'message_delta', text: d.text }));
@@ -220,10 +623,33 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
       ...(m.reasoning ? { reasoning: m.reasoning } : {}),
     }),
   );
+  loop.on('usage', (u) => {
+    usage = addUsage(usage, u);
+    broadcast(id, { type: 'usage', usage });
+  });
+  loop.on('context', (c) => {
+    usage = { ...usage, contextTokens: c.tokens, contextBudget: c.budget };
+    broadcast(id, { type: 'context', tokens: c.tokens, budget: c.budget });
+  });
+  loop.on('compaction', (c) => {
+    compactions++;
+    broadcast(id, { type: 'compaction', ...c });
+  });
   loop.on('tool_call', (c) => broadcast(id, { type: 'tool_call', id: c.id, name: c.name, args: c.args }));
   loop.on('tool_result', (r) => {
     const output = r.result.output ?? r.result.error ?? '';
     broadcast(id, { type: 'tool_result', id: r.id, name: r.name, ok: r.result.success, output });
+    if (r.name === 'run_command') {
+      const data = r.result.data as { background?: boolean } | undefined;
+      const command = calls.get(r.id);
+      if (command && !data?.background && r.result.error !== 'The user denied this command.') {
+        try {
+          recordAgentCommand(scope, normalizeCommand(command), r.result.success);
+        } catch {
+          // statistics are best effort
+        }
+      }
+    }
     if (hasWorktree && CHANGING_TOOLS.has(r.name)) {
       changes = changes.then(async () => {
         try {
@@ -235,15 +661,29 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
       });
     }
   });
+  loop.on('tool_call', (c) => {
+    if (c.name === 'run_command' && typeof c.args.command === 'string') calls.set(c.id, c.args.command);
+  });
   loop.on('error', () => {}); // the run result carries the error
 
   broadcast(id, { type: 'message', role: 'user', content: prompt });
+  const fullPrompt = expandMentions(prompt, worktreePath);
+  const before = session.messages.length;
   let messages = session.messages;
+  let contextStart = session.contextStart;
+  let digest = session.digest;
   let failure: string | undefined;
+  let paused = false;
+  let iterations = 0;
   try {
-    const result = await loop.run(prompt, session.messages, abort.signal);
+    const result = await loop.run(fullPrompt, session.messages, abort.signal);
     messages = result.messages;
-    if (!result.ok && !abort.signal.aborted) failure = result.error ?? 'The agent stopped unexpectedly.';
+    contextStart = result.contextStart;
+    digest = result.digest;
+    iterations = result.iterations;
+    if (result.learnedBudget) setSetting(`${LEARNED_BUDGET_PREFIX}${session.model}`, String(result.learnedBudget));
+    if (result.paused) paused = true;
+    else if (!result.ok && !abort.signal.aborted) failure = result.error ?? 'The agent stopped unexpectedly.';
   } catch (err) {
     failure = err instanceof Error ? err.message : String(err);
   }
@@ -251,9 +691,60 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
 
   entry.abort = undefined;
   if (!getAgentSession(id)) return; // deleted while running
-  updateAgentSession(id, { messages });
+  updateAgentSession(id, { messages, contextStart, digest, usage, compactions });
   if (failure) broadcast(id, { type: 'error', message: failure });
-  setStatus(id, failure ? 'error' : 'idle');
+  setStatus(id, failure ? 'error' : paused ? 'paused' : 'idle');
+
+  if (hasWorktree && !abort.signal.aborted) void learnFromTurn(session, messages.slice(before), iterations);
+}
+
+/** Reflection after a turn: saves what the turn taught as "learned" memories. */
+async function learnFromTurn(session: AgentSessionRecord, turn: AgentMessage[], iterations: number): Promise<void> {
+  if (getSetting('agent_learning') === '0' || !shouldReflect(turn, iterations)) return;
+  try {
+    const { gatewayUrl, apiKey } = gatewayConfig();
+    const scope = scopeOf(session);
+    const existing = listAgentMemories(memoryScopes(session)).map((m) => `- ${m.key}: ${m.text}`);
+    const lessons = await reflectOnTurn({ gatewayUrl, apiKey, model: session.model, turn, existingMemory: existing, fetchImpl: gatewayFetch });
+    if (lessons.length === 0) return;
+    for (const l of lessons) upsertAgentMemory(scope, l.key, l.text, 'learned');
+    broadcast(session.id, { type: 'memories', added: lessons });
+  } catch {
+    // learning is best effort
+  }
+}
+
+/** Folds older turns into the summary now, at the user's request. */
+export async function compactSession(session: AgentSessionRecord, focus?: string): Promise<{ compacted: boolean; contextStart: number; digest: string }> {
+  const entry = entryFor(session.id);
+  const { loop } = await createLoop(session, entry, { setTodos: () => {} });
+  const before = loop.estimateView(session.messages, session.contextStart, session.digest).tokens;
+  const result = await loop.compactHistory(session.messages, session.contextStart, session.digest, focus);
+  if (!result) return { compacted: false, contextStart: session.contextStart, digest: session.digest };
+  const after = loop.estimateView(session.messages, result.contextStart, result.digest);
+  updateAgentSession(session.id, {
+    contextStart: result.contextStart,
+    digest: result.digest,
+    compactions: session.compactions + 1,
+    usage: { ...session.usage, contextTokens: after.tokens, contextBudget: after.budget },
+  });
+  broadcast(session.id, { type: 'compaction', ...result, beforeTokens: before, afterTokens: after.tokens, auto: false });
+  broadcast(session.id, { type: 'context', tokens: after.tokens, budget: after.budget });
+  return { compacted: true, ...result };
+}
+
+/** Starts the model's view fresh after everything said so far. The history stays visible. */
+export function clearSessionContext(session: AgentSessionRecord): AgentSessionRecord {
+  const updated = updateAgentSession(session.id, { contextStart: session.messages.length, digest: '', todos: [] });
+  broadcast(session.id, { type: 'todos', todos: [] });
+  return updated;
+}
+
+/** Estimated tokens the next turn would send, and the budget. */
+export async function sessionContext(session: AgentSessionRecord): Promise<{ tokens: number; budget: number }> {
+  const entry = entryFor(session.id);
+  const { loop } = await createLoop(session, entry, { setTodos: () => {} });
+  return loop.estimateView(session.messages, session.contextStart, session.digest);
 }
 
 /** Tunables, exported so tests can shorten them. */
@@ -268,16 +759,17 @@ export const runtimeLimits = {
 
 /**
  * Stops the session's turn: aborts the model call and any running command,
- * answers an open approval as denied (the loop's approve callback does not
- * see the abort signal), and waits up to `runtimeLimits.cancelWaitMs` for the
- * turn to save its messages. Returns whether the turn has ended. If it has not,
- * the session stays busy (a new prompt gets 409) until it does.
+ * answers an open approval as denied and an open question as unanswered, and
+ * waits up to `runtimeLimits.cancelWaitMs` for the turn to save its messages.
+ * Returns whether the turn has ended. If it has not, the session stays busy (a
+ * new prompt gets 409) until it does.
  */
 export async function cancelTurn(id: string): Promise<boolean> {
   const entry = runtimes.get(id);
   if (entry?.abort) {
     entry.abort.abort();
     entry.pending?.resolve(false);
+    entry.question?.reject();
     let timer: NodeJS.Timeout | undefined;
     const bound = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, runtimeLimits.cancelWaitMs);
@@ -292,11 +784,13 @@ export async function cancelTurn(id: string): Promise<boolean> {
 }
 
 /**
- * Cancels any turn, closes the session's event streams and forgets it.
- * Returns false, and changes nothing else, when the turn did not stop in time.
+ * Cancels any turn, stops its background commands, closes the session's event
+ * streams and forgets it. Returns false, and changes nothing else, when the
+ * turn did not stop in time.
  */
 export async function disposeSession(id: string): Promise<boolean> {
   if (!(await cancelTurn(id))) return false;
+  stopSessionJobs(id);
   const entry = runtimes.get(id);
   if (!entry) return true;
   for (const res of entry.subscribers) res.end();

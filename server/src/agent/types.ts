@@ -19,6 +19,8 @@ export interface ToolParameterSchema {
 /** What the loop hands every tool call. */
 export interface ToolContext {
   workspaceDir: string;
+  /** Identifies the session, for tools that keep per-session state (background jobs). */
+  sessionId?: string;
   /** Fires when the run is cancelled; long-running tools stop early on it. */
   signal?: AbortSignal;
 }
@@ -76,16 +78,41 @@ export interface AgentMessage {
 }
 
 export interface ContextConfig {
-  maxTokens?: number;
+  /** Tokens the model view may use (the model's window minus output and a margin). */
+  budgetTokens?: number;
   maxOutputChars?: number;
-  slidingWindowSize?: number;
-  preserveSystemPrompt?: boolean;
+  /** Fraction of the budget at which old tool output is cleared. */
+  clearAt?: number;
+  /** Fraction of the budget at which older turns are summarized. */
+  compactAt?: number;
+  /** Assistant turns whose tool output is never cleared. */
+  keepRecentTurns?: number;
+  /** Assistant turns kept verbatim after a compaction. */
+  keepTurnsOnCompact?: number;
 }
 
 export interface ContextStats {
   messageCount: number;
   estimatedTokens: number;
   truncatedMessageCount: number;
+  budgetTokens: number;
+  contextStart: number;
+}
+
+export type TodoStatus = 'pending' | 'in_progress' | 'done';
+
+export interface TodoItem {
+  id: string;
+  text: string;
+  status: TodoStatus;
+}
+
+export interface TokenUsage {
+  prompt: number;
+  completion: number;
+  cached?: number;
+  /** True when the provider reported nothing and the numbers are estimates. */
+  estimated?: boolean;
 }
 
 export interface AgentLoopOptions {
@@ -105,6 +132,19 @@ export interface AgentLoopOptions {
   requireApproval: Set<string>;
   tools?: ToolDefinition[];
   fetchImpl?: typeof fetch;
+  /** Token budget for the model view; see ContextConfig.budgetTokens. */
+  contextBudget?: number;
+  /** Where the model view of `history` starts, and the summary of what came before. */
+  contextStart?: number;
+  digest?: string;
+  /** The current plan, kept verbatim in every summary. */
+  getTodos?: () => TodoItem[];
+  /** Compact automatically when the view passes the threshold (default true). */
+  autoCompact?: boolean;
+  /** Passed to tools in their context. */
+  sessionId?: string;
+  /** Decides per call whether to ask; overrides `requireApproval` when given. */
+  needsApproval?: (call: ParsedToolCall) => boolean;
 }
 
 export interface AgentRunResult {
@@ -114,6 +154,12 @@ export interface AgentRunResult {
   iterations: number;
   /** The conversation after this run (history, prompt and every turn), without the system prompt. */
   messages: AgentMessage[];
+  /** True when the run stopped at the step limit and can be continued. */
+  paused?: boolean;
+  contextStart: number;
+  digest: string;
+  /** Lowered budget when the provider refused a request as too long. */
+  learnedBudget?: number;
 }
 
 export interface AgentToolCallEvent {
@@ -146,6 +192,19 @@ export interface AgentDeltaEvent {
   text: string;
 }
 
+export interface AgentCompactionEvent {
+  digest: string;
+  contextStart: number;
+  beforeTokens: number;
+  afterTokens: number;
+  auto: boolean;
+}
+
+export interface AgentContextEvent {
+  tokens: number;
+  budget: number;
+}
+
 export interface AgentFinishEvent {
   result: string;
   iterations: number;
@@ -160,5 +219,8 @@ export interface AgentLoopEvents {
   message_delta: [AgentDeltaEvent];
   approval_required: [AgentApprovalEvent];
   finish: [AgentFinishEvent];
+  compaction: [AgentCompactionEvent];
+  usage: [TokenUsage];
+  context: [AgentContextEvent];
   error: [Error];
 }

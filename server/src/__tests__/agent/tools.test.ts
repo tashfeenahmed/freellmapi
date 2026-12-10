@@ -85,7 +85,15 @@ describe('agent tools', () => {
     const largeCommand = 'node -e "for(let i=1; i<=150; i++) console.log(\'Line \' + i);"';
     const truncRes = await runCommandTool.execute({ command: largeCommand }, context);
     expect(truncRes.success).toBe(true);
-    expect(truncRes.output).toContain('[Output truncated: 150 lines total, showing first 100 lines]');
+    // The head and the tail are kept; the middle is cut.
+    const lines = (truncRes.output ?? '').split(/\r?\n/);
+    expect(lines).toContain('Line 1');
+    expect(lines).toContain('Line 30');
+    expect(lines).not.toContain('Line 31');
+    expect(lines).not.toContain('Line 70');
+    expect(lines).toContain('Line 71');
+    expect(lines).toContain('Line 150');
+    expect(truncRes.output).toContain('40 lines cut (150 total)');
     expect(truncRes.data?.truncated).toBe(true);
   }, 15000);
 
@@ -108,7 +116,7 @@ describe('agent tools', () => {
     expect(grepRes.output).toContain('docs/readme.md:1');
   });
 
-  it('createDefaultTools returns the 7 tools and ToolRegistry holds them', () => {
+  it('createDefaultTools returns the 9 core tools and ToolRegistry holds them', () => {
     const tools = createDefaultTools();
     expect(tools.map((t) => t.name)).toEqual([
       'run_command',
@@ -118,10 +126,12 @@ describe('agent tools', () => {
       'glob_search',
       'grep_search',
       'list_directory',
+      'command_output',
+      'stop_command',
     ]);
     const registry = new ToolRegistry(tools);
     for (const t of tools) expect(registry.has(t.name)).toBe(true);
-    expect(registry.getAll().length).toBe(7);
+    expect(registry.getAll().length).toBe(9);
   });
 
   it('ToolRegistry reports an unregistered tool', async () => {

@@ -3,10 +3,13 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { execFile, type ChildProcess } from 'node:child_process';
+import { statSync } from 'node:fs';
 import type { ToolDefinition, ToolResult, ToolContext } from './types.js';
 import { resolveInWorkspace } from './workspace.js';
 import { buildCommandEnv } from './command-env.js';
+import { availableShells, resolveShell, spawnInShell } from './shell.js';
+import { readJob, startJob, stopJob } from './jobs.js';
 
 type Located =
   | { ok: true; path: string; root: string }
@@ -42,6 +45,35 @@ export interface RunCommandArgs {
   command: string;
   timeoutMs?: number;
   cwd?: string;
+  shell?: string;
+  background?: boolean;
+}
+
+export type CommandCwd =
+  | { ok: true; path: string; outside: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Where a command runs. A relative `cwd` must stay inside the worktree; an
+ * absolute one may point anywhere that exists (the runtime always asks the
+ * user before running a command outside the worktree).
+ */
+export function resolveCommandCwd(workspaceDir: string, cwd: unknown): CommandCwd {
+  if (!workspaceDir) return { ok: false, error: 'No workspace' };
+  const target = typeof cwd === 'string' && cwd.trim() ? cwd.trim() : '.';
+  try {
+    return { ok: true, path: resolveInWorkspace(workspaceDir, target), outside: false };
+  } catch (err) {
+    if (!path.isAbsolute(target)) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+    try {
+      if (statSync(target).isDirectory()) return { ok: true, path: path.resolve(target), outside: true };
+    } catch {
+      // fall through
+    }
+    return { ok: false, error: `Directory not found: ${target}` };
+  }
 }
 
 export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000;
@@ -77,14 +109,22 @@ function killTree(child: ChildProcess): void {
   }
 }
 
-function formatOutput(stdout: string, stderr: string): { text: string; truncated: boolean } {
+/** Lines kept from the start and the end of a long command output. Errors and summaries sit at the end. */
+export const OUTPUT_HEAD_LINES = 30;
+export const OUTPUT_TAIL_LINES = 80;
+
+export function formatOutput(stdout: string, stderr: string): { text: string; truncated: boolean } {
   const fullOutput = stdout + (stderr ? (stdout ? '\n' : '') + stderr : '');
   const trimmedOutput = fullOutput.trimEnd();
   const lines = trimmedOutput ? trimmedOutput.split(/\r?\n/) : [];
-  if (lines.length <= 100) return { text: fullOutput, truncated: false };
-  const keptLines = lines.slice(0, 100);
+  if (lines.length <= OUTPUT_HEAD_LINES + OUTPUT_TAIL_LINES) return { text: fullOutput, truncated: false };
+  const cut = lines.length - OUTPUT_HEAD_LINES - OUTPUT_TAIL_LINES;
   return {
-    text: `${keptLines.join('\n')}\n\n[Output truncated: ${lines.length} lines total, showing first 100 lines]`,
+    text: [
+      ...lines.slice(0, OUTPUT_HEAD_LINES),
+      `[... ${cut} lines cut (${lines.length} total); rerun with a filter such as | grep or | tail if you need them ...]`,
+      ...lines.slice(-OUTPUT_TAIL_LINES),
+    ].join('\n'),
     truncated: true,
   };
 }
@@ -92,7 +132,9 @@ function formatOutput(stdout: string, stderr: string): { text: string; truncated
 export const runCommandTool: ToolDefinition<RunCommandArgs> = {
   name: 'run_command',
   description:
-    'Executes a shell command in the workspace directory with timeout and 100-line output truncation.',
+    'Runs a shell command and returns its exit code and output (long output keeps the first 30 and last 80 lines). ' +
+    'Runs in the repository copy unless cwd says otherwise; an absolute cwd outside it always needs the user\'s approval. ' +
+    'Set background=true for servers, watchers and long builds: it returns a job id at once; read output with command_output and end it with stop_command.',
   parameters: {
     type: 'object',
     properties: {
@@ -106,7 +148,16 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
       },
       cwd: {
         type: 'string',
-        description: 'Optional working directory to run the command in.',
+        description: 'Working directory: relative to the repository copy, or an absolute path anywhere on this computer.',
+      },
+      shell: {
+        type: 'string',
+        enum: ['bash', 'powershell', 'cmd', 'sh'],
+        description: 'Shell to use (default: the first one listed in the environment section).',
+      },
+      background: {
+        type: 'boolean',
+        description: 'Start without waiting for it to finish (servers, watchers). Returns a job id.',
       },
     },
     required: ['command'],
@@ -118,12 +169,25 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
       return { success: false, error: 'Parameter "command" is required and must be a string.' };
     }
 
-    const located = locate(context, cwd || '.');
-    if (!located.ok) return located.result;
+    const located = resolveCommandCwd(context?.workspaceDir ?? '', cwd);
+    if (!located.ok) return { success: false, error: located.error };
     const workingDir = located.path;
+    const shell = resolveShell(args.shell);
+    if ('error' in shell) return { success: false, error: shell.error };
 
     const signal = context?.signal;
     if (signal?.aborted) return { success: false, error: COMMAND_CANCELLED };
+
+    if (args.background) {
+      if (!context?.sessionId) return { success: false, error: 'Background commands need a session.' };
+      const job = startJob({ sessionId: context.sessionId, command, cwd: workingDir, shell });
+      if ('error' in job) return { success: false, error: job.error };
+      return {
+        success: true,
+        output: `Started in the background as ${job.id} (${shell.name}, in ${workingDir}). Check it with command_output {"id": "${job.id}"} and end it with stop_command.`,
+        data: { jobId: job.id, background: true },
+      };
+    }
 
     return new Promise((resolve) => {
       const stdout: Buffer[] = [];
@@ -133,10 +197,9 @@ export const runCommandTool: ToolDefinition<RunCommandArgs> = {
       let settled = false;
       let grace: NodeJS.Timeout | undefined;
 
-      const child = spawn(command, {
+      const child = spawnInShell(shell, command, {
         cwd: workingDir,
         env: buildCommandEnv(process.env),
-        shell: true,
         windowsHide: true,
         // Its own process group, so the whole tree can be killed (POSIX).
         detached: process.platform !== 'win32',
@@ -227,13 +290,13 @@ export const readFileTool: ToolDefinition<ReadFileArgs> = {
       },
       limit: {
         type: 'number',
-        description: 'Maximum number of lines to read (default: 500).',
+        description: 'Maximum number of lines to read (default: 400). Read big files in slices.',
       },
     },
     required: ['path'],
   },
   execute: async (args, context): Promise<ToolResult> => {
-    const { path: filePath, offset = 1, limit = 500 } = args;
+    const { path: filePath, offset = 1, limit = 400 } = args;
     if (!filePath || typeof filePath !== 'string') {
       return { success: false, error: 'Parameter "path" is required and must be a string.' };
     }
@@ -1121,6 +1184,45 @@ export const listDirectoryTool: ToolDefinition<ListDirectoryArgs> = {
 };
 
 // ---------------------------------------------------------------------------
+// 8-9. command_output / stop_command (background jobs)
+// ---------------------------------------------------------------------------
+export const commandOutputTool: ToolDefinition<{ id: string }> = {
+  name: 'command_output',
+  description: 'Returns new output from a background command since you last checked, and whether it is still running.',
+  parameters: {
+    type: 'object',
+    properties: { id: { type: 'string', description: 'The job id run_command returned.' } },
+    required: ['id'],
+  },
+  execute: (args, context) => {
+    if (!context?.sessionId) return { success: false, error: 'No session.' };
+    const out = readJob(context.sessionId, String(args.id ?? ''));
+    return typeof out === 'string' ? { success: true, output: out } : { success: false, error: out.error };
+  },
+};
+
+export const stopCommandTool: ToolDefinition<{ id: string }> = {
+  name: 'stop_command',
+  description: 'Stops a background command and everything it started.',
+  parameters: {
+    type: 'object',
+    properties: { id: { type: 'string', description: 'The job id run_command returned.' } },
+    required: ['id'],
+  },
+  execute: (args, context) => {
+    if (!context?.sessionId) return { success: false, error: 'No session.' };
+    return stopJob(context.sessionId, String(args.id ?? ''))
+      ? { success: true, output: `Stopped ${String(args.id)}.` }
+      : { success: false, error: `No background command with id ${String(args.id)}.` };
+  },
+};
+
+/** One line for the environment section: which shells exist, default first. */
+export function describeShells(): string {
+  return availableShells().map((s, i) => `${s.name}${i === 0 ? ' (default)' : ''}`).join(', ');
+}
+
+// ---------------------------------------------------------------------------
 // Tool Suite Registry & Factory
 // ---------------------------------------------------------------------------
 export class ToolRegistry {
@@ -1169,7 +1271,7 @@ export class ToolRegistry {
 }
 
 /**
- * Returns default suite of 7 agent core tools.
+ * The core tools: shell (with background jobs) and file tools.
  */
 export function createDefaultTools(): ToolDefinition[] {
   return [
@@ -1180,5 +1282,7 @@ export function createDefaultTools(): ToolDefinition[] {
     globSearchTool,
     grepSearchTool,
     listDirectoryTool,
+    commandOutputTool,
+    stopCommandTool,
   ];
 }

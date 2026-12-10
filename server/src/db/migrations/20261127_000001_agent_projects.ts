@@ -9,6 +9,10 @@
 
 import type { Db } from '../types.js';
 
+function hasColumn(db: Db, table: string, column: string): boolean {
+  return (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+}
+
 export function up(db: Db): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS agent_projects (
@@ -21,10 +25,11 @@ export function up(db: Db): void {
 
     CREATE INDEX IF NOT EXISTS idx_agent_projects_updated
       ON agent_projects(updated_at DESC);
-
-    ALTER TABLE agent_sessions
-      ADD COLUMN project_id TEXT NOT NULL DEFAULT '';
   `);
+  // Guarded so a re-run of the migrations (catalog-sync does one) is harmless.
+  if (!hasColumn(db, 'agent_sessions', 'project_id')) {
+    db.exec(`ALTER TABLE agent_sessions ADD COLUMN project_id TEXT NOT NULL DEFAULT ''`);
+  }
 }
 
 export function down(db: Db): void {

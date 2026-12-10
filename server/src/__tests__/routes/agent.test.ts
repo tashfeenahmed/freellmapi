@@ -328,7 +328,7 @@ describe('agent turns', () => {
       expect(prompt.status).toBe(202);
 
       const ask = await events.waitFor((f) => f.type === 'approval_required');
-      expect(ask).toEqual({ type: 'approval_required', callId: 'call_1', command: MAKE_FILE, cwd: session.worktreePath });
+      expect(ask).toMatchObject({ type: 'approval_required', callId: 'call_1', command: MAKE_FILE, cwd: session.worktreePath, outside: false });
       expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('waiting_approval');
 
       const busy = await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Another' });
@@ -605,9 +605,11 @@ describe('chat-only sessions and attach-repo', () => {
     }
 
     expect(bodies).toHaveLength(1);
-    expect(bodies[0].tools).toBeUndefined();
-    expect(bodies[0].tool_choice).toBeUndefined();
-    expect(bodies[0].messages[0].content).not.toContain('## Tool Calling Instructions');
+    // A chat session has the plan, memory, question and web tools, but no file or shell tools.
+    const chatTools = (bodies[0].tools as Array<{ function: { name: string } }>).map((t) => t.function.name);
+    expect(chatTools).toContain('update_todos');
+    expect(chatTools).not.toContain('run_command');
+    expect(chatTools).not.toContain('read_file');
 
     const repo = newRepo();
     const attached = await api('POST', `/api/agent/sessions/${id}/attach-repo`, { repoPath: repo.dir });
@@ -633,7 +635,7 @@ describe('chat-only sessions and attach-repo', () => {
     } finally {
       events2.close();
     }
-    expect(nextGateway.bodies[0].tools).toHaveLength(8);
+    expect(nextGateway.bodies[0].tools.map((t: any) => t.function.name)).toContain('run_command');
     expect(nextGateway.bodies[0].tools.map((t: any) => t.function.name)).toContain('spawn_subagent');
     expect(nextGateway.bodies[0].messages.some((m: any) => m.content === 'How should we split this?')).toBe(true);
   }, GIT_TIMEOUT);
@@ -731,5 +733,164 @@ describe('agent projects and routed model attribution', () => {
     const afterDel = await api('GET', `/api/agent/sessions/${chat.body.id}`);
     expect(afterDel.status).toBe(200);
     expect(afterDel.body.projectId).toBe('');
+  }, GIT_TIMEOUT);
+});
+
+describe('agent harness routes', () => {
+  beforeAll(async () => {
+    await api('PUT', '/api/settings/enable-agent', { enabled: true });
+  });
+
+  it('"Always allow" saves a rule, so the same command runs without asking next time', async () => {
+    const { session } = await createSession();
+    const echo = (id: string) => ({
+      content: '',
+      tool_calls: [{ id, type: 'function', function: { name: 'run_command', arguments: JSON.stringify({ command: 'node --eval "1"' }) } }],
+    });
+    stubGateway([echo('call_a'), { content: 'first' }, echo('call_b'), { content: 'second' }]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'run it' });
+      const ask = await events.waitFor((f) => f.type === 'approval_required');
+      expect(ask).toMatchObject({ prefix: 'node', canAlwaysAllow: true, outside: false });
+      expect((await api('POST', `/api/agent/sessions/${session.id}/approval`, { callId: 'call_a', approved: true, always: true })).status).toBe(200);
+      await events.waitForStatusAfter('approval_resolved', 'idle');
+
+      expect((await api('GET', `/api/agent/sessions/${session.id}/rules`)).body.rules).toEqual(['node']);
+
+      const before = events.frames.filter((f) => f.type === 'approval_required').length;
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'run it again' });
+      await events.waitFor((f) => f.type === 'tool_result' && f.id === 'call_b');
+      expect(events.frames.filter((f) => f.type === 'approval_required').length).toBe(before);
+
+      expect((await api('DELETE', `/api/agent/sessions/${session.id}/rules?prefix=node`)).body.rules).toEqual([]);
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('asks before a command outside the worktree even when commands run without asking', async () => {
+    const { session } = await createSession();
+    await api('PATCH', `/api/agent/sessions/${session.id}`, { allowCommands: true });
+    const outsideDir = os.tmpdir();
+    stubGateway([
+      { content: '', tool_calls: [{ id: 'call_o', type: 'function', function: { name: 'run_command', arguments: JSON.stringify({ command: 'node --eval "1"', cwd: outsideDir }) } }] },
+      { content: 'ok' },
+    ]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'run outside' });
+      const ask = await events.waitFor((f) => f.type === 'approval_required');
+      expect(ask).toMatchObject({ outside: true, canAlwaysAllow: false, cwd: path.resolve(outsideDir) });
+      await api('POST', `/api/agent/sessions/${session.id}/approval`, { callId: 'call_o', approved: false });
+      await events.waitForStatusAfter('approval_resolved', 'idle');
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('waits for the answer to ask_user and feeds it back to the model', async () => {
+    const { session } = await createSession();
+    const { bodies } = stubGateway([
+      { content: '', tool_calls: [{ id: 'q1', type: 'function', function: { name: 'ask_user', arguments: JSON.stringify({ question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] }) } }] },
+      { content: 'Using tabs.' },
+    ]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'format it' });
+      const q = await events.waitFor((f) => f.type === 'question');
+      expect(q).toMatchObject({ question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] });
+      expect((await api('GET', `/api/agent/sessions/${session.id}`)).body.status).toBe('waiting_answer');
+      expect((await api('POST', `/api/agent/sessions/${session.id}/answer`, { questionId: 'nope', answer: 'x' })).status).toBe(404);
+      await api('POST', `/api/agent/sessions/${session.id}/answer`, { questionId: q.questionId, answer: 'Tabs' });
+      await events.waitForStatusAfter('question_resolved', 'idle');
+      const toolMsg = bodies[1].messages.find((m: any) => m.role === 'tool');
+      expect(toolMsg.content).toBe('The user answered: Tabs');
+    } finally {
+      events.close();
+    }
+  }, GIT_TIMEOUT);
+
+  it('keeps the plan on the session and sends it as it changes', async () => {
+    const { session } = await createSession();
+    stubGateway([
+      { content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'update_todos', arguments: JSON.stringify({ todos: [{ text: 'Read', status: 'done' }, { text: 'Write', status: 'in_progress' }] }) } }] },
+      { content: 'planned' },
+    ]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'plan' });
+      const frame = await events.waitFor((f) => f.type === 'todos');
+      expect(frame.todos.map((t: any) => t.status)).toEqual(['done', 'in_progress']);
+      await events.waitForStatusAfter('todos', 'idle');
+    } finally {
+      events.close();
+    }
+    const saved = (await api('GET', `/api/agent/sessions/${session.id}`)).body;
+    expect(saved.todos).toHaveLength(2);
+    expect(saved.usage.calls).toBe(2);
+
+    // /clear starts the model's view fresh and drops the plan; the history stays.
+    const cleared = await api('POST', `/api/agent/sessions/${session.id}/clear`);
+    expect(cleared.body.todos).toEqual([]);
+    expect(cleared.body.contextStart).toBe((await api('GET', `/api/agent/sessions/${session.id}`)).body.messages.length);
+  }, GIT_TIMEOUT);
+
+  it('compacts on request and reports when there is nothing to fold', async () => {
+    const { session } = await createSession();
+    const empty = await api('POST', `/api/agent/sessions/${session.id}/compact`, {});
+    expect(empty.body.compacted).toBe(false);
+
+    const turns = [];
+    for (let i = 0; i < 6; i++) {
+      turns.push({ role: 'user', content: `request ${i}` }, { role: 'assistant', content: `answer ${i}` });
+    }
+    updateAgentSession(session.id, { messages: turns as any });
+    stubGateway([{ content: '## Goal\nA digest long enough to be accepted by the harness.' }]);
+    const done = await api('POST', `/api/agent/sessions/${session.id}/compact`, { focus: 'requests' });
+    expect(done.body.compacted).toBe(true);
+    expect(done.body.digest).toContain('A digest long enough');
+    const saved = (await api('GET', `/api/agent/sessions/${session.id}`)).body;
+    expect(saved.contextStart).toBeGreaterThan(0);
+    expect(saved.compactions).toBe(1);
+    expect(saved.messages).toHaveLength(12);
+  }, GIT_TIMEOUT);
+
+  it('stores, lists and deletes memories per project scope', async () => {
+    const { session } = await createSession();
+    expect((await api('POST', `/api/agent/sessions/${session.id}/memories`, { key: 'Bad Key', text: 'x' })).status).toBe(400);
+    await api('POST', `/api/agent/sessions/${session.id}/memories`, { key: 'test-command', text: 'npm test -w server' });
+    await api('POST', `/api/agent/sessions/${session.id}/memories`, { key: 'style', text: 'Prefer tabs', global: true });
+    const listed = (await api('GET', `/api/agent/sessions/${session.id}/memories`)).body;
+    expect(listed.map((m: any) => [m.key, m.global, m.source]).sort()).toEqual([['style', true, 'user'], ['test-command', false, 'user']]);
+
+    // Another repo's session sees the global note but not this repo's.
+    const { session: other } = await createSession();
+    const otherList = (await api('GET', `/api/agent/sessions/${other.id}/memories`)).body;
+    expect(otherList.map((m: any) => m.key)).toEqual(['style']);
+
+    expect((await api('DELETE', `/api/agent/sessions/${session.id}/memories/test-command`)).status).toBe(200);
+    expect((await api('DELETE', `/api/agent/sessions/${session.id}/memories/test-command`)).status).toBe(404);
+    await api('DELETE', `/api/agent/sessions/${session.id}/memories/style`);
+  }, GIT_TIMEOUT);
+
+  it('finds files for @ mentions and inlines a mentioned file into the prompt', async () => {
+    const { session } = await createSession();
+    fs.writeFileSync(path.join(session.worktreePath, 'notes-helper.ts'), 'export const marker = 42;\n');
+    const found = await api('GET', `/api/agent/sessions/${session.id}/files?q=notes`);
+    expect(found.body.files[0]).toBe('notes-helper.ts');
+
+    const { bodies } = stubGateway([{ content: 'Read it.' }]);
+    const events = await openEvents(session.id);
+    try {
+      await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Explain @notes-helper.ts please' });
+      await events.waitForStatusAfter('message', 'idle');
+    } finally {
+      events.close();
+    }
+    const last = bodies[0].messages.at(-1);
+    expect(last.content).toContain('Explain @notes-helper.ts please');
+    expect(last.content).toContain('[Attached files]');
+    expect(last.content).toContain('export const marker = 42;');
   }, GIT_TIMEOUT);
 });

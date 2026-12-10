@@ -13,6 +13,11 @@ import { z } from 'zod';
 import {
   attachAgentSessionRepo,
   createAgentProject,
+  deleteAgentCommandRule,
+  deleteAgentMemory,
+  listAgentCommandRules,
+  listAgentMemories,
+  upsertAgentMemory,
   createAgentSession,
   deleteAgentProject,
   deleteAgentSession,
@@ -27,7 +32,8 @@ import {
   type AgentSessionRecord,
 } from '../db/index.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { WorkspaceEscapeError } from '../agent/index.js';
+import { WorkspaceEscapeError, listJobs, stopJob } from '../agent/index.js';
+import { git } from '../services/agent-git.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
 import {
   CommitNotFoundError,
@@ -41,11 +47,17 @@ import {
   undoFile,
 } from '../services/agent-changes.js';
 import {
+  CONTINUE_PROMPT,
   cancelTurn,
+  clearSessionContext,
+  compactSession,
   disposeSession,
   draftCommitMessage,
   isBusy,
   resolveApproval,
+  resolveQuestion,
+  scopeOf,
+  sessionContext,
   startTurn,
   subscribe,
 } from '../services/agent-runtime.js';
@@ -99,6 +111,11 @@ function toDTO(s: AgentSessionRecord) {
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
     hasNodeModules: hasWorktree && existsSync(join(s.worktreePath, 'node_modules')),
+    todos: s.todos,
+    usage: s.usage,
+    contextStart: s.contextStart,
+    digest: s.digest,
+    compactions: s.compactions,
     createdAt: s.createdAt,
     updatedAt: s.updatedAt,
   };
@@ -360,7 +377,14 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
 // ── Turns ─────────────────────────────────────────────────────────────────────
 
 const promptSchema = z.object({ prompt: z.string().trim().min(1).max(100_000) });
-const approvalSchema = z.object({ callId: z.string().min(1).max(512), approved: z.boolean() });
+const approvalSchema = z.object({ callId: z.string().min(1).max(512), approved: z.boolean(), always: z.boolean().optional() });
+const answerSchema = z.object({ questionId: z.string().min(1).max(128), answer: z.string().trim().min(1).max(10_000) });
+const compactSchema = z.object({ focus: z.string().trim().max(2_000).optional() });
+const memorySchema = z.object({
+  key: z.string().trim().min(1).max(60).regex(/^[a-z0-9._-]+$/, 'lowercase letters, digits, . _ -'),
+  text: z.string().trim().min(1).max(500),
+  global: z.boolean().optional(),
+});
 
 agentRouter.post('/sessions/:id/prompt', (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
@@ -378,9 +402,153 @@ agentRouter.post('/sessions/:id/approval', (req: Request, res: Response) => {
   if (!session) return;
   const parsed = approvalSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  if (!resolveApproval(session.id, parsed.data.callId, parsed.data.approved)) {
+  if (!resolveApproval(session.id, parsed.data.callId, parsed.data.approved, parsed.data.always ?? false)) {
     return fail(res, 404, 'not_found_error', 'No command with that id is waiting for approval.');
   }
+  res.json({ ok: true });
+});
+
+agentRouter.post('/sessions/:id/answer', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = answerSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  if (!resolveQuestion(session.id, parsed.data.questionId, parsed.data.answer)) {
+    return fail(res, 404, 'not_found_error', 'No question with that id is waiting for an answer.');
+  }
+  res.json({ ok: true });
+});
+
+agentRouter.post('/sessions/:id/continue', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  if (!startTurn(session, CONTINUE_PROMPT)) {
+    return fail(res, 409, 'session_busy', 'The agent is still working on this session.');
+  }
+  res.status(202).json({ status: 'running' });
+});
+
+// ── Context ───────────────────────────────────────────────────────────────────
+
+agentRouter.get('/sessions/:id/context', async (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const ctx = await sessionContext(session);
+  res.json({ ...ctx, contextStart: session.contextStart, digest: session.digest, compactions: session.compactions, usage: session.usage });
+});
+
+agentRouter.post('/sessions/:id/compact', async (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = compactSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return invalid(res, parsed.error);
+  if (isBusy(session)) return fail(res, 409, 'session_busy', 'Wait for the current turn to finish before compacting.');
+  res.json(await compactSession(session, parsed.data.focus));
+});
+
+agentRouter.post('/sessions/:id/clear', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  if (isBusy(session)) return fail(res, 409, 'session_busy', 'Wait for the current turn to finish before clearing.');
+  res.json(toDTO(clearSessionContext(session)));
+});
+
+// ── Memory and command rules (per project, see scopeOf) ──────────────────────
+
+function memoryScopes(session: AgentSessionRecord): string[] {
+  const scope = scopeOf(session);
+  return scope === 'global' ? ['global'] : [scope, 'global'];
+}
+
+agentRouter.get('/sessions/:id/memories', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  res.json(listAgentMemories(memoryScopes(session)).map((m) => ({ ...m, global: m.scope === 'global' })));
+});
+
+agentRouter.post('/sessions/:id/memories', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = memorySchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  const scope = parsed.data.global ? 'global' : scopeOf(session);
+  res.json(upsertAgentMemory(scope, parsed.data.key, parsed.data.text, 'user'));
+});
+
+agentRouter.delete('/sessions/:id/memories/:key', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const key = String(req.params.key);
+  const deleted = memoryScopes(session).some((scope) => deleteAgentMemory(scope, key));
+  if (!deleted) return fail(res, 404, 'not_found_error', 'No memory with that key.');
+  res.json({ deleted: true });
+});
+
+agentRouter.get('/sessions/:id/rules', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  res.json({ rules: listAgentCommandRules(scopeOf(session)) });
+});
+
+agentRouter.delete('/sessions/:id/rules', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const prefix = typeof req.query.prefix === 'string' ? req.query.prefix : '';
+  if (!deleteAgentCommandRule(scopeOf(session), prefix)) return fail(res, 404, 'not_found_error', 'No such rule.');
+  res.json({ rules: listAgentCommandRules(scopeOf(session)) });
+});
+
+// ── Files (for @ mentions) and background commands ───────────────────────────
+
+const fileListCache = new Map<string, { files: string[]; at: number }>();
+
+agentRouter.get('/sessions/:id/files', async (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  if (!session.worktreePath) return res.json({ files: [] });
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+  let cached = fileListCache.get(session.id);
+  if (!cached || Date.now() - cached.at > 10_000) {
+    const out = (await git(session.worktreePath, ['ls-files', '--cached', '--others', '--exclude-standard'])).stdout;
+    cached = { files: out.split('\n').filter(Boolean), at: Date.now() };
+    fileListCache.set(session.id, cached);
+  }
+  res.json({ files: rankFiles(cached.files, q).slice(0, 20) });
+});
+
+/** Fuzzy file ranking: basename prefix, then basename substring, then path subsequence. */
+export function rankFiles(files: string[], q: string): string[] {
+  if (!q) return files.slice(0, 20);
+  const scored: Array<[number, string]> = [];
+  for (const file of files) {
+    const lower = file.toLowerCase();
+    const base = lower.slice(lower.lastIndexOf('/') + 1);
+    const stem = base.includes('.') ? base.slice(0, base.lastIndexOf('.')) : base;
+    let score = -1;
+    if (base === q || stem === q) score = 0;
+    else if (base.startsWith(q)) score = 1;
+    else if (base.includes(q)) score = 2;
+    else if (lower.includes(q)) score = 3;
+    else {
+      let i = 0;
+      for (const ch of lower) if (ch === q[i]) i++;
+      if (i === q.length) score = 4;
+    }
+    if (score >= 0) scored.push([score * 10_000 + file.length, file]);
+  }
+  return scored.sort((a, b) => a[0] - b[0]).map(([, f]) => f);
+}
+
+agentRouter.get('/sessions/:id/jobs', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  res.json({ jobs: listJobs(session.id) });
+});
+
+agentRouter.post('/sessions/:id/jobs/:jobId/stop', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  if (!stopJob(session.id, String(req.params.jobId))) return fail(res, 404, 'not_found_error', 'No such background command.');
   res.json({ ok: true });
 });
 
