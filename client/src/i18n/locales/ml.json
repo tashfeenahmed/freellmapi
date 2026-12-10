@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ഫയൽ",
     "basedOn": "{sha} അടിസ്ഥാനമാക്കി",
     "depsMissing": "ഈ worktree-ൽ ഡിപൻഡൻസികൾ ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "ലേഔട്ട്",
     "viewSide": "അടുത്തടുത്ത്",
     "viewTabs": "ടാബുകൾ",

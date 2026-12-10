@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 فائل",
     "basedOn": "{sha} کی بنیاد پر",
     "depsMissing": "اس worktree میں ڈیپنڈنسیز انسٹال نہیں ہیں",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "لے آؤٹ",
     "viewSide": "آمنے سامنے",
     "viewTabs": "ٹیبز",

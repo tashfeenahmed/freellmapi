@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 tiedosto",
     "basedOn": "pohjautuu {sha}",
     "depsMissing": "Riippuvuuksia ei ole asennettu tähän worktreehen",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Asettelu",
     "viewSide": "Vierekkäin",
     "viewTabs": "Välilehdet",

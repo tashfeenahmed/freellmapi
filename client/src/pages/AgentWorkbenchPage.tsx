@@ -424,7 +424,13 @@ function SessionHeader({
           </Button>
         </div>
       </div>
-      {hasWorktree && !session.hasNodeModules && (
+      {session.worktreeMissing && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <TriangleAlert className="size-3.5 shrink-0" />
+          {t('workbench.worktreeMissing')}
+        </p>
+      )}
+      {hasWorktree && !session.worktreeMissing && !session.hasNodeModules && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <TriangleAlert className="size-3.5 shrink-0" />
           {t('workbench.depsMissing')}

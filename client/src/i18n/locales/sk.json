@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 súbor",
     "basedOn": "založené na {sha}",
     "depsMissing": "V tomto worktree nie sú nainštalované závislosti",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Rozloženie",
     "viewSide": "Vedľa seba",
     "viewTabs": "Karty",

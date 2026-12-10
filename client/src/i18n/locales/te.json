@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ఫైల్",
     "basedOn": "{sha} ఆధారంగా",
     "depsMissing": "ఈ worktree లో డిపెండెన్సీలు ఇన్‌స్టాల్ చేయబడలేదు",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "లేఅవుట్",
     "viewSide": "పక్కపక్కనే",
     "viewTabs": "ట్యాబ్‌లు",

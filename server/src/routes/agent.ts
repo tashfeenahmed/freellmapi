@@ -123,6 +123,7 @@ function toDTO(s: AgentSessionRecord) {
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
     hasNodeModules: hasWorktree && existsSync(join(s.worktreePath, 'node_modules')),
+    worktreeMissing: worktreeMissing(s),
     todos: s.todos,
     usage: s.usage,
     contextStart: s.contextStart,
@@ -134,9 +135,30 @@ function toDTO(s: AgentSessionRecord) {
 }
 
 /** Ensures a session has a worktree attached before serving git/diff actions. */
+/** True when the session had a worktree whose folder has since been deleted from disk. */
+export function worktreeMissing(session: AgentSessionRecord): boolean {
+  return Boolean(session.worktreePath) && !existsSync(session.worktreePath);
+}
+
+const WORKTREE_MISSING_MESSAGE =
+  "This session's worktree folder no longer exists. Delete the session and start a new one.";
+
 function requireWorktree(session: AgentSessionRecord, res: Response): boolean {
-  if (session.worktreePath) return true;
-  fail(res, 409, 'no_worktree', 'This session is not attached to a repository.');
+  if (!session.worktreePath) {
+    fail(res, 409, 'no_worktree', 'This session is not attached to a repository.');
+    return false;
+  }
+  if (worktreeMissing(session)) {
+    fail(res, 409, 'worktree_missing', WORKTREE_MISSING_MESSAGE);
+    return false;
+  }
+  return true;
+}
+
+/** Refuses to start a turn in a worktree that is gone, or sends the HTTP error. */
+function turnAllowed(session: AgentSessionRecord, res: Response): boolean {
+  if (!worktreeMissing(session)) return true;
+  fail(res, 409, 'worktree_missing', WORKTREE_MISSING_MESSAGE);
   return false;
 }
 
@@ -410,6 +432,7 @@ agentRouter.post('/sessions/:id/prompt', (req: Request, res: Response) => {
   if (!session) return;
   const parsed = promptSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
+  if (!turnAllowed(session, res)) return;
   if (!startTurn(session, parsed.data.prompt)) {
     return fail(res, 409, 'session_busy', 'The agent is still working on this session.');
   }
@@ -440,7 +463,7 @@ agentRouter.post('/sessions/:id/answer', (req: Request, res: Response) => {
 
 agentRouter.post('/sessions/:id/continue', (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
-  if (!session) return;
+  if (!session || !turnAllowed(session, res)) return;
   if (!startTurn(session, CONTINUE_PROMPT)) {
     return fail(res, 409, 'session_busy', 'The agent is still working on this session.');
   }
@@ -524,7 +547,7 @@ const fileListCache = new Map<string, { files: string[]; at: number }>();
 agentRouter.get('/sessions/:id/files', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
-  if (!session.worktreePath) return res.json({ files: [] });
+  if (!session.worktreePath || worktreeMissing(session)) return res.json({ files: [] });
   const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
   let cached = fileListCache.get(session.id);
   if (!cached || Date.now() - cached.at > 10_000) {
@@ -605,7 +628,7 @@ const shaSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/, 'expected
 agentRouter.get('/sessions/:id/changes', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
-  if (!session.worktreePath) return res.json({ uncommitted: [], commits: [] });
+  if (!session.worktreePath || worktreeMissing(session)) return res.json({ uncommitted: [], commits: [] });
   await reviewing(res, () => listChanges(session.worktreePath, session.baseCommit));
 });
 

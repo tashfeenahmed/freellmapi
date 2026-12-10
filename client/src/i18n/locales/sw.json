@@ -1387,6 +1387,7 @@
     "fileCountOne": "Faili 1",
     "basedOn": "kulingana na {sha}",
     "depsMissing": "Vitegemezi havijasakinishwa katika worktree hii",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Mpangilio",
     "viewSide": "Ubavu kwa ubavu",
     "viewTabs": "Vichupo",

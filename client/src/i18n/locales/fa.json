@@ -1387,6 +1387,7 @@
     "fileCountOne": "۱ پرونده",
     "basedOn": "بر اساس {sha}",
     "depsMissing": "وابستگی‌ها در این worktree نصب نشده‌اند",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "چیدمان",
     "viewSide": "کنار هم",
     "viewTabs": "زبانه‌ها",

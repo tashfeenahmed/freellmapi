@@ -95,6 +95,8 @@ export async function removeWorktree(opts: {
   baseCommit: string;
   deleteBranch: boolean;
 }): Promise<{ branchDeleted: boolean }> {
+  // The whole repository is gone: there is no git state left to clean up.
+  if (!fs.existsSync(opts.repoPath)) return { branchDeleted: false };
   if (fs.existsSync(opts.worktreePath)) {
     await git(opts.repoPath, ['worktree', 'remove', '--force', opts.worktreePath]);
   } else {

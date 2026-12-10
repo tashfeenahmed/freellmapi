@@ -1387,6 +1387,7 @@
     "fileCountOne": "Fayil 1",
     "basedOn": "bisa {sha}",
     "depsMissing": "Ba a shigar da abubuwan dogaro a wannan worktree ba",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Tsari",
     "viewSide": "Kusa da kusa",
     "viewTabs": "Shafuka",

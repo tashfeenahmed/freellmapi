@@ -1387,6 +1387,7 @@
     "fileCountOne": "ගොනු 1",
     "basedOn": "{sha} මත පදනම්ව",
     "depsMissing": "මෙම worktree හි පරායත්තතා ස්ථාපනය කර නැත",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "පිරිසැලසුම",
     "viewSide": "පැත්තෙන් පැත්ත",
     "viewTabs": "ටැබ්",

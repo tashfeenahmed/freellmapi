@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ፋይል",
     "basedOn": "በ {sha} ላይ የተመሠረተ",
     "depsMissing": "ጥገኞች በዚህ worktree ውስጥ አልተጫኑም",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "አቀማመጥ",
     "viewSide": "ጎን ለጎን",
     "viewTabs": "ትሮች",

@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 dosya",
     "basedOn": "{sha} tabanlı",
     "depsMissing": "Bağımlılıklar bu worktree'ye kurulmamış",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Düzen",
     "viewSide": "Yan yana",
     "viewTabs": "Sekmeler",

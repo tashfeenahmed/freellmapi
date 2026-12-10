@@ -1387,6 +1387,7 @@
     "fileCountOne": "קובץ אחד",
     "basedOn": "מבוסס על {sha}",
     "depsMissing": "תלויות לא מותקנות ב-worktree זה",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "פריסה",
     "viewSide": "זה לצד זה",
     "viewTabs": "לשוניות",

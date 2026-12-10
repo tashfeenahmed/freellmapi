@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ଫାଇଲ୍",
     "basedOn": "{sha} ଉପରେ ଆଧାରିତ",
     "depsMissing": "ଏହି worktree ରେ ଡିପେଣ୍ଡେନ୍ସି ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "ଲେଆଉଟ୍",
     "viewSide": "ପାଖାପାଖି",
     "viewTabs": "ଟ୍ୟାବ୍",

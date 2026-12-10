@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 個檔案",
     "basedOn": "基於 {sha}",
     "depsMissing": "此工作樹尚未安裝相依套件",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "版面配置",
     "viewSide": "並排",
     "viewTabs": "分頁",

@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ไฟล์",
     "basedOn": "อ้างอิงจาก {sha}",
     "depsMissing": "ยังไม่ได้ติดตั้ง dependencies ใน worktree นี้",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "เลย์เอาต์",
     "viewSide": "เคียงข้างกัน",
     "viewTabs": "แท็บ",

@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 plik",
     "basedOn": "na bazie {sha}",
     "depsMissing": "Zależności nie są zainstalowane w tym worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Układ",
     "viewSide": "Obok siebie",
     "viewTabs": "Karty",

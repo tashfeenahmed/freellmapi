@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 tệp",
     "basedOn": "dựa trên {sha}",
     "depsMissing": "Chưa cài đặt phụ thuộc trong worktree này",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Bố cục",
     "viewSide": "Song song",
     "viewTabs": "Thẻ",

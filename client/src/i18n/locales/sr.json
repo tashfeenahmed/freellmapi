@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 датотека",
     "basedOn": "засновано на {sha}",
     "depsMissing": "Зависности нису инсталиране у овом worktree-ју",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Распоред",
     "viewSide": "Једно поред другог",
     "viewTabs": "Картице",

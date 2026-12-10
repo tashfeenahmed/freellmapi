@@ -1387,6 +1387,7 @@
     "fileCountOne": "ဖိုင် ၁ ခု",
     "basedOn": "{sha} အပေါ် အခြေခံသည်",
     "depsMissing": "ဤ worktree တွင် dependencies များ ထည့်သွင်းထားခြင်း မရှိပါ",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "အပြင်အဆင်",
     "viewSide": "ဘေးချင်းယှဉ်",
     "viewTabs": "တက်ဘ်များ",

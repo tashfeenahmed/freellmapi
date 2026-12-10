@@ -1387,6 +1387,7 @@
     "fileCountOne": "១ ឯកសារ",
     "basedOn": "ផ្អែកលើ {sha}",
     "depsMissing": "មិនទាន់បានដំឡើង dependencies ក្នុង worktree នេះទេ",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "ប្លង់",
     "viewSide": "ទន្ទឹមគ្នា",
     "viewTabs": "ផ្ទាំង",

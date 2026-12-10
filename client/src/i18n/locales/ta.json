@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 கோப்பு",
     "basedOn": "{sha} அடிப்படையில்",
     "depsMissing": "இந்த worktree-யில் சார்புகள் நிறுவப்படவில்லை",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "அமைப்பு",
     "viewSide": "பக்கவாட்டில்",
     "viewTabs": "தாவல்கள்",

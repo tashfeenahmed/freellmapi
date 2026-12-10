@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 fișier",
     "basedOn": "bazată pe {sha}",
     "depsMissing": "Dependențele nu sunt instalate în acest worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Aspect",
     "viewSide": "Alăturat",
     "viewTabs": "File",

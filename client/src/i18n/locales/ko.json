@@ -1387,6 +1387,7 @@
     "fileCountOne": "1개 파일",
     "basedOn": "{sha} 기반",
     "depsMissing": "이 워크트리에 의존성이 설치되지 않았습니다",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "레이아웃",
     "viewSide": "나란히 보기",
     "viewTabs": "탭",

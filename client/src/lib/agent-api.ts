@@ -69,6 +69,8 @@ export interface AgentSession {
   baseCommit: string
   allowCommands: boolean
   hasNodeModules: boolean
+  /** The worktree folder was deleted from disk after the session was created. */
+  worktreeMissing?: boolean
   todos: TodoItem[]
   usage: AgentUsage
   /** Index in the saved messages of the first one the model still sees. */

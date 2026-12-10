@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 fail",
     "basedOn": "berdasarkan {sha}",
     "depsMissing": "Kebergantungan belum dipasang dalam worktree ini",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Susun atur",
     "viewSide": "Bersebelahan",
     "viewTabs": "Tab",

@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 fájl",
     "basedOn": "{sha} alapján",
     "depsMissing": "A függőségek nincsenek telepítve ebben a worktree-ben",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Elrendezés",
     "viewSide": "Egymás mellett",
     "viewTabs": "Lapok",

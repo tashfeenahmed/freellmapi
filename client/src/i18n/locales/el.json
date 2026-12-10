@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 αρχείο",
     "basedOn": "με βάση {sha}",
     "depsMissing": "Οι εξαρτήσεις δεν είναι εγκατεστημένες σε αυτό το worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Διάταξη",
     "viewSide": "Δίπλα-δίπλα",
     "viewTabs": "Καρτέλες",

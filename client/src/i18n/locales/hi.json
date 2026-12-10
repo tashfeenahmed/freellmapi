@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 फ़ाइल",
     "basedOn": "{sha} पर आधारित",
     "depsMissing": "इस worktree में डिपेंडेंसी इंस्टॉल नहीं हैं",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "लेआउट",
     "viewSide": "साथ-साथ",
     "viewTabs": "टैब",

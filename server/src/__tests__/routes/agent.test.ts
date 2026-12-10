@@ -516,6 +516,35 @@ describe('agent changes', () => {
     await api('PUT', '/api/settings/enable-agent', { enabled: true });
   });
 
+  it('answers calmly when the worktree folder was deleted, and can still be removed', async () => {
+    const { repo, session } = await createSession();
+    const id = session.id;
+    fs.rmSync(session.worktreePath, { recursive: true, force: true });
+
+    const listed = await api('GET', `/api/agent/sessions/${id}/changes`);
+    expect(listed.status).toBe(200);
+    expect(listed.body).toEqual({ uncommitted: [], commits: [] });
+
+    const files = await api('GET', `/api/agent/sessions/${id}/files?q=a`);
+    expect(files.body).toEqual({ files: [] });
+
+    const opened = await api('GET', `/api/agent/sessions/${id}`);
+    expect(opened.body.worktreeMissing).toBe(true);
+
+    const diff = await api('GET', `/api/agent/sessions/${id}/changes/diff?path=a.txt`);
+    expect(diff.status).toBe(409);
+    expect(diff.body.error.type).toBe('worktree_missing');
+
+    const prompt = await api('POST', `/api/agent/sessions/${id}/prompt`, { prompt: 'hi' });
+    expect(prompt.status).toBe(409);
+    expect(prompt.body.error.type).toBe('worktree_missing');
+
+    // The whole repository gone too: delete must still succeed.
+    fs.rmSync(repo.dir, { recursive: true, force: true });
+    const removed = await api('DELETE', `/api/agent/sessions/${id}`);
+    expect(removed.status).toBe(200);
+  });
+
   it('lists, diffs, keeps, undoes and commits a session worktree', async () => {
     const { session } = await createSession();
     const id = session.id;

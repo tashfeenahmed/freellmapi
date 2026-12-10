@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 fil",
     "basedOn": "baseret på {sha}",
     "depsMissing": "Afhængigheder er ikke installeret i dette worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Layout",
     "viewSide": "Side om side",
     "viewTabs": "Faner",

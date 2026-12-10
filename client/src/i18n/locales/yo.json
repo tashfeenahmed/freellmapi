@@ -1387,6 +1387,7 @@
     "fileCountOne": "Fáìlì 1",
     "basedOn": "dá lórí {sha}",
     "depsMissing": "A kò fi àwọn ìgbẹ́kẹ̀lé sí i nínú worktree yìí",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Ìṣètò ojú-ìwé",
     "viewSide": "Lẹ́gbẹ̀ẹ́ ara wọn",
     "viewTabs": "Àwọn taabu",

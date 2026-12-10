@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 bestand",
     "basedOn": "gebaseerd op {sha}",
     "depsMissing": "Afhankelijkheden niet geïnstalleerd in deze worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Indeling",
     "viewSide": "Naast elkaar",
     "viewTabs": "Tabbladen",

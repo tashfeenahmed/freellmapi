@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 file",
     "basedOn": "batay sa {sha}",
     "depsMissing": "Hindi naka-install ang mga dependency sa worktree na ito",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Layout",
     "viewSide": "Magkatabi",
     "viewTabs": "Mga Tab",

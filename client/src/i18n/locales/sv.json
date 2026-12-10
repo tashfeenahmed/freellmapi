@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 fil",
     "basedOn": "baserad på {sha}",
     "depsMissing": "Beroenden är inte installerade i detta worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Layout",
     "viewSide": "Sida vid sida",
     "viewTabs": "Flikar",

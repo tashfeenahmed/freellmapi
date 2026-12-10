@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 файл",
     "basedOn": "на основі {sha}",
     "depsMissing": "Залежності не встановлені в цьому worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Макет",
     "viewSide": "Поруч",
     "viewTabs": "Вкладки",

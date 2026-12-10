@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ಫೈಲ್",
     "basedOn": "{sha} ಆಧಾರಿತ",
     "depsMissing": "ಈ worktree ನಲ್ಲಿ ಅವಲಂಬನೆಗಳನ್ನು ಸ್ಥಾಪಿಸಲಾಗಿಲ್ಲ",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "ಲೇಔಟ್",
     "viewSide": "ಅಕ್ಕಪಕ್ಕ",
     "viewTabs": "ಟ್ಯಾಬ್‌ಗಳು",

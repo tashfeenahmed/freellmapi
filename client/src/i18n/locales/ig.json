@@ -1387,6 +1387,7 @@
     "fileCountOne": "Faịlụ 1",
     "basedOn": "dabere na {sha}",
     "depsMissing": "Etinyeghị ndabere na worktree a",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Nhazi",
     "viewSide": "N'akụkụ n'akụkụ",
     "viewTabs": "Taabụ",

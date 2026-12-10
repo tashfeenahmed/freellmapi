@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 file",
     "basedOn": "based on {sha}",
     "depsMissing": "Dependencies not installed in this worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Layout",
     "viewSide": "Side by side",
     "viewTabs": "Tabs",

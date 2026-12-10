@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ficheiro",
     "basedOn": "baseada em {sha}",
     "depsMissing": "As dependências não estão instaladas neste worktree",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "Disposição",
     "viewSide": "Lado a lado",
     "viewTabs": "Separadores",

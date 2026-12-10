@@ -1387,6 +1387,7 @@
     "fileCountOne": "1 ფაილი",
     "basedOn": "დაფუძნებულია {sha}-ზე",
     "depsMissing": "დამოკიდებულებები ამ worktree-ში არ არის დაინსტალირებული",
+    "worktreeMissing": "This session's worktree folder was deleted. Delete the session and start a new one.",
     "layout": "განლაგება",
     "viewSide": "გვერდიგვერდ",
     "viewTabs": "ჩანართები",
