@@ -197,6 +197,19 @@ describe('AgentWorkbenchPage', () => {
     expect(changesColumn()).toBeNull()
   })
 
+  it('re-enables Delete when a status event says the turn ended, without a refetch', async () => {
+    vi.mocked(listAgentSessions).mockResolvedValue([{ ...session, status: 'running' }])
+    await mount()
+    const deleteBtn = () => container.querySelector<HTMLButtonElement>('button[aria-label="Delete"]')!
+    expect(deleteBtn().disabled).toBe(true)
+    // React Query hands cache updates to subscribers on its next tick.
+    await act(async () => {
+      events.emit!({ type: 'status', status: 'idle' })
+      await new Promise(r => setTimeout(r, 0))
+    })
+    expect(deleteBtn().disabled).toBe(false)
+  })
+
   it('switching to Tabs shows the Conversation and Changes tabs and hides the toggle', async () => {
     await mount()
     click(buttonByText('Tabs'))

@@ -103,7 +103,17 @@ function Workbench() {
 
   // The page's one event stream for the selected session; the panels subscribe to it.
   const onEvent = (e: AgentEvent) => {
-    if (e.type !== 'changes' || !sessionId) return
+    if (!sessionId) return
+    // The header and the list read the status from the cached list, which is
+    // fetched rarely: keep it in step, or a finished turn would leave Delete
+    // and Attach repo disabled until the next refetch.
+    if (e.type === 'status') {
+      queryClient.setQueryData<AgentSession[]>(['agent', 'sessions'], old =>
+        old?.map(s => (s.id === sessionId && s.status !== e.status ? { ...s, status: e.status } : s)),
+      )
+      return
+    }
+    if (e.type !== 'changes') return
     setLive(prev => ({ ...prev, [sessionId]: { count: e.count, at: Date.now() } }))
   }
   const counts = useChangeCounts(sessions, live)
