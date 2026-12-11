@@ -4,9 +4,13 @@ import { encrypt } from '../../lib/crypto.js';
 
 // Mock the providers module BEFORE importing the service so the test never
 // hits the network. Hoisting is handled by vi.mock at module level.
+const validateKeyMock = vi.fn<() => Promise<boolean>>(async () => {
+  throw new Error('mocked transport failure');
+});
+
 vi.mock('../../providers/index.js', () => ({
   resolveProvider: () => ({
-    validateKey: async () => { throw new Error('mocked transport failure'); },
+    validateKey: validateKeyMock,
   }),
 }));
 
@@ -30,14 +34,21 @@ beforeAll(() => {
 
 describe('checkKeyHealth transport-error log format', () => {
   let consoleSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
   let lastKeyId = 1000;
 
   beforeEach(() => {
-    consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    validateKeyMock.mockReset();
+    validateKeyMock.mockImplementation(async () => {
+      throw new Error('mocked transport failure');
+    });
+    consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     consoleSpy.mockRestore();
+    errorSpy.mockRestore();
     vi.restoreAllMocks();
   });
 
@@ -71,6 +82,7 @@ describe('checkKeyHealth transport-error log format', () => {
     expect(persisted.status).toBe('healthy');
 
     expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
     const line = firstLine();
     expect(line).toMatch(ERROR_RE);
     const m = line.match(ERROR_RE)!;
@@ -100,5 +112,36 @@ describe('checkKeyHealth transport-error log format', () => {
     const line = firstLine();
     // The cron regex in scripts/freellmapi-watchdog.sh is anchored on this prefix.
     expect(line.startsWith(`[Health] Key ${id} (`)).toBe(true);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates repeated identical preserved-status warnings and logs again after recovery or error change', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+
+    // First transient failure logs once at warn level.
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // Repeated identical failure while preserving status is suppressed.
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // A different error message logs once.
+    validateKeyMock.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('HTTP 429 rate limited'), { status: 429 });
+    });
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(2);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // After recovery, the original error logs again if it recurs.
+    validateKeyMock.mockResolvedValueOnce(true);
+    expect(await checkKeyHealth(id)).toBe('healthy');
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(3);
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });
