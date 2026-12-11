@@ -742,12 +742,41 @@ export function isModelNotFoundError(err: any): boolean {
 // /models probe still passes, so the health checker never demotes the key.
 // Status-gated to 403 (or a status-less message that names one) so provider
 // wording alone can never condemn a healthy key.
+//
+// #2350: the same verdict comes in other words. Google answers a banned AI
+// Studio key with 403 "Permission denied: Consumer 'api_key:...' has been
+// suspended." (CONSUMER_SUSPENDED), relays say "Your API key has been
+// suspended" or "Your organization has been disabled", and Groq answers a
+// restricted organization with a 400 "Organization has been restricted". Read
+// as a model-tier 403 (or a request-shape 400), each request walked the dead
+// key across the platform's models one hop at a time, and counted every hop
+// against the MODEL. A 400 only counts with the strong past-tense verdict
+// ("has been suspended/restricted/..."), so the wording of an ordinary
+// payload rejection can never condemn a key.
+const SUSPENDED_SUBJECT = String.raw`(?:plan|account|subscription|organi[sz]ation|org|(?:api[ _-]?)?key|consumer(?:\s+['"\x60][^'"\x60\s]{1,200}['"\x60])?)`;
+const SUSPENDED_ANY = new RegExp(
+  String.raw`\b${SUSPENDED_SUBJECT}\s+(?:is|has\s+been|was)\s+(?:temporarily\s+|permanently\s+)?(?:disabled|suspended|banned|deactivated)\b` +
+  String.raw`|\bapi[ _-]?key\s+(?:suspended|banned|deactivated)\b`,
+);
+const SUSPENDED_STRONG = new RegExp(
+  String.raw`\b${SUSPENDED_SUBJECT}\s+has\s+been\s+(?:temporarily\s+|permanently\s+)?(?:disabled|suspended|banned|deactivated|restricted|terminated)\b`,
+);
+const SUSPENDED_CODES = /\b(?:consumer_suspended|organization_restricted|account_deactivated|account_suspended)\b/;
+
 export function isAccountSuspendedError(err: any): boolean {
-  const status = typeof err?.status === 'number' ? err.status : 0;
-  const msg = (err?.message ?? '').toLowerCase();
-  if (status !== 403 && !(status === 0 && msg.includes('403'))) return false;
-  return /\b(plan|account|subscription) (is|has been|was) (temporarily )?(disabled|suspended|banned|deactivated)\b/.test(msg)
-    || msg.includes('due to abuse');
+  let status = typeof err?.status === 'number' ? err.status : 0;
+  const msg = String(err?.message ?? '').toLowerCase();
+  if (status === 0) {
+    const stated = msg.match(STATED_STATUS);
+    if (stated) status = Number(stated[1] ?? stated[2]);
+    else if (msg.includes('403')) status = 403;
+  }
+  if (status === 403) {
+    return SUSPENDED_ANY.test(msg) || SUSPENDED_STRONG.test(msg) || SUSPENDED_CODES.test(msg)
+      || msg.includes('due to abuse');
+  }
+  if (status === 400) return SUSPENDED_STRONG.test(msg) || SUSPENDED_CODES.test(msg);
+  return false;
 }
 
 // #2271: failures that are evidence about the KEY or its ACCOUNT, never about
