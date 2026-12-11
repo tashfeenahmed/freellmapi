@@ -29,10 +29,6 @@ function backupTarget(): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-export function isDbBackupConfigured(): boolean {
-  return backupTarget() !== null;
-}
-
 function backupIntervalMs(): number {
   const raw = process.env.FREEAPI_DB_BACKUP_INTERVAL_MS;
   if (!raw) return DEFAULT_INTERVAL_MS;
@@ -200,16 +196,93 @@ async function writeTarget(target: string, payload: Buffer): Promise<void> {
     return;
   }
 
-  fs.mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
-  // Encrypted, but not therefore safe to leave world-readable: the key is
-  // FREEAPI_DB_BACKUP_KEY or ENCRYPTION_KEY, which on a normal install sits in a
-  // .env file on the same host. The mode covers creation; restrictToOwner covers
-  // the overwrite case, where an existing file keeps the mode it already had —
-  // and covers Windows, where the mode argument is a no-op.
-  fs.writeFileSync(target, payload, { mode: 0o600 });
+  await writeFileAtomic(target, payload);
   if (!restrictToOwner(target)) {
     console.warn(`[db-backup] could not restrict permissions on ${target} — it may be readable by other local accounts`);
   }
+}
+
+// Windows refuses a rename over a file that another process holds open for a
+// moment (antivirus, the search indexer, a sync client): EPERM, EBUSY or
+// EACCES. The lock is short, so the rename is tried again a few times.
+const RENAME_RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const RENAME_ATTEMPTS = 5;
+const RENAME_RETRY_DELAY_MS = 100;
+
+/** Test seam: the wait between rename attempts. */
+export const _renameRetry = { delay: (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)) };
+
+/**
+ * Replace `target` with `payload` so that a crash or a full disk mid-write
+ * never leaves a partial file there (#2239). The backup is usually the only
+ * copy: written in place, a truncated blob replaced the last good one and
+ * failed to decrypt at the next restore.
+ *
+ * The temp file is created beside the target, not in os.tmpdir(): a rename is
+ * only atomic within one volume, and a backup path is often a NAS or another
+ * disk. It is fsynced before the rename so the rename cannot land ahead of the
+ * data. On any failure the temp file is removed and the old backup stays.
+ */
+async function writeFileAtomic(target: string, payload: Buffer): Promise<void> {
+  const dir = path.dirname(path.resolve(target));
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, `${path.basename(target)}.tmp-${crypto.randomBytes(6).toString('hex')}`);
+  try {
+    // Encrypted, but not therefore safe to leave world-readable: the key is
+    // FREEAPI_DB_BACKUP_KEY or ENCRYPTION_KEY, which on a normal install sits
+    // in a .env file on the same host. The mode covers POSIX; restrictToOwner
+    // covers Windows, where the mode argument is a no-op. The temp file is
+    // hardened before it takes the target's place, so the blob is never
+    // readable by others, and the rename keeps its permissions.
+    const fd = fs.openSync(tmp, 'wx', 0o600);
+    try {
+      let written = 0;
+      while (written < payload.length) {
+        written += fs.writeSync(fd, payload, written, payload.length - written);
+      }
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    restrictToOwner(tmp);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        fs.renameSync(tmp, target);
+        break;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (attempt >= RENAME_ATTEMPTS || !code || !RENAME_RETRY_CODES.has(code)) throw err;
+        await _renameRetry.delay(RENAME_RETRY_DELAY_MS * attempt);
+      }
+    }
+  } catch (err) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* best effort */ }
+    throw err;
+  }
+  // Persist the rename itself. POSIX only: Windows cannot open a directory
+  // this way, and NTFS journals the rename.
+  if (process.platform !== 'win32') {
+    try {
+      const dirFd = fs.openSync(dir, 'r');
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    } catch { /* some filesystems refuse a directory fsync; the data is already safe */ }
+  }
+}
+
+// Set when this process found no backup at boot and so started on an empty
+// database. "No backup" can be temporary — a NAS mounted after the server, an
+// HTTP target answering 404 for a moment — so until the process restarts it
+// overwrites only what it uploaded itself (hash below), never a backup that
+// appears at the target later.
+let bootedWithoutBackup = false;
+let lastUploadedSha256: string | null = null;
+
+const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
+
+/** Test hook: forget the boot state between cases. */
+export function _resetDbBackupStateForTesting(): void {
+  bootedWithoutBackup = false;
+  lastUploadedSha256 = null;
 }
 
 export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Promise<DbBackupResult> {
@@ -219,7 +292,10 @@ export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Prom
   if (fs.existsSync(dbPath) && fs.statSync(dbPath).size > 0) return { ok: true, target, skipped: 'database already exists' };
 
   const payload = await readTarget(target);
-  if (!payload || payload.length === 0) return { ok: true, target, skipped: 'no backup found' };
+  if (!payload || payload.length === 0) {
+    bootedWithoutBackup = true;
+    return { ok: true, target, skipped: 'no backup found' };
+  }
 
   let restored: Buffer;
   try {
@@ -233,7 +309,12 @@ export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Prom
   // This is the decrypted database — provider keys and the dashboard password
   // hash in the clear. connectDb hardens it too, but that is a later call and
   // sometimes a later process; the file must not be readable in between.
-  fs.writeFileSync(dbPath, restored, { mode: 0o600 });
+  // Written beside it and renamed into place: a crash mid-write must not leave
+  // a partial file, which the size check above would then take for a real
+  // database and never restore over again.
+  const tmpPath = `${dbPath}.restoring`;
+  fs.writeFileSync(tmpPath, restored, { mode: 0o600 });
+  fs.renameSync(tmpPath, dbPath);
   if (!restrictToOwner(dbPath)) {
     console.warn(`[db-backup] could not restrict permissions on the restored database at ${dbPath}`);
   }
@@ -253,9 +334,18 @@ export async function backupDbNow(db: Db, dbPath = getDefaultDbPath()): Promise<
     // Best effort: reading the main DB still works for rollback-journal or quiet WAL DBs.
   }
 
+  if (bootedWithoutBackup) {
+    const existing = await readTarget(target);
+    if (existing && existing.length > 0 && sha256(existing) !== lastUploadedSha256) {
+      console.warn(`[db-backup] a backup this server did not write is now at ${target} (it started empty because none was found at boot). Not overwriting it: restart the server to restore from it.`);
+      return { ok: false, target, skipped: 'foreign backup at target' };
+    }
+  }
+
   const plain = fs.readFileSync(dbPath);
   const payload = encryptBackup(gzipSync(plain));
   await writeTarget(target, payload);
+  lastUploadedSha256 = sha256(payload);
   console.log(`[db-backup] uploaded ${plain.length} bytes to ${target}`);
   return { ok: true, target, bytes: plain.length };
 }

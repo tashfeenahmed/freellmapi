@@ -7,6 +7,7 @@
 // across the providers serving the same modality. The rows are maintained in the
 // published catalog and arrive via catalog-sync (premium on the live tier within
 // ~12h, free once each model is 30 days old) — never seeded by migrations.
+import { setTimeout as wait } from 'node:timers/promises';
 import { getDb } from '../db/index.js';
 import { parseRetryAfterMs } from '../providers/base.js';
 import { RetryHintTracker } from '../lib/retry-hint.js';
@@ -22,14 +23,18 @@ import { isOnCooldown, setCooldown } from './ratelimit.js';
 import { markKeyHealthyFromRequest } from './health.js';
 import { SPEECHIFY_BASE_URL, SPEECHIFY_VERSION } from '../providers/speechify.js';
 import { TYPHOON_BASE_URL } from '../providers/typhoon.js';
+import { BLAZE_BASE_URL } from '../providers/blaze.js';
 import { ELECTRONHUB_BASE_URL } from '../providers/electronhub.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
+import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
+import { spacesImage, spacesVideo } from './media-hfspaces.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
+import { googleLiveTranscription } from './media-google-live.js';
 import { solariaTranscription } from './media-solaria.js';
 import { FreeTtsMediaError, freeTtsSpeech } from './media-freetts.js';
 import { VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
@@ -38,20 +43,21 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr']);
+export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity']);
+export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify', 'hfspaces']);
+
 
 /** Platforms whose free media path needs no API key (anonymous). */
-const KEYLESS_CAPABLE = new Set(['pollinations']);
+const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
 
 /** Platforms with a speech-to-text adapter below. catalog-sync gates the
  *  catalog's `transcriptionModels` entries on this, the way MEDIA_PLATFORMS
  *  gates the generative-media rows. */
-export const TRANSCRIPTION_PLATFORMS = new Set(['groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow']);
+export const TRANSCRIPTION_PLATFORMS = new Set(['groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
 
 // 'transcription' rows live in media_models like the other modalities; they
 // arrive via the catalog's dedicated `transcriptionModels` array (see
@@ -99,6 +105,7 @@ export interface ImageResult {
 async function nativeMediaResult<T>(work: Promise<T>): Promise<T> {
   try { return await work; }
   catch (error) {
+    if (error instanceof ApifyMediaError) throw new MediaError(error.message, error.status);
     if (error instanceof VarosityMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof RimeMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
     if (error instanceof FreeTtsMediaError) throw new MediaError(error.message, error.status, error.code, error.retryAfterMs);
@@ -118,7 +125,17 @@ export interface VideoResult {
   video: Buffer;
   contentType: string;
 }
-export interface ImageParams { prompt: string; n?: number; size?: string }
+export interface ImageParams {
+  prompt: string;
+  n?: number;
+  size?: string;
+  image?: string[];
+  /** `image` inputs already decoded + validated by runImageGeneration, so
+   *  the bytes resolve once per request rather than once per chain row. */
+  inputImages?: { bytes: Buffer; mime: string }[];
+}
+/** OpenAI's image `response_format` (see applyImageResponseFormat). */
+export type ImageResponseFormat = 'url' | 'b64_json';
 export interface SpeechParams { input: string; voice?: string; format?: string }
 export interface VideoParams {
   prompt: string;
@@ -281,11 +298,11 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow') {
+    if (platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
-    const body = await r.text().catch(() => '');
+    const body = await mediaErrorText(r);
     throw new MediaError(
       `${platform} ${r.status}: ${body.slice(0, 200)}`,
       r.status,
@@ -314,10 +331,14 @@ async function downloadCheckedMedia(
   maxBytes: number,
   remaining: () => number,
   clientSignal?: AbortSignal,
+  // A URL the API caller sent (not one a provider returned): loopback and
+  // private addresses are refused on every hop whatever the env flag says,
+  // and an error body is not read or echoed back.
+  callerSupplied = false,
 ): Promise<{ body: Buffer; contentType: string | null }> {
   let url = rawUrl;
   for (let hop = 0; ; hop++) {
-    const verdict = await assessProviderUrl(url);
+    const verdict = await assessProviderUrl(url, callerSupplied ? { blockPrivate: true } : {});
     if (!verdict.allowed) {
       throw new MediaError(`${platform} returned an unusable ${modality} URL: ${verdict.reason}`, 502);
     }
@@ -339,7 +360,11 @@ async function downloadCheckedMedia(
       continue;
     }
     if (!res.ok) {
-      const text = await res.text().catch(() => '');
+      if (callerSupplied) {
+        await res.body?.cancel().catch(() => {});
+        throw new MediaError(`${platform} URL returned HTTP ${res.status}`, 502);
+      }
+      const text = await mediaErrorText(res);
       throw new MediaError(`${platform} ${res.status}: ${text.slice(0, 200)}`, res.status, undefined,
         parseRetryAfterMs(res.headers?.get('retry-after') ?? null));
     }
@@ -453,48 +478,127 @@ function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
+/** Adapters that can take a source image for editing. Cloudflare's FLUX.2
+ *  deployments accept `input_image_N` on their multipart flavor only; AI
+ *  Horde takes `source_image` on its native v2 API. */
+function canEditImageRow(row: MediaModelRow): boolean {
+  if (row.platform === 'aihorde') return true;
+  if (row.platform === 'cloudflare') return mediaRequestStyle(row) === 'multipart';
+  return false;
+}
+
+/** Caps on caller-supplied source images: each one, and all of them together. */
+const MAX_EDIT_INPUT_BYTES = 8 * 1024 * 1024;
+const MAX_EDIT_INPUTS_TOTAL_BYTES = 16 * 1024 * 1024;
+/** Formats every edit-capable adapter accepts as a source image. */
+const EDIT_INPUT_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/** Normalize `image` inputs to bytes, once for the whole chain: data-URL and
+ *  bare base64 decode inline; https URLs go through the assessed-download
+ *  path (URL check on every redirect, loopback/private/link-local refused,
+ *  byte cap, one shared timeout). Every failure here is the caller's bad
+ *  input, never a provider fault, so it always surfaces as 400. */
+async function resolveImageInputs(
+  inputs: string[],
+  clientSignal?: AbortSignal,
+): Promise<{ bytes: Buffer; mime: string }[]> {
+  const out: { bytes: Buffer; mime: string }[] = [];
+  const deadline = Date.now() + FETCH_TIMEOUT_MS;
+  let total = 0;
+  for (const [i, input] of inputs.entries()) {
+    const which = inputs.length > 1 ? `image input ${i + 1}` : 'image input';
+    const budget = Math.min(MAX_EDIT_INPUT_BYTES, MAX_EDIT_INPUTS_TOTAL_BYTES - total);
+    let bytes: Buffer;
+    if (/^https:\/\//i.test(input)) {
+      const remaining = () => {
+        const left = deadline - Date.now();
+        if (left <= 0) throw new MediaError('image input download timed out', 504);
+        return left;
+      };
+      try {
+        bytes = (await downloadCheckedMedia(input, 'image input', 'image', budget, remaining, clientSignal, true)).body;
+      } catch (e) {
+        throwIfClientGone(clientSignal);
+        const detail = e instanceof MediaError ? e.message : 'download failed';
+        if (/too large/.test(detail)) throw new MediaError(`${which} is too large`, 400);
+        throw new MediaError(`could not load ${which}: ${detail}`, 400);
+      }
+    } else {
+      const b64 = input.startsWith('data:') ? input.slice(input.indexOf(',') + 1) : input;
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new MediaError(`${which} is not valid base64, a data: URL or an https:// URL`, 400);
+      bytes = Buffer.from(b64, 'base64');
+      if (bytes.length > budget) throw new MediaError(`${which} is too large`, 400);
+    }
+    total += bytes.length;
+    // Magic bytes decide the type; a content-type header is not proof.
+    const mime = sniffImageMime(bytes);
+    if (!mime || !EDIT_INPUT_MIMES.has(mime)) throw new MediaError(`${which} is not a PNG, JPEG or WebP image`, 400);
+    out.push({ bytes, mime });
+  }
+  return out;
+}
+
 async function callImageProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
   p: ImageParams,
+  pinned = false,
+  clientSignal?: AbortSignal,
 ): Promise<Array<{ b64_json?: string; url?: string }>> {
   const key = credential.key;
   const [w, h] = parseSize(p.size);
   switch (row.platform) {
+    case 'aihorde':
+    case 'xkiro':
+      return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
+    case 'hfspaces':
+      return spacesImage(row.model_id, key, p, clientSignal);
+    case 'blaze':
     case 'electronhub': {
-      if (!key) throw new MediaError('ElectronHub API key required', 401);
-      if (!['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b'].includes(row.model_id)) throw new MediaError('Unknown ElectronHub image model', 400);
-      if (!cpuCanRunSharp()) throw new MediaError('ElectronHub images require a compatible image decoder', 502);
+      const blaze = row.platform === 'blaze';
+      const label = blaze ? 'BlazeAPI' : 'ElectronHub';
+      const models = blaze
+        ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b'];
+      if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
+      if (!key) throw new MediaError(label + ' API key required', 401);
+      if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
+      if (!cpuCanRunSharp()) throw new MediaError(label + ' images require a compatible image decoder', 502);
       let sharp: typeof import('sharp').default;
       try { sharp = (await import('sharp')).default; }
-      catch { throw new MediaError('ElectronHub images require the optional image decoder', 502); }
-      const r = await mediaFetch(`${ELECTRONHUB_BASE_URL}/images/generations`, 'electronhub', 'image', {
+      catch { throw new MediaError(label + ' images require the optional image decoder', 502); }
+      const r = await mediaFetch(`${blaze ? BLAZE_BASE_URL : ELECTRONHUB_BASE_URL}/images/generations`, row.platform, 'image', {
         method: 'POST', redirect: 'error',
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-        body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1, size: p.size ?? '1024x1024', response_format: 'b64_json' }),
+        body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1, ...(blaze ? (p.size ? { size: p.size } : {}) : { size: p.size ?? '1024x1024' }), response_format: 'b64_json' }),
       }, 180_000);
       // Request inline images only: never fetch an untrusted or expiring URL
       // or forward credentials to a provider-supplied download location.
       const body = await boundedMediaJson(r, 32 * 1024 * 1024) as { model?: unknown; data?: { b64_json?: unknown }[]; error?: unknown } | null;
-      if (!body || body.error || body.model !== undefined && body.model !== row.model_id || !Array.isArray(body.data) || body.data.length !== (p.n ?? 1)) {
-        throw new MediaError('ElectronHub returned an invalid or substituted image response', 502);
+      // Blaze can echo the exact image ID without its free/ billing namespace.
+      // Only the allowlisted, prefixed ID is ever sent upstream.
+      const substituted = body?.model !== undefined && body.model !== row.model_id && !(blaze && body.model === row.model_id.slice(5));
+      if (!body || body.error || substituted || !Array.isArray(body.data) || body.data.length !== (p.n ?? 1)) {
+        throw new MediaError(label + ' returned an invalid or substituted image response', 502);
       }
       const images: Array<{ b64_json: string }> = [];
       for (const image of body.data) {
-        if (!image || typeof image.b64_json !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.b64_json)) throw new MediaError('ElectronHub returned no inline image', 502);
+        if (!image || typeof image.b64_json !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.b64_json)) throw new MediaError(label + ' returned no inline image', 502);
         const bytes = Buffer.from(image.b64_json, 'base64');
         const png = bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
         const jpeg = bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 && bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
         const webp = bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
-        if (!png && !jpeg && !webp) throw new MediaError('ElectronHub returned no recognized image', 502);
+        if (!png && !jpeg && !webp) throw new MediaError(label + ' returned no recognized image', 502);
         try { await sharp(bytes, { limitInputPixels: 16 * 1024 * 1024, failOn: 'warning' }).stats(); }
-        catch { throw new MediaError('ElectronHub returned an invalid or oversized image', 502); }
+        catch { throw new MediaError(label + ' returned an invalid or oversized image', 502); }
         images.push({ b64_json: image.b64_json });
       }
       return images;
     }
     case 'varosity':
       return nativeMediaResult(varosityImage(row.model_id, key, p));
+    case 'apify':
+      return nativeMediaResult(apifyImage(row.model_id, key, p));
     case 'novai':
       return callNovaiImage(row, key, p);
     case 'plugsky': {
@@ -509,7 +613,7 @@ async function callImageProvider(
         body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1,
           ...(p.size ? { size: p.size } : {}), response_format: 'b64_json' }),
       });
-      const j = await r.json() as { data?: { b64_json?: unknown }[]; error?: unknown } | null;
+      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: { b64_json?: unknown }[]; error?: unknown } | null;
       if (j?.error || !Array.isArray(j?.data) || !j.data.length ||
           j.data.some(i => !i || typeof i.b64_json !== 'string' || !i.b64_json.trim())) {
         throw new MediaError('plugsky returned no image data', 502);
@@ -525,7 +629,7 @@ async function callImageProvider(
         body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1,
           size: p.size ?? '1024x1024', response_format: 'b64_json' }),
       });
-      const j = await r.json() as { data?: { b64_json?: unknown }[]; error?: unknown } | null;
+      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: { b64_json?: unknown }[]; error?: unknown } | null;
       if (j?.error || !Array.isArray(j?.data) || !j.data.length ||
           j.data.some(i => !i || typeof i.b64_json !== 'string' || !i.b64_json.trim())) {
         throw new MediaError('kenari returned no image data', 502);
@@ -542,7 +646,7 @@ async function callImageProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify(body),
       });
-      const j = (await r.json()) as { data?: { b64_json?: string; url?: string }[] };
+      const j = (await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES)) as { data?: { b64_json?: string; url?: string }[] };
       return (j.data ?? []).map(i => ({ b64_json: i.b64_json, url: i.url }));
     }
     case 'nvidia': {
@@ -574,14 +678,14 @@ async function callImageProvider(
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify(body),
       });
-      const j = (await r.json()) as { artifacts?: { base64?: string }[] };
+      const j = (await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES)) as { artifacts?: { base64?: string }[] };
       return (j.artifacts ?? []).map(a => ({ b64_json: a.base64 }));
     }
     case 'pollinations': {
       // Keyless GET image endpoint returns raw image bytes.
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(p.prompt)}?width=${w}&height=${h}&nologo=true&model=${encodeURIComponent(row.model_id)}`;
       const r = await mediaFetch(url, 'pollinations', 'image', { method: 'GET' });
-      const buf = Buffer.from(await r.arrayBuffer());
+      const buf = await boundedMediaBody(r, MAX_IMAGE_DOWNLOAD_BYTES);
       return [{ b64_json: buf.toString('base64') }];
     }
     case 'cloudflare': {
@@ -597,6 +701,14 @@ async function callImageProvider(
         form.append('prompt', p.prompt);
         form.append('width', String(w));
         form.append('height', String(h));
+        // FLUX.2 takes up to 4 reference images (each ≤512x512) as
+        // input_image_0..3 for editing; the chain gate keeps this to the
+        // multipart deployments that accept them.
+        if (p.inputImages?.length) {
+          for (const [i, img] of p.inputImages.slice(0, 4).entries()) {
+            form.append(`input_image_${i}`, new Blob([img.bytes], { type: img.mime }));
+          }
+        }
         init = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form };
       } else {
         // Cloudflare's FLUX.1 Schnell schema is prompt-only; dimensions that
@@ -616,12 +728,12 @@ async function callImageProvider(
       // FLUX returns JSON { result: { image: <b64> } }; SDXL returns raw PNG bytes.
       const ct = r.headers.get('content-type') ?? '';
       if (ct.includes('application/json')) {
-        const j = (await r.json()) as { result?: { image?: string } };
+        const j = (await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES)) as { result?: { image?: string } };
         const b64 = j.result?.image;
         if (!b64) throw new MediaError('cloudflare returned no image', 502);
         return [{ b64_json: b64 }];
       }
-      const buf = Buffer.from(await r.arrayBuffer());
+      const buf = await boundedMediaBody(r, MAX_IMAGE_DOWNLOAD_BYTES);
       return [{ b64_json: buf.toString('base64') }];
     }
     case 'siliconflow': {
@@ -630,7 +742,7 @@ async function callImageProvider(
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({ model: row.model_id, prompt: p.prompt, image_size: `${w}x${h}` }),
       });
-      const j = (await r.json()) as { images?: { url?: string }[]; data?: { url?: string }[] };
+      const j = (await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES)) as { images?: { url?: string }[]; data?: { url?: string }[] };
       return (j.images ?? j.data ?? []).map(i => ({ url: i.url }));
     }
     default:
@@ -638,8 +750,26 @@ async function callImageProvider(
   }
 }
 
-/** Bound streamed JSON even when Content-Length is absent or dishonest. */
-async function boundedMediaJson(response: Response, maximum: number): Promise<unknown> {
+// Upper bounds for upstream bodies read whole (#2270). Each is far above a real
+// response, so only a broken or hostile upstream (or custom base URL) meets it.
+// Image bytes: the cap every other image download here uses.
+// Image JSON: up to four (n <= 4) such images as base64 (x4/3), plus JSON.
+const MAX_IMAGE_JSON_BYTES = 96 * 1024 * 1024;
+// Speech: other speech adapters cap at 20-32 MB. Speech input has no length
+// limit, and five minutes of 48 kHz stereo 16-bit WAV is about 58 MB.
+const MAX_SPEECH_BYTES = 64 * 1024 * 1024;
+const MAX_SPEECH_JSON_BYTES = 96 * 1024 * 1024;
+// Pollinations video can be 120 s long (nova-reel), more than the 5-10 s clips
+// the 100 MB video cap was set for: 120 s at 1080p and ~10 Mbit/s is ~150 MB.
+const MAX_POLLINATIONS_VIDEO_BYTES = 256 * 1024 * 1024;
+// Job and result-URL JSON (video jobs, NovAI image, Free.ai speech) carries
+// ids, a status and a URL: a few hundred bytes.
+const MAX_MEDIA_JOB_JSON_BYTES = 4 * 1024 * 1024;
+// Transcription JSON: text plus optional segments for a 25 MB upload.
+const MAX_TRANSCRIPTION_JSON_BYTES = 32 * 1024 * 1024;
+
+/** Bound a streamed body even when Content-Length is absent or dishonest. */
+async function boundedMediaBody(response: Response, maximum: number): Promise<Buffer> {
   if (!response.body || Number(response.headers.get('content-length')) > maximum) {
     await response.body?.cancel(); throw new MediaError('Media response is missing or too large', 502);
   }
@@ -653,13 +783,99 @@ async function boundedMediaJson(response: Response, maximum: number): Promise<un
       chunks.push(Buffer.from(value));
     }
   } finally { reader.releaseLock(); }
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  return Buffer.concat(chunks);
+}
+
+/** Bound streamed JSON even when Content-Length is absent or dishonest. */
+async function boundedMediaJson(response: Response, maximum: number): Promise<unknown> {
+  const bytes = await boundedMediaBody(response, maximum);
+  try { return JSON.parse(bytes.toString('utf8')); }
   catch { throw new MediaError('Media provider returned invalid JSON', 502); }
+}
+
+/** The start of an upstream error body, for the error message only. The rest
+ *  is never read, so an endless error body cannot fill memory. */
+async function mediaErrorText(response: Response): Promise<string> {
+  if (!response.body) return '';
+  const reader = response.body.getReader(), chunks: Buffer[] = [];
+  let size = 0;
+  try {
+    while (size < 4096) {
+      const { value, done } = await reader.read(); if (done) break;
+      size += value.length; chunks.push(Buffer.from(value));
+    }
+  } catch { /* the status is the error; its text is a hint */ }
+  finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 /** CogView returns a signed UFile URL, sometimes labelled PNG while containing
  * JPEG bytes. Decode a bounded image and return normalized PNG base64 so SDKs
  * do not inherit that incorrect MIME type or an expiring upstream URL. */
+async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|null,p:ImageParams,pinned:boolean,clientSignal?:AbortSignal){
+  const horde=platform==='aihorde',size=horde?'512x512':'1024x1024';
+  const allowed=horde?['Flat-2D Animerge','stable_diffusion','Deliberate','Dreamshaper','AbsoluteReality','AIO Pixel Art','Anything v5']:['sensenova/sensenova-u1.5-lite'];
+  if(!allowed.includes(model)||p.n!=null&&p.n!==1||p.size!=null&&p.size!==size)throw new MediaError(platform+' requires one '+size+' image on a supported route',400);
+  if(horde&&p.image&&p.image.length>1)throw new MediaError('AI Horde img2img accepts one source image',400);
+  if(!horde&&!key)throw new MediaError('xKiro key required',401);
+  if(!cpuCanRunSharp())throw new MediaError('Image decoder unavailable',502);
+  const sharp=(await import('sharp')).default,base=horde?'https://aihorde.net/api/v2/generate/':'https://api.xkiro.com/v1/images/generations';
+  const hordeKey=key?.trim();
+  const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
+  // Anonymous workers may quote a wait of 10–15 minutes. Only an explicit
+  // Pixel Art request waits that long; automatic failover retains its 2m cap.
+  const slowQueue=horde&&pinned&&model==='AIO Pixel Art';
+  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
+  const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
+    {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
+  // Horde img2img: source_image/source_processing are top-level job fields
+  // (GenerationInputStable), NOT inside params. Keep the adapter's 512
+  // square output; non-square sources stretch, strength/mask knobs are out
+  // of scope for now. xKiro's OpenAI shape has no edit field at all.
+  const source=horde?p.inputImages?.[0]:undefined;
+  let sourceB64:string|undefined;
+  if(source){
+    // The Horde contract names a base64-encoded webp; transcode whatever the
+    // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
+    let webp:Buffer;
+    try{webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
+    catch{throw new MediaError('image input could not be decoded (corrupt, or over 16 megapixels)',400);}
+    sourceB64=webp.toString('base64');
+  }
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+  if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
+  try { for(;;){
+    await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
+    const info=await json((horde?'check/':'/')+job.id);
+    let bytes:Buffer;
+    if(horde){
+      if(info.faulted)throw new MediaError('Horde job failed',502);
+      if(!info.done)continue;
+      const g=(await json('status/'+job.id,undefined,16*1024*1024)).generations?.[0];
+      if(!g||g.censored||g.model!==model||typeof g.img!=='string'||!g.img.length||!/^[A-Za-z0-9+/]+=*$/.test(g.img))throw new MediaError('Horde returned no matching inline image',502);
+      bytes=Buffer.from(g.img,'base64');
+    }else{
+      if(['pending','processing','queued'].includes(info.status??''))continue;
+      if(info.status!=='succeeded'||info.model!==model||!info.data?.[0]?.url)throw new MediaError('xKiro image job did not produce the requested model',502);
+      const url=new URL(info.data[0].url);
+      if(url.origin!=='https://cdn.xkiro.com'||url.username||url.password||!(await assessProviderUrl(url.href)).allowed)throw new MediaError('Invalid image download origin',502);
+      const r=await mediaFetch(url.href,platform,'image',{redirect:'error'},remaining());
+      if(!r.body)throw new MediaError('Missing image body',502);
+      const reader=r.body.getReader(),chunks:Buffer[]=[];let n=0;
+      try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>16*1024*1024)throw new MediaError('Image exceeds size limit',502);chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+      bytes=Buffer.concat(chunks);
+    }
+    const normalized=await sharp(bytes,{limitInputPixels:16*1024*1024,failOn:'warning'}).png().toBuffer();
+    if(normalized.length>16*1024*1024)throw new MediaError('Image exceeds size limit',502);
+    return [{b64_json:normalized.toString('base64')}];
+  }} catch(error) {
+    // Cancel only this request's validated Horde job; never leave an abandoned
+    // queue entry consuming volunteer capacity after timeout/disconnect.
+    if(horde) await mediaFetch(base+'status/'+job.id,platform,'image',{method:'DELETE',headers,redirect:'error'},3500)
+      .then(r=>r.body?.cancel()).catch(()=>{});
+    throw error;
+  }
+}
 async function callNovaiImage(row: MediaModelRow, key: string | null, p: ImageParams): Promise<Array<{ b64_json: string }>> {
   if (!key) throw new MediaError('NovAI API key required', 401);
   if (row.model_id !== 'cogview-3-flash') throw new MediaError('NovAI images support only the tested free CogView 3 Flash route', 400);
@@ -684,7 +900,7 @@ async function callNovaiImage(row: MediaModelRow, key: string | null, p: ImagePa
     headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
     body: JSON.stringify({ model: row.model_id, prompt: p.prompt, size: '1024x1024', n: 1 }),
   }, remaining());
-  const body = await response.json() as { error?: unknown; model?: unknown; data?: { url?: unknown }[] } | null;
+  const body = await boundedMediaJson(response, MAX_MEDIA_JOB_JSON_BYTES) as { error?: unknown; model?: unknown; data?: { url?: unknown }[] } | null;
   if (body?.error || (body?.model !== undefined && body.model !== row.model_id) || !Array.isArray(body?.data)
       || body.data.length !== 1 || typeof body.data[0]?.url !== 'string') {
     throw new MediaError('NovAI returned an invalid image response', 502);
@@ -752,7 +968,7 @@ async function callHuggingFaceVideo(
       ...(p.seed !== undefined ? { seed: p.seed } : {}),
     }),
   }, remaining(), clientSignal);
-  const queue = (await submitted.json()) as {
+  const queue = (await boundedMediaJson(submitted, MAX_MEDIA_JOB_JSON_BYTES)) as {
     request_id?: string;
     status?: string;
     response_url?: string;
@@ -783,7 +999,7 @@ async function callHuggingFaceVideo(
       method: 'GET',
       headers: { Authorization: `Bearer ${key}` },
     }, remaining(), clientSignal);
-    const state = (await polled.json()) as { status?: string; error?: string };
+    const state = (await boundedMediaJson(polled, MAX_MEDIA_JOB_JSON_BYTES)) as { status?: string; error?: string };
     if (!state.status) throw new MediaError('huggingface returned an invalid video job status', 502);
     status = state.status;
   }
@@ -792,7 +1008,7 @@ async function callHuggingFaceVideo(
     method: 'GET',
     headers: { Authorization: `Bearer ${key}` },
   }, remaining(), clientSignal);
-  const result = (await completed.json()) as { video?: { url?: string; content_type?: string } };
+  const result = (await boundedMediaJson(completed, MAX_MEDIA_JOB_JSON_BYTES)) as { video?: { url?: string; content_type?: string } };
   const videoUrl = result.video?.url;
   if (!videoUrl) throw new MediaError('huggingface returned no video URL', 502);
   // Every other URL this adapter contacts is built from constants; this one
@@ -827,7 +1043,7 @@ async function callNovaiVideo(row: MediaModelRow, key: string | null, p: VideoPa
     method: 'POST', redirect: 'error', headers,
     body: JSON.stringify({ model: row.model_id, prompt: p.prompt, duration: 5 }),
   }, remaining(), clientSignal);
-  let job = await submitted.json() as Job | null;
+  let job = await boundedMediaJson(submitted, MAX_MEDIA_JOB_JSON_BYTES) as Job | null;
   const id = job?.id;
   if (typeof id !== 'string' || !/^[\w-]{1,200}$/.test(id)) throw new MediaError('NovAI returned no valid video job id', 502);
   while (true) {
@@ -848,7 +1064,7 @@ async function callNovaiVideo(row: MediaModelRow, key: string | null, p: VideoPa
     const polled = await mediaFetch(`${NOVAI_BASE_URL}/video/generations/${encodeURIComponent(id)}?model=cogvideox-flash`, 'novai', 'video', {
       method: 'GET', redirect: 'error', headers: bearerAuthHeader(key),
     }, remaining(), clientSignal);
-    job = await polled.json() as Job | null;
+    job = await boundedMediaJson(polled, MAX_MEDIA_JOB_JSON_BYTES) as Job | null;
   }
   const rawUrl = job.video_result?.[0]?.url ?? job.video_url;
   let url: URL;
@@ -892,6 +1108,10 @@ async function callVideoProvider(
   switch (row.platform) {
     case 'varosity':
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
+    case 'apify':
+      return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
+    case 'hfspaces':
+      return spacesVideo(row.model_id, key, p, clientSignal);
     case 'novai':
       return callNovaiVideo(row, key, p, clientSignal);
     case 'pollinations': {
@@ -922,7 +1142,7 @@ async function callVideoProvider(
         clientSignal,
       );
       return {
-        video: Buffer.from(await r.arrayBuffer()),
+        video: await boundedMediaBody(r, MAX_POLLINATIONS_VIDEO_BYTES),
         contentType: r.headers.get('content-type') ?? 'video/mp4',
       };
     }
@@ -956,7 +1176,7 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: 'wav' }),
       });
-      const audio = Buffer.from(await r.arrayBuffer());
+      const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
       // Validate the bytes, not a provider MIME header: HTTP 200 JSON errors
       // or truncated RIFF responses must fail over rather than become audio.
       let pcm = false, data = false;
@@ -1005,7 +1225,7 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, text: p.input, voice }),
       });
-      const body: unknown = await r.json();
+      const body: unknown = await boundedMediaJson(r, MAX_MEDIA_JOB_JSON_BYTES);
       if (body && typeof body === 'object' && 'queued' in body && body.queued === true) {
         // The website uses session-based polling for queued jobs; its
         // API status endpoint did not expose our tested job. Never follow an
@@ -1056,7 +1276,7 @@ async function callSpeechProvider(
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: p.input, language_code: selected[0], voice_name: selected[1], encoding: 1, sample_rate_hz: 16000 }),
       });
-      const audio = Buffer.from(await r.arrayBuffer());
+      const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
       if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') throw new MediaError('OVH returned no recognized WAV audio', 502);
       return { audio, contentType: 'audio/wav' };
     }
@@ -1068,7 +1288,7 @@ async function callSpeechProvider(
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice_id: voice, response_format: 'mp3' }),
       });
-      const j = await r.json() as { audio_data?: unknown } | null;
+      const j = await boundedMediaJson(r, MAX_SPEECH_JSON_BYTES) as { audio_data?: unknown } | null;
       const audio = typeof j?.audio_data === 'string' ? Buffer.from(j.audio_data, 'base64') : Buffer.alloc(0);
       if (audio.length < 10 || !(audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 255 && (audio[1] & 224) === 224))) throw new MediaError('Mistral returned no recognized MP3 audio', 502);
       return { audio, contentType: 'audio/mpeg' };
@@ -1087,7 +1307,7 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'Speechify-Version': SPEECHIFY_VERSION },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice_id: voice, audio_format: fmt }),
       });
-      const j = await r.json() as { audio_data?: unknown; audio_format?: unknown };
+      const j = await boundedMediaJson(r, MAX_SPEECH_JSON_BYTES) as { audio_data?: unknown; audio_format?: unknown };
       const b64 = j.audio_data;
       if (typeof b64 !== 'string' || !b64 || b64.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64)) {
         throw new MediaError('Speechify returned missing or invalid base64 audio', 502);
@@ -1111,7 +1331,7 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
       });
-      const audio = Buffer.from(await r.arrayBuffer());
+      const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
       const wav = audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF'
         && audio.toString('ascii', 8, 12) === 'WAVE';
       const mp3 = audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3'
@@ -1131,7 +1351,7 @@ async function callSpeechProvider(
         body: JSON.stringify(body),
       });
       return {
-        audio: Buffer.from(await r.arrayBuffer()),
+        audio: await boundedMediaBody(r, MAX_SPEECH_BYTES),
         contentType: r.headers.get('content-type') ?? contentTypeFor(fmt),
       };
     }
@@ -1149,11 +1369,11 @@ async function callSpeechProvider(
         body: JSON.stringify(aura ? { text: p.input } : { prompt: p.input, lang: 'en' }),
       }), () => speechUsage, capAsMediaError);
       if (aura) {
-        const audio = Buffer.from(await r.arrayBuffer());
+        const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
         if (audio.length < 10 || !(audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 255 && (audio[1] & 224) === 224))) throw new MediaError('Cloudflare returned no recognized MP3 audio', 502);
         return { audio, contentType: 'audio/mpeg' };
       }
-      const j = (await r.json()) as { result?: { audio?: string } };
+      const j = (await boundedMediaJson(r, MAX_SPEECH_JSON_BYTES)) as { result?: { audio?: string } };
       const b64 = j.result?.audio;
       if (!b64) throw new MediaError('cloudflare returned no audio', 502);
       return { audio: Buffer.from(b64, 'base64'), contentType: 'audio/wav' };
@@ -1170,7 +1390,7 @@ async function callSpeechProvider(
           response_format: fmt,
         }),
       });
-      return { audio: Buffer.from(await r.arrayBuffer()), contentType: contentTypeFor(fmt) };
+      return { audio: await boundedMediaBody(r, MAX_SPEECH_BYTES), contentType: contentTypeFor(fmt) };
     }
     case 'pollinations': {
       // OpenAI-shaped chat-completions with the audio modality returns b64 audio.
@@ -1186,7 +1406,7 @@ async function callSpeechProvider(
           messages: [{ role: 'user', content: p.input }],
         }),
       });
-      const j = (await r.json()) as { choices?: { message?: { audio?: { data?: string } } }[] };
+      const j = (await boundedMediaJson(r, MAX_SPEECH_JSON_BYTES)) as { choices?: { message?: { audio?: { data?: string } } }[] };
       const b64 = j.choices?.[0]?.message?.audio?.data;
       if (!b64) throw new MediaError('pollinations returned no audio', 502);
       return { audio: Buffer.from(b64, 'base64'), contentType: contentTypeFor(p.format ?? 'mp3') };
@@ -1210,7 +1430,7 @@ async function callSpeechProvider(
           }),
         },
       );
-      const j = (await r.json()) as {
+      const j = (await boundedMediaJson(r, MAX_SPEECH_JSON_BYTES)) as {
         candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[];
       };
       const part = j.candidates?.[0]?.content?.parts?.find(pt => pt.inlineData?.data);
@@ -1286,18 +1506,121 @@ function chainError(modality: MediaModality, lastError: MediaError | null, hints
   );
 }
 
-/** Generate image(s), failing over across providers serving the modality. */
-export async function runImageGeneration(model: string | undefined, params: ImageParams): Promise<ImageResult> {
-  const chain = resolveMediaChain(model, 'image');
+const MAX_IMAGE_DOWNLOAD_BYTES = 16 * 1024 * 1024;
+
+/** MIME type of encoded image bytes from their magic number, or null. */
+export function sniffImageMime(bytes: Buffer): string | null {
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (bytes.length >= 6 && /^GIF8[79]a$/.test(bytes.toString('ascii', 0, 6))) return 'image/gif';
+  if (bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp' && /^avi[fs]$/.test(bytes.toString('ascii', 8, 12))) return 'image/avif';
+  return null;
+}
+
+/** Base64 image as a `data:` URL; the MIME type comes from the bytes. */
+function imageDataUrl(b64: string): string {
+  // The first 24 base64 characters decode to 18 bytes: enough for every magic number above.
+  const mime = sniffImageMime(Buffer.from(b64.slice(0, 24), 'base64')) ?? 'application/octet-stream';
+  return `data:${mime};base64,${b64}`;
+}
+
+/** Bytes of a provider image URL as base64. A `data:` URL is decoded in place;
+ *  an http(s) URL goes through downloadCheckedMedia (URL guard on every hop,
+ *  outbound proxy, size cap, timeout, no credentials). */
+async function imageUrlToBase64(rawUrl: string, platform: string, clientSignal?: AbortSignal): Promise<string> {
+  const inline = /^data:[^,]*;base64,(.*)$/s.exec(rawUrl);
+  let bytes: Buffer;
+  if (inline) {
+    bytes = Buffer.from(inline[1], 'base64');
+    if (bytes.length > MAX_IMAGE_DOWNLOAD_BYTES) throw new MediaError(`${platform} image output is too large`, 502);
+  } else {
+    const deadline = Date.now() + FETCH_TIMEOUT_MS;
+    const remaining = () => {
+      const left = deadline - Date.now();
+      if (left <= 0) throw new MediaError(`${platform} image download timed out`, 504);
+      return left;
+    };
+    try {
+      bytes = (await downloadCheckedMedia(rawUrl, platform, 'image', MAX_IMAGE_DOWNLOAD_BYTES, remaining, clientSignal)).body;
+    } catch (err: any) {
+      // A failed result download says nothing about the key: report it as an
+      // upstream failure so it does not cool the key down or retry on another.
+      if (err instanceof MediaError && err.status === 504) throw err;
+      throw new MediaError(err instanceof MediaError ? err.message : `${platform} image download failed`, 502);
+    }
+  }
+  if (!sniffImageMime(bytes)) throw new MediaError(`${platform} image URL did not return a recognized image`, 502);
+  return bytes.toString('base64');
+}
+
+/**
+ * Give every image the field the client asked for, without removing what the
+ * adapter returned (clients written against earlier releases read those):
+ * - `b64_json`: an image that came back only as a URL is downloaded.
+ * - `url`: an image that came back only as base64 also gets a `data:` URL.
+ * - absent: the adapter's output unchanged. The HTTP route passes `url` when
+ *   the client sent no response_format, since that is OpenAI's default.
+ */
+async function applyImageResponseFormat(
+  images: Array<{ b64_json?: string; url?: string }>,
+  format: ImageResponseFormat | undefined,
+  platform: string,
+  clientSignal?: AbortSignal,
+): Promise<Array<{ b64_json?: string; url?: string }>> {
+  if (!format) return images;
+  const shaped: Array<{ b64_json?: string; url?: string }> = [];
+  for (const image of images) {
+    if (format === 'b64_json') {
+      shaped.push(!image.b64_json && image.url
+        ? { ...image, b64_json: await imageUrlToBase64(image.url, platform, clientSignal) }
+        : image);
+    } else {
+      shaped.push(image.b64_json && !image.url ? { ...image, url: imageDataUrl(image.b64_json) } : image);
+    }
+  }
+  return shaped;
+}
+
+/** Generate image(s), failing over across providers serving the modality.
+ *  `responseFormat` is the client's `response_format`; see applyImageResponseFormat. */
+export async function runImageGeneration(
+  model: string | undefined,
+  params: ImageParams,
+  clientSignal?: AbortSignal,
+  responseFormat?: ImageResponseFormat,
+): Promise<ImageResult> {
+  const all = resolveMediaChain(model, 'image');
+  // Editing requests only reach adapters that accept source images; the rest
+  // would 400 one by one anyway, so the chain is trimmed up front.
+  let chain = all;
+  if (params.image?.length) {
+    chain = all.filter(canEditImageRow);
+    if (!chain.length) {
+      throw model && model !== 'auto'
+        ? new MediaError(`Image model '${model}' cannot edit images`, 400)
+        : new MediaError('No image providers that can edit a source image are configured.', 503);
+    }
+    params.inputImages = await resolveImageInputs(params.image, clientSignal);
+  }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
   const hints = new RetryHintTracker();
   for (const row of chain) {
+    throwIfClientGone(clientSignal);
     const tried = new Set<number>();
+    let hordeAnonymousRetry = false;
     do {
-      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = KEYLESS_CAPABLE.has(row.platform)
+      // Use a configured AI Horde key for its normal queue priority. Always
+      // query by platform (never by a foreign bound key); keep the existing
+      // anonymous path when no eligible key is available.
+      const horde = row.platform === 'aihorde' && !hordeAnonymousRetry
+        ? reserveProviderCredential({ ...row, key_id: null }, 0, id => isOnCooldown('aihorde', row.model_id, id))
+        : null;
+      const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = horde?.credential ? horde : KEYLESS_CAPABLE.has(row.platform)
         ? { credential: { id: null, key: null, baseUrl: null, release: () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
-        : reserveProviderCredential(row, 0, keyId => tried.has(keyId));
+        // An Apify 429 is an Actor's monthly allowance: honor the cooldown, as the video chain does.
+        : reserveProviderCredential(row, 0, keyId => tried.has(keyId) || (row.platform === 'apify' && isOnCooldown(row.platform, row.model_id, keyId)));
       if (!credential) {
         if (budgetBlocked) {
           lastError = new MediaError('Monthly key budget exhausted', 429, 'quota_exceeded');
@@ -1312,25 +1635,35 @@ export async function runImageGeneration(model: string | undefined, params: Imag
       if (credential.id != null) tried.add(credential.id);
       const started = Date.now();
       try {
-        const images = await callImageProvider(row, credential, params);
-        if (!images.length || images.every(i => !i.b64_json && !i.url)) {
+        const raw = await callImageProvider(row, credential, params, model === row.model_id, clientSignal);
+        if (!raw.length || raw.every(i => !i.b64_json && !i.url)) {
           throw new MediaError('upstream returned no image', 502);
         }
+        // Inside the try: a result that cannot be delivered in the requested
+        // format counts as this provider failing, so the chain moves on.
+        const images = await applyImageResponseFormat(raw, responseFormat, row.platform, clientSignal);
         logMedia(row, credential.id, 'success', Date.now() - started, null);
         return { platform: row.platform, modelId: row.model_id, images };
       } catch (err: any) {
+        throwIfClientGone(clientSignal);
         const e = err instanceof MediaError ? err : new MediaError(String(err?.message ?? err), 502);
         logMedia(row, credential.id, 'error', Date.now() - started, e.message.slice(0, 300));
-        if (row.platform === 'custom' && e.status === 429 && credential.id != null) {
+        if ((row.platform === 'custom' || row.platform === 'apify') && e.status === 429 && credential.id != null) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
-        if (![401, 402, 403, 429].includes(e.status)) break;
+        if (row.platform === 'aihorde') {
+          if (e.status !== 401 || credential.id == null || hordeAnonymousRetry) break;
+          hordeAnonymousRetry = true;
+        } else if (![401, 402, 403, 429].includes(e.status)) break;
       } finally {
         credential.release();
       }
-    } while (row.platform === 'custom');
+    } while (row.platform === 'custom' || hordeAnonymousRetry);
+  }
+  if (params.image?.length && !lastError) {
+    throw new MediaError('No image provider that can edit a source image (Cloudflare FLUX.2 or AI Horde) has a usable key.', 503);
   }
   throw chainError('image', lastError, hints);
 }
@@ -1561,6 +1894,44 @@ async function speechFlowTranscription(model: string, key: string | null, p: Tra
   }
 }
 
+// A provider may silently substitute another model even on HTTP 200.
+async function nativeFileTranscript(platform: 'sttai' | 'puter', model: string, key: string | null, p: TranscriptionParams): Promise<{ text: string }> {
+  if (!['text', 'json', 'verbose_json'].includes(p.responseFormat) || p.prompt || (p.temperature ?? 0) !== 0)
+    throw new MediaError('Unsupported file transcription options', 400);
+  const headers = bearerAuthHeader(key);
+  let url: string, body: FormData | string;
+  if (platform === 'sttai') {
+    if (!['large-v3-turbo', 'medium', 'small'].includes(model)) throw new MediaError('Unknown STT.ai transcription model', 400);
+    url = 'https://api.stt.ai/v1/transcribe';
+    body = new FormData();
+    body.set('file', transcriptionBlob(p), p.filename.replace(/[^a-z0-9._-]/gi, '_').slice(0, 128) || 'audio.wav');
+    body.set('model', model);
+    if (p.language) body.set('language', p.language);
+  } else {
+    const driver = model === 'gpt-transcribe' ? 'openai' : model === 'gemini-3.5-transcribe' ? 'gemini' : null;
+    if (!driver) throw new MediaError('Unknown Puter transcription model', 400);
+    if (!headers.Authorization) throw new MediaError('Puter credential required', 401);
+    if (p.file.length > (driver === 'gemini' ? 10 : 25) * 1024 * 1024) throw new MediaError('Audio exceeds model upload limit', 413);
+    url = 'https://api.puter.com/drivers/call';
+    headers['Content-Type'] = 'application/json';
+    const mime = /^[\w.+-]+\/[\w.+-]+$/.test(p.mimeType ?? '') ? p.mimeType : 'application/octet-stream';
+    body = JSON.stringify({ interface: 'puter-speech2txt', driver: 'ai-speech2txt', method: 'transcribe', args: {
+      provider: driver, model, file: 'data:' + mime + ';base64,' + p.file.toString('base64'),
+      ...(p.language ? { language: p.language } : {}), response_format: 'json', test_mode: false,
+    } });
+  }
+  const response = await mediaFetch(url, platform, 'transcription', { method: 'POST', headers, body, redirect: 'error' });
+  type Payload = { model_used?: unknown; model?: unknown; text?: unknown; transcript?: unknown; error?: unknown };
+  const envelope = await boundedMediaJson(response, MAX_TRANSCRIPTION_JSON_BYTES) as (Payload & { result?: Payload; success?: boolean }) | null;
+  const result = envelope?.result ?? envelope;
+  const ids = [result?.model_used, result?.model, envelope?.model].filter(id => id != null);
+  const text = result?.text ?? result?.transcript;
+  if (!result || envelope?.success === false || envelope?.error || result.error || typeof text !== 'string' || !text.trim()
+      || ids.some(id => id !== model) || (!ids.length && !(platform === 'puter' && model === 'gpt-transcribe')))
+    throw new MediaError('Invalid or substituted transcription response', 502);
+  return { text };
+}
+
 async function callTranscriptionProvider(
   m: SttCandidate,
   credential: ProviderCredential,
@@ -1568,6 +1939,7 @@ async function callTranscriptionProvider(
 ): Promise<Omit<TranscriptionResult, 'platform' | 'modelId'>> {
   const key = credential.key;
   switch (m.platform) {
+    case 'sttai': case 'puter': return nativeFileTranscript(m.platform, m.modelId, key, p);
     case 'speechflow': return speechFlowTranscription(m.modelId, key, p);
     case 'silvr': {
       if (!key) throw new MediaError('SilvR API key required', 401);
@@ -1594,12 +1966,13 @@ async function callTranscriptionProvider(
     case 'cartesia':
       return nativeMediaResult(cartesiaTranscription(m.modelId, key, p));
     case 'google': {
+      if (m.modelId === 'gemini-3.5-transcribe-live') return nativeMediaResult(googleLiveTranscription(key, p));
       if (m.modelId !== 'gemini-3.5-transcribe') throw new MediaError('Unknown Google transcription model', 400);
       const r = await mediaFetch('https://generativelanguage.googleapis.com/v1beta/interactions', 'google', 'transcription', {
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key ?? '' },
         body: JSON.stringify({ model: m.modelId, store: false, input: [{ type: 'audio', data: p.file.toString('base64'), mime_type: p.mimeType || 'audio/wav' }] }),
       });
-      const j = await r.json() as { status?: string; model?: string; steps?: { type?: string; content?: { type?: string; text?: unknown }[] }[] } | null;
+      const j = await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES) as { status?: string; model?: string; steps?: { type?: string; content?: { type?: string; text?: unknown }[] }[] } | null;
       if (j?.status !== 'completed' || (j.model && j.model !== m.modelId)) throw new MediaError('Google returned an incomplete or substituted transcription', 502);
       const parts = j.steps?.filter(s => s.type === 'model_output').flatMap(s => s.content ?? []).filter(c => c.type === 'text' && typeof c.text === 'string');
       if (!parts?.length) throw new MediaError('Google returned no transcription text', 502);
@@ -1630,7 +2003,7 @@ async function callTranscriptionProvider(
       const r = await mediaFetch(url, m.platform, 'transcription', {
         method: 'POST', redirect: 'error', headers: m.platform === 'ovh' ? {} : bearerAuthHeader(key), body: form,
       });
-      const j = await r.json() as { model?: unknown; text?: unknown; language?: unknown; duration?: unknown; segments?: unknown; error?: unknown } | null;
+      const j = await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES) as { model?: unknown; text?: unknown; language?: unknown; duration?: unknown; segments?: unknown; error?: unknown } | null;
       if (m.platform === 'electronhub' && j?.model !== undefined && j.model !== m.modelId) throw new MediaError('ElectronHub returned a substituted transcription model', 502);
       if (j?.error || typeof j?.text !== 'string') throw new MediaError(`${m.platform} returned no transcription text`, 502);
       return { text: j.text, language: typeof j.language === 'string' ? j.language : undefined,
@@ -1647,7 +2020,7 @@ async function callTranscriptionProvider(
       const r = await mediaFetch('https://api.mistral.ai/v1/audio/transcriptions', 'mistral', 'transcription', {
         method: 'POST', redirect: 'error', headers: { ...bearerAuthHeader(key) }, body: form,
       });
-      const j = await r.json() as { text?: unknown; language?: unknown; segments?: unknown; error?: unknown } | null;
+      const j = await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES) as { text?: unknown; language?: unknown; segments?: unknown; error?: unknown } | null;
       if (j?.error || typeof j?.text !== 'string') throw new MediaError('mistral returned no transcription text', 502);
       return { text: j.text, language: typeof j.language === 'string' ? j.language : undefined,
         segments: Array.isArray(j.segments) ? j.segments : undefined };
@@ -1664,7 +2037,7 @@ async function callTranscriptionProvider(
         headers: { ...bearerAuthHeader(key) },
         body: form,
       });
-      const j = (await r.json()) as { text?: unknown } | null;
+      const j = (await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES)) as { text?: unknown } | null;
       if (!j || typeof j.text !== 'string') throw new MediaError('typhoon returned no transcription text', 502);
       return { text: j.text };
     }
@@ -1689,7 +2062,7 @@ async function callTranscriptionProvider(
         headers: { ...bearerAuthHeader(key) },
         body: form,
       });
-      const j = (await r.json()) as { text?: string; language?: string; duration?: number; segments?: unknown[] };
+      const j = (await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES)) as { text?: string; language?: string; duration?: number; segments?: unknown[] };
       if (typeof j.text !== 'string') throw new MediaError('custom endpoint returned no transcription text', 502);
       return { text: j.text, language: j.language, duration: j.duration, segments: j.segments };
     }
@@ -1710,7 +2083,7 @@ async function callTranscriptionProvider(
         headers: { Authorization: `Bearer ${key}` },
         body: form,
       });
-      const j = (await r.json()) as { text?: string; language?: string; duration?: number; segments?: unknown[] };
+      const j = (await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES)) as { text?: string; language?: string; duration?: number; segments?: unknown[] };
       if (typeof j.text !== 'string') throw new MediaError('groq returned no transcription text', 502);
       return { text: j.text, language: j.language, duration: j.duration, segments: j.segments };
     }
@@ -1737,7 +2110,7 @@ async function callTranscriptionProvider(
       const audioUsage = { audioMinutes: Math.max(1 / 60, p.file.length / 1_000_000) };
       const r = await meterCloudflare(`${accountId}:${token}`, m.modelId, audioUsage,
         () => mediaFetch(url, 'cloudflare', 'transcription', init), () => audioUsage, capAsMediaError);
-      const j = (await r.json()) as {
+      const j = (await boundedMediaJson(r, MAX_TRANSCRIPTION_JSON_BYTES)) as {
         result?: {
           text?: string;
           vtt?: string;

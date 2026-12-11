@@ -1,6 +1,7 @@
 // Routing/model-table domain types and pure helpers, extracted from
 // FallbackPage so the Models page, the per-model detail page, and the command
 // palette share one module instead of importing from a page component.
+import type { ModelEgress } from './model-egress'
 
 export interface FallbackEntry {
   modelDbId: number
@@ -23,6 +24,9 @@ export interface FallbackEntry {
   // Parsed token count from the server (single source of truth — see
   // server/src/lib/budget.ts). Optional only because the dev mock omits it.
   monthlyTokenBudgetTokens?: number
+  // True when the server derived the budget from tpdLimit × 30 because the
+  // label carries no token figure (#2030); show the number, not the label.
+  monthlyTokenBudgetDerived?: boolean
   // Max context length in tokens (catalog value), or null when unrecorded.
   // Drives the catalog context-window filter on the Models page.
   contextWindow?: number | null
@@ -47,6 +51,8 @@ export interface FallbackEntry {
   // so the gateway disabled it by itself — distinct from a switch the user
   // flipped off. `retiredReason` is the upstream wording. See #634.
   retiredUpstream?: boolean
+  // Per-model network route (#1947); absent = inherit.
+  egress?: ModelEgress | null
   retiredReason?: string | null
   keyCount: number
   // Logical-model grouping (sent by the server when unify is relevant). Absent
@@ -76,7 +82,7 @@ export interface DecisionRoutingStatus {
 // How the gateway picks between several keys of ONE platform, once a model has
 // been chosen (#919). Separate from RoutingStrategy, which ranks models: the
 // two are independent knobs and the Fallback page sets them side by side.
-export type KeySelectionStrategy = 'auto' | 'least-remaining'
+export type KeySelectionStrategy = 'auto' | 'least-remaining' | 'round-robin'
 
 export type RoutingWeights = { reliability: number; speed: number; intelligence: number }
 
@@ -132,9 +138,14 @@ export type Row = FallbackEntry & Partial<RoutingScore>
 export interface TokenUsageData {
   totalBudget: number
   totalUsed: number
+  /** Usage from models that contribute to totalBudget (budget > 0), not clamped
+   *  per model. The bar does not read it: summarizeBudget (lib/budget-legend)
+   *  derives used/remaining from the clamped per-model rows, so it also works
+   *  against an older API that does not send this field. */
+  cappedUsed?: number
   /** Served smartest-first (intelligenceRank 1 = smartest); the bar and its
    *  legend keep that order. */
-  models: { displayName: string; platform: string; modelId?: string; intelligenceRank?: number; budget: number; used?: number }[]
+  models: { modelDbId?: number; displayName: string; platform: string; modelId?: string; intelligenceRank?: number; budget: number; used?: number }[]
 }
 
 // Custom endpoints all share the generic 'custom' platform id, so show the
@@ -436,14 +447,20 @@ export const platformColors: Record<string, string> = {
   nabh:        '#0ea5e9',
   zro:         '#4f46e5',
   novai:       '#8b5cf6',
+  apify:       '#e45f2b',
+  hfspaces:    '#ff9d00',
   varosity:    '#a855f7',
   speechflow:  '#2563eb',
+  sttai:       '#2563eb',
   meldport:    '#256381',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',
   silvr:       '#64748b',
   freetts:     '#6366f1',
+  voidai: '#5e58bd',
+  meganova: '#32708a',
+  munito: '#39724f',
   freeinference: '#a51c30',
   freemodel:   '#16a34a',
   electronhub: '#6366f1',
@@ -453,6 +470,7 @@ export const platformColors: Record<string, string> = {
   clod:         '#16a34a',
   speechify:    '#7c3aed',
   freeai:       '#16a34a',
+  roboflow:    '#6d28d9',
   blaze:        '#f97316',
   lucidity:     '#6366f1',
   airforce:     '#0ea5e9',
@@ -486,7 +504,10 @@ export const platformColors: Record<string, string> = {
   xkiro:       '#a855f7',
   anyapi:      '#0891b2',
   powertokens: '#7c3aed',
+  puter:       '#496bcb',
   cheapllm:    '#c8102e',
+  llmkiwi:     '#7cb518',
+  tokenreply:  '#5b5bd6',
   modelscope:  '#624aff',
   aihorde:     '#dc2626',
   qianfan:     '#2932e1',
@@ -503,6 +524,7 @@ export const platformColors: Record<string, string> = {
   keenable:    '#7c3aed',
   brave:       '#fb542b',
   outcrawl:    '#0d9488',
+  tinyfish:    '#f97316',
   beatapi:     '#8b5cf6',
   apinex:      '#06b6d4',
   onomeo:      '#f97316',

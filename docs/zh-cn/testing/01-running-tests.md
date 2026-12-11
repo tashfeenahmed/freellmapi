@@ -14,7 +14,7 @@
 | cli | `npm run test -w cli` | Setup-CLI 测试（工具、配置文件合并、index）。 |
 | client | `npm run test -w client --if-present` | 客户端 vitest 套件加 i18n 一致性检查。 |
 
-desktop 工作区有自己的一小组套件（`desktop/src/__tests__/window-chrome.test.ts`），但不属于根链；它用自带工具经 `npm --prefix desktop` 运行。
+desktop 应用在 `desktop/src/__tests__/` 下有自己的 vitest 套件，但不属于根链；用 `npm --prefix desktop test` 运行。
 
 ## 按工作区的命令
 
@@ -48,12 +48,13 @@ npm run check:i18n -w client      # scripts/check-i18n.mjs
 
 ## CI 摘要
 
-[`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) 运行在 `ubuntu-24.04` 上，针对 `main` 的推送和 PR 触发，是一个横跨 Node **20 和 22** 矩阵的单一 `test` 任务——正好是受支持引擎区间（`>=20.18 <25`)的两端。Node 20 是基线，历史上曾抓住被较新的本地 Node 掩盖的崩溃；22 是多数贡献者在用的 LTS。步骤按顺序：
+[`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) 运行在 `ubuntu-24.04` 上，针对 `main` 的推送和 PR 触发，是一个横跨 Node **20、22 和 24** 矩阵的单一 `test` 任务，即受支持的引擎区间（`>=20.18 <25`）。Node 20 是基线，历史上曾抓住被较新的本地 Node 掩盖的崩溃；22 是多数贡献者在用的 LTS；24 是 Docker 镜像所用的版本。步骤按顺序：
 
 1. checkout + setup-node（带 npm 缓存）
-2. `npm install`
+2. `npm ci`
 3. **检查迁移往返**：`npm run test:migrations`（在主套件之前，让 schema 漂移尽早失败）
 4. `npm test`（上面的根链）
-5. `npm run build`
+5. `npm run lint`（server 和 cli）
+6. `npm run build`
 
 `fail-fast: false` 保证一个 Node 版本的失败不会掩盖另一个的结果。

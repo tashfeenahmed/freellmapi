@@ -5,6 +5,7 @@ import { getDb, getUnifiedApiKey, initDb, setSetting } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 import { isLoopback } from '../../routes/ollama.js';
+import { REQUEST_MAX_TOKENS_BUDGET_SETTING } from '../../lib/guardrails.js';
 
 async function request(
   app: Express,
@@ -120,6 +121,109 @@ describe('Ollama emulation', () => {
     expect(last.eval_duration).toBeGreaterThan(0);
   });
 
+  it('sends generate images and stop sequences upstream like chat does', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const originalFetch = global.fetch;
+    let upstream: any;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        upstream = JSON.parse(String(init?.body));
+        return new Response(JSON.stringify({
+          id: 'x', object: 'chat.completion', created: 1, model: 'x',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'a cat' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 2, completion_tokens: 2 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return originalFetch(url, init);
+    });
+    const response = await request(app, 'POST', '/api/generate', {
+      model: 'auto',
+      stream: false,
+      prompt: 'what is in this picture?',
+      images: ['iVBORw0KGgo='],
+      options: { stop: ['END'] },
+    });
+    expect(response.status).toBe(200);
+    const user = upstream.messages.at(-1);
+    expect(user.content).toEqual([
+      { type: 'text', text: 'what is in this picture?' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } },
+    ]);
+    expect(upstream.stop).toEqual(['END']);
+  });
+
+  it('routes generate images to a vision model, keeps data URLs and every image, and streams', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const originalFetch = global.fetch;
+    const upstream: any[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        upstream.push(JSON.parse(String(init?.body)));
+        return new Response(
+          'data: {"id":"x","object":"chat.completion.chunk","created":1,"model":"x","choices":[{"index":0,"delta":{"content":"two cats"},"finish_reason":null}]}\n\n'
+          + 'data: {"id":"x","object":"chat.completion.chunk","created":1,"model":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":2,"completion_tokens":2}}\n\n'
+          + 'data: [DONE]\n\n',
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+        );
+      }
+      return originalFetch(url, init);
+    });
+    const response = await request(app, 'POST', '/api/generate', {
+      model: 'auto',
+      system: 'be brief',
+      prompt: 'compare these',
+      images: ['iVBORw0KGgo=', 'data:image/jpeg;base64,/9j/4AAQ'],
+      options: { stop: ['END', 7] },
+    });
+    expect(response.status).toBe(200);
+    const frames = response.text.trim().split('\n').map(line => JSON.parse(line));
+    expect(frames[0].response).toBe('two cats');
+    expect(frames.at(-1).done).toBe(true);
+    expect(upstream).toHaveLength(1);
+    expect(upstream[0].model).toContain('llama-4-scout');
+    expect(upstream[0].stream).toBe(true);
+    expect(upstream[0].stop).toEqual(['END']);
+    expect(upstream[0].messages[0]).toMatchObject({ role: 'system' });
+    expect(upstream[0].messages[0].content).toContain('be brief');
+    expect(upstream[0].messages.at(-1).content).toEqual([
+      { type: 'text', text: 'compare these' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } },
+      { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,/9j/4AAQ' } },
+    ]);
+  });
+
+  it('keeps text-only generate bodies (images null or empty) as a plain string prompt', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const originalFetch = global.fetch;
+    const upstream: any[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        upstream.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({
+          id: 'x', object: 'chat.completion', created: 1, model: 'x',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 2, completion_tokens: 1 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return originalFetch(url, init);
+    });
+    for (const images of [null, []]) {
+      const response = await request(app, 'POST', '/api/generate', {
+        model: 'auto', stream: false, prompt: 'hello', suffix: 'bye', images, raw: true, template: '{{ .Prompt }}',
+      });
+      expect(response.status).toBe(200);
+      expect(response.body.response).toBe('ok');
+    }
+    expect(upstream).toHaveLength(2);
+    for (const body of upstream) {
+      expect(body.messages.at(-1)).toEqual({
+        role: 'user',
+        content: 'hello\n\nComplete the text before this suffix:\nbye',
+      });
+      expect(body.stop).toBeUndefined();
+    }
+  });
+
   it('accepts the real legacy embeddings body ({model, prompt})', async () => {
     setSetting('ollama_emulation', 'open-loopback');
     const response = await request(app, 'POST', '/api/embeddings', { model: 'auto', prompt: 'embed me' });
@@ -192,6 +296,53 @@ describe('Ollama emulation', () => {
     expect(frames.slice(0, 2).map(frame => frame.message.content)).toEqual(['one', ' two']);
     expect(frames.at(-1).done).toBe(true);
     expect(frames.at(-1).done_reason).toBe('stop');
+  });
+
+  it('does not cap answers when num_predict is unset or -1', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const originalFetch = global.fetch;
+    const sent: unknown[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        sent.push(JSON.parse(String(init?.body)).max_tokens);
+        return Response.json({
+          id: 'x', object: 'chat.completion', created: 1, model: 'x',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+        });
+      }
+      return originalFetch(url, init);
+    });
+    const messages = [{ role: 'user', content: 'write a long essay' }];
+    await request(app, 'POST', '/api/chat', { model: 'auto', stream: false, messages });
+    await request(app, 'POST', '/api/chat', { model: 'auto', stream: false, messages, options: { num_predict: -1 } });
+    await request(app, 'POST', '/api/chat', { model: 'auto', stream: false, messages, options: { num_predict: 200 } });
+    expect(sent).toHaveLength(3);
+    expect(sent[0]).toBeGreaterThan(1024);
+    expect(sent[1]).toBe(sent[0]);
+    expect(sent[2]).toBe(200);
+  });
+
+  it('keeps unset num_predict within the token budget instead of rejecting it', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    setSetting(REQUEST_MAX_TOKENS_BUDGET_SETTING, '4000');
+    const originalFetch = global.fetch;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('api.groq.com/openai/v1/chat/completions')) {
+        return Response.json({
+          id: 'x', object: 'chat.completion', created: 1, model: 'x',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+        });
+      }
+      return originalFetch(url, init);
+    });
+    try {
+      const response = await request(app, 'POST', '/api/chat', {
+        model: 'auto', stream: false, messages: [{ role: 'user', content: 'hi' }],
+      });
+      expect(response.status).toBe(200);
+    } finally {
+      setSetting(REQUEST_MAX_TOKENS_BUDGET_SETTING, '0');
+    }
   });
 
   it('correlates Ollama tool results with the preceding OpenAI tool call', async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Sparkles, X } from 'lucide-react'
+import { ArrowRight, CircleArrowUp, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { isStoreBuild } from '@/lib/desktop-updater'
 import { openUpdates } from '@/lib/updates'
 import { useI18n } from '@/i18n'
 
@@ -121,6 +122,9 @@ export function UpdateReminder() {
 
     async function check() {
       try {
+        // The Store ships its own updates, often days after GitHub; a pill
+        // here led Store users to the setup .exe and a second app (#2235).
+        if (await isStoreBuild()) return
         const stored = readStored()
         const freshEnough = !forced
           && stored != null
@@ -186,11 +190,14 @@ export function UpdateReminder() {
       onClick={() => openUpdates()}
       className="fixed bottom-6 left-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm shadow-lg ring-1 ring-foreground/10 outline-none transition-all duration-150 hover:scale-[1.02] hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:left-6"
     >
-      <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
-      <span className="truncate">
-        {t('update.available')} <span className="font-semibold tabular-nums">v{version}</span>
-        <ArrowUpRight className="ml-1 inline size-3.5" aria-hidden />
-        <span className="font-semibold tabular-nums">v{release.tagName}</span>
+      <CircleArrowUp className="size-4 shrink-0 text-primary" aria-hidden />
+      {/* Only the label may shorten: the version is the point of the pill.
+          A phone shows the new version alone so both always fit. */}
+      <span className="min-w-0 truncate">{t('update.available')}</span>
+      <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums">
+        <span className="hidden sm:inline">v{version}</span>
+        <ArrowRight className="hidden size-3.5 font-normal text-muted-foreground sm:inline" aria-hidden />
+        <span>v{release.tagName}</span>
       </span>
       <span
         role="button"

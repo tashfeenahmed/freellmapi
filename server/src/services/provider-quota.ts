@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { getDb } from '../db/index.js';
 // Single shared Retry-After parser (was duplicated here and in providers/base.ts).
 import { parseRetryAfterMs } from '../providers/base.js';
@@ -53,8 +52,6 @@ export interface QuotaObservationView extends ProviderQuotaState {
   createdAt: string;
 }
 
-const contextStore = new AsyncLocalStorage<QuotaObservationContext>();
-
 const DEFAULT_CONFIDENCE: Record<QuotaObservationSource, number> = {
   header: 1,
   quota_api: 1,
@@ -63,14 +60,6 @@ const DEFAULT_CONFIDENCE: Record<QuotaObservationSource, number> = {
   documentation: 0.35,
   probe: 0.6,
 };
-
-export function runWithQuotaObservationContext<T>(context: QuotaObservationContext, fn: () => T): T {
-  return contextStore.run(context, fn);
-}
-
-export function getQuotaObservationContext(): QuotaObservationContext | undefined {
-  return contextStore.getStore();
-}
 
 function isoNow(): string {
   return new Date().toISOString();
@@ -127,6 +116,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
   if (platform === 'freetts') return 'freetts::monthly-characters';
+  if (platform === 'voidai') return 'voidai::daily-credits';
+  if (platform === 'meganova' || platform === 'munito') return platform + '::' + (normalizedModelId || 'unknown');
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';
@@ -145,6 +136,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'septor') return 'septor::daily-free';
   if (platform === 'clod') return 'clod::daily-free';
   if (platform === 'speechify') return 'speechify::monthly-characters';
+  if (platform === 'roboflow') return 'roboflow::monthly-credits';
   if (platform === 'blaze') return 'blaze::daily-free';
   if (platform === 'lucidity') return 'lucidity::daily-free';
   if (platform === 'airforce') return 'airforce::daily-free';
@@ -194,8 +186,13 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'anyapi') return 'anyapi::free';
   if (platform === 'powertokens') return 'powertokens::account';
   // cheapllm.shop counts its hourly free tier per account, across requests.
+  if (platform === 'puter') return 'puter::account';
   if (platform === 'cheapllm') return 'cheapllm::account';
-  // ModelScope: one 2000-requests/day quota across the whole account.
+  // LLM.kiwi: one 20-requests/minute window per account across `auto` and `hrllm`.
+  if (platform === 'llmkiwi') return 'llmkiwi::account';
+  // ModelScope: one daily allowance across the whole account (magic-grain
+  // metering since 2026-08, about 125 requests/day; the router caps it at 100,
+  // DEFAULT_PROVIDER_DAILY_REQUEST_CAPS in ratelimit.ts).
   if (platform === 'modelscope') return 'modelscope::account';
   return normalizedModelId ? `${platform}::${normalizedModelId}` : `${platform}::account`;
 }
@@ -210,11 +207,11 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'onomeo') return true;
   if (platform === 'iteracompute') return true;
   if (platform === 'aclide') return true;
-  if (platform === 'speka') return true;
+  if (platform === 'speka' || platform === 'roboflow') return true;
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'].includes(platform)) return true;
-  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'modelscope', 'aihorde'].includes(platform);
+  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'aihorde'].includes(platform);
 }
 
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };
@@ -237,6 +234,10 @@ const HEADER_SPECS: Partial<Record<Platform, HeaderSpec[]>> = {
     { metric: 'credits', limit: 'x-credits-limit', remaining: 'x-credits-remaining', reset: 'x-credits-reset', strategy: 'provider_reported' },
   ],
   septor: [
+    { metric: 'requests', limit: 'x-ratelimit-limit', remaining: 'x-ratelimit-remaining', reset: 'x-ratelimit-reset', strategy: 'provider_reported' },
+  ],
+  // Live 2026-11-23: x-ratelimit-limit 20 with a reset on the next minute.
+  llmkiwi: [
     { metric: 'requests', limit: 'x-ratelimit-limit', remaining: 'x-ratelimit-remaining', reset: 'x-ratelimit-reset', strategy: 'provider_reported' },
   ],
   // Live-observed account-wide rolling-minute headers; no invented limits or
@@ -274,16 +275,15 @@ const HEADER_SPECS: Partial<Record<Platform, HeaderSpec[]>> = {
 };
 
 function extractContext(opts: Pick<QuotaObservationInput, 'platform' | 'modelId' | 'quotaPoolKey' | 'keyId' | 'providerAccountId' | 'endpoint'> = {}) {
-  const context = getQuotaObservationContext();
-  const platform = opts.platform ?? context?.platform;
+  const platform = opts.platform;
   if (!platform) return null;
   return {
     platform,
-    keyId: opts.keyId ?? context?.keyId ?? 0,
-    providerAccountId: opts.providerAccountId ?? context?.providerAccountId ?? null,
-    modelId: opts.modelId ?? context?.modelId ?? null,
-    quotaPoolKey: opts.quotaPoolKey ?? context?.quotaPoolKey ?? inferPoolForPlatform(platform, opts.modelId ?? context?.modelId),
-    endpoint: opts.endpoint ?? context?.endpoint ?? null,
+    keyId: opts.keyId ?? 0,
+    providerAccountId: opts.providerAccountId ?? null,
+    modelId: opts.modelId ?? null,
+    quotaPoolKey: opts.quotaPoolKey ?? inferPoolForPlatform(platform, opts.modelId),
+    endpoint: opts.endpoint ?? null,
   };
 }
 
@@ -383,12 +383,11 @@ export function parseQuotaObservationsFromResponse(
 }
 
 export function recordQuotaObservation(input: QuotaObservationInput): ProviderQuotaObservation | null {
-  const context = getQuotaObservationContext();
-  const platform = input.platform ?? context?.platform;
+  const platform = input.platform;
   if (!platform) return null;
 
-  const keyId = input.keyId ?? context?.keyId ?? 0;
-  const quotaPoolKey = input.quotaPoolKey ?? context?.quotaPoolKey ?? inferPoolForPlatform(platform, input.modelId ?? context?.modelId);
+  const keyId = input.keyId ?? 0;
+  const quotaPoolKey = input.quotaPoolKey ?? inferPoolForPlatform(platform, input.modelId);
   const metric = input.metric ?? 'requests';
   const source = input.source ?? 'probe';
   const resetStrategy = input.resetStrategy ?? 'unknown';
@@ -399,9 +398,9 @@ export function recordQuotaObservation(input: QuotaObservationInput): ProviderQu
   const resetAt = input.resetAt ?? null;
   const retryAfterMs = input.retryAfterMs ?? null;
   const notes = input.notes ?? null;
-  const providerAccountId = input.providerAccountId ?? context?.providerAccountId ?? null;
-  const modelId = input.modelId ?? context?.modelId ?? null;
-  const endpoint = input.endpoint ?? context?.endpoint ?? null;
+  const providerAccountId = input.providerAccountId ?? null;
+  const modelId = input.modelId ?? null;
+  const endpoint = input.endpoint ?? null;
   const statusCode = input.statusCode ?? null;
   const rawJson = input.rawJson ?? null;
   let db;

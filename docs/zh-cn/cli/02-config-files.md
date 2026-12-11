@@ -10,13 +10,13 @@
 
 `cli/src/tools.ts` 中的每个 `Xxx()` 生成器都会返回一个 `Generation { files: { path, format, sensitive, value }[], notes }`。`config-files.ts` 按以下方式应用每个文件：
 
-- **JSON**（`settings.json`、`config.json`）—— 深度合并，保留无关键；写入时设 `0600`（`0o600`）。
+- **JSON**（`settings.json`、`config.json`）—— 深度合并，保留无关键。含有 API 密钥的文件写入时设 `0600`（`0o600`）；其他文件保留原有权限（新文件为 `0644`）。
 - **TOML**（Codex、AtomCode 的 `config.toml`）—— 结构化合并，保留其他 `[providers.*]` 表；Codex 的单文件 `~/.codex/config.toml` 使用 `[profiles.NAME]` 表，而不是按配置档分文件。
 - **YAML**（Goose 的 `config.yaml`）—— 类似合并。
 
 ### 备份
 
-首次写入前，`config-files.ts` 会把已有文件复制为 `<path>.bak.<ISO 时间戳>`（例如 `settings.json.bak.2026-09-02T10-30-00-000Z`）。若文件原本不存在则不做备份。备份同样设为 `0600`。
+每次写入会改变文件内容前，`config-files.ts` 会把已有文件复制为 `<path>.backup-<ISO 时间戳>-<8 位十六进制>`（例如 `settings.json.backup-2026-09-02T10-30-00-000Z-1a2b3c4d`）。若文件原本不存在则不做备份。含有 API 密钥的文件，其备份同样设为 `0600`。
 
 ### Dry run
 

@@ -34,6 +34,8 @@ dashboard (or the tray popover in the desktop app).
 | `setup-pi` | Pi (`pi`) |
 | `setup-reasonix` | Reasonix (`reasonix`) |
 | `setup-zcode` | ZCode (`zcode`) |
+| `setup-zero` | Zero (`zero`) |
+| `setup-dyad` | Dyad (prints the custom provider values) |
 | `setup-cursor` | Cursor |
 | `setup-generic` | Any OpenAI-compatible client |
 | `launch` | Run Claude Code with credentials injected into the child process |
@@ -53,6 +55,16 @@ dashboard (or the tray popover in the desktop app).
 
 `FREELLMAPI_URL` and `FREELLMAPI_API_KEY` work in place of `--url` / `--api-key`.
 
+`launch` and `launch-codex` pass every other argument to the agent, in order:
+
+```bash
+npx freellmapi launch-codex --yolo
+npx freellmapi launch -p "fix the failing tests"
+npx freellmapi launch -- --help   # after --, flags this CLI also uses (--help, --model...) go to the agent
+```
+
+Other commands reject options they do not know.
+
 ## Provider keys
 
 The `keys` commands use a **dashboard session token**. Set
@@ -68,6 +80,7 @@ export FREELLMAPI_DASHBOARD_TOKEN='<dashboard-session-token>'
 
 npx freellmapi keys add groq                 # hidden provider-key prompt
 npx freellmapi keys add groq --key '<key>'   # non-interactive alternative
+FREELLMAPI_PROVIDER_KEY=<key> npx freellmapi keys add groq   # or piped stdin; keeps the key out of argv
 npx freellmapi keys list
 npx freellmapi keys test groq                # check every stored Groq key
 npx freellmapi keys test groq --id 7         # check one key

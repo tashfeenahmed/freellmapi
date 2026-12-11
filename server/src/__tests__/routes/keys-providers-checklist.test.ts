@@ -50,7 +50,8 @@ describe('GET /api/keys/providers — provider checklist (#543)', () => {
     expect(body.providers.some((p: { platform: string }) => p.platform === 'custom')).toBe(false);
     // A well-known free provider is present with the expected shape.
     const groq = body.providers.find((p: { platform: string }) => p.platform === 'groq');
-    expect(groq).toMatchObject({ platform: 'groq', configured: false, keyCount: 0 });
+    expect(groq).toMatchObject({ platform: 'groq', configured: false, keyCount: 0, supportsChat: true });
+    expect(groq.modelCount).toBeGreaterThan(0);
     expect(typeof groq.name).toBe('string');
     expect(typeof groq.keyless).toBe('boolean');
     expect(body.providers.find((p: { platform: string }) => p.platform === 'zro'))
@@ -63,7 +64,7 @@ describe('GET /api/keys/providers — provider checklist (#543)', () => {
       .toMatchObject({ platform: 'typhoon', name: 'Typhoon', configured: false, keyless: false });
     expect(body.providers.find((p: { platform: string }) => p.platform === 'plugsky'))
       .toMatchObject({ platform: 'plugsky', name: 'Plugsky', configured: false, keyless: false });
-    for (const [platform, name] of [['gizmo', 'Gizmo'], ['blockrun', 'BlockRun']]) {
+    for (const [platform, name] of [['gizmo', 'Gizmo'], ['blockrun', 'BlockRun'], ['roboflow', 'Roboflow']]) {
       expect(body.providers.find((p: { platform: string }) => p.platform === platform))
         .toMatchObject({ platform, name, configured: false, keyless: false });
     }
@@ -85,7 +86,7 @@ describe('GET /api/keys/providers — provider checklist (#543)', () => {
   });
 
   // Unavailable key creation must not remove existing keys or catalog models.
-  it.each(['aclide', 'waterfall'])('hides unconfigured %s but preserves configured keys and models (#1768)', async platform => {
+  it.each(['aclide', 'waterfall', 'ainative'])('hides unconfigured %s but preserves configured keys and models (#1768, #2019)', async platform => {
     const db = getDb();
     db.prepare('INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, enabled) VALUES (?, ?, ?, 1, 1, 1)')
       .run(platform, 'existing-test-model', 'Existing model');

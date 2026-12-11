@@ -12,9 +12,10 @@ import { contentToString } from '../lib/content.js';
 import { proxyFetch } from '../lib/proxy.js';
 import { assessProviderUrl } from '../lib/url-guard.js';
 import { recordQuotaObservationsFromResponse, type QuotaObservationContext } from '../services/provider-quota.js';
-import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout.js';
+import { providerTimeoutMs } from '../lib/provider-timeout.js';
 import { sanitizeForGemini } from '../lib/gemini-wire.js';
 import { resolveMaxTokens } from '../lib/sampling-params.js';
+import { fitGeminiThinkingBudget } from '../lib/gemini-thinking.js';
 
 export { sanitizeForGemini } from '../lib/gemini-wire.js';
 
@@ -251,7 +252,7 @@ const EFFORT_THINKING_BUDGET: Record<'low' | 'medium' | 'high', number> = {
  * logprobs…) are dropped by the platform policy in lib/sampling-params.ts and
  * are ignored here. Exported for tests.
  */
-export function toGeminiExtendedConfig(options?: CompletionOptions): Record<string, unknown> {
+export function toGeminiExtendedConfig(options?: CompletionOptions, modelId?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {
     topK: options?.top_k,
     seed: options?.seed,
@@ -270,16 +271,26 @@ export function toGeminiExtendedConfig(options?: CompletionOptions): Record<stri
     const schema = rf.type === 'json_schema' ? rf.json_schema?.schema : undefined;
     if (schema) out.responseSchema = sanitizeForGemini(schema);
   }
-  // Request-side reasoning control: reasoning_effort → thinkingConfig. Only
-  // set when the client asked — a request without the knob keeps Gemini's
-  // model-default thinking behavior unchanged. includeThoughts surfaces
-  // thought summaries so reasoning_content flows back out (see
-  // extractReasoningContent).
+  // Request-side reasoning control: reasoning_effort and thinking_budget
+  // (`reasoning.max_tokens` on the wire) → thinkingConfig. Only set when the
+  // client asked — a request without either knob keeps Gemini's model-default
+  // thinking behavior unchanged. An explicit 'none'/'minimal' effort always
+  // turns thinking off; otherwise an exact budget beats the effort tier's
+  // default. includeThoughts surfaces thought summaries so reasoning_content
+  // flows back out (see extractReasoningContent).
   const effort = options?.reasoning_effort;
-  if (effort) {
-    out.thinkingConfig = (effort === 'none' || effort === 'minimal')
-      ? { thinkingBudget: 0 }
-      : { thinkingBudget: EFFORT_THINKING_BUDGET[effort], includeThoughts: true };
+  // A client-supplied budget is fitted to the model when the model is known
+  // (see fitGeminiThinkingBudget): an out-of-range value would 400 upstream.
+  const rawBudget = options?.thinking_budget;
+  const budget = rawBudget !== undefined && modelId !== undefined
+    ? fitGeminiThinkingBudget(modelId, rawBudget)
+    : rawBudget;
+  if (effort === 'none' || effort === 'minimal' || budget === 0) {
+    out.thinkingConfig = { thinkingBudget: 0 };
+  } else if (budget !== undefined) {
+    out.thinkingConfig = { thinkingBudget: budget, includeThoughts: true };
+  } else if (effort) {
+    out.thinkingConfig = { thinkingBudget: EFFORT_THINKING_BUDGET[effort], includeThoughts: true };
   }
   return out;
 }
@@ -362,6 +373,7 @@ async function fetchImageChecked(rawUrl: string): Promise<Response | null> {
     // classified as `image` for triage.
     const res = await proxyFetch(url, { signal, redirect: 'manual' }, 'google', 'image', 30_000);
     if (!IMAGE_REDIRECT_STATUSES.has(res.status)) return res;
+    await res.body?.cancel().catch(() => {});
     const location = res.headers.get('location');
     if (!location) return null;
     try {
@@ -391,11 +403,36 @@ async function imageUrlToInlineData(url: string): Promise<{ mimeType: string; da
   if (/^https?:\/\//i.test(url)) {
     try {
       const res = await fetchImageChecked(url);
-      if (!res || !res.ok) return null;
+      if (!res || !res.ok || !res.body) {
+        await res?.body?.cancel().catch(() => {});
+        return null;
+      }
       const declared = Number(res.headers.get('content-length'));
-      if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) return null;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) return null;
+      if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
+        await res.body.cancel().catch(() => {});
+        return null;
+      }
+      // Count while reading: a chunked response has no content-length, and
+      // must not be buffered whole before the cap applies (#2270).
+      const reader = res.body.getReader();
+      const chunks: Buffer[] = [];
+      let size = 0;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > MAX_IMAGE_BYTES) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          chunks.push(Buffer.from(value));
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const buf = Buffer.concat(chunks);
+      if (buf.length === 0) return null;
       const mimeType = res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg';
       return { mimeType, data: buf.toString('base64') };
     } catch {
@@ -581,6 +618,7 @@ export interface GoogleProviderOptions {
 export class GoogleProvider extends BaseProvider {
   readonly platform = 'google' as const;
   readonly name = 'Google AI Studio';
+  override get apiBaseUrl(): string { return API_BASE; }
   private readonly timeoutMs: number;
 
   constructor(opts: GoogleProviderOptions = {}) {
@@ -607,7 +645,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       // functionCallingConfig is only valid when real function tools are present;
@@ -690,7 +728,7 @@ export class GoogleProvider extends BaseProvider {
         maxOutputTokens: resolveMaxTokens(this.platform, options?.max_tokens, options?.contextBudget),
         topP: options?.top_p,
         stopSequences: toGeminiStopSequences(options?.stop),
-        ...toGeminiExtendedConfig(options),
+        ...toGeminiExtendedConfig(options, modelId),
       },
       tools,
       toolConfig: hasFunctionDeclarations(tools) ? toGeminiToolConfig(options?.tool_choice) : undefined,
@@ -740,16 +778,12 @@ export class GoogleProvider extends BaseProvider {
     // have no bound at all on a stalled read. Same first-byte grace as
     // readSseStream too (#584): the chat timeout that bounded the headers also
     // budgets the first read, floored at the stall budget.
-    const inactivityTimeoutMs = streamStallTimeoutMs(this.platform);
-    const firstByteMs = this.firstByteBudgetMs(options?.timeoutMs ?? this.timeoutMs, inactivityTimeoutMs);
-    let awaitingFirstByte = true;
+    // Fallback silent-window cap (#1960), same contract as readSseStream.
+    const read = this.watchedStreamRead(reader, options?.timeoutMs ?? this.timeoutMs);
 
     try {
       while (true) {
-        const { done, value } = awaitingFirstByte
-          ? await this.readWithStallTimeout(() => reader.read(), firstByteMs, this.firstByteTimeoutMessage(firstByteMs))
-          : await this.readWithStallTimeout(() => reader.read(), inactivityTimeoutMs);
-        awaitingFirstByte = false;
+        const { done, value } = await read();
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });

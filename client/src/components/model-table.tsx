@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { proxyHost } from '@/lib/model-egress'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -6,9 +7,13 @@ import { useI18n } from '@/i18n'
 import { CopyButton } from '@/components/copy-button'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip } from '@/components/tooltip'
+import { SortableHeader } from '@/components/sortable-header'
+import type { SortState } from '@/lib/table-sort'
+import type { ModelSortColumn } from '@/lib/model-sort'
 import {
   cleanQuotaLabel,
   formatContext,
+  formatTokens,
   groupMaxContext,
   groupQuotaBadge,
   isGroupDepleted,
@@ -99,7 +104,12 @@ export function AxisRangeBar({ values, color }: { values: (number | undefined)[]
 
 // The shared table header for the unified model/provider table — used by the
 // Models page and the per-model detail page so their columns line up.
-export function ModelTableHead() {
+// `sort`/`onToggleSort` make the On column sortable (#2162, see lib/model-sort);
+// without them the header is plain, as on the model detail page.
+export function ModelTableHead({ sort, onToggleSort }: {
+  sort?: SortState<ModelSortColumn>
+  onToggleSort?: (column: ModelSortColumn) => void
+} = {}) {
   const { t } = useI18n()
   return (
     <thead>
@@ -126,7 +136,18 @@ export function ModelTableHead() {
             <span className="underline decoration-dotted underline-offset-2 cursor-help">{t('strategies.scoreColumn')}</span>
           </Tooltip>
         </th>
-        <th className="py-2 pr-3 font-medium text-right">{t('models.columnOn')}</th>
+        {onToggleSort ? (
+          <SortableHeader
+            column="on"
+            label={t('models.columnOn')}
+            align="right"
+            className="h-auto py-2 pl-0 pr-3 text-muted-foreground"
+            sort={sort ?? null}
+            onToggle={onToggleSort}
+          />
+        ) : (
+          <th className="py-2 pr-3 font-medium text-right">{t('models.columnOn')}</th>
+        )}
       </tr>
     </thead>
   )
@@ -151,6 +172,22 @@ export function RateLimitBadge({ rows, size = 'sm' }: { rows: RateLimitUsageRow[
   return (
     <span title={t('models.rateLimitUsageTitle')} className={`rounded-full tabular-nums ${scale} ${tone}`}>
       {t('models.rateLimitUsage', { kind: tightest.kind, used: tightest.used, limit: tightest.limit })}
+    </span>
+  )
+}
+
+// Per-model network route badge (#1947). Shown only when a provider of this
+// model goes through a proxy of its own; inherit and direct show nothing.
+function EgressBadge({ rows }: { rows: Row[] }) {
+  const { t } = useI18n()
+  const proxied = rows.filter(r => r.egress?.mode === 'proxy')
+  if (proxied.length === 0) return null
+  const title = proxied
+    .map(r => `${providerLabel(r)}: ${t('models.egressViaProxy', { host: proxyHost(r.egress?.proxyUrl) || t('models.egressGlobalProxy') })}`)
+    .join('\n')
+  return (
+    <span title={title} className="text-[10px] rounded-full px-1.5 py-0.5 bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+      {t('models.egressBadgeProxy')}
     </span>
   )
 }
@@ -211,6 +248,7 @@ export function RowContent({
               {t('models.tools')}
             </span>
           )}
+          <EgressBadge rows={[row]} />
           {row.retiredUpstream && (
             <span
               title={row.retiredReason ?? undefined}
@@ -240,7 +278,11 @@ export function RowContent({
               as if it were fact. */}
           {[
             (row.monthlyTokenBudgetTokens ?? 0) > 0
-              ? t('models.tokPerMonth', { count: row.monthlyTokenBudget }) + (row.keyCount > 1 ? ` × ${row.keyCount}` : '')
+              ? t('models.tokPerMonth', {
+                  count: row.monthlyTokenBudgetDerived
+                    ? formatTokens((row.monthlyTokenBudgetTokens ?? 0) / Math.max(1, row.keyCount))
+                    : row.monthlyTokenBudget,
+                }) + (row.keyCount > 1 ? ` × ${row.keyCount}` : '')
               : null,
             row.rpmLimit ? t('models.rpmLimit', { count: row.rpmLimit }) : null,
             row.rpdLimit ? t('models.rpdLimit', { count: row.rpdLimit }) : null,
@@ -424,6 +466,7 @@ export function GroupHeaderCells({ group, rank, dragHandle, editableRank, onMove
             {tools && (
               <span title={t('models.toolsTitle')} className="text-[10px] rounded-full px-1.5 py-0.5 bg-violet-600/15 text-violet-700 dark:bg-violet-400/15 dark:text-violet-400">{t('models.tools')}</span>
             )}
+            <EgressBadge rows={group.members} />
           </Link>
           {/* Quick-copy the unified model id (#343). Stop propagation so it neither
               follows the model link nor triggers the row's navigate-on-click. */}

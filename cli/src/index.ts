@@ -9,15 +9,29 @@ import { fileURLToPath } from 'node:url';
 import { applyGeneratedFiles, printDryRunDiff } from './config-files.js';
 import { detectChatGptClient } from './detect.js';
 import { getTool, tools } from './tools.js';
-import { resolveLaunchModel, type ResolvedModel } from './models.js';
+import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from './opencode-credential.js';
+import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
 import { keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
-import type { CatalogModel, GenerateContext } from './types.js';
+import type { CatalogModel, ContextWindowChoice, GenerateContext } from './types.js';
 
 interface CliOptions extends KeyCommandOptions {
   apiKey?: string;
   profile: string;
   model?: string;
+  contextWindow?: ContextWindowChoice;
+  /** First option this CLI does not own. The launch commands forward it to
+   *  the agent with the other extra arguments; every other command rejects it. */
+  unknownOption?: string;
+}
+
+/** Commands that start an agent and forward extra arguments to it (#2180). */
+const LAUNCH_COMMANDS = new Set(['launch', 'launch-codex']);
+
+/** The arguments this CLI reads itself: everything before a bare `--`. */
+function ownArgs(argv: string[]): string[] {
+  const end = argv.indexOf('--');
+  return end < 0 ? argv : argv.slice(0, end);
 }
 
 function rootUrl(url: string): string {
@@ -60,6 +74,12 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
   let command: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    if (arg === '--') {
+      // Everything after a bare `--` is an argument, never one of our options,
+      // so `launch -- --model x` hands `--model x` to the agent.
+      options.args.push(...argv.slice(index + 1));
+      break;
+    }
     if (!arg.startsWith('-') && !command) {
       command = arg;
       continue;
@@ -68,6 +88,7 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       // Collected rather than rejected here so the parser stays generic; the
       // dispatcher rejects extras for commands that take none, which keeps
       // `setup-claude typo` an error instead of a silently ignored word.
+      // The launch commands forward them to the agent.
       options.args.push(arg);
       continue;
     }
@@ -81,7 +102,7 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
     const value = inline ?? argv[index + 1];
     if (
       flag === '--url' || flag === '--api-key' || flag === '--profile'
-      || flag === '--model' || flag === '--timeout'
+      || flag === '--model' || flag === '--timeout' || flag === '--context-window'
       || flag === '--token' || flag === '--key' || flag === '--id'
     ) {
       if (inline === undefined) index += 1;
@@ -92,6 +113,7 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       else if (flag === '--api-key') options.apiKey = value;
       else if (flag === '--profile') options.profile = validateProfile(value);
       else if (flag === '--timeout') options.timeoutMs = parseTimeout(value);
+      else if (flag === '--context-window') options.contextWindow = parseContextWindow(value);
       else if (flag === '--token') options.token = value;
       else if (flag === '--key') options.key = value;
       else if (flag === '--id') {
@@ -103,16 +125,52 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       else options.model = value;
       continue;
     }
-    if (arg !== '--help' && arg !== '-h') throw new Error(`Unknown option: ${arg}`);
+    if (arg !== '--help' && arg !== '-h') {
+      // Kept in order with the positionals so the launch commands can forward
+      // `--sandbox workspace-write` as written; main() rejects it elsewhere.
+      options.unknownOption ??= arg;
+      options.args.push(arg);
+    }
   }
   return { command, options };
 }
 
+async function readStdin(): Promise<string> {
+  // A stdin that is not a TTY but never sends anything (an inherited pipe, or
+  // Git Bash/mintty on Windows, where the console is a pipe) would wait here
+  // with no output. Say what is happening once input is late; piped keys
+  // arrive well before this fires.
+  const hint = setTimeout(() => {
+    process.stderr.write(
+      'Waiting for the provider key on stdin (input is not hidden). End it with Ctrl+D (Ctrl+Z, Enter on Windows), '
+      + 'or pass --key / FREELLMAPI_PROVIDER_KEY instead.\n',
+    );
+  }, 1000);
+  hint.unref?.();
+  const chunks: Buffer[] = [];
+  try {
+    for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+  } finally {
+    clearTimeout(hint);
+  }
+  const text = Buffer.concat(chunks).toString('utf8').trim();
+  // A key is one line. Several lines means something else was piped in (an
+  // .env file, say); refuse rather than store it as the key.
+  if (/[\r\n]/.test(text)) throw new Error('stdin had more than one line; pipe only the provider key');
+  return text;
+}
+
+// A provider key may come from FREELLMAPI_PROVIDER_KEY or piped stdin, so scripts
+// never put it in argv.
 async function promptForKey(provider = false): Promise<string> {
+  if (provider) {
+    const supplied = process.env.FREELLMAPI_PROVIDER_KEY?.trim() || (process.stdin.isTTY ? '' : await readStdin());
+    if (supplied) return supplied;
+  }
   if (!process.stdin.isTTY) {
     throw new Error(
       provider
-        ? 'No provider key supplied. Pass --key or use an interactive terminal for hidden input.'
+        ? 'No provider key supplied. Pass --key, set FREELLMAPI_PROVIDER_KEY, pipe it on stdin, or use an interactive terminal for hidden input.'
         : 'No API key supplied. Pass --api-key or set FREELLMAPI_API_KEY.',
     );
   }
@@ -272,7 +330,10 @@ function help(): string {
     '  doctor [tool…]    Check whether a tool\'s requests actually reach this gateway',
     '                    (--timeout MS raises the probe wait on a slow link)',
     '  launch            Run Claude Code with credentials injected into the child environment',
+    '                    (setup-claude and launch take --context-window max|TOKENS)',
     '  launch-codex      Run Codex CLI with provider overrides and injected credentials',
+    '                    (both launch commands pass other arguments to the agent;',
+    '                    put them after -- to pass a flag this CLI also uses, e.g. --model)',
     '  list              List supported coding agents',
     '  keys              Add, list, remove, or test provider keys (keys --help)',
     '',
@@ -298,7 +359,9 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     models: rosters.available,
     homeDir: os.homedir(),
     requestedModelId,
+    contextWindow: options.contextWindow,
     detectedClient: detectChatGptClient(),
+    codexHome: process.env.CODEX_HOME || undefined,
   };
   const generation = tool.generate(context);
 
@@ -317,6 +380,10 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     } else {
       process.stdout.write(`Unchanged ${result.path}\n`);
     }
+  }
+  if (tool.id === 'opencode' && !options.dryRun) {
+    const note = credentialSyncNote(syncOpencodeCredential(opencodeDbPath(context.homeDir), apiKey, await nodeSqliteOpener()));
+    if (note) process.stdout.write(`${note}\n`);
   }
   for (const note of generation.notes) process.stdout.write(`\n${note}\n`);
 }
@@ -362,7 +429,7 @@ export function claudeLaunchEnv(
   homeDir = os.homedir(),
   fullCatalog: CatalogModel[] = models,
 ): NodeJS.ProcessEnv {
-  const resolved = resolveLaunchModel(options.model, models, fullCatalog);
+  const resolved = resolveLaunchModel(options.model, models, fullCatalog, options.contextWindow);
   const selected = resolved.id;
   const env: NodeJS.ProcessEnv = { ...baseEnv };
   // Never leak the user's real Anthropic credentials to the gateway.
@@ -387,6 +454,14 @@ export function claudeLaunchEnv(
     ANTHROPIC_DEFAULT_HAIKU_MODEL: selected,
     CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: '1',
   });
+  // #2011: auto mode's server-side review cannot run behind this gateway (the
+  // routed models are not Anthropic's). Anthropic documents
+  // CLAUDE_CODE_AUTO_MODE_SERVER=0 for that case: Claude Code checks actions
+  // with its own classifier requests through the gateway and does not show
+  // the "isn't eligible" notice. An explicit value in the caller's shell wins.
+  if (env.CLAUDE_CODE_AUTO_MODE_SERVER === undefined || env.CLAUDE_CODE_AUTO_MODE_SERVER === '') {
+    env.CLAUDE_CODE_AUTO_MODE_SERVER = '0';
+  }
   // Only pin the compaction window when the catalog actually published one.
   // The old `?? 128_000` invented a number for every model with no stated
   // window, and a wrong window is worse than none: too high and Claude Code
@@ -401,6 +476,8 @@ export function claudeLaunchEnv(
   return env;
 }
 
+const CLAUDE_ROUTING_NOTE = 'Claude names in the model picker are routing labels. The gateway may select a different model. Check the request log or the response model to see which one answered.\n';
+
 async function launchClaude(options: CliOptions): Promise<number> {
   const apiKey = options.apiKey ?? await promptForKey();
   const rosters = await catalogs(options.url, apiKey);
@@ -412,7 +489,8 @@ async function launchClaude(options: CliOptions): Promise<number> {
   const env = claudeLaunchEnv(
     options, apiKey, rosters.available, process.env, os.homedir(), rosters.full,
   );
-  return runChild('claude', [], env);
+  process.stderr.write(CLAUDE_ROUTING_NOTE);
+  return runChild('claude', options.args, env);
 }
 
 export function codexArgs(url: string, selected: string): string[] {
@@ -435,7 +513,8 @@ async function launchCodex(options: CliOptions): Promise<number> {
     ?? resolveLaunchModel(undefined, rosters.available, rosters.full)
   ).id;
   const env = { ...process.env, FREELLMAPI_API_KEY: apiKey };
-  const args = codexArgs(options.url, selected);
+  // The provider overrides first, then the user's arguments exactly as given.
+  const args = [...codexArgs(options.url, selected), ...options.args];
   return runChild('codex', args, env);
 }
 
@@ -456,25 +535,37 @@ async function runDoctor(options: CliOptions): Promise<number> {
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
   const { command, options } = parseArgs(argv);
-  if (!command || command === 'help' || argv.includes('--help') || argv.includes('-h')) {
+  const own = ownArgs(argv);
+  if (!command || command === 'help' || own.includes('--help') || own.includes('-h')) {
     process.stdout.write(`${command === 'keys' ? keysHelp() : help()}\n`);
     return 0;
   }
-  for (const arg of argv) {
+  for (const arg of own) {
     const flag = arg.split('=', 1)[0];
     if (command !== 'keys' && ['--token', '--key', '--id'].includes(flag)) {
       throw new Error(`${flag} is only supported by keys`);
+    }
+    // Only Claude Code's window is written from it; anywhere else it would be
+    // a silent no-op.
+    if (flag === '--context-window' && command !== 'setup-claude' && command !== 'launch') {
+      throw new Error('--context-window is only supported by setup-claude and launch');
     }
     if (command === 'keys' && ['--api-key', '--profile', '--model'].includes(flag)) {
       throw new Error(`${flag} is not supported by keys; use keys --help for available options`);
     }
   }
+  // Only the launch commands accept options this CLI does not know: they pass
+  // them to the agent (#2180). Everywhere else a typo stays an error.
+  const launching = LAUNCH_COMMANDS.has(command);
+  if (!launching && options.unknownOption) {
+    throw new Error(`Unknown option: ${options.unknownOption}`);
+  }
   if (command === 'keys') return runKeys(options, () => promptForKey(true));
-  // `doctor` and `keys` take positional arguments. Every other
-  // one rejects them here, BEFORE dispatch — checking after the setup-* branch
-  // would let `setup-claude typo` run with the stray word silently ignored,
-  // where it used to be an error.
-  if (command !== 'doctor' && options.args.length) {
+  // `doctor` and `keys` take positional arguments, and the launch commands
+  // forward them. Every other one rejects them here, BEFORE dispatch —
+  // checking after the setup-* branch would let `setup-claude typo` run with
+  // the stray word silently ignored, where it used to be an error.
+  if (command !== 'doctor' && !launching && options.args.length) {
     throw new Error(`Unknown option: ${options.args[0]}`);
   }
   if (command === 'list') {
@@ -485,6 +576,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
   if (command.startsWith('setup-')) {
     await setup(command, options);
+    if (command === 'setup-claude') process.stderr.write(CLAUDE_ROUTING_NOTE);
     return 0;
   }
   if (command === 'doctor') return runDoctor(options);

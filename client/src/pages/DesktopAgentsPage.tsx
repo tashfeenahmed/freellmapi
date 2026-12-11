@@ -17,7 +17,7 @@ const tools = [...featured.map(id => catalog.find(tool => tool.id === id)!), ...
 const surfaces: Record<string, string> = {
   cline: 'Editor', continue: 'Editor', roo: 'Editor', cursor: 'Editor', generic: 'API',
   kilo: 'Editor / CLI', opencode: 'CLI / Desktop', goose: 'CLI / Desktop', zcode: 'Desktop / CLI',
-  reasonix: 'CLI / Desktop', openclaw: 'Agent', hermes: 'Agent',
+  reasonix: 'CLI / Desktop', openclaw: 'Agent', hermes: 'Agent', dyad: 'Desktop',
 }
 
 export function desktopAgentBridge() {
@@ -123,7 +123,7 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
         {id === 'cursor' && <code>Cursor Settings → Models → Override OpenAI Base URL</code>}
         <span className="minor">{t('agents.endpoint')}</span><code className="value">{id === 'cursor' ? 'https://<public-gateway>/v1' : origin + '/v1'}</code>
         <span className="minor">{t('agents.apiKey')}</span><GatewayKey />
-        {id === 'generic' && <><span className="minor">{t('common.model')}</span><code className="value">auto</code></>}
+        {(id === 'generic' || id === 'dyad') && <><span className="minor">{t('common.model')}</span><code className="value">auto</code></>}
         {docs}
       </>}
       {panel === 'saved' && saved && <>

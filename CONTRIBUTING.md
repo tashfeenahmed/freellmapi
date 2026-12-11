@@ -8,8 +8,8 @@ Contributors are very welcome. This project is a local-first aggregator for free
 npm install
 npm run dev             # server on :3001, dashboard on :5173, both with HMR
 npm run db:migration:up # apply all the migrations to your local database
-npm test                # server vitest; also runs client tests if present
-npm run build           # compile server and dashboard
+npm test                # bootstrap and hook checks, then server, cli and client tests
+npm run build           # compile server, cli and dashboard
 ```
 
 For a repeatable local setup, run the bootstrap script for your shell. It only
@@ -27,7 +27,7 @@ when it is absent:
 Every PR should:
 
 - Include a test, and keep the existing suite green (`npm test`).
-- Match the `.editorconfig` and tsconfig defaults already in the repo.
+- Match the tsconfig and ESLint settings already in the repo.
 - Stay scoped to one change. Smaller PRs get reviewed and merged faster.
 - Avoid adding paid or card-gated services. This catalog only lists tiers that are genuinely free to start using without a credit card.
 

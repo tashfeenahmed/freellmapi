@@ -25,3 +25,6 @@ update-hermes.sh
 
 # Monetization planning — private, never committed
 monetization/
+
+# Personal Claude Code settings (see CONTRIBUTING.md)
+.claude/settings.local.json

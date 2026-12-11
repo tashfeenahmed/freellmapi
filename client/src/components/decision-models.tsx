@@ -58,7 +58,10 @@ function DecisionModelCard({
           </div>
           <div className="truncate font-mono text-[11px] text-muted-foreground">{m.modelId}</div>
           <div className="truncate text-[11px] text-muted-foreground">
-            {[m.platform, m.quotaLabel].filter(Boolean).join(' · ')}
+            {/* A custom row also names the format its endpoint is called in
+                (#2148): route and format names, the same in every language. */}
+            {[m.platform, m.quotaLabel, m.decisionFormat === 'systemone' ? 'System One' : m.decisionFormat === 'decide' ? '/decide' : null]
+              .filter(Boolean).join(' · ')}
           </div>
         </div>
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -114,7 +117,7 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
   const optionList = parseOptions(options || t('decision.tryOptionsPlaceholder'))
   const answer = run.data?.answers?.answer as { choice?: string; confidence?: number; probabilities?: Record<string, number> } | undefined
   // Clairic accepts extraction fields, not this playground's choice question.
-  const enabled = models.filter(m => m.enabled && m.modelId !== '@cf/cloudflare/clairic')
+  const enabled = models.filter(m => m.enabled && !['@cf/cloudflare/clairic', '@cf/cloudflare/clairic-flash'].includes(m.modelId))
 
   return (
     <section className="rounded-3xl border bg-card p-5 space-y-3">

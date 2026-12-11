@@ -1,10 +1,20 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
-import { getDb } from '../db/index.js';
+import { getDb, getSetting, setSetting } from '../db/index.js';
 import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing.js';
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
 import { searchAnalytics, type SearchAnalyticsRange } from '../services/search.js';
+
+import { randomUUID } from 'node:crypto';
+import { getAppVersion } from '../lib/app-version.js';
+import {
+  buildWrappedVideoPayload,
+  wrappedAvailability,
+  WRAPPED_VIDEO_SERVICE_DEFAULT,
+  WRAPPED_VIDEO_YEAR,
+  type WrappedVideoPayload,
+} from '../lib/wrapped-video.js';
 
 export const analyticsRouter = Router();
 
@@ -743,7 +753,8 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
            r.input_tokens, r.output_tokens, r.latency_ms, r.error,
            r.client_ip, r.client_user_agent, r.client_agent,
            strftime('%Y-%m-%dT%H:%M:%SZ', r.created_at) as created_at_iso,
-           (SELECT COUNT(*) FROM request_attempts a WHERE a.request_id = r.id) as attempt_count,
+           (SELECT COUNT(*) FROM request_attempts a
+             WHERE a.request_id = COALESCE(r.attempts_request_id, r.id)) as attempt_count,
            k.label as key_label
     FROM requests r
     LEFT JOIN api_keys k ON k.id = r.key_id
@@ -774,8 +785,10 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
       // provider in the recent-calls list. Null when the key was deleted or
       // never labelled.
       keyLabel: r.key_label ?? null,
-      // Failover-ladder length for this row. Attempts hang off the TERMINAL
-      // row of a proxied request; mid-ladder failure rows report 0.
+      // Failover-ladder length for this row. Attempts are stored once, on the
+      // TERMINAL row of a proxied request; mid-ladder failure rows point at it
+      // (attempts_request_id) and report the same count. A pointer whose
+      // terminal row was already pruned reports 0.
       attemptCount: r.attempt_count,
     })),
   });
@@ -785,9 +798,11 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
 // dispatched attempt (including the successful final one), ordinal-ordered,
 // with the failure class and timing of each hop. keyOrdinal is the per-request
 // key ordinal (key1, key2…), same anonymization as X-Fallback-Trail — internal
-// key ids are never exposed. Attempts are keyed to the ladder's terminal row
-// (the success row, or the last failure row when it exhausted), so mid-ladder
-// error rows legitimately return an empty attempts array.
+// key ids are never exposed. Attempts are stored once, keyed to the ladder's
+// terminal row (the success row, or the last failure row when it exhausted);
+// mid-ladder error rows point at it through attempts_request_id, so every row
+// of the ladder returns the same trail. A pointer whose terminal row was
+// already pruned matches nothing and returns an empty attempts array.
 analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
   const id = Number.parseInt(req.params.id as string, 10);
   if (!Number.isInteger(id) || id <= 0) {
@@ -800,7 +815,8 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     SELECT id, platform, model_id, requested_model, served_model, request_type, status,
            input_tokens, output_tokens, latency_ms, ttfb_ms, error,
            client_ip, client_user_agent, client_agent,
-           strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at_iso
+           strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at_iso,
+           COALESCE(attempts_request_id, id) as attempts_parent_id
     FROM requests
     WHERE id = ?
   `).get(id) as any;
@@ -814,7 +830,7 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     FROM request_attempts
     WHERE request_id = ?
     ORDER BY ordinal ASC
-  `).all(id) as any[];
+  `).all(r.attempts_parent_id) as any[];
 
   res.json({
     id: r.id,
@@ -849,4 +865,222 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
       errorSummary: a.error_summary ?? null,
     })),
   });
+});
+
+// ---- Year video ("2026 Wrapped") -------------------------------------------
+//
+// The dashboard asks this server, and this server asks the Wrapped service, so
+// the dashboard CSP keeps connect-src 'self'. Nothing is sent until the user
+// presses the button in the dialog, which first shows the exact payload from
+// GET /wrapped/video/preview.
+
+const WRAPPED_VIDEO_SETTING = `wrapped_video_${WRAPPED_VIDEO_YEAR}`;
+const WRAPPED_INSTALL_SETTING = 'wrapped_install_id';
+
+interface StoredWrappedVideo {
+  id: string;
+  ownerKey: string;
+  shareUrl: string;
+  ownerUrl: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+function wrappedServiceBase(): string {
+  const raw = (process.env.WRAPPED_SERVICE_URL || WRAPPED_VIDEO_SERVICE_DEFAULT).trim().replace(/\/+$/, '');
+  return /^https?:\/\/[^\s/]+$/.test(raw) ? raw : WRAPPED_VIDEO_SERVICE_DEFAULT;
+}
+
+function wrappedInstallId(create: boolean): string {
+  const existing = getSetting(WRAPPED_INSTALL_SETTING);
+  if (existing && /^[A-Za-z0-9-]{8,64}$/.test(existing)) return existing;
+  const id = randomUUID();
+  if (create) setSetting(WRAPPED_INSTALL_SETTING, id);
+  return id;
+}
+
+function storedWrappedVideo(): StoredWrappedVideo | null {
+  const raw = getSetting(WRAPPED_VIDEO_SETTING);
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as StoredWrappedVideo;
+    return v && typeof v.id === 'string' && /^[A-Za-z0-9]{12}$/.test(v.id) && typeof v.ownerKey === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function wrappedInstallPlatform(): 'desktop' | 'docker' | 'server' {
+  if (process.env.FREEAPI_DESKTOP === '1') return 'desktop';
+  if (process.env.FREELLMAPI_INSTALL_METHOD === 'docker') return 'docker';
+  return 'server';
+}
+
+function buildYearPayload(locale: string | null, createInstallId: boolean): WrappedVideoPayload | null {
+  const db = getDb();
+  const yearStart = `${WRAPPED_VIDEO_YEAR}-01-01 00:00:00`;
+  const nextYear = `${WRAPPED_VIDEO_YEAR + 1}-01-01 00:00:00`;
+
+  const totals = db.prepare(`
+    SELECT
+      COALESCE(SUM(total_requests), 0) as requests,
+      COALESCE(SUM(input_tokens), 0) as inputTokens,
+      COALESCE(SUM(output_tokens), 0) as outputTokens,
+      COALESCE(SUM(success_count), 0) as success,
+      COALESCE(SUM(error_count), 0) as errors
+    FROM request_hourly
+    WHERE hour >= ? AND hour < ?
+  `).get(yearStart, nextYear) as { requests: number; inputTokens: number; outputTokens: number; success: number; errors: number };
+
+  const daily = (db.prepare(`
+    SELECT substr(hour, 1, 10) as day, SUM(total_requests) as n
+    FROM request_hourly
+    WHERE hour >= ? AND hour < ?
+    GROUP BY day
+    HAVING n > 0
+    ORDER BY day
+  `).all(yearStart, nextYear) as Array<{ day: string; n: number }>).map(r => [r.day, r.n] as [string, number]);
+
+  // Per-model detail comes from the request log, which is pruned on busy
+  // installs; it covers the most recent part of the year there.
+  const models = db.prepare(`
+    SELECT
+      r.platform as platform,
+      r.model_id as model_id,
+      (SELECT MAX(NULLIF(m.display_name, '')) FROM models m
+        WHERE m.platform = r.platform AND m.model_id = r.model_id) as display_name,
+      COUNT(*) as requests,
+      COALESCE(SUM(r.input_tokens + r.output_tokens), 0) as tokens
+    FROM requests r
+    WHERE r.created_at >= ? AND r.created_at < ?
+    GROUP BY r.platform, r.model_id
+  `).all(yearStart, nextYear) as Array<{ platform: string; model_id: string; display_name: string | null; requests: number; tokens: number }>;
+
+  const providers = db.prepare(`
+    SELECT r.platform as platform, COUNT(*) as requests
+    FROM requests r
+    WHERE r.created_at >= ? AND r.created_at < ?
+    GROUP BY r.platform
+  `).all(yearStart, nextYear) as Array<{ platform: string; requests: number }>;
+
+  return buildWrappedVideoPayload({
+    installId: wrappedInstallId(createInstallId),
+    appVersion: getAppVersion(),
+    platform: wrappedInstallPlatform(),
+    locale,
+    today: new Date().toISOString().slice(0, 10),
+    totals,
+    daily,
+    models,
+    providers,
+  });
+}
+
+function publicVideo(v: StoredWrappedVideo | null) {
+  if (!v) return null;
+  return { id: v.id, shareUrl: v.shareUrl, ownerUrl: v.ownerUrl, expiresAt: v.expiresAt, createdAt: v.createdAt };
+}
+
+// Whether the dashboard shows the Wrapped button (December only by default).
+analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
+  res.json(wrappedAvailability(process.env, new Date()));
+});
+
+const firstLocale = (value: unknown): string | null =>
+  typeof value === 'string' && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(value) ? value : null;
+
+// What would be sent, plus the video already made from this install (if any).
+analyticsRouter.get('/wrapped/video/preview', (req: Request, res: Response) => {
+  if (!wrappedAvailability(process.env, new Date()).active) {
+    res.status(404).json({ error: 'Wrapped is not active' });
+    return;
+  }
+  const payload = buildYearPayload(firstLocale(firstParam(req.query.locale)), false);
+  res.json({ year: WRAPPED_VIDEO_YEAR, payload, video: publicVideo(storedWrappedVideo()) });
+});
+
+// Send the numbers and queue the video.
+analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
+  if (!wrappedAvailability(process.env, new Date()).active) {
+    res.status(404).json({ error: 'Wrapped is not active' });
+    return;
+  }
+  const payload = buildYearPayload(firstLocale((req.body as { locale?: unknown } | undefined)?.locale), true);
+  if (!payload) {
+    res.status(409).json({ error: 'no_data' });
+    return;
+  }
+  let upstream: globalThis.Response;
+  try {
+    upstream = await fetch(`${wrappedServiceBase()}/v1/wrapped`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': `FreeLLMAPI/${payload.appVersion ?? 'dev'}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    res.status(502).json({ error: 'unreachable' });
+    return;
+  }
+  const body = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+  if (upstream.status === 429) {
+    res.status(429).json({ error: 'rate_limited' });
+    return;
+  }
+  if (upstream.status === 503) {
+    res.status(503).json({ error: 'busy' });
+    return;
+  }
+  if (!upstream.ok || !body || typeof body.id !== 'string' || !/^[A-Za-z0-9]{12}$/.test(body.id)
+      || typeof body.ownerKey !== 'string' || typeof body.shareUrl !== 'string' || typeof body.ownerUrl !== 'string') {
+    res.status(502).json({ error: 'service_error', status: upstream.status });
+    return;
+  }
+  const stored: StoredWrappedVideo = {
+    id: body.id,
+    ownerKey: body.ownerKey,
+    shareUrl: body.shareUrl,
+    ownerUrl: body.ownerUrl,
+    expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : null,
+    createdAt: new Date().toISOString(),
+  };
+  setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
+  res.status(201).json({
+    video: publicVideo(stored),
+    status: typeof body.status === 'string' ? body.status : 'queued',
+    position: typeof body.position === 'number' ? body.position : null,
+    etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+  });
+});
+
+// Status of the video made from this install (queued / rendering / ready / gone).
+analyticsRouter.get('/wrapped/video/status', async (_req: Request, res: Response) => {
+  const v = storedWrappedVideo();
+  if (!v) {
+    res.json({ video: null });
+    return;
+  }
+  try {
+    const upstream = await fetch(`${wrappedServiceBase()}/v1/wrapped/${v.id}`, {
+      headers: { Authorization: `Bearer ${v.ownerKey}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (upstream.status === 404 || upstream.status === 410) {
+      res.json({ video: publicVideo(v), status: 'gone' });
+      return;
+    }
+    const body = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+    if (!upstream.ok || !body) {
+      res.json({ video: publicVideo(v), status: 'unknown' });
+      return;
+    }
+    res.json({
+      video: publicVideo(v),
+      status: typeof body.status === 'string' ? body.status : 'unknown',
+      position: typeof body.position === 'number' ? body.position : null,
+      etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+    });
+  } catch {
+    res.json({ video: publicVideo(v), status: 'unknown' });
+  }
 });

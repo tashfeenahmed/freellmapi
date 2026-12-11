@@ -86,6 +86,15 @@ describe('client agent classification', () => {
     }))).not.toBe('pi');
   });
 
+  it('recognizes Dyad by its request id header, not the AI SDK user agent (#1913)', () => {
+    const ua = 'ai-sdk/openai-compatible/2.0.26 ai-sdk/provider-utils/4.0.28 runtime/node.js/22';
+    expect(classifyClientAgent(request('/v1/chat/completions', {
+      'user-agent': ua,
+      'x-dyad-internal-request-id': '3f1c2d4e-0000-4000-8000-000000000000',
+    }))).toBe('dyad');
+    expect(classifyClientAgent(request('/v1/chat/completions', { 'user-agent': ua }))).toBe('openai-sdk');
+  });
+
   it('recognizes Reasonix by the UA it sends to every endpoint', () => {
     expect(classifyClientAgent(request('/v1/chat/completions', {
       'user-agent': 'Reasonix/2.29.0',
@@ -94,6 +103,19 @@ describe('client agent classification', () => {
     expect(classifyClientAgent(request('/v1/chat/completions', {
       'user-agent': 'reasonix-web-fetch/1.0',
     }))).not.toBe('reasonix');
+  });
+
+  it('recognizes Zero by the UA it sends to every endpoint', () => {
+    expect(classifyClientAgent(request('/v1/chat/completions', {
+      'user-agent': 'zero/0.13.0',
+    }))).toBe('zero');
+    // Builds carry semver build metadata after the version.
+    expect(classifyClientAgent(request('/v1/chat/completions', {
+      'user-agent': 'zero/0.13.0+up.9.ffd7bb21.local',
+    }))).toBe('zero');
+    expect(classifyClientAgent(request('/v1/chat/completions', {
+      'user-agent': 'zeroclaw/1.0',
+    }))).not.toBe('zero');
   });
 
   it('recognizes ZCode by the headers it sends on every model request', () => {
