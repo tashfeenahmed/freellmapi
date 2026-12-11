@@ -943,4 +943,9 @@ describe('tool generators', () => {
     expect(packageMetadata).toEqual(expected);
     expect(dashboardMetadata).toEqual(expected);
   });
+  it('prints the Claude model-name label note in setup-claude (#2313)', () => {
+    const out = tools.find(tool => tool.id === 'claude')!.generate(context);
+    expect(out.notes.some(n => n.includes('Claude model names are labels'))).toBe(true);
+  });
 });
+

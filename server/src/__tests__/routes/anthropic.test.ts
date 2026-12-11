@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
-import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
+import { initDb, getDb, getUnifiedApiKey, setSetting } from '../../db/index.js';
 import { addToActiveChain } from '../helpers/chain.js';
 import { encrypt } from '../../lib/crypto.js';
 import { setUnifyEnabled, setUnifyOverrides } from '../../services/model-groups.js';
-import { getRoutingStrategy, setRoutingStrategy, type RoutingStrategy } from '../../services/router.js';
+import { getRoutingStrategy, setRoutingStrategy} from '../../services/router.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 
 // Anthropic-compatible Messages API (`POST /v1/messages`). These tests drive
@@ -615,7 +615,7 @@ describe('Anthropic-compatible /v1/messages', () => {
     const UNRELATED = 'unrelated-test-model';
     let enabledBefore: number[] = [];
     let addedIds: number[] = [];
-    let strategyBefore: RoutingStrategy;
+    let strategyBefore: ReturnType<typeof getRoutingStrategy>;
 
     // A catalog row + its fallback_config entry, returning the model db id.
     function addModel(platform: string, modelId: string, displayName: string, priority: number): number {
@@ -857,4 +857,40 @@ describe('Anthropic-compatible /v1/messages', () => {
     });
   });
 
+  describe('strict unmapped Claude model rejection (#2313)', () => {
+    afterEach(() => {
+      setSetting('reject_unmapped_claude_models', '0');
+      setSetting('anthropic_model_map', JSON.stringify({ default: 'auto', opus: 'auto', sonnet: 'auto', haiku: 'auto' }));
+    });
+
+    it('rejects Claude model names whose family is still on auto when enabled', async () => {
+      setSetting('reject_unmapped_claude_models', '1');
+
+      const { status, body } = await request(app, '/v1/messages', {
+        model: 'claude-fable-5-2',
+        max_tokens: 64,
+        messages: [{ role: 'user', content: 'hi' }],
+      }, anthropicHeaders());
+
+      expect(status).toBe(400);
+      expect(body.error.type).toBe('invalid_request_error');
+      expect(body.error.message).toContain('claude-fable-5-2');
+    });
+
+    it('allows Claude model names when their family is pinned to a catalog model', async () => {
+      const groqModel = (getDb().prepare("SELECT model_id FROM models WHERE platform = 'groq' AND enabled = 1 ORDER BY intelligence_rank LIMIT 1").get() as { model_id: string }).model_id;
+      setSetting('reject_unmapped_claude_models', '1');
+      setSetting('anthropic_model_map', JSON.stringify({ default: groqModel, opus: 'auto', sonnet: 'auto', haiku: 'auto' }));
+
+      const captured = mockJson(textCompletion('pinned fable answer'));
+      const { status } = await request(app, '/v1/messages', {
+        model: 'claude-fable-5-2',
+        max_tokens: 64,
+        messages: [{ role: 'user', content: 'hi' }],
+      }, anthropicHeaders());
+
+      expect(status).toBe(200);
+      expect(captured.body.model).toBe(groqModel);
+    });
+  });
 });
