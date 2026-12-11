@@ -522,10 +522,11 @@ export default function FallbackPage() {
                 </Tooltip>
               </label>
 
-              {/* Cooldown ceiling (#952). Caps the router's OWN bench guesses
-                  (escalation ladder, 402/403 day benches); provider-stated
-                  retry times are never shortened. Shown in every mode: the
-                  ladder runs regardless of how models are ranked. */}
+              {/* Cooldown ceiling (#952). Caps the router's OWN rate-limit
+                  bench guesses (the escalation ladder); provider-stated retry
+                  times and the 402/403 day benches are never shortened
+                  (#2400). Shown in every mode: the ladder runs regardless of
+                  how models are ranked. */}
               <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <span>{t('strategies.cooldownCeiling')}</span>
                 <select

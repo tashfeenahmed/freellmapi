@@ -336,7 +336,7 @@
     "keySelectionRoundRobin": "Por turnos",
     "keySelectionHint": "Cómo elegir entre varias claves del mismo proveedor. Automática mantiene la rotación actual; Menos restante ordena las claves por la cuota observada y prueba primero la que más le queda. Por turnos usa las claves una tras otra, una solicitud cada una.",
     "cooldownCeiling": "Enfriamiento automático máximo",
-    "cooldownCeilingHint": "Limita cuánto tiempo pueden apartar las propias estimaciones del enrutador a un par clave y modelo que falla. La escalera normalmente sube 2 min, 10 min, 1 h, 24 h, y los errores de saldo o de nivel apartan durante un día. Los tiempos de reintento indicados por el proveedor nunca se acortan.",
+    "cooldownCeilingHint": "Solo se aplica a las pausas por límite de frecuencia. Limita cuánto tiempo pueden apartar las propias estimaciones del enrutador a un par clave y modelo que falla. La escalera normalmente sube 2 min, 10 min, 1 h, 24 h, y los errores de saldo o de nivel apartan durante un día. Los tiempos de reintento indicados por el proveedor nunca se acortan.",
     "cooldownCeilingDefault": "Predeterminado (hasta 24 h)",
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
