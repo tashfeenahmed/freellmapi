@@ -712,6 +712,19 @@ describe('Analytics API', () => {
       expect(orphan.endpoint).toBe('custom');
     });
 
+    it('counts summary savings once when two custom endpoints share a model id', async () => {
+      insertCustomKey(1, 'https://relay-a.example.com/v1', 'Relay A');
+      insertCustomKey(2, 'https://relay-b.example.com/v1', 'Relay B');
+      insertScopedModel('shared-model', 'Shared (A)', 'https://relay-a.example.com/v1');
+      insertScopedModel('shared-model', 'Shared (B)', 'https://relay-b.example.com/v1');
+
+      insertRaw({ platform: 'custom', keyId: 1, modelId: 'shared-model', status: 'success', inputTokens: 1_000_000, outputTokens: 0, createdAt: '2026-05-29 11:00:00' });
+
+      const { status, body } = await request(app, '/api/analytics/summary?range=24h');
+      expect(status).toBe(200);
+      expect(body.estimatedCostSavings).toBe(0.20);
+    });
+
     it('splits one model id across the relays that served it', async () => {
       // The same model name behind two relays is two different services with
       // two different latencies; one merged 'custom' row describes neither.
