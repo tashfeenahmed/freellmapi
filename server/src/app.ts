@@ -250,9 +250,11 @@ export function createApp(config?: Config) {
     express.json({ limit: cfg.requestBodyLimitBytes }),
   );
   // Playground saves can carry new screenshots inline next to the transcript;
-  // the router moves them into their own table (routes/conversations.ts).
-  app.use('/api/conversations', express.json({ limit: CONVERSATION_BODY_LIMIT }));
-  app.use(express.json({ limit: '10mb' }));
+  // the router moves them into their own table (routes/conversations.ts). Their
+  // larger body limit is parsed only after requireAuth (see the mount below),
+  // so an unauthenticated caller can never make the server buffer 50 MB.
+  const defaultJson = express.json({ limit: '10mb' });
+  app.use((req, res, next) => (req.path.startsWith('/api/conversations') ? next() : defaultJson(req, res, next)));
 
   // Caller identity (IP + User-Agent) for request analytics, carried in
   // AsyncLocalStorage so logRequest() can read it from any depth.
@@ -316,7 +318,7 @@ export function createApp(config?: Config) {
   app.use('/api/client-profiles', requireAuth, clientProfilesRouter);
   // Saved Playground transcripts (the chat sidebar). Dashboard-session gated
   // like every other admin route; the unified /v1 key does not open it.
-  app.use('/api/conversations', requireAuth, conversationsRouter);
+  app.use('/api/conversations', requireAuth, express.json({ limit: CONVERSATION_BODY_LIMIT }), conversationsRouter);
   // Server logs for the dashboard viewer. Dashboard-session gated like the rest
   // of /api — these lines name providers, models and key ids, so the unified
   // /v1 key must not open them.
