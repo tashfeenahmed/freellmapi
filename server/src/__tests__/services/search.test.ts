@@ -474,6 +474,78 @@ describe('search service', () => {
     });
   });
 
+  describe('SearchApi', () => {
+    beforeEach(() => {
+      getDb().prepare(`
+        INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, meta_json)
+        VALUES ('searchapi', 'searchapi-google', 'SearchApi Google', 'search', -1, 1, '100 free searches', '{}')
+      `).run();
+    });
+
+    it('searches Google with the bearer key and maps organic results in rank order', async () => {
+      addKey('searchapi');
+      const fn = mockFetch(() => json({
+        search_metadata: { status: 'Success' },
+        organic_results: [
+          { position: 1, title: 'A &amp; B', link: 'https://a', snippet: 'alpha', domain: 'a' },
+          { position: 2, title: 'no link', snippet: 'x' },
+          { position: 3, title: '', link: 'https://www.google.com/goto?url=https%3A%2F%2Fb', snippet: 'beta' },
+          { position: 4, title: 'C', link: 'https://c', snippet: 'gamma' },
+        ],
+        pagination: { current: 1 },
+      }));
+      const out = await runSearch('cats & dogs', { maxResults: 3, topic: 'news' });
+      const [url, init] = calls(fn)[0];
+      const sent = new URL(url);
+      expect(sent.origin + sent.pathname).toBe('https://www.searchapi.io/api/v1/search');
+      expect(sent.searchParams.get('engine')).toBe('google');
+      expect(sent.searchParams.get('q')).toBe('cats & dogs');
+      expect(sent.searchParams.get('num')).toBe('3');
+      expect(init.method).toBe('GET');
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer searchapi-test-key');
+      expect(out).toMatchObject({ provider: 'searchapi', engine: 'searchapi-google' });
+      expect(out.results).toEqual([
+        { title: 'A & B', url: 'https://a', content: 'alpha', score: 1 },
+        { title: 'https://www.google.com/goto?url=https%3A%2F%2Fb', url: 'https://www.google.com/goto?url=https%3A%2F%2Fb', content: 'beta', score: 0.667 },
+        { title: 'C', url: 'https://c', content: 'gamma', score: 0.333 },
+      ]);
+    });
+
+    it('asks for at most 10 results and cuts the answer to the requested count', async () => {
+      addKey('searchapi');
+      const fn = mockFetch(() => json({
+        organic_results: Array.from({ length: 12 }, (_, i) => ({ title: `T${i}`, link: `https://r${i}`, snippet: `s${i}` })),
+      }));
+      const out = await runSearch('q', { engine: 'searchapi-google', maxResults: 12 });
+      expect(new URL(calls(fn)[0][0]).searchParams.get('num')).toBe('10');
+      expect(out.results).toHaveLength(12);
+    });
+
+    it('reads the no-results 200 as no hits and any other 200 error as a failure, benching neither', async () => {
+      const key = addKey('searchapi');
+      mockFetch(() => json({ search_metadata: { status: 'Success' }, error: "Google didn't return any results." }));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toMatchObject({ status: 502, message: /no valid search hits/ });
+      expect(logRows().at(-1)).toMatchObject({ platform: 'searchapi', status: 'error', result_count: 0 });
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(false);
+
+      mockFetch(() => json({ error: 'Unsupported `engine` parameter.' }));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toMatchObject({ status: 502, message: /SearchApi: Unsupported `engine`/ });
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(false);
+    });
+
+    it('benches a rejected key and rate-limits a 429', async () => {
+      const key = addKey('searchapi');
+      mockFetch(() => json({ error: 'Invalid API key.' }, 401));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toBeInstanceOf(SearchError);
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(true);
+
+      clearAllCooldowns(Number.MAX_SAFE_INTEGER);
+      mockFetch(() => json({ error: 'Too many requests.' }, 429));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toBeInstanceOf(SearchError);
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(true);
+    });
+  });
+
   describe('Parallel (keyless)', () => {
     function seedParallel(): void {
       getDb().prepare(`

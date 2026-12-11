@@ -14,6 +14,7 @@ import { PARALLEL_BASE_URL, PARALLEL_MCP_URL } from '../providers/parallel.js';
 import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js';
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
+import { SEARCHAPI_BASE_URL } from '../providers/searchapi.js';
 import { isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -309,6 +310,10 @@ async function tavilyShaped(url: string, platform: string, cred: ReservedProvide
   return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
 }
 
+/** SearchApi's 200 for a query with no organic results ("Google didn't return
+ *  any results."). */
+const SEARCHAPI_NO_RESULTS = /didn't return any results|no results/i;
+
 const ADAPTERS: Record<string, Adapter> = {
   serpsearch: async (cred, query, opts, n) => {
     const news = opts.topic === 'news';
@@ -533,6 +538,39 @@ const ADAPTERS: Record<string, Adapter> = {
     }));
     return { results: keepHits(hits) };
   },
+
+  // SearchApi returns Google's organic results in rank order with no score, so
+  // keepHits scores them by position. `num` is honoured up to 10. A query
+  // Google has nothing for is HTTP 200 with an `error` and no
+  // `organic_results`: that is an empty hit list (the chain moves on as for
+  // any engine with no hits), while any other `error` on a 200 is a failure.
+  // Some links are google.com/goto redirects and are passed through as
+  // returned. It has no news vertical here; a news search runs as a web
+  // search.
+  searchapi: async (cred, query, opts, n) => {
+    const url = new URL(`${SEARCHAPI_BASE_URL}/search`);
+    url.searchParams.set('engine', 'google');
+    url.searchParams.set('q', query);
+    url.searchParams.set('num', String(Math.min(n, 10)));
+    const parsed = await upstream(url.toString(), 'searchapi', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${cred.key.trim()}`, Accept: 'application/json' },
+    }, opts.signal) as { organic_results?: unknown; error?: unknown } | null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        (parsed.organic_results !== undefined && !Array.isArray(parsed.organic_results))) {
+      throw new SearchError('SearchApi returned invalid search results', 502);
+    }
+    if (parsed.organic_results === undefined && typeof parsed.error === 'string' && !SEARCHAPI_NO_RESULTS.test(parsed.error)) {
+      throw new SearchError(`SearchApi: ${parsed.error}`, 502);
+    }
+    const rows = (parsed.organic_results ?? []) as unknown[];
+    const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
+      title: str(r.title) || str(r.link),
+      url: str(r.link),
+      content: str(r.snippet),
+    }));
+    return { results: keepHits(hits).slice(0, n) };
+  },
 };
 
 /** Platforms with a search adapter. catalog-sync gates searchEngines rows on
@@ -620,6 +658,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   brave: { name: 'Brave Search' },
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
+  searchapi: { name: 'SearchApi' },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;
