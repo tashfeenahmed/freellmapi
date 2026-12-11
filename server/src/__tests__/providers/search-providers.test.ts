@@ -7,6 +7,8 @@ import { ParallelProvider } from '../../providers/parallel.js';
 import { KeenableProvider } from '../../providers/keenable.js';
 import { OutcrawlProvider } from '../../providers/outcrawl.js';
 import { TinyFishProvider } from '../../providers/tinyfish.js';
+import { SerpApiProvider } from '../../providers/serpapi.js';
+import { SerperProvider } from '../../providers/serper.js';
 import { getProvider } from '../../providers/index.js';
 
 // Search platforms (#1174) validate keys without spending search credits and
@@ -126,6 +128,32 @@ describe('Keenable keyless validation', () => {
 
 describe('registry', () => {
   it('registers every search platform', () => {
-    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish'] as const) expect(getProvider(p)?.platform).toBe(p);
+    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish', 'serpapi', 'serper'] as const) expect(getProvider(p)?.platform).toBe(p);
+  });
+});
+
+// #2234: SerpApi and Serper.dev document no free no-search key endpoint —
+// a probe would be a real search that spends the user's credits (SerpApi is
+// pay-per-credit, Serper spends one of its free searches). So no health pass
+// or "Check now" sends a request; key validity is established by the first
+// real search, like SerpSearch.
+describe.each([new SerpApiProvider(), new SerperProvider()])('$name no-probe validation', provider => {
+  it('does not validate or poll keys', () => {
+    expect(provider.supportsKeyValidation).toBe(false);
+    expect(provider.supportsKeyPolling).toBe(false);
+  });
+
+  it('reports the unavailable check as quota, not forbidden', () => {
+    expect(provider.keyCheckUnavailableReason).toBe('quota');
+  });
+
+  it('rejects validation without sending a request', async () => {
+    const fn = respond(200);
+    await expect(provider.validateKey('k')).rejects.toThrow(/no request|confirms the key|first (real )?search/i);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('refuses chat completions with a 422', async () => {
+    await expect(provider.chatCompletion('k', [], 'm')).rejects.toMatchObject({ status: 422 });
   });
 });

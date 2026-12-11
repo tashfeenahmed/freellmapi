@@ -180,6 +180,8 @@ export type Platform =
   // rotating public-model roster is free without consuming instance credits,
   // with recurring account-level allowance and request/concurrency controls.
   | 'radeon'
+  // AMD Tokenlab — OpenAI-compatible gateway (api.tokenlab.amd.com/v1).
+  | 'tokenlab'
   | 'nvidia'
   | 'mistral'
   | 'sambanova'
@@ -204,6 +206,10 @@ export type Platform =
   | 'brave'
   | 'outcrawl'
   | 'tinyfish'
+  // #2234 search batch — SerpApi (serpapi.com, key as api_key query param)
+  // and Serper.dev (google.serper.dev, X-API-Key header).
+  | 'serpapi'
+  | 'serper'
   | 'cloudflare'
   | 'zhipu'
   | 'ollama'
@@ -318,6 +324,69 @@ export type Platform =
   // does not publish a token ceiling or a QPS figure for it, so neither is
   // claimed here.
   | 'xfyun'
+  // ── #2234 provider batch ────────────────────────────────────────────
+  // OpenAI-compatible chat gateways registered in providers/index.ts;
+  // model rows land in the hosted catalog (premium now, free after 30 days).
+  // W&B Inference — OpenAI-compatible (api.inference.wandb.ai/v1).
+  | 'wandb'
+  // VoidAI — OpenAI-compatible (api.voidai.app/v1).
+  | 'voidai'
+  // Regolo.ai — OpenAI-compatible (api.regolo.ai/v1).
+  | 'regolo'
+  // Runcrate — OpenAI-compatible (api.runcrate.ai/v1).
+  | 'runcrate'
+  // Mixlayer — OpenAI-compatible (models.mixlayer.ai/v1).
+  | 'mixlayer'
+  // Gonka Broker — OpenAI-compatible proxy (proxy.gonkabroker.com/v1).
+  | 'gonka'
+  // MegaNova AI — OpenAI-compatible (api.meganova.ai/v1).
+  | 'meganova'
+  // Bluesminds — OpenAI-compatible (api.bluesminds.com/v1).
+  | 'bluesminds'
+  // MNN — OpenAI-compatible (api.mnnai.ru/v1).
+  | 'mnn'
+  // NagaAI — OpenAI-compatible (api.naga.ac/v1).
+  | 'nagaai'
+  // ── #2234 non-chat categories (TTS/STT/OCR/Vision/Multimodal/Embeddings) ─
+  // Registered for key management and catalog rows; their requests are routed
+  // by services/media.ts + services/embeddings.ts, never by the chat router.
+  // ElevenLabs — TTS (api.elevenlabs.io/v1).
+  | 'elevenlabs'
+  // Fish Audio — TTS (api.fish.audio/v1).
+  | 'fish'
+  // Unreal Speech — TTS (api.v7.unrealspeech.com).
+  | 'unrealspeech'
+  // Smallest AI — TTS (api.smallest.ai/waves/v1).
+  | 'smallestai'
+  // Camb.ai — TTS (client.camb.ai/apis).
+  | 'camb'
+  // Deepgram — STT (api.deepgram.com/v1). Audio is sent as raw linear16 PCM,
+  // never a wav container (#2234).
+  | 'deepgram'
+  // Gladia — STT (api.gladia.io).
+  | 'gladia'
+  // AssemblyAI — STT (api.assemblyai.com/v2).
+  | 'assemblyai'
+  // Speechmatics — STT (asr.api.speechmatics.com/v2).
+  | 'speechmatics'
+  // Rev AI — STT (api.rev.ai/speechtotext/v1).
+  | 'revai'
+  // Pinecone — embeddings (api.pinecone.io/embed).
+  | 'pinecone'
+  // Jina AI — embeddings (api.jina.ai/v1/embeddings).
+  | 'jina'
+  // OCR.space — document OCR (api.ocr.space/parse/image).
+  | 'ocrspace'
+  // Datalab — document OCR (www.datalab.to/api/v1).
+  | 'datalab'
+  // LlamaParse — document OCR (api.cloud.llamaindex.ai/api/v1).
+  | 'llamaparse'
+  // Veryfi — document OCR (api.veryfi.com/api/v7).
+  | 'veryfi'
+  // Retell AI — vision/voice agents (api.retellai.com).
+  | 'retell'
+  // Replicate — multimodal model host (api.replicate.com/v1).
+  | 'replicate'
   // AI Horde — free, community-powered inference (volunteer workers) via an
   // OpenAI-compatible proxy (https://oai.aihorde.net/v1). Queue-based, so calls
   // can take tens of seconds; no tool support; usage is reported as kudos, not
@@ -333,7 +402,7 @@ export type Platform =
  *  web_search tools), never chat. Search engine rows arrive through the
  *  catalog's `searchEngines` registry. The server keeps its own runtime copy in
  *  server/src/lib/search-platforms.ts (shared is type-only on the server). */
-export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish'] as const;
+export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish', 'serpapi', 'serper'] as const;
 export type SearchPlatform = (typeof SEARCH_PLATFORMS)[number];
 
 export function isSearchPlatform(platform: string): platform is SearchPlatform {
