@@ -445,8 +445,8 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
   // are). Same bench as recordAuthFailure, not the day-long tier bench.
   if (isKeyAuthError(err)) return { durationMs: AUTH_FAILURE_COOLDOWN_MS, source: 'heuristic' };
   // Before the model-forbidden check: a suspended account is a 403 too, but
-  // it is the KEY that is out, for as long as an empty balance would be — and
-  // under the same operator ceiling (#952).
+  // it is the KEY that is out, for as long as an empty balance would be, and
+  // likewise not capped by the operator ceiling (#2400).
   if (isAccountSuspendedError(err)) return { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' };
   if (isModelAccessForbiddenError(err)) return { durationMs: getModelForbiddenCooldownMs(), source: 'tier' };
   if (isDailyQuotaExhaustedError(err)) {

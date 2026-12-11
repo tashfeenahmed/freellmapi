@@ -39,7 +39,7 @@
 | 本地端点错误 | 5s | 绝不进入阶梯。 |
 | 鉴权失败（401） | 停用到下一轮健康周期 | 约 5 分钟。 |
 
-**运维上限（#952）。** 中转站常因临时原因返回“繁忙”或“余额不足”，每个密钥几次这样的错误就可能让整个池子被停用一整天。回退页 → 路由选项 → *自动冷却上限*（`routing_cooldown_ceiling_ms`，`PUT /api/fallback/routing {"cooldownCeilingMs"}`）把升级阶梯和 402/403 停用封顶在 10 分钟、1 小时或 6 小时。提供方明确给出的重试时间（Retry-After、每日额度重置）不会被缩短。*路由压力*面板的**全部清除**（`DELETE /api/fallback/penalty-inspector`）一次性解除所有冷却、评分惩罚、阶梯计数和跨密钥失败计数；按密钥的重置（`DELETE /api/keys/:id/cooldowns`）仍可用于精细处理。
+**运维上限（#952）。** 中转站常因临时原因返回“繁忙”或“余额不足”，每个密钥几次这样的错误就可能让整个池子被停用一整天。回退页 → 路由选项 → *自动冷却上限*（`routing_cooldown_ceiling_ms`，`PUT /api/fallback/routing {"cooldownCeilingMs"}`）把升级阶梯封顶在 10 分钟、1 小时或 6 小时。它只限制速率限制导致的冷却：提供方明确给出的重试时间（Retry-After、每日额度重置）不会被缩短，402/403 停用（余额不足、模型不在该密钥的等级内）始终为一天（#2400）。*路由压力*面板的**全部清除**（`DELETE /api/fallback/penalty-inspector`）一次性解除所有冷却、评分惩罚、阶梯计数和跨密钥失败计数；按密钥的重置（`DELETE /api/keys/:id/cooldowns`）仍可用于精细处理。
 
 ### 来源与基于探测的提前恢复
 

@@ -336,7 +336,7 @@
     "keySelectionRoundRobin": "Paeiliui",
     "keySelectionHint": "Kaip renkamasi tarp kelių to paties tiekėjo raktų. Automatinis išlaiko dabartinę rotaciją; Mažiausiai likę surikiuoja raktus pagal stebimą kvotą ir pirmiausia išbando tą, kuriam likę daugiausia. Paeiliui naudoja raktus vieną po kito, po vieną užklausą kiekvienam.",
     "cooldownCeiling": "Ilgiausias automatinis atvėsimas",
-    "cooldownCeilingHint": "Riboja, kiek ilgai paties maršrutizatoriaus spėjimai gali nušalinti nesėkmingą rakto ir modelio porą. Laiptai paprastai kyla 2 min, 10 min, 1 val., 24 val., o kredito ar lygio klaidos nušalina parai. Tiekėjo nurodyti pakartojimo laikai niekada netrumpinami.",
+    "cooldownCeilingHint": "Taikoma tik pauzėms dėl užklausų dažnio ribų. Riboja, kiek ilgai paties maršrutizatoriaus spėjimai gali nušalinti nesėkmingą rakto ir modelio porą. Laiptai paprastai kyla 2 min, 10 min, 1 val., 24 val., o kredito ar lygio klaidos nušalina parai. Tiekėjo nurodyti pakartojimo laikai niekada netrumpinami.",
     "cooldownCeilingDefault": "Numatytasis (iki 24 val.)",
     "cooldownCeiling10m": "10 minučių",
     "cooldownCeiling1h": "1 valanda",

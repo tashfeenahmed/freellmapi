@@ -101,6 +101,30 @@ describe('Router pressure controls (#952)', () => {
     expect(clearedCeiling.body.cooldownCeilingMs).toBeNull();
   });
 
+  // #2400: a body with only cooldownCeilingMs used to 400 because `strategy`
+  // was required. A PUT changes only the fields it carries.
+  it('PUT /api/fallback/routing accepts a body with only cooldownCeilingMs', async () => {
+    const before = await request(app, 'GET', '/api/fallback/routing');
+    const set = await request(app, 'PUT', '/api/fallback/routing', { cooldownCeilingMs: 600_000 });
+    expect(set.status).toBe(200);
+    expect(set.body.cooldownCeilingMs).toBe(600_000);
+    expect(getCooldownCeilingMs()).toBe(600_000);
+    // The strategy and the other routing settings are left as they were.
+    expect(set.body.strategy).toBe(before.body.strategy);
+    const after = await request(app, 'GET', '/api/fallback/routing');
+    expect(after.body.strategy).toBe(before.body.strategy);
+    expect(after.body.peakHoursAdjust).toBe(before.body.peakHoursAdjust);
+
+    const cleared = await request(app, 'PUT', '/api/fallback/routing', { cooldownCeilingMs: null });
+    expect(cleared.status).toBe(200);
+    expect(getCooldownCeilingMs()).toBeNull();
+  });
+
+  it('PUT /api/fallback/routing still rejects an unknown strategy', async () => {
+    const bad = await request(app, 'PUT', '/api/fallback/routing', { strategy: 'fastest-ever' });
+    expect(bad.status).toBe(400);
+  });
+
   it('PUT /api/fallback/routing rejects a ceiling outside 1 min .. 24 h', async () => {
     const routing = await request(app, 'GET', '/api/fallback/routing');
     const low = await request(app, 'PUT', '/api/fallback/routing', { strategy: routing.body.strategy, cooldownCeilingMs: 1000 });
