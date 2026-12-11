@@ -193,6 +193,7 @@ export const PREFIX_MAP: Record<string, string> = {
   XFYUN_: 'xfyun',
   SPARK_: 'xfyun',
   IFLYTEK_: 'xfyun',
+  WANDB_V1_: 'wandb',
 };
 
 export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
@@ -342,6 +343,7 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   xfyun: 'xfyun',
   spark: 'xfyun',
   iflytek: 'xfyun',
+  wandb: 'wandb',
   tavily: 'tavily',
   exa: 'exa',
   firecrawl: 'firecrawl',
