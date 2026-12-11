@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Сервер није доступан. Ваш рад на овој страници остаје."
   },
   "common": {
     "save": "Сачувај",
@@ -180,14 +181,14 @@
     "updateNow": "Ажурирај сада",
     "updatingContainer": "Преузима се нова слика и поново се покреће. Страница ће се поново учитати када се FreeLLMAPI врати.",
     "updateNowFailed": "Ажурирач није прихватио захтев. Проверите да ли контејнер watchtower ради.",
-    "updateNowTimeout": "FreeLLMAPI се није поново покренуо након 5 минута. Проверите логове контејнера watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu da rade",
-    "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu."
+    "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu.",
+    "updateNowSlow": "Траје дуже него обично. Страница се поново учитава када се заврши."
   },
   "models": {
     "title": "Модели",
@@ -953,7 +954,9 @@
         "errorBusy": "Много људи сада прави свој Wrapped. Покушајте поново за неколико минута.",
         "errorSend": "Није могуће повезати се са Wrapped услугом. Проверите везу и покушајте поново."
       }
-    }
+    },
+    "loadFailedTitle": "Аналитика није могла да се учита",
+    "loadFailedDescription": "Сервер није одговорио. Ваши подаци су безбедни."
   },
   "logs": {
     "title": "Логови",
@@ -1419,7 +1422,10 @@
     "offline": "Проверите интернет везу и покушајте поново.",
     "storeTitle": "Ажурирања стижу из Microsoft Store продавнице",
     "storeDetail": "Не користите инсталациони .exe. Он инсталира другу апликацију са одвојеним подацима.",
-    "openStore": "Отвори Store"
+    "openStore": "Отвори Store",
+    "checksOffTitle": "Провера ажурирања је искључена",
+    "checksOffDetail": "Сервер поставља FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Искључено подешавањем сервера."
   },
   "search": {
     "tab": "Search",

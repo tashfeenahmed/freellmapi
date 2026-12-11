@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Serverul nu poate fi accesat. Ce ai pe această pagină rămâne."
   },
   "common": {
     "save": "Salvează",
@@ -180,14 +181,14 @@
     "updateNow": "Actualizează acum",
     "updatingContainer": "Se descarcă noua imagine și se repornește. Pagina se reîncarcă când FreeLLMAPI revine.",
     "updateNowFailed": "Actualizatorul nu a acceptat cererea. Verifică dacă containerul watchtower rulează.",
-    "updateNowTimeout": "FreeLLMAPI nu a repornit după 5 minute. Verifică jurnalele containerului watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Afișează doar modelele care pot rula acum",
-    "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă."
+    "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă.",
+    "updateNowSlow": "Durează mai mult decât de obicei. Pagina se reîncarcă la final."
   },
   "models": {
     "title": "Modele",
@@ -953,7 +954,9 @@
         "errorBusy": "Mulți oameni își creează acum Wrapped-ul. Încearcă din nou peste câteva minute.",
         "errorSend": "Nu s-a putut contacta serviciul Wrapped. Verifică conexiunea și încearcă din nou."
       }
-    }
+    },
+    "loadFailedTitle": "Analizele nu s-au putut încărca",
+    "loadFailedDescription": "Serverul nu a răspuns. Datele tale sunt în siguranță."
   },
   "logs": {
     "title": "Jurnale",
@@ -1419,7 +1422,10 @@
     "offline": "Verifică conexiunea la internet și încearcă din nou.",
     "storeTitle": "Actualizările vin din Microsoft Store",
     "storeDetail": "Nu folosiți programul de instalare .exe. Acesta instalează a doua aplicație, cu date separate.",
-    "openStore": "Deschide Store"
+    "openStore": "Deschide Store",
+    "checksOffTitle": "Verificarea actualizărilor este oprită",
+    "checksOffDetail": "Serverul are FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Oprit de setarea serverului."
   },
   "search": {
     "tab": "Search",

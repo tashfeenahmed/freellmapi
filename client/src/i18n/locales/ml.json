@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "സെർവറിൽ എത്താനാകുന്നില്ല. ഈ പേജിലെ നിങ്ങളുടെ ജോലി നിലനിൽക്കും."
   },
   "common": {
     "save": "സംരക്ഷിക്കുക",
@@ -180,14 +181,14 @@
     "updateNow": "ഇപ്പോൾ അപ്‌ഡേറ്റ് ചെയ്യുക",
     "updatingContainer": "പുതിയ ഇമേജ് എടുത്ത് റീസ്റ്റാർട്ട് ചെയ്യുന്നു. FreeLLMAPI തിരിച്ചെത്തുമ്പോൾ ഈ പേജ് റീലോഡ് ചെയ്യും.",
     "updateNowFailed": "അപ്‌ഡേറ്റർ അഭ്യർത്ഥന സ്വീകരിച്ചില്ല. watchtower കണ്ടെയ്‌നർ പ്രവർത്തിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക.",
-    "updateNowTimeout": "5 മിനിറ്റിനുശേഷവും FreeLLMAPI റീസ്റ്റാർട്ട് ആയില്ല. watchtower കണ്ടെയ്‌നറിന്റെ ലോഗുകൾ പരിശോധിക്കുക.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ഇപ്പോൾ പ്രവർത്തിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രം കാണിക്കുക",
-    "readyOnlyModelsHelp": "മോഡൽ ലിസ്റ്റ് ലോഡ് ചെയ്യുന്ന ആപ്പുകൾ, ഉദാഹരണത്തിന് Open WebUI, ഇപ്പോൾ അഭ്യർത്ഥന സ്വീകരിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രമേ കാണൂ. ഒരു മോഡൽ തയ്യാറായാലുടൻ വീണ്ടും കാണിക്കും. ആപ്പിന് ഇപ്പോഴും പൂർണ്ണ ലിസ്റ്റ് ആവശ്യപ്പെടാം."
+    "readyOnlyModelsHelp": "മോഡൽ ലിസ്റ്റ് ലോഡ് ചെയ്യുന്ന ആപ്പുകൾ, ഉദാഹരണത്തിന് Open WebUI, ഇപ്പോൾ അഭ്യർത്ഥന സ്വീകരിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രമേ കാണൂ. ഒരു മോഡൽ തയ്യാറായാലുടൻ വീണ്ടും കാണിക്കും. ആപ്പിന് ഇപ്പോഴും പൂർണ്ണ ലിസ്റ്റ് ആവശ്യപ്പെടാം.",
+    "updateNowSlow": "സാധാരണയിലും കൂടുതൽ സമയമെടുക്കുന്നു. പൂർത്തിയാകുമ്പോൾ പേജ് വീണ്ടും ലോഡ് ചെയ്യും."
   },
   "models": {
     "title": "മോഡലുകൾ",
@@ -953,7 +954,9 @@
         "errorBusy": "ഇപ്പോൾ നിരവധി പേർ അവരുടെ Wrapped നിർമ്മിക്കുന്നു. കുറച്ച് മിനിറ്റുകൾക്ക് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
         "errorSend": "Wrapped സേവനത്തിൽ എത്താനായില്ല. നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക."
       }
-    }
+    },
+    "loadFailedTitle": "അനലിറ്റിക്സ് ലോഡ് ചെയ്യാനായില്ല",
+    "loadFailedDescription": "സെർവർ പ്രതികരിച്ചില്ല. നിങ്ങളുടെ ഡാറ്റ സുരക്ഷിതമാണ്."
   },
   "logs": {
     "title": "ലോഗുകൾ",
@@ -1419,7 +1422,10 @@
     "offline": "ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
     "storeTitle": "അപ്ഡേറ്റുകൾ Microsoft Store വഴിയാണ് വരുന്നത്",
     "storeDetail": "സെറ്റപ്പ് .exe ഉപയോഗിക്കരുത്. അത് വേറെ ഡാറ്റയുള്ള രണ്ടാമതൊരു ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യും.",
-    "openStore": "Store തുറക്കുക"
+    "openStore": "Store തുറക്കുക",
+    "checksOffTitle": "അപ്‌ഡേറ്റ് പരിശോധന ഓഫാണ്",
+    "checksOffDetail": "സെർവറിൽ FREELLMAPI_UPDATE_CHECK=off സജ്ജമാക്കിയിരിക്കുന്നു.",
+    "checksOffSwitch": "സെർവർ ക്രമീകരണം ഇത് ഓഫാക്കി."
   },
   "search": {
     "tab": "Search",

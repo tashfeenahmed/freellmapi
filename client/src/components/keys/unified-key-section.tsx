@@ -25,6 +25,10 @@ export function UnifiedKeySection() {
       // alone would leave the old, now-revoked key in the cache until the
       // refetch lands, and it would flash unmasked in the meantime.
       queryClient.setQueryData<{ apiKey: string }>(['unified-key'], { apiKey: res.apiKey })
+      // The Agents pages read the same key under ['api-key']. Swap it there
+      // too, or they keep offering the revoked key for copy.
+      queryClient.setQueryData<{ apiKey: string }>(['api-key'], { apiKey: res.apiKey })
+      void queryClient.invalidateQueries({ queryKey: ['api-key'] })
       // Reveal the fresh key right away: the whole point of regenerating is
       // to move apps to the new value, and a masked box hides exactly the
       // string they need to copy next. Showing it doubles as the success

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "सर्व्हरपर्यंत पोहोचता येत नाही. या पानावरील तुमचे काम राहते."
   },
   "common": {
     "save": "जतन करा",
@@ -180,14 +181,14 @@
     "updateNow": "आता अपडेट करा",
     "updatingContainer": "नवीन इमेज ओढली जात आहे आणि रीस्टार्ट होत आहे. FreeLLMAPI परत आल्यावर हे पेज रीलोड होईल.",
     "updateNowFailed": "अपडेटरने विनंती स्वीकारली नाही. watchtower कंटेनर चालू आहे का ते तपासा.",
-    "updateNowTimeout": "५ मिनिटांनंतरही FreeLLMAPI रीस्टार्ट झाले नाही. watchtower कंटेनरचे लॉग तपासा.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
-    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते."
+    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते.",
+    "updateNowSlow": "नेहमीपेक्षा जास्त वेळ लागत आहे. पूर्ण झाल्यावर पान पुन्हा लोड होईल."
   },
   "models": {
     "title": "मॉडेल्स",
@@ -953,7 +954,9 @@
         "errorBusy": "सध्या बरेच लोक त्यांचे Wrapped तयार करत आहेत. काही मिनिटांनी पुन्हा प्रयत्न करा.",
         "errorSend": "Wrapped सेवेशी संपर्क होऊ शकला नाही. तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा."
       }
-    }
+    },
+    "loadFailedTitle": "विश्लेषण लोड करता आले नाही",
+    "loadFailedDescription": "सर्व्हरने उत्तर दिले नाही. तुमचा डेटा सुरक्षित आहे."
   },
   "logs": {
     "title": "लॉग",
@@ -1419,7 +1422,10 @@
     "offline": "तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
     "storeTitle": "अपडेट Microsoft Store मधून येतात",
     "storeDetail": "सेटअप .exe वापरू नका. ते वेगळ्या डेटासह दुसरे ॲप इंस्टॉल करते.",
-    "openStore": "Store उघडा"
+    "openStore": "Store उघडा",
+    "checksOffTitle": "अपडेट तपासणी बंद आहे",
+    "checksOffDetail": "सर्व्हरवर FREELLMAPI_UPDATE_CHECK=off सेट आहे.",
+    "checksOffSwitch": "सर्व्हर सेटिंगने बंद केले आहे."
   },
   "search": {
     "tab": "Search",

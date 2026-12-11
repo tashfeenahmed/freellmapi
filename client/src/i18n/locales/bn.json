@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "সার্ভারে পৌঁছানো যাচ্ছে না। এই পেজে আপনার কাজ থেকে যাবে।"
   },
   "common": {
     "save": "সংরক্ষণ করুন",
@@ -180,14 +181,14 @@
     "updateNow": "এখনই আপডেট করুন",
     "updatingContainer": "নতুন ইমেজ টেনে আনা হচ্ছে এবং রিস্টার্ট হচ্ছে। FreeLLMAPI ফিরে এলে এই পেজ রিলোড হবে।",
     "updateNowFailed": "আপডেটার অনুরোধটি গ্রহণ করেনি। watchtower কন্টেইনার চলছে কিনা দেখুন।",
-    "updateNowTimeout": "৫ মিনিট পরও FreeLLMAPI রিস্টার্ট হয়নি। watchtower কন্টেইনারের লগ দেখুন।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "শুধু এখন চালু হতে পারে এমন মডেল দেখাও",
-    "readyOnlyModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো শুধু সেই মডেলগুলো দেখবে যেগুলো এই মুহূর্তে অনুরোধ নিতে পারে। কোনো মডেল প্রস্তুত হলেই আবার দেখা যাবে। অ্যাপ চাইলে এখনও পুরো তালিকা চাইতে পারে।"
+    "readyOnlyModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো শুধু সেই মডেলগুলো দেখবে যেগুলো এই মুহূর্তে অনুরোধ নিতে পারে। কোনো মডেল প্রস্তুত হলেই আবার দেখা যাবে। অ্যাপ চাইলে এখনও পুরো তালিকা চাইতে পারে।",
+    "updateNowSlow": "স্বাভাবিকের চেয়ে বেশি সময় লাগছে। শেষ হলে পেজটি আবার লোড হবে।"
   },
   "models": {
     "title": "মডেল",
@@ -953,7 +954,9 @@
         "errorBusy": "এখন অনেকে তাদের Wrapped তৈরি করছেন। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
         "errorSend": "Wrapped পরিষেবায় পৌঁছানো যায়নি। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
       }
-    }
+    },
+    "loadFailedTitle": "অ্যানালিটিক্স লোড করা যায়নি",
+    "loadFailedDescription": "সার্ভার সাড়া দেয়নি। আপনার ডেটা নিরাপদ।"
   },
   "logs": {
     "title": "লগ",
@@ -1419,7 +1422,10 @@
     "offline": "আপনার ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
     "storeTitle": "আপডেট Microsoft Store থেকে আসে",
     "storeDetail": "সেটআপ .exe ব্যবহার করবেন না। এটি আলাদা ডেটাসহ দ্বিতীয় একটি অ্যাপ ইনস্টল করে।",
-    "openStore": "Store খুলুন"
+    "openStore": "Store খুলুন",
+    "checksOffTitle": "আপডেট পরীক্ষা বন্ধ আছে",
+    "checksOffDetail": "সার্ভারে FREELLMAPI_UPDATE_CHECK=off সেট করা আছে।",
+    "checksOffSwitch": "সার্ভারের সেটিং এটি বন্ধ রেখেছে।"
   },
   "search": {
     "tab": "Search",

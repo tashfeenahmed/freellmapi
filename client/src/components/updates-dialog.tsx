@@ -137,6 +137,8 @@ function UpdatesContent() {
     }
   }
 
+  // The server setting wins over the switch, so the switch cannot change anything.
+  const checksOff = result?.status === 'disabled'
   const version = shellVersion ?? result?.version ?? serverVersion
   const subtitle = version ? `FreeLLMAPI v${version}` : result?.localSha ? `FreeLLMAPI ${result.localSha}` : 'FreeLLMAPI'
   const releaseNotes = (
@@ -244,9 +246,11 @@ function UpdatesContent() {
           if (docker.phase === 'starting' || docker.phase === 'waiting') {
             return <Status icon="busy" title={t('settings.updatingContainer')} />
           }
-          if (docker.phase === 'failed' || docker.phase === 'timeout') {
-            const message = docker.phase === 'failed' ? t('settings.updateNowFailed') : t('settings.updateNowTimeout')
-            return <Status icon="error" title={t('settings.updateInstallFailed')} detail={message} action={retryButton} />
+          if (docker.phase === 'slow') {
+            return <Status icon="busy" title={t('settings.updatingContainer')} detail={t('settings.updateNowSlow')} />
+          }
+          if (docker.phase === 'failed') {
+            return <Status icon="error" title={t('settings.updateInstallFailed')} detail={t('settings.updateNowFailed')} action={retryButton} />
           }
           return (
             <Status
@@ -293,6 +297,14 @@ function UpdatesContent() {
           return <Status icon="info" title={t('settings.checkFailed')} detail={releaseNotes} action={retryButton} />
         }
         return <Status icon="info" title={t('settings.buildUnknown')} detail={releaseNotes} />
+      case 'disabled':
+        // FREELLMAPI_UPDATE_CHECK=off: the server will not ask GitHub, so
+        // there is no answer to give. Say why, not "not a git install".
+        return (
+          <Status icon="info" title={t('updates.checksOffTitle')} detail={t('updates.checksOffDetail')}>
+            <div className="mt-1.5">{releaseNotes}</div>
+          </Status>
+        )
       default:
         return <Status icon="info" title={t('settings.notGitInstall')} detail={releaseNotes} />
     }
@@ -314,11 +326,16 @@ function UpdatesContent() {
         </div>
         <div ref={bodyRef} aria-live="polite" className="px-5 pt-4 pb-5">{body()}</div>
         {autoCheck !== null && !store && (
-          <label className="flex cursor-pointer items-center justify-between gap-4 border-t px-5 py-3.5 text-sm">
-            <span className="text-muted-foreground">{t('settings.autoUpdateCheck')}</span>
+          <label className={`flex items-center justify-between gap-4 border-t px-5 py-3.5 text-sm ${checksOff ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+            <span className="min-w-0">
+              <span className="block text-muted-foreground">{t('settings.autoUpdateCheck')}</span>
+              {checksOff && <span id="auto-check-off" className="mt-0.5 block text-xs text-muted-foreground/80">{t('updates.checksOffSwitch')}</span>}
+            </span>
             <Switch
               aria-label={t('settings.autoUpdateCheck')}
-              checked={autoCheck}
+              aria-describedby={checksOff ? 'auto-check-off' : undefined}
+              checked={checksOff ? false : autoCheck}
+              disabled={checksOff}
               onCheckedChange={checked => void toggleAutoCheck(checked)}
             />
           </label>

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Twoje konto nie ma uprawnień do logowania się do tego panelu.",
     "oidcErrorUnverifiedEmail": "Dostawca tożsamości musi zweryfikować Twój adres e-mail przed zalogowaniem.",
     "oidcErrorNoAccount": "Brak pasującego konta, a automatyczne tworzenie kont jest wyłączone.",
-    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie."
+    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie.",
+    "serverUnreachableNotice": "Brak połączenia z serwerem. Twoja praca na tej stronie zostaje."
   },
   "common": {
     "save": "Zapisz",
@@ -180,14 +181,14 @@
     "updateNow": "Aktualizuj teraz",
     "updatingContainer": "Pobieranie nowego obrazu i ponowne uruchamianie. Strona odświeży się, gdy FreeLLMAPI wróci.",
     "updateNowFailed": "Aktualizator nie przyjął żądania. Sprawdź, czy kontener watchtower działa.",
-    "updateNowTimeout": "FreeLLMAPI nie uruchomił się ponownie po 5 minutach. Sprawdź logi kontenera watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
-    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę."
+    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę.",
+    "updateNowSlow": "Trwa to dłużej niż zwykle. Strona przeładuje się po zakończeniu."
   },
   "models": {
     "title": "Modele",
@@ -953,7 +954,9 @@
         "errorBusy": "Wiele osób tworzy teraz swój Wrapped. Spróbuj ponownie za kilka minut.",
         "errorSend": "Nie można połączyć się z usługą Wrapped. Sprawdź połączenie i spróbuj ponownie."
       }
-    }
+    },
+    "loadFailedTitle": "Nie udało się wczytać analityki",
+    "loadFailedDescription": "Serwer nie odpowiedział. Twoje dane są bezpieczne."
   },
   "logs": {
     "title": "Logi",
@@ -1419,7 +1422,10 @@
     "offline": "Sprawdź połączenie z internetem i spróbuj ponownie.",
     "storeTitle": "Aktualizacje przychodzą ze sklepu Microsoft Store",
     "storeDetail": "Nie używaj instalatora .exe. Instaluje on drugą aplikację z osobnymi danymi.",
-    "openStore": "Otwórz Store"
+    "openStore": "Otwórz Store",
+    "checksOffTitle": "Sprawdzanie aktualizacji jest wyłączone",
+    "checksOffDetail": "Serwer ustawia FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Wyłączone przez ustawienie serwera."
   },
   "search": {
     "tab": "Search",

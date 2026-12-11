@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Enweghị ike iru sava. Ọrụ gị na peeji a ka dị."
   },
   "common": {
     "save": "Chekwa",
@@ -180,14 +181,14 @@
     "updateNow": "Melite ugbu a",
     "updatingContainer": "Na-adọta onyonyo ọhụrụ ma na-amalitegharị. Ibe a ga-ebugharị mgbe FreeLLMAPI lọghachiri.",
     "updateNowFailed": "Onye mmelite anabataghị arịrịọ ahụ. Lelee ma akpa watchtower na-arụ ọrụ.",
-    "updateNowTimeout": "FreeLLMAPI amalitegharịbeghị mgbe nkeji 5 gachara. Lelee ndekọ akpa watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Gosipụta naanị ụdị nwere ike ịrụ ọrụ ugbu a",
-    "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu."
+    "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu.",
+    "updateNowSlow": "Ọ na-ewe oge karịa ka ọ na-adị. Peeji ga-ebugharị mgbe o mechara."
   },
   "models": {
     "title": "Ụdị",
@@ -953,7 +954,9 @@
         "errorBusy": "Ọtụtụ mmadụ na-emepụta Wrapped ha ugbu a. Nwaa ọzọ n'ime nkeji ole na ole.",
         "errorSend": "Enweghị ike iru ọrụ Wrapped. Lelee njikọ gị ma nwaa ọzọ."
       }
-    }
+    },
+    "loadFailedTitle": "Enweghị ike ibunye nyocha",
+    "loadFailedDescription": "Sava azaghị. Data gị dị nchebe."
   },
   "logs": {
     "title": "Ndekọ",
@@ -1419,7 +1422,10 @@
     "offline": "Lelee njikọ ịntanetị gị ma nwaa ọzọ.",
     "storeTitle": "Mmelite na-abịa site na Microsoft Store",
     "storeDetail": "Ejila setup .exe. Ọ na-etinye ngwa nke abụọ nwere data dị iche.",
-    "openStore": "Mepee Store"
+    "openStore": "Mepee Store",
+    "checksOffTitle": "Agbanyụrụ nlele mmelite",
+    "checksOffDetail": "Sava setịrị FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Ntọala sava gbanyụrụ ya."
   },
   "search": {
     "tab": "Search",

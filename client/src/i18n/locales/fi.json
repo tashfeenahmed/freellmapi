@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Palvelimeen ei saada yhteyttä. Työsi tällä sivulla säilyy."
   },
   "common": {
     "save": "Tallenna",
@@ -180,14 +181,14 @@
     "updateNow": "Päivitä nyt",
     "updatingContainer": "Ladataan uutta imagea ja käynnistetään uudelleen. Sivu latautuu uudelleen, kun FreeLLMAPI palaa.",
     "updateNowFailed": "Päivittäjä ei hyväksynyt pyyntöä. Tarkista, että watchtower-kontti on käynnissä.",
-    "updateNowTimeout": "FreeLLMAPI ei ole käynnistynyt uudelleen 5 minuutissa. Tarkista watchtower-kontin lokit.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
-    "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan."
+    "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan.",
+    "updateNowSlow": "Tämä kestää tavallista kauemmin. Sivu latautuu uudelleen, kun valmista."
   },
   "models": {
     "title": "Mallit",
@@ -953,7 +954,9 @@
         "errorBusy": "Moni tekee juuri nyt omaa Wrappediaan. Yritä muutaman minuutin päästä uudelleen.",
         "errorSend": "Wrapped-palveluun ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen."
       }
-    }
+    },
+    "loadFailedTitle": "Analytiikkaa ei voitu ladata",
+    "loadFailedDescription": "Palvelin ei vastannut. Tietosi ovat tallessa."
   },
   "logs": {
     "title": "Lokit",
@@ -1419,7 +1422,10 @@
     "offline": "Tarkista internetyhteys ja yritä uudelleen.",
     "storeTitle": "Päivitykset tulevat Microsoft Storesta",
     "storeDetail": "Älä käytä asennusohjelmaa .exe. Se asentaa toisen sovelluksen, jolla on erilliset tiedot.",
-    "openStore": "Avaa Store"
+    "openStore": "Avaa Store",
+    "checksOffTitle": "Päivitysten tarkistus on pois päältä",
+    "checksOffDetail": "Palvelimella on asetus FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Palvelimen asetus on poistanut tämän käytöstä."
   },
   "search": {
     "tab": "Search",

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ งานของคุณในหน้านี้ยังอยู่"
   },
   "common": {
     "save": "บันทึก",
@@ -180,14 +181,14 @@
     "updateNow": "อัปเดตตอนนี้",
     "updatingContainer": "กำลังดึงอิมเมจใหม่และรีสตาร์ต หน้านี้จะโหลดใหม่เมื่อ FreeLLMAPI กลับมา",
     "updateNowFailed": "ตัวอัปเดตไม่รับคำขอ ตรวจสอบว่าคอนเทนเนอร์ watchtower กำลังทำงาน",
-    "updateNowTimeout": "FreeLLMAPI ยังไม่รีสตาร์ตหลังผ่านไป 5 นาที ตรวจสอบบันทึกของคอนเทนเนอร์ watchtower",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "แสดงเฉพาะโมเดลที่ใช้งานได้ตอนนี้",
-    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม"
+    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม",
+    "updateNowSlow": "ใช้เวลานานกว่าปกติ หน้าจะโหลดใหม่เมื่อเสร็จ"
   },
   "models": {
     "title": "โมเดล",
@@ -953,7 +954,9 @@
         "errorBusy": "ขณะนี้มีคนสร้าง Wrapped จำนวนมาก ลองใหม่ในอีกไม่กี่นาที",
         "errorSend": "ติดต่อบริการ Wrapped ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
       }
-    }
+    },
+    "loadFailedTitle": "โหลดข้อมูลวิเคราะห์ไม่ได้",
+    "loadFailedDescription": "เซิร์ฟเวอร์ไม่ตอบกลับ ข้อมูลของคุณปลอดภัย"
   },
   "logs": {
     "title": "บันทึก",
@@ -1419,7 +1422,10 @@
     "offline": "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
     "storeTitle": "อัปเดตมาจาก Microsoft Store",
     "storeDetail": "อย่าใช้ไฟล์ติดตั้ง .exe เพราะจะติดตั้งแอปตัวที่สองที่มีข้อมูลแยกกัน",
-    "openStore": "เปิด Store"
+    "openStore": "เปิด Store",
+    "checksOffTitle": "ปิดการตรวจหาอัปเดตอยู่",
+    "checksOffDetail": "เซิร์ฟเวอร์ตั้งค่า FREELLMAPI_UPDATE_CHECK=off ไว้",
+    "checksOffSwitch": "ถูกปิดโดยการตั้งค่าของเซิร์ฟเวอร์"
   },
   "search": {
     "tab": "Search",

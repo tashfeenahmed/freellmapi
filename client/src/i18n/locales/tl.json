@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Hindi maabot ang server. Nananatili ang gawa mo sa pahinang ito."
   },
   "common": {
     "save": "I-save",
@@ -180,14 +181,14 @@
     "updateNow": "I-update ngayon",
     "updatingContainer": "Kinukuha ang bagong image at nagre-restart. Magre-reload ang page na ito kapag bumalik ang FreeLLMAPI.",
     "updateNowFailed": "Hindi tinanggap ng updater ang request. Tingnan kung tumatakbo ang watchtower container.",
-    "updateNowTimeout": "Hindi pa nagre-restart ang FreeLLMAPI pagkalipas ng 5 minuto. Tingnan ang logs ng watchtower container.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
-    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan."
+    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."
   },
   "models": {
     "title": "Mga Modelo",
@@ -953,7 +954,9 @@
         "errorBusy": "Maraming tao ang gumagawa ng kanilang Wrapped ngayon. Subukang muli pagkalipas ng ilang minuto.",
         "errorSend": "Hindi maabot ang Wrapped service. Suriin ang iyong koneksyon at subukang muli."
       }
-    }
+    },
+    "loadFailedTitle": "Hindi ma-load ang analytics",
+    "loadFailedDescription": "Hindi sumagot ang server. Ligtas ang iyong data."
   },
   "logs": {
     "title": "Mga Log",
@@ -1419,7 +1422,10 @@
     "offline": "Tingnan ang iyong koneksyon sa internet at subukang muli.",
     "storeTitle": "Galing sa Microsoft Store ang mga update",
     "storeDetail": "Huwag gamitin ang setup .exe. Nag-i-install ito ng pangalawang app na may hiwalay na data.",
-    "openStore": "Buksan ang Store"
+    "openStore": "Buksan ang Store",
+    "checksOffTitle": "Naka-off ang pag-check ng update",
+    "checksOffDetail": "Itinakda ng server ang FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Pinatay ng setting ng server."
   },
   "search": {
     "tab": "Search",

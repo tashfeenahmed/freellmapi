@@ -127,3 +127,25 @@ it('never shows the revoked key unmasked while the new one loads', async () => {
   expect(seen.some(text => text.includes('sk-old-key-before-regen'))).toBe(false)
   expect(code().textContent).toContain('sk-fresh-key-after-regen')
 })
+
+it('replaces the key the Agents pages read, so they cannot copy the revoked one (#2385)', async () => {
+  let regenerated = false
+  vi.mocked(apiFetch).mockImplementation(async path => {
+    if (path === '/api/settings/api-key') return { apiKey: regenerated ? 'sk-fresh-key-after-regen' : 'sk-old-key-before-regen' }
+    if (path === '/api/settings/api-key/regenerate') { regenerated = true; return { apiKey: 'sk-fresh-key-after-regen' } }
+    return { ok: true }
+  })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } })
+  // What the Agents page cached before the regenerate.
+  queryClient.setQueryData(['api-key'], { apiKey: 'sk-old-key-before-regen' })
+  act(() => root.render(
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider initialLocale="en"><UnifiedKeySection /></I18nProvider>
+    </QueryClientProvider>,
+  ))
+  await flush()
+
+  await click(findButton('Regenerate')!)
+  await click(findButton('Confirm')!)
+  expect(queryClient.getQueryData(['api-key'])).toEqual({ apiKey: 'sk-fresh-key-after-regen' })
+})

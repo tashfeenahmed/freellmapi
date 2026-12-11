@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "आपके खाते को इस डैशबोर्ड में साइन इन करने की अनुमति नहीं है।",
     "oidcErrorUnverifiedEmail": "साइन इन करने से पहले आपके पहचान प्रदाता द्वारा ईमेल सत्यापित होना आवश्यक है।",
     "oidcErrorNoAccount": "कोई मिलान खाता मौजूद नहीं है और स्वचालित खाता निर्माण अक्षम है।",
-    "oidcErrorFailed": "सिंगल साइन-ऑन विफल रहा। कृपया पुनः प्रयास करें।"
+    "oidcErrorFailed": "सिंगल साइन-ऑन विफल रहा। कृपया पुनः प्रयास करें।",
+    "serverUnreachableNotice": "सर्वर तक नहीं पहुँच पा रहे। इस पेज पर आपका काम सुरक्षित है।"
   },
   "common": {
     "save": "सहेजें",
@@ -180,14 +181,14 @@
     "updateNow": "अभी अपडेट करें",
     "updatingContainer": "नई इमेज खींची जा रही है और रीस्टार्ट हो रहा है। FreeLLMAPI वापस आने पर यह पेज रीलोड होगा।",
     "updateNowFailed": "अपडेटर ने अनुरोध स्वीकार नहीं किया। जाँचें कि watchtower कंटेनर चल रहा है।",
-    "updateNowTimeout": "5 मिनट बाद भी FreeLLMAPI रीस्टार्ट नहीं हुआ। watchtower कंटेनर के लॉग देखें।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "सिर्फ़ वे मॉडल दिखाएँ जो अभी चल सकते हैं",
-    "readyOnlyModelsHelp": "मॉडल सूची लोड करने वाले ऐप, जैसे Open WebUI, सिर्फ़ वे मॉडल देखेंगे जो इस समय अनुरोध ले सकते हैं। कोई मॉडल तैयार होते ही फिर से दिखेगा। ऐप अब भी पूरी सूची माँग सकता है।"
+    "readyOnlyModelsHelp": "मॉडल सूची लोड करने वाले ऐप, जैसे Open WebUI, सिर्फ़ वे मॉडल देखेंगे जो इस समय अनुरोध ले सकते हैं। कोई मॉडल तैयार होते ही फिर से दिखेगा। ऐप अब भी पूरी सूची माँग सकता है।",
+    "updateNowSlow": "सामान्य से अधिक समय लग रहा है। पूरा होने पर पेज फिर से लोड होगा।"
   },
   "models": {
     "title": "मॉडल",
@@ -953,7 +954,9 @@
         "errorBusy": "अभी बहुत लोग अपना Wrapped बना रहे हैं। कुछ मिनट बाद फिर से कोशिश करें।",
         "errorSend": "Wrapped सेवा से संपर्क नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।"
       }
-    }
+    },
+    "loadFailedTitle": "एनालिटिक्स लोड नहीं हो सके",
+    "loadFailedDescription": "सर्वर ने जवाब नहीं दिया। आपका डेटा सुरक्षित है।"
   },
   "logs": {
     "title": "लॉग",
@@ -1419,7 +1422,10 @@
     "offline": "अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।",
     "storeTitle": "अपडेट Microsoft Store से आते हैं",
     "storeDetail": "सेटअप .exe का उपयोग न करें। यह अलग डेटा वाला दूसरा ऐप इंस्टॉल करता है।",
-    "openStore": "Store खोलें"
+    "openStore": "Store खोलें",
+    "checksOffTitle": "अपडेट जाँच बंद है",
+    "checksOffDetail": "सर्वर पर FREELLMAPI_UPDATE_CHECK=off सेट है।",
+    "checksOffSwitch": "सर्वर सेटिंग ने बंद किया है।"
   },
   "search": {
     "tab": "Search",

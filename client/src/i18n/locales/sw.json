@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Haiwezi kufikia seva. Kazi yako kwenye ukurasa huu imehifadhiwa."
   },
   "common": {
     "save": "Hifadhi",
@@ -180,14 +181,14 @@
     "updateNow": "Sasisha sasa",
     "updatingContainer": "Inavuta picha mpya na kuanza upya. Ukurasa huu utapakia upya FreeLLMAPI itakaporudi.",
     "updateNowFailed": "Kisasishaji hakikukubali ombi. Hakikisha kontena la watchtower linafanya kazi.",
-    "updateNowTimeout": "FreeLLMAPI haijaanza upya baada ya dakika 5. Angalia kumbukumbu za kontena la watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Onyesha tu miundo inayoweza kufanya kazi sasa",
-    "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili."
+    "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili.",
+    "updateNowSlow": "Inachukua muda zaidi kuliko kawaida. Ukurasa utapakia upya ikikamilika."
   },
   "models": {
     "title": "Mifano",
@@ -953,7 +954,9 @@
         "errorBusy": "Watu wengi wanatengeneza Wrapped zao sasa. Jaribu tena baada ya dakika chache.",
         "errorSend": "Imeshindwa kufikia huduma ya Wrapped. Angalia muunganisho wako na ujaribu tena."
       }
-    }
+    },
+    "loadFailedTitle": "Imeshindwa kupakia takwimu",
+    "loadFailedDescription": "Seva haikujibu. Data yako iko salama."
   },
   "logs": {
     "title": "Kumbukumbu",
@@ -1419,7 +1422,10 @@
     "offline": "Kagua muunganisho wako wa intaneti kisha ujaribu tena.",
     "storeTitle": "Masasisho yanatoka Microsoft Store",
     "storeDetail": "Usitumie setup .exe. Inasakinisha programu ya pili yenye data tofauti.",
-    "openStore": "Fungua Store"
+    "openStore": "Fungua Store",
+    "checksOffTitle": "Ukaguzi wa masasisho umezimwa",
+    "checksOffDetail": "Seva imeweka FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Imezimwa na mpangilio wa seva."
   },
   "search": {
     "tab": "Search",

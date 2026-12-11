@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Tài khoản của bạn không được phép đăng nhập vào bảng điều khiển này.",
     "oidcErrorUnverifiedEmail": "Nhà cung cấp danh tính phải xác minh địa chỉ email của bạn trước khi đăng nhập.",
     "oidcErrorNoAccount": "Không có tài khoản khớp và tính năng tự động tạo tài khoản đang tắt.",
-    "oidcErrorFailed": "Đăng nhập một lần thất bại. Vui lòng thử lại."
+    "oidcErrorFailed": "Đăng nhập một lần thất bại. Vui lòng thử lại.",
+    "serverUnreachableNotice": "Không kết nối được máy chủ. Nội dung trên trang này vẫn được giữ."
   },
   "common": {
     "save": "Lưu",
@@ -180,14 +181,14 @@
     "updateNow": "Cập nhật ngay",
     "updatingContainer": "Đang kéo image mới và khởi động lại. Trang này sẽ tải lại khi FreeLLMAPI hoạt động trở lại.",
     "updateNowFailed": "Trình cập nhật không chấp nhận yêu cầu. Hãy kiểm tra container watchtower đang chạy.",
-    "updateNowTimeout": "FreeLLMAPI chưa khởi động lại sau 5 phút. Hãy xem nhật ký của container watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Chỉ liệt kê các mô hình chạy được ngay",
-    "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ."
+    "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ.",
+    "updateNowSlow": "Mất nhiều thời gian hơn bình thường. Trang sẽ tải lại khi xong."
   },
   "models": {
     "title": "Người mẫu",
@@ -953,7 +954,9 @@
         "errorBusy": "Nhiều người đang tạo Wrapped lúc này. Hãy thử lại sau vài phút.",
         "errorSend": "Không kết nối được với dịch vụ Wrapped. Hãy kiểm tra kết nối và thử lại."
       }
-    }
+    },
+    "loadFailedTitle": "Không tải được số liệu phân tích",
+    "loadFailedDescription": "Máy chủ không phản hồi. Dữ liệu của bạn vẫn an toàn."
   },
   "logs": {
     "title": "Nhật ký",
@@ -1419,7 +1422,10 @@
     "offline": "Kiểm tra kết nối internet rồi thử lại.",
     "storeTitle": "Bản cập nhật đến từ Microsoft Store",
     "storeDetail": "Đừng dùng tệp cài đặt .exe. Tệp này cài một ứng dụng thứ hai với dữ liệu riêng.",
-    "openStore": "Mở Store"
+    "openStore": "Mở Store",
+    "checksOffTitle": "Kiểm tra cập nhật đang tắt",
+    "checksOffDetail": "Máy chủ đặt FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Đã bị tắt bởi cài đặt máy chủ."
   },
   "search": {
     "tab": "Search",

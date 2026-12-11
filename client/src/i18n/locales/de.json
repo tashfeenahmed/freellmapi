@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Dein Konto darf sich nicht an diesem Dashboard anmelden.",
     "oidcErrorUnverifiedEmail": "Dein Identitätsanbieter muss deine E-Mail-Adresse vor der Anmeldung verifizieren.",
     "oidcErrorNoAccount": "Es existiert kein passendes Konto und die automatische Kontoerstellung ist deaktiviert.",
-    "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut."
+    "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut.",
+    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten."
   },
   "common": {
     "save": "Speichern",
@@ -180,14 +181,14 @@
     "updateNow": "Jetzt aktualisieren",
     "updatingContainer": "Das neue Image wird geladen und neu gestartet. Die Seite lädt neu, sobald FreeLLMAPI wieder da ist.",
     "updateNowFailed": "Der Updater hat die Anfrage nicht angenommen. Prüfen Sie, ob der watchtower-Container läuft.",
-    "updateNowTimeout": "FreeLLMAPI ist nach 5 Minuten nicht neu gestartet. Prüfen Sie die Logs des watchtower-Containers.",
     "injectSystemDate": "Systemdatum im Prompt",
     "injectSystemDateHelp": "Stellt dem System-Prompt das heutige UTC-Datum (YYYY-MM-DD) voran, damit Modelle bei der Websuche aktuelle Ergebnisse abrufen. Wird übersprungen, falls bereits ein Datum enthalten ist.",
     "injectSystemDateOff": "Aus",
     "injectSystemDateWebSearch": "Websuche",
     "injectSystemDateAlways": "Immer",
     "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
-    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern."
+    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern.",
+    "updateNowSlow": "Dauert länger als üblich. Die Seite lädt neu, sobald es fertig ist."
   },
   "models": {
     "title": "Modelle",
@@ -953,7 +954,9 @@
         "errorBusy": "Gerade erstellen viele Leute ihr Wrapped. Versuche es in ein paar Minuten erneut.",
         "errorSend": "Der Wrapped-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
       }
-    }
+    },
+    "loadFailedTitle": "Analysen konnten nicht geladen werden",
+    "loadFailedDescription": "Der Server hat nicht geantwortet. Ihre Daten sind sicher."
   },
   "logs": {
     "title": "Protokoll",
@@ -1419,7 +1422,10 @@
     "offline": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
     "storeTitle": "Updates kommen aus dem Microsoft Store",
     "storeDetail": "Verwenden Sie nicht das Setup (.exe). Es installiert eine zweite App mit eigenen Daten.",
-    "openStore": "Store öffnen"
+    "openStore": "Store öffnen",
+    "checksOffTitle": "Update-Prüfungen sind aus",
+    "checksOffDetail": "Der Server setzt FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Durch die Servereinstellung ausgeschaltet."
   },
   "search": {
     "tab": "Search",

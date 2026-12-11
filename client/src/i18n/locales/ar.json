@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "حسابك غير مصرح له بتسجيل الدخول إلى لوحة التحكم هذه.",
     "oidcErrorUnverifiedEmail": "يجب أن يتحقق موفر الهوية من بريدك الإلكتروني قبل تسجيل الدخول.",
     "oidcErrorNoAccount": "لا يوجد حساب مطابق والإنشاء التلقائي للحسابات معطّل.",
-    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى."
+    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى.",
+    "serverUnreachableNotice": "تعذّر الوصول إلى الخادم. يبقى عملك في هذه الصفحة محفوظًا."
   },
   "common": {
     "save": "حفظ",
@@ -180,14 +181,14 @@
     "updateNow": "حدّث الآن",
     "updatingContainer": "جارٍ سحب الصورة الجديدة وإعادة التشغيل. ستُعاد تحميل هذه الصفحة عند عودة FreeLLMAPI.",
     "updateNowFailed": "لم يقبل المحدِّث الطلب. تحقّق من أن حاوية watchtower تعمل.",
-    "updateNowTimeout": "لم يُعد FreeLLMAPI التشغيل بعد 5 دقائق. راجع سجلات حاوية watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
-    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة."
+    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة.",
+    "updateNowSlow": "يستغرق وقتًا أطول من المعتاد. ستُعاد تحميل الصفحة عند الانتهاء."
   },
   "models": {
     "title": "نماذج",
@@ -953,7 +954,9 @@
         "errorBusy": "كثير من الناس يُنشئون Wrapped الآن. حاول مرة أخرى بعد بضع دقائق.",
         "errorSend": "تعذّر الوصول إلى خدمة Wrapped. تحقق من اتصالك وحاول مرة أخرى."
       }
-    }
+    },
+    "loadFailedTitle": "تعذّر تحميل التحليلات",
+    "loadFailedDescription": "لم يستجب الخادم. بياناتك آمنة."
   },
   "logs": {
     "title": "السجلات",
@@ -1419,7 +1422,10 @@
     "offline": "تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.",
     "storeTitle": "تصل التحديثات من Microsoft Store",
     "storeDetail": "لا تستخدم ملف التثبيت ‎.exe. فهو يثبّت تطبيقًا ثانيًا ببيانات منفصلة.",
-    "openStore": "فتح المتجر"
+    "openStore": "فتح المتجر",
+    "checksOffTitle": "التحقق من التحديثات متوقف",
+    "checksOffDetail": "الخادم مضبوط على FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "أوقفه إعداد الخادم."
   },
   "search": {
     "tab": "Search",

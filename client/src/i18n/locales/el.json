@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Δεν είναι δυνατή η σύνδεση με τον διακομιστή. Η εργασία σας σε αυτή τη σελίδα διατηρείται."
   },
   "common": {
     "save": "Αποθήκευση",
@@ -180,14 +181,14 @@
     "updateNow": "Ενημέρωση τώρα",
     "updatingContainer": "Λήψη της νέας εικόνας και επανεκκίνηση. Η σελίδα θα φορτωθεί ξανά όταν επιστρέψει το FreeLLMAPI.",
     "updateNowFailed": "Το πρόγραμμα ενημέρωσης δεν δέχτηκε το αίτημα. Ελέγξτε ότι εκτελείται το κοντέινερ watchtower.",
-    "updateNowTimeout": "Το FreeLLMAPI δεν έχει επανεκκινηθεί μετά από 5 λεπτά. Ελέγξτε τα αρχεία καταγραφής του κοντέινερ watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Εμφάνιση μόνο μοντέλων που μπορούν να λειτουργήσουν τώρα",
-    "readyOnlyModelsHelp": "Οι εφαρμογές που φορτώνουν τη λίστα μοντέλων, όπως το Open WebUI, βλέπουν μόνο μοντέλα που μπορούν να δεχτούν αίτημα αυτή τη στιγμή. Ένα μοντέλο εμφανίζεται ξανά μόλις μπορεί. Μια εφαρμογή μπορεί ακόμη να ζητήσει την πλήρη λίστα."
+    "readyOnlyModelsHelp": "Οι εφαρμογές που φορτώνουν τη λίστα μοντέλων, όπως το Open WebUI, βλέπουν μόνο μοντέλα που μπορούν να δεχτούν αίτημα αυτή τη στιγμή. Ένα μοντέλο εμφανίζεται ξανά μόλις μπορεί. Μια εφαρμογή μπορεί ακόμη να ζητήσει την πλήρη λίστα.",
+    "updateNowSlow": "Διαρκεί περισσότερο από το συνηθισμένο. Η σελίδα θα φορτώσει ξανά μόλις ολοκληρωθεί."
   },
   "models": {
     "title": "Μοντέλα",
@@ -953,7 +954,9 @@
         "errorBusy": "Πολλοί φτιάχνουν το Wrapped τους τώρα. Δοκιμάστε ξανά σε λίγα λεπτά.",
         "errorSend": "Δεν ήταν δυνατή η σύνδεση με την υπηρεσία Wrapped. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά."
       }
-    }
+    },
+    "loadFailedTitle": "Δεν ήταν δυνατή η φόρτωση των αναλυτικών",
+    "loadFailedDescription": "Ο διακομιστής δεν απάντησε. Τα δεδομένα σας είναι ασφαλή."
   },
   "logs": {
     "title": "Καταγραφές",
@@ -1419,7 +1422,10 @@
     "offline": "Ελέγξτε τη σύνδεσή σας στο διαδίκτυο και δοκιμάστε ξανά.",
     "storeTitle": "Οι ενημερώσεις έρχονται από το Microsoft Store",
     "storeDetail": "Μη χρησιμοποιείτε το πρόγραμμα εγκατάστασης .exe. Εγκαθιστά δεύτερη εφαρμογή με ξεχωριστά δεδομένα.",
-    "openStore": "Άνοιγμα Store"
+    "openStore": "Άνοιγμα Store",
+    "checksOffTitle": "Οι έλεγχοι ενημερώσεων είναι απενεργοποιημένοι",
+    "checksOffDetail": "Ο διακομιστής ορίζει FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Απενεργοποιήθηκε από τη ρύθμιση του διακομιστή."
   },
   "search": {
     "tab": "Search",

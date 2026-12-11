@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ಸರ್ವರ್ ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ. ಈ ಪುಟದಲ್ಲಿನ ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಯುತ್ತದೆ."
   },
   "common": {
     "save": "ಉಳಿಸಿ",
@@ -180,14 +181,14 @@
     "updateNow": "ಈಗಲೇ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ",
     "updatingContainer": "ಹೊಸ ಇಮೇಜ್ ಎಳೆಯಲಾಗುತ್ತಿದೆ ಮತ್ತು ಮರುಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ. FreeLLMAPI ಮರಳಿದಾಗ ಈ ಪುಟ ಮರುಲೋಡ್ ಆಗುತ್ತದೆ.",
     "updateNowFailed": "ಅಪ್‌ಡೇಟರ್ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಲಿಲ್ಲ. watchtower ಕಂಟೇನರ್ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.",
-    "updateNowTimeout": "5 ನಿಮಿಷಗಳ ನಂತರವೂ FreeLLMAPI ಮರುಪ್ರಾರಂಭವಾಗಿಲ್ಲ. watchtower ಕಂಟೇನರ್ ಲಾಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ಈಗ ಚಲಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ",
-    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು."
+    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು.",
+    "updateNowSlow": "ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ಮುಗಿದಾಗ ಪುಟ ಮರುಲೋಡ್ ಆಗುತ್ತದೆ."
   },
   "models": {
     "title": "ಮಾದರಿಗಳು",
@@ -953,7 +954,9 @@
         "errorBusy": "ಈಗ ಹಲವರು ತಮ್ಮ Wrapped ತಯಾರಿಸುತ್ತಿದ್ದಾರೆ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "errorSend": "Wrapped ಸೇವೆಯನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
       }
-    }
+    },
+    "loadFailedTitle": "ವಿಶ್ಲೇಷಣೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ",
+    "loadFailedDescription": "ಸರ್ವರ್ ಉತ್ತರಿಸಲಿಲ್ಲ. ನಿಮ್ಮ ಡೇಟಾ ಸುರಕ್ಷಿತವಾಗಿದೆ."
   },
   "logs": {
     "title": "ಲಾಗ್‌ಗಳು",
@@ -1419,7 +1422,10 @@
     "offline": "ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "storeTitle": "ಅಪ್‌ಡೇಟ್‌ಗಳು Microsoft Store ನಿಂದ ಬರುತ್ತವೆ",
     "storeDetail": "ಸೆಟಪ್ .exe ಬಳಸಬೇಡಿ. ಅದು ಬೇರೆ ಡೇಟಾದೊಂದಿಗೆ ಎರಡನೇ ಆ್ಯಪ್ ಅನ್ನು ಸ್ಥಾಪಿಸುತ್ತದೆ.",
-    "openStore": "Store ತೆರೆಯಿರಿ"
+    "openStore": "Store ತೆರೆಯಿರಿ",
+    "checksOffTitle": "ಅಪ್‌ಡೇಟ್ ಪರಿಶೀಲನೆ ಆಫ್ ಆಗಿದೆ",
+    "checksOffDetail": "ಸರ್ವರ್‌ನಲ್ಲಿ FREELLMAPI_UPDATE_CHECK=off ಹೊಂದಿಸಲಾಗಿದೆ.",
+    "checksOffSwitch": "ಸರ್ವರ್ ಸೆಟ್ಟಿಂಗ್ ಇದನ್ನು ಆಫ್ ಮಾಡಿದೆ."
   },
   "search": {
     "tab": "Search",
