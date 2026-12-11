@@ -338,6 +338,14 @@ curl http://localhost:3001/v1/videos/generations \
 
 Request the virtual `fusion` model and the router fans your prompt out to a panel of diverse free models in parallel, then a judge model synthesizes one answer from the drafts. Panel, judge, and strategy are configurable on the dashboard's **Fusion** page or per request via the `fusion` field; each sub-call goes through normal routing, quotas, and analytics.
 
+The judge never fails the request. A pinned judge is tried first; if it fails or is slow, the judge continues on the normal fallback chain. Each judge attempt has a short time limit, so a slow model is skipped quickly. If no judge answers in time, you get the best single panel answer. The limits are settings keys, in milliseconds:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `fusion_judge_first_token_ms` | `30000` | A streamed judge attempt that sends nothing for this long is skipped. After the answer starts, a stream that stops for this long ends with the text it sent. |
+| `fusion_judge_attempt_ms` | `60000` | A non-streamed judge attempt must finish in this time. |
+| `fusion_judge_budget_ms` | `90000` | Total time for all judge attempts before the first text. After this, the best panel answer is returned. |
+
 ## Response headers
 
 Every response carries an `X-Routed-Via: <platform>/<model>` header so you can see which provider actually served each call. If a request fell over between providers, you'll also see `X-Fallback-Attempts: N` and `X-Fallback-Trail`, which names each hop that failed and why:
