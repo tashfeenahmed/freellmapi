@@ -222,6 +222,7 @@ export const EMBEDDING_PLATFORMS = new Set([
   'huggingface',
   'meganova',
   'voidai',
+  'munito',
   'cohere',
   'sealion',
   'speka',
@@ -262,13 +263,13 @@ async function openAiStyleEmbed(
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr', 'meganova', 'voidai'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr', 'meganova', 'voidai'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -280,7 +281,7 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform) && (
     j?.model !== modelId || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -570,6 +571,7 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
       catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
     case 'meganova':
+    case 'munito':
     case 'voidai': {
       const width = embeddingWidths[row.platform].get(row.model_id);
       if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);

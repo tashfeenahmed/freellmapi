@@ -358,6 +358,8 @@ export class OpenAICompatProvider extends BaseProvider {
   /** Requesty's Leanstral route rejects greedy sampling when temperature=0.
    * Omitting that value and supplying a neutral top_p keeps the caller's intent
    * deterministic enough while using the provider's supported sampling path. */
+  protected requestIdentity(_options?: CompletionOptions): Record<string, string> { return {}; }
+
   protected samplingForModel(modelId: string, options?: CompletionOptions): {
     temperature: number | undefined;
     topP: number | undefined;
@@ -509,6 +511,7 @@ export class OpenAICompatProvider extends BaseProvider {
         tool_choice: options?.tool_choice,
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
+        ...this.requestIdentity(options),
         stream: false,
       }),
       // 'request' bounds: the deadline covers the body read too, so a 200
@@ -672,6 +675,7 @@ export class OpenAICompatProvider extends BaseProvider {
         tool_choice: options?.tool_choice,
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
+        ...this.requestIdentity(options),
         stream: true,
         stream_options: options?.stream_options,
       }),

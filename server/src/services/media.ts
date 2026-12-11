@@ -559,7 +559,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1983,7 +1983,11 @@ async function callTranscriptionProvider(
     case 'electronhub':
     case 'ovh': {
       if (m.platform === 'ovh' && m.modelId === 'solaria-3') return nativeMediaResult(solariaTranscription(p));
-      if (m.platform === 'electronhub' && !['voxtral-mini-2602', 'deepgram-nova-3'].includes(m.modelId)) throw new MediaError('Unknown ElectronHub transcription model', 400);
+      if (m.platform === 'electronhub' && ![
+        'voxtral-mini-2602', 'deepgram-nova-3', 'whisper-large-v3-turbo', 'distil-whisper-large-v2',
+        'nvidia-parakeet-v3', 'grok-stt', 'assemblyai-universal-3-6-pro', 'deepgram-nova-2',
+        'speechmatics-standard', 'soniox-stt-rt-v4', 'google-latest-long', 'azure-fast',
+      ].includes(m.modelId)) throw new MediaError('Unknown ElectronHub transcription model', 400);
       if (m.platform === 'freeai' && m.modelId !== 'whisper') throw new MediaError('Unknown Free.ai transcription model', 400);
       if (m.platform === 'ovh' && !['whisper-large-v3', 'whisper-large-v3-turbo'].includes(m.modelId)) throw new MediaError('Unknown OVH transcription model', 400);
       const url = m.platform === 'freeai' ? `${FREEAI_BASE_URL}/v1/stt/transcribe/`
@@ -1998,7 +2002,7 @@ async function callTranscriptionProvider(
         if (p.prompt) form.append('prompt', p.prompt);
         if (p.temperature !== undefined) form.append('temperature', String(p.temperature));
       }
-      if (m.platform === 'cohere' || p.language) form.append('language', p.language || 'en');
+      if (m.platform === 'cohere' || (m.platform === 'electronhub' && m.modelId === 'assemblyai-universal-3-6-pro') || p.language) form.append('language', p.language || 'en');
       form.append('file', transcriptionBlob(p), p.filename);
       const r = await mediaFetch(url, m.platform, 'transcription', {
         method: 'POST', redirect: 'error', headers: m.platform === 'ovh' ? {} : bearerAuthHeader(key), body: form,
