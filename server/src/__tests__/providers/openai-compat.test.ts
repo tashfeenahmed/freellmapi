@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import dns from 'node:dns';
-import { OpenAICompatProvider, inBandCreditsError, inBandErrorEnvelope, usesMaxCompletionTokens, isMaxTokensUnsupportedError } from '../../providers/openai-compat.js';
+import { OpenAICompatProvider, inBandCreditsError, inBandErrorEnvelope, usesMaxCompletionTokens, isMaxTokensUnsupportedError, isReasoningReplayUnsupportedError } from '../../providers/openai-compat.js';
 import { stubPublicDns } from '../helpers/dns.js';
 
 // Fake relay hosts must resolve for the URL guard (#1875).
@@ -631,6 +631,66 @@ describe('OpenAICompatProvider', () => {
     for await (const _chunk of provider.streamChatCompletion('test', history, 'm')) { /* drain stream */ }
     expect(upstream).toHaveBeenCalledTimes(2);
     expect(history[1].reasoning_content).toBe('previous reasoning');
+  });
+
+  describe('400 that rejects replayed reasoning_content (#2394)', () => {
+    const history = [
+      { role: 'user' as const, content: 'Hi' },
+      { role: 'assistant' as const, content: 'Hello.', reasoning_content: 'previous reasoning' },
+      { role: 'user' as const, content: 'And now?' },
+    ];
+    const groqRelay400 = () => Response.json({ error: { message: `groq: {"error":{"message":"'messages.1' : for 'role:assistant' the following must be satisfied[('messages.1' : property 'reasoning_content' is unsupported)]","type":"invalid_request_error"}}` } }, { status: 400 });
+    const ok = (stream: boolean) => stream
+      ? new Response('data: {"id":"id","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}]}\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
+      : Response.json({ id: 'id', model: 'm', choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }] });
+
+    it.each([false, true])('retries once without reasoning_content when the upstream rejects it (stream: %s)', async (stream) => {
+      const sent: any[] = [];
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        const body = JSON.parse(String(init?.body));
+        sent.push(body);
+        return sent.length === 1 ? groqRelay400() : ok(stream);
+      });
+      const silvr = new OpenAICompatProvider({ platform: 'silvr', name: 'SilvR AI', baseUrl: 'https://api.silvrai.net/v1' });
+      if (stream) {
+        const chunks = await collect(silvr.streamChatCompletion('k', history, 'm'));
+        expect(chunks.map(c => c.choices?.[0]?.delta?.content ?? '').join('')).toBe('ok');
+      } else {
+        expect((await silvr.chatCompletion('k', history, 'm')).choices[0].message.content).toBe('ok');
+      }
+      expect(sent).toHaveLength(2);
+      expect(sent[0].messages[1].reasoning_content).toBe('previous reasoning');
+      expect(sent[1].messages[1]).toEqual({ role: 'assistant', content: 'Hello.' });
+      expect(sent[1].messages[0]).toEqual(history[0]);
+      expect(sent[1].messages[2]).toEqual(history[2]);
+      expect(history[1].reasoning_content).toBe('previous reasoning');
+    });
+
+    it('recognises the 1min.ai and Cerebras wordings and ignores unrelated 400s', () => {
+      expect(isReasoningReplayUnsupportedError(400, { error: { message: 'Unrecognized key: "reasoning_content"' } })).toBe(true);
+      expect(isReasoningReplayUnsupportedError(400, { error: { message: "property 'messages.1.assistant.reasoning_content' is unsupported" } })).toBe(true);
+      expect(isReasoningReplayUnsupportedError(400, {}, 'Unrecognized key: "reasoning_content"')).toBe(true);
+      expect(isReasoningReplayUnsupportedError(400, { error: { message: 'reasoning_content is required for this model' } })).toBe(false);
+      expect(isReasoningReplayUnsupportedError(400, { error: { message: "property 'top_k' is unsupported" } })).toBe(false);
+      expect(isReasoningReplayUnsupportedError(429, { error: { message: "property 'reasoning_content' is unsupported" } })).toBe(false);
+    });
+
+    it.each([false, true])('does not retry when no message carries reasoning_content (stream: %s)', async (stream) => {
+      const upstream = vi.spyOn(global, 'fetch').mockImplementation(async () => groqRelay400());
+      const silvr = new OpenAICompatProvider({ platform: 'silvr', name: 'SilvR AI', baseUrl: 'https://api.silvrai.net/v1' });
+      const plain = [{ role: 'user' as const, content: 'Hi' }];
+      const call = stream ? collect(silvr.streamChatCompletion('k', plain, 'm')) : silvr.chatCompletion('k', plain, 'm');
+      await expect(call).rejects.toThrow(/400/);
+      expect(upstream).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry an unrelated 400', async () => {
+      const upstream = vi.spyOn(global, 'fetch').mockImplementation(async () =>
+        Response.json({ error: { message: 'context length exceeded' } }, { status: 400 }));
+      const silvr = new OpenAICompatProvider({ platform: 'silvr', name: 'SilvR AI', baseUrl: 'https://api.silvrai.net/v1' });
+      await expect(silvr.chatCompletion('k', history, 'm')).rejects.toThrow(/400/);
+      expect(upstream).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('folds reasoning into content when content is empty (Ollama style — bare `reasoning` field)', async () => {
