@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Didelės",
     "thinkingBudget": "Mąstymo biudžetas",
     "errorTitle": "Užklausa atmesta",
+    "saveFailed": "Nepavyko išsaugoti šio pokalbio.",
     "attach": "Pridėti failus",
     "addMenu": "Add files and tools",
     "attachTooMany": "Prie vienos žinutės galite pridėti iki {count} failų.",

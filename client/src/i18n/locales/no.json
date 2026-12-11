@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Høy",
     "thinkingBudget": "Tenkebudsjett",
     "errorTitle": "Forespørselen ble avvist",
+    "saveFailed": "Kunne ikke lagre denne samtalen.",
     "attach": "Legg ved filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan legge ved opptil {count} filer per melding.",

@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Hoch",
     "thinkingBudget": "Denkbudget",
     "errorTitle": "Die Anfrage ist fehlgeschlagen",
+    "saveFailed": "Diese Unterhaltung konnte nicht gespeichert werden.",
     "attach": "Dateien anhängen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Sie können bis zu {count} Dateien pro Nachricht anhängen.",

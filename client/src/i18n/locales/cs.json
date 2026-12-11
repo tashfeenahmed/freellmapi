@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Vysoké",
     "thinkingBudget": "Rozpočet na přemýšlení",
     "errorTitle": "Žádost neúspěšná",
+    "saveFailed": "Tuto konverzaci se nepodařilo uložit.",
     "attach": "Připojit soubory",
     "addMenu": "Add files and tools",
     "attachTooMany": "Ke zprávě můžete připojit až {count} souborů.",

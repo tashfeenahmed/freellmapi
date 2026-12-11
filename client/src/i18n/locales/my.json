@@ -1033,6 +1033,7 @@
     "reasoningHigh": "မြင့်",
     "thinkingBudget": "စဉ်းစားမှု ဘတ်ဂျက်",
     "errorTitle": "တောင်းဆိုမှု မအောင်မြင်ပါ",
+    "saveFailed": "ဤစကားဝိုင်းကို သိမ်းဆည်း၍ မရပါ။",
     "attach": "ဖိုင်များ ပူးတွဲပါ",
     "addMenu": "Add files and tools",
     "attachTooMany": "မက်ဆေ့ခ်ျတစ်ခုလျှင် ဖိုင် {count} ခုအထိ ပူးတွဲနိုင်ပါသည်။",

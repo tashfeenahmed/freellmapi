@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Ridicat",
     "thinkingBudget": "Buget de gândire",
     "errorTitle": "Cerere eșuată",
+    "saveFailed": "Conversația nu a putut fi salvată.",
     "attach": "Atașează fișiere",
     "addMenu": "Add files and tools",
     "attachTooMany": "Poți atașa cel mult {count} fișiere per mesaj.",

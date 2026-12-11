@@ -1033,6 +1033,7 @@
     "reasoningHigh": "ខ្ពស់",
     "thinkingBudget": "ថវិកាគិត",
     "errorTitle": "សំណើបរាជ័យ",
+    "saveFailed": "មិនអាចរក្សាទុកការសន្ទនានេះបានទេ។",
     "attach": "ភ្ជាប់ឯកសារ",
     "addMenu": "Add files and tools",
     "attachTooMany": "អ្នកអាចភ្ជាប់ឯកសារបានរហូតដល់ {count} ក្នុងមួយសារ។",

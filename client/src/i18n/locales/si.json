@@ -1033,6 +1033,7 @@
     "reasoningHigh": "ඉහළ",
     "thinkingBudget": "සිතීමේ අයවැය",
     "errorTitle": "ඉල්ලීම අසාර්ථක විය",
+    "saveFailed": "මෙම සංවාදය සුරැකිය නොහැකි විය.",
     "attach": "ගොනු අමුණන්න",
     "addMenu": "Add files and tools",
     "attachTooMany": "එක් පණිවිඩයකට ගොනු {count}ක් දක්වා අමුණා ගත හැක.",

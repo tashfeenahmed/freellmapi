@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Cao",
     "thinkingBudget": "Ngân sách suy nghĩ",
     "errorTitle": "Yêu cầu không thành công",
+    "saveFailed": "Không thể lưu cuộc trò chuyện này.",
     "attach": "Đính kèm tệp",
     "addMenu": "Add files and tools",
     "attachTooMany": "Bạn có thể đính kèm tối đa {count} tệp cho mỗi tin nhắn.",

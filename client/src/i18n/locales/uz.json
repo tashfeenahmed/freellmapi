@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Yuqori",
     "thinkingBudget": "Fikrlash byudjeti",
     "errorTitle": "So‘rov bajarilmadi",
+    "saveFailed": "Bu suhbatni saqlab bo‘lmadi.",
     "attach": "Fayllarni biriktirish",
     "addMenu": "Add files and tools",
     "attachTooMany": "Har bir xabarga koʻpi bilan {count} ta fayl biriktirishingiz mumkin.",

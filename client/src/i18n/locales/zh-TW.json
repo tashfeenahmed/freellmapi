@@ -1033,6 +1033,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考預算",
     "errorTitle": "請求失敗",
+    "saveFailed": "無法儲存此對話。",
     "attach": "附加檔案",
     "addMenu": "Add files and tools",
     "attachTooMany": "每則訊息最多可附加 {count} 個檔案。",

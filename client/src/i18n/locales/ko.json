@@ -1033,6 +1033,7 @@
     "reasoningHigh": "높음",
     "thinkingBudget": "사고 토큰 예산",
     "errorTitle": "요청 실패",
+    "saveFailed": "이 대화를 저장하지 못했습니다.",
     "attach": "파일 첨부",
     "addMenu": "Add files and tools",
     "attachTooMany": "메시지당 최대 {count}개의 파일을 첨부할 수 있습니다.",

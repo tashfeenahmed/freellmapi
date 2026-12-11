@@ -1033,6 +1033,7 @@
     "reasoningHigh": "उच्च",
     "thinkingBudget": "सोचाइ बजेट",
     "errorTitle": "अनुरोध असफल भयो",
+    "saveFailed": "यो कुराकानी सेभ गर्न सकिएन।",
     "attach": "फाइलहरू संलग्न गर्नुहोस्",
     "addMenu": "Add files and tools",
     "attachTooMany": "तपाईं प्रति सन्देश {count} वटासम्म फाइल संलग्न गर्न सक्नुहुन्छ।",

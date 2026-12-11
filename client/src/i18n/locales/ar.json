@@ -1033,6 +1033,7 @@
     "reasoningHigh": "مرتفع",
     "thinkingBudget": "ميزانية التفكير",
     "errorTitle": "فشل الطلب",
+    "saveFailed": "تعذّر حفظ هذه المحادثة.",
     "attach": "إرفاق الملفات",
     "addMenu": "Add files and tools",
     "attachTooMany": "يمكنك إرفاق ما يصل إلى {count} ملفات لكل رسالة.",

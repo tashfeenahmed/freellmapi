@@ -1033,6 +1033,7 @@
     "reasoningHigh": "அதிகம்",
     "thinkingBudget": "சிந்தனை பட்ஜெட்",
     "errorTitle": "கோரிக்கை தோல்வியடைந்தது",
+    "saveFailed": "இந்த உரையாடலைச் சேமிக்க முடியவில்லை.",
     "attach": "கோப்புகளை இணைக்கவும்",
     "addMenu": "Add files and tools",
     "attachTooMany": "ஒரு செய்திக்கு அதிகபட்சம் {count} கோப்புகளை இணைக்கலாம்.",

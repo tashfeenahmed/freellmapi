@@ -1033,6 +1033,7 @@
     "reasoningHigh": "მაღალი",
     "thinkingBudget": "ფიქრის ბიუჯეტი",
     "errorTitle": "მოთხოვნა ვერ მოხერხდა",
+    "saveFailed": "ამ საუბრის შენახვა ვერ მოხერხდა.",
     "attach": "ფაილების მიმაგრება",
     "addMenu": "Add files and tools",
     "attachTooMany": "ერთ შეტყობინებაზე შეგიძლიათ მაქსიმუმ {count} ფაილის მიმაგრება.",

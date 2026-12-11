@@ -1033,6 +1033,7 @@
     "reasoningHigh": "زیاد",
     "thinkingBudget": "بودجه فکر کردن",
     "errorTitle": "درخواست ناموفق بود",
+    "saveFailed": "ذخیرهٔ این گفتگو ممکن نشد.",
     "attach": "پیوست فایل‌ها",
     "addMenu": "Add files and tools",
     "attachTooMany": "در هر پیام حداکثر می‌توانید {count} فایل پیوست کنید.",

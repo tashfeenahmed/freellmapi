@@ -1033,6 +1033,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考トークン上限",
     "errorTitle": "リクエストが失敗しました",
+    "saveFailed": "この会話を保存できませんでした。",
     "attach": "ファイルを添付",
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",

@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Високе",
     "thinkingBudget": "Бюджет на роздуми",
     "errorTitle": "Запит не виконано",
+    "saveFailed": "Не вдалося зберегти цю розмову.",
     "attach": "Прикріпити файли",
     "addMenu": "Add files and tools",
     "attachTooMany": "До одного повідомлення можна прикріпити не більше {count} файлів.",

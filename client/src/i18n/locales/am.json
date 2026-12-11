@@ -1033,6 +1033,7 @@
     "reasoningHigh": "ከፍተኛ",
     "thinkingBudget": "የማሰቢያ በጀት",
     "errorTitle": "ጥያቄ አልተሳካም",
+    "saveFailed": "ይህን ውይይት ማስቀመጥ አልተቻለም።",
     "attach": "ፋይሎችን ያያይዙ",
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",

@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Korkea",
     "thinkingBudget": "Ajattelubudjetti",
     "errorTitle": "Pyyntö epäonnistui",
+    "saveFailed": "Tätä keskustelua ei voitu tallentaa.",
     "attach": "Liitä tiedostoja",
     "addMenu": "Add files and tools",
     "attachTooMany": "Voit liittää enintään {count} tiedostoa viestiä kohden.",

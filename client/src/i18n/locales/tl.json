@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Mataas",
     "thinkingBudget": "Budget sa pag-iisip",
     "errorTitle": "Nabigo ang kahilingan",
+    "saveFailed": "Hindi ma-save ang usapang ito.",
     "attach": "Maglakip ng mga file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",

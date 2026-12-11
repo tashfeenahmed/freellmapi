@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Yüksek",
     "thinkingBudget": "Düşünme bütçesi",
     "errorTitle": "İstek başarısız oldu",
+    "saveFailed": "Bu sohbet kaydedilemedi.",
     "attach": "Dosya ekle",
     "addMenu": "Add files and tools",
     "attachTooMany": "Her mesajda en fazla {count} dosya ekleyebilirsiniz.",

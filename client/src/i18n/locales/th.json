@@ -1033,6 +1033,7 @@
     "reasoningHigh": "สูง",
     "thinkingBudget": "งบการคิด",
     "errorTitle": "คำขอล้มเหลว",
+    "saveFailed": "บันทึกการสนทนานี้ไม่ได้",
     "attach": "แนบไฟล์",
     "addMenu": "Add files and tools",
     "attachTooMany": "คุณแนบไฟล์ได้สูงสุด {count} ไฟล์ต่อหนึ่งข้อความ",

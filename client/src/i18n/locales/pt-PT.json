@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Alto",
     "thinkingBudget": "Orçamento de raciocínio",
     "errorTitle": "Pedido falhado",
+    "saveFailed": "Não foi possível guardar esta conversa.",
     "attach": "Anexar ficheiros",
     "addMenu": "Add files and tools",
     "attachTooMany": "Pode anexar até {count} ficheiros por mensagem.",

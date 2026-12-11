@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Високо",
     "thinkingBudget": "Бюджет за мислене",
     "errorTitle": "Заявката беше провалена",
+    "saveFailed": "Този разговор не можа да бъде запазен.",
     "attach": "Прикачване на файлове",
     "addMenu": "Add files and tools",
     "attachTooMany": "Може да прикачите до {count} файла на съобщение.",

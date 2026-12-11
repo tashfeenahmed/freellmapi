@@ -1033,6 +1033,7 @@
     "reasoningHigh": "גבוה",
     "thinkingBudget": "תקציב חשיבה",
     "errorTitle": "הבקשה נכשלה",
+    "saveFailed": "לא ניתן היה לשמור את השיחה הזו.",
     "attach": "צירוף קבצים",
     "addMenu": "Add files and tools",
     "attachTooMany": "אפשר לצרף עד {count} קבצים בכל הודעה.",

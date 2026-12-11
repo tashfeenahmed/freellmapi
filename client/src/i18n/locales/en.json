@@ -1092,6 +1092,7 @@
     "reasoningHigh": "High",
     "thinkingBudget": "Thinking budget",
     "errorTitle": "Request failed",
+    "saveFailed": "Couldn't save this conversation.",
     "attach": "Attach files",
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",

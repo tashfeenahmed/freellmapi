@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Høj",
     "thinkingBudget": "Tænkebudget",
     "errorTitle": "Anmodningen mislykkedes",
+    "saveFailed": "Samtalen kunne ikke gemmes.",
     "attach": "Vedhæft filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan vedhæfte op til {count} filer pr. besked.",

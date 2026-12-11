@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Hög",
     "thinkingBudget": "Tankebudget",
     "errorTitle": "Begäran avvisades",
+    "saveFailed": "Det gick inte att spara den här konversationen.",
     "attach": "Bifoga filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan bifoga upp till {count} filer per meddelande.",

@@ -61,6 +61,7 @@ import * as requestAttemptsPointer from '../migrations/20261201_000001_request_a
 import * as chainRetirementMark from '../migrations/20261203_000001_chain_retirement_mark.js';
 import * as chainKeywordRules from '../migrations/20261209_000001_chain_keyword_rules.js';
 import * as modelEgress from '../migrations/20261209_000002_model_egress.js';
+import * as playgroundAttachments from '../migrations/20261211_000001_playground_attachments.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -133,6 +134,7 @@ export const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attemp
 export const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
 export const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
 export const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
+export const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attachments.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -197,4 +199,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: CHAIN_RETIREMENT_MARK_FILENAME, module: chainRetirementMark },
   { filename: CHAIN_KEYWORD_RULES_FILENAME, module: chainKeywordRules },
   { filename: MODEL_EGRESS_FILENAME, module: modelEgress },
+  { filename: PLAYGROUND_ATTACHMENTS_FILENAME, module: playgroundAttachments },
 ];

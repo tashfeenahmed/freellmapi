@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Alto",
     "thinkingBudget": "Presupuesto de pensamiento",
     "errorTitle": "La solicitud falló",
+    "saveFailed": "No se pudo guardar esta conversación.",
     "attach": "Adjuntar archivos",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puedes adjuntar hasta {count} archivos por mensaje.",

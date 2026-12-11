@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Υψηλή",
     "thinkingBudget": "Προϋπολογισμός σκέψης",
     "errorTitle": "Το αίτημα απέτυχε",
+    "saveFailed": "Δεν ήταν δυνατή η αποθήκευση αυτής της συζήτησης.",
     "attach": "Επισύναψη αρχείων",
     "addMenu": "Add files and tools",
     "attachTooMany": "Μπορείτε να επισυνάψετε έως {count} αρχεία ανά μήνυμα.",

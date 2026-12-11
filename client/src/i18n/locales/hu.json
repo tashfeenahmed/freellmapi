@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Magas",
     "thinkingBudget": "Gondolkodási keret",
     "errorTitle": "Kérés meghiúsult",
+    "saveFailed": "Nem sikerült menteni ezt a beszélgetést.",
     "attach": "Fájlok csatolása",
     "addMenu": "Add files and tools",
     "attachTooMany": "Üzenetenként legfeljebb {count} fájlt csatolhatsz.",

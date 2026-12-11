@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Visoko",
     "thinkingBudget": "Proračun za razmišljanje",
     "errorTitle": "Zahtjev nije uspio",
+    "saveFailed": "Ovaj razgovor nije bilo moguće spremiti.",
     "attach": "Priloži datoteke",
     "addMenu": "Add files and tools",
     "attachTooMany": "Po poruci možete priložiti najviše {count} datoteka.",

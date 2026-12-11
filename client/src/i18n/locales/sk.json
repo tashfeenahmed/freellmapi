@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Vysoké",
     "thinkingBudget": "Rozpočet na premýšľanie",
     "errorTitle": "Žiadosť zlyhala",
+    "saveFailed": "Túto konverzáciu sa nepodarilo uložiť.",
     "attach": "Priložiť súbory",
     "addMenu": "Add files and tools",
     "attachTooMany": "K jednej správe môžete priložiť najviac {count} súborov.",

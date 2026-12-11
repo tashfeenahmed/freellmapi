@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Високо",
     "thinkingBudget": "Буџет за размишљање",
     "errorTitle": "Захтев није успео",
+    "saveFailed": "Овај разговор није могуће сачувати.",
     "attach": "Приложи датотеке",
     "addMenu": "Add files and tools",
     "attachTooMany": "По поруци можете приложити највише {count} датотека.",

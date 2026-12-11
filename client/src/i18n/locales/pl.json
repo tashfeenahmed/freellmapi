@@ -1033,6 +1033,7 @@
     "reasoningHigh": "Wysoki",
     "thinkingBudget": "Budżet myślenia",
     "errorTitle": "Żądanie nie powiodło się",
+    "saveFailed": "Nie udało się zapisać tej rozmowy.",
     "attach": "Załącz pliki",
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",
