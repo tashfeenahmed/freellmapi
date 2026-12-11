@@ -57,7 +57,7 @@ releaseLease(leaseId)  // finally 块里，幂等
 
 `inferQuotaPoolKey(platform, modelId)` → 形如 `openrouter::free`、`google::project`、`nvidia::credit-pool` 的字符串。供分析与路由把用量归到正确的共享桶。
 
-- 按平台的 `inferPoolForPlatform()` 把每个平台映射到其池键形态。只有单一共享免费池的聚合器（`routeway`、`bazaarlink`、`unorouter`、`orcarouter`、`xkiro`、`anyapi`、`navy`、`nara`、`sealion`、`aion`、`requesty`）得到一个池；`openrouter` 区分 `:free` 与 `:account`；其他默认为 `::account` 或 `::<modelId>`。
+- 按平台的 `inferPoolForPlatform()` 把每个平台映射到其池键形态。只有单一共享免费池的聚合器（`routeway`、`bazaarlink`、`unorouter`、`orcarouter`、`xkiro`、`anyapi`、`navy`、`nara`、`sealion`、`aion`、`requesty`、`vercel`）得到一个池；`openrouter` 区分 `:free` 与 `:account`；其他默认为 `::account` 或 `::<modelId>`。
 - `isSharedPool(platform)`（内部）对在整个账号上强制一个额度的平台为 true。`least-remaining` 密钥选择另行跳过池键以 `::account` 结尾的模型，因为每个密钥都报告同一个数字。
 - `provider-quota.ts` 还暴露 `getKeyQuotaHeadroom(platform)` → 对 `provider_quota_state` 带缓存、按平台过滤的读取（5s TTL，置信度 ≥ 0.7 底线，过期窗口视为满额），路由器的 `least-remaining` 策略读取它，按剩余预算给密钥排序。
 

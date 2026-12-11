@@ -2,13 +2,13 @@
 
 # 支持的平台
 
-[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **107 个成员**：
+[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **112 个成员**：
 
-- **105 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
-- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **106 个条目**；
+- **111 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
+- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **112 个条目**；
 - 再加 **`sambanova`**——保留在类型联合中但不再注册：它在 V23（2026 年 6 月）被移除，当时它的免费额度被永久收回（一次性 $5 试用额度用完后，每次聊天调用都返回 402「需要绑定支付方式」）。
 
-105 个内置平台中，**70 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**35 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
+112 个内置平台中，**75 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**36 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
 
 ## 目录
 
@@ -51,6 +51,7 @@
 | `ainative` | AINative Studio | 带密钥 | OpenAI 兼容 | 仅有付费套餐（Pro/Business/Enterprise，截至 2026-11 无免费额度，#2019）；新用户的设置清单不再推荐，已有密钥继续可用。 |
 | `aion` | Aion Labs | 带密钥 | OpenAI 兼容 | 无需信用卡的免费密钥；可用性在 30 天观察期之后交由目录管理。 |
 | `requesty` | Requesty | 带密钥 | OpenAI 兼容 | 路由端点位于 `router.requesty.ai/v1`；免费行随月度目录逐步纳入；免费档为所有免费模型共享每天 200 次请求。 |
+| `vercel` | Vercel AI Gateway | 带密钥 | OpenAI 兼容 | 免费档仅覆盖目录中的一部分模型，且每个模型的限流更低（达上限即 429），并包含每月 $5 额度，从首次请求开始；购买额度后账户转入付费档，月度免费额度不再适用（定价页最后更新于 2026-11-13）。`GET /v1/models` 公开（无密钥返回 200；2026-12-10 实测含 28 个嵌入模型），因此密钥校验探测 `/v1/credits`，缺失或无效密钥时返回 401。嵌入请求走 `/v1/embeddings`。目录行在托管目录中（目前是付费，30 天观察期后转免费）。 |
 | `navy` | NavyAI | 带密钥 | OpenAI 兼容 | 免费计划：每日 15 万词元、20 RPM；线上冒烟测试需要显式 User-Agent 头。 |
 | `nara` | NaraRouter | 带密钥 | OpenAI 兼容 | 免费计划额外要求 Telegram 频道/链接验证；2026 年 7 月 9 日做过线上探测。 |
 | `sealion` | SEA-LION (AI Singapore) | 带密钥 | OpenAI 兼容 | 第一方 API；Google 登录、无需信用卡、没有地区墙；循环免费档 10 RPM。 |
