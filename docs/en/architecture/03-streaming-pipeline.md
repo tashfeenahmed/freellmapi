@@ -190,7 +190,7 @@ Thin adapter over shared fallback loop:
 - Each sub-call routes through **normal path** (cooldowns, quotas, analytics).
 - Streaming: additive `_fusion` frames for panel/judge events, then judge's synthesis as normal content deltas.
 - Non-stream: structured-output enforcement on judge output (#516).
-- Failover: panel members fail over within their own chains; judge failure → fallback to best-of panel.
+- Failover: panel members fail over within their own chains. The judge (a pinned judge first, then the normal chain) runs under its own first-token, per-attempt and total time limits; judge failure → fallback to best-of panel.
 
 ---
 
