@@ -783,7 +783,7 @@ export default function AnalyticsPage() {
       />
 
       {loadFailed ? (
-        <div role="alert" className="flex flex-col items-center gap-3 rounded-3xl bg-destructive/10 px-6 py-12 text-center">
+        <div role="alert" className="flex flex-col items-center gap-3 px-6 py-12 text-center">
           <CircleAlert className="size-6 text-destructive" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t('analytics.loadFailedTitle')}</p>
