@@ -14,3 +14,4 @@ export * from './shell.js';
 export * from './jobs.js';
 export * from './learning.js';
 export * from './guardrails.js';
+export * from './custom-commands.js';

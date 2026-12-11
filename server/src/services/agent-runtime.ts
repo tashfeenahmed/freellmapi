@@ -299,15 +299,44 @@ async function nestedAgentsFiles(worktree: string): Promise<string[]> {
   }
 }
 
-function readInstructions(worktree: string): string {
-  const file = path.join(worktree, AGENTS_FILE);
-  try {
-    if (!existsSync(file) || statSync(file).size > 1_000_000) return '';
-    const text = readFileSync(file, 'utf8');
-    return text.length > MAX_INSTRUCTIONS_CHARS ? `${text.slice(0, MAX_INSTRUCTIONS_CHARS)}\n[... truncated]` : text;
-  } catch {
-    return '';
+/**
+ * Instruction files other agents read, in the order they are used. AGENTS.md
+ * comes first; CLAUDE.md (Claude Code) and GEMINI.md (Antigravity, Gemini CLI)
+ * are read too so a project set up for those tools works here unchanged.
+ */
+export const INSTRUCTION_FILES = [AGENTS_FILE, 'CLAUDE.md', 'GEMINI.md'];
+
+export function readInstructions(worktree: string): string {
+  const parts: string[] = [];
+  for (const name of INSTRUCTION_FILES) {
+    const file = path.join(worktree, name);
+    try {
+      if (!existsSync(file) || statSync(file).size > 1_000_000) continue;
+      const text = readFileSync(file, 'utf8').trim();
+      // AGENTS.md is the project's own; the others are labelled with where they came from.
+      if (text) parts.push(name === AGENTS_FILE ? text : `## From ${name}\n${text}`);
+    } catch {
+      // Unreadable: skip it.
+    }
   }
+  const all = parts.join('\n\n');
+  return all.length > MAX_INSTRUCTIONS_CHARS ? `${all.slice(0, MAX_INSTRUCTIONS_CHARS)}\n[... truncated]` : all;
+}
+
+// ── Plan mode ────────────────────────────────────────────────────────────────
+// While it is on, the agent may read and investigate but not change files or
+// run commands; it answers with a plan, and the user switches it off to let
+// the agent carry the plan out.
+
+const PLAN_MODE_PREFIX = 'agent_plan_mode:';
+const PLAN_MODE_BLOCKED = new Set(['write_file', 'edit_file', 'run_command', 'stop_command']);
+
+export function isPlanMode(sessionId: string): boolean {
+  return getSetting(`${PLAN_MODE_PREFIX}${sessionId}`) === '1';
+}
+
+export function setPlanMode(sessionId: string, on: boolean): void {
+  setSetting(`${PLAN_MODE_PREFIX}${sessionId}`, on ? '1' : '0');
 }
 
 function memoryScopes(session: AgentSessionRecord): string[] {
@@ -340,6 +369,7 @@ export async function promptFacts(session: AgentSessionRecord): Promise<PromptFa
     baseCommit: session.baseCommit,
     tree,
     projectInstructions: readInstructions(session.worktreePath),
+    planMode: isPlanMode(session.id),
     nestedInstructions: nested,
     knownCommands: topAgentCommands(scopeOf(session), 8).map((c) => c.command),
     gitStatus: capLines(status || '(clean)', 40),
@@ -400,6 +430,9 @@ function worktreeRelative(worktreePath: string, target: unknown): string | null 
 
 /** Why a guardrail refuses `call`, or null. File tools stay confined to the worktree elsewhere. */
 export function guardrailReason(session: AgentSessionRecord, guards: GuardrailSettings, call: ParsedToolCall): string | null {
+  if (PLAN_MODE_BLOCKED.has(call.name) && isPlanMode(session.id)) {
+    return 'plan mode is on, so files cannot be changed and commands cannot run. Investigate with the read-only tools, then reply with your plan and stop; the user turns plan mode off when the plan is approved';
+  }
   if (call.name === 'write_file' || call.name === 'edit_file') {
     const rel = worktreeRelative(session.worktreePath, call.arguments.path);
     if (!rel) return null;

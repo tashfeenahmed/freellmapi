@@ -36,7 +36,9 @@ import { isLoopbackRequest } from '../lib/loopback.js';
 import {
   BUILT_IN_BLOCKS,
   BUILT_IN_PROTECTED_PATHS,
+  CHECK_PREFIX,
   WorkspaceEscapeError,
+  listCustomCommands,
   listJobs,
   parseGuardrails,
   pickVerifyCommand,
@@ -69,6 +71,9 @@ import {
   GLOBAL_SCOPE,
   getGuardrails,
   isBusy,
+  isPlanMode,
+  ATTACHED_MARKER,
+  setPlanMode,
   saveGuardrails,
   resolveApproval,
   resolveQuestion,
@@ -151,6 +156,8 @@ function toDTO(s: AgentSessionRecord) {
     worktreePath: s.worktreePath,
     /** Where the agent works: its own git worktree, directly in a plain folder, or nowhere (an older chat). */
     kind: isFolderSession(s) ? 'folder' : s.worktreePath ? 'worktree' : 'chat',
+    /** Plan mode: the agent investigates and proposes, and may not change anything. */
+    planMode: isPlanMode(s.id),
     branch: s.branch,
     baseCommit: s.baseCommit,
     allowCommands: s.allowCommands,
@@ -400,6 +407,7 @@ const patchSchema = z.object({
   model: z.string().trim().min(1).max(256).optional(),
   projectId: z.string().trim().max(128).optional(),
   allowCommands: z.boolean().optional(),
+  planMode: z.boolean().optional(),
 });
 
 agentRouter.get('/sessions', (_req: Request, res: Response) => {
@@ -462,7 +470,10 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   if (parsed.data.projectId !== undefined && projectIdOrFail(parsed.data.projectId, res) === undefined) return;
-  res.json(toDTO(updateAgentSession(session.id, parsed.data)));
+  const { planMode, ...fields } = parsed.data;
+  // Read by the guardrail on every call, so it applies from the next tool call on.
+  if (planMode !== undefined) setPlanMode(session.id, planMode);
+  res.json(toDTO(updateAgentSession(session.id, fields)));
 });
 
 agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
@@ -519,6 +530,51 @@ agentRouter.post('/sessions/:id/prompt', (req: Request, res: Response) => {
     return fail(res, 409, 'session_busy', 'The agent is still working on this session.');
   }
   res.status(202).json({ status: 'running' });
+});
+
+/** `ordinal`: which of the user's own messages, from 0, not counting the harness's checks. */
+const rewindSchema = z.object({ ordinal: z.number().int().min(0) });
+
+function isUserPrompt(m: AgentMessage): boolean {
+  return m.role === 'user' && typeof m.content === 'string' && !m.content.startsWith(CHECK_PREFIX);
+}
+
+/** What the user typed: the prompt without the files the runtime attached to it. */
+function promptText(content: string): string {
+  const at = content.indexOf(ATTACHED_MARKER);
+  return at === -1 ? content : content.slice(0, at);
+}
+
+/**
+ * Rewind the conversation to just before one of the user's messages, so it can
+ * be edited and sent again. Files are left as they are: the Changes panel
+ * keeps or undoes them. Answers with the session and the rewound prompt.
+ */
+agentRouter.post('/sessions/:id/rewind', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  const parsed = rewindSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  if (isBusy(session)) {
+    return fail(res, 409, 'session_busy', 'Stop the agent before rewinding the conversation.');
+  }
+  let seen = -1;
+  const index = session.messages.findIndex((m) => isUserPrompt(m) && ++seen === parsed.data.ordinal);
+  if (index === -1) return fail(res, 400, 'invalid_request_error', 'ordinal: there is no such message');
+  const target = session.messages[index];
+  if (typeof target.content !== 'string') return fail(res, 400, 'invalid_request_error', 'ordinal: there is no such message');
+  // A summary that covers messages being removed no longer describes the conversation.
+  const contextPatch = session.contextStart > index ? { contextStart: 0, digest: '' } : {};
+  const updated = updateAgentSession(session.id, { messages: session.messages.slice(0, index), ...contextPatch });
+  res.json({ session: { ...toDTO(updated), messages: updated.messages }, prompt: promptText(target.content) });
+});
+
+// ── Custom commands ──────────────────────────────────────────────────────────
+
+agentRouter.get('/sessions/:id/commands', (req: Request, res: Response) => {
+  const session = sessionOr404(req, res);
+  if (!session) return;
+  res.json({ commands: session.worktreePath && !worktreeMissing(session) ? listCustomCommands(session.worktreePath) : [] });
 });
 
 agentRouter.post('/sessions/:id/approval', (req: Request, res: Response) => {

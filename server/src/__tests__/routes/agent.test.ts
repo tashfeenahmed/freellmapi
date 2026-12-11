@@ -7,7 +7,8 @@ import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, createAgentSession, updateAgentSession, getUnifiedApiKey } from '../../db/index.js';
 import { loadConfig } from '../../lib/config.js';
-import { commandNeedsApproval, guardrailReason, runtimeLimits } from '../../services/agent-runtime.js';
+import { commandNeedsApproval, guardrailReason, readInstructions, runtimeLimits } from '../../services/agent-runtime.js';
+import { expandCommand } from '../../agent/index.js';
 import { addAgentCommandRule } from '../../db/index.js';
 import { parseGuardrails } from '../../agent/index.js';
 import { dependenciesMissing } from '../../routes/agent.js';
@@ -1057,6 +1058,78 @@ describe('dependency notice', () => {
       expect(dependenciesMissing(dir)).toBe(true);
       fs.mkdirSync(path.join(dir, 'node_modules'));
       expect(dependenciesMissing(dir)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Claude Code style session features', () => {
+  it('plan mode refuses changes until it is turned off', async () => {
+    const { session } = await createSession();
+    expect(session.planMode).toBe(false);
+    const on = await api('PATCH', `/api/agent/sessions/${session.id}`, { planMode: true });
+    expect(on.status).toBe(200);
+    expect(on.body.planMode).toBe(true);
+
+    const guards = parseGuardrails(undefined);
+    const call = (name: string, args: Record<string, unknown>) => ({ id: 'c', name, arguments: args });
+    expect(guardrailReason(session, guards, call('write_file', { path: 'a.txt', content: '' }))).toMatch(/plan mode is on/);
+    expect(guardrailReason(session, guards, call('run_command', { command: 'npm test' }))).toMatch(/plan mode is on/);
+    expect(guardrailReason(session, guards, call('read_file', { path: 'a.txt' }))).toBeNull();
+
+    const off = await api('PATCH', `/api/agent/sessions/${session.id}`, { planMode: false });
+    expect(off.body.planMode).toBe(false);
+    expect(guardrailReason(session, guards, call('write_file', { path: 'a.txt', content: '' }))).toBeNull();
+  }, GIT_TIMEOUT);
+
+  it('rewinds to before one of the user\'s messages and hands back its text', async () => {
+    const { session } = await createSession();
+    updateAgentSession(session.id, {
+      messages: [
+        { role: 'user', content: 'first' },
+        { role: 'assistant', content: 'ok' },
+        { role: 'user', content: '[Harness check] `npm test` failed' },
+        { role: 'user', content: 'second\n\n[Attached files]\n--- a.txt ---\nx' },
+        { role: 'assistant', content: 'done' },
+      ],
+      contextStart: 4,
+      digest: 'summary',
+    });
+    expect((await api('POST', `/api/agent/sessions/${session.id}/rewind`, { ordinal: 2 })).status).toBe(400);
+    const res = await api('POST', `/api/agent/sessions/${session.id}/rewind`, { ordinal: 1 });
+    expect(res.status).toBe(200);
+    expect(res.body.prompt).toBe('second');
+    expect(res.body.session.messages.map((m: any) => m.content)).toEqual(['first', 'ok', '[Harness check] `npm test` failed']);
+    expect(res.body.session.contextStart).toBe(0);
+  }, GIT_TIMEOUT);
+
+  it('lists project commands from the Claude Code and Antigravity folders', async () => {
+    const { session } = await createSession();
+    const wt = session.worktreePath;
+    fs.mkdirSync(path.join(wt, '.claude', 'commands'), { recursive: true });
+    fs.mkdirSync(path.join(wt, '.agent', 'workflows'), { recursive: true });
+    fs.writeFileSync(path.join(wt, '.claude', 'commands', 'fix-issue.md'), '---\ndescription: Fix a GitHub issue\n---\nFix issue $ARGUMENTS and add a test.\n');
+    fs.writeFileSync(path.join(wt, '.agent', 'workflows', 'release.md'), '# Cut a release\nBump the version and update the changelog.\n');
+    fs.writeFileSync(path.join(wt, '.agent', 'workflows', 'Bad Name.md'), 'ignored');
+    const res = await api('GET', `/api/agent/sessions/${session.id}/commands`);
+    expect(res.body.commands.map((c: any) => [c.name, c.description, c.source])).toEqual([
+      ['fix-issue', 'Fix a GitHub issue', '.claude/commands/fix-issue.md'],
+      ['release', 'Cut a release', '.agent/workflows/release.md'],
+    ]);
+    expect(expandCommand(res.body.commands[0].body, '#42')).toBe('Fix issue #42 and add a test.');
+    expect(expandCommand(res.body.commands[1].body, 'v2')).toContain('changelog.\n\nv2');
+  }, GIT_TIMEOUT);
+
+  it('reads CLAUDE.md and GEMINI.md next to AGENTS.md', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellm-instr-'));
+    try {
+      expect(readInstructions(dir)).toBe('');
+      fs.writeFileSync(path.join(dir, 'CLAUDE.md'), 'Use pnpm.');
+      expect(readInstructions(dir)).toBe('## From CLAUDE.md\nUse pnpm.');
+      fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'Run tests first.');
+      fs.writeFileSync(path.join(dir, 'GEMINI.md'), 'Be brief.');
+      expect(readInstructions(dir)).toBe('Run tests first.\n\n## From CLAUDE.md\nUse pnpm.\n\n## From GEMINI.md\nBe brief.');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

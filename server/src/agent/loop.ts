@@ -13,7 +13,6 @@ import type {
   OpenAIToolCall,
   ParsedToolCall,
   TodoItem,
-  TokenUsage,
   ToolContext,
   ToolResult,
 } from './types.js';

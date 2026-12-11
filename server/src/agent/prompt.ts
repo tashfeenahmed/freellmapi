@@ -5,6 +5,12 @@
 import type { TodoItem } from './types.js';
 import { renderTodos } from './compaction.js';
 
+const PLAN_MODE_NOTE = `The user wants a plan before any change. Read, search and research as much as you need, but do not edit files or run commands (they are refused). Then reply with:
+1. What you found, briefly, with file paths.
+2. A numbered plan of the changes, each step naming the files it touches.
+3. How you will check the result.
+Then stop and wait. The user turns plan mode off to let you carry the plan out.`;
+
 const WORKTREE_INTRO = "working in a private copy (a git worktree on its own branch) of the user's repository.";
 const FOLDER_INTRO = "working directly in one of the user's folders.";
 
@@ -49,7 +55,9 @@ export interface PromptFacts {
   repoPath?: string;
   /** Top-level layout of the repository. */
   tree?: string;
-  /** Contents of AGENTS.md at the root, already capped. */
+  /** Plan mode: investigate and propose, change nothing. */
+  planMode?: boolean;
+  /** Contents of AGENTS.md (and CLAUDE.md, GEMINI.md) at the root, already capped. */
   projectInstructions?: string;
   /** Paths of nested AGENTS.md files. */
   nestedInstructions?: string[];
@@ -99,7 +107,7 @@ export function buildSystemPrompt(facts: PromptFacts): string {
 
   return [
     facts.folder ? WORKING_GUIDE.replace(WORKTREE_INTRO, FOLDER_INTRO) : WORKING_GUIDE,
-    section('Project instructions (AGENTS.md)', (facts.projectInstructions ?? '') + nested),
+    section('Project instructions', (facts.projectInstructions ?? '') + nested),
     section('Memory', [memory, commands].filter(Boolean).join('\n\n')),
     section('Environment', env),
     section('Repository layout', facts.tree ? `\`\`\`text\n${facts.tree}\n\`\`\`` : ''),
@@ -109,5 +117,6 @@ export function buildSystemPrompt(facts: PromptFacts): string {
     ),
     section('Current plan', facts.todos?.length ? renderTodos(facts.todos) : ''),
     section('Background commands running', facts.jobs?.length ? facts.jobs.map((j) => `- ${j}`).join('\n') : ''),
+    section('Plan mode is on', facts.planMode ? PLAN_MODE_NOTE : ''),
   ].join('');
 }
