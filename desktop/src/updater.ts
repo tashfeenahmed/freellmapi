@@ -155,6 +155,22 @@ export function initUpdater(options: UpdaterHooks): void {
   });
   autoUpdater.on('update-downloaded', (info) => {
     setState({ phase: 'ready', version: info.version });
+    // macOS: Squirrel.Mac is armed to install on quit when the download
+    // finishes — MacUpdater reads autoInstallOnAppQuit here and has no quit
+    // handler — so the backup has to run at download time there, and a
+    // failed backup must keep the install from being armed (#2387).
+    if (process.platform === 'darwin') {
+      try {
+        backup();
+        // This copy only decides whether Squirrel gets armed; the quit that
+        // installs takes a fresh backup, so data written between the download
+        // and the quit is saved too (#2387).
+        backedUp = false;
+      } catch (err) {
+        console.warn('[updater] backup before the macOS quit-time install failed:', err);
+        autoUpdater.autoInstallOnAppQuit = false;
+      }
+    }
     if (Notification.isSupported()) {
       const locale = options.getLocale();
       new Notification({
@@ -179,7 +195,14 @@ export function initUpdater(options: UpdaterHooks): void {
     try {
       backup();
     } catch (err) {
+      // A failed backup must not install over data it could not save — the
+      // same rule installUpdate() already enforces. With the flag off, this
+      // quit leaves the update uninstalled; it installs after it is
+      // downloaded again on a later run, or from the Restart button (#2387).
+      // (On macOS Squirrel is already armed from the download, so the
+      // install still happens there, over the download-time backup.)
       console.warn('[updater] backup before the quit-time install failed:', err);
+      autoUpdater.autoInstallOnAppQuit = false;
     }
   });
 
