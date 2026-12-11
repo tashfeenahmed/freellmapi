@@ -303,7 +303,11 @@ export default function FusionPage() {
               <h2 className="text-sm font-medium">{t('fusion.exposePanel')}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{t('fusion.exposePanelHelp')}</p>
             </div>
-            <Switch checked={exposePanel} onCheckedChange={setExposePanel} />
+            <Switch
+            checked={exposePanel}
+            onCheckedChange={setExposePanel}
+            aria-label={t('fusion.exposePanel')}
+          />
           </section>
 
           {/* Usage hint */}

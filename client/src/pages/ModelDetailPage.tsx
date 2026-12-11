@@ -532,15 +532,30 @@ function ProviderSettingsRow({
           onChange={value => setField('contextWindow', value)}
         />
         <label className="flex h-8 items-center gap-2 text-xs">
-          <Switch size="sm" checked={form.supportsTools} onCheckedChange={value => setField('supportsTools', value)} />
+          <Switch
+            size="sm"
+            checked={form.supportsTools}
+            onCheckedChange={value => setField('supportsTools', value)}
+            aria-label={t('models.tools')}
+          />
           <FieldLabel text={t('models.tools')} overridden={overridden.has('supportsTools')} />
         </label>
         <label className="flex h-8 items-center gap-2 text-xs">
-          <Switch size="sm" checked={form.supportsVision} onCheckedChange={value => setField('supportsVision', value)} />
+          <Switch
+            size="sm"
+            checked={form.supportsVision}
+            onCheckedChange={value => setField('supportsVision', value)}
+            aria-label={t('models.vision')}
+          />
           <FieldLabel text={t('models.vision')} overridden={overridden.has('supportsVision')} />
         </label>
         <label className="flex h-8 items-center gap-2 text-xs">
-          <Switch size="sm" checked={form.fallbackEnabled} onCheckedChange={value => setField('fallbackEnabled', value)} />
+          <Switch
+            size="sm"
+            checked={form.fallbackEnabled}
+            onCheckedChange={value => setField('fallbackEnabled', value)}
+            aria-label={t('models.inFallback')}
+          />
           <span>{t('models.inFallback')}</span>
         </label>
         <div className="flex items-center justify-end gap-1">
