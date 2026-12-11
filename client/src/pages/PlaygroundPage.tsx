@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react'
+import { HandoffButton } from '@/components/agent-workbench/HandoffButton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
@@ -1294,6 +1295,14 @@ export default function PlaygroundPage() {
             addFiles([...e.dataTransfer.files])
           }}
         >
+          {/* Empty (and hidden) when the workbench is unavailable here. */}
+          <div className="mb-1 flex justify-end empty:hidden">
+            <HandoffButton
+              messages={messages}
+              title={conversations.find(c => c.id === conversationId)?.title || autoTitle(messages)}
+              disabled={loading}
+            />
+          </div>
           {attachments.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {attachments.map(a => (

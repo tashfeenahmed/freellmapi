@@ -1,7 +1,17 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { I18nProvider } from '@/i18n'
+import { ThemeContext } from '@/theme-context'
+import { apiFetch } from '@/lib/api'
+import { SettingsDialog } from './settings-dialog'
+
+vi.mock('@/lib/api', () => ({ apiFetch: vi.fn(), getToken: () => null }))
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const source = readFileSync(path.join(here, 'settings-dialog.tsx'), 'utf8')
@@ -48,5 +58,52 @@ describe('settings dialog i18n', () => {
     for (const [, , tKey] of sections) {
       expect(typeof lookup(`settings.${tKey}`), `missing settings.${tKey}`).toBe('string')
     }
+  })
+})
+
+describe('agent workbench switch', () => {
+  beforeAll(() => {
+    ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  })
+  afterEach(() => { document.body.innerHTML = '' })
+
+  it('PUTs {enabled:true} and refreshes the workbench status', async () => {
+    let enabled = false
+    vi.mocked(apiFetch).mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/settings/enable-agent') {
+        if (init?.method === 'PUT') enabled = JSON.parse(init.body as string).enabled
+        return { enabled }
+      }
+      return {}
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const theme = { theme: 'system' as const, setTheme: () => {}, resolvedDark: false }
+    const flush = async () => { for (let i = 0; i < 5; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
+    act(() => root.render(
+      createElement(QueryClientProvider, { client },
+        createElement(ThemeContext.Provider, { value: theme },
+          createElement(I18nProvider, {
+            initialLocale: 'en',
+            children: createElement(SettingsDialog, { open: true, onOpenChange: () => {} }),
+          }))),
+    ))
+    await flush()
+    const toggle = document.body.querySelector<HTMLElement>('[role="switch"][aria-label="Agent workbench"]')
+    expect(toggle).not.toBeNull()
+    expect(toggle!.getAttribute('aria-checked')).toBe('false')
+    expect(document.body.querySelector('button[aria-label$="Only works from this computer."]')).not.toBeNull()
+    act(() => { toggle!.click() })
+    await flush()
+    const puts = vi.mocked(apiFetch).mock.calls.filter(([, init]) => init?.method === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0][0]).toBe('/api/settings/enable-agent')
+    expect(JSON.parse(puts[0][1]!.body as string)).toEqual({ enabled: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['agent', 'status'] })
+    expect(document.body.querySelector('[role="switch"][aria-label="Agent workbench"]')!.getAttribute('aria-checked')).toBe('true')
+    act(() => root.unmount())
   })
 })

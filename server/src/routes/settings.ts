@@ -26,6 +26,7 @@ import {
 } from '../services/compression/config.js';
 import { getHeadroomThresholds, setHeadroomThresholds, getTaskWeightShare, setTaskWeightShare, getMinReliabilityFloor, setMinReliabilityFloor, isProviderMomentAttributionEnabled, setProviderMomentAttribution } from '../services/router.js';
 import { MCP_ENABLED_SETTING, isMcpServerEnabled } from './mcp.js';
+import { AGENT_ENABLED_SETTING, isAgentEnabled } from './agent.js';
 import { z } from 'zod';
 import { getAppVersion } from '../lib/app-version.js';
 import {
@@ -206,6 +207,24 @@ settingsRouter.put('/enable-mcp', (req: Request, res: Response) => {
     return;
   }
   setSetting(MCP_ENABLED_SETTING, parsed.data.enabled ? '1' : '0');
+  res.json({ enabled: parsed.data.enabled });
+});
+
+// Agent Workbench switch. Off unless the operator turns it on here: the agent
+// edits local repositories and can run shell commands on this machine.
+settingsRouter.get('/enable-agent', (_req: Request, res: Response) => {
+  res.json({ enabled: isAgentEnabled() });
+});
+
+const enableAgentSchema = z.object({ enabled: z.boolean() });
+
+settingsRouter.put('/enable-agent', (req: Request, res: Response) => {
+  const parsed = enableAgentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: 'Invalid agent setting: enabled must be a boolean.', type: 'invalid_request_error' } });
+    return;
+  }
+  setSetting(AGENT_ENABLED_SETTING, parsed.data.enabled ? '1' : '0');
   res.json({ enabled: parsed.data.enabled });
 });
 

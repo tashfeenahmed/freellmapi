@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nProvider } from '@/i18n'
 import { ThemeProvider } from '@/theme'
 import { SettingsDialog } from './settings-dialog'
@@ -70,12 +71,16 @@ describe('SettingsDialog — system date injection (#1931)', () => {
       return json({}, 200)
     }))
 
+    // The dialog's agent switch reads through react-query.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     act(() => root.render(
-      <ThemeProvider>
-        <I18nProvider initialLocale="en">
-          <SettingsDialog open onOpenChange={() => {}} />
-        </I18nProvider>
-      </ThemeProvider>,
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <I18nProvider initialLocale="en">
+            <SettingsDialog open onOpenChange={() => {}} />
+          </I18nProvider>
+        </ThemeProvider>
+      </QueryClientProvider>,
     ))
 
     const group = () => document.querySelector('[role="radiogroup"][aria-label="System date in prompt"]')!
