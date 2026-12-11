@@ -70,9 +70,13 @@ describe('opening the dashboard at launch (#1353)', () => {
     expect(shouldOpenDashboardOnLaunch('win32', { trayBuilt: true, welcomedBefore: true })).toBe(false);
   });
 
-  it('leaves macOS and Linux launching quietly into the tray', () => {
+  it('opens it once on a first Linux launch too: a built tray is not proof it is visible (most desktops need an AppIndicator extension)', () => {
+    expect(shouldOpenDashboardOnLaunch('linux', { trayBuilt: true, welcomedBefore: false })).toBe(true);
+    expect(shouldOpenDashboardOnLaunch('linux', { trayBuilt: true, welcomedBefore: true })).toBe(false);
+  });
+
+  it('leaves macOS launching quietly into the tray', () => {
     expect(shouldOpenDashboardOnLaunch('darwin', { trayBuilt: true, welcomedBefore: false })).toBe(false);
-    expect(shouldOpenDashboardOnLaunch('linux', { trayBuilt: true, welcomedBefore: false })).toBe(false);
   });
 
   it('always opens it when the tray could not be built, since nothing else is visible', () => {

@@ -54,10 +54,16 @@ export function trayMenuOffersPopover(platform: NodeJS.Platform): boolean {
 // the user sees the app is up; after that the tray is the way in. A tray that
 // failed to build leaves no other visible entry point, so that case opens it
 // on every platform and every launch.
+//
+// Linux gets the same treatment: a Tray() construction that does not throw is
+// not proof the user can see it. Most distros (stock GNOME/Wayland included)
+// ship no systray/AppIndicator host at all unless an extension is installed,
+// so the icon silently has nowhere to render and the app looks like it never
+// launched (reported as "install hoy, but open hoy na").
 export function shouldOpenDashboardOnLaunch(
   platform: NodeJS.Platform,
   opts: { trayBuilt: boolean; welcomedBefore: boolean },
 ): boolean {
   if (!opts.trayBuilt) return true;
-  return platform === 'win32' && !opts.welcomedBefore;
+  return (platform === 'win32' || platform === 'linux') && !opts.welcomedBefore;
 }

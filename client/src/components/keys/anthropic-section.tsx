@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -40,7 +40,13 @@ export function AnthropicSection() {
   })
 
   const [draft, setDraft] = useState<AnthropicMap | null>(null)
-  useEffect(() => { if (mapData?.map) setDraft(mapData.map) }, [mapData])
+  // Seeds (and re-seeds, after a save invalidates the query) the draft from
+  // the loaded map, without clobbering edits the user is mid-way through.
+  const [loadedMap, setLoadedMap] = useState<AnthropicMap | null>(null)
+  if (mapData?.map && mapData.map !== loadedMap) {
+    setLoadedMap(mapData.map)
+    setDraft(mapData.map)
+  }
 
   const save = useMutation({
     mutationFn: (map: AnthropicMap) => apiFetch('/api/settings/anthropic-map', { method: 'PUT', body: JSON.stringify(map) }),

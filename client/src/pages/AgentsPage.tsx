@@ -1,5 +1,6 @@
 import { useRecentAgents } from './useRecentAgents'
-import { DesktopAgentsPage, desktopAgentBridge } from './DesktopAgentsPage'
+import { DesktopAgentsPage } from './DesktopAgentsPage'
+import { desktopAgentBridge } from '@/lib/desktop-agent-bridge'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink, Globe } from 'lucide-react'

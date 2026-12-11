@@ -111,7 +111,13 @@ appx:
   artifactName: "${productName}-Store-${version}.msix"
 linux:
   category: Development;Utility;
-  icon: assets/appicon_1024.png # electron-builder can automatically scale PNGs
+  # A folder of pre-sized PNGs, not the single 1024px source: given one file,
+  # electron-builder copies it through as-is instead of deriving the hicolor
+  # set from it, which lands the icon in a size directory hicolor's own
+  # index.theme never declares — invisible to GNOME Shell's taskbar/dock/
+  # Activities and to App Center alike (#2360). scripts/gen-icons.mjs renders
+  # this folder from the same source as appicon_1024.png.
+  icon: assets/icons
   target:
     - target: AppImage
       arch:
@@ -125,6 +131,24 @@ linux:
     - target: rpm
       arch:
         - x64
+# Without AppStream metadata a sideloaded .deb/.rpm carries no name, icon or
+# developer a software center can read, so GNOME Software/App Center and KDE
+# Discover fall back to a generic placeholder icon and "Unknown publisher"
+# (#2360) even though the package itself installs a perfectly good icon. `fpm`
+# passes this straight to the underlying deb/rpm builder as an extra
+# SOURCE=DEST file mapping; it has to be per-target, `linux.fpm` is not a
+# recognized key.
+deb:
+  fpm:
+    - "assets/com.freellmapi.desktop.metainfo.xml=/usr/share/metainfo/com.freellmapi.desktop.metainfo.xml"
+  # Replaces electron-builder's stock postinst, whose SUID-or-not check for
+  # chrome-sandbox is unreliable (it runs as root, see the script) and can
+  # leave the installed app with no working sandbox at all (#2360).
+  afterInstall: scripts/linux-after-install.sh
+rpm:
+  fpm:
+    - "assets/com.freellmapi.desktop.metainfo.xml=/usr/share/metainfo/com.freellmapi.desktop.metainfo.xml"
+  afterInstall: scripts/linux-after-install.sh
 nsis:
   # electron-builder's default NSIS name has spaces ("FreeLLMAPI Setup x.y.z.exe")
   # and latest.yml records it with dashes, while GitHub stores the upload with

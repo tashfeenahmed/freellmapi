@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AppStream metadata so Linux software centers (GNOME Software / App Center,
+  KDE Discover, etc.) can show this app's real name, icon and description
+  instead of a generic placeholder with "Unknown publisher" (#2360). Without
+  this file a sideloaded .deb/.rpm carries no provenance a store UI can read.
+  component id must match the .desktop file's name (freellmapi-desktop.desktop).
+-->
+<component type="desktop-application">
+  <id>com.freellmapi.desktop</id>
+  <name>FreeLLMAPI</name>
+  <summary>Local OpenAI-compatible LLM router</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="com.freellmapi">
+    <name>Tash Ahmed</name>
+  </developer>
+  <url type="homepage">https://freellmapi.co/</url>
+  <url type="vcs-browser">https://github.com/tashfeenahmed/freellmapi</url>
+  <launchable type="desktop-id">freellmapi-desktop.desktop</launchable>
+  <icon type="stock">freellmapi-desktop</icon>
+  <description>
+    <p>
+      FreeLLMAPI runs a local, OpenAI-compatible API router that fans requests
+      out across free and low-cost LLM providers, with a tray-based dashboard
+      for keys, routing and usage.
+    </p>
+  </description>
+  <categories>
+    <category>Development</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.16.69" date="2026-12-08" />
+  </releases>
+</component>

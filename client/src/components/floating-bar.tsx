@@ -5,11 +5,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 // duration of the exit animation).
 export function FloatingBar({ show, children }: { show: boolean; children: ReactNode }) {
   const [render, setRender] = useState(show)
+  // Flipping to shown needs no animation delay: render during this render
+  // pass instead of waiting an extra one for an effect to fire.
+  const [renderedShow, setRenderedShow] = useState(show)
+  if (show !== renderedShow) {
+    setRenderedShow(show)
+    if (show) setRender(true)
+  }
   useEffect(() => {
-    if (show) {
-      setRender(true)
-      return
-    }
+    if (show) return
     const t = setTimeout(() => setRender(false), 300) // match animation duration
     return () => clearTimeout(t)
   }, [show])
