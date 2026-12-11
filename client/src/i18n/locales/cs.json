@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Rozpočet na přemýšlení",
     "errorTitle": "Žádost neúspěšná",
     "saveFailed": "Tuto konverzaci se nepodařilo uložit.",
-    "saveTooLarge": "Tato konverzace je příliš velká na uložení. Pokračujte v novém chatu.",
-    "sendTooLarge": "Příliš velké na uložení (limit {max}). Odeberte přílohu nebo začněte nový chat.",
     "attach": "Připojit soubory",
     "addMenu": "Add files and tools",
     "attachTooMany": "Ke zprávě můžete připojit až {count} souborů.",

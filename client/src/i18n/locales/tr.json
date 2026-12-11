@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Düşünme bütçesi",
     "errorTitle": "İstek başarısız oldu",
     "saveFailed": "Bu sohbet kaydedilemedi.",
-    "saveTooLarge": "Bu sohbet kaydedilemeyecek kadar büyük. Devam etmek için yeni bir sohbet başlatın.",
-    "sendTooLarge": "Kaydedilemeyecek kadar büyük (sınır {max}). Bir eki kaldırın veya yeni bir sohbet başlatın.",
     "attach": "Dosya ekle",
     "addMenu": "Add files and tools",
     "attachTooMany": "Her mesajda en fazla {count} dosya ekleyebilirsiniz.",

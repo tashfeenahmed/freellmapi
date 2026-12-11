@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Tenkebudsjett",
     "errorTitle": "Forespørselen ble avvist",
     "saveFailed": "Kunne ikke lagre denne samtalen.",
-    "saveTooLarge": "Denne samtalen er for stor til å lagres. Start en ny chat for å fortsette.",
-    "sendTooLarge": "For stor til å lagres (grense {max}). Fjern et vedlegg eller start en ny chat.",
     "attach": "Legg ved filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan legge ved opptil {count} filer per melding.",

@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Ngân sách suy nghĩ",
     "errorTitle": "Yêu cầu không thành công",
     "saveFailed": "Không thể lưu cuộc trò chuyện này.",
-    "saveTooLarge": "Cuộc trò chuyện này quá lớn để lưu. Hãy bắt đầu cuộc trò chuyện mới để tiếp tục.",
-    "sendTooLarge": "Quá lớn để lưu (giới hạn {max}). Hãy gỡ một tệp đính kèm hoặc bắt đầu cuộc trò chuyện mới.",
     "attach": "Đính kèm tệp",
     "addMenu": "Add files and tools",
     "attachTooMany": "Bạn có thể đính kèm tối đa {count} tệp cho mỗi tin nhắn.",

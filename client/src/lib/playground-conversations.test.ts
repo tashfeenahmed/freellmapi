@@ -2,11 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ACTIVE_CONVERSATION_KEY,
   AUTO_TITLE_MAX,
-  MAX_STORED_MESSAGES_BYTES,
   autoTitle,
   fusionReply,
   requestHistory,
-  storedMessagesBytes,
   readActiveConversationId,
   relativeTime,
   toStoredMessages,
@@ -175,32 +173,6 @@ describe('active conversation id', () => {
     expect(readActiveConversationId()).toBeNull()
     expect(() => writeActiveConversationId(3)).not.toThrow()
     expect(() => writeActiveConversationId(null)).not.toThrow()
-  })
-})
-
-describe('storedMessagesBytes', () => {
-  it('measures the transcript as the server does: UTF-8 JSON of the stored shape', () => {
-    const messages: ChatMessage[] = [
-      { role: 'user', content: 'héllo' },
-      { role: 'assistant', content: 'hi', streaming: true },
-    ]
-    const expected = new TextEncoder().encode(JSON.stringify(toStoredMessages(messages))).length
-    expect(storedMessagesBytes(messages)).toBe(expected)
-  })
-
-  it('counts image data URIs, so two large screenshots go over the cap', () => {
-    const screenshot = `data:image/png;base64,${'A'.repeat(1_200_000)}`
-    const messages: ChatMessage[] = [
-      { role: 'user', content: 'first', images: [screenshot] },
-      { role: 'assistant', content: 'ok' },
-      { role: 'user', content: 'second', images: [screenshot] },
-    ]
-    expect(storedMessagesBytes(messages)).toBeGreaterThan(MAX_STORED_MESSAGES_BYTES)
-    expect(storedMessagesBytes(messages.slice(0, 2))).toBeLessThan(MAX_STORED_MESSAGES_BYTES)
-  })
-
-  it('mirrors the server cap of 2 MiB', () => {
-    expect(MAX_STORED_MESSAGES_BYTES).toBe(2 * 1024 * 1024)
   })
 })
 

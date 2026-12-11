@@ -1028,8 +1028,6 @@
     "thinkingBudget": "思考トークン上限",
     "errorTitle": "リクエストが失敗しました",
     "saveFailed": "この会話を保存できませんでした。",
-    "saveTooLarge": "この会話は大きすぎて保存できません。続けるには新しいチャットを始めてください。",
-    "sendTooLarge": "大きすぎて保存できません（上限 {max}）。添付ファイルを外すか、新しいチャットを始めてください。",
     "attach": "ファイルを添付",
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",

@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Anggaran berpikir",
     "errorTitle": "Permintaan gagal",
     "saveFailed": "Tidak dapat menyimpan percakapan ini.",
-    "saveTooLarge": "Percakapan ini terlalu besar untuk disimpan. Mulai chat baru untuk melanjutkan.",
-    "sendTooLarge": "Terlalu besar untuk disimpan (batas {max}). Hapus lampiran atau mulai chat baru.",
     "attach": "Lampirkan file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda dapat melampirkan hingga {count} file per pesan.",

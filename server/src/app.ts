@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { keysRouter } from './routes/keys.js';
 import { clientProfilesRouter } from './routes/client-profiles.js';
-import { conversationsRouter } from './routes/conversations.js';
+import { CONVERSATION_BODY_LIMIT, conversationsRouter } from './routes/conversations.js';
 import { logsRouter } from './routes/logs.js';
 import { modelsRouter } from './routes/models.js';
 import { proxyRouter } from './routes/proxy.js';
@@ -249,6 +249,9 @@ export function createApp(config?: Config) {
     ['/v1', '/v1beta', '/mcp', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings'],
     express.json({ limit: cfg.requestBodyLimitBytes }),
   );
+  // Playground saves can carry new screenshots inline next to the transcript;
+  // the router moves them into their own table (routes/conversations.ts).
+  app.use('/api/conversations', express.json({ limit: CONVERSATION_BODY_LIMIT }));
   app.use(express.json({ limit: '10mb' }));
 
   // Caller identity (IP + User-Agent) for request analytics, carried in

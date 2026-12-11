@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Bajeti ya kufikiri",
     "errorTitle": "Ombi halijafaulu",
     "saveFailed": "Imeshindwa kuhifadhi mazungumzo haya.",
-    "saveTooLarge": "Mazungumzo haya ni makubwa mno kuhifadhiwa. Anzisha gumzo jipya ili kuendelea.",
-    "sendTooLarge": "Ni kubwa mno kuhifadhiwa (kikomo {max}). Ondoa kiambatisho au anzisha gumzo jipya.",
     "attach": "Ambatisha faili",
     "addMenu": "Add files and tools",
     "attachTooMany": "Unaweza kuambatisha hadi faili {count} kwa kila ujumbe.",

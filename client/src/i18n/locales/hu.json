@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Gondolkodási keret",
     "errorTitle": "Kérés meghiúsult",
     "saveFailed": "Nem sikerült menteni ezt a beszélgetést.",
-    "saveTooLarge": "Ez a beszélgetés túl nagy a mentéshez. A folytatáshoz indítson új csevegést.",
-    "sendTooLarge": "Túl nagy a mentéshez (korlát: {max}). Távolítson el egy mellékletet, vagy indítson új csevegést.",
     "attach": "Fájlok csatolása",
     "addMenu": "Add files and tools",
     "attachTooMany": "Üzenetenként legfeljebb {count} fájlt csatolhatsz.",

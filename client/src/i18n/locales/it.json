@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Budget di ragionamento",
     "errorTitle": "Richiesta non riuscita",
     "saveFailed": "Impossibile salvare questa conversazione.",
-    "saveTooLarge": "Questa conversazione è troppo grande per essere salvata. Avvia una nuova chat per continuare.",
-    "sendTooLarge": "Troppo grande per essere salvata (limite {max}). Rimuovi un allegato o avvia una nuova chat.",
     "attach": "Allega file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puoi allegare fino a {count} file per messaggio.",

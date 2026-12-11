@@ -1028,8 +1028,6 @@
     "thinkingBudget": "תקציב חשיבה",
     "errorTitle": "הבקשה נכשלה",
     "saveFailed": "לא ניתן היה לשמור את השיחה הזו.",
-    "saveTooLarge": "השיחה הזו גדולה מדי לשמירה. התחילו צ'אט חדש כדי להמשיך.",
-    "sendTooLarge": "גדול מדי לשמירה (מגבלה {max}). הסירו קובץ מצורף או התחילו צ'אט חדש.",
     "attach": "צירוף קבצים",
     "addMenu": "Add files and tools",
     "attachTooMany": "אפשר לצרף עד {count} קבצים בכל הודעה.",

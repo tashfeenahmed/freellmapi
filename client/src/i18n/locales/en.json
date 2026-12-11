@@ -1087,8 +1087,6 @@
     "thinkingBudget": "Thinking budget",
     "errorTitle": "Request failed",
     "saveFailed": "Couldn't save this conversation.",
-    "saveTooLarge": "This conversation is too large to save. Start a new chat to keep going.",
-    "sendTooLarge": "Too large to save (limit {max}). Remove an attachment or start a new chat.",
     "attach": "Attach files",
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",

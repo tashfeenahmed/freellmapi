@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Budżet myślenia",
     "errorTitle": "Żądanie nie powiodło się",
     "saveFailed": "Nie udało się zapisać tej rozmowy.",
-    "saveTooLarge": "Ta rozmowa jest za duża, by ją zapisać. Rozpocznij nowy czat, aby kontynuować.",
-    "sendTooLarge": "Za duże, by zapisać (limit {max}). Usuń załącznik lub rozpocznij nowy czat.",
     "attach": "Załącz pliki",
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",

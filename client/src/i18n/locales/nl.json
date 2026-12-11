@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Denkbudget",
     "errorTitle": "Verzoek afgewezen",
     "saveFailed": "Dit gesprek kon niet worden opgeslagen.",
-    "saveTooLarge": "Dit gesprek is te groot om op te slaan. Begin een nieuwe chat om verder te gaan.",
-    "sendTooLarge": "Te groot om op te slaan (limiet {max}). Verwijder een bijlage of begin een nieuwe chat.",
     "attach": "Bestanden bijvoegen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Je kunt maximaal {count} bestanden per bericht bijvoegen.",

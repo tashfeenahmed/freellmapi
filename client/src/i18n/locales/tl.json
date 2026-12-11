@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Budget sa pag-iisip",
     "errorTitle": "Nabigo ang kahilingan",
     "saveFailed": "Hindi ma-save ang usapang ito.",
-    "saveTooLarge": "Masyadong malaki ang usapang ito para i-save. Magsimula ng bagong chat para magpatuloy.",
-    "sendTooLarge": "Masyadong malaki para i-save (limitasyon {max}). Mag-alis ng attachment o magsimula ng bagong chat.",
     "attach": "Maglakip ng mga file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",

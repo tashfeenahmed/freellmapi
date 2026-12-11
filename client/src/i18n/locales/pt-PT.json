@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Orçamento de raciocínio",
     "errorTitle": "Pedido falhado",
     "saveFailed": "Não foi possível guardar esta conversa.",
-    "saveTooLarge": "Esta conversa é demasiado grande para ser guardada. Inicie um novo chat para continuar.",
-    "sendTooLarge": "Demasiado grande para guardar (limite {max}). Remova um anexo ou inicie um novo chat.",
     "attach": "Anexar ficheiros",
     "addMenu": "Add files and tools",
     "attachTooMany": "Pode anexar até {count} ficheiros por mensagem.",

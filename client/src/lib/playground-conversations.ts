@@ -9,6 +9,7 @@
 // Relative, not the `@/` alias: the unit tests run under the standalone
 // vitest config, which does not carry the app's path aliases.
 import { apiFetch } from './api'
+import { toImageRefs } from './playground-attachments'
 
 export interface FusionPanelEntry {
   platform: string
@@ -27,8 +28,10 @@ export interface FusionPanelEntry {
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
-  // Data URIs of the images attached to this turn: rendered as thumbnails in
-  // the bubble and replayed as `image_url` parts on every follow-up request.
+  // The images attached to this turn: data URIs while the turn is live, and
+  // "attachment:<sha256>" references once loaded from the server (#2383).
+  // Rendered as thumbnails in the bubble and replayed as `image_url` data URIs
+  // on every follow-up request (see lib/playground-attachments.ts).
   images?: string[]
   // Request-level failure rendered as a distinct error bubble, not a fake
   // assistant reply.
@@ -125,29 +128,20 @@ export function autoTitle(messages: ChatMessage[]): string {
  * Drop the in-flight-only fields before a save. `streaming` marks a bubble the
  * reader is still filling in; storing it would restore a transcript frozen
  * mid-answer, and the same goes for the fusion trace's own streaming flag.
+ * Images the server already stores go as their reference, not their bytes.
  */
 export function toStoredMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map(message => {
     const stored: ChatMessage = { ...message }
     delete stored.streaming
     delete stored.pauseInfo
+    if (stored.images) stored.images = toImageRefs(stored.images)
     if (stored.meta && stored.meta.fusionStreaming !== undefined) {
       stored.meta = { ...stored.meta }
       delete stored.meta.fusionStreaming
     }
     return stored
   })
-}
-
-/**
- * The server's cap on a stored transcript (MAX_MESSAGES_BYTES in
- * server/src/routes/conversations.ts): a save past it is refused with a 413.
- */
-export const MAX_STORED_MESSAGES_BYTES = 2 * 1024 * 1024
-
-/** UTF-8 size of a transcript as the server measures it before storing. */
-export function storedMessagesBytes(messages: ChatMessage[]): number {
-  return new TextEncoder().encode(JSON.stringify(toStoredMessages(messages))).length
 }
 
 /**

@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Ajattelubudjetti",
     "errorTitle": "Pyyntö epäonnistui",
     "saveFailed": "Tätä keskustelua ei voitu tallentaa.",
-    "saveTooLarge": "Tämä keskustelu on liian suuri tallennettavaksi. Jatka aloittamalla uusi keskustelu.",
-    "sendTooLarge": "Liian suuri tallennettavaksi (raja {max}). Poista liite tai aloita uusi keskustelu.",
     "attach": "Liitä tiedostoja",
     "addMenu": "Add files and tools",
     "attachTooMany": "Voit liittää enintään {count} tiedostoa viestiä kohden.",

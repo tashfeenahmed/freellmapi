@@ -1028,8 +1028,6 @@
     "thinkingBudget": "思考预算",
     "errorTitle": "请求失败",
     "saveFailed": "无法保存此对话。",
-    "saveTooLarge": "此对话过大，无法保存。请新建对话以继续。",
-    "sendTooLarge": "内容过大，无法保存（上限 {max}）。请移除附件或新建对话。",
     "attach": "附加文件",
     "addMenu": "添加文件和工具",
     "attachTooMany": "每条消息最多可附加 {count} 个文件。",

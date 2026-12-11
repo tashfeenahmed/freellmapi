@@ -1028,8 +1028,6 @@
     "thinkingBudget": "የማሰቢያ በጀት",
     "errorTitle": "ጥያቄ አልተሳካም",
     "saveFailed": "ይህን ውይይት ማስቀመጥ አልተቻለም።",
-    "saveTooLarge": "ይህ ውይይት ለማስቀመጥ በጣም ትልቅ ነው። ለመቀጠል አዲስ ውይይት ይጀምሩ።",
-    "sendTooLarge": "ለማስቀመጥ በጣም ትልቅ ነው (ገደብ {max})። አንድ አባሪ ያስወግዱ ወይም አዲስ ውይይት ይጀምሩ።",
     "attach": "ፋይሎችን ያያይዙ",
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",

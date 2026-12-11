@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Buget de gândire",
     "errorTitle": "Cerere eșuată",
     "saveFailed": "Conversația nu a putut fi salvată.",
-    "saveTooLarge": "Această conversație este prea mare pentru a fi salvată. Începe un chat nou pentru a continua.",
-    "sendTooLarge": "Prea mare pentru a fi salvat (limită {max}). Elimină un atașament sau începe un chat nou.",
     "attach": "Atașează fișiere",
     "addMenu": "Add files and tools",
     "attachTooMany": "Poți atașa cel mult {count} fișiere per mesaj.",

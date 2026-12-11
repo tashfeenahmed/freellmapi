@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Tænkebudget",
     "errorTitle": "Anmodningen mislykkedes",
     "saveFailed": "Samtalen kunne ikke gemmes.",
-    "saveTooLarge": "Denne samtale er for stor til at blive gemt. Start en ny chat for at fortsætte.",
-    "sendTooLarge": "For stor til at blive gemt (grænse {max}). Fjern en vedhæftet fil, eller start en ny chat.",
     "attach": "Vedhæft filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan vedhæfte op til {count} filer pr. besked.",

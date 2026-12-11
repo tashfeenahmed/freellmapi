@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
-import { apiFetch, type ApiError } from '@/lib/api'
+import { apiFetch } from '@/lib/api'
 import { buildModelOptions } from '@/lib/model-groups'
 import type { Chain } from '@/components/chain-manager'
 import { Markdown } from '@/components/markdown'
@@ -31,6 +31,8 @@ import {
   type Attachment,
 } from '@/lib/attachments'
 import { readChatStream } from '@/lib/playground-stream'
+import { rememberStoredImages, resolveImagesForRequest } from '@/lib/playground-attachments'
+import { ChatImage } from '@/components/playground/chat-image'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
 import { LiquidComposer } from '@/components/playground/liquid-composer'
@@ -66,7 +68,6 @@ import {
   type ReasoningPrefs,
 } from '@/lib/playground-reasoning'
 import {
-  MAX_STORED_MESSAGES_BYTES,
   SIDEBAR_OPEN_KEY,
   autoTitle,
   createConversation,
@@ -76,7 +77,6 @@ import {
   listConversations,
   readActiveConversationId,
   requestHistory,
-  storedMessagesBytes,
   toStoredMessages,
   updateConversation,
   writeActiveConversationId,
@@ -536,9 +536,7 @@ export default function PlaygroundPage() {
   // silent either: without this toast the chat looks saved until a reload.
   const reportSaveFailure = (err: unknown) => {
     console.error('[playground] could not save the conversation', err)
-    toast.error((err as ApiError)?.status === 413
-      ? t('playground.saveTooLarge')
-      : t('playground.saveFailed'))
+    toast.error(t('playground.saveFailed'))
   }
 
   // The id to save into, creating the row on the first message. Returns null
@@ -554,6 +552,7 @@ export default function PlaygroundPage() {
         systemPrompt: systemPrompt.trim() || null,
       })
         .then(created => {
+          rememberStoredImages(msgs, created.messages)
           // Adopt only if the page is still on the chat this create was for.
           // "New chat" or opening another conversation clears createRef, and a
           // late answer must not pull the user back to the one they left. The
@@ -593,6 +592,8 @@ export default function PlaygroundPage() {
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
+      // The server now stores this turn's images; later saves send references.
+      rememberStoredImages(msgs, saved.messages)
       if (conversationIdRef.current === id) titleRef.current = saved.title
       refreshConversations()
     } catch (err) {
@@ -896,13 +897,6 @@ export default function PlaygroundPage() {
       ...(pendingImages.length > 0 ? { images: pendingImages } : {}),
     }
     const newMessages = [...messages, userMsg]
-    // Check the save cap before sending, not after: past it every save of this
-    // conversation fails, and the history would be gone on the next reload.
-    // The draft and its attachments stay put so the user can trim them.
-    if (storedMessagesBytes(newMessages) > MAX_STORED_MESSAGES_BYTES) {
-      toast.error(t('playground.sendTooLarge', { max: formatBytes(MAX_STORED_MESSAGES_BYTES) }))
-      return
-    }
     // Your own message always brings the transcript back down, however far up
     // you had scrolled to read.
     followRef.current = true
@@ -965,11 +959,18 @@ export default function PlaygroundPage() {
 
       const isFusion = selectedModel === 'fusion'
       const sysPrompt = systemPrompt.trim()
+      // A reopened chat holds stored image references; the model gets the
+      // same data URIs it always did.
+      const history = await Promise.all(requestHistory(newMessages).map(async m => ({
+        role: m.role,
+        content: toMessageContent(m.content, await resolveImagesForRequest(m.images)),
+      })))
+      if (controller.signal.aborted) return
       const body: any = {
         messages: [
           ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
           ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
-          ...requestHistory(newMessages).map(m => ({ role: m.role, content: toMessageContent(m.content, m.images) })),
+          ...history,
         ],
         // Only the knobs switched on in the settings rail: temperature, top_p
         // and max_tokens, spelled as /v1/chat/completions parses them. An
@@ -1204,7 +1205,7 @@ export default function PlaygroundPage() {
                           {msg.images && msg.images.length > 0 && (
                             <div className="mb-2 flex flex-wrap gap-1.5">
                               {msg.images.map((src, n) => (
-                                <img key={n} src={src} alt="" className="size-20 rounded-lg object-cover" />
+                                <ChatImage key={n} src={src} className="size-20 rounded-lg object-cover" />
                               ))}
                             </div>
                           )}

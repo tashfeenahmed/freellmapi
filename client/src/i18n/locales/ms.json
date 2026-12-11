@@ -1028,8 +1028,6 @@
     "thinkingBudget": "Bajet berfikir",
     "errorTitle": "Permintaan gagal",
     "saveFailed": "Tidak dapat menyimpan perbualan ini.",
-    "saveTooLarge": "Perbualan ini terlalu besar untuk disimpan. Mulakan sembang baharu untuk meneruskan.",
-    "sendTooLarge": "Terlalu besar untuk disimpan (had {max}). Buang lampiran atau mulakan sembang baharu.",
     "attach": "Lampirkan fail",
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda boleh melampirkan sehingga {count} fail bagi setiap mesej.",
