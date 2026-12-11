@@ -419,9 +419,11 @@ function Navbar() {
       </header>
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <UpdatesDialog open={updatesOpen} onOpenChange={setUpdatesOpen} />
-      {credentialsMode && (
-        <ChangeCredentialsModal mode={credentialsMode} onClose={() => setCredentialsMode(null)} />
-      )}
+      <ChangeCredentialsModal
+        open={credentialsMode !== null}
+        mode={credentialsMode as 'password' | 'email'}
+        onClose={() => setCredentialsMode(null)}
+      />
     </>
   )
 }
