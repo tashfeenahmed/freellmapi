@@ -155,18 +155,32 @@ describe('Virtual "auto" model', () => {
     expect(bogus.body.data.filter((m: any) => m.execution_status !== undefined).length).toBe(catalog.length);
   });
 
-  it('marks a fully-disabled model with unavailable_reason "disabled" (#242)', async () => {
+  // #2376: a model the router cannot dispatch to is not advertised at all; it
+  // used to be listed with unavailable_reason "disabled" (#242).
+  it('leaves a fully-disabled model out of every model list (#2376)', async () => {
     const db = getDb();
     const row = db.prepare("SELECT display_name FROM models WHERE platform='groq' AND enabled=1 LIMIT 1").get() as { display_name: string } | undefined;
     expect(row).toBeDefined();
     // A unified model stays available while ANY of its providers is enabled, so
     // disable every provider that serves this logical model (same display_name).
+    const ids = (body: any): string[] => body.data.map((m: any) => m.id);
+    const before = ids((await request(app, 'GET', '/v1/models', undefined, authHeaders())).body);
     db.prepare('UPDATE models SET enabled=0 WHERE display_name=?').run(row!.display_name);
     try {
       const { body } = await request(app, 'GET', '/v1/models', undefined, authHeaders());
-      const disabled = body.data.filter((m: any) => m.id !== 'auto' && m.unavailable_reason === 'disabled');
-      expect(disabled.length).toBeGreaterThan(0);
-      expect(disabled.every((m: any) => m.available === false)).toBe(true);
+      const gone = before.filter(id => !ids(body).includes(id));
+      expect(gone.length).toBeGreaterThan(0);
+      expect(body.data.some((m: any) => m.unavailable_reason === 'disabled')).toBe(false);
+
+      const anthropicList = await request(app, 'GET', '/v1/models', undefined, { ...authHeaders(), 'anthropic-version': '2023-06-01' });
+      expect(anthropicList.status).toBe(200);
+      expect(ids(anthropicList.body).some(id => gone.includes(id))).toBe(false);
+
+      const gemini = await request(app, 'GET', '/v1beta/models', undefined, authHeaders());
+      expect(gemini.status).toBe(200);
+      const geminiIds = gemini.body.models.map((m: any) => String(m.name).replace(/^models\//, ''));
+      expect(geminiIds.length).toBeGreaterThan(1);
+      expect(geminiIds.some((id: string) => gone.includes(id))).toBe(false);
     } finally {
       db.prepare('UPDATE models SET enabled=1 WHERE display_name=?').run(row!.display_name);
     }
