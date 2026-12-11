@@ -12,6 +12,7 @@ import { KeenableProvider } from './keenable.js';
 import { OutcrawlProvider } from './outcrawl.js';
 import { TinyFishProvider } from './tinyfish.js';
 import { SerpApiProvider } from './serpapi.js';
+import { SearchApiProvider } from './searchapi.js';
 import { LlmKiwiProvider } from './llmkiwi.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
@@ -352,6 +353,7 @@ register(new KeenableProvider());
 register(new OutcrawlProvider());
 register(new TinyFishProvider());
 register(new SerpApiProvider());
+register(new SearchApiProvider());
 
 // Cloudflare Workers AI - OpenAI-compatible endpoint (key = "account_id:token")
 register(new CloudflareProvider());

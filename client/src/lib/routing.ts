@@ -547,6 +547,7 @@ export const platformColors: Record<string, string> = {
   outcrawl:    '#0d9488',
   tinyfish:    '#f97316',
   serpapi:     '#4f63d2',
+  searchapi:   '#4f46e5',
   beatapi:     '#8b5cf6',
   apinex:      '#06b6d4',
   iteracompute:'#f59e0b',
