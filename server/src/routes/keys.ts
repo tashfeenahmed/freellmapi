@@ -1,3 +1,4 @@
+import { specialistKeyError } from '../providers/cloudinary-nyckel.js';
 import { speechFlowCredentials } from '../providers/speechflow.js';
 import { jamaiHeaders } from '../providers/jamai.js';
 import { Router } from 'express';
@@ -89,6 +90,8 @@ const PLATFORMS = [
   'hfspaces',
   'varosity',
   'speechflow',
+  'cloudinary',
+  'nyckel',
   'sttai',
   'meldport',
   'rime',
@@ -872,6 +875,8 @@ keysRouter.post('/', (req: Request, res: Response) => {
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
 
+  const formatError = specialistKeyError(platform, rawKey);
+  if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
   if (platform === 'speechflow' && !speechFlowCredentials(rawKey)) {
     res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
     return;
@@ -2057,6 +2062,8 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
     // Key-optional platforms (Kilo, OVH, AI Horde) accept a real key here like
     // any other provider: it replaces the anonymous sentinel (#1331).
 
+    const formatError = specialistKeyError(stored.platform, key);
+    if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
     if (stored.platform === 'speechflow' && !speechFlowCredentials(key)) {
       res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
       return;

@@ -19,6 +19,16 @@ export function GetKeyLink({ url }: { url: string }) {
   )
 }
 
+export function SpecialistKeyHelp({ platform }: { platform: string }) {
+  if (platform === 'cloudinary') return <p className="text-xs text-muted-foreground">
+    Enable the free Image Generation add-on, then paste cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Use a free environment without paid overages. 50 credits/month shared across image models.
+  </p>
+  if (platform === 'nyckel') return <p className="text-xs text-muted-foreground">
+    Copy Text Sentiment Analyzer into your account, then paste clientId:clientSecret:functionId. Use an account without paid overages. 100 free calls/month shared. Only explicit sentiment requests are sent.
+  </p>
+  return null
+}
+
 // `url` points to each provider's key-management / signup page so the Keys page
 // can show a "Get API key" shortcut (#137). OpenCode Zen's key is free from
 // opencode.ai/auth — no card needed; billing only applies to paid models (#128).
@@ -59,6 +69,8 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'novai', label: 'NovAI (daily free chat + video quota)', url: 'https://aiapi-pro.com' },
   { value: 'apify', label: 'Apify (Free plan · shared monthly credit for video, images and embeddings)', url: 'https://console.apify.com/settings/integrations' },
   { value: 'varosity', label: 'Varosity (one-time $1.50 starter credit)', url: 'https://varosity.ai/app/keys/api-keys' },
+  { value: 'cloudinary', label: 'Cloudinary (image generation)', url: 'https://console.cloudinary.com/' },
+  { value: 'nyckel', label: 'Nyckel (sentiment only)', url: 'https://www.nyckel.com/console/' },
   { value: 'speechflow', label: 'SpeechFlow (file transcription)', url: 'https://speechflow.io' },
   { value: 'sttai', label: 'STT.ai (file transcription, optional key)', url: 'https://stt.ai/account/#tab-api', keyless: true },
   { value: 'meldport', label: 'Meldport (monthly free tokens)', url: 'https://console.meldport.com' },

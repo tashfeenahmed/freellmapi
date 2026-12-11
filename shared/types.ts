@@ -110,6 +110,8 @@ export type Platform =
   | 'varosity'
   // Native TTS and transcription; one shared renewable monthly credit grant.
   | 'speechflow'
+  | 'cloudinary'
+  | 'nyckel'
   | 'sttai'
   | 'meldport'
   | 'rime'
