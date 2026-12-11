@@ -3,7 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { Folder, FolderGit2, Pencil, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { AttachRepoDialog } from '@/components/agent-workbench/AttachRepoDialog'
 import { ChangesPanel } from '@/components/agent-workbench/ChangesPanel'
-import { isFolderSession, workspaceLabel } from '@/components/agent-workbench/workspace'
+import { folderName, isFolderSession, workspaceLabel } from '@/components/agent-workbench/workspace'
 import { GuardrailsDialog } from '@/components/agent-workbench/GuardrailsDialog'
 import { Conversation } from '@/components/agent-workbench/Conversation'
 import { ModelSelector } from '@/components/agent-workbench/ModelSelector'
@@ -258,13 +258,13 @@ function Workbench() {
                 </div>
                 {tabs && (
                   <div role="tabpanel" hidden={layout.tab !== 'changes'} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                    <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} />
+                    <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} root={selected.worktreePath} />
                   </div>
                 )}
               </div>
               {hasWorktree && !tabs && layout.changesOpen && (
                 <aside aria-label={t('workbench.changes')} className="flex w-[360px] shrink-0 flex-col overflow-y-auto border-s">
-                  <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} />
+                  <ChangesPanel sessionId={selected.id} folder={isFolderSession(selected)} root={selected.worktreePath} />
                 </aside>
               )}
             </>
@@ -397,7 +397,7 @@ function SessionHeader({
           </div>
           <p className="text-xs text-muted-foreground">
             {isFolderSession(session)
-              ? <span title={session.worktreePath}>{t('workbench.folderSubtitle', { path: session.worktreePath })}</span>
+              ? <span title={session.worktreePath}>{t('workbench.folderSubtitle', { path: folderName(session.worktreePath) })}</span>
               : hasWorktree
                 ? t('workbench.basedOn', { sha: session.baseCommit.slice(0, 7) })
                 : t('workbench.chatSubtitle')}

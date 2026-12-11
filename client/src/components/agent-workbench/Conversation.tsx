@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Brain, ChevronRight, CircleAlert, Layers, Loader2, Play } from 'lucide-react'
+import { Brain, ChevronRight, CircleAlert, Layers, ListChecks, Loader2, Pencil, Play } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { CopyButton } from '@/components/copy-button'
 import { Markdown } from '@/components/markdown'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
@@ -13,9 +15,13 @@ import {
   getAgentContext,
   getAgentSession,
   listAgentJobs,
+  listCustomCommands,
+  rewindAgentSession,
   searchSessionFiles,
   sendAgentPrompt,
   stopAgentJob,
+  updateAgentSession,
+  type CustomCommand,
   type AgentSessionDetail,
   type AgentSessionStatus,
   type AgentUsage,
@@ -44,6 +50,8 @@ import { StepsGroup } from './StepsGroup'
 import { ToolRow } from './ToolRow'
 import { CheckRow, TurnSummaryCard } from './TurnRows'
 import { useWorkbenchEvent } from './workbench-events'
+import { downloadText, transcriptFileName, transcriptMarkdown } from './export-transcript'
+import { notificationsOn, notificationsSupported, setNotifications, useTurnNotifications } from './turn-notifications'
 
 // The selected session's conversation: its saved history, then what happens
 // live. A new session id starts from a clean slate. Above it a context meter,
@@ -65,6 +73,16 @@ const INIT_PROMPT = [
   'Keep it under 120 lines and only state what you verified.',
 ].join(' ')
 
+/** The prompt /review sends: the agent reviews the session's changes and reports, changing nothing. */
+const REVIEW_PROMPT = [
+  'Review the changes made in this session so far (compare against where the session started; use the file tools and read-only commands).',
+  'Look for bugs, missed edge cases, broken or missing tests, and anything that does not match how the project is written.',
+  'Report findings as a short list, most serious first, each with the file and line and a suggested fix. Do not change any files.',
+].join(' ')
+
+/** What the agent is told when the user approves its plan. */
+const APPROVE_PLAN_PROMPT = 'The plan is approved. Carry it out now, step by step, and check the result when you are done.'
+
 const EMPTY_USAGE: AgentUsage = {
   promptTokens: 0, completionTokens: 0, cachedTokens: 0, calls: 0, contextTokens: 0, contextBudget: 0, estimated: false,
 }
@@ -83,6 +101,19 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const [compactions, setCompactions] = useState(0)
   const [compacting, setCompacting] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
+  const [planMode, setPlanModeState] = useState(false)
+  const [customCommands, setCustomCommands] = useState<CustomCommand[]>([])
+  // A rewound prompt goes back into a fresh composer.
+  const [composer, setComposer] = useState({ key: 0, text: '' })
+  const [notify, setNotify] = useState(notificationsOn)
+  // A message typed while the agent works; sent when the turn ends.
+  const [queued, setQueued] = useState<string | null>(null)
+  const queuedRef = useRef<string | null>(null)
+  const queue = (next: string | null) => {
+    queuedRef.current = next
+    setQueued(next)
+  }
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     let current = true
@@ -90,6 +121,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
       d => {
         if (!current) return
         setDetail(d)
+        setPlanModeState(Boolean(d.planMode))
         setHistory(itemsWithDivider(d.messages, d.contextStart ?? 0, d.digest ?? ''))
         setTodos(d.todos ?? [])
         if (d.usage) {
@@ -103,6 +135,11 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     // The estimate for the next turn, from the server's view of the session.
     getAgentContext(sessionId).then(
       c => { if (current) setContext({ tokens: c.tokens, budget: c.budget }) },
+      () => {},
+    )
+    // The project's own slash commands.
+    listCustomCommands(sessionId).then(
+      ({ commands }) => { if (current) setCustomCommands(commands ?? []) },
       () => {},
     )
     // Background commands still running from earlier turns.
@@ -129,10 +166,22 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const [liveReasoning, setLiveReasoning] = useState('')
   const [liveDraft, setLiveDraft] = useState('')
 
+  const send = async (prompt: string) => {
+    await sendAgentPrompt(sessionId, prompt)
+    // Accepted (202); the status frame follows, but the box closes now.
+    setLiveStatus('running')
+  }
+
   useWorkbenchEvent(e => {
     switch (e.type) {
       case 'status':
         setLiveStatus(e.status)
+        // The turn finished: the queued message goes out. After a pause or an error it waits.
+        if (e.status === 'idle' && queuedRef.current) {
+          const next = queuedRef.current
+          queue(null)
+          void send(next).catch(() => queue(next))
+        }
         if (!BUSY.includes(e.status)) {
           setLivePhase(null)
           setLiveReasoning('')
@@ -176,6 +225,12 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const inWorktree = hasWorktree ?? (detail ? Boolean(detail.worktreePath) : true)
   const all = [...history, ...live]
   const rows = groupSteps(all)
+  const prompts = all.flatMap(i => (i.kind === 'user' ? [i.text] : []))
+  // The turn's last word, past its summary card.
+  const lastRow = [...rows].reverse().find(r => r.kind !== 'summary')
+  const planReady = planMode && !busy && lastRow?.kind === 'assistant'
+
+  useTurnNotifications(status, detail?.title || t('workbench.untitled'), reason => t(`workbench.notify_${reason}`))
 
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
@@ -192,7 +247,45 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
 
+  const togglePlan = async (on = !planMode) => {
+    setPlanModeState(on)
+    try {
+      await updateAgentSession(sessionId, { planMode: on })
+      void queryClient.invalidateQueries({ queryKey: ['agent', 'sessions'] })
+    } catch (err) {
+      setPlanModeState(!on)
+      throw err
+    }
+  }
+
+  const approvePlan = async () => {
+    await togglePlan(false)
+    await send(APPROVE_PLAN_PROMPT)
+  }
+
+  /** Rewinds to before the user's `ordinal`-th prompt and puts it back in the composer. */
+  const editPrompt = async (ordinal: number) => {
+    const { session, prompt } = await rewindAgentSession(sessionId, ordinal)
+    setDetail(session)
+    setHistory(itemsWithDivider(session.messages, session.contextStart ?? 0, session.digest ?? ''))
+    setLive([])
+    setLiveStatus(null)
+    setComposer(c => ({ key: c.key + 1, text: prompt }))
+    const c = await getAgentContext(sessionId).catch(() => null)
+    if (c) setContext({ tokens: c.tokens, budget: c.budget })
+  }
+
+  const exportTranscript = async () => {
+    const d = await getAgentSession(sessionId)
+    downloadText(transcriptFileName(d.title), transcriptMarkdown(d))
+  }
+
+  const toggleNotify = () => {
+    void setNotifications(!notify).then(setNotify)
+  }
+
   const handlers: ItemHandlers = {
+    edit: busy ? undefined : editPrompt,
     approve: async (callId, approved, always) => {
       await answerApproval(sessionId, callId, approved, always)
       setLive(prev => resolveApproval(prev, callId, approved))
@@ -204,12 +297,6 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     stopJob: async jobId => {
       await stopAgentJob(sessionId, jobId)
     },
-  }
-
-  const send = async (prompt: string) => {
-    await sendAgentPrompt(sessionId, prompt)
-    // Accepted (202); the status frame follows, but the box closes now.
-    setLiveStatus('running')
   }
 
   const keepGoing = async () => {
@@ -245,6 +332,22 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
         return keepGoing()
       case 'memory':
         setMemoryOpen(true)
+        return
+      case 'review':
+        return send(arg ? `${REVIEW_PROMPT}\n\nFocus: ${arg}` : REVIEW_PROMPT)
+      case 'plan':
+        return togglePlan()
+      case 'model': {
+        if (!arg) throw new Error(t('workbench.modelUsage'))
+        await updateAgentSession(sessionId, { model: arg })
+        void queryClient.invalidateQueries({ queryKey: ['agent', 'sessions'] })
+        setLive(items => [...items, { kind: 'error', message: t('workbench.modelSwitched', { model: arg }) }])
+        return
+      }
+      case 'export':
+        return exportTranscript()
+      case 'help':
+        return
     }
   }
 
@@ -269,9 +372,30 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
             </p>
           )}
           {/* The list only grows at its end, so an index key stays with its row. */}
-          {rows.map((row, i) => (
-            <Row key={`${i}-${row.kind}`} row={row} live={busy && i === rows.length - 1} handlers={handlers} />
-          ))}
+          {(() => {
+            let ordinal = -1
+            return rows.map((row, i) => (
+              <Row
+                key={`${i}-${row.kind}`}
+                row={row}
+                live={busy && i === rows.length - 1}
+                handlers={handlers}
+                ordinal={row.kind === 'user' ? ++ordinal : undefined}
+              />
+            ))
+          })()}
+          {planReady && (
+            <div data-plan-ready className="flex items-center gap-3 rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground">
+              <ListChecks aria-hidden className="size-3.5 shrink-0" />
+              <span className="min-w-0 flex-1">{t('workbench.planReady')}</span>
+              <Button size="sm" variant="outline" onClick={() => void togglePlan(false)}>
+                {t('workbench.planKeepEditing')}
+              </Button>
+              <Button size="sm" onClick={() => void approvePlan()}>
+                {t('workbench.planApprove')}
+              </Button>
+            </div>
+          )}
           {busy && (
             <div className="space-y-2">
               {liveReasoning && (
@@ -304,8 +428,19 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
       <div className="mx-auto w-full max-w-3xl">
         <PlanPanel todos={todos} />
         <Composer
+          key={composer.key}
+          initialText={composer.text}
           busy={busy}
           hasWorktree={inWorktree}
+          history={prompts}
+          customCommands={customCommands}
+          planMode={planMode}
+          onTogglePlan={inWorktree ? () => void togglePlan() : undefined}
+          notify={notificationsSupported() ? notify : undefined}
+          queued={queued}
+          onQueue={prompt => queue(queuedRef.current ? `${queuedRef.current}\n\n${prompt}` : prompt)}
+          onCancelQueue={() => queue(null)}
+          onToggleNotify={toggleNotify}
           onSend={send}
           onStop={() => cancelAgentTurn(sessionId).then(() => undefined)}
           onCommand={command}
@@ -408,24 +543,37 @@ function CompactionDivider({ item }: { item: Extract<ConversationItem, { kind: '
 }
 
 interface ItemHandlers {
+  /** Rewind to before this prompt and edit it; absent while the agent works. */
+  edit?: (ordinal: number) => Promise<void>
   approve: (callId: string, approved: boolean, always?: AlwaysScope) => Promise<void>
   answer: (questionId: string, answer: string) => Promise<void>
   stopJob: (jobId: string) => Promise<void>
 }
 
-function Row({ row, live, handlers }: { row: ConversationItem | StepGroup; live: boolean; handlers: ItemHandlers }) {
+function Row({ row, live, handlers, ordinal }: {
+  row: ConversationItem | StepGroup
+  live: boolean
+  handlers: ItemHandlers
+  /** For a prompt: which of the user's prompts it is, from 0. */
+  ordinal?: number
+}) {
   if (row.kind === 'steps') return <StepsGroup tools={row.tools} live={live} />
-  return <Item item={row} handlers={handlers} />
+  return <Item item={row} handlers={handlers} ordinal={ordinal} />
 }
 
-function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandlers }) {
+function Item({ item, handlers, ordinal }: { item: ConversationItem; handlers: ItemHandlers; ordinal?: number }) {
   const { t } = useI18n()
   switch (item.kind) {
     case 'user':
       return (
-        <div className="flex flex-col items-end gap-1">
-          <div data-role="user" className="max-w-[80%] rounded-2xl bg-muted px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
-            {item.text}
+        <div className="group flex flex-col items-end gap-1">
+          <div className="flex max-w-[80%] items-start gap-1.5">
+            {handlers.edit && ordinal !== undefined && (
+              <EditPromptButton onEdit={() => handlers.edit!(ordinal)} />
+            )}
+            <div data-role="user" className="min-w-0 rounded-2xl bg-muted px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
+              {item.text}
+            </div>
           </div>
           {item.attachments && (
             <div className="flex max-w-[80%] flex-wrap justify-end gap-1">
@@ -441,9 +589,16 @@ function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandle
         <div data-role="assistant" className="space-y-1">
           {item.reasoning && <ThoughtTrace reasoning={item.reasoning} defaultOpen={false} />}
           {item.text && <Markdown>{item.text}</Markdown>}
-          {(item.model || item.ms !== undefined) && (
-            <p className="font-mono text-[11px] text-muted-foreground/80">
-              {[item.model, item.ms !== undefined ? formatDuration(item.ms, t) : ''].filter(Boolean).join(' · ')}
+          {(item.model || item.ms !== undefined || item.text) && (
+            <p className="group flex items-center gap-2 font-mono text-[11px] text-muted-foreground/80">
+              <span>{[item.model, item.ms !== undefined ? formatDuration(item.ms, t) : ''].filter(Boolean).join(' · ')}</span>
+              {item.text && (
+                <CopyButton
+                  text={item.text}
+                  label={t('workbench.copyReply')}
+                  className="size-5 border-0 bg-transparent opacity-60 group-hover:opacity-100 [&_svg]:size-3"
+                />
+              )}
             </p>
           )}
         </div>
@@ -496,4 +651,46 @@ function Item({ item, handlers }: { item: ConversationItem; handlers: ItemHandle
         </p>
       )
   }
+}
+
+/** Rewinds the conversation to before a prompt, asking once before it does. */
+function EditPromptButton({ onEdit }: { onEdit: () => Promise<void> }) {
+  const { t } = useI18n()
+  const [armed, setArmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (armed) {
+    return (
+      <span className="flex shrink-0 items-center gap-1 pt-1.5 text-[11px] text-muted-foreground">
+        <span>{t('workbench.editPromptConfirm')}</span>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true)
+            void onEdit().finally(() => {
+              setBusy(false)
+              setArmed(false)
+            })
+          }}
+          className="rounded px-1 text-foreground hover:bg-muted"
+        >
+          {t('workbench.editPromptYes')}
+        </button>
+        <button type="button" onClick={() => setArmed(false)} className="rounded px-1 hover:bg-muted">
+          {t('common.cancel')}
+        </button>
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setArmed(true)}
+      aria-label={t('workbench.editPrompt')}
+      title={t('workbench.editPrompt')}
+      className="mt-1.5 shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
+    >
+      <Pencil aria-hidden className="size-3.5" />
+    </button>
+  )
 }

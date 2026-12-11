@@ -70,6 +70,8 @@ export interface AgentSession {
   branch: string
   baseCommit: string
   allowCommands: boolean
+  /** The agent investigates and proposes a plan; it may not change anything. */
+  planMode?: boolean
   hasNodeModules: boolean
   /** A Node project (has package.json) whose dependencies are not installed. */
   depsMissing?: boolean
@@ -226,6 +228,15 @@ export interface UpdateAgentSessionInput {
   model?: string
   projectId?: string
   allowCommands?: boolean
+  planMode?: boolean
+}
+
+/** A project slash command from .claude/commands, .agent/workflows or .freellmapi/commands. */
+export interface CustomCommand {
+  name: string
+  description: string
+  body: string
+  source: string
 }
 
 export interface RemoveWorktreeResult {
@@ -280,6 +291,12 @@ export const getAgentSession = (id: string) => apiFetch<AgentSessionDetail>(base
 
 export const updateAgentSession = (id: string, patch: UpdateAgentSessionInput) =>
   apiFetch<AgentSession>(base(id), { method: 'PATCH', body: JSON.stringify(patch) })
+
+/** Rewinds to just before the user's `ordinal`-th message (from 0) and returns its text to edit. */
+export const rewindAgentSession = (id: string, ordinal: number) =>
+  post<{ session: AgentSessionDetail; prompt: string }>(`${base(id)}/rewind`, { ordinal })
+
+export const listCustomCommands = (id: string) => apiFetch<{ commands: CustomCommand[] }>(`${base(id)}/commands`)
 
 export const deleteAgentSession = (id: string, deleteBranch = false) =>
   apiFetch<RemoveWorktreeResult>(`${base(id)}${deleteBranch ? '?deleteBranch=1' : ''}`, { method: 'DELETE' })

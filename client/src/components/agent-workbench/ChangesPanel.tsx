@@ -18,6 +18,7 @@ import {
 } from '@/lib/agent-api'
 import { cn } from '@/lib/utils'
 import { CommitDialog } from './CommitDialog'
+import { editorUrl } from './workspace'
 import { FileDiff } from './FileDiff'
 import { useWorkbenchEvent } from './workbench-events'
 
@@ -26,17 +27,19 @@ import { useWorkbenchEvent } from './workbench-events'
 // The change set shares its query with the page's count; keep, undo and commit
 // answer with a fresh change set, which goes straight into that cache.
 
-export function ChangesPanel({ sessionId, folder = false }: {
+export function ChangesPanel({ sessionId, folder = false, root }: {
   sessionId: string
+  /** The session's folder on disk, for opening a file in the editor. */
+  root?: string
   /** A plain-folder session: keeping accepts a change outright, and there is no branch to commit. */
   folder?: boolean
 }) {
-  return <SessionChanges key={sessionId} sessionId={sessionId} folder={folder} />
+  return <SessionChanges key={sessionId} sessionId={sessionId} folder={folder} root={root} />
 }
 
 const changesKey = (sessionId: string) => ['agent', 'changes', sessionId]
 
-function SessionChanges({ sessionId, folder }: { sessionId: string; folder: boolean }) {
+function SessionChanges({ sessionId, folder, root }: { sessionId: string; folder: boolean; root?: string }) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const changes = useQuery({ queryKey: changesKey(sessionId), queryFn: () => getChanges(sessionId) })
@@ -117,6 +120,14 @@ function SessionChanges({ sessionId, folder }: { sessionId: string; folder: bool
                   >
                     {t('workbench.keepFile')}
                   </Button>
+                  {root && selected.status !== 'deleted' && (
+                    <a
+                      href={editorUrl(root, selected.path)}
+                      className="inline-flex items-center px-2 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {t('workbench.openInEditor')}
+                    </a>
+                  )}
                 </div>
               </div>
             )}

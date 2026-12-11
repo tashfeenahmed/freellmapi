@@ -18,3 +18,10 @@ export function workspaceLabel(session: Pick<AgentSession, 'kind' | 'branch' | '
   if (isFolderSession(session)) return folderName(session.worktreePath)
   return t('workbench.chatOnly')
 }
+
+/** A link that opens a file in VS Code, from the session's folder and a path inside it. */
+export function editorUrl(root: string, rel: string): string {
+  const full = `${root.replace(/[\\/]+$/, '')}/${rel}`.replace(/\\/g, '/')
+  // vscode://file/C:/x or vscode://file/home/x: the path's own leading slash is the separator.
+  return `vscode://file/${full.replace(/^\/+/, '')}`
+}

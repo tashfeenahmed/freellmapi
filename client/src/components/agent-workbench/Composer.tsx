@@ -1,38 +1,57 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUp, FileText, Slash, Square } from 'lucide-react'
+import { ArrowUp, Bell, BellOff, Clock, FileText, ListChecks, Slash, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
 import type { ApiError } from '@/lib/api'
+import type { CustomCommand } from '@/lib/agent-api'
 import { cn } from '@/lib/utils'
+import { expandCustomCommand } from './custom-commands'
 
 // The prompt box. Enter sends, Shift+Enter is a newline. While the agent works
-// you can keep typing the next message; Send becomes Stop.
+// you can keep typing: Enter queues the message and it is sent when the turn
+// ends. Esc stops the agent; Shift+Tab switches plan mode; Up and Down at the
+// start or end of the box walk through earlier prompts.
 //
-// `/` at the start opens the command list (compact, clear, init, continue,
-// memory). `@` opens a file picker over the repository copy; the server
-// attaches the files mentioned.
+// `/` at the start opens the command list: the built-in commands and the
+// project's own (.claude/commands, .agent/workflows, .freellmapi/commands).
+// `@` opens a file picker over the session's folder; the server attaches the
+// files mentioned.
 
-export type SlashCommand = 'compact' | 'clear' | 'init' | 'continue' | 'memory'
+export type SlashCommand =
+  | 'compact' | 'clear' | 'init' | 'continue' | 'memory'
+  | 'help' | 'review' | 'plan' | 'model' | 'export'
 
 interface CommandSpec {
   name: SlashCommand
   /** Takes free text after the name. */
   arg?: boolean
-  /** Only offered in sessions with a repository. */
+  /** Only offered in sessions with a folder or repository. */
   repoOnly?: boolean
+  /** Works while the agent is busy: it changes nothing the turn depends on. */
+  anytime?: boolean
 }
 
 const SLASH_COMMANDS: CommandSpec[] = [
+  { name: 'help', anytime: true },
+  { name: 'plan', anytime: true },
+  { name: 'review', arg: true, repoOnly: true },
   { name: 'compact', arg: true },
   { name: 'clear' },
   { name: 'init', repoOnly: true },
   { name: 'continue' },
-  { name: 'memory' },
+  { name: 'memory', anytime: true },
+  { name: 'model', arg: true, anytime: true },
+  { name: 'export', anytime: true },
 ]
 
+/** One row of the command list: a built-in or one of the project's commands. */
+type CommandItem = { builtIn: CommandSpec } | { custom: CustomCommand }
+
+const itemName = (item: CommandItem) => ('builtIn' in item ? item.builtIn.name : item.custom.name)
+
 type Popup =
-  | { kind: 'commands'; items: CommandSpec[] }
+  | { kind: 'commands'; items: CommandItem[] }
   | { kind: 'files'; items: string[]; start: number; query: string }
 
 /** The `@query` being typed right before the caret, if any. */
@@ -45,35 +64,65 @@ function mentionAt(text: string, caret: number): { start: number; query: string 
 export function Composer({
   busy,
   hasWorktree = true,
+  initialText = '',
+  history = [],
+  customCommands = [],
+  planMode = false,
+  notify,
+  onToggleNotify,
+  queued = null,
+  onQueue,
+  onCancelQueue,
   onSend,
   onStop,
   onCommand,
+  onTogglePlan,
   searchFiles,
 }: {
   busy: boolean
   hasWorktree?: boolean
+  /** Text to start with, such as a rewound prompt being edited. */
+  initialText?: string
+  /** Earlier prompts, oldest first, for Up and Down. */
+  history?: string[]
+  customCommands?: CustomCommand[]
+  planMode?: boolean
+  /** Browser notifications when a turn needs you; undefined hides the toggle. */
+  notify?: boolean
+  onToggleNotify?: () => void
+  /** A message waiting for the turn to end, owned by the conversation, which sends it. */
+  queued?: string | null
+  onQueue?: (prompt: string) => void
+  onCancelQueue?: () => void
   onSend: (prompt: string) => Promise<void>
   onStop: () => Promise<void>
   onCommand?: (command: SlashCommand, arg: string) => Promise<void>
+  onTogglePlan?: () => void
   searchFiles?: (query: string) => Promise<string[]>
 }) {
   const { t } = useI18n()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const [sending, setSending] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [popup, setPopup] = useState<Popup | null>(null)
   const [active, setActive] = useState(0)
+  // Position while walking through earlier prompts, and what was typed before.
+  const [recall, setRecall] = useState<{ index: number; draft: string } | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const searchSeq = useRef(0)
 
-  const commands = SLASH_COMMANDS.filter(c => hasWorktree || !c.repoOnly)
+  const builtIns = SLASH_COMMANDS.filter(c => hasWorktree || !c.repoOnly)
+  const allCommands: CommandItem[] = [
+    ...builtIns.map(builtIn => ({ builtIn })),
+    ...(hasWorktree ? customCommands.filter(c => !builtIns.some(b => b.name === c.name)).map(custom => ({ custom })) : []),
+  ]
 
   // Recompute the popup from the text and caret.
   const refreshPopup = (value: string, caret: number) => {
-    if (onCommand && /^\/\w*$/.test(value.slice(0, caret)) && !value.slice(0, caret).includes(' ')) {
+    if (onCommand && /^\/[\w-]*$/.test(value.slice(0, caret))) {
       const typed = value.slice(1, caret).toLowerCase()
-      const items = commands.filter(c => c.name.startsWith(typed))
+      const items = allCommands.filter(c => itemName(c).startsWith(typed))
       setPopup(items.length ? { kind: 'commands', items } : null)
       setActive(0)
       return
@@ -96,15 +145,39 @@ export function Composer({
 
   useEffect(() => () => { searchSeq.current++ }, [])
 
+  const errorNote = (err: unknown) =>
+    setNote((err as ApiError).status === 409 ? t('workbench.promptBusy') : (err as Error).message)
+
   const runCommand = async (name: SlashCommand, arg: string) => {
     if (!onCommand) return
+    if (name === 'help') {
+      setText('/')
+      setPopup({ kind: 'commands', items: allCommands })
+      setActive(0)
+      requestAnimationFrame(() => area.current?.focus())
+      return
+    }
     setSending(true)
     setNote(null)
     try {
       await onCommand(name, arg)
       setText('')
     } catch (err) {
-      setNote((err as ApiError).status === 409 ? t('workbench.promptBusy') : (err as Error).message)
+      errorNote(err)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const deliver = async (prompt: string) => {
+    setSending(true)
+    setNote(null)
+    try {
+      await onSend(prompt)
+      return true
+    } catch (err) {
+      errorNote(err)
+      return false
     } finally {
       setSending(false)
     }
@@ -112,28 +185,39 @@ export function Composer({
 
   const send = async () => {
     const prompt = text.trim()
-    if (!prompt || busy || sending) return
-    const slash = /^\/(\w+)(?:\s+([\s\S]*))?$/.exec(prompt)
+    if (!prompt || sending) return
+    const slash = /^\/([\w-]+)(?:\s+([\s\S]*))?$/.exec(prompt)
     if (slash && onCommand) {
-      const spec = commands.find(c => c.name === slash[1].toLowerCase())
-      if (!spec) {
+      const name = slash[1].toLowerCase()
+      const arg = (slash[2] ?? '').trim()
+      const builtIn = builtIns.find(c => c.name === name)
+      const custom = hasWorktree ? customCommands.find(c => c.name === name) : undefined
+      if (builtIn) {
+        if (busy && !builtIn.anytime) {
+          setNote(t('workbench.promptBusy'))
+          return
+        }
+        await runCommand(builtIn.name, arg)
+        return
+      }
+      if (!custom) {
         setNote(t('workbench.unknownCommand', { command: slash[1] }))
         return
       }
-      await runCommand(spec.name, (slash[2] ?? '').trim())
+      return submit(expandCustomCommand(custom.body, arg))
+    }
+    return submit(prompt)
+  }
+
+  const submit = async (prompt: string) => {
+    setRecall(null)
+    setPopup(null)
+    if (busy && onQueue) {
+      onQueue(prompt)
+      setText('')
       return
     }
-    setSending(true)
-    setNote(null)
-    try {
-      await onSend(prompt)
-      setText('')
-      setPopup(null)
-    } catch (err) {
-      setNote((err as ApiError).status === 409 ? t('workbench.promptBusy') : (err as Error).message)
-    } finally {
-      setSending(false)
-    }
+    if (await deliver(prompt)) setText('')
   }
 
   const stop = async () => {
@@ -150,13 +234,15 @@ export function Composer({
   const pick = (index: number) => {
     if (!popup) return
     if (popup.kind === 'commands') {
-      const spec = popup.items[index]
+      const item = popup.items[index]
       setPopup(null)
-      if (spec.arg) {
-        setText(`/${spec.name} `)
+      if ('custom' in item || item.builtIn.arg) {
+        setText(`/${itemName(item)} `)
         requestAnimationFrame(() => area.current?.focus())
+      } else if (busy && !item.builtIn.anytime) {
+        setNote(t('workbench.promptBusy'))
       } else {
-        void runCommand(spec.name, '')
+        void runCommand(item.builtIn.name, '')
       }
       return
     }
@@ -170,6 +256,22 @@ export function Composer({
       area.current?.focus()
       area.current?.setSelectionRange(at, at)
     })
+  }
+
+  /** Up and Down through earlier prompts, back to what was being typed. */
+  const walkHistory = (step: -1 | 1): boolean => {
+    if (history.length === 0) return false
+    const from = recall ? recall.index : history.length
+    const to = from + step
+    if (to < 0 || to > history.length) return false
+    if (to === history.length) {
+      setText(recall?.draft ?? '')
+      setRecall(null)
+    } else {
+      setText(history[to])
+      setRecall({ index: to, draft: recall?.draft ?? text })
+    }
+    return true
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -191,28 +293,66 @@ export function Composer({
         return
       }
     }
+    if (e.key === 'Escape' && busy) {
+      e.preventDefault()
+      void stop()
+      return
+    }
+    if (e.key === 'Tab' && e.shiftKey && onTogglePlan) {
+      e.preventDefault()
+      onTogglePlan()
+      return
+    }
+    const el = e.currentTarget
+    const atStart = el.selectionStart === 0 && el.selectionEnd === 0
+    const atEnd = el.selectionStart === el.value.length && el.selectionEnd === el.value.length
+    if (e.key === 'ArrowUp' && atStart && !e.shiftKey && walkHistory(-1)) {
+      e.preventDefault()
+      return
+    }
+    if (e.key === 'ArrowDown' && atEnd && recall && !e.shiftKey && walkHistory(1)) {
+      e.preventDefault()
+      return
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
     e.preventDefault()
     void send()
   }
 
-  const describe = (name: SlashCommand) => t(`workbench.command_${name}`)
+  const describe = (item: CommandItem) =>
+    'builtIn' in item ? t(`workbench.command_${item.builtIn.name}`) : item.custom.description
 
   return (
     <div className="relative shrink-0 space-y-1.5 px-4 pt-1 pb-4">
       {note && <p role="status" className="text-xs text-muted-foreground">{note}</p>}
+      {queued !== null && (
+        <div data-queued className="flex items-start gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
+          <Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="text-foreground">{t('workbench.queuedLabel')}</span>{' '}
+            <span className="line-clamp-2 whitespace-pre-wrap">{queued}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onCancelQueue}
+            aria-label={t('workbench.queuedCancel')}
+            title={t('workbench.queuedCancel')}
+            className="rounded p-0.5 hover:bg-muted hover:text-foreground"
+          >
+            <X aria-hidden className="size-3.5" />
+          </button>
+        </div>
+      )}
       {popup && (
         <ul
           role="listbox"
           aria-label={popup.kind === 'commands' ? t('workbench.commandsLabel') : t('workbench.filesLabel')}
           className="absolute inset-x-4 bottom-full z-10 mb-1 max-h-64 overflow-y-auto rounded-xl border bg-popover p-1 text-xs shadow-md"
         >
-          {popup.items.map((item, i) => {
-            const isCommand = popup.kind === 'commands'
-            const label = isCommand ? `/${(item as CommandSpec).name}` : (item as string)
-            return (
+          {popup.kind === 'commands'
+            ? popup.items.map((item, i) => (
               <li
-                key={label}
+                key={`${'custom' in item ? 'c' : 'b'}-${itemName(item)}`}
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={e => {
@@ -222,36 +362,61 @@ export function Composer({
                 onMouseEnter={() => setActive(i)}
                 className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5', i === active && 'bg-muted')}
               >
-                {isCommand
-                  ? <Slash aria-hidden className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                  : <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />}
-                <span className="shrink-0 font-mono">{label}</span>
-                {isCommand && <span className="min-w-0 truncate text-muted-foreground">{describe((item as CommandSpec).name)}</span>}
+                <Slash aria-hidden className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                <span className="shrink-0 font-mono">/{itemName(item)}</span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">{describe(item)}</span>
+                {'custom' in item && (
+                  <span className="shrink-0 text-[10px] text-muted-foreground/70" title={item.custom.source}>
+                    {t('workbench.projectCommand')}
+                  </span>
+                )}
               </li>
-            )
-          })}
+            ))
+            : popup.items.map((file, i) => (
+              <li
+                key={file}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={e => {
+                  e.preventDefault()
+                  pick(i)
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5', i === active && 'bg-muted')}
+              >
+                <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                <span className="shrink-0 font-mono">{file}</span>
+              </li>
+            ))}
         </ul>
       )}
-      <div className="flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:border-ring">
+      <div className={cn('flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:border-ring', planMode && 'border-dashed')}>
         <Textarea
           ref={area}
           value={text}
           onChange={e => {
             setText(e.target.value)
+            setRecall(null)
             refreshPopup(e.target.value, e.target.selectionStart ?? e.target.value.length)
           }}
           onKeyDown={onKeyDown}
           onBlur={() => setPopup(null)}
           disabled={sending}
           rows={1}
-          placeholder={hasWorktree ? t('workbench.composerPlaceholder') : t('workbench.chatComposerPlaceholder')}
+          placeholder={
+            planMode
+              ? t('workbench.planComposerPlaceholder')
+              : busy
+                ? t('workbench.queueComposerPlaceholder')
+                : hasWorktree ? t('workbench.composerPlaceholder') : t('workbench.chatComposerPlaceholder')
+          }
           aria-label={t('workbench.composerLabel')}
           aria-autocomplete="list"
           aria-expanded={popup !== null}
           className="max-h-48 min-h-9 resize-none border-0 bg-transparent px-1.5 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
         />
-        {busy ? (
-          <Button size="sm" variant="outline" disabled={stopping} onClick={() => void stop()}>
+        {busy && !text.trim() ? (
+          <Button size="sm" variant="outline" disabled={stopping} onClick={() => void stop()} title={t('workbench.stopHint')}>
             <Square aria-hidden />
             {t('workbench.stop')}
           </Button>
@@ -260,15 +425,43 @@ export function Composer({
             size="icon-sm"
             disabled={!text.trim() || sending}
             onClick={() => void send()}
-            aria-label={t('workbench.send')}
+            aria-label={busy ? t('workbench.queueSend') : t('workbench.send')}
+            title={busy ? t('workbench.queueSend') : undefined}
           >
             <ArrowUp />
           </Button>
         )}
       </div>
-      <p className="px-1 text-[10px] text-muted-foreground/70">
-        {hasWorktree ? t('workbench.composerHints') : t('workbench.composerHintsChat')}
-      </p>
+      <div className="flex items-center gap-2 px-1 text-[10px] text-muted-foreground/70">
+        {hasWorktree && onTogglePlan && (
+          <button
+            type="button"
+            onClick={onTogglePlan}
+            aria-pressed={planMode}
+            title={t('workbench.planModeHint')}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 transition-colors hover:text-foreground',
+              planMode ? 'border-foreground/40 text-foreground' : 'border-transparent',
+            )}
+          >
+            <ListChecks aria-hidden className="size-3" />
+            {planMode ? t('workbench.planModeOn') : t('workbench.planModeOff')}
+          </button>
+        )}
+        <span className="min-w-0 flex-1 truncate">{hasWorktree ? t('workbench.composerHints') : t('workbench.composerHintsChat')}</span>
+        {notify !== undefined && onToggleNotify && (
+          <button
+            type="button"
+            onClick={onToggleNotify}
+            aria-pressed={notify}
+            aria-label={notify ? t('workbench.notifyOn') : t('workbench.notifyOff')}
+            title={notify ? t('workbench.notifyOn') : t('workbench.notifyOff')}
+            className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground"
+          >
+            {notify ? <Bell aria-hidden className="size-3" /> : <BellOff aria-hidden className="size-3" />}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

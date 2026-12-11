@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nProvider } from '@/i18n'
 import { apiFetch } from '@/lib/api'
 import type { AgentEvent, AgentMessage, AgentSessionDetail } from '@/lib/agent-api'
@@ -88,11 +89,13 @@ async function flush() {
 
 async function mount() {
   act(() => root.render(
-    <I18nProvider initialLocale="en">
-      <WorkbenchEventsProvider sessionId="s1">
-        <Conversation sessionId="s1" />
-      </WorkbenchEventsProvider>
-    </I18nProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider initialLocale="en">
+        <WorkbenchEventsProvider sessionId="s1">
+          <Conversation sessionId="s1" />
+        </WorkbenchEventsProvider>
+      </I18nProvider>
+    </QueryClientProvider>,
   ))
   await flush()
 }
@@ -521,3 +524,109 @@ describe('Conversation guardrails and turn summary', () => {
   })
 })
 
+
+describe('Conversation, Claude Code style conveniences', () => {
+  const calls = (method: string) => vi.mocked(apiFetch).mock.calls
+    .filter(([, init]) => init?.method === method)
+    .map(([path, init]) => ({ path, body: init?.body === undefined ? undefined : JSON.parse(init.body as string) }))
+  const key = (el: HTMLElement, key: string, opts: KeyboardEventInit = {}) =>
+    act(() => { el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...opts })) })
+
+  /** Extra GET answers on top of the default mock. */
+  function withGets(extra: Record<string, unknown>) {
+    const base = vi.mocked(apiFetch).getMockImplementation()!
+    vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => {
+      if (!init?.method && path in extra) return extra[path]
+      if (path.endsWith('/rewind')) return extra['rewind']
+      return base(path, init)
+    })
+  }
+
+  it('queues a message typed while the agent works and sends it when the turn ends', async () => {
+    await mount()
+    emit({ type: 'status', status: 'running' })
+    typeInto(textarea(), 'Also update the README')
+    pressEnter(textarea())
+    await flush()
+    expect(posts()).toEqual([])
+    expect(container.querySelector('[data-queued]')!.textContent).toContain('Also update the README')
+    emit({ type: 'status', status: 'idle' })
+    await flush()
+    expect(posts()).toEqual([{ path: '/api/agent/sessions/s1/prompt', body: { prompt: 'Also update the README' } }])
+    expect(container.querySelector('[data-queued]')).toBeNull()
+  })
+
+  it('stops the agent on Esc and walks back through earlier prompts with Up', async () => {
+    session = detail({ messages: [{ role: 'user', content: 'First prompt' }, { role: 'assistant', content: 'ok' }] })
+    await mount()
+    key(textarea(), 'ArrowUp')
+    expect(textarea().value).toBe('First prompt')
+    key(textarea(), 'ArrowDown')
+    expect(textarea().value).toBe('')
+
+    emit({ type: 'status', status: 'running' })
+    key(textarea(), 'Escape')
+    await flush()
+    expect(posts().map(p => p.path)).toContain('/api/agent/sessions/s1/cancel')
+  })
+
+  it('plan mode: Shift+Tab turns it on, and approving the plan turns it off and runs it', async () => {
+    await mount()
+    key(textarea(), 'Tab', { shiftKey: true })
+    await flush()
+    expect(calls('PATCH')).toContainEqual({ path: '/api/agent/sessions/s1', body: { planMode: true } })
+    expect(container.textContent).toContain('Plan mode')
+
+    emit({ type: 'message', role: 'assistant', content: '1. Edit cart.js\n2. Run the tests' })
+    emit({
+      type: 'turn_summary',
+      summary: { durationMs: 1000, steps: 1, promptTokens: 10, completionTokens: 5, files: [], blocked: 0, outcome: 'done' },
+    })
+    expect(container.querySelector('[data-plan-ready]')).not.toBeNull()
+    act(() => buttonByText('Approve and run')!.click())
+    await flush()
+    expect(calls('PATCH')).toContainEqual({ path: '/api/agent/sessions/s1', body: { planMode: false } })
+    expect(posts()).toContainEqual({
+      path: '/api/agent/sessions/s1/prompt',
+      body: { prompt: 'The plan is approved. Carry it out now, step by step, and check the result when you are done.' },
+    })
+  })
+
+  it('offers the project commands and sends them expanded', async () => {
+    withGets({
+      '/api/agent/sessions/s1/commands': {
+        commands: [{ name: 'fix-issue', description: 'Fix a GitHub issue', body: 'Fix issue $ARGUMENTS with a test.', source: '.claude/commands/fix-issue.md' }],
+      },
+    })
+    await mount()
+    typeInto(textarea(), '/fi')
+    expect(container.querySelector('[role="listbox"]')!.textContent).toContain('Fix a GitHub issue')
+    typeInto(textarea(), '/fix-issue #42')
+    pressEnter(textarea())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/prompt', body: { prompt: 'Fix issue #42 with a test.' } })
+  })
+
+  it('edits an earlier prompt: rewinds there and puts its text back in the box', async () => {
+    session = detail({ messages: [
+      { role: 'user', content: 'Fix the cart' }, { role: 'assistant', content: 'Done.' },
+      { role: 'user', content: 'Now the slug' }, { role: 'assistant', content: 'Done too.' },
+    ] })
+    withGets({ rewind: { session: { ...detail({ messages: [{ role: 'user', content: 'Fix the cart' }, { role: 'assistant', content: 'Done.' }] }) }, prompt: 'Now the slug' } })
+    await mount()
+    const edits = [...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Edit and resend from here"]')]
+    expect(edits).toHaveLength(2)
+    act(() => edits[1].click())
+    act(() => buttonByText('Edit')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/rewind', body: { ordinal: 1 } })
+    expect(textarea().value).toBe('Now the slug')
+    expect([...container.querySelectorAll('[data-role="user"]')].map(n => n.textContent)).toEqual(['Fix the cart'])
+  })
+
+  it('has a copy button on replies', async () => {
+    session = detail({ messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello there' }] })
+    await mount()
+    expect(container.querySelector('button[aria-label="Copy reply"]')).not.toBeNull()
+  })
+})
