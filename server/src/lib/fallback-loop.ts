@@ -916,6 +916,11 @@ export interface AttemptRecord {
 export function classifyAttemptError(err: any): AttemptErrorClass {
   if (isKeyAuthError(err)) return 'auth';
   if (isPaymentRequiredError(err)) return 'out_of_credits';
+  // A suspended key or account (#2350) is benched until a known time like a
+  // tier 403, whatever status carried it: Groq's restricted organization is a
+  // 400, and booking it as provider_bad_request would blame the caller's
+  // request and mark the model as unable to take tools.
+  if (isAccountSuspendedError(err)) return 'forbidden';
   if (isDailyQuotaExhaustedError(err)) return 'daily_quota_exhausted';
   if (isModelNotFoundError(err)) return 'model_not_found';
   if (isModelAccessForbiddenError(err)) return 'forbidden';
