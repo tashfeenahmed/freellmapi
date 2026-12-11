@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Can't reach the server. Your work here is kept."
   },
   "common": {
     "save": "Save",
@@ -180,14 +181,14 @@
     "updateNow": "Update now",
     "updatingContainer": "Pulling the new image and restarting. This page reloads when FreeLLMAPI is back.",
     "updateNowFailed": "The updater did not accept the request. Check that the watchtower container is running.",
-    "updateNowTimeout": "FreeLLMAPI has not restarted after 5 minutes. Check the watchtower container's logs.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
-    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list."
+    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
   },
   "models": {
     "title": "Models",
@@ -1012,7 +1013,9 @@
         "errorBusy": "Many people are making their Wrapped now. Try again in a few minutes.",
         "errorSend": "Could not reach the Wrapped service. Check your connection and try again."
       }
-    }
+    },
+    "loadFailedTitle": "Couldn't load analytics",
+    "loadFailedDescription": "The server did not answer. Your data is safe."
   },
   "logs": {
     "title": "Logs",
@@ -1419,7 +1422,10 @@
     "offline": "Check your internet connection and try again.",
     "storeTitle": "Updates come from the Microsoft Store",
     "storeDetail": "Do not use the setup .exe. It installs a second app with separate data.",
-    "openStore": "Open Store"
+    "openStore": "Open Store",
+    "checksOffTitle": "Update checks are off",
+    "checksOffDetail": "The server sets FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Turned off by the server setting."
   },
   "search": {
     "tab": "Search",

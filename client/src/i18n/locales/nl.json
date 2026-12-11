@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Je account mag niet inloggen op dit dashboard.",
     "oidcErrorUnverifiedEmail": "Je identiteitsprovider moet je e-mailadres verifiëren voordat je inlogt.",
     "oidcErrorNoAccount": "Er bestaat geen overeenkomstig account en automatisch aanmaken is uitgeschakeld.",
-    "oidcErrorFailed": "Single sign-on mislukt. Probeer het opnieuw."
+    "oidcErrorFailed": "Single sign-on mislukt. Probeer het opnieuw.",
+    "serverUnreachableNotice": "Server niet bereikbaar. Je werk op deze pagina blijft bewaard."
   },
   "common": {
     "save": "Sla op",
@@ -180,14 +181,14 @@
     "updateNow": "Nu bijwerken",
     "updatingContainer": "De nieuwe image wordt opgehaald en herstart. Deze pagina laadt opnieuw zodra FreeLLMAPI terug is.",
     "updateNowFailed": "De updater heeft het verzoek niet geaccepteerd. Controleer of de watchtower-container draait.",
-    "updateNowTimeout": "FreeLLMAPI is na 5 minuten niet herstart. Bekijk de logs van de watchtower-container.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
-    "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen."
+    "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen.",
+    "updateNowSlow": "Duurt langer dan normaal. De pagina herlaadt zodra het klaar is."
   },
   "models": {
     "title": "Modellen",
@@ -953,7 +954,9 @@
         "errorBusy": "Veel mensen maken nu hun Wrapped. Probeer het over een paar minuten opnieuw.",
         "errorSend": "Kan de Wrapped-dienst niet bereiken. Controleer je verbinding en probeer het opnieuw."
       }
-    }
+    },
+    "loadFailedTitle": "Analyses konden niet worden geladen",
+    "loadFailedDescription": "De server gaf geen antwoord. Je gegevens zijn veilig."
   },
   "logs": {
     "title": "Logs",
@@ -1419,7 +1422,10 @@
     "offline": "Controleer je internetverbinding en probeer het opnieuw.",
     "storeTitle": "Updates komen uit de Microsoft Store",
     "storeDetail": "Gebruik de setup-.exe niet. Die installeert een tweede app met aparte gegevens.",
-    "openStore": "Store openen"
+    "openStore": "Store openen",
+    "checksOffTitle": "Updatecontroles staan uit",
+    "checksOffDetail": "De server zet FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Uitgezet door de serverinstelling."
   },
   "search": {
     "tab": "Search",

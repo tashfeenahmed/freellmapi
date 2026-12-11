@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ሰርቨሩን ማግኘት አልተቻለም። በዚህ ገጽ ላይ ያለው ሥራዎ ይቆያል።"
   },
   "common": {
     "save": "አስቀምጥ",
@@ -180,14 +181,14 @@
     "updateNow": "አሁን አዘምን",
     "updatingContainer": "አዲሱን ምስል እያወረደ እንደገና በመጀመር ላይ። FreeLLMAPI ሲመለስ ይህ ገጽ እንደገና ይጫናል።",
     "updateNowFailed": "አዘማኙ ጥያቄውን አልተቀበለም። የwatchtower ኮንቴይነር እየሰራ መሆኑን ያረጋግጡ።",
-    "updateNowTimeout": "FreeLLMAPI ከ5 ደቂቃ በኋላም እንደገና አልጀመረም። የwatchtower ኮንቴይነርን ምዝግብ ማስታወሻዎች ይመልከቱ።",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
-    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።"
+    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።",
+    "updateNowSlow": "ከወትሮው በላይ እየቆየ ነው። ሲጨርስ ገጹ እንደገና ይጫናል።"
   },
   "models": {
     "title": "ሞዴሎች",
@@ -953,7 +954,9 @@
         "errorBusy": "አሁን ብዙ ሰዎች Wrapped እየሠሩ ነው። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
         "errorSend": "የWrapped አገልግሎትን ማግኘት አልተቻለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።"
       }
-    }
+    },
+    "loadFailedTitle": "ትንታኔዎቹን መጫን አልተቻለም",
+    "loadFailedDescription": "ሰርቨሩ አልመለሰም። ውሂብዎ ደህንነቱ የተጠበቀ ነው።"
   },
   "logs": {
     "title": "መዝገቦች",
@@ -1419,7 +1422,10 @@
     "offline": "የበይነመረብ ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
     "storeTitle": "ዝማኔዎች ከ Microsoft Store ይመጣሉ",
     "storeDetail": "የማዋቀሪያውን .exe አይጠቀሙ። የተለየ ውሂብ ያለው ሁለተኛ መተግበሪያ ይጭናል።",
-    "openStore": "Store ክፈት"
+    "openStore": "Store ክፈት",
+    "checksOffTitle": "የዝማኔ ፍተሻ ጠፍቷል",
+    "checksOffDetail": "ሰርቨሩ FREELLMAPI_UPDATE_CHECK=off አድርጓል።",
+    "checksOffSwitch": "በሰርቨሩ ቅንብር ጠፍቷል።"
   },
   "search": {
     "tab": "Search",

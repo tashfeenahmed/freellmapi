@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Kò le dé ọ̀dọ̀ olupin. Iṣẹ́ rẹ lórí ojú-ìwé yìí wà níbẹ̀."
   },
   "common": {
     "save": "Fipamọ",
@@ -180,14 +181,14 @@
     "updateNow": "Ṣe ìmúdójúìwọ̀n báyìí",
     "updatingContainer": "Ń fa àwòrán tuntun ó sì ń tún bẹ̀rẹ̀. Ojú-ìwé yìí yóò tún gbé nígbà tí FreeLLMAPI bá padà.",
     "updateNowFailed": "Olùmúdójúìwọ̀n kò gba ìbéèrè náà. Ṣàyẹ̀wò pé àpótí watchtower ń ṣiṣẹ́.",
-    "updateNowTimeout": "FreeLLMAPI kò tíì tún bẹ̀rẹ̀ lẹ́yìn ìṣẹ́jú 5. Ṣàyẹ̀wò àkọsílẹ̀ àpótí watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
-    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún."
+    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún.",
+    "updateNowSlow": "Ó ń gba àkókò ju bí ó ti máa ń ṣe lọ. Ojú-ìwé yóò tún gbé nígbà tí ó bá parí."
   },
   "models": {
     "title": "Awọn awoṣe",
@@ -953,7 +954,9 @@
         "errorBusy": "Ọ̀pọ̀ ènìyàn ń ṣe Wrapped wọn báyìí. Tún gbìyànjú lẹ́yìn ìṣẹ́jú díẹ̀.",
         "errorSend": "Kò ṣeé ṣe láti dé iṣẹ́ Wrapped. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú."
       }
-    }
+    },
+    "loadFailedTitle": "Kò le gbé àtúpalẹ̀ wọlé",
+    "loadFailedDescription": "Olupin kò dáhùn. Dátà rẹ wà ní àìléwu."
   },
   "logs": {
     "title": "Àkọọlẹ",
@@ -1419,7 +1422,10 @@
     "offline": "Ṣàyẹ̀wò ìsopọ̀ íńtánẹ́ẹ̀tì rẹ kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
     "storeTitle": "Àwọn àtúnṣe ń wá láti Microsoft Store",
     "storeDetail": "Má ṣe lo setup .exe. Ó ń fi app kejì sí pẹ̀lú dátà tó yàtọ̀.",
-    "openStore": "Ṣí Store"
+    "openStore": "Ṣí Store",
+    "checksOffTitle": "Àyẹ̀wò ìmúdójúìwọ̀n ti wà ní pípa",
+    "checksOffDetail": "Olupin ṣètò FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Ètò olupin ti pa á."
   },
   "search": {
     "tab": "Search",

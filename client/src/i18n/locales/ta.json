@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "சேவையகத்தை அடைய முடியவில்லை. இந்தப் பக்கத்தில் உள்ள உங்கள் வேலை அப்படியே இருக்கும்."
   },
   "common": {
     "save": "சேமிக்கவும்",
@@ -180,14 +181,14 @@
     "updateNow": "இப்போது புதுப்பி",
     "updatingContainer": "புதிய image-ஐப் பெற்று மறுதொடக்கம் செய்கிறது. FreeLLMAPI திரும்பியதும் இந்தப் பக்கம் மீண்டும் ஏற்றப்படும்.",
     "updateNowFailed": "புதுப்பிப்பான் கோரிக்கையை ஏற்கவில்லை. watchtower கொள்கலன் இயங்குகிறதா எனச் சரிபார்க்கவும்.",
-    "updateNowTimeout": "5 நிமிடங்களுக்குப் பிறகும் FreeLLMAPI மறுதொடக்கம் ஆகவில்லை. watchtower கொள்கலனின் பதிவுகளைப் பார்க்கவும்.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "இப்போது இயங்கக்கூடிய மாடல்களை மட்டும் காட்டு",
-    "readyOnlyModelsHelp": "மாடல் பட்டியலை ஏற்றும் ஆப்கள், எடுத்துக்காட்டாக Open WebUI, இப்போது கோரிக்கையை ஏற்கக்கூடிய மாடல்களை மட்டுமே பார்க்கும். ஒரு மாடல் தயாரானவுடன் மீண்டும் தோன்றும். ஆப் இன்னும் முழுப் பட்டியலைக் கேட்கலாம்."
+    "readyOnlyModelsHelp": "மாடல் பட்டியலை ஏற்றும் ஆப்கள், எடுத்துக்காட்டாக Open WebUI, இப்போது கோரிக்கையை ஏற்கக்கூடிய மாடல்களை மட்டுமே பார்க்கும். ஒரு மாடல் தயாரானவுடன் மீண்டும் தோன்றும். ஆப் இன்னும் முழுப் பட்டியலைக் கேட்கலாம்.",
+    "updateNowSlow": "வழக்கத்தை விட அதிக நேரம் ஆகிறது. முடிந்ததும் பக்கம் மீண்டும் ஏற்றப்படும்."
   },
   "models": {
     "title": "மாதிரிகள்",
@@ -953,7 +954,9 @@
         "errorBusy": "இப்போது பலர் தங்கள் Wrapped ஐ உருவாக்குகிறார்கள். சில நிமிடங்களில் மீண்டும் முயலவும்.",
         "errorSend": "Wrapped சேவையை அணுக முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்."
       }
-    }
+    },
+    "loadFailedTitle": "பகுப்பாய்வை ஏற்ற முடியவில்லை",
+    "loadFailedDescription": "சேவையகம் பதிலளிக்கவில்லை. உங்கள் தரவு பாதுகாப்பாக உள்ளது."
   },
   "logs": {
     "title": "பதிவுகள்",
@@ -1419,7 +1422,10 @@
     "offline": "இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
     "storeTitle": "புதுப்பிப்புகள் Microsoft Store வழியாக வருகின்றன",
     "storeDetail": "அமைவு .exe ஐப் பயன்படுத்த வேண்டாம். அது தனித் தரவுடன் இரண்டாவது ஆப்பை நிறுவுகிறது.",
-    "openStore": "Store ஐத் திற"
+    "openStore": "Store ஐத் திற",
+    "checksOffTitle": "புதுப்பிப்புச் சோதனைகள் அணைக்கப்பட்டுள்ளன",
+    "checksOffDetail": "சேவையகத்தில் FREELLMAPI_UPDATE_CHECK=off அமைக்கப்பட்டுள்ளது.",
+    "checksOffSwitch": "சேவையக அமைப்பால் அணைக்கப்பட்டது."
   },
   "search": {
     "tab": "Search",

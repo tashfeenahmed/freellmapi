@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Servern går inte att nå. Ditt arbete på sidan finns kvar."
   },
   "common": {
     "save": "Spara",
@@ -180,14 +181,14 @@
     "updateNow": "Uppdatera nu",
     "updatingContainer": "Hämtar den nya avbildningen och startar om. Sidan laddas om när FreeLLMAPI är tillbaka.",
     "updateNowFailed": "Uppdateraren tog inte emot begäran. Kontrollera att watchtower-containern körs.",
-    "updateNowTimeout": "FreeLLMAPI har inte startat om efter 5 minuter. Kontrollera loggarna för watchtower-containern.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Visa bara modeller som kan köras nu",
-    "readyOnlyModelsHelp": "Appar som hämtar modellistan, till exempel Open WebUI, ser bara modeller som kan ta emot en förfrågan just nu. En modell visas igen så snart den kan. En app kan fortfarande be om hela listan."
+    "readyOnlyModelsHelp": "Appar som hämtar modellistan, till exempel Open WebUI, ser bara modeller som kan ta emot en förfrågan just nu. En modell visas igen så snart den kan. En app kan fortfarande be om hela listan.",
+    "updateNowSlow": "Det tar längre tid än vanligt. Sidan laddas om när det är klart."
   },
   "models": {
     "title": "Modeller",
@@ -953,7 +954,9 @@
         "errorBusy": "Många skapar sin Wrapped just nu. Försök igen om några minuter.",
         "errorSend": "Det gick inte att nå Wrapped-tjänsten. Kontrollera anslutningen och försök igen."
       }
-    }
+    },
+    "loadFailedTitle": "Det gick inte att läsa in analysen",
+    "loadFailedDescription": "Servern svarade inte. Dina data är säkra."
   },
   "logs": {
     "title": "Loggar",
@@ -1419,7 +1422,10 @@
     "offline": "Kontrollera internetanslutningen och försök igen.",
     "storeTitle": "Uppdateringar kommer från Microsoft Store",
     "storeDetail": "Använd inte installationsfilen .exe. Den installerar en andra app med separata data.",
-    "openStore": "Öppna Store"
+    "openStore": "Öppna Store",
+    "checksOffTitle": "Uppdateringskontroller är avstängda",
+    "checksOffDetail": "Servern har FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Avstängt av serverinställningen."
   },
   "search": {
     "tab": "Search",

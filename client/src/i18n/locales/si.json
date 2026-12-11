@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "සේවාදායකයට ළඟා විය නොහැක. මෙම පිටුවේ ඔබේ වැඩ රැඳී තිබේ."
   },
   "common": {
     "save": "සුරකින්න",
@@ -180,14 +181,14 @@
     "updateNow": "දැන් යාවත්කාලීන කරන්න",
     "updatingContainer": "නව image එක ලබාගෙන නැවත ආරම්භ කරමින්. FreeLLMAPI නැවත පැමිණි විට මෙම පිටුව නැවත පූරණය වේ.",
     "updateNowFailed": "යාවත්කාලීනකරු ඉල්ලීම පිළිගත්තේ නැත. watchtower container එක ධාවනය වන්නේදැයි පරීක්ෂා කරන්න.",
-    "updateNowTimeout": "මිනිත්තු 5කට පසුවත් FreeLLMAPI නැවත ආරම්භ වී නැත. watchtower container හි ලොග් පරීක්ෂා කරන්න.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "දැන් ක්‍රියා කළ හැකි මාදිලි පමණක් පෙන්වන්න",
-    "readyOnlyModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම්වලට දැන් ඉල්ලීමක් ගත හැකි මාදිලි පමණක් පෙනේ. මාදිලියක් හැකි වූ වහාම නැවත පෙනේ. යෙදුමකට තවමත් සම්පූර්ණ ලැයිස්තුව ඉල්ලිය හැක."
+    "readyOnlyModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම්වලට දැන් ඉල්ලීමක් ගත හැකි මාදිලි පමණක් පෙනේ. මාදිලියක් හැකි වූ වහාම නැවත පෙනේ. යෙදුමකට තවමත් සම්පූර්ණ ලැයිස්තුව ඉල්ලිය හැක.",
+    "updateNowSlow": "සුපුරුදු කාලයට වඩා වැඩි කාලයක් ගතවේ. අවසන් වූ විට පිටුව නැවත පූරණය වේ."
   },
   "models": {
     "title": "ආකෘති",
@@ -953,7 +954,9 @@
         "errorBusy": "දැන් බොහෝ දෙනෙක් ඔවුන්ගේ Wrapped සාදමින් සිටිති. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න.",
         "errorSend": "Wrapped සේවාවට ළඟා විය නොහැකි විය. ඔබේ සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න."
       }
-    }
+    },
+    "loadFailedTitle": "විශ්ලේෂණ පූරණය කළ නොහැකි විය",
+    "loadFailedDescription": "සේවාදායකය පිළිතුරු දුන්නේ නැත. ඔබේ දත්ත ආරක්ෂිතයි."
   },
   "logs": {
     "title": "ලොග",
@@ -1419,7 +1422,10 @@
     "offline": "ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
     "storeTitle": "යාවත්කාලීන Microsoft Store වෙතින් ලැබේ",
     "storeDetail": "සැකසුම් .exe භාවිත නොකරන්න. එය වෙනම දත්ත සහිත දෙවන යෙදුමක් ස්ථාපනය කරයි.",
-    "openStore": "Store විවෘත කරන්න"
+    "openStore": "Store විවෘත කරන්න",
+    "checksOffTitle": "යාවත්කාලීන පරීක්ෂා කිරීම අක්‍රියයි",
+    "checksOffDetail": "සේවාදායකය FREELLMAPI_UPDATE_CHECK=off ලෙස සකසා ඇත.",
+    "checksOffSwitch": "සේවාදායක සැකසුම මගින් අක්‍රිය කර ඇත."
   },
   "search": {
     "tab": "Search",

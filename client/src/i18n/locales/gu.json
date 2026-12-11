@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "સર્વર સુધી પહોંચી શકાતું નથી. આ પેજ પરનું તમારું કામ સચવાય છે."
   },
   "common": {
     "save": "સાચવો",
@@ -180,14 +181,14 @@
     "updateNow": "હમણાં અપડેટ કરો",
     "updatingContainer": "નવી ઇમેજ ખેંચી રહ્યા છીએ અને ફરી શરૂ કરી રહ્યા છીએ. FreeLLMAPI પાછું આવે ત્યારે આ પેજ ફરી લોડ થશે.",
     "updateNowFailed": "અપડેટરે વિનંતી સ્વીકારી નહીં. watchtower કન્ટેનર ચાલુ છે કે નહીં તે તપાસો.",
-    "updateNowTimeout": "5 મિનિટ પછી પણ FreeLLMAPI ફરી શરૂ થયું નથી. watchtower કન્ટેનરના લૉગ તપાસો.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
-    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે."
+    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે.",
+    "updateNowSlow": "સામાન્ય કરતાં વધુ સમય લાગી રહ્યો છે. પૂરું થતાં પેજ ફરી લોડ થશે."
   },
   "models": {
     "title": "મોડલ્સ",
@@ -953,7 +954,9 @@
         "errorBusy": "અત્યારે ઘણા લોકો તેમનું Wrapped બનાવી રહ્યા છે. થોડી મિનિટ પછી ફરી પ્રયાસ કરો.",
         "errorSend": "Wrapped સેવા સુધી પહોંચી શકાયું નહીં. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
       }
-    }
+    },
+    "loadFailedTitle": "એનાલિટિક્સ લોડ ન થઈ શક્યા",
+    "loadFailedDescription": "સર્વરે જવાબ ન આપ્યો. તમારો ડેટા સુરક્ષિત છે."
   },
   "logs": {
     "title": "લોગ",
@@ -1419,7 +1422,10 @@
     "offline": "તમારું ઇન્ટરનેટ કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
     "storeTitle": "અપડેટ Microsoft Store માંથી આવે છે",
     "storeDetail": "સેટઅપ .exe નો ઉપયોગ કરશો નહીં. તે અલગ ડેટા સાથે બીજી એપ ઇન્સ્ટોલ કરે છે.",
-    "openStore": "Store ખોલો"
+    "openStore": "Store ખોલો",
+    "checksOffTitle": "અપડેટ તપાસ બંધ છે",
+    "checksOffDetail": "સર્વર પર FREELLMAPI_UPDATE_CHECK=off સેટ છે.",
+    "checksOffSwitch": "સર્વર સેટિંગે બંધ કર્યું છે."
   },
   "search": {
     "tab": "Search",

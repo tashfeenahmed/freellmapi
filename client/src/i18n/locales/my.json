@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ဤစာမျက်နှာရှိ သင့်အလုပ် ကျန်ရှိနေပါမည်။"
   },
   "common": {
     "save": "သိမ်းဆည်းပါ",
@@ -180,14 +181,14 @@
     "updateNow": "ယခု အပ်ဒိတ်လုပ်ရန်",
     "updatingContainer": "image အသစ်ကို ဆွဲယူပြီး ပြန်စတင်နေသည်။ FreeLLMAPI ပြန်လာသောအခါ ဤစာမျက်နှာ ပြန်ဖွင့်ပါမည်။",
     "updateNowFailed": "အပ်ဒိတ်လုပ်သူက တောင်းဆိုမှုကို မလက်ခံပါ။ watchtower container လည်ပတ်နေကြောင်း စစ်ဆေးပါ။",
-    "updateNowTimeout": "၅ မိနစ်ကြာသော်လည်း FreeLLMAPI ပြန်မစတင်သေးပါ။ watchtower container ၏ မှတ်တမ်းများကို စစ်ဆေးပါ။",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ယခု အလုပ်လုပ်နိုင်သော မော်ဒယ်များကိုသာ ပြပါ",
-    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။"
+    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။",
+    "updateNowSlow": "ပုံမှန်ထက် ကြာနေပါသည်။ ပြီးသည့်အခါ စာမျက်နှာ ပြန်ဖွင့်ပါမည်။"
   },
   "models": {
     "title": "မော်ဒယ်များ",
@@ -953,7 +954,9 @@
         "errorBusy": "ယခု လူအများအပြား Wrapped ပြုလုပ်နေကြသည်။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်စမ်းကြည့်ပါ။",
         "errorSend": "Wrapped ဝန်ဆောင်မှုသို့ ချိတ်ဆက်၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။"
       }
-    }
+    },
+    "loadFailedTitle": "ခွဲခြမ်းစိတ်ဖြာချက်များကို ဖွင့်၍ မရပါ",
+    "loadFailedDescription": "ဆာဗာက တုံ့ပြန်ခြင်း မရှိပါ။ သင့်ဒေတာ လုံခြုံပါသည်။"
   },
   "logs": {
     "title": "မှတ်တမ်းများ",
@@ -1419,7 +1422,10 @@
     "offline": "အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။",
     "storeTitle": "အပ်ဒိတ်များကို Microsoft Store မှ ရရှိပါသည်",
     "storeDetail": "setup .exe ကို မသုံးပါနှင့်။ ၎င်းသည် ဒေတာသီးခြားရှိသော ဒုတိယအက်ပ်ကို ထည့်သွင်းပါသည်။",
-    "openStore": "Store ဖွင့်ရန်"
+    "openStore": "Store ဖွင့်ရန်",
+    "checksOffTitle": "အပ်ဒိတ်စစ်ဆေးခြင်း ပိတ်ထားသည်",
+    "checksOffDetail": "ဆာဗာတွင် FREELLMAPI_UPDATE_CHECK=off သတ်မှတ်ထားသည်။",
+    "checksOffSwitch": "ဆာဗာဆက်တင်က ပိတ်ထားသည်။"
   },
   "search": {
     "tab": "Search",

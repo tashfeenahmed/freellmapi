@@ -139,3 +139,18 @@ describe('desktop update checks', () => {
     expect(document.body.textContent).toContain('Up to date')
   })
 })
+
+describe('FREELLMAPI_UPDATE_CHECK=off (#2385)', () => {
+  it('says the server turned checks off and locks the automatic check switch', async () => {
+    updateResponse = Response.json({ installation: 'unknown', status: 'disabled', localSha: null, version: null })
+    await render(unsupported)
+    expect(document.body.textContent).toContain('Update checks are off')
+    expect(document.body.textContent).toContain('FREELLMAPI_UPDATE_CHECK=off')
+    expect(document.body.textContent).not.toContain('does not include commit information')
+    const toggle = document.querySelector<HTMLElement>('[data-slot="switch"]')
+    expect(toggle).not.toBeNull()
+    expect(toggle!.hasAttribute('data-disabled')).toBe(true)
+    expect(toggle!.getAttribute('aria-checked')).toBe('false')
+    expect(document.body.textContent).toContain('Turned off by the server setting.')
+  })
+})

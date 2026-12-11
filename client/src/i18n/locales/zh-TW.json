@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "你的帳號未被允許登入此儀表板。",
     "oidcErrorUnverifiedEmail": "登入前，身分提供者必須先驗證你的電子郵件地址。",
     "oidcErrorNoAccount": "沒有相符的帳號，且自動建立帳號已停用。",
-    "oidcErrorFailed": "單一登入失敗，請再試一次。"
+    "oidcErrorFailed": "單一登入失敗，請再試一次。",
+    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。"
   },
   "common": {
     "save": "儲存",
@@ -180,14 +181,14 @@
     "updateNow": "立即更新",
     "updatingContainer": "正在拉取新映像並重新啟動。FreeLLMAPI 恢復後此頁面會自動重新載入。",
     "updateNowFailed": "更新器未接受請求。請確認 watchtower 容器正在執行。",
-    "updateNowTimeout": "5 分鐘後 FreeLLMAPI 仍未重新啟動。請查看 watchtower 容器的記錄。",
     "injectSystemDate": "在系統提示詞中注入目前日期",
     "injectSystemDateHelp": "在系統提示詞前加入目前 UTC 日期（YYYY-MM-DD），協助模型搭配網路搜尋取得最新資訊。若呼叫端已包含日期則自動略過。建議選擇「關閉」或「網路搜尋」以維持提示詞快取。",
     "injectSystemDateOff": "關閉",
     "injectSystemDateWebSearch": "網路搜尋",
     "injectSystemDateAlways": "始終",
     "readyOnlyModels": "只列出目前可用的模型",
-    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。"
+    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。",
+    "updateNowSlow": "耗時比平常久。完成後頁面會重新載入。"
   },
   "models": {
     "title": "模型",
@@ -953,7 +954,9 @@
         "errorBusy": "目前有很多人正在製作 Wrapped，請幾分鐘後再試。",
         "errorSend": "無法連線至 Wrapped 服務，請檢查網路連線後重試。"
       }
-    }
+    },
+    "loadFailedTitle": "無法載入分析資料",
+    "loadFailedDescription": "伺服器沒有回應。你的資料是安全的。"
   },
   "logs": {
     "title": "日誌",
@@ -1419,7 +1422,10 @@
     "offline": "請檢查網路連線後再試一次。",
     "storeTitle": "更新由 Microsoft Store 提供",
     "storeDetail": "請勿使用安裝程式 .exe。它會安裝第二個應用程式，資料彼此獨立。",
-    "openStore": "開啟市集"
+    "openStore": "開啟市集",
+    "checksOffTitle": "更新檢查已關閉",
+    "checksOffDetail": "伺服器設定了 FREELLMAPI_UPDATE_CHECK=off。",
+    "checksOffSwitch": "已被伺服器設定關閉。"
   },
   "search": {
     "tab": "Search",

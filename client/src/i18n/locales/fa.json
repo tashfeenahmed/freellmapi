@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "دسترسی به سرور ممکن نیست. کار شما در این صفحه حفظ می‌شود."
   },
   "common": {
     "save": "ذخیره کنید",
@@ -180,14 +181,14 @@
     "updateNow": "اکنون به‌روزرسانی کن",
     "updatingContainer": "در حال دریافت ایمیج جدید و راه‌اندازی مجدد. وقتی FreeLLMAPI برگردد این صفحه دوباره بارگذاری می‌شود.",
     "updateNowFailed": "به‌روزرسان درخواست را نپذیرفت. بررسی کنید کانتینر watchtower در حال اجراست.",
-    "updateNowTimeout": "FreeLLMAPI پس از ۵ دقیقه دوباره راه‌اندازی نشده است. گزارش‌های کانتینر watchtower را بررسی کنید.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "فقط مدل‌هایی که اکنون قابل اجرا هستند نمایش داده شوند",
-    "readyOnlyModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، فقط مدل‌هایی را می‌بینند که همین حالا می‌توانند درخواست بپذیرند. هر مدل به محض آماده شدن دوباره نمایش داده می‌شود. برنامه همچنان می‌تواند فهرست کامل را درخواست کند."
+    "readyOnlyModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، فقط مدل‌هایی را می‌بینند که همین حالا می‌توانند درخواست بپذیرند. هر مدل به محض آماده شدن دوباره نمایش داده می‌شود. برنامه همچنان می‌تواند فهرست کامل را درخواست کند.",
+    "updateNowSlow": "بیشتر از معمول طول می‌کشد. پس از پایان، صفحه دوباره بارگیری می‌شود."
   },
   "models": {
     "title": "مدل ها",
@@ -953,7 +954,9 @@
         "errorBusy": "الان افراد زیادی در حال ساخت Wrapped هستند. چند دقیقه دیگر دوباره امتحان کنید.",
         "errorSend": "دسترسی به سرویس Wrapped ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید."
       }
-    }
+    },
+    "loadFailedTitle": "بارگیری تحلیل‌ها ممکن نشد",
+    "loadFailedDescription": "سرور پاسخ نداد. داده‌های شما امن است."
   },
   "logs": {
     "title": "لاگ‌ها",
@@ -1419,7 +1422,10 @@
     "offline": "اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.",
     "storeTitle": "به‌روزرسانی‌ها از Microsoft Store می‌آیند",
     "storeDetail": "از فایل نصب ‎.exe استفاده نکنید. این فایل برنامهٔ دومی با داده‌های جدا نصب می‌کند.",
-    "openStore": "باز کردن Store"
+    "openStore": "باز کردن Store",
+    "checksOffTitle": "بررسی به‌روزرسانی خاموش است",
+    "checksOffDetail": "سرور FREELLMAPI_UPDATE_CHECK=off را تنظیم کرده است.",
+    "checksOffSwitch": "تنظیم سرور آن را خاموش کرده است."
   },
   "search": {
     "tab": "Search",

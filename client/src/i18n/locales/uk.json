@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Вашому обліковому запису заборонено вхід до цієї панелі.",
     "oidcErrorUnverifiedEmail": "Постачальник ідентичності має підтвердити ваш email перед входом.",
     "oidcErrorNoAccount": "Відповідного облікового запису немає, а автоматичне створення вимкнено.",
-    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз."
+    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз.",
+    "serverUnreachableNotice": "Сервер недоступний. Усе на цій сторінці збережеться."
   },
   "common": {
     "save": "зберегти",
@@ -180,14 +181,14 @@
     "updateNow": "Оновити зараз",
     "updatingContainer": "Завантажується новий образ і виконується перезапуск. Сторінка перезавантажиться, коли FreeLLMAPI повернеться.",
     "updateNowFailed": "Служба оновлення не прийняла запит. Перевірте, що контейнер watchtower запущено.",
-    "updateNowTimeout": "FreeLLMAPI не перезапустився за 5 хвилин. Перегляньте журнали контейнера watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Показувати лише моделі, доступні зараз",
-    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список."
+    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список.",
+    "updateNowSlow": "Це триває довше, ніж зазвичай. Сторінка перезавантажиться після завершення."
   },
   "models": {
     "title": "Моделі",
@@ -953,7 +954,9 @@
         "errorBusy": "Зараз багато людей створюють свій Wrapped. Спробуйте за кілька хвилин.",
         "errorSend": "Не вдалося зв'язатися із сервісом Wrapped. Перевірте з'єднання та спробуйте ще раз."
       }
-    }
+    },
+    "loadFailedTitle": "Не вдалося завантажити аналітику",
+    "loadFailedDescription": "Сервер не відповів. Ваші дані в безпеці."
   },
   "logs": {
     "title": "Журнал",
@@ -1419,7 +1422,10 @@
     "offline": "Перевірте підключення до інтернету й спробуйте ще раз.",
     "storeTitle": "Оновлення надходять із Microsoft Store",
     "storeDetail": "Не використовуйте інсталятор .exe. Він встановлює другу програму з окремими даними.",
-    "openStore": "Відкрити Store"
+    "openStore": "Відкрити Store",
+    "checksOffTitle": "Перевірку оновлень вимкнено",
+    "checksOffDetail": "На сервері задано FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Вимкнено налаштуванням сервера."
   },
   "search": {
     "tab": "Search",

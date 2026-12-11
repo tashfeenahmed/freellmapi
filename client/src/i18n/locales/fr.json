@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Votre compte n'est pas autorisé à se connecter à ce tableau de bord.",
     "oidcErrorUnverifiedEmail": "Votre fournisseur d'identité doit vérifier votre adresse e-mail avant la connexion.",
     "oidcErrorNoAccount": "Aucun compte correspondant n'existe et la création automatique est désactivée.",
-    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer."
+    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer.",
+    "serverUnreachableNotice": "Impossible de joindre le serveur. Votre travail sur cette page est conservé."
   },
   "common": {
     "save": "Enregistrer",
@@ -180,14 +181,14 @@
     "updateNow": "Mettre à jour maintenant",
     "updatingContainer": "Téléchargement de la nouvelle image et redémarrage. Cette page se recharge quand FreeLLMAPI est de retour.",
     "updateNowFailed": "Le service de mise à jour a refusé la demande. Vérifiez que le conteneur watchtower tourne.",
-    "updateNowTimeout": "FreeLLMAPI n’a pas redémarré après 5 minutes. Consultez les journaux du conteneur watchtower.",
     "injectSystemDate": "Date système dans le prompt",
     "injectSystemDateHelp": "Ajoute la date UTC du jour (YYYY-MM-DD) au début du prompt système pour aider les modèles avec la recherche web. Ignoré si l’appelant fournit déjà une date.",
     "injectSystemDateOff": "Désactivé",
     "injectSystemDateWebSearch": "Recherche web",
     "injectSystemDateAlways": "Toujours",
     "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
-    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète."
+    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète.",
+    "updateNowSlow": "Cela prend plus de temps que d'habitude. La page se recharge une fois terminé."
   },
   "models": {
     "title": "Modèles",
@@ -953,7 +954,9 @@
         "errorBusy": "Beaucoup de personnes créent leur Wrapped en ce moment. Réessayez dans quelques minutes.",
         "errorSend": "Impossible de joindre le service Wrapped. Vérifiez votre connexion et réessayez."
       }
-    }
+    },
+    "loadFailedTitle": "Impossible de charger les statistiques",
+    "loadFailedDescription": "Le serveur n'a pas répondu. Vos données sont intactes."
   },
   "logs": {
     "title": "Journaux",
@@ -1419,7 +1422,10 @@
     "offline": "Vérifiez votre connexion internet et réessayez.",
     "storeTitle": "Les mises à jour viennent du Microsoft Store",
     "storeDetail": "N'utilisez pas le programme d'installation .exe. Il installe une deuxième app avec des données séparées.",
-    "openStore": "Ouvrir le Store"
+    "openStore": "Ouvrir le Store",
+    "checksOffTitle": "Les vérifications de mise à jour sont désactivées",
+    "checksOffDetail": "Le serveur définit FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Désactivé par le réglage du serveur."
   },
   "search": {
     "tab": "Search",

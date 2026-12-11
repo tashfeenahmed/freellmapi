@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "सर्भरसम्म पुग्न सकिएन। यस पृष्ठमा तपाईंको काम सुरक्षित छ।"
   },
   "common": {
     "save": "बचत गर्नुहोस्",
@@ -180,14 +181,14 @@
     "updateNow": "अहिले अपडेट गर्नुहोस्",
     "updatingContainer": "नयाँ इमेज तानिँदै र पुनः सुरु हुँदैछ। FreeLLMAPI फर्केपछि यो पेज पुनः लोड हुन्छ।",
     "updateNowFailed": "अपडेटरले अनुरोध स्वीकार गरेन। watchtower कन्टेनर चलिरहेको छ कि छैन जाँच गर्नुहोस्।",
-    "updateNowTimeout": "५ मिनेटपछि पनि FreeLLMAPI पुनः सुरु भएको छैन। watchtower कन्टेनरका लगहरू हेर्नुहोस्।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "अहिले चल्न सक्ने मोडेलहरू मात्र देखाउनुहोस्",
-    "readyOnlyModelsHelp": "मोडेल सूची लोड गर्ने एपहरू, जस्तै Open WebUI, ले अहिले नै अनुरोध लिन सक्ने मोडेलहरू मात्र देख्नेछन्। मोडेल तयार हुनेबित्तिकै फेरि देखिन्छ। एपले अझै पनि पूरा सूची माग्न सक्छ।"
+    "readyOnlyModelsHelp": "मोडेल सूची लोड गर्ने एपहरू, जस्तै Open WebUI, ले अहिले नै अनुरोध लिन सक्ने मोडेलहरू मात्र देख्नेछन्। मोडेल तयार हुनेबित्तिकै फेरि देखिन्छ। एपले अझै पनि पूरा सूची माग्न सक्छ।",
+    "updateNowSlow": "सामान्यभन्दा बढी समय लाग्दैछ। सकिएपछि पृष्ठ फेरि लोड हुन्छ।"
   },
   "models": {
     "title": "नमूनाहरू",
@@ -953,7 +954,9 @@
         "errorBusy": "अहिले धेरै मानिसहरू आफ्नो Wrapped बनाउँदैछन्। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
         "errorSend": "Wrapped सेवामा पुग्न सकिएन। आफ्नो जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।"
       }
-    }
+    },
+    "loadFailedTitle": "विश्लेषण लोड गर्न सकिएन",
+    "loadFailedDescription": "सर्भरले जवाफ दिएन। तपाईंको डेटा सुरक्षित छ।"
   },
   "logs": {
     "title": "लग",
@@ -1419,7 +1422,10 @@
     "offline": "आफ्नो इन्टरनेट जडान जाँच गरी फेरि प्रयास गर्नुहोस्।",
     "storeTitle": "अपडेटहरू Microsoft Store बाट आउँछन्",
     "storeDetail": "सेटअप .exe प्रयोग नगर्नुहोस्। यसले छुट्टै डेटासहितको दोस्रो एप इन्स्टल गर्छ।",
-    "openStore": "Store खोल्नुहोस्"
+    "openStore": "Store खोल्नुहोस्",
+    "checksOffTitle": "अपडेट जाँच बन्द छ",
+    "checksOffDetail": "सर्भरमा FREELLMAPI_UPDATE_CHECK=off सेट छ।",
+    "checksOffSwitch": "सर्भर सेटिङले बन्द गरेको छ।"
   },
   "search": {
     "tab": "Search",

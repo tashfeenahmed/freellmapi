@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "సర్వర్‌ను చేరుకోలేకపోతున్నాం. ఈ పేజీలో మీ పని అలాగే ఉంటుంది."
   },
   "common": {
     "save": "సేవ్ చేయండి",
@@ -180,14 +181,14 @@
     "updateNow": "ఇప్పుడే అప్‌డేట్ చేయండి",
     "updatingContainer": "కొత్త ఇమేజ్‌ను తెచ్చి రీస్టార్ట్ అవుతోంది. FreeLLMAPI తిరిగి వచ్చాక ఈ పేజీ రీలోడ్ అవుతుంది.",
     "updateNowFailed": "అప్‌డేటర్ అభ్యర్థనను అంగీకరించలేదు. watchtower కంటైనర్ నడుస్తోందో లేదో చూడండి.",
-    "updateNowTimeout": "5 నిమిషాల తర్వాత కూడా FreeLLMAPI రీస్టార్ట్ కాలేదు. watchtower కంటైనర్ లాగ్‌లను చూడండి.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ఇప్పుడు పనిచేయగల మోడల్‌లను మాత్రమే చూపించు",
-    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు."
+    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు.",
+    "updateNowSlow": "సాధారణం కంటే ఎక్కువ సమయం పడుతోంది. పూర్తయ్యాక పేజీ మళ్లీ లోడ్ అవుతుంది."
   },
   "models": {
     "title": "మోడల్స్",
@@ -953,7 +954,9 @@
         "errorBusy": "ప్రస్తుతం చాలా మంది తమ Wrapped తయారు చేస్తున్నారు. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",
         "errorSend": "Wrapped సేవను చేరుకోలేకపోయాం. మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి."
       }
-    }
+    },
+    "loadFailedTitle": "విశ్లేషణలను లోడ్ చేయలేకపోయాం",
+    "loadFailedDescription": "సర్వర్ స్పందించలేదు. మీ డేటా సురక్షితంగా ఉంది."
   },
   "logs": {
     "title": "లాగ్‌లు",
@@ -1419,7 +1422,10 @@
     "offline": "మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
     "storeTitle": "అప్‌డేట్‌లు Microsoft Store నుండి వస్తాయి",
     "storeDetail": "సెటప్ .exe ఉపయోగించవద్దు. అది వేరే డేటాతో రెండో యాప్‌ను ఇన్‌స్టాల్ చేస్తుంది.",
-    "openStore": "Store తెరవండి"
+    "openStore": "Store తెరవండి",
+    "checksOffTitle": "అప్‌డేట్ తనిఖీలు ఆఫ్‌లో ఉన్నాయి",
+    "checksOffDetail": "సర్వర్‌లో FREELLMAPI_UPDATE_CHECK=off సెట్ చేయబడింది.",
+    "checksOffSwitch": "సర్వర్ సెట్టింగ్ దీన్ని ఆఫ్ చేసింది."
   },
   "search": {
     "tab": "Search",
