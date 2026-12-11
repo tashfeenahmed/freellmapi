@@ -325,7 +325,8 @@
     "egressTestFail": "Провајдер није доступан: {reason}",
     "egressBadgeProxy": "Прокси",
     "egressAccordion": "Подешавања проксија",
-    "egressInheritShort": "Наследи ({route})"
+    "egressInheritShort": "Наследи ({route})",
+    "aliasMergeLoadFailed": "Сачувани алијаси нису могли да се учитају. Поново учитајте да бисте их уредили."
   },
   "strategies": {
     "explore": "Истражи неизмерене моделе",
@@ -790,7 +791,9 @@
     "modelRoutes": "Модели са сопственом рутом",
     "modelRoutesHint": "Ови модели занемарују подешавања изнад. Промените их на страници модела.",
     "modelRoutesReset": "Ресетуј",
-    "modelRoutesResetAll": "Ресетуј све"
+    "modelRoutesResetAll": "Ресетуј све",
+    "proxyInherited": "У употреби из {source}. Оставите поље празно да бисте га задржали.",
+    "proxyFromEnvLocked": "{source} је постављен на серверу и има предност над овим пољем."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Тренутно недоступни",
+    "unavailableHint": "Искључени, без кључа или део обједињеног модела. Fusion их прескаче.",
+    "removeMember": "Уклони"
   },
   "premium": {
     "title": "Премиум",

@@ -325,7 +325,8 @@
     "egressTestFail": "ਪ੍ਰਦਾਤਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ: {reason}",
     "egressBadgeProxy": "ਪ੍ਰੌਕਸੀ",
     "egressAccordion": "ਪ੍ਰੌਕਸੀ ਸੈਟਿੰਗਾਂ",
-    "egressInheritShort": "ਡਿਫੌਲਟ ({route})"
+    "egressInheritShort": "ਡਿਫੌਲਟ ({route})",
+    "aliasMergeLoadFailed": "ਸੰਭਾਲੇ ਉਪਨਾਮ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ। ਸੋਧਣ ਲਈ ਮੁੜ ਲੋਡ ਕਰੋ।"
   },
   "strategies": {
     "explore": "ਬਿਨਾਂ ਮਾਪੇ ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕਰੋ",
@@ -790,7 +791,9 @@
     "modelRoutes": "ਆਪਣੇ ਰੂਟ ਵਾਲੇ ਮਾਡਲ",
     "modelRoutesHint": "ਇਹ ਮਾਡਲ ਉੱਪਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਵਰਤਦੇ। ਮਾਡਲ ਦੇ ਪੰਨੇ 'ਤੇ ਬਦਲੋ।",
     "modelRoutesReset": "ਰੀਸੈੱਟ",
-    "modelRoutesResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ"
+    "modelRoutesResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ",
+    "proxyInherited": "{source} ਤੋਂ ਵਰਤੋਂ ਵਿੱਚ ਹੈ। ਇਸਨੂੰ ਰੱਖਣ ਲਈ ਖੇਤਰ ਖਾਲੀ ਛੱਡੋ।",
+    "proxyFromEnvLocked": "{source} ਸਰਵਰ 'ਤੇ ਸੈੱਟ ਹੈ ਅਤੇ ਇਸ ਖੇਤਰ ਤੋਂ ਉੱਪਰ ਹੈ।"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ",
+    "unavailableHint": "ਬੰਦ, ਕੁੰਜੀ ਤੋਂ ਬਿਨਾਂ, ਜਾਂ ਏਕੀਕ੍ਰਿਤ ਮਾਡਲ ਦਾ ਹਿੱਸਾ। Fusion ਇਨ੍ਹਾਂ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ।",
+    "removeMember": "ਹਟਾਓ"
   },
   "premium": {
     "title": "ਪ੍ਰੀਮੀਅਮ",

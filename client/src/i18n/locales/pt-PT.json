@@ -325,7 +325,8 @@
     "egressTestFail": "Não foi possível alcançar o fornecedor: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Definições de proxy",
-    "egressInheritShort": "Herdar ({route})"
+    "egressInheritShort": "Herdar ({route})",
+    "aliasMergeLoadFailed": "Não foi possível carregar os aliases guardados. Recarregue para os editar."
   },
   "strategies": {
     "explore": "Explorar modelos sem medições",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modelos com rota própria",
     "modelRoutesHint": "Estes modelos ignoram as definições acima. Altere na página do modelo.",
     "modelRoutesReset": "Repor",
-    "modelRoutesResetAll": "Repor todos"
+    "modelRoutesResetAll": "Repor todos",
+    "proxyInherited": "Em uso a partir de {source}. Deixe o campo vazio para o manter.",
+    "proxyFromEnvLocked": "{source} está definido no servidor e tem prioridade sobre este campo."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponíveis agora",
+    "unavailableHint": "Desativados, sem chave ou parte de um modelo unificado. O Fusion ignora-os.",
+    "removeMember": "Remover"
   },
   "premium": {
     "title": "Premium",

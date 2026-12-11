@@ -174,9 +174,12 @@ export default function FallbackPage() {
     [rateLimitUsage],
   )
 
+  // Pinned to the chain the edits were made against (?profile=), like the
+  // switches below: if another tab or the API activates a different chain while
+  // this page is open, Save must not write this chain's order into that one.
   const saveMutation = useMutation({
-    mutationFn: (data: { modelDbId: number; priority: number; enabled: boolean }[]) =>
-      apiFetch('/api/fallback', { method: 'PUT', body: JSON.stringify(data) }),
+    mutationFn: ({ profileId, items }: { profileId: number | null; items: { modelDbId: number; priority: number; enabled: boolean }[] }) =>
+      apiFetch(profileId != null ? `/api/fallback?profile=${profileId}` : '/api/fallback', { method: 'PUT', body: JSON.stringify(items) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
       setLocalEntries(null)
@@ -234,6 +237,15 @@ export default function FallbackPage() {
   })
 
   const strategy: RoutingStrategy = routing?.strategy ?? 'balanced'
+  // PUT /fallback/routing needs the strategy with every option change. Until
+  // the routing query has answered, the only value at hand is the 'balanced'
+  // placeholder above, and sending it would reset the real strategy (#2384).
+  // So the option controls wait for the real one.
+  const routingLoaded = routing !== undefined
+  const saveOption = (option: Omit<Parameters<typeof strategyMutation.mutate>[0], 'strategy'>) => {
+    if (!routing) return
+    strategyMutation.mutate({ strategy: routing.strategy, ...option })
+  }
   const keySelection: KeySelectionStrategy = routing?.keySelectionStrategy ?? 'auto'
   const isManual = strategy === 'priority'
 
@@ -265,7 +277,10 @@ export default function FallbackPage() {
   )
 
   function handleSave() {
-    saveMutation.mutate(allEntries.map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled: e.enabled })))
+    saveMutation.mutate({
+      profileId: staged?.profileId ?? activeProfileId,
+      items: allEntries.map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled: e.enabled })),
+    })
   }
 
   function toggleOptions() {
@@ -509,8 +524,8 @@ export default function FallbackPage() {
                 <span>{t('strategies.keySelection')}</span>
                 <select
                   value={keySelection}
-                  disabled={strategyMutation.isPending}
-                  onChange={e => strategyMutation.mutate({ strategy, keySelectionStrategy: e.target.value as KeySelectionStrategy })}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ keySelectionStrategy: e.target.value as KeySelectionStrategy })}
                   className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
                 >
                   <option value="auto">{t('strategies.keySelectionAuto')}</option>
@@ -530,8 +545,8 @@ export default function FallbackPage() {
                 <span>{t('strategies.cooldownCeiling')}</span>
                 <select
                   value={routing?.cooldownCeilingMs == null ? '' : String(routing.cooldownCeilingMs)}
-                  disabled={strategyMutation.isPending}
-                  onChange={e => strategyMutation.mutate({ strategy, cooldownCeilingMs: e.target.value === '' ? null : Number(e.target.value) })}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ cooldownCeilingMs: e.target.value === '' ? null : Number(e.target.value) })}
                   className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
                 >
                   <option value="">{t('strategies.cooldownCeilingDefault')}</option>
@@ -553,8 +568,8 @@ export default function FallbackPage() {
                   <input
                     type="checkbox"
                     checked={routing?.exploreEnabled ?? false}
-                    disabled={strategyMutation.isPending}
-                    onChange={e => strategyMutation.mutate({ strategy, exploreEnabled: e.target.checked })}
+                    disabled={strategyMutation.isPending || !routingLoaded}
+                    onChange={e => saveOption({ exploreEnabled: e.target.checked })}
                     className="size-3.5 accent-foreground"
                   />
                   <span>{t('strategies.explore')}</span>
@@ -573,7 +588,7 @@ export default function FallbackPage() {
                   routing={routing}
                   strategy={strategy}
                   saving={strategyMutation.isPending}
-                  onSave={p => strategyMutation.mutate({ strategy, ...p })}
+                  onSave={p => saveOption(p)}
                 />
               )}
 

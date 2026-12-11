@@ -325,7 +325,8 @@
     "egressTestFail": "Kunne ikke nå udbyderen: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxyindstillinger",
-    "egressInheritShort": "Arv ({route})"
+    "egressInheritShort": "Arv ({route})",
+    "aliasMergeLoadFailed": "De gemte aliasser kunne ikke indlæses. Genindlæs for at redigere dem."
   },
   "strategies": {
     "explore": "Udforsk umålte modeller",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modeller med egen rute",
     "modelRoutesHint": "Disse modeller ignorerer indstillingerne ovenfor. Skift en på dens modelside.",
     "modelRoutesReset": "Nulstil",
-    "modelRoutesResetAll": "Nulstil alle"
+    "modelRoutesResetAll": "Nulstil alle",
+    "proxyInherited": "I brug fra {source}. Lad feltet være tomt for at beholde den.",
+    "proxyFromEnvLocked": "{source} er sat på serveren og går forud for dette felt."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Ikke tilgængelige nu",
+    "unavailableHint": "Slået fra, uden nøgle eller del af en samlet model. Fusion springer dem over.",
+    "removeMember": "Fjern"
   },
   "premium": {
     "title": "Premium",

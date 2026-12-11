@@ -325,7 +325,8 @@
     "egressTestFail": "Nepavyko pasiekti tiekėjo: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy nustatymai",
-    "egressInheritShort": "Paveldėti ({route})"
+    "egressInheritShort": "Paveldėti ({route})",
+    "aliasMergeLoadFailed": "Nepavyko įkelti išsaugotų slapyvardžių. Įkelkite iš naujo, kad juos redaguotumėte."
   },
   "strategies": {
     "explore": "Tyrinėti neišmatuotus modelius",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modeliai su savo maršrutu",
     "modelRoutesHint": "Šie modeliai nepaiso aukščiau esančių nustatymų. Keiskite modelio puslapyje.",
     "modelRoutesReset": "Atkurti",
-    "modelRoutesResetAll": "Atkurti visus"
+    "modelRoutesResetAll": "Atkurti visus",
+    "proxyInherited": "Naudojamas iš {source}. Palikite lauką tuščią, kad jis liktų.",
+    "proxyFromEnvLocked": "{source} nustatytas serveryje ir turi pirmenybę prieš šį lauką."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Dabar nepasiekiami",
+    "unavailableHint": "Išjungti, be rakto arba sujungto modelio dalis. Fusion juos praleidžia.",
+    "removeMember": "Pašalinti"
   },
   "premium": {
     "title": "Premium",

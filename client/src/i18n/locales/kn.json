@@ -325,7 +325,8 @@
     "egressTestFail": "ಪೂರೈಕೆದಾರರನ್ನು ತಲುಪಲು ಆಗಲಿಲ್ಲ: {reason}",
     "egressBadgeProxy": "ಪ್ರಾಕ್ಸಿ",
     "egressAccordion": "ಪ್ರಾಕ್ಸಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-    "egressInheritShort": "ಡೀಫಾಲ್ಟ್ ({route})"
+    "egressInheritShort": "ಡೀಫಾಲ್ಟ್ ({route})",
+    "aliasMergeLoadFailed": "ಉಳಿಸಿದ ಅಲಿಯಾಸ್‌ಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪಾದಿಸಲು ಮರುಲೋಡ್ ಮಾಡಿ."
   },
   "strategies": {
     "explore": "ಅಳೆಯದ ಮಾದರಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
@@ -790,7 +791,9 @@
     "modelRoutes": "ಸ್ವಂತ ಮಾರ್ಗವಿರುವ ಮಾದರಿಗಳು",
     "modelRoutesHint": "ಈ ಮಾದರಿಗಳು ಮೇಲಿನ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ. ಮಾದರಿಯ ಪುಟದಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
     "modelRoutesReset": "ಮರುಹೊಂದಿಸಿ",
-    "modelRoutesResetAll": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ"
+    "modelRoutesResetAll": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ",
+    "proxyInherited": "{source} ನಿಂದ ಬಳಕೆಯಲ್ಲಿದೆ. ಅದನ್ನು ಉಳಿಸಲು ಕ್ಷೇತ್ರವನ್ನು ಖಾಲಿ ಬಿಡಿ.",
+    "proxyFromEnvLocked": "{source} ಸರ್ವರ್‌ನಲ್ಲಿ ಹೊಂದಿಸಲಾಗಿದೆ ಮತ್ತು ಈ ಕ್ಷೇತ್ರಕ್ಕಿಂತ ಮೇಲುಗೈ ಪಡೆಯುತ್ತದೆ."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ಈಗ ಲಭ್ಯವಿಲ್ಲ",
+    "unavailableHint": "ಆಫ್ ಆಗಿವೆ, ಕೀ ಇಲ್ಲ, ಅಥವಾ ಏಕೀಕೃತ ಮಾದರಿಯ ಭಾಗ. Fusion ಇವುಗಳನ್ನು ಬಿಟ್ಟುಬಿಡುತ್ತದೆ.",
+    "removeMember": "ತೆಗೆದುಹಾಕಿ"
   },
   "premium": {
     "title": "ಪ್ರೀಮಿಯಂ",

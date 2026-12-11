@@ -325,7 +325,8 @@
     "egressTestFail": "Kan aanbieder niet bereiken: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy-instellingen",
-    "egressInheritShort": "Overnemen ({route})"
+    "egressInheritShort": "Overnemen ({route})",
+    "aliasMergeLoadFailed": "Opgeslagen aliassen konden niet worden geladen. Herlaad om ze te bewerken."
   },
   "strategies": {
     "explore": "Ongemeten modellen verkennen",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modellen met een eigen route",
     "modelRoutesHint": "Deze modellen negeren de instellingen hierboven. Wijzig ze op de modelpagina.",
     "modelRoutesReset": "Herstellen",
-    "modelRoutesResetAll": "Alles herstellen"
+    "modelRoutesResetAll": "Alles herstellen",
+    "proxyInherited": "In gebruik via {source}. Laat het veld leeg om het te houden.",
+    "proxyFromEnvLocked": "{source} is op de server ingesteld en gaat voor dit veld."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Nu niet beschikbaar",
+    "unavailableHint": "Uit, zonder sleutel of deel van een samengevoegd model. Fusion slaat ze over.",
+    "removeMember": "Verwijderen"
   },
   "premium": {
     "title": "Premie",

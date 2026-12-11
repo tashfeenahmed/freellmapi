@@ -325,7 +325,8 @@
     "egressTestFail": "Provayderga ulanib bo'lmadi: {reason}",
     "egressBadgeProxy": "Proksi",
     "egressAccordion": "Proksi sozlamalari",
-    "egressInheritShort": "Meros ({route})"
+    "egressInheritShort": "Meros ({route})",
+    "aliasMergeLoadFailed": "Saqlangan taxalluslarni yuklab bo‘lmadi. Tahrirlash uchun qayta yuklang."
   },
   "strategies": {
     "explore": "O'lchanmagan modellarni o'rganish",
@@ -790,7 +791,9 @@
     "modelRoutes": "O'z marshrutiga ega modellar",
     "modelRoutesHint": "Bu modellar yuqoridagi sozlamalarni e'tiborsiz qoldiradi. Model sahifasida o'zgartiring.",
     "modelRoutesReset": "Tiklash",
-    "modelRoutesResetAll": "Hammasini tiklash"
+    "modelRoutesResetAll": "Hammasini tiklash",
+    "proxyInherited": "{source} orqali ishlatilmoqda. Saqlab qolish uchun maydonni bo‘sh qoldiring.",
+    "proxyFromEnvLocked": "{source} serverda o‘rnatilgan va bu maydondan ustun turadi."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hozir mavjud emas",
+    "unavailableHint": "O‘chirilgan, kalitsiz yoki birlashtirilgan model qismi. Fusion ularni o‘tkazib yuboradi.",
+    "removeMember": "Olib tashlash"
   },
   "premium": {
     "title": "Premium",

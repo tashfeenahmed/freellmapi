@@ -325,7 +325,8 @@
     "egressTestFail": "Не удалось связаться с провайдером: {reason}",
     "egressBadgeProxy": "Прокси",
     "egressAccordion": "Настройки прокси",
-    "egressInheritShort": "Наследовать ({route})"
+    "egressInheritShort": "Наследовать ({route})",
+    "aliasMergeLoadFailed": "Не удалось загрузить сохранённые псевдонимы. Перезагрузите страницу, чтобы изменить их."
   },
   "strategies": {
     "explore": "Исследовать неизмеренные модели",
@@ -790,7 +791,9 @@
     "modelRoutes": "Модели со своим маршрутом",
     "modelRoutesHint": "Эти модели не используют настройки выше. Измените маршрут на странице модели.",
     "modelRoutesReset": "Сбросить",
-    "modelRoutesResetAll": "Сбросить все"
+    "modelRoutesResetAll": "Сбросить все",
+    "proxyInherited": "Используется из {source}. Оставьте поле пустым, чтобы сохранить его.",
+    "proxyFromEnvLocked": "{source} задан на сервере и важнее этого поля."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Сейчас недоступны",
+    "unavailableHint": "Выключены, без ключа или входят в объединённую модель. Fusion их пропускает.",
+    "removeMember": "Убрать"
   },
   "premium": {
     "title": "Премиум",

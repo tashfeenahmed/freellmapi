@@ -325,7 +325,8 @@
     "egressTestFail": "Ba a iya kai wa ga mai bayarwa ba: {reason}",
     "egressBadgeProxy": "Wakili",
     "egressAccordion": "Saitunan wakili",
-    "egressInheritShort": "Tsoho ({route})"
+    "egressInheritShort": "Tsoho ({route})",
+    "aliasMergeLoadFailed": "An kasa loda sunayen laƙabi da aka ajiye. Sake lodawa don gyara su."
   },
   "strategies": {
     "explore": "Bincika samfuran da ba a auna ba",
@@ -790,7 +791,9 @@
     "modelRoutes": "Samfura masu hanyarsu",
     "modelRoutesHint": "Waɗannan samfura ba sa bin saitunan da ke sama. Canza su a shafin samfurin.",
     "modelRoutesReset": "Sake saiti",
-    "modelRoutesResetAll": "Sake saita duka"
+    "modelRoutesResetAll": "Sake saita duka",
+    "proxyInherited": "Ana amfani da shi daga {source}. Bar filin babu komai don ajiye shi.",
+    "proxyFromEnvLocked": "An saita {source} a sabar kuma yana rinjayar wannan filin."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Babu a yanzu",
+    "unavailableHint": "An kashe, babu maɓalli, ko ɓangare ne na samfuri da aka haɗa. Fusion yana tsallake su.",
+    "removeMember": "Cire"
   },
   "premium": {
     "title": "Premium",

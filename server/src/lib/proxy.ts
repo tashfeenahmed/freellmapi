@@ -444,6 +444,16 @@ export function getProxyUrl(): string {
   return _proxyUrl;
 }
 
+/**
+ * Where the proxy in use comes from: 'dashboard' (the saved setting),
+ * 'PROXY_URL', a standard variable such as 'HTTPS_PROXY', a 'system(...)'
+ * proxy, or 'none'. The dashboard shows an inherited proxy as a hint and must
+ * not save it back as its own setting (#2384).
+ */
+export function getProxyUrlSource(): string {
+  return _proxyUrlSource;
+}
+
 /** Set how the global proxy URL is used. An explicit PROXY_MODE wins. A legacy
  * PROXY_URL (or an ambient standard proxy variable) without PROXY_MODE always
  * stays a forward proxy, regardless of a saved dashboard mode. */

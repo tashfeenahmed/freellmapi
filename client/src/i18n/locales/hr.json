@@ -325,7 +325,8 @@
     "egressTestFail": "Pružatelj nije dostupan: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Postavke proxyja",
-    "egressInheritShort": "Naslijedi ({route})"
+    "egressInheritShort": "Naslijedi ({route})",
+    "aliasMergeLoadFailed": "Spremljeni aliasi nisu se mogli učitati. Ponovno učitajte za uređivanje."
   },
   "strategies": {
     "explore": "Istraži nemjerene modele",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modeli s vlastitom rutom",
     "modelRoutesHint": "Ovi modeli zanemaruju gornje postavke. Promijenite ih na stranici modela.",
     "modelRoutesReset": "Poništi",
-    "modelRoutesResetAll": "Poništi sve"
+    "modelRoutesResetAll": "Poništi sve",
+    "proxyInherited": "U upotrebi iz {source}. Ostavite polje prazno da ga zadržite.",
+    "proxyFromEnvLocked": "{source} je postavljen na poslužitelju i ima prednost pred ovim poljem."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Trenutačno nedostupni",
+    "unavailableHint": "Isključeni, bez ključa ili dio objedinjenog modela. Fusion ih preskače.",
+    "removeMember": "Ukloni"
   },
   "premium": {
     "title": "Premija",

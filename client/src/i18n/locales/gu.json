@@ -325,7 +325,8 @@
     "egressTestFail": "પ્રદાતા સુધી પહોંચી શકાયું નહીં: {reason}",
     "egressBadgeProxy": "પ્રોક્સી",
     "egressAccordion": "પ્રોક્સી સેટિંગ્સ",
-    "egressInheritShort": "ડિફોલ્ટ ({route})"
+    "egressInheritShort": "ડિફોલ્ટ ({route})",
+    "aliasMergeLoadFailed": "સાચવેલા ઉપનામો લોડ ન થયા. ફેરફાર કરવા ફરી લોડ કરો."
   },
   "strategies": {
     "explore": "માપ્યા વગરના મોડલ્સ એક્સપ્લોર કરો",
@@ -790,7 +791,9 @@
     "modelRoutes": "પોતાના રૂટ સાથેના મોડેલ",
     "modelRoutesHint": "આ મોડેલ ઉપરની સેટિંગ્સને અવગણે છે. મોડેલના પેજ પર બદલો.",
     "modelRoutesReset": "રીસેટ",
-    "modelRoutesResetAll": "બધું રીસેટ કરો"
+    "modelRoutesResetAll": "બધું રીસેટ કરો",
+    "proxyInherited": "{source} માંથી ઉપયોગમાં છે. તેને રાખવા માટે ફીલ્ડ ખાલી રાખો.",
+    "proxyFromEnvLocked": "{source} સર્વર પર સેટ છે અને આ ફીલ્ડ પર અગ્રતા ધરાવે છે."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "હમણાં ઉપલબ્ધ નથી",
+    "unavailableHint": "બંધ, કી વિના, અથવા એકીકૃત મોડેલનો ભાગ. Fusion તેમને છોડી દે છે.",
+    "removeMember": "દૂર કરો"
   },
   "premium": {
     "title": "પ્રીમિયમ",

@@ -325,7 +325,8 @@
     "egressTestFail": "فراہم کنندہ تک رسائی نہیں ہو سکی: {reason}",
     "egressBadgeProxy": "پراکسی",
     "egressAccordion": "پراکسی کی ترتیبات",
-    "egressInheritShort": "ڈیفالٹ ({route})"
+    "egressInheritShort": "ڈیفالٹ ({route})",
+    "aliasMergeLoadFailed": "محفوظ عرفی نام لوڈ نہیں ہو سکے۔ ترمیم کے لیے دوبارہ لوڈ کریں۔"
   },
   "strategies": {
     "explore": "غیر پیمائش شدہ ماڈلز دریافت کریں",
@@ -790,7 +791,9 @@
     "modelRoutes": "اپنے راستے والے ماڈلز",
     "modelRoutesHint": "یہ ماڈلز اوپر کی ترتیبات کو نظر انداز کرتے ہیں۔ ماڈل کے صفحے پر تبدیل کریں۔",
     "modelRoutesReset": "ری سیٹ",
-    "modelRoutesResetAll": "سب ری سیٹ کریں"
+    "modelRoutesResetAll": "سب ری سیٹ کریں",
+    "proxyInherited": "{source} سے استعمال ہو رہا ہے۔ اسے رکھنے کے لیے خانہ خالی چھوڑیں۔",
+    "proxyFromEnvLocked": "{source} سرور پر سیٹ ہے اور اس خانے پر فوقیت رکھتا ہے۔"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ابھی دستیاب نہیں",
+    "unavailableHint": "بند، کلید کے بغیر، یا کسی یکجا ماڈل کا حصہ۔ Fusion انہیں چھوڑ دیتا ہے۔",
+    "removeMember": "ہٹائیں"
   },
   "premium": {
     "title": "پریمیم",

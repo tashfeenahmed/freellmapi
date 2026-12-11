@@ -325,7 +325,8 @@
     "egressTestFail": "プロバイダーに接続できません: {reason}",
     "egressBadgeProxy": "プロキシ",
     "egressAccordion": "プロキシ設定",
-    "egressInheritShort": "継承 ({route})"
+    "egressInheritShort": "継承 ({route})",
+    "aliasMergeLoadFailed": "保存済みのエイリアスを読み込めませんでした。編集するには再読み込みしてください。"
   },
   "strategies": {
     "explore": "未計測のモデルを探索",
@@ -790,7 +791,9 @@
     "modelRoutes": "独自の経路を持つモデル",
     "modelRoutesHint": "これらのモデルは上の設定を使いません。変更はモデルのページで行います。",
     "modelRoutesReset": "リセット",
-    "modelRoutesResetAll": "すべてリセット"
+    "modelRoutesResetAll": "すべてリセット",
+    "proxyInherited": "{source} のプロキシを使用中です。そのまま使うには欄を空のままにします。",
+    "proxyFromEnvLocked": "{source} がサーバーで設定されており、この欄より優先されます。"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "現在利用できません",
+    "unavailableHint": "オフ、キーなし、または統合モデルの一部です。Fusion はこれらを使いません。",
+    "removeMember": "削除"
   },
   "premium": {
     "title": "プレミアム",

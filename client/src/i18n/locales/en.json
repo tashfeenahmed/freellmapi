@@ -325,7 +325,8 @@
     "egressTestFail": "Could not reach the provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy settings",
-    "egressInheritShort": "Inherit ({route})"
+    "egressInheritShort": "Inherit ({route})",
+    "aliasMergeLoadFailed": "Couldn't load the saved aliases. Reload to edit them."
   },
   "strategies": {
     "explore": "Explore unmeasured models",
@@ -790,7 +791,9 @@
     "modelRoutes": "Models with their own route",
     "modelRoutesHint": "These models ignore the settings above. Change one on its model page.",
     "modelRoutesReset": "Reset",
-    "modelRoutesResetAll": "Reset all"
+    "modelRoutesResetAll": "Reset all",
+    "proxyInherited": "In use from {source}. Leave the field empty to keep it.",
+    "proxyFromEnvLocked": "{source} is set on the server and wins over this field."
   },
   "backups": {
     "title": "Backups",
@@ -1186,7 +1189,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Not available now",
+    "unavailableHint": "Off, without a key, or part of a unified model. Fusion skips them.",
+    "removeMember": "Remove"
   },
   "premium": {
     "title": "Premium",

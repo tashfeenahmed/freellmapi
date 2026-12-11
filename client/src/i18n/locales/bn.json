@@ -325,7 +325,8 @@
     "egressTestFail": "প্রদানকারীর কাছে পৌঁছানো যায়নি: {reason}",
     "egressBadgeProxy": "প্রক্সি",
     "egressAccordion": "প্রক্সি সেটিংস",
-    "egressInheritShort": "ডিফল্ট ({route})"
+    "egressInheritShort": "ডিফল্ট ({route})",
+    "aliasMergeLoadFailed": "সংরক্ষিত অ্যালিয়াস লোড করা যায়নি। সম্পাদনা করতে আবার লোড করুন।"
   },
   "strategies": {
     "explore": "অপরিমাপিত মডেল অন্বেষণ করুন",
@@ -790,7 +791,9 @@
     "modelRoutes": "নিজস্ব রুটসহ মডেল",
     "modelRoutesHint": "এই মডেলগুলো উপরের সেটিংস উপেক্ষা করে। মডেলের পাতায় পরিবর্তন করুন।",
     "modelRoutesReset": "রিসেট",
-    "modelRoutesResetAll": "সব রিসেট"
+    "modelRoutesResetAll": "সব রিসেট",
+    "proxyInherited": "{source} থেকে ব্যবহৃত হচ্ছে। এটি রাখতে ঘরটি খালি রাখুন।",
+    "proxyFromEnvLocked": "{source} সার্ভারে সেট করা আছে এবং এটি এই ঘরের চেয়ে অগ্রাধিকার পায়।"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "এখন উপলব্ধ নয়",
+    "unavailableHint": "বন্ধ, কী ছাড়া, অথবা একীভূত মডেলের অংশ। Fusion এগুলো বাদ দেয়।",
+    "removeMember": "সরান"
   },
   "premium": {
     "title": "প্রিমিয়াম",

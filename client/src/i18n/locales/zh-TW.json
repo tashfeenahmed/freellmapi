@@ -325,7 +325,8 @@
     "egressTestFail": "無法連線到提供者：{reason}",
     "egressBadgeProxy": "代理",
     "egressAccordion": "代理設定",
-    "egressInheritShort": "繼承（{route}）"
+    "egressInheritShort": "繼承（{route}）",
+    "aliasMergeLoadFailed": "無法載入已儲存的別名。重新載入頁面後再編輯。"
   },
   "strategies": {
     "explore": "探索未測模型",
@@ -790,7 +791,9 @@
     "modelRoutes": "使用獨立路由的模型",
     "modelRoutesHint": "這些模型不使用上方設定。請在模型頁面中變更。",
     "modelRoutesReset": "重設",
-    "modelRoutesResetAll": "全部重設"
+    "modelRoutesResetAll": "全部重設",
+    "proxyInherited": "目前使用來自 {source} 的代理。保持此欄為空即可繼續使用。",
+    "proxyFromEnvLocked": "伺服器設定了 {source}，它優先於此欄。"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "搜尋模型…",
     "providerFilterLabel": "依供應商篩選",
     "providerAll": "全部供應商",
-    "noMatch": "沒有符合搜尋條件的模型。"
+    "noMatch": "沒有符合搜尋條件的模型。",
+    "unavailableTitle": "目前無法使用",
+    "unavailableHint": "已關閉、沒有金鑰，或已併入統一模型。Fusion 會略過它們。",
+    "removeMember": "移除"
   },
   "premium": {
     "title": "高級版",

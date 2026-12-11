@@ -325,7 +325,8 @@
     "egressTestFail": "Enweghị ike iru onye na-enye: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Ntọala proxy",
-    "egressInheritShort": "Ndabara ({route})"
+    "egressInheritShort": "Ndabara ({route})",
+    "aliasMergeLoadFailed": "Enweghị ike ibunye aha ọzọ echekwara. Bugharịa ka i dezie ha."
   },
   "strategies": {
     "explore": "Nyochaa ụdị a na-atụbeghị",
@@ -790,7 +791,9 @@
     "modelRoutes": "Ụdị nwere ụzọ nke ha",
     "modelRoutesHint": "Ụdị ndị a na-eleghara ntọala dị n'elu anya. Gbanwee ya na peeji ụdị ahụ.",
     "modelRoutesReset": "Tọgharịa",
-    "modelRoutesResetAll": "Tọgharịa ha niile"
+    "modelRoutesResetAll": "Tọgharịa ha niile",
+    "proxyInherited": "Ọ na-arụ ọrụ site na {source}. Hapụ oghere ahụ efu ka ọ nọgide.",
+    "proxyFromEnvLocked": "Edobere {source} na sava ma ọ na-ebute ụzọ karịa oghere a."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Adịghị ugbu a",
+    "unavailableHint": "Agbanyụrụ, enweghị igodo, ma ọ bụ akụkụ nke ụdị jikọtara ọnụ. Fusion na-awụfe ha.",
+    "removeMember": "Wepụ"
   },
   "premium": {
     "title": "adịchaghị",

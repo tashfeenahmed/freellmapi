@@ -325,7 +325,8 @@
     "egressTestFail": "Hindi maabot ang provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Mga setting ng proxy",
-    "egressInheritShort": "Default ({route})"
+    "egressInheritShort": "Default ({route})",
+    "aliasMergeLoadFailed": "Hindi ma-load ang mga naka-save na alias. Mag-reload para ma-edit ang mga ito."
   },
   "strategies": {
     "explore": "I-explore ang mga hindi pa nasusukat na modelo",
@@ -790,7 +791,9 @@
     "modelRoutes": "Mga model na may sariling ruta",
     "modelRoutesHint": "Hindi sinusunod ng mga model na ito ang mga setting sa itaas. Baguhin sa pahina ng model.",
     "modelRoutesReset": "I-reset",
-    "modelRoutesResetAll": "I-reset lahat"
+    "modelRoutesResetAll": "I-reset lahat",
+    "proxyInherited": "Ginagamit mula sa {source}. Iwanang blangko ang field para panatilihin ito.",
+    "proxyFromEnvLocked": "Nakatakda ang {source} sa server at nangingibabaw ito sa field na ito."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hindi available ngayon",
+    "unavailableHint": "Naka-off, walang key, o bahagi ng pinag-isang model. Nilalaktawan sila ng Fusion.",
+    "removeMember": "Alisin"
   },
   "premium": {
     "title": "Premium",

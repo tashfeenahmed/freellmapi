@@ -325,7 +325,8 @@
     "egressTestFail": "Furnizorul nu poate fi atins: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Setări proxy",
-    "egressInheritShort": "Moștenește ({route})"
+    "egressInheritShort": "Moștenește ({route})",
+    "aliasMergeLoadFailed": "Aliasurile salvate nu s-au putut încărca. Reîncarcă pentru a le edita."
   },
   "strategies": {
     "explore": "Explorează modelele nemăsurate",
@@ -790,7 +791,9 @@
     "modelRoutes": "Modele cu rută proprie",
     "modelRoutesHint": "Aceste modele ignoră setările de mai sus. Modifică-le pe pagina modelului.",
     "modelRoutesReset": "Resetează",
-    "modelRoutesResetAll": "Resetează tot"
+    "modelRoutesResetAll": "Resetează tot",
+    "proxyInherited": "În uz din {source}. Lasă câmpul gol ca să îl păstrezi.",
+    "proxyFromEnvLocked": "{source} este setat pe server și are prioritate față de acest câmp."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponibile acum",
+    "unavailableHint": "Oprite, fără cheie sau parte dintr-un model unificat. Fusion le sare.",
+    "removeMember": "Elimină"
   },
   "premium": {
     "title": "Premium",

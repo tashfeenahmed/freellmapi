@@ -325,7 +325,8 @@
     "egressTestFail": "Δεν ήταν δυνατή η σύνδεση με τον πάροχο: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Ρυθμίσεις διακομιστή μεσολάβησης",
-    "egressInheritShort": "Προεπιλογή ({route})"
+    "egressInheritShort": "Προεπιλογή ({route})",
+    "aliasMergeLoadFailed": "Δεν ήταν δυνατή η φόρτωση των αποθηκευμένων ψευδωνύμων. Ανανεώστε για να τα επεξεργαστείτε."
   },
   "strategies": {
     "explore": "Εξερεύνηση μη μετρημένων μοντέλων",
@@ -790,7 +791,9 @@
     "modelRoutes": "Μοντέλα με δική τους διαδρομή",
     "modelRoutesHint": "Αυτά τα μοντέλα αγνοούν τις παραπάνω ρυθμίσεις. Αλλάξτε τα στη σελίδα του μοντέλου.",
     "modelRoutesReset": "Επαναφορά",
-    "modelRoutesResetAll": "Επαναφορά όλων"
+    "modelRoutesResetAll": "Επαναφορά όλων",
+    "proxyInherited": "Σε χρήση από {source}. Αφήστε το πεδίο κενό για να το κρατήσετε.",
+    "proxyFromEnvLocked": "Το {source} έχει οριστεί στον διακομιστή και υπερισχύει αυτού του πεδίου."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Μη διαθέσιμα τώρα",
+    "unavailableHint": "Απενεργοποιημένα, χωρίς κλειδί ή μέρος ενοποιημένου μοντέλου. Το Fusion τα παραλείπει.",
+    "removeMember": "Αφαίρεση"
   },
   "premium": {
     "title": "Ασφάλιστρο",

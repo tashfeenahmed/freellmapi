@@ -325,7 +325,8 @@
     "egressTestFail": "ప్రొవైడర్‌ను చేరుకోలేకపోయింది: {reason}",
     "egressBadgeProxy": "ప్రాక్సీ",
     "egressAccordion": "ప్రాక్సీ సెట్టింగ్‌లు",
-    "egressInheritShort": "వారసత్వం ({route})"
+    "egressInheritShort": "వారసత్వం ({route})",
+    "aliasMergeLoadFailed": "సేవ్ చేసిన అలియాస్‌లను లోడ్ చేయలేకపోయాం. సవరించడానికి మళ్లీ లోడ్ చేయండి."
   },
   "strategies": {
     "explore": "కొలవని మోడల్స్‌ను అన్వేషించండి",
@@ -790,7 +791,9 @@
     "modelRoutes": "సొంత మార్గం ఉన్న మోడల్‌లు",
     "modelRoutesHint": "ఈ మోడల్‌లు పై సెట్టింగ్‌లను పట్టించుకోవు. మోడల్ పేజీలో మార్చండి.",
     "modelRoutesReset": "రీసెట్",
-    "modelRoutesResetAll": "అన్నీ రీసెట్ చేయి"
+    "modelRoutesResetAll": "అన్నీ రీసెట్ చేయి",
+    "proxyInherited": "{source} నుండి వాడుకలో ఉంది. దాన్ని ఉంచడానికి ఫీల్డ్‌ను ఖాళీగా వదలండి.",
+    "proxyFromEnvLocked": "{source} సర్వర్‌లో సెట్ చేయబడింది, ఇది ఈ ఫీల్డ్ కంటే ముందు వస్తుంది."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ప్రస్తుతం అందుబాటులో లేవు",
+    "unavailableHint": "ఆఫ్‌లో ఉన్నాయి, కీ లేదు, లేదా ఏకీకృత మోడల్‌లో భాగం. Fusion వీటిని దాటవేస్తుంది.",
+    "removeMember": "తీసివేయి"
   },
   "premium": {
     "title": "ప్రీమియం",

@@ -12,6 +12,11 @@ async function fetchFloor(): Promise<number | null> {
   return data.floor
 }
 
+/** A floor the server accepts: empty (off) or a decimal from 0 to 1. */
+function isFloorText(text: string): boolean {
+  return /^0?\.\d+$|^1(\.0+)?$|^0$/.test(text) && Number(text) <= 1
+}
+
 export function ReliabilityFloorControl() {
   const { t } = useI18n()
   const queryClient = useQueryClient()
@@ -19,8 +24,12 @@ export function ReliabilityFloorControl() {
   const floor = data ?? null
 
   const [text, setText] = useState(floor == null ? '' : String(floor))
+  // The person is typing: a poll or another tab must not overwrite the draft.
+  const [editing, setEditing] = useState(false)
   // Re-sync when the server value changes under us (poll, or another tab).
-  useEffect(() => { setText(floor == null ? '' : String(floor)) }, [floor])
+  useEffect(() => {
+    if (!editing) setText(floor == null ? '' : String(floor))
+  }, [floor, editing])
 
   const mutation = useMutation({
     mutationFn: (value: number | null) =>
@@ -31,13 +40,16 @@ export function ReliabilityFloorControl() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings', 'min-reliability-floor'] }),
   })
 
-  const invalid = text !== '' && (!/^0?\.\d+$|^1(\.0+)?$|^0$/.test(text) || Number(text) > 1)
+  const invalid = text !== '' && !isFloorText(text)
 
-  function commit(next: string) {
-    setText(next)
-    if (next === '') { mutation.mutate(null); return }
-    const n = Number(next)
-    if (Number.isFinite(n) && n >= 0 && n <= 1) mutation.mutate(n)
+  // Saved on Enter or when the field loses focus, never per keystroke: a
+  // partial value such as "0." must not reach the live router (#2384).
+  function commit() {
+    setEditing(false)
+    if (invalid) return
+    const next = text === '' ? null : Number(text)
+    if (next === floor) return
+    mutation.mutate(next)
   }
 
   return (
@@ -50,8 +62,13 @@ export function ReliabilityFloorControl() {
         step={0.05}
         value={text}
         placeholder={t('strategies.minReliabilityFloorOff')}
-        disabled={mutation.isPending}
-        onChange={e => commit(e.target.value)}
+        aria-invalid={invalid || undefined}
+        onChange={e => { setEditing(true); setText(e.target.value) }}
+        onBlur={commit}
+        onKeyDown={e => {
+          if (e.key === 'Enter') { e.preventDefault(); commit() }
+          if (e.key === 'Escape') { setEditing(false); setText(floor == null ? '' : String(floor)) }
+        }}
         className="w-16 rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground tabular-nums outline-none focus:border-foreground/30"
       />
       <Tooltip text={t('strategies.minReliabilityFloorHint')}>

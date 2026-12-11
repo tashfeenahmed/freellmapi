@@ -325,7 +325,8 @@
     "egressTestFail": "تعذر الوصول إلى المزود: {reason}",
     "egressBadgeProxy": "وكيل",
     "egressAccordion": "إعدادات الوكيل",
-    "egressInheritShort": "الافتراضي ({route})"
+    "egressInheritShort": "الافتراضي ({route})",
+    "aliasMergeLoadFailed": "تعذّر تحميل الأسماء المستعارة المحفوظة. أعد التحميل لتعديلها."
   },
   "strategies": {
     "explore": "استكشاف النماذج غير المقيسة",
@@ -790,7 +791,9 @@
     "modelRoutes": "نماذج لها مسار خاص",
     "modelRoutesHint": "تتجاهل هذه النماذج الإعدادات أعلاه. غيّر أيًا منها في صفحة النموذج.",
     "modelRoutesReset": "إعادة تعيين",
-    "modelRoutesResetAll": "إعادة تعيين الكل"
+    "modelRoutesResetAll": "إعادة تعيين الكل",
+    "proxyInherited": "قيد الاستخدام من {source}. اترك الحقل فارغًا للإبقاء عليه.",
+    "proxyFromEnvLocked": "{source} مضبوط على الخادم وله الأولوية على هذا الحقل."
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "غير متاحة الآن",
+    "unavailableHint": "متوقفة أو بلا مفتاح أو جزء من نموذج موحّد. يتخطاها Fusion.",
+    "removeMember": "إزالة"
   },
   "premium": {
     "title": "قسط",

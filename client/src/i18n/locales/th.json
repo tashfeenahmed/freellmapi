@@ -325,7 +325,8 @@
     "egressTestFail": "เข้าถึงผู้ให้บริการไม่ได้: {reason}",
     "egressBadgeProxy": "พร็อกซี",
     "egressAccordion": "การตั้งค่าพร็อกซี",
-    "egressInheritShort": "สืบทอด ({route})"
+    "egressInheritShort": "สืบทอด ({route})",
+    "aliasMergeLoadFailed": "โหลดชื่อแทนที่บันทึกไว้ไม่ได้ โหลดหน้าใหม่เพื่อแก้ไข"
   },
   "strategies": {
     "explore": "สำรวจโมเดลที่ยังไม่ได้วัดผล",
@@ -790,7 +791,9 @@
     "modelRoutes": "โมเดลที่มีเส้นทางของตัวเอง",
     "modelRoutesHint": "โมเดลเหล่านี้ไม่ใช้การตั้งค่าด้านบน เปลี่ยนได้ที่หน้าของโมเดล",
     "modelRoutesReset": "รีเซ็ต",
-    "modelRoutesResetAll": "รีเซ็ตทั้งหมด"
+    "modelRoutesResetAll": "รีเซ็ตทั้งหมด",
+    "proxyInherited": "กำลังใช้จาก {source} เว้นช่องว่างไว้เพื่อใช้ต่อ",
+    "proxyFromEnvLocked": "{source} ตั้งค่าไว้บนเซิร์ฟเวอร์และมีผลเหนือช่องนี้"
   },
   "backups": {
     "title": "Backups",
@@ -1127,7 +1130,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ใช้งานไม่ได้ในขณะนี้",
+    "unavailableHint": "ปิดอยู่ ไม่มีคีย์ หรือเป็นส่วนหนึ่งของโมเดลรวม Fusion จะข้ามไป",
+    "removeMember": "นำออก"
   },
   "premium": {
     "title": "พรีเมี่ยม",
