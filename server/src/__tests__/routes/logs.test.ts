@@ -225,9 +225,10 @@ describe('server log viewer', () => {
     const beforeMax = currentMaxId();
     expect(beforeMax).toBeGreaterThan(0);
 
-    resetServerLogsForTest();
+    // A restart with the wall clock moved back: the clock floor is far below
+    // the persisted row, so MAX(id) is what keeps the counter above it.
+    resetServerLogsForTest(0);
     initServerLogs();
-    // Seeded from MAX(id), so nothing is handed out twice.
     expect(currentMaxId()).toBe(beforeMax);
 
     const next = recordLogEntry({ level: 'info', message: 'after the restart' })!;
@@ -235,14 +236,43 @@ describe('server log viewer', () => {
     expect(ringSnapshot().map(e => e.id)).toEqual([beforeMax, beforeMax + 1]);
   });
 
+  // #2385: only warn/error rows are persisted, so seeding from MAX(id) alone
+  // handed the info/debug ids issued after the last warning out a second time.
+  it('never reissues an unpersisted info/debug id after a restart (#2385)', async () => {
+    const t0 = Date.now();
+    resetServerLogsForTest(t0);
+    initServerLogs();
+    recordLogEntry({ level: 'warn', message: 'persisted warning' });
+    for (let i = 0; i < 5; i++) recordLogEntry({ level: 'info', message: `routine ${i}` });
+    recordLogEntry({ level: 'debug', message: 'last line before the restart' });
+    // The cursor an open Logs tab holds: above every persisted row.
+    const cursor = currentMaxId();
+    const persistedMax = (getDb().prepare('SELECT MAX(id) AS id FROM server_logs').get() as { id: number }).id;
+    expect(cursor).toBeGreaterThan(persistedMax);
+
+    // New process, one ms later on the wall clock.
+    resetServerLogsForTest(t0 + 1);
+    initServerLogs();
+    expect(currentMaxId()).toBeGreaterThan(cursor);
+
+    const fresh = recordLogEntry({ level: 'info', message: 'first line after the restart' })!;
+    expect(fresh.id).toBeGreaterThan(cursor);
+
+    const { status, body } = await fetchLogs(`?sinceId=${cursor}`);
+    expect(status).toBe(200);
+    expect(body.entries.map(e => e.message)).toEqual(['first line after the restart']);
+    expect(body.nextId).toBe(fresh.id);
+  });
+
   it('bounds the ring at its capacity while ids keep climbing', () => {
+    const start = currentMaxId();
     for (let i = 0; i < RING_CAPACITY + 25; i++) {
       recordLogEntry({ level: 'info', message: `line ${i}` });
     }
     const entries = ringSnapshot();
     expect(entries).toHaveLength(RING_CAPACITY);
     expect(entries[0]!.message).toBe('line 25');
-    expect(currentMaxId()).toBe(RING_CAPACITY + 25);
+    expect(currentMaxId()).toBe(start + RING_CAPACITY + 25);
   });
 
   // ── API ────────────────────────────────────────────────────────────────────
