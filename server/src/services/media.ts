@@ -30,6 +30,8 @@ import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
 import { PLUGSKY_BASE_URL } from '../providers/plugsky.js';
 import { NOVAI_BASE_URL } from '../providers/novai.js';
+import { cloudinaryCredentials } from '../providers/cloudinary-nyckel.js';
+import { reserveMonthlyCalls } from './specialist-allowance.js';
 import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
 import { spacesImage, spacesVideo } from './media-hfspaces.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
@@ -43,7 +45,7 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
+export const MEDIA_PLATFORMS = new Set(['cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -298,7 +300,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
+    if (platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -597,6 +599,8 @@ async function callImageProvider(
     }
     case 'varosity':
       return nativeMediaResult(varosityImage(row.model_id, key, p));
+    case 'cloudinary':
+      return cloudinaryImage(row.model_id, key, p, clientSignal);
     case 'apify':
       return nativeMediaResult(apifyImage(row.model_id, key, p));
     case 'novai':
@@ -767,6 +771,50 @@ const MAX_POLLINATIONS_VIDEO_BYTES = 256 * 1024 * 1024;
 const MAX_MEDIA_JOB_JSON_BYTES = 4 * 1024 * 1024;
 // Transcription JSON: text plus optional segments for a 25 MB upload.
 const MAX_TRANSCRIPTION_JSON_BYTES = 32 * 1024 * 1024;
+
+const cloudinaryCost = new Map([
+  ['flux-2-klein-9b', 1], ['flux-2-flash', 1], ['gpt-image-2.6-flare', 5], ['recraft-v4.1-utility', 4],
+]);
+
+async function cloudinaryImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
+  const auth = cloudinaryCredentials(key ?? '');
+  const units = cloudinaryCost.get(model);
+  if (!auth) throw new MediaError('Cloudinary needs a CLOUDINARY_URL credential', 401);
+  if (!units || (p.n ?? 1) !== 1 || p.image || p.inputImages || (p.size && p.size !== 'auto')) {
+    throw new MediaError('Cloudinary requires a supported model and one default-size text-to-image request', 400);
+  }
+  if (!cpuCanRunSharp()) throw new MediaError('Cloudinary requires a compatible image decoder', 502);
+  const sharp = (await import('sharp')).default;
+  if (!reserveMonthlyCalls('cloudinary', auth.cloud, units)) throw new MediaError('Cloudinary local monthly allowance exhausted', 429);
+  const response = await mediaFetch('https://api.cloudinary.com/v2/generate/' + auth.cloud + '/text_to_image', 'cloudinary', 'image', {
+    method: 'POST', redirect: 'error',
+    headers: { Authorization: 'Basic ' + auth.basic, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: p.prompt, model: { id: model }, target: { target_type: 'temporary' } }),
+  }, 180_000, signal);
+  const body = await boundedMediaJson(response, 512 * 1024) as {
+    data?: { assets?: Array<{ model?: { id?: string }; storage?: { storage_type?: string; secure_url?: string } }> };
+    error?: unknown;
+  };
+  const assets = body?.data?.assets;
+  const asset = assets?.[0];
+  if (body?.error || !Array.isArray(assets) || assets.length !== 1 || asset?.model?.id !== model ||
+      asset.storage?.storage_type !== 'temporary' || typeof asset.storage.secure_url !== 'string') {
+    throw new MediaError('Cloudinary did not return the requested temporary image', 502);
+  }
+  let url: URL;
+  try { url = new URL(asset.storage.secure_url); }
+  catch { throw new MediaError('Invalid Cloudinary asset location', 502); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+      !/^upload-[a-z0-9-]+\.cloudinary\.com$/.test(url.hostname) || !url.pathname.startsWith('/v2/') ||
+      !url.pathname.includes('/uploads/')) throw new MediaError('Unexpected Cloudinary asset location', 502);
+  // Retrieve temporary output without account credentials; never relay the signed URL.
+  const file = await mediaFetch(url.href, 'cloudinary', 'image', { method: 'GET', redirect: 'error' }, 45_000, signal);
+  const bytes = await boundedMediaBody(file, 16 * 1024 * 1024);
+  if (!['image/png', 'image/webp', 'image/jpeg'].includes(sniffImageMime(bytes) ?? '')) throw new MediaError('Invalid Cloudinary image', 502);
+  try { await sharp(bytes, { limitInputPixels: 16 * 1024 * 1024, failOn: 'warning' }).stats(); }
+  catch { throw new MediaError('Invalid Cloudinary image data', 502); }
+  return [{ b64_json: bytes.toString('base64') }];
+}
 
 /** Bound a streamed body even when Content-Length is absent or dishonest. */
 async function boundedMediaBody(response: Response, maximum: number): Promise<Buffer> {

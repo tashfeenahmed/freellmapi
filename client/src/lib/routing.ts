@@ -451,6 +451,8 @@ export const platformColors: Record<string, string> = {
   hfspaces:    '#ff9d00',
   varosity:    '#a855f7',
   speechflow:  '#2563eb',
+  cloudinary:  '#3448c5',
+  nyckel:      '#047857',
   sttai:       '#2563eb',
   meldport:    '#256381',
   rime:        '#e96847',

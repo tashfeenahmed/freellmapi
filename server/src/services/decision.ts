@@ -1,3 +1,5 @@
+import { nyckelCredentials } from '../providers/cloudinary-nyckel.js';
+import { reserveMonthlyCalls } from './specialist-allowance.js';
 import { getDb } from '../db/index.js';
 import { endpoints, megaRankId, parseMegaRanks } from '../providers/daily-gateways.js';
 import { isToolcallDecision } from '../lib/specialist-ids.js';
@@ -232,6 +234,10 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
     FETCH_TIMEOUT_MS,
   );
   if (!res.ok) {
+    if (platform === 'nyckel') {
+      await res.body?.cancel();
+      throw new DecisionError('Nyckel request failed (' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
+    }
     if (platform === 'silvr' || platform === 'nutrient') {
       await res.body?.cancel();
       throw new DecisionError(`${platform === 'silvr' ? 'SilvR' : 'Nutrient'} decision request failed (${res.status})`, res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
@@ -304,6 +310,38 @@ function toolcallAdapter(platform: 'kilo' | 'openrouter'): Adapter {
   };
 }
 const ADAPTERS: Record<string, Adapter> = {
+  nyckel: async (cred, modelId, body, signal) => {
+    const entries = Object.entries(body.questions);
+    const [id, q] = entries[0] ?? [];
+    const labels = ['positive', 'negative', 'neutral'];
+    if (modelId !== 'text-sentiment-analyzer' || typeof body.state !== 'string' || !body.state.trim() ||
+        entries.length !== 1 || !id || q?.type !== 'choice' || q.instructions !== 'Classify sentiment' ||
+        !q.criteria || typeof q.criteria !== 'object' || Array.isArray(q.criteria) ||
+        Object.keys(q.criteria).length !== 3 || !Object.entries(q.criteria).every(([k,v]) => labels.includes(k) && v === null)) {
+      throw new DecisionError('Nyckel accepts text and one choice: "Classify sentiment" with positive, negative and neutral set to null', 400);
+    }
+    const auth = nyckelCredentials(cred.key);
+    if (!auth) throw new DecisionError('Invalid Nyckel credential format', 401);
+    const { client_id, client_secret, functionId } = auth;
+    const token = await upstream('https://www.nyckel.com/connect/token', 'nyckel', {
+      method: 'POST', redirect: 'error',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id, client_secret, grant_type: 'client_credentials' }).toString(),
+    }, signal) as { access_token?: string };
+    if (typeof token?.access_token !== 'string' || !token.access_token) throw new DecisionError('Nyckel authentication failed', 401);
+    if (!reserveMonthlyCalls('nyckel', client_id, 1)) throw new DecisionError('Nyckel local monthly allowance exhausted', 429);
+    const result = await upstream('https://www.nyckel.com/v1/functions/' + functionId + '/invoke?capture=false', 'nyckel', {
+      method: 'POST', redirect: 'error',
+      headers: { Authorization: 'Bearer ' + token.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: body.state }),
+    }, signal) as { labelName?: string; confidence?: number; error?: unknown };
+    const choice = typeof result?.labelName === 'string' ? result.labelName.toLowerCase() : '';
+    const confidence = result?.confidence;
+    if (result?.error || !labels.includes(choice) || typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+      throw new DecisionError('Invalid Nyckel sentiment response', 502);
+    }
+    return { answers: { [id]: { type: 'choice', choice, confidence } }, usage: { input_tokens: 0, output_tokens: 0 } };
+  },
   munito: async (cred, model, body, signal) => {
     const entries = Object.entries(body.questions);
     if (model !== 'perplexity-ai/pplx-decider-v1.3' || typeof body.state !== 'string' || entries.length !== 1)
@@ -868,7 +906,7 @@ function hasUsableKey(platform: string): boolean {
  *  any key of platform 'custom', so it checks that key specifically. */
 export function decisionsAvailable(): boolean {
   return allDecisionRows().some(r => {
-    if (r.enabled !== 1 || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
+    if (r.enabled !== 1 || r.platform === 'nyckel' || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
     if (r.platform === 'custom') {
       if (r.key_id == null) return false;
       return !!getDb()
@@ -970,7 +1008,7 @@ function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<st
     if (!pinned) throw new DecisionError('Decision model is unavailable or turned off', 400);
     return [pinned];
   }
-  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'meganova' && !skipPlatforms?.has(r.platform));
+  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'nyckel' && r.platform !== 'meganova' && !skipPlatforms?.has(r.platform));
   const pinned = enabled.filter(r => r.model_id === model);
   if (pinned.length === 0) {
     const known = allDecisionRows().some(r => r.model_id === model);
