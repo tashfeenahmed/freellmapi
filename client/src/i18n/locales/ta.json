@@ -326,7 +326,8 @@
     "egressTestFail": "வழங்குநரை அடைய முடியவில்லை: {reason}",
     "egressBadgeProxy": "ப்ராக்ஸி",
     "egressAccordion": "ப்ராக்ஸி அமைப்புகள்",
-    "egressInheritShort": "மரபுரிமை ({route})"
+    "egressInheritShort": "மரபுரிமை ({route})",
+    "aliasMergeLoadFailed": "சேமித்த மாற்றுப்பெயர்களை ஏற்ற முடியவில்லை. திருத்த மீண்டும் ஏற்றவும்."
   },
   "strategies": {
     "explore": "அளவிடப்படாத மாதிரிகளை ஆராயுங்கள்",
@@ -791,7 +792,9 @@
     "modelRoutes": "சொந்த வழி கொண்ட மாடல்கள்",
     "modelRoutesHint": "இந்த மாடல்கள் மேலே உள்ள அமைப்புகளைப் புறக்கணிக்கின்றன. மாடல் பக்கத்தில் மாற்றவும்.",
     "modelRoutesReset": "மீட்டமை",
-    "modelRoutesResetAll": "அனைத்தையும் மீட்டமை"
+    "modelRoutesResetAll": "அனைத்தையும் மீட்டமை",
+    "proxyInherited": "{source} இலிருந்து பயன்பாட்டில் உள்ளது. அதை வைத்திருக்க புலத்தைக் காலியாக விடவும்.",
+    "proxyFromEnvLocked": "{source} சேவையகத்தில் அமைக்கப்பட்டுள்ளது, இந்தப் புலத்தை விட முன்னுரிமை பெறுகிறது."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "இப்போது கிடைக்கவில்லை",
+    "unavailableHint": "அணைக்கப்பட்டவை, திறவுகோல் இல்லாதவை, அல்லது ஒருங்கிணைந்த மாதிரியின் பகுதி. Fusion இவற்றைத் தவிர்க்கும்.",
+    "removeMember": "அகற்று"
   },
   "premium": {
     "title": "பிரீமியம்",

@@ -326,7 +326,8 @@
     "egressTestFail": "ပံ့ပိုးသူထံ မရောက်နိုင်ပါ: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy ဆက်တင်များ",
-    "egressInheritShort": "မူရင်းအတိုင်း ({route})"
+    "egressInheritShort": "မူရင်းအတိုင်း ({route})",
+    "aliasMergeLoadFailed": "သိမ်းထားသော အမည်တွဲများကို ဖွင့်၍ မရပါ။ ပြင်ရန် ပြန်ဖွင့်ပါ။"
   },
   "strategies": {
     "explore": "မတိုင်းတာရသေးသော မော်ဒယ်များကို စူးစမ်းရန်",
@@ -791,7 +792,9 @@
     "modelRoutes": "ကိုယ်ပိုင်လမ်းကြောင်းရှိသော မော်ဒယ်များ",
     "modelRoutesHint": "ဤမော်ဒယ်များသည် အထက်ပါဆက်တင်များကို မသုံးပါ။ မော်ဒယ်စာမျက်နှာတွင် ပြောင်းပါ။",
     "modelRoutesReset": "ပြန်သတ်မှတ်ရန်",
-    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်"
+    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်",
+    "proxyInherited": "{source} မှ အသုံးပြုနေသည်။ ဆက်ထားရန် အကွက်ကို ဗလာထားပါ။",
+    "proxyFromEnvLocked": "{source} ကို ဆာဗာတွင် သတ်မှတ်ထားပြီး ဤအကွက်ထက် ဦးစားပေးသည်။"
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ယခု မရရှိနိုင်ပါ",
+    "unavailableHint": "ပိတ်ထားသည်၊ ကီးမရှိ၊ သို့မဟုတ် ပေါင်းစည်းထားသော မော်ဒယ်၏ အစိတ်အပိုင်း ဖြစ်သည်။ Fusion က ကျော်သွားပါမည်။",
+    "removeMember": "ဖယ်ရှားရန်"
   },
   "premium": {
     "title": "ပရီးမီယံ",

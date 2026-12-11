@@ -326,7 +326,8 @@
     "egressTestFail": "პროვაიდერთან დაკავშირება ვერ მოხერხდა: {reason}",
     "egressBadgeProxy": "პროქსი",
     "egressAccordion": "პროქსის პარამეტრები",
-    "egressInheritShort": "მემკვიდრეობით ({route})"
+    "egressInheritShort": "მემკვიდრეობით ({route})",
+    "aliasMergeLoadFailed": "შენახული ფსევდონიმების ჩატვირთვა ვერ მოხერხდა. რედაქტირებისთვის თავიდან ჩატვირთეთ."
   },
   "strategies": {
     "explore": "გაუზომავი მოდელების შესწავლა",
@@ -791,7 +792,9 @@
     "modelRoutes": "მოდელები საკუთარი მარშრუტით",
     "modelRoutesHint": "ეს მოდელები ზემოთ მოცემულ პარამეტრებს არ იყენებს. შეცვალეთ მოდელის გვერდზე.",
     "modelRoutesReset": "გადატვირთვა",
-    "modelRoutesResetAll": "ყველას გადატვირთვა"
+    "modelRoutesResetAll": "ყველას გადატვირთვა",
+    "proxyInherited": "გამოიყენება {source}-დან. შესანარჩუნებლად ველი ცარიელი დატოვეთ.",
+    "proxyFromEnvLocked": "{source} სერვერზეა დაყენებული და ამ ველზე უპირატესია."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ახლა მიუწვდომელია",
+    "unavailableHint": "გამორთულია, გასაღების გარეშეა ან გაერთიანებული მოდელის ნაწილია. Fusion მათ გამოტოვებს.",
+    "removeMember": "წაშლა"
   },
   "premium": {
     "title": "პრემიუმი",

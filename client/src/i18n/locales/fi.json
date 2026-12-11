@@ -326,7 +326,8 @@
     "egressTestFail": "Tarjoajaa ei tavoitettu: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Välityspalvelimen asetukset",
-    "egressInheritShort": "Peri ({route})"
+    "egressInheritShort": "Peri ({route})",
+    "aliasMergeLoadFailed": "Tallennettuja aliaksia ei voitu ladata. Lataa sivu uudelleen muokataksesi niitä."
   },
   "strategies": {
     "explore": "Tutki mittaamattomia malleja",
@@ -791,7 +792,9 @@
     "modelRoutes": "Mallit, joilla on oma reitti",
     "modelRoutesHint": "Nämä mallit ohittavat yllä olevat asetukset. Muuta niitä mallin sivulla.",
     "modelRoutesReset": "Palauta",
-    "modelRoutesResetAll": "Palauta kaikki"
+    "modelRoutesResetAll": "Palauta kaikki",
+    "proxyInherited": "Käytössä lähteestä {source}. Jätä kenttä tyhjäksi, niin se säilyy.",
+    "proxyFromEnvLocked": "{source} on asetettu palvelimelle, ja se ohittaa tämän kentän."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Ei käytettävissä nyt",
+    "unavailableHint": "Pois päältä, ilman avainta tai osa yhdistettyä mallia. Fusion ohittaa ne.",
+    "removeMember": "Poista"
   },
   "premium": {
     "title": "Premium",

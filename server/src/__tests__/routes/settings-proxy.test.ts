@@ -195,4 +195,26 @@ describe('PUT /api/settings/proxy scheme validation', () => {
       await request(app, 'PUT', '/api/settings/proxy', { enabled: true }, token);
     }
   });
+
+  // #2384: the effective proxy may come from the environment. The dashboard
+  // needs it apart from what it saved, so a Save does not pin HTTPS_PROXY.
+  it('reports an inherited proxy apart from the stored one', async () => {
+    await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: '', proxyMode: 'forward' }, token);
+    process.env.HTTPS_PROXY = 'http://env-proxy.local:3128';
+    applyProxyUrl('');
+    try {
+      const { status, body } = await request(app, 'GET', '/api/settings/proxy', undefined, token);
+      expect(status).toBe(200);
+      expect(body.proxyUrl).toBe('http://env-proxy.local:3128');
+      expect(body.storedProxyUrl).toBe('');
+      expect(body.proxySource).toBe('HTTPS_PROXY');
+
+      const saved = await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: 'socks5://127.0.0.1:1080' }, token);
+      expect(saved.body.storedProxyUrl).toBe('socks5://127.0.0.1:1080');
+      expect(saved.body.proxySource).toBe('dashboard');
+    } finally {
+      delete process.env.HTTPS_PROXY;
+      await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: '' }, token);
+    }
+  });
 });

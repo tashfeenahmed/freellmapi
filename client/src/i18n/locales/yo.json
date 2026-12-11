@@ -326,7 +326,8 @@
     "egressTestFail": "Ko le de ọdọ olupese: {reason}",
     "egressBadgeProxy": "Aṣoju",
     "egressAccordion": "Eto aṣoju",
-    "egressInheritShort": "Jogun ({route})"
+    "egressInheritShort": "Jogun ({route})",
+    "aliasMergeLoadFailed": "Kò le gbé àwọn orúkọ àfidípò tí a fipamọ́ wọlé. Tún gbé e láti ṣàtúnṣe wọn."
   },
   "strategies": {
     "explore": "Ṣawari awọn awoṣe ti a ko ti wọn",
@@ -791,7 +792,9 @@
     "modelRoutes": "Awọn awoṣe pẹlu ipa ọna tiwọn",
     "modelRoutesHint": "Awọn awoṣe wọnyi ko lo eto ti o wa loke. Yi pada lori oju-iwe awoṣe.",
     "modelRoutesReset": "Tunto",
-    "modelRoutesResetAll": "Tunto gbogbo"
+    "modelRoutesResetAll": "Tunto gbogbo",
+    "proxyInherited": "Ó ń lò láti {source}. Fi àyè náà sílẹ̀ ní òfo láti pa á mọ́.",
+    "proxyFromEnvLocked": "A ṣètò {source} lórí olupin, ó sì borí àyè yìí."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Kò sí nísinsìnyí",
+    "unavailableHint": "Wọ́n ti pa, kò ní kọ́kọ́rọ́, tàbí apá kan àwòṣe ìṣọ̀kan ni. Fusion ń fò wọ́n.",
+    "removeMember": "Yọ kúrò"
   },
   "premium": {
     "title": "Ere",

@@ -326,7 +326,8 @@
     "egressTestFail": "공급자에 연결할 수 없음: {reason}",
     "egressBadgeProxy": "프록시",
     "egressAccordion": "프록시 설정",
-    "egressInheritShort": "상속 ({route})"
+    "egressInheritShort": "상속 ({route})",
+    "aliasMergeLoadFailed": "저장된 별칭을 불러오지 못했습니다. 편집하려면 새로 고치세요."
   },
   "strategies": {
     "explore": "미측정 모델 탐색",
@@ -791,7 +792,9 @@
     "modelRoutes": "자체 경로가 있는 모델",
     "modelRoutesHint": "이 모델들은 위 설정을 따르지 않습니다. 모델 페이지에서 변경하세요.",
     "modelRoutesReset": "초기화",
-    "modelRoutesResetAll": "모두 초기화"
+    "modelRoutesResetAll": "모두 초기화",
+    "proxyInherited": "{source}에서 사용 중입니다. 유지하려면 칸을 비워 두세요.",
+    "proxyFromEnvLocked": "{source}이(가) 서버에 설정되어 있어 이 칸보다 우선합니다."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "지금 사용할 수 없음",
+    "unavailableHint": "꺼져 있거나, 키가 없거나, 통합 모델의 일부입니다. Fusion은 이를 건너뜁니다.",
+    "removeMember": "제거"
   },
   "premium": {
     "title": "프리미엄",

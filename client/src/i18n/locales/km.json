@@ -326,7 +326,8 @@
     "egressTestFail": "មិនអាចទៅដល់អ្នកផ្តល់សេវាបានទេ: {reason}",
     "egressBadgeProxy": "ប្រូកស៊ី",
     "egressAccordion": "ការកំណត់ប្រូកស៊ី",
-    "egressInheritShort": "ប្រើលំនាំដើម ({route})"
+    "egressInheritShort": "ប្រើលំនាំដើម ({route})",
+    "aliasMergeLoadFailed": "មិនអាចផ្ទុកឈ្មោះក្លែងដែលបានរក្សាទុកបានទេ។ ផ្ទុកឡើងវិញដើម្បីកែ។"
   },
   "strategies": {
     "explore": "ស្វែងរកម៉ូដែលដែលមិនទាន់វាស់វែង",
@@ -791,7 +792,9 @@
     "modelRoutes": "ម៉ូដែលដែលមានផ្លូវផ្ទាល់ខ្លួន",
     "modelRoutesHint": "ម៉ូដែលទាំងនេះមិនប្រើការកំណត់ខាងលើទេ។ ផ្លាស់ប្តូរនៅទំព័រម៉ូដែល។",
     "modelRoutesReset": "កំណត់ឡើងវិញ",
-    "modelRoutesResetAll": "កំណត់ទាំងអស់ឡើងវិញ"
+    "modelRoutesResetAll": "កំណត់ទាំងអស់ឡើងវិញ",
+    "proxyInherited": "កំពុងប្រើពី {source}។ ទុកវាលឱ្យទទេ ដើម្បីរក្សាវា។",
+    "proxyFromEnvLocked": "{source} ត្រូវបានកំណត់នៅលើម៉ាស៊ីនមេ ហើយមានអាទិភាពលើវាលនេះ។"
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "មិនមានឥឡូវនេះ",
+    "unavailableHint": "បានបិទ គ្មានសោ ឬជាផ្នែកនៃម៉ូដែលរួម។ Fusion រំលងពួកវា។",
+    "removeMember": "ដកចេញ"
   },
   "premium": {
     "title": "ព្រីមៀម",

@@ -326,7 +326,8 @@
     "egressTestFail": "සැපයුම්කරු වෙත ළඟා විය නොහැක: {reason}",
     "egressBadgeProxy": "ප්‍රොක්සි",
     "egressAccordion": "ප්‍රොක්සි සැකසුම්",
-    "egressInheritShort": "උරුම කරන්න ({route})"
+    "egressInheritShort": "උරුම කරන්න ({route})",
+    "aliasMergeLoadFailed": "සුරැකි අන්වර්ථ නාම පූරණය කළ නොහැකි විය. සංස්කරණයට නැවත පූරණය කරන්න."
   },
   "strategies": {
     "explore": "නොමැනූ ආකෘති ගවේෂණය කරන්න",
@@ -791,7 +792,9 @@
     "modelRoutes": "තමන්ගේම මාර්ගය ඇති මාදිලි",
     "modelRoutesHint": "මෙම මාදිලි ඉහත සැකසුම් නොසලකයි. මාදිලි පිටුවෙන් වෙනස් කරන්න.",
     "modelRoutesReset": "යළි සකසන්න",
-    "modelRoutesResetAll": "සියල්ල යළි සකසන්න"
+    "modelRoutesResetAll": "සියල්ල යළි සකසන්න",
+    "proxyInherited": "{source} වෙතින් භාවිතයේ ඇත. එය තබා ගැනීමට ක්ෂේත්‍රය හිස්ව තබන්න.",
+    "proxyFromEnvLocked": "{source} සේවාදායකයේ සකසා ඇති අතර මෙම ක්ෂේත්‍රයට වඩා ප්‍රමුඛ වේ."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "දැනට ලබා ගත නොහැක",
+    "unavailableHint": "අක්‍රියයි, යතුරක් නැත, හෝ ඒකාබද්ධ මාදිලියක කොටසකි. Fusion ඒවා මඟ හරියි.",
+    "removeMember": "ඉවත් කරන්න"
   },
   "premium": {
     "title": "වාරික",

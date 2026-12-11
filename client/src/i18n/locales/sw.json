@@ -326,7 +326,8 @@
     "egressTestFail": "Imeshindwa kumfikia mtoaji: {reason}",
     "egressBadgeProxy": "Wakala",
     "egressAccordion": "Mipangilio ya seva mbadala",
-    "egressInheritShort": "Rithi ({route})"
+    "egressInheritShort": "Rithi ({route})",
+    "aliasMergeLoadFailed": "Imeshindwa kupakia majina mbadala yaliyohifadhiwa. Pakia upya ili kuyahariri."
   },
   "strategies": {
     "explore": "Chunguza mifano isiyopimwa",
@@ -791,7 +792,9 @@
     "modelRoutes": "Modeli zenye njia yao",
     "modelRoutesHint": "Modeli hizi hupuuza mipangilio iliyo juu. Ibadilishe kwenye ukurasa wa modeli.",
     "modelRoutesReset": "Weka upya",
-    "modelRoutesResetAll": "Weka upya zote"
+    "modelRoutesResetAll": "Weka upya zote",
+    "proxyInherited": "Inatumika kutoka {source}. Acha sehemu tupu ili kuiweka.",
+    "proxyFromEnvLocked": "{source} imewekwa kwenye seva na inashinda sehemu hii."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hazipatikani sasa",
+    "unavailableHint": "Zimezimwa, hazina ufunguo, au ni sehemu ya modeli iliyounganishwa. Fusion inaziruka.",
+    "removeMember": "Ondoa"
   },
   "premium": {
     "title": "Premium",

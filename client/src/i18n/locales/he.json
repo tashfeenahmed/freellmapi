@@ -326,7 +326,8 @@
     "egressTestFail": "לא ניתן להגיע לספק: {reason}",
     "egressBadgeProxy": "פרוקסי",
     "egressAccordion": "הגדרות פרוקסי",
-    "egressInheritShort": "ירושה ({route})"
+    "egressInheritShort": "ירושה ({route})",
+    "aliasMergeLoadFailed": "לא ניתן לטעון את הכינויים השמורים. טענו מחדש כדי לערוך אותם."
   },
   "strategies": {
     "explore": "חקירת דגמים שטרם נמדדו",
@@ -791,7 +792,9 @@
     "modelRoutes": "מודלים עם נתיב משלהם",
     "modelRoutesHint": "מודלים אלה מתעלמים מההגדרות שלמעלה. שנו אותם בדף המודל.",
     "modelRoutesReset": "איפוס",
-    "modelRoutesResetAll": "איפוס הכול"
+    "modelRoutesResetAll": "איפוס הכול",
+    "proxyInherited": "בשימוש מתוך {source}. השאירו את השדה ריק כדי לשמור עליו.",
+    "proxyFromEnvLocked": "{source} מוגדר בשרת וגובר על השדה הזה."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "לא זמינים כעת",
+    "unavailableHint": "כבויים, בלי מפתח, או חלק ממודל מאוחד. Fusion מדלג עליהם.",
+    "removeMember": "הסרה"
   },
   "premium": {
     "title": "פרימיום",

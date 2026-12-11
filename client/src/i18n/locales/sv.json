@@ -326,7 +326,8 @@
     "egressTestFail": "Kunde inte nå leverantören: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxyinställningar",
-    "egressInheritShort": "Ärv ({route})"
+    "egressInheritShort": "Ärv ({route})",
+    "aliasMergeLoadFailed": "Det gick inte att läsa in de sparade aliasen. Ladda om för att redigera dem."
   },
   "strategies": {
     "explore": "Utforska omätta modeller",
@@ -791,7 +792,9 @@
     "modelRoutes": "Modeller med egen rutt",
     "modelRoutesHint": "De här modellerna ignorerar inställningarna ovan. Ändra en på dess modellsida.",
     "modelRoutesReset": "Återställ",
-    "modelRoutesResetAll": "Återställ alla"
+    "modelRoutesResetAll": "Återställ alla",
+    "proxyInherited": "Används från {source}. Lämna fältet tomt för att behålla den.",
+    "proxyFromEnvLocked": "{source} är satt på servern och går före det här fältet."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Inte tillgängliga nu",
+    "unavailableHint": "Avstängda, utan nyckel eller del av en enad modell. Fusion hoppar över dem.",
+    "removeMember": "Ta bort"
   },
   "premium": {
     "title": "Premium",

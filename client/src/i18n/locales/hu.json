@@ -326,7 +326,8 @@
     "egressTestFail": "A szolgáltató nem érhető el: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxybeállítások",
-    "egressInheritShort": "Öröklés ({route})"
+    "egressInheritShort": "Öröklés ({route})",
+    "aliasMergeLoadFailed": "A mentett álnevek nem tölthetők be. Szerkesztéshez töltse újra az oldalt."
   },
   "strategies": {
     "explore": "Nem mért modellek felfedezése",
@@ -791,7 +792,9 @@
     "modelRoutes": "Saját útvonalú modellek",
     "modelRoutesHint": "Ezek a modellek figyelmen kívül hagyják a fenti beállításokat. A modell oldalán módosíthatja.",
     "modelRoutesReset": "Visszaállítás",
-    "modelRoutesResetAll": "Összes visszaállítása"
+    "modelRoutesResetAll": "Összes visszaállítása",
+    "proxyInherited": "Használatban: {source}. A megtartásához hagyja üresen a mezőt.",
+    "proxyFromEnvLocked": "A(z) {source} a szerveren van beállítva, és felülírja ezt a mezőt."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Most nem érhetők el",
+    "unavailableHint": "Kikapcsolva, kulcs nélkül vagy egy egyesített modell része. A Fusion kihagyja őket.",
+    "removeMember": "Eltávolítás"
   },
   "premium": {
     "title": "Prémium",

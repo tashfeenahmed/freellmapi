@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getUnifiedApiKey, regenerateUnifiedKey, getSetting, setSetting, getDb } from '../db/index.js';
-import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
+import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyUrlSource, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
 import { getProvider } from '../providers/index.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
@@ -539,16 +539,27 @@ settingsRouter.post('/api-key/regenerate', (_req: Request, res: Response) => {
   res.json({ apiKey: newKey });
 });
 
-// Get the proxy settings
-settingsRouter.get('/proxy', (_req: Request, res: Response) => {
-  res.json({
+// The proxy settings as the dashboard shows them. `proxyUrl` is the proxy in
+// effect (kept for older clients); `storedProxyUrl` is only what the dashboard
+// saved, and `proxySource` says where the effective one comes from. A form
+// that saved `proxyUrl` back would pin an inherited HTTPS_PROXY, ALL_PROXY or
+// OS proxy as the dashboard setting (#2384).
+function proxySettingsBody() {
+  return {
     proxyUrl: getProxyUrl(),
+    storedProxyUrl: (getSetting('proxy_url') ?? '').trim(),
+    proxySource: getProxyUrlSource(),
     proxyMode: getProxyMode(),
     fetchRelayTokenConfigured: Boolean(getFetchRelayToken()),
     enabled: isProxyEnabled(),
     bypassPlatforms: getProxyBypassPlatforms(),
     active: isProxyActive(),
-  });
+  };
+}
+
+// Get the proxy settings
+settingsRouter.get('/proxy', (_req: Request, res: Response) => {
+  res.json(proxySettingsBody());
 });
 
 // A forward proxy only tunnels the TLS session, so plain http to the proxy is
@@ -636,14 +647,7 @@ settingsRouter.put('/proxy', (req: Request, res: Response) => {
     applyProxyBypass(csv);
   }
 
-  res.json({
-    proxyUrl: getProxyUrl(),
-    proxyMode: getProxyMode(),
-    fetchRelayTokenConfigured: Boolean(getFetchRelayToken()),
-    enabled: isProxyEnabled(),
-    bypassPlatforms: getProxyBypassPlatforms(),
-    active: isProxyActive(),
-  });
+  res.json(proxySettingsBody());
 });
 
 // Test proxy connectivity WITHOUT saving (#863). The dashboard's "Test" button

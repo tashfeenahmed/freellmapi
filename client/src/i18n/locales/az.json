@@ -326,7 +326,8 @@
     "egressTestFail": "Təminatçıya çatmaq mümkün olmadı: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy ayarları",
-    "egressInheritShort": "Defolt ({route})"
+    "egressInheritShort": "Defolt ({route})",
+    "aliasMergeLoadFailed": "Saxlanmış ləqəblər yüklənmədi. Redaktə etmək üçün yenidən yükləyin."
   },
   "strategies": {
     "explore": "Ölçülməmiş modelləri araşdır",
@@ -791,7 +792,9 @@
     "modelRoutes": "Öz marşrutu olan modellər",
     "modelRoutesHint": "Bu modellər yuxarıdakı ayarlara məhəl qoymur. Birini model səhifəsində dəyişin.",
     "modelRoutesReset": "Sıfırla",
-    "modelRoutesResetAll": "Hamısını sıfırla"
+    "modelRoutesResetAll": "Hamısını sıfırla",
+    "proxyInherited": "{source} vasitəsilə istifadə olunur. Saxlamaq üçün sahəni boş buraxın.",
+    "proxyFromEnvLocked": "{source} serverdə təyin edilib və bu sahədən üstündür."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hazırda əlçatan deyil",
+    "unavailableHint": "Söndürülüb, açarsızdır və ya birləşdirilmiş modelin hissəsidir. Fusion onları ötür.",
+    "removeMember": "Sil"
   },
   "premium": {
     "title": "Premium",

@@ -326,7 +326,8 @@
     "egressTestFail": "دسترسی به ارائه دهنده ممکن نشد: {reason}",
     "egressBadgeProxy": "پراکسی",
     "egressAccordion": "تنظیمات پراکسی",
-    "egressInheritShort": "پیش‌فرض ({route})"
+    "egressInheritShort": "پیش‌فرض ({route})",
+    "aliasMergeLoadFailed": "نام‌های مستعار ذخیره‌شده بارگیری نشد. برای ویرایش، صفحه را دوباره بارگیری کنید."
   },
   "strategies": {
     "explore": "کاوش مدل‌های اندازه‌گیری‌نشده",
@@ -791,7 +792,9 @@
     "modelRoutes": "مدل‌هایی با مسیر اختصاصی",
     "modelRoutesHint": "این مدل‌ها تنظیمات بالا را نادیده می‌گیرند. آن را در صفحه مدل تغییر دهید.",
     "modelRoutesReset": "بازنشانی",
-    "modelRoutesResetAll": "بازنشانی همه"
+    "modelRoutesResetAll": "بازنشانی همه",
+    "proxyInherited": "در حال استفاده از {source}. برای نگه داشتن آن، فیلد را خالی بگذارید.",
+    "proxyFromEnvLocked": "{source} روی سرور تنظیم شده و بر این فیلد مقدم است."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "اکنون در دسترس نیست",
+    "unavailableHint": "خاموش، بدون کلید، یا بخشی از یک مدل یکپارچه. Fusion از آن‌ها رد می‌شود.",
+    "removeMember": "حذف"
   },
   "premium": {
     "title": "حق بیمه",

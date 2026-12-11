@@ -326,7 +326,8 @@
     "egressTestFail": "Tidak dapat menjangkau penyedia: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Pengaturan proxy",
-    "egressInheritShort": "Warisi ({route})"
+    "egressInheritShort": "Warisi ({route})",
+    "aliasMergeLoadFailed": "Tidak dapat memuat alias tersimpan. Muat ulang untuk mengeditnya."
   },
   "strategies": {
     "explore": "Jelajahi model yang belum terukur",
@@ -791,7 +792,9 @@
     "modelRoutes": "Model dengan rute sendiri",
     "modelRoutesHint": "Model ini mengabaikan pengaturan di atas. Ubah di halaman modelnya.",
     "modelRoutesReset": "Atur ulang",
-    "modelRoutesResetAll": "Atur ulang semua"
+    "modelRoutesResetAll": "Atur ulang semua",
+    "proxyInherited": "Digunakan dari {source}. Biarkan kolom kosong untuk mempertahankannya.",
+    "proxyFromEnvLocked": "{source} diatur di server dan mengalahkan kolom ini."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Tidak tersedia sekarang",
+    "unavailableHint": "Nonaktif, tanpa kunci, atau bagian dari model terpadu. Fusion melewatinya.",
+    "removeMember": "Hapus"
   },
   "premium": {
     "title": "Premi",

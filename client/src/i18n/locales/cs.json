@@ -326,7 +326,8 @@
     "egressTestFail": "Poskytovatele nelze dosáhnout: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Nastavení proxy",
-    "egressInheritShort": "Zdědit ({route})"
+    "egressInheritShort": "Zdědit ({route})",
+    "aliasMergeLoadFailed": "Uložené aliasy se nepodařilo načíst. Pro úpravy stránku znovu načtěte."
   },
   "strategies": {
     "explore": "Prozkoumávat nezměřené modely",
@@ -791,7 +792,9 @@
     "modelRoutes": "Modely s vlastní trasou",
     "modelRoutesHint": "Tyto modely ignorují nastavení výše. Změňte je na stránce modelu.",
     "modelRoutesReset": "Obnovit",
-    "modelRoutesResetAll": "Obnovit vše"
+    "modelRoutesResetAll": "Obnovit vše",
+    "proxyInherited": "Používá se z {source}. Pole nechte prázdné, aby zůstal.",
+    "proxyFromEnvLocked": "{source} je nastaven na serveru a má přednost před tímto polem."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Teď nedostupné",
+    "unavailableHint": "Vypnuté, bez klíče nebo součást sjednoceného modelu. Fusion je přeskočí.",
+    "removeMember": "Odebrat"
   },
   "premium": {
     "title": "Prémiové",

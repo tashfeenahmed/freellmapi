@@ -326,7 +326,8 @@
     "egressTestFail": "አቅራቢውን መድረስ አልተቻለም: {reason}",
     "egressBadgeProxy": "ፕሮክሲ",
     "egressAccordion": "የፕሮክሲ ቅንብሮች",
-    "egressInheritShort": "ነባሪ ({route})"
+    "egressInheritShort": "ነባሪ ({route})",
+    "aliasMergeLoadFailed": "የተቀመጡትን ተለዋጭ ስሞች መጫን አልተቻለም። ለማስተካከል እንደገና ይጫኑ።"
   },
   "strategies": {
     "explore": "ያልተለኩ ሞዴሎችን ያስሱ",
@@ -791,7 +792,9 @@
     "modelRoutes": "የራሳቸው መንገድ ያላቸው ሞዴሎች",
     "modelRoutesHint": "እነዚህ ሞዴሎች ከላይ ያሉትን ቅንብሮች አይጠቀሙም። በሞዴሉ ገጽ ላይ ይቀይሩት።",
     "modelRoutesReset": "ዳግም አስጀምር",
-    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር"
+    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር",
+    "proxyInherited": "ከ{source} ጥቅም ላይ ነው። ለማቆየት መስኩን ባዶ ይተዉት።",
+    "proxyFromEnvLocked": "{source} በሰርቨሩ ላይ ተዘጋጅቷል፤ ከዚህ መስክ ቅድሚያ ያገኛል።"
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "አሁን አይገኙም",
+    "unavailableHint": "ጠፍተዋል፣ ቁልፍ የላቸውም፣ ወይም የተዋሃደ ሞዴል አካል ናቸው። Fusion ይዘላቸዋል።",
+    "removeMember": "አስወግድ"
   },
   "premium": {
     "title": "ከፍተኛ",

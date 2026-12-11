@@ -326,7 +326,8 @@
     "egressTestFail": "Không thể kết nối nhà cung cấp: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Cài đặt proxy",
-    "egressInheritShort": "Kế thừa ({route})"
+    "egressInheritShort": "Kế thừa ({route})",
+    "aliasMergeLoadFailed": "Không tải được các bí danh đã lưu. Tải lại để chỉnh sửa."
   },
   "strategies": {
     "explore": "Khám phá các mô hình chưa được đo",
@@ -791,7 +792,9 @@
     "modelRoutes": "Mô hình có tuyến riêng",
     "modelRoutesHint": "Các mô hình này bỏ qua cài đặt bên trên. Thay đổi trên trang mô hình.",
     "modelRoutesReset": "Đặt lại",
-    "modelRoutesResetAll": "Đặt lại tất cả"
+    "modelRoutesResetAll": "Đặt lại tất cả",
+    "proxyInherited": "Đang dùng từ {source}. Để trống ô để giữ nguyên.",
+    "proxyFromEnvLocked": "{source} được đặt trên máy chủ và được ưu tiên hơn ô này."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hiện không khả dụng",
+    "unavailableHint": "Đã tắt, không có khóa, hoặc thuộc một mô hình hợp nhất. Fusion bỏ qua chúng.",
+    "removeMember": "Gỡ"
   },
   "premium": {
     "title": "Cao cấp",

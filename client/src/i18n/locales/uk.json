@@ -326,7 +326,8 @@
     "egressTestFail": "Не вдалося зв'язатися з провайдером: {reason}",
     "egressBadgeProxy": "Проксі",
     "egressAccordion": "Налаштування проксі",
-    "egressInheritShort": "Успадкувати ({route})"
+    "egressInheritShort": "Успадкувати ({route})",
+    "aliasMergeLoadFailed": "Не вдалося завантажити збережені псевдоніми. Перезавантажте сторінку, щоб змінити їх."
   },
   "strategies": {
     "explore": "Досліджувати невиміряні моделі",
@@ -791,7 +792,9 @@
     "modelRoutes": "Моделі з власним маршрутом",
     "modelRoutesHint": "Ці моделі ігнорують налаштування вище. Змініть маршрут на сторінці моделі.",
     "modelRoutesReset": "Скинути",
-    "modelRoutesResetAll": "Скинути все"
+    "modelRoutesResetAll": "Скинути все",
+    "proxyInherited": "Використовується з {source}. Залиште поле порожнім, щоб зберегти його.",
+    "proxyFromEnvLocked": "{source} задано на сервері, і він важливіший за це поле."
   },
   "backups": {
     "title": "Backups",
@@ -1130,7 +1133,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Зараз недоступні",
+    "unavailableHint": "Вимкнені, без ключа або входять до об’єднаної моделі. Fusion їх пропускає.",
+    "removeMember": "Прибрати"
   },
   "premium": {
     "title": "Преміум",
