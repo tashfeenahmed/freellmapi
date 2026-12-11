@@ -617,11 +617,67 @@ describe('Conversation, Claude Code style conveniences', () => {
     const edits = [...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Edit and resend from here"]')]
     expect(edits).toHaveLength(2)
     act(() => edits[1].click())
-    act(() => buttonByText('Edit')!.click())
+    act(() => buttonByText('Edit only')!.click())
     await flush()
     expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/rewind', body: { ordinal: 1 } })
     expect(textarea().value).toBe('Now the slug')
     expect([...container.querySelectorAll('[data-role="user"]')].map(n => n.textContent)).toEqual(['Fix the cart'])
+  })
+
+  it('edit and restore files: rewinds with files, shows what came back and refills the images', async () => {
+    session = detail({ messages: [{ role: 'user', content: 'Match the mockup', images: ['data:image/png;base64,AAAA'], checkpoint: 'abc' }, { role: 'assistant', content: 'Done.' }] })
+    withGets({ rewind: { session: detail({ messages: [] }), prompt: 'Match the mockup', images: ['data:image/png;base64,AAAA'], files: { restored: ['a.css'], removed: ['b.css'] } } })
+    await mount()
+    // The pasted image shows in the message.
+    expect(container.querySelectorAll('[data-image] img')).toHaveLength(1)
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Edit and resend from here"]')!.click())
+    act(() => buttonByText('Edit and restore files')!.click())
+    await flush()
+    expect(posts()).toContainEqual({ path: '/api/agent/sessions/s1/rewind', body: { ordinal: 0, files: true } })
+    expect(container.textContent).toContain('2 file(s) put back')
+    expect(textarea().value).toBe('Match the mockup')
+    // The image is back in the composer, ready to send again.
+    expect(container.querySelectorAll('[aria-label="Attached images"] img')).toHaveLength(1)
+  })
+
+  it('sends pasted images with the prompt, and they can be removed first', async () => {
+    const OrigReader = globalThis.FileReader
+    class FakeReader {
+      result: string | null = null
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      readAsDataURL(file: File) {
+        this.result = `data:${file.type};base64,${btoa(file.name)}`
+        queueMicrotask(() => this.onload?.())
+      }
+    }
+    vi.stubGlobal('FileReader', FakeReader)
+    // jsdom never loads images; the reader's data URL goes as it is.
+    const OrigImage = globalThis.Image
+    vi.stubGlobal('Image', class { onerror: (() => void) | null = null; set src(_v: string) { queueMicrotask(() => this.onerror?.()) } })
+    try {
+      await mount()
+      const paste = (names: string[]) => act(() => {
+        const e = new Event('paste', { bubbles: true, cancelable: true }) as Event & { clipboardData: unknown }
+        e.clipboardData = { files: names.map(n => new File(['x'], n, { type: 'image/png' })) }
+        textarea().dispatchEvent(e)
+      })
+      paste(['one.png', 'two.png'])
+      await flush()
+      expect(container.querySelectorAll('[aria-label="Attached images"] img')).toHaveLength(2)
+      act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Remove image 2"]')!.click())
+      typeInto(textarea(), 'Make it look like this')
+      pressEnter(textarea())
+      await flush()
+      expect(posts()).toContainEqual({
+        path: '/api/agent/sessions/s1/prompt',
+        body: { prompt: 'Make it look like this', images: [`data:image/png;base64,${btoa('one.png')}`] },
+      })
+      expect(container.querySelector('[aria-label="Attached images"]')).toBeNull()
+    } finally {
+      vi.stubGlobal('FileReader', OrigReader)
+      vi.stubGlobal('Image', OrigImage)
+    }
   })
 
   it('has a copy button on replies', async () => {

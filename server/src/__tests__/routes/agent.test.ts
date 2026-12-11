@@ -8,6 +8,7 @@ import { createApp } from '../../app.js';
 import { initDb, createAgentSession, updateAgentSession, getUnifiedApiKey } from '../../db/index.js';
 import { loadConfig } from '../../lib/config.js';
 import { commandNeedsApproval, guardrailReason, readInstructions, runtimeLimits } from '../../services/agent-runtime.js';
+import { git } from '../../services/agent-git.js';
 import { expandCommand } from '../../agent/index.js';
 import { addAgentCommandRule } from '../../db/index.js';
 import { parseGuardrails } from '../../agent/index.js';
@@ -1102,6 +1103,45 @@ describe('Claude Code style session features', () => {
     expect(res.body.prompt).toBe('second');
     expect(res.body.session.messages.map((m: any) => m.content)).toEqual(['first', 'ok', '[Harness check] `npm test` failed']);
     expect(res.body.session.contextStart).toBe(0);
+  }, GIT_TIMEOUT);
+
+  it('sends pasted images to the model and rewinds files to the checkpoint before a prompt', async () => {
+    const { session } = await createSession();
+    const wt = session.worktreePath;
+    fs.writeFileSync(path.join(wt, 'kept.txt'), 'mine, from before\n');
+    fs.writeFileSync(path.join(wt, 'plan.md'), 'v1\n');
+    const write = (file: string, content: string, id: string) => ({
+      content: '',
+      tool_calls: [{ id, type: 'function', function: { name: 'write_file', arguments: JSON.stringify({ path: file, content }) } }],
+    });
+    const { bodies } = stubGateway([write('plan.md', 'v2\n', 'w1'), write('new.txt', 'made by the agent\n', 'w2'), { content: 'Done.' }]);
+    const events = await openEvents(session.id);
+    try {
+      const png = 'data:image/png;base64,iVBORw0KGgo=';
+      expect((await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Match the mockup', images: ['data:text/html;base64,AA=='] })).status).toBe(400);
+      expect((await api('POST', `/api/agent/sessions/${session.id}/prompt`, { prompt: 'Match the mockup', images: [png] })).status).toBe(202);
+      await events.waitForStatusAfter('tool_result', 'idle');
+      const user = bodies[0].messages.find((m: any) => m.role === 'user' && Array.isArray(m.content));
+      expect(user.content).toEqual([{ type: 'text', text: 'Match the mockup' }, { type: 'image_url', image_url: { url: png } }]);
+      expect(fs.readFileSync(path.join(wt, 'plan.md'), 'utf8')).toBe('v2\n');
+      expect(fs.existsSync(path.join(wt, 'new.txt'))).toBe(true);
+
+      const res = await api('POST', `/api/agent/sessions/${session.id}/rewind`, { ordinal: 0, files: true });
+      expect(res.status).toBe(200);
+      expect(res.body.images).toEqual([png]);
+      expect(res.body.files.restored).toEqual(['plan.md']);
+      expect(res.body.files.removed).toEqual(['new.txt']);
+      expect(fs.readFileSync(path.join(wt, 'plan.md'), 'utf8')).toBe('v1\n');
+      expect(fs.existsSync(path.join(wt, 'new.txt'))).toBe(false);
+      // Files from before the prompt stay, and nothing was staged along the way.
+      expect(fs.readFileSync(path.join(wt, 'kept.txt'), 'utf8')).toBe('mine, from before\n');
+      expect((await git(wt, ['diff', '--cached', '--name-only'])).stdout.trim()).toBe('');
+      // Without a checkpoint there is nothing to restore.
+      updateAgentSession(session.id, { messages: [{ role: 'user', content: 'old' }] });
+      expect((await api('POST', `/api/agent/sessions/${session.id}/rewind`, { ordinal: 0, files: true })).status).toBe(409);
+    } finally {
+      events.close();
+    }
   }, GIT_TIMEOUT);
 
   it('lists project commands from the Claude Code and Antigravity folders', async () => {

@@ -97,6 +97,10 @@ export interface AgentToolCall {
 export interface AgentMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
   content: string
+  /** Images pasted with a prompt, as data URLs. */
+  images?: string[]
+  /** Set on prompts that have a file checkpoint to rewind to. */
+  checkpoint?: string
   name?: string
   tool_call_id?: string
   tool_calls?: AgentToolCall[]
@@ -177,7 +181,7 @@ export type AgentEvent =
   | { type: 'phase'; phase: string; detail?: string }
   | { type: 'reasoning_delta'; text: string }
   | { type: 'message_delta'; text: string }
-  | { type: 'message'; role: string; content: string; model?: string; reasoning?: string; ms?: number }
+  | { type: 'message'; role: string; content: string; images?: string[]; model?: string; reasoning?: string; ms?: number }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; output: string }
   | { type: 'approval_required'; callId: string; command: string; cwd: string; outside?: boolean; prefix?: string; canAlwaysAllow?: boolean }
@@ -293,16 +297,24 @@ export const updateAgentSession = (id: string, patch: UpdateAgentSessionInput) =
   apiFetch<AgentSession>(base(id), { method: 'PATCH', body: JSON.stringify(patch) })
 
 /** Rewinds to just before the user's `ordinal`-th message (from 0) and returns its text to edit. */
-export const rewindAgentSession = (id: string, ordinal: number) =>
-  post<{ session: AgentSessionDetail; prompt: string }>(`${base(id)}/rewind`, { ordinal })
+export interface RewindResult {
+  session: AgentSessionDetail
+  prompt: string
+  images?: string[]
+  /** With `files`: what went back to the checkpoint and what was removed. */
+  files?: { restored: string[]; removed: string[] }
+}
+
+export const rewindAgentSession = (id: string, ordinal: number, files = false) =>
+  post<RewindResult>(`${base(id)}/rewind`, files ? { ordinal, files } : { ordinal })
 
 export const listCustomCommands = (id: string) => apiFetch<{ commands: CustomCommand[] }>(`${base(id)}/commands`)
 
 export const deleteAgentSession = (id: string, deleteBranch = false) =>
   apiFetch<RemoveWorktreeResult>(`${base(id)}${deleteBranch ? '?deleteBranch=1' : ''}`, { method: 'DELETE' })
 
-export const sendAgentPrompt = (id: string, prompt: string) =>
-  post<{ status: 'running' }>(`${base(id)}/prompt`, { prompt })
+export const sendAgentPrompt = (id: string, prompt: string, images: string[] = []) =>
+  post<{ status: 'running' }>(`${base(id)}/prompt`, images.length ? { prompt, images } : { prompt })
 
 export const answerApproval = (id: string, callId: string, approved: boolean, always?: AlwaysScope) =>
   post<{ ok: true }>(`${base(id)}/approval`, { callId, approved, ...(always ? { always } : {}) })

@@ -222,9 +222,14 @@ export class AgentLoop extends EventEmitter<AgentLoopEvents> {
    * system prompt) until the model gives a final answer, `maxIterations` is
    * reached, the gateway fails, or `signal` aborts.
    */
-  async run(prompt: string, history: AgentMessage[], signal?: AbortSignal): Promise<AgentRunResult> {
+  async run(
+    prompt: string,
+    history: AgentMessage[],
+    signal?: AbortSignal,
+    extra: { images?: string[]; checkpoint?: string } = {},
+  ): Promise<AgentRunResult> {
     const context = this.newContext(history, this.initialContextStart, this.initialDigest);
-    context.addUserMessage(prompt);
+    context.addUserMessage(prompt, extra);
 
     const toolContext: ToolContext = { workspaceDir: this.workspaceDir, signal, sessionId: this.sessionId };
     let learnedBudget: number | undefined;

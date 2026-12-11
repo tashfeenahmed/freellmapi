@@ -35,7 +35,7 @@ export interface JobItem {
 }
 
 export type ConversationItem =
-  | { kind: 'user'; text: string; attachments?: string[] }
+  | { kind: 'user'; text: string; attachments?: string[]; images?: string[] }
   | { kind: 'assistant'; text: string; model?: string; reasoning?: string; ms?: number }
   | ToolItem
   | CheckItem
@@ -55,6 +55,8 @@ export type ConversationItem =
   | { kind: 'memories'; added: Array<{ key: string; text: string }> }
   | JobItem
   | { kind: 'error'; message: string }
+  /** A note from the workbench itself, such as a model switch. */
+  | { kind: 'notice'; message: string }
 
 /** Tools that report through their own rows (plan panel, question row), not as tool rows. */
 export const QUIET_TOOLS = new Set(['update_todos', 'ask_user'])
@@ -197,7 +199,7 @@ export function itemsFromHistory(messages: AgentMessage[]): ConversationItem[] {
       if (check) items.push(check)
     } else if (m.role === 'user') {
       const { text, attachments } = splitAttachments(m.content)
-      items.push({ kind: 'user', text, ...(attachments ? { attachments } : {}) })
+      items.push({ kind: 'user', text, ...(attachments ? { attachments } : {}), ...(m.images?.length ? { images: m.images } : {}) })
     }
     if (m.summary) items.push({ kind: 'summary', summary: m.summary })
   }
@@ -223,7 +225,7 @@ export function applyEvent(items: ConversationItem[], e: AgentEvent): Conversati
     case 'message':
       if (e.role === 'user') {
         const { text, attachments } = splitAttachments(e.content)
-        return [...items, { kind: 'user', text, ...(attachments ? { attachments } : {}) }]
+        return [...items, { kind: 'user', text, ...(attachments ? { attachments } : {}), ...(e.images?.length ? { images: e.images } : {}) }]
       }
       if (e.role === 'assistant' && (e.content.trim() || e.reasoning)) {
         return [

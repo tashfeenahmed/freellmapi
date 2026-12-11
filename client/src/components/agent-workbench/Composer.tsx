@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUp, Bell, BellOff, Clock, FileText, ListChecks, Slash, Square, X } from 'lucide-react'
+import { ArrowUp, Bell, BellOff, Clock, FileText, ImagePlus, ListChecks, Slash, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
@@ -7,6 +7,7 @@ import type { ApiError } from '@/lib/api'
 import type { CustomCommand } from '@/lib/agent-api'
 import { cn } from '@/lib/utils'
 import { expandCustomCommand } from './custom-commands'
+import { imageFiles, imageToDataUrl, MAX_IMAGES, type QueuedPrompt } from './pasted-images'
 
 // The prompt box. Enter sends, Shift+Enter is a newline. While the agent works
 // you can keep typing: Enter queues the message and it is sent when the turn
@@ -65,6 +66,7 @@ export function Composer({
   busy,
   hasWorktree = true,
   initialText = '',
+  initialImages = [],
   history = [],
   customCommands = [],
   planMode = false,
@@ -83,6 +85,8 @@ export function Composer({
   hasWorktree?: boolean
   /** Text to start with, such as a rewound prompt being edited. */
   initialText?: string
+  /** Images to start with, from a rewound prompt. */
+  initialImages?: string[]
   /** Earlier prompts, oldest first, for Up and Down. */
   history?: string[]
   customCommands?: CustomCommand[]
@@ -91,10 +95,10 @@ export function Composer({
   notify?: boolean
   onToggleNotify?: () => void
   /** A message waiting for the turn to end, owned by the conversation, which sends it. */
-  queued?: string | null
-  onQueue?: (prompt: string) => void
+  queued?: QueuedPrompt | null
+  onQueue?: (prompt: string, images: string[]) => void
   onCancelQueue?: () => void
-  onSend: (prompt: string) => Promise<void>
+  onSend: (prompt: string, images: string[]) => Promise<void>
   onStop: () => Promise<void>
   onCommand?: (command: SlashCommand, arg: string) => Promise<void>
   onTogglePlan?: () => void
@@ -102,6 +106,9 @@ export function Composer({
 }) {
   const { t } = useI18n()
   const [text, setText] = useState(initialText)
+  const [images, setImages] = useState<string[]>(initialImages.slice(0, MAX_IMAGES))
+  const [dragging, setDragging] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [sending, setSending] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -173,7 +180,7 @@ export function Composer({
     setSending(true)
     setNote(null)
     try {
-      await onSend(prompt)
+      await onSend(prompt, images)
       return true
     } catch (err) {
       errorNote(err)
@@ -213,11 +220,28 @@ export function Composer({
     setRecall(null)
     setPopup(null)
     if (busy && onQueue) {
-      onQueue(prompt)
+      onQueue(prompt, images)
       setText('')
+      setImages([])
       return
     }
-    if (await deliver(prompt)) setText('')
+    if (await deliver(prompt)) {
+      setText('')
+      setImages([])
+    }
+  }
+
+  const addImages = async (files: File[]) => {
+    if (files.length === 0) return
+    const room = MAX_IMAGES - images.length
+    if (room <= 0 || files.length > room) setNote(t('workbench.imageLimit', { max: MAX_IMAGES }))
+    if (room <= 0) return
+    try {
+      const urls = await Promise.all(files.slice(0, room).map(imageToDataUrl))
+      setImages(current => [...current, ...urls].slice(0, MAX_IMAGES))
+    } catch (err) {
+      setNote((err as Error).message)
+    }
   }
 
   const stop = async () => {
@@ -330,7 +354,10 @@ export function Composer({
           <Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="text-foreground">{t('workbench.queuedLabel')}</span>{' '}
-            <span className="line-clamp-2 whitespace-pre-wrap">{queued}</span>
+            <span className="line-clamp-2 whitespace-pre-wrap">{queued.prompt}</span>
+            {queued.images.length > 0 && (
+              <span className="block">{t('workbench.queuedImages', { count: queued.images.length })}</span>
+            )}
           </span>
           <button
             type="button"
@@ -390,7 +417,68 @@ export function Composer({
             ))}
         </ul>
       )}
-      <div className={cn('flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:border-ring', planMode && 'border-dashed')}>
+      <div
+        className={cn(
+          'rounded-xl border bg-card p-2 focus-within:border-ring',
+          planMode && 'border-dashed',
+          dragging && 'border-foreground/50 bg-muted/40',
+        )}
+        onDragOver={e => {
+          if (![...e.dataTransfer.types].includes('Files')) return
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={e => {
+          const files = imageFiles(e.dataTransfer)
+          setDragging(false)
+          if (files.length === 0) return
+          e.preventDefault()
+          void addImages(files)
+        }}
+      >
+        {images.length > 0 && (
+          <ul aria-label={t('workbench.attachedImages')} className="mb-1.5 flex flex-wrap gap-1.5 px-1">
+            {images.map((src, i) => (
+              <li key={`${i}-${src.length}`} data-image className="group relative">
+                <img src={src} alt={t('workbench.imageAlt', { n: i + 1 })} className="size-14 rounded-md border object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setImages(current => current.filter((_, j) => j !== i))}
+                  aria-label={t('workbench.removeImage', { n: i + 1 })}
+                  title={t('workbench.removeImage', { n: i + 1 })}
+                  className="absolute -top-1.5 -right-1.5 rounded-full border bg-background p-0.5 text-muted-foreground shadow-sm hover:text-foreground"
+                >
+                  <X aria-hidden className="size-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex items-end gap-2">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          multiple
+          hidden
+          onChange={e => {
+            void addImages(imageFiles(e.target))
+            e.target.value = ''
+          }}
+        />
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          onClick={() => fileInput.current?.click()}
+          disabled={sending || images.length >= MAX_IMAGES}
+          aria-label={t('workbench.attachImage')}
+          title={t('workbench.attachImage')}
+          className="text-muted-foreground"
+        >
+          <ImagePlus aria-hidden />
+        </Button>
         <Textarea
           ref={area}
           value={text}
@@ -400,6 +488,13 @@ export function Composer({
             refreshPopup(e.target.value, e.target.selectionStart ?? e.target.value.length)
           }}
           onKeyDown={onKeyDown}
+          onPaste={e => {
+            const files = imageFiles(e.clipboardData)
+            if (files.length === 0) return
+            // Pasted text stays text; only image data becomes an attachment.
+            e.preventDefault()
+            void addImages(files)
+          }}
           onBlur={() => setPopup(null)}
           disabled={sending}
           rows={1}
@@ -431,6 +526,7 @@ export function Composer({
             <ArrowUp />
           </Button>
         )}
+        </div>
       </div>
       <div className="flex items-center gap-2 px-1 text-[10px] text-muted-foreground/70">
         {hasWorktree && onTogglePlan && (

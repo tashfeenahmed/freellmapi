@@ -1520,7 +1520,7 @@
     "compactedTokens": "Earlier turns summarized ({before} → {after})",
     "compacting": "Compacting…",
     "compactionsTooltip": "Summarized {count} times",
-    "composerHints": "/ commands · @ files · Shift+Tab plan mode · Esc stop · ↑ earlier prompts",
+    "composerHints": "/ commands · @ files · paste images · Shift+Tab plan mode · Esc stop · ↑ earlier prompts",
     "composerHintsChat": "/ for commands · Shift+Enter for a new line",
     "contextCleared": "Context cleared; the agent starts fresh from here",
     "contextLabel": "Context",
@@ -1657,7 +1657,16 @@
     "copyReply": "Copy reply",
     "editPrompt": "Edit and resend from here",
     "editPromptConfirm": "Remove this message and everything after it?",
-    "editPromptYes": "Edit",
-    "openInEditor": "Open in VS Code"
+    "editPromptYes": "Edit only",
+    "openInEditor": "Open in VS Code",
+    "attachImage": "Attach an image (you can also paste or drop one)",
+    "attachedImages": "Attached images",
+    "imageAlt": "Image {n}",
+    "removeImage": "Remove image {n}",
+    "imageLimit": "Up to {max} images per message.",
+    "queuedImages": "With {count} image(s).",
+    "editPromptRestore": "Edit and restore files",
+    "editPromptRestoreHint": "Also put the files back the way they were before this message. Changes made since are lost.",
+    "filesRestored": "Rewound. {count} file(s) put back the way they were before that message."
   }
 }

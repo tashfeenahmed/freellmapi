@@ -47,6 +47,7 @@ import {
   type AgentMessage,
 } from '../agent/index.js';
 import { git } from '../services/agent-git.js';
+import { deleteCheckpoints, restoreCheckpoint, type RestoreResult } from '../services/agent-checkpoints.js';
 import { createWorktree, gitAvailable, removeWorktree, repoTopLevel } from '../services/agent-worktree.js';
 import { FolderRefusedError, folderRefusal, prepareFolder, removeFolderSnapshot } from '../services/agent-folder.js';
 import {
@@ -483,6 +484,8 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
   if (!(await disposeSession(session.id))) {
     return fail(res, 409, 'session_busy', 'The agent turn is still stopping. Try again in a moment.');
   }
+  // Worktrees share refs with their repository, so the checkpoints go from there.
+  if (session.worktreePath && !worktreeMissing(session)) await deleteCheckpoints(session.worktreePath, session.id);
   if (isFolderSession(session)) {
     deleteAgentSession(session.id);
     // The folder stays as it is. Its snapshot goes once no session works there.
@@ -505,7 +508,12 @@ agentRouter.delete('/sessions/:id', async (req: Request, res: Response) => {
 
 // ── Turns ─────────────────────────────────────────────────────────────────────
 
-const promptSchema = z.object({ prompt: z.string().trim().min(1).max(100_000) });
+/** A pasted image: a PNG, JPEG, GIF or WebP data URL, at most ~6 MB encoded. */
+const imageSchema = z.string().max(6_000_000).regex(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/, 'a PNG, JPEG, GIF or WebP data URL');
+const promptSchema = z.object({
+  prompt: z.string().trim().min(1).max(100_000),
+  images: z.array(imageSchema).max(4).optional(),
+});
 const approvalSchema = z.object({
   callId: z.string().min(1).max(512),
   approved: z.boolean(),
@@ -526,14 +534,15 @@ agentRouter.post('/sessions/:id/prompt', (req: Request, res: Response) => {
   const parsed = promptSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   if (!turnAllowed(session, res)) return;
-  if (!startTurn(session, parsed.data.prompt)) {
+  if (!startTurn(session, parsed.data.prompt, parsed.data.images)) {
     return fail(res, 409, 'session_busy', 'The agent is still working on this session.');
   }
   res.status(202).json({ status: 'running' });
 });
 
 /** `ordinal`: which of the user's own messages, from 0, not counting the harness's checks. */
-const rewindSchema = z.object({ ordinal: z.number().int().min(0) });
+/** `files`: also put the files back the way they were before that message. */
+const rewindSchema = z.object({ ordinal: z.number().int().min(0), files: z.boolean().optional() });
 
 function isUserPrompt(m: AgentMessage): boolean {
   return m.role === 'user' && typeof m.content === 'string' && !m.content.startsWith(CHECK_PREFIX);
@@ -547,10 +556,11 @@ function promptText(content: string): string {
 
 /**
  * Rewind the conversation to just before one of the user's messages, so it can
- * be edited and sent again. Files are left as they are: the Changes panel
- * keeps or undoes them. Answers with the session and the rewound prompt.
+ * be edited and sent again. With `files`, the files go back to the checkpoint
+ * taken before that message too. Answers with the session, the rewound prompt
+ * and its images, and what was restored.
  */
-agentRouter.post('/sessions/:id/rewind', (req: Request, res: Response) => {
+agentRouter.post('/sessions/:id/rewind', async (req: Request, res: Response) => {
   const session = sessionOr404(req, res);
   if (!session) return;
   const parsed = rewindSchema.safeParse(req.body);
@@ -563,10 +573,26 @@ agentRouter.post('/sessions/:id/rewind', (req: Request, res: Response) => {
   if (index === -1) return fail(res, 400, 'invalid_request_error', 'ordinal: there is no such message');
   const target = session.messages[index];
   if (typeof target.content !== 'string') return fail(res, 400, 'invalid_request_error', 'ordinal: there is no such message');
+  let files: RestoreResult | undefined;
+  if (parsed.data.files) {
+    if (!target.checkpoint || !session.worktreePath || worktreeMissing(session)) {
+      return fail(res, 409, 'no_checkpoint', 'There is no file checkpoint for that message.');
+    }
+    try {
+      files = await restoreCheckpoint(session.worktreePath, target.checkpoint);
+    } catch (err) {
+      return fail(res, 500, 'restore_failed', `Could not restore the files: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
   // A summary that covers messages being removed no longer describes the conversation.
   const contextPatch = session.contextStart > index ? { contextStart: 0, digest: '' } : {};
   const updated = updateAgentSession(session.id, { messages: session.messages.slice(0, index), ...contextPatch });
-  res.json({ session: { ...toDTO(updated), messages: updated.messages }, prompt: promptText(target.content) });
+  res.json({
+    session: { ...toDTO(updated), messages: updated.messages },
+    prompt: promptText(target.content),
+    ...(target.images?.length ? { images: target.images } : {}),
+    ...(files ? { files } : {}),
+  });
 });
 
 // ── Custom commands ──────────────────────────────────────────────────────────

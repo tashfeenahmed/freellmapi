@@ -40,6 +40,8 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 3.8);
 }
 
+const IMAGE_TOKENS = 1_000;
+
 export function estimateMessageTokens(message: AgentMessage): number {
   let chars = message.content ? message.content.length : 0;
   if (message.tool_calls) {
@@ -48,7 +50,9 @@ export function estimateMessageTokens(message: AgentMessage): number {
       chars += tc.function.arguments.length;
     }
   }
-  return Math.ceil(chars / 3.8) + 4; // per-message formatting overhead
+  // An image costs roughly what a mid-sized picture does at most vision models.
+  const images = message.images ? message.images.length * IMAGE_TOKENS : 0;
+  return Math.ceil(chars / 3.8) + 4 + images; // per-message formatting overhead
 }
 
 /**
@@ -71,9 +75,13 @@ export function truncateText(text: string, maxChars: number = DEFAULT_MAX_OUTPUT
   };
 }
 
+export type OpenAIContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface OpenAIChatMessage {
   role: string;
-  content: string;
+  content: string | OpenAIContentPart[];
   name?: string;
   tool_call_id?: string;
   tool_calls?: OpenAIToolCall[];
@@ -134,8 +142,14 @@ export class ContextManager {
     this.digest = digest;
   }
 
-  addUserMessage(content: string): void {
-    this.addMessage({ role: 'user', content, timestamp: Date.now() });
+  addUserMessage(content: string, extra: { images?: string[]; checkpoint?: string } = {}): void {
+    this.addMessage({
+      role: 'user',
+      content,
+      timestamp: Date.now(),
+      ...(extra.images?.length ? { images: extra.images } : {}),
+      ...(extra.checkpoint ? { checkpoint: extra.checkpoint } : {}),
+    });
   }
 
   addAssistantMessage(
@@ -310,7 +324,12 @@ export class ContextManager {
   /** Messages in `/chat/completions` shape, without empty optional fields. */
   getOpenAIMessages(): OpenAIChatMessage[] {
     return this.viewMessages().map((m) => {
-      const msg: OpenAIChatMessage = { role: m.role, content: m.content || '' };
+      const msg: OpenAIChatMessage = {
+        role: m.role,
+        content: m.images?.length
+          ? [{ type: 'text', text: m.content || '' }, ...m.images.map((url) => ({ type: 'image_url' as const, image_url: { url } }))]
+          : m.content || '',
+      };
       if (m.name) msg.name = m.name;
       if (m.tool_call_id) msg.tool_call_id = m.tool_call_id;
       if (m.tool_calls && m.tool_calls.length > 0) msg.tool_calls = m.tool_calls;

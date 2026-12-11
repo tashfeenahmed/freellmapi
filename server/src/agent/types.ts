@@ -79,6 +79,10 @@ export interface AgentMessage {
   ms?: number;
   /** Set on the last message of a turn: what the turn did. Never sent to the model. */
   summary?: TurnSummary;
+  /** Images pasted with a user prompt, as data URLs. Sent to the model as image parts. */
+  images?: string[];
+  /** The commit recording the files just before this user prompt, for rewinding them. Never sent to the model. */
+  checkpoint?: string;
 }
 
 /** What one turn did, shown as a card under the agent's final answer. */
@@ -220,6 +224,7 @@ export interface AgentToolResultEvent {
 export interface AgentMessageEvent {
   role: Role;
   content: string;
+  images?: string[];
   ms?: number;
   model?: string;
   reasoning?: string;

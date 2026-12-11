@@ -65,6 +65,7 @@ import { loadConfig } from '../lib/config.js';
 import { assessProviderUrl } from '../lib/url-guard.js';
 import { runSearch, searchAvailable } from './search.js';
 import { git } from './agent-git.js';
+import { createCheckpoint } from './agent-checkpoints.js';
 import { listChanges } from './agent-changes.js';
 
 export type AgentFrame =
@@ -712,13 +713,13 @@ async function createLoop(
  * Starts a turn in the background. Returns false when the session is already
  * busy. The caller has already checked that the session exists.
  */
-export function startTurn(session: AgentSessionRecord, prompt: string): boolean {
+export function startTurn(session: AgentSessionRecord, prompt: string, images: string[] = []): boolean {
   if (isBusy(session)) return false;
   const entry = entryFor(session.id);
   const abort = new AbortController();
   entry.abort = abort;
   setStatus(session.id, 'running');
-  entry.done = runTurn(session, prompt, entry, abort)
+  entry.done = runTurn(session, prompt, entry, abort, images)
     .catch((err) => {
       console.error('[agent] turn failed to finish:', err instanceof Error ? err.message : err);
       if (getAgentSession(session.id)) {
@@ -732,7 +733,13 @@ export function startTurn(session: AgentSessionRecord, prompt: string): boolean 
   return true;
 }
 
-async function runTurn(session: AgentSessionRecord, prompt: string, entry: RuntimeEntry, abort: AbortController): Promise<void> {
+async function runTurn(
+  session: AgentSessionRecord,
+  prompt: string,
+  entry: RuntimeEntry,
+  abort: AbortController,
+  images: string[] = [],
+): Promise<void> {
   const { id, worktreePath } = session;
   const hasWorktree = Boolean(worktreePath);
   const scope = scopeOf(session);
@@ -810,8 +817,10 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   });
   loop.on('error', () => {}); // the run result carries the error
 
-  broadcast(id, { type: 'message', role: 'user', content: prompt });
+  broadcast(id, { type: 'message', role: 'user', content: prompt, ...(images.length ? { images } : {}) });
   const fullPrompt = expandMentions(prompt, worktreePath);
+  // The files as they are before this prompt, so a rewind can put them back.
+  const checkpoint = hasWorktree ? await createCheckpoint(worktreePath, id) : null;
   const before = session.messages.length;
   let messages = session.messages;
   let contextStart = session.contextStart;
@@ -823,7 +832,10 @@ async function runTurn(session: AgentSessionRecord, prompt: string, entry: Runti
   let verified: TurnSummary['verify'];
   let blocked = 0;
   try {
-    const result = await loop.run(fullPrompt, session.messages, abort.signal);
+    const result = await loop.run(fullPrompt, session.messages, abort.signal, {
+      ...(images.length ? { images } : {}),
+      ...(checkpoint ? { checkpoint } : {}),
+    });
     messages = result.messages;
     contextStart = result.contextStart;
     digest = result.digest;

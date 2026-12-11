@@ -51,6 +51,7 @@ import { ToolRow } from './ToolRow'
 import { CheckRow, TurnSummaryCard } from './TurnRows'
 import { useWorkbenchEvent } from './workbench-events'
 import { downloadText, transcriptFileName, transcriptMarkdown } from './export-transcript'
+import { MAX_IMAGES, type QueuedPrompt } from './pasted-images'
 import { notificationsOn, notificationsSupported, setNotifications, useTurnNotifications } from './turn-notifications'
 
 // The selected session's conversation: its saved history, then what happens
@@ -104,12 +105,12 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const [planMode, setPlanModeState] = useState(false)
   const [customCommands, setCustomCommands] = useState<CustomCommand[]>([])
   // A rewound prompt goes back into a fresh composer.
-  const [composer, setComposer] = useState({ key: 0, text: '' })
+  const [composer, setComposer] = useState<{ key: number; text: string; images: string[] }>({ key: 0, text: '', images: [] })
   const [notify, setNotify] = useState(notificationsOn)
   // A message typed while the agent works; sent when the turn ends.
-  const [queued, setQueued] = useState<string | null>(null)
-  const queuedRef = useRef<string | null>(null)
-  const queue = (next: string | null) => {
+  const [queued, setQueued] = useState<QueuedPrompt | null>(null)
+  const queuedRef = useRef<QueuedPrompt | null>(null)
+  const queue = (next: QueuedPrompt | null) => {
     queuedRef.current = next
     setQueued(next)
   }
@@ -166,8 +167,8 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
   const [liveReasoning, setLiveReasoning] = useState('')
   const [liveDraft, setLiveDraft] = useState('')
 
-  const send = async (prompt: string) => {
-    await sendAgentPrompt(sessionId, prompt)
+  const send = async (prompt: string, images: string[] = []) => {
+    await sendAgentPrompt(sessionId, prompt, images)
     // Accepted (202); the status frame follows, but the box closes now.
     setLiveStatus('running')
   }
@@ -180,7 +181,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
         if (e.status === 'idle' && queuedRef.current) {
           const next = queuedRef.current
           queue(null)
-          void send(next).catch(() => queue(next))
+          void send(next.prompt, next.images).catch(() => queue(next))
         }
         if (!BUSY.includes(e.status)) {
           setLivePhase(null)
@@ -263,14 +264,22 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     await send(APPROVE_PLAN_PROMPT)
   }
 
-  /** Rewinds to before the user's `ordinal`-th prompt and puts it back in the composer. */
-  const editPrompt = async (ordinal: number) => {
-    const { session, prompt } = await rewindAgentSession(sessionId, ordinal)
+  /**
+   * Rewinds to before the user's `ordinal`-th prompt and puts it back in the
+   * composer; with `files`, the files go back to how they were then too.
+   */
+  const editPrompt = async (ordinal: number, files: boolean) => {
+    const { session, prompt, images, files: restored } = await rewindAgentSession(sessionId, ordinal, files)
+
     setDetail(session)
     setHistory(itemsWithDivider(session.messages, session.contextStart ?? 0, session.digest ?? ''))
-    setLive([])
+    setLive(restored
+      ? [{ kind: 'notice', message: t('workbench.filesRestored', { count: restored.restored.length + restored.removed.length }) }]
+      : [])
     setLiveStatus(null)
-    setComposer(c => ({ key: c.key + 1, text: prompt }))
+    setComposer(c => ({ key: c.key + 1, text: prompt, images: images ?? [] }))
+    // The Changes panel reads the files again.
+    if (restored) void queryClient.invalidateQueries({ queryKey: ['agent', 'changes', sessionId] })
     const c = await getAgentContext(sessionId).catch(() => null)
     if (c) setContext({ tokens: c.tokens, budget: c.budget })
   }
@@ -286,6 +295,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
 
   const handlers: ItemHandlers = {
     edit: busy ? undefined : editPrompt,
+    canRestore: hasWorktree !== false,
     approve: async (callId, approved, always) => {
       await answerApproval(sessionId, callId, approved, always)
       setLive(prev => resolveApproval(prev, callId, approved))
@@ -309,7 +319,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
     try {
       const result = await compactAgentSession(sessionId, focus)
       // The server's compaction frame adds the divider; this covers "nothing to compact".
-      if (!result.compacted) setLive(items => [...items, { kind: 'error', message: t('workbench.nothingToCompact') }])
+      if (!result.compacted) setLive(items => [...items, { kind: 'notice', message: t('workbench.nothingToCompact') }])
     } finally {
       setCompacting(false)
     }
@@ -341,7 +351,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
         if (!arg) throw new Error(t('workbench.modelUsage'))
         await updateAgentSession(sessionId, { model: arg })
         void queryClient.invalidateQueries({ queryKey: ['agent', 'sessions'] })
-        setLive(items => [...items, { kind: 'error', message: t('workbench.modelSwitched', { model: arg }) }])
+        setLive(items => [...items, { kind: 'notice', message: t('workbench.modelSwitched', { model: arg }) }])
         return
       }
       case 'export':
@@ -430,6 +440,7 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
         <Composer
           key={composer.key}
           initialText={composer.text}
+          initialImages={composer.images}
           busy={busy}
           hasWorktree={inWorktree}
           history={prompts}
@@ -438,7 +449,11 @@ function SessionConversation({ sessionId, hasWorktree }: { sessionId: string; ha
           onTogglePlan={inWorktree ? () => void togglePlan() : undefined}
           notify={notificationsSupported() ? notify : undefined}
           queued={queued}
-          onQueue={prompt => queue(queuedRef.current ? `${queuedRef.current}\n\n${prompt}` : prompt)}
+          onQueue={(prompt, images) => queue(
+            queuedRef.current
+              ? { prompt: `${queuedRef.current.prompt}\n\n${prompt}`, images: [...queuedRef.current.images, ...images].slice(0, MAX_IMAGES) }
+              : { prompt, images },
+          )}
           onCancelQueue={() => queue(null)}
           onToggleNotify={toggleNotify}
           onSend={send}
@@ -543,8 +558,10 @@ function CompactionDivider({ item }: { item: Extract<ConversationItem, { kind: '
 }
 
 interface ItemHandlers {
-  /** Rewind to before this prompt and edit it; absent while the agent works. */
-  edit?: (ordinal: number) => Promise<void>
+  /** Rewind to before this prompt and edit it, with the files too or not; absent while the agent works. */
+  edit?: (ordinal: number, files: boolean) => Promise<void>
+  /** Whether a rewind can put files back (sessions with a folder). */
+  canRestore?: boolean
   approve: (callId: string, approved: boolean, always?: AlwaysScope) => Promise<void>
   answer: (questionId: string, answer: string) => Promise<void>
   stopJob: (jobId: string) => Promise<void>
@@ -569,12 +586,21 @@ function Item({ item, handlers, ordinal }: { item: ConversationItem; handlers: I
         <div className="group flex flex-col items-end gap-1">
           <div className="flex max-w-[80%] items-start gap-1.5">
             {handlers.edit && ordinal !== undefined && (
-              <EditPromptButton onEdit={() => handlers.edit!(ordinal)} />
+              <EditPromptButton canRestore={handlers.canRestore} onEdit={files => handlers.edit!(ordinal, files)} />
             )}
             <div data-role="user" className="min-w-0 rounded-2xl bg-muted px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
               {item.text}
             </div>
           </div>
+          {item.images && (
+            <div className="flex max-w-[80%] flex-wrap justify-end gap-1.5">
+              {item.images.map((src, i) => (
+                <a key={i} href={src} target="_blank" rel="noreferrer" data-image>
+                  <img src={src} alt={t('workbench.imageAlt', { n: i + 1 })} className="max-h-32 max-w-48 rounded-lg border object-cover" />
+                </a>
+              ))}
+            </div>
+          )}
           {item.attachments && (
             <div className="flex max-w-[80%] flex-wrap justify-end gap-1">
               {item.attachments.map(path => (
@@ -650,35 +676,54 @@ function Item({ item, handlers, ordinal }: { item: ConversationItem; handlers: I
           <span className="min-w-0 wrap-break-word">{item.message}</span>
         </p>
       )
+    case 'notice':
+      return (
+        <p role="status" data-notice className="px-1 text-center text-xs text-muted-foreground">
+          {item.message}
+        </p>
+      )
   }
 }
 
-/** Rewinds the conversation to before a prompt, asking once before it does. */
-function EditPromptButton({ onEdit }: { onEdit: () => Promise<void> }) {
+/**
+ * Rewinds the conversation to before a prompt, asking once before it does:
+ * the conversation alone, or the conversation and the files.
+ */
+function EditPromptButton({ onEdit, canRestore }: { onEdit: (files: boolean) => Promise<void>; canRestore?: boolean }) {
   const { t } = useI18n()
   const [armed, setArmed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = (files: boolean) => {
+    setBusy(true)
+    setError(null)
+    onEdit(files).then(
+      () => setArmed(false),
+      err => setError((err as Error).message),
+    ).finally(() => setBusy(false))
+  }
   if (armed) {
     return (
-      <span className="flex shrink-0 items-center gap-1 pt-1.5 text-[11px] text-muted-foreground">
+      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1 pt-1.5 text-[11px] text-muted-foreground">
         <span>{t('workbench.editPromptConfirm')}</span>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true)
-            void onEdit().finally(() => {
-              setBusy(false)
-              setArmed(false)
-            })
-          }}
-          className="rounded px-1 text-foreground hover:bg-muted"
-        >
+        <button type="button" disabled={busy} onClick={() => run(false)} className="rounded px-1 text-foreground hover:bg-muted">
           {t('workbench.editPromptYes')}
         </button>
-        <button type="button" onClick={() => setArmed(false)} className="rounded px-1 hover:bg-muted">
+        {canRestore && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => run(true)}
+            title={t('workbench.editPromptRestoreHint')}
+            className="rounded px-1 text-foreground hover:bg-muted"
+          >
+            {t('workbench.editPromptRestore')}
+          </button>
+        )}
+        <button type="button" onClick={() => { setArmed(false); setError(null) }} className="rounded px-1 hover:bg-muted">
           {t('common.cancel')}
         </button>
+        {error && <span role="alert" className="basis-full text-right">{error}</span>}
       </span>
     )
   }

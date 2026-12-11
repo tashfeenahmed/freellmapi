@@ -18,6 +18,8 @@ export interface GitOptions {
   allowCodes?: number[];
   /** Ignore a folder snapshot at `cwd` and let git discover a real repository. */
   noSnapshot?: boolean;
+  /** Extra environment, e.g. GIT_INDEX_FILE for a scratch index. */
+  env?: Record<string, string>;
 }
 
 // ── Folder snapshots ─────────────────────────────────────────────────────────
@@ -71,7 +73,7 @@ export function git(cwd: string, args: string[], opts: GitOptions = {}): Promise
     execFile(
       'git',
       fullArgs,
-      { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: MAX_BUFFER },
+      { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: MAX_BUFFER, ...(opts.env ? { env: { ...process.env, ...opts.env } } : {}) },
       (err, stdout, stderr) => {
         if (!err) {
           resolve({ stdout, stderr, code: 0 });
