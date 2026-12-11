@@ -139,6 +139,43 @@ export function toStoredMessages(messages: ChatMessage[]): ChatMessage[] {
   })
 }
 
+/**
+ * The server's cap on a stored transcript (MAX_MESSAGES_BYTES in
+ * server/src/routes/conversations.ts): a save past it is refused with a 413.
+ */
+export const MAX_STORED_MESSAGES_BYTES = 2 * 1024 * 1024
+
+/** UTF-8 size of a transcript as the server measures it before storing. */
+export function storedMessagesBytes(messages: ChatMessage[]): number {
+  return new TextEncoder().encode(JSON.stringify(toStoredMessages(messages))).length
+}
+
+/**
+ * The turns a follow-up request replays to the model. Error bubbles are the
+ * Playground talking, not the model, so they never go back as assistant turns.
+ */
+export function requestHistory(messages: ChatMessage[]): ChatMessage[] {
+  return messages.filter(message => !message.isError)
+}
+
+/**
+ * The assistant turn(s) a fusion stream leaves behind. A failure is its own
+ * error bubble, like a broken plain stream: a partial answer stays a normal
+ * reply, and with no answer at all the error bubble keeps the panel trace.
+ */
+export function fusionReply(
+  content: string,
+  meta: NonNullable<ChatMessage['meta']>,
+  failure: string | null,
+): ChatMessage[] {
+  if (failure === null) return [{ role: 'assistant', content, meta }]
+  if (!content) return [{ role: 'assistant', isError: true, content: failure, meta }]
+  return [
+    { role: 'assistant', content, meta },
+    { role: 'assistant', isError: true, content: failure },
+  ]
+}
+
 export type RelativeTimeKey = 'justNow' | 'minutesAgo' | 'hoursAgo' | 'daysAgo'
 
 const MINUTE = 60_000

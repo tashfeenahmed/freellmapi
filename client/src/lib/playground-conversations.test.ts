@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ACTIVE_CONVERSATION_KEY,
   AUTO_TITLE_MAX,
+  MAX_STORED_MESSAGES_BYTES,
   autoTitle,
+  fusionReply,
+  requestHistory,
+  storedMessagesBytes,
   readActiveConversationId,
   relativeTime,
   toStoredMessages,
@@ -171,5 +175,77 @@ describe('active conversation id', () => {
     expect(readActiveConversationId()).toBeNull()
     expect(() => writeActiveConversationId(3)).not.toThrow()
     expect(() => writeActiveConversationId(null)).not.toThrow()
+  })
+})
+
+describe('storedMessagesBytes', () => {
+  it('measures the transcript as the server does: UTF-8 JSON of the stored shape', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'héllo' },
+      { role: 'assistant', content: 'hi', streaming: true },
+    ]
+    const expected = new TextEncoder().encode(JSON.stringify(toStoredMessages(messages))).length
+    expect(storedMessagesBytes(messages)).toBe(expected)
+  })
+
+  it('counts image data URIs, so two large screenshots go over the cap', () => {
+    const screenshot = `data:image/png;base64,${'A'.repeat(1_200_000)}`
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'first', images: [screenshot] },
+      { role: 'assistant', content: 'ok' },
+      { role: 'user', content: 'second', images: [screenshot] },
+    ]
+    expect(storedMessagesBytes(messages)).toBeGreaterThan(MAX_STORED_MESSAGES_BYTES)
+    expect(storedMessagesBytes(messages.slice(0, 2))).toBeLessThan(MAX_STORED_MESSAGES_BYTES)
+  })
+
+  it('mirrors the server cap of 2 MiB', () => {
+    expect(MAX_STORED_MESSAGES_BYTES).toBe(2 * 1024 * 1024)
+  })
+})
+
+describe('requestHistory', () => {
+  it('drops error bubbles so they never reach the model as assistant turns', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'first' },
+      { role: 'assistant', isError: true, content: 'HTTP 502' },
+      { role: 'user', content: 'second' },
+    ]
+    expect(requestHistory(messages)).toEqual([
+      { role: 'user', content: 'first' },
+      { role: 'user', content: 'second' },
+    ])
+  })
+
+  it('keeps a partial answer but drops the error that cut it short', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'q' },
+      { role: 'assistant', content: 'half an answer' },
+      { role: 'assistant', isError: true, content: 'stream broke' },
+    ]
+    expect(requestHistory(messages).map(m => m.content)).toEqual(['q', 'half an answer'])
+  })
+})
+
+describe('fusionReply', () => {
+  const meta = { latency: 10, fusionPanel: [{ platform: 'groq', model: 'm', status: 'ok' as const }], fusionJudge: null }
+
+  it('is a plain reply when the stream succeeds', () => {
+    expect(fusionReply('answer', meta, null)).toEqual([{ role: 'assistant', content: 'answer', meta }])
+  })
+
+  it('is an error bubble, with the panel trace, when it fails before any answer', () => {
+    expect(fusionReply('', meta, 'judge failed')).toEqual([
+      { role: 'assistant', isError: true, content: 'judge failed', meta },
+    ])
+  })
+
+  it('keeps a partial answer and adds a separate error bubble', () => {
+    const reply = fusionReply('partial', meta, 'judge failed')
+    expect(reply).toEqual([
+      { role: 'assistant', content: 'partial', meta },
+      { role: 'assistant', isError: true, content: 'judge failed' },
+    ])
+    expect(requestHistory(reply).map(m => m.content)).toEqual(['partial'])
   })
 })
