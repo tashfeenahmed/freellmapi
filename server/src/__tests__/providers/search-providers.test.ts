@@ -7,6 +7,7 @@ import { ParallelProvider } from '../../providers/parallel.js';
 import { KeenableProvider } from '../../providers/keenable.js';
 import { OutcrawlProvider } from '../../providers/outcrawl.js';
 import { TinyFishProvider } from '../../providers/tinyfish.js';
+import { SearchApiProvider } from '../../providers/searchapi.js';
 import { getProvider } from '../../providers/index.js';
 
 // Search platforms (#1174) validate keys without spending search credits and
@@ -33,6 +34,7 @@ const cases = [
   { provider: new KeenableProvider(), url: 'https://api.keenable.ai/v1/search', method: 'POST' },
   { provider: new OutcrawlProvider(), url: 'https://api.outcrawl.ai/v1/credits', method: 'GET' },
   { provider: new TinyFishProvider(), url: 'https://api.fetch.tinyfish.ai/', method: 'POST' },
+  { provider: new SearchApiProvider(), url: 'https://www.searchapi.io/api/v1/me', method: 'GET' },
 ];
 
 describe.each(cases)('$provider.name key validation', ({ provider, url, method }) => {
@@ -126,6 +128,6 @@ describe('Keenable keyless validation', () => {
 
 describe('registry', () => {
   it('registers every search platform', () => {
-    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish'] as const) expect(getProvider(p)?.platform).toBe(p);
+    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish', 'searchapi'] as const) expect(getProvider(p)?.platform).toBe(p);
   });
 });
