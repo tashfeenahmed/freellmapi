@@ -283,20 +283,34 @@ const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   // Embedding first: "embedding" ids sometimes also carry family tokens.
   ['embedding', /^embed(ding)?s?$/],
   ['embedding', /^bge$/],
-  // Speech-to-text families.
+  // Speech-to-text families. `asr`/`stt` also appear glued to a brand token
+  // ("XingChenASR"), which the per-token split never yields as a bare word.
   ['transcription', /^whisper$/],
   ['transcription', /^(asr|stt)$/],
+  ['transcription', /asr$/],
+  ['transcription', /stt$/],
   ['transcription', /^transcri(be|ption)$/],
   ['transcription', /^sensevoice(small|large)?$/],
   ['transcription', /^voxtral$/],
-  // Text-to-speech families.
+  // Text-to-speech families. `tts` is often glued to a brand ("IndexTTS2").
   ['audio', /^tts$/],
+  ['audio', /tts\d*$/],
   ['audio', /^cosyvoice\d*$/],
   // Video generation: Wan2.2's own tokens (`wan2`, `t2v`, `i2v`) plus ids that
   // simply say video (HunyuanVideo, LTX-Video, ...).
   ['video', /^wan\d*$/],
   ['video', /^[ti]2v$/],
   ['video', /video/],
+  // Named video families: the id carries the brand, not the word "video"
+  // (Kling, Seedance, Sora, Veo, Pika, Hailuo, Runway, Luma).
+  ['video', /^kling\d*$/],
+  ['video', /^seedance\d*$/],
+  ['video', /^sora\d*$/],
+  ['video', /^veo\d*$/],
+  ['video', /^pika\d*$/],
+  ['video', /^hailuo\d*$/],
+  ['video', /^runway$/],
+  ['video', /^luma\d*$/],
   // Image generation: diffusion/SD/FLUX/DALL-E/Kolors families. `sd` only as a
   // whole token with optional xl/digits (sd3, sdxl, sd35) so `sdk` stays out.
   ['image', /^diffusion$/],
@@ -307,6 +321,15 @@ const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   ['image', /^kolors$/],
   ['image', /^imagen\d*$/],
   ['image', /^photomaker(v\d+)?$/],
+  // Bare `image` token (gpt-5-image-mini, agnes-image-2.7): the id names the
+  // output modality and nothing else that identifies the family.
+  ['image', /^images?$/],
+  // Relays that name a generation model only by a brand token, with no
+  // "image"/"diffusion" word to classify on ("seedream-4.5", "midjourney").
+  ['image', /^seedream\d*$/],
+  ['image', /^midjourney$/],
+  ['image', /^ideogram\d*$/],
+  ['image', /^recraft\d*$/],
 ];
 
 // Upstream type metadata beats the id when it exists: a few relays ship a
@@ -353,10 +376,12 @@ function toDiscovered(entry: unknown): DiscoveredModel | null {
     const bare: DiscoveredModel = { id, ownedBy: null };
     const bareVision = visionFromId(id);
     if (bareVision !== undefined) bare.vision = bareVision;
-    if (bareVision !== true) {
-      const bareKind = classifyModelId(id);
-      if (bareKind !== undefined) bare.kind = bareKind;
-    }
+    // A family marker outranks the VL prefix: `Qwen3-VL-Embedding-8B` is an
+    // embedding model that happens to carry a VL token, and registering it as
+    // chat only buys a 400 on /chat/completions. A vision verdict still wins
+    // for ids with no family marker (llava, qwen-vl, ...), which stay chat.
+    const bareKind = classifyModelId(id);
+    if (bareKind !== undefined) bare.kind = bareKind;
     return bare;
   }
   const record = asRecord(entry);
@@ -377,12 +402,12 @@ function toDiscovered(entry: unknown): DiscoveredModel | null {
   // `??` not `||`: an upstream that explicitly says false keeps saying false.
   const vision = visionOf(record) ?? visionFromId(id);
   if (vision !== undefined) model.vision = vision;
-  // Metadata wins over the id; a vision verdict wins over both — a VL model is
-  // a chat model that sees, not a media model (#1051).
-  if (vision !== true) {
-    const kind = kindFromMetadata(record) ?? classifyModelId(id);
-    if (kind !== undefined) model.kind = kind;
-  }
+  // Metadata wins over the id, and a family marker outranks the VL prefix: a VL
+  // model is a chat model that sees (#1051), but an embedding/ASR/image/video
+  // family id is that media kind even when it also reads as VL — the endpoint
+  // decides, and /chat/completions can only 400 on it.
+  const kind = kindFromMetadata(record) ?? classifyModelId(id);
+  if (kind !== undefined) model.kind = kind;
   return model;
 }
 
