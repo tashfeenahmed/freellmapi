@@ -663,7 +663,13 @@ export function isPaymentRequiredError(err: any): boolean {
     // Zhipu code 1113 arrives as a 429 ("余额不足或无可用资源包,请充值。"), and
     // new-api relays (Agnes) as a 403; the status alone reads as a rate limit
     // or a model gate, so the 90s bench retried an empty wallet all day.
-    || msg.includes('insufficient user quota') || msg.includes('余额不足')) return true;
+    || msg.includes('insufficient user quota') || msg.includes('余额不足')
+    // Same new-api relay family (Agnes) words an empty wallet as
+    // "用户额度不足，剩余额度: ￥0" (still HTTP 403). "余额不足" never matched it,
+    // so the 403 fell through to the transient ladder: every model behind the
+    // broke key was re-probed after ~90s instead of the key being parked for
+    // the day. Observed 2026-12-12 in the freellmapi container log.
+    || msg.includes('额度不足')) return true;
 
   const stated = msg.match(STATED_STATUS);
   const status = typeof err?.status === 'number' ? err.status : Number(stated?.[1] ?? stated?.[2]);
