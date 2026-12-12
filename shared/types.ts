@@ -256,6 +256,14 @@ export type Platform =
   // (own pricing docs, checked 2026-12-12). Alex approved adding it anyway
   // 2026-12-12; the seed row must be removed/rechecked Dec 16, 2026.
   | 'meta'
+  // Runcomputer (runcomputer.id) — OpenAI-compatible aggregator at
+  // api.runcomputer.id/v1, email signup, no card. AMBIGUOUS free claim:
+  // its /beli-api-key page says deepseek-v4.1-flash-1017 and
+  // subq-savant-1.4-free are free without top-up, while its own price
+  // table lists both at $0.005/$0.005 per 1M tokens and no free quota or
+  // rate limit is published (checked 2026-12-12). Alex approved adding
+  // the two models anyway 2026-12-12; serving unprobed (no key held).
+  | 'runcomputer'
   // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
   // (api-inference.modelscope.cn/v1). Free tier moved to magic-grain (魔粒)
   // metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

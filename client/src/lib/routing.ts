@@ -493,6 +493,7 @@ export const platformColors: Record<string, string> = {
   crowllm:     '#111827',
   sandbase:    '#d97706',
   meta:        '#0082fb',
+  runcomputer: '#7c3aed',
   anyapi:      '#0891b2',
   modelscope:  '#624aff',
   aihorde:     '#dc2626',

@@ -756,6 +756,22 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.meta.ai/v1',
 }));
 
+// Runcomputer (runcomputer.id) — OpenAI-compatible aggregator at
+// https://api.runcomputer.id/v1, email signup, no card (top-up via
+// QRIS/USDT for paid models). AMBIGUOUS free claim, added on Alex's
+// explicit approval 2026-12-12: the own /beli-api-key page says
+// deepseek-v4.1-flash-1017 and subq-savant-1.4-free are free without
+// top-up, while the own price table lists both at $0.005 input /
+// $0.005 output per 1M tokens, and no free quota or rate limit is
+// published anywhere on the site (checked 2026-12-12). /v1/models 401s
+// keyless. Serving not probed (no key held). Added 2026-12-12 via
+// r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'runcomputer',
+  name: 'Runcomputer',
+  baseUrl: 'https://api.runcomputer.id/v1',
+}));
+
 // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
 // (api-inference.modelscope.cn/v1, Bearer auth). Free tier moved to magic-grain
 // (魔粒) metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

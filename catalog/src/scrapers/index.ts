@@ -613,6 +613,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   meta: stub('meta',
     'TEMPORARY promo lane: muse-ember-1.1 is free on the Meta Model API only until 11:59pm PT Dec 15, 2026, then $0.07/$0.35 per 1M tokens (own pricing docs, checked 2026-12-12). No public keyless model list/pricing endpoint to poll for the promo ending, so this stub cannot detect expiry: the seed row MUST be removed or rechecked on Dec 16, 2026 (review item in the r/FreeAICredits state file, status added-review-2026-12-16).',
     ['free Dec 8-15, 2026 at 150 RPM / 3,000,000 TPM per team; key from dev.meta.ai dashboard; Alex approved the temporary lane 2026-12-12; added via r/FreeAICredits discovery']),
+  runcomputer: stub('runcomputer',
+    'GET /v1/models requires a provider API key (401 without one); the feed service holds no provider keys. AMBIGUOUS free claim: the own /beli-api-key page says deepseek-v4.1-flash-1017 and subq-savant-1.4-free are free without top-up, while the own price table lists both at $0.005/$0.005 per 1M tokens and no free quota/rate limit is published (checked 2026-12-12); Alex approved adding both anyway 2026-12-12, serving unprobed.',
+    ['refresh needs an operator key or a public list; recheck the free claim on /beli-api-key if the stub is ever revisited; added via r/FreeAICredits discovery']),
 
   // ---- Explicit stubs (no usable list endpoint) ----
   groq: stub('groq',
