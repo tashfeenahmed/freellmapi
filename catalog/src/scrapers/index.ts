@@ -374,6 +374,30 @@ const AIHORDE_FREE: ReadonlySet<string> = new Set([
   'koboldcpp/zerofata/G4-MeroMero-26B-A4B',
 ]);
 
+const CROWLLM_FREE: ReadonlySet<string> = new Set([
+  'crow-roleplay:free',
+  'gemma-4-31b-uncensored:free',
+  'glm-4.6v-flash:free',
+  'jais-3-mova-36b-a4b:free',
+  'k2-horizon-375b-a23b-uncensored:free',
+  'k2-horizon-375b-a23b:free',
+  'laguna-xs-2.1:free',
+  'minimax-m3.1-flash:free',
+  'muse-ember-1-1:free',
+  'nemotron-3-ultra-550b-a55b-uncensored:free',
+  'nemotron-3-ultra-550b-a55b:free',
+  'nemotron-3.5-bolt-e4b:free',
+  'nemotron-3.5-lightning-30b-a3b-uncensored:free',
+  'nemotron-3.5-lightning-30b-a3b:free',
+  'nemotron-3.5-super-vl-120b-a12b:free',
+  'nemotron-3.5-super-vl:free',
+  'particle-1-uncensored:free',
+  'particle-1:free',
+  'solar-mini4:free',
+  'step-5-preview:free',
+  'typhoon-v2.5-30b-a3b-instruct',
+]);
+
 export const REGISTRY: Record<string, RegistryEntry> = {
   // ---- Concrete scrapers (churn-prone, dedicated class + ToS notes) ----
   aihubmix: {
@@ -578,6 +602,14 @@ export const REGISTRY: Record<string, RegistryEntry> = {
      'the worker roster rotates by the hour — the frozen set is the filter so the scraper watches for seeded models losing all workers without flooding on every ephemeral worker; NOT a 6h churn candidate',
      'queue-based: calls can take tens of seconds, no upstream streaming, max_tokens >= 16, usage reported as kudos (synthesized into token counts)',
      'no robots.txt on the host (404, checked 2026-11-09) — polls run']),
+
+  crowllm: generic('crowllm', 'https://crowllm.com/v1', (e) => CROWLLM_FREE.has(e.id), SIX_HOURS,
+    ['frozen set of ids priced model_ratio=0/model_price=0 in the free group on public /api/pricing (live 2026-12-12: 21 ids of 147 listed; glm-4.7-flash:free, ernie-5.5-flash-preview:free and mistral-large-4-1t-a52b:free carry the :free suffix but are metered, so the suffix is NOT the free rule — re-verify /api/pricing before extending the frozen set)',
+     'free lane needs no card or top-up (own pricing page 2026-12-12); added via r/FreeAICredits discovery',
+     'robots.txt allows / and /api/pricing, disallows /api/ (checked 2026-12-12) — /v1/models poll runs']),
+  sandbase: stub('sandbase',
+    'GET /v1/models requires a provider API key (401 without one, verified live 2026-12-12); the feed service holds no provider keys.',
+    ['seed row deepseek/deepseek-v4.1-flash:free listed $0/$0 on the own model card 2026-12-12 (30 req/min free tier); refresh needs an operator key or a public list; added via r/FreeAICredits discovery']),
 
   // ---- Explicit stubs (no usable list endpoint) ----
   groq: stub('groq',

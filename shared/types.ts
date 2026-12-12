@@ -236,6 +236,19 @@ export type Platform =
   // /v1/usage, which 401s on a missing/invalid ClientApiKey. Catalog rows live
   // in the hosted catalog (premium now, free after the 15-day model-age gate).
   | 'xkiro'
+  // CrowLLM (crowllm.com) — OpenAI-compatible aggregator. Free lane needs no
+  // card or top-up (own pricing page, checked 2026-12-12); the zero-priced
+  // free-group ids are verified against its public /api/pricing (some
+  // ':free'-suffixed ids are metered, so the suffix alone is not the rule).
+  // Catalog rows live in the hosted catalog (premium now, free after the
+  // 15-day model-age gate). Added 2026-12-12 via r/FreeAICredits discovery.
+  | 'crowllm'
+  // SandBase (sandbase.ai) — OpenAI-compatible gateway at api.sandbase.ai/v1.
+  // deepseek/deepseek-v4.1-flash:free is listed $0/$0 with a 30 req/min free
+  // rate limit (own model card, checked 2026-12-12); no card to start. The
+  // 100 free calls/day allowance covers data APIs only, not LLMs. Catalog
+  // rows live in the hosted catalog. Added 2026-12-12 via r/FreeAICredits.
+  | 'sandbase'
   // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
   // (api-inference.modelscope.cn/v1). Free tier moved to magic-grain (魔粒)
   // metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

@@ -715,6 +715,32 @@ register(new OpenAICompatProvider({
   validateUrl: 'https://api.xkiro.com/v1/usage',
 }));
 
+// CrowLLM (crowllm.com) — OpenAI-compatible aggregator; base URL
+// https://crowllm.com/v1. Free lane needs no card or top-up (own pricing
+// page, checked 2026-12-12). GET /v1/models and GET /api/pricing are public;
+// the seeded ids are the ones priced model_ratio=0/model_price=0 in the
+// 'free' group on 2026-12-12 (21 ids; three other ':free' ids were metered
+// and are excluded). Serving not probed (no key held). Catalog rows live in
+// the hosted catalog (premium now, free after the 15-day model-age gate).
+// Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'crowllm',
+  name: 'CrowLLM',
+  baseUrl: 'https://crowllm.com/v1',
+}));
+
+// SandBase (sandbase.ai) — OpenAI-compatible gateway at api.sandbase.ai/v1.
+// deepseek/deepseek-v4.1-flash:free listed $0/$0, 1M context, 30 req/min on
+// the free tier (own model card, checked 2026-12-12); no card to start.
+// GET /v1/models 401s without a key, so default key validation is a real
+// check. Serving not probed (no key held). Catalog rows live in the hosted
+// catalog. Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'sandbase',
+  name: 'SandBase',
+  baseUrl: 'https://api.sandbase.ai/v1',
+}));
+
 // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
 // (api-inference.modelscope.cn/v1, Bearer auth). Free tier moved to magic-grain
 // (魔粒) metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request
