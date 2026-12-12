@@ -741,6 +741,21 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.sandbase.ai/v1',
 }));
 
+// Meta Model API (dev.meta.ai) — OpenAI-compatible Chat Completions at
+// https://api.meta.ai/v1, Bearer MODEL_API_KEY created in the dev.meta.ai
+// dashboard (API keys tab). TEMPORARY free lane approved by Alex 2026-12-12:
+// muse-ember-1.1 is free Dec 8 until 11:59pm PT Dec 15, 2026, rate limited
+// to 150 RPM / 3,000,000 TPM per team while free; after that $0.07 input /
+// $0.002 cached / $0.35 output per 1M tokens (own pricing docs, checked
+// 2026-12-12). The catalog seed row must be removed/rechecked Dec 16, 2026
+// (review item in the r/FreeAICredits state file). Serving not probed (no
+// key held). Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'meta',
+  name: 'Meta Model API',
+  baseUrl: 'https://api.meta.ai/v1',
+}));
+
 // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
 // (api-inference.modelscope.cn/v1, Bearer auth). Free tier moved to magic-grain
 // (魔粒) metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

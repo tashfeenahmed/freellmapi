@@ -249,6 +249,13 @@ export type Platform =
   // 100 free calls/day allowance covers data APIs only, not LLMs. Catalog
   // rows live in the hosted catalog. Added 2026-12-12 via r/FreeAICredits.
   | 'sandbase'
+  // Meta Model API (dev.meta.ai) — OpenAI-compatible at api.meta.ai/v1,
+  // Bearer MODEL_API_KEY from the dev.meta.ai dashboard. TEMPORARY lane:
+  // muse-ember-1.1 is free only Dec 8 until 11:59pm PT Dec 15, 2026
+  // (150 RPM / 3M TPM per team while free), then $0.07/$0.35 per 1M tokens
+  // (own pricing docs, checked 2026-12-12). Alex approved adding it anyway
+  // 2026-12-12; the seed row must be removed/rechecked Dec 16, 2026.
+  | 'meta'
   // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
   // (api-inference.modelscope.cn/v1). Free tier moved to magic-grain (魔粒)
   // metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

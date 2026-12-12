@@ -236,7 +236,7 @@ Notes from the probes:
   both rosters churn (AIHubMix had 42 free on 2026-11-08; Nous 4, down
   from 7 on 2026-10-15).
 
-## Registry coverage (51 seed platforms)
+## Registry coverage (52 seed platforms)
 
 | Platform | Kind | List / filter |
 |---|---|---|
@@ -262,6 +262,7 @@ Notes from the probes:
 | xkiro | generic | `/v1/models`, `access_tier: "free"` (26 of 69 live, all $0) |
 | crowllm | generic | `/v1/models`, frozen zero-priced free-group set (21 ids, public `/api/pricing` 2026-12-12; `:free` suffix alone is NOT free — 3 metered) |
 | sandbase | stub | list requires a key (401 keyless, 2026-12-12); seed row is the $0 DeepSeek V4.1 Flash card |
+| meta | stub | TEMPORARY: muse-ember-1.1 free only thru 11:59pm PT Dec 15, 2026, then paid; no public list to poll, seed row must be removed/rechecked Dec 16, 2026 |
 | experiential | generic | `/v1/models`, frozen `{gpt-6-luna, deepseek-v4.1-flash}` — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | llm7 | generic | `/v1/models`, `tier: "turbo"` + `model_type: "chat"`, not `usage_based_only` (6 live; `gpt-oss:20b` returned to the free `turbo` tier 2026-11-13 after a paid-`pro` move 2026-11-11) |
 | navy | generic | `/v1/models`, `premium: false` + chat-completions endpoint (69 live; minimax-m2.7 removed 2026-11-14, confirmed absent from live list) |

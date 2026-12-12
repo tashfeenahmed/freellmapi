@@ -610,6 +610,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   sandbase: stub('sandbase',
     'GET /v1/models requires a provider API key (401 without one, verified live 2026-12-12); the feed service holds no provider keys.',
     ['seed row deepseek/deepseek-v4.1-flash:free listed $0/$0 on the own model card 2026-12-12 (30 req/min free tier); refresh needs an operator key or a public list; added via r/FreeAICredits discovery']),
+  meta: stub('meta',
+    'TEMPORARY promo lane: muse-ember-1.1 is free on the Meta Model API only until 11:59pm PT Dec 15, 2026, then $0.07/$0.35 per 1M tokens (own pricing docs, checked 2026-12-12). No public keyless model list/pricing endpoint to poll for the promo ending, so this stub cannot detect expiry: the seed row MUST be removed or rechecked on Dec 16, 2026 (review item in the r/FreeAICredits state file, status added-review-2026-12-16).',
+    ['free Dec 8-15, 2026 at 150 RPM / 3,000,000 TPM per team; key from dev.meta.ai dashboard; Alex approved the temporary lane 2026-12-12; added via r/FreeAICredits discovery']),
 
   // ---- Explicit stubs (no usable list endpoint) ----
   groq: stub('groq',
