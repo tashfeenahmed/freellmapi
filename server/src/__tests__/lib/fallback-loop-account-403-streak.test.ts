@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
 
 // Cross-model 403 streak: a relay that banned the ACCOUNT answers every model
 // behind the key with a bare `403: Forbidden`. No wording names the plan, so
@@ -14,6 +15,17 @@ vi.mock('../../services/health.js', () => ({
 
 import { initDb, getDb } from '../../db/index.js';
 import { nodeSqliteFactory } from '../../db/node-sqlite.js';
+
+// node:sqlite ships in Node 22.13+. On CI's Node 20 leg the built-in module is
+// absent, so fall back to the default better-sqlite3 factory there.
+const hasNodeSqlite = (() => {
+  try {
+    createRequire(import.meta.url)('node:sqlite');
+    return true;
+  } catch {
+    return false;
+  }
+})();
 import { encrypt } from '../../lib/crypto.js';
 import {
   newFallbackState,
@@ -66,7 +78,7 @@ const BARE_403 = () => Object.assign(new Error('Upstream API error 403: Forbidde
 
 beforeAll(() => {
   process.env.ENCRYPTION_KEY = '0'.repeat(64);
-  initDb(':memory:', { factory: nodeSqliteFactory, ensureDir: false });
+  initDb(':memory:', hasNodeSqlite ? { factory: nodeSqliteFactory, ensureDir: false } : { ensureDir: false });
   const db = getDb();
   db.prepare('DELETE FROM api_keys').run();
   keyA = insertKey('key-a');
