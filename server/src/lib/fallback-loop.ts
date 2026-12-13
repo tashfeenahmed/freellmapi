@@ -45,6 +45,7 @@ import {
   learnLimitFromError,
   learnContextWindowFromError,
   pacificMidnight,
+  MAX_KEY_CONCURRENCY_WAIT_MS,
   type CooldownDecision,
   type CooldownSource,
 } from '../services/ratelimit.js';
@@ -1875,6 +1876,34 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     // this attempt; it arms at most once, on the first opened upstream stream.
     let silentSettled = false;
     try {
+    // Over the key's concurrency cap: take this request's turn in its queue before
+    // dispatching. Inside the try/finally below on purpose — a wait that runs out, is
+    // released mid-flight, or abandoned still reaches the `finally` that frees the lease.
+    // A lease left behind counts against the cap for as long as the backstop lets it live
+    // (30 minutes at minimum), which benches a key against its own traffic.
+    if (route.waitForSlot) {
+      // Bounded by the time this request has left, not by a queue timeout of its own: the
+      // deadline the calling surface already declared still ends the request.
+      const remainingMs = baseBudgetMs > 0
+        ? baseBudgetMs - (Date.now() - startedAt)
+        : MAX_KEY_CONCURRENCY_WAIT_MS;
+      if (await route.waitForSlot(remainingMs)) {
+        // The client can hang up while the request is queued. Nobody is waiting for the
+        // response anymore, so don't spend provider quota producing it.
+        if (hooks.clientGone?.()) {
+          console.log(`[FallbackLoop] client disconnected while queued for a concurrency slot — stopping without dispatching (${attempts.length} failed attempt(s))`);
+          return;
+        }
+      } else {
+        // Still at the cap when the wait ran out: an ordinary retryable failure, so the
+        // chain moves on to the next candidate and the block-cause trail records the cap.
+        recordRetryableFailure(route, new Error('concurrency queue timeout'), hooks.state);
+        attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass: 'timeout' });
+        lastError = new Error('concurrency queue timeout - timed out waiting for slot availability');
+        if (stopIfBreakerTripped()) return;
+        continue; // Try next key/route
+      }
+    }
     // Select the endpoint before checking the budget: a slow endpoint may
     // still have time even after the base budget has expired. Recompute from
     // the base for every candidate so its allowance cannot leak to a faster
