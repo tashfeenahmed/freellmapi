@@ -11,8 +11,10 @@ permissions:
   contents: read
   packages: write
 
-env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/freellmapi
+# GHCR package names must be all-lowercase. `github.repository_owner`
+# preserves the account's casing (e.g. "Zcross091"), which buildx rejects at
+# export time, so the image name is computed per job in a "Compute image name"
+# step that lowercases the owner rather than via a top-level env expression.
 
 # Each platform builds NATIVELY (ubuntu-24.04-arm is free for public repos) —
 # no QEMU. Emulated arm64 builds took ~20 min cold (better-sqlite3 compiles
@@ -33,6 +35,11 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compute image name
+        run: |
+          owner="${{ github.repository_owner }}"
+          echo "IMAGE=ghcr.io/$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')/freellmapi" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -98,6 +105,11 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [build]
     steps:
+      - name: Compute image name
+        run: |
+          owner="${{ github.repository_owner }}"
+          echo "IMAGE=ghcr.io/$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')/freellmapi" >> "$GITHUB_ENV"
+
       - name: Download digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
