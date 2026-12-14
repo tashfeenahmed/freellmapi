@@ -178,6 +178,46 @@ describe('safe config writes', () => {
     expect(first.match(/^models:$/gm)).toHaveLength(1);
   });
 
+  it('merges a named Continue profile beside the default entry and re-runs idempotently', () => {
+    const generated = [
+      '# freellmapi:start',
+      'name: "FreeLLMAPI (work)"',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: "FreeLLMAPI (work)"',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const existing = [
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '',
+    ].join('\n');
+    const first = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, existing);
+    const second = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, first);
+    expect(second).toBe(first);
+    // The named entry is added beside, never in place of, the default one.
+    expect(first).toContain('  - name: FreeLLMAPI\n    provider: openai\n    model: coder');
+    expect(first).toContain('  - name: "FreeLLMAPI (work)"\n    provider: openai\n    model: coder');
+    expect(first.match(/^models:$/gm)).toHaveLength(1);
+  });
+
   it('upgrades a previously marked Continue block without leaving duplicate keys', () => {
     const existing = [
       'name: Personal',
