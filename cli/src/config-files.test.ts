@@ -269,6 +269,86 @@ describe('safe config writes', () => {
     ]);
   });
 
+  it('merges a named Continue profile beside the default entry and re-runs idempotently', () => {
+    const generated = [
+      '# freellmapi:start',
+      'name: "FreeLLMAPI (work)"',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: "FreeLLMAPI (work)"',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const existing = [
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '',
+    ].join('\n');
+    const first = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, existing);
+    const second = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, first);
+    expect(second).toBe(first);
+    // The named entry is added beside, never in place of, the default one.
+    expect(first).toContain('  - name: FreeLLMAPI\n    provider: openai\n    model: coder');
+    expect(first).toContain('  - name: "FreeLLMAPI (work)"\n    provider: openai\n    model: coder');
+    expect(first.match(/^models:$/gm)).toHaveLength(1);
+  });
+
+  it('updates a named Continue profile in a flush list without touching the default entry', () => {
+    const existing = [
+      'name: Personal',
+      'version: 2.0.0',
+      'schema: v1',
+      'models:',
+      '- name: FreeLLMAPI',
+      '  provider: openai',
+      '  model: default-model',
+      '- name: "FreeLLMAPI (work)"',
+      '  provider: openai',
+      '  model: old',
+      '- name: Existing',
+      '  provider: ollama',
+      '',
+    ].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: "FreeLLMAPI (work)"',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: "FreeLLMAPI (work)"',
+      '    provider: openai',
+      '    model: current',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const file = { path: '/unused', format: 'yaml' as const, content: generated };
+    const rendered = renderFile(file, existing);
+    const parsed = parseYaml(rendered) as { name: string; models: Array<{ name: string; model?: string }> };
+    expect(parsed.name).toBe('Personal');
+    expect(parsed.models).toEqual([
+      { name: 'FreeLLMAPI', provider: 'openai', model: 'default-model' },
+      { name: 'FreeLLMAPI (work)', provider: 'openai', model: 'current' },
+      { name: 'Existing', provider: 'ollama' },
+    ]);
+    expect(renderFile(file, rendered)).toBe(rendered);
+  });
+
   it('upgrades a previously marked Continue block without leaving duplicate keys', () => {
     const existing = [
       'name: Personal',
