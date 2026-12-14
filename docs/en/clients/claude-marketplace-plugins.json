@@ -901,7 +901,7 @@
       "description": "C/C++ language server (clangd) for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `clangd` on PATH."
       }
     },
     {
@@ -1261,7 +1261,7 @@
       "description": "C# language server for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires a C# language server (`csharp-lsp`) on PATH."
       }
     },
     {
@@ -1861,7 +1861,7 @@
       "description": "Go language server for code intelligence and refactoring",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `gopls` on PATH."
       }
     },
     {
@@ -2146,7 +2146,7 @@
       "description": "Java language server (Eclipse JDT.LS) for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires Java and a `jdtls` (Eclipse JDT.LS) launcher on PATH."
       }
     },
     {
@@ -2191,7 +2191,7 @@
       "description": "Kotlin language server for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires a Kotlin language server on PATH."
       }
     },
     {
@@ -2416,7 +2416,7 @@
       "description": "Lua language server for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `lua-language-server` on PATH."
       }
     },
     {
@@ -2431,7 +2431,7 @@
       "description": "Precise local semantic code search via MCP. Indexes your codebase with Go AST parsing, embeds with Ollama or LM Studio, and exposes vector search to Claude through an MCP server — no cloud, no npm.",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed."
+        "note": "Local MCP server — indexes and embeds locally (Ollama or LM Studio), so no vendor OAuth is needed; LLM turns route through FreeLLMAPI `/v1/messages`."
       }
     },
     {
@@ -3046,7 +3046,7 @@
       "description": "PHP language server (Intelephense) for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires the Intelephense binary (`intelephense`) on PATH."
       }
     },
     {
@@ -3286,7 +3286,7 @@
       "description": "Python language server (Pyright) for type checking and code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `pyright-langserver` on PATH."
       }
     },
     {
@@ -3541,7 +3541,7 @@
       "description": "Ruby language server for code intelligence and analysis",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires the `ruby-lsp` gem binary on PATH."
       }
     },
     {
@@ -3571,7 +3571,7 @@
       "description": "Rust language server for code intelligence and analysis",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `rust-analyzer` on PATH."
       }
     },
     {
@@ -4111,7 +4111,7 @@
       "description": "Superpowers teaches Claude brainstorming, subagent driven development with built in code review, systematic debugging, and red/green TDD. Additionally, it teaches Claude how to author and test new skills.",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed."
+        "note": "Git-hosted plugin (obra/superpowers) — skills that run locally in Claude Code, not a remote MCP server; LLM turns route through FreeLLMAPI `/v1/messages`."
       }
     },
     {
@@ -4126,7 +4126,7 @@
       "description": "Swift language server (SourceKit-LSP) for code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires SourceKit-LSP (`sourcekit-lsp`) on PATH."
       }
     },
     {
@@ -4216,7 +4216,7 @@
       "description": "An example plugin to read, copy and change: thirty-eight animated backdrops behind the chat in the Claude desktop app, with frosted-glass panels, one per project or per session. Needs a version of Claude Desktop that draws a plugin's backdrop.",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Claude Desktop plugin — the animated backdrops only render in a Claude Desktop version that draws plugin backdrops, not in the Claude Code CLI. LLM turns in Claude Code still route through FreeLLMAPI."
       }
     },
     {
@@ -4261,7 +4261,7 @@
       "description": "TypeScript/JavaScript language server for enhanced code intelligence",
       "freellmapiCompatibility": {
         "compatible": true,
-        "note": "Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`."
+        "note": "Official Claude Code plugin — routes LLM turns through FreeLLMAPI; requires `typescript-language-server` on PATH."
       }
     },
     {

@@ -12,11 +12,17 @@ FreeLLMAPI exposes an Anthropic-compatible `/v1/messages` endpoint, so **standar
 
 ```bash
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
-# or credential-free launch:
+# or launch and enter the key when prompted:
 npx freellmapi launch
 ```
 
-Then install any plugin from the official marketplace inside Claude Code:
+Then install any plugin from the official marketplace inside Claude Code. Run this at the Claude Code prompt:
+
+```bash
+/plugin install <plugin-name>@claude-plugins-official
+```
+
+Or run it in a separate terminal (not inside Claude Code):
 
 ```bash
 claude plugin install <plugin-name>@claude-plugins-official
@@ -25,7 +31,7 @@ claude plugin install <plugin-name>@claude-plugins-official
 ### Compatibility Notes
 
 - **Official & Git-subdir plugins (`official-plugin`, `external-plugin`, `git-subdir`)**: Skills, hooks, slash commands, and subagents run locally in Claude Code CLI and route LLM turns through FreeLLMAPI `/v1/messages`.
-- **Remote MCP connectors (`url`)**: Connect directly from Claude Code to the vendor MCP server (e.g., Context7, Supabase, Figma). Any vendor OAuth/API key prompt is handled by the plugin itself, independent of FreeLLMAPI.
+- **Remote URL sources (`url`)**: The plugin is fetched from a URL. Some are remote MCP servers that Claude Code connects to directly (e.g., Context7, Supabase, Figma); for those, any vendor OAuth/API key prompt is handled by the plugin itself, independent of FreeLLMAPI. Others are Git repositories (e.g., `superpowers`) — check the plugin's row for its runtime.
 - **LSP / Local CLI plugins (`command`)**: Require the local language server or CLI binary (e.g., `typescript-lsp`, `pyright-lsp`) to be installed on your `PATH`.
 - **Model routing**: Plugins that rely heavily on structured tool calls or long context work best when FreeLLMAPI routes to a tool-capable model rather than small fallback models.
 
@@ -74,12 +80,12 @@ Machine-readable catalog: [`claude-marketplace-plugins.json`](claude-marketplace
 | [chrome-devtools-mcp](https://claude.com/marketplace/plugins/chrome-devtools-mcp) | Unknown | `url` | `claude plugin install chrome-devtools-mcp@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [circle-skills](https://claude.com/marketplace/plugins/circle-skills) | Circle | `git-subdir` | `claude plugin install circle-skills@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [ckeditor](https://claude.com/marketplace/plugins/ckeditor) | CKEditor (CKSource) | `url` | `claude plugin install ckeditor@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
-| [clangd-lsp](https://claude.com/marketplace/plugins/clangd-lsp) | Anthropic | `official-plugin` | `claude plugin install clangd-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
+| [clangd-lsp](https://claude.com/marketplace/plugins/clangd-lsp) | Anthropic | `official-plugin` | `claude plugin install clangd-lsp@claude-plugins-official` | Requires `clangd` binary on PATH; routes LLM turns through FreeLLMAPI. |
 | [code-modernization](https://claude.com/marketplace/plugins/code-modernization) | Anthropic | `official-plugin` | `claude plugin install code-modernization@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
 | [codspeed](https://claude.com/marketplace/plugins/codspeed) | CodSpeed | `url` | `claude plugin install codspeed@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [confidence](https://claude.com/marketplace/plugins/confidence) | Spotify Confidence | `url` | `claude plugin install confidence@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [context7](https://claude.com/marketplace/plugins/context7) | Upstash | `external-plugin` | `claude plugin install context7@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
-| [csharp-lsp](https://claude.com/marketplace/plugins/csharp-lsp) | Anthropic | `official-plugin` | `claude plugin install csharp-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
+| [csharp-lsp](https://claude.com/marketplace/plugins/csharp-lsp) | Anthropic | `official-plugin` | `claude plugin install csharp-lsp@claude-plugins-official` | Requires `csharp-lsp` (or omnisharp) on PATH; routes LLM turns through FreeLLMAPI. |
 | [data](https://claude.com/marketplace/plugins/data) | Unknown | `url` | `claude plugin install data@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [data-agent-kit](https://claude.com/marketplace/plugins/data-agent-kit) | Google LLC | `url` | `claude plugin install data-agent-kit@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [datarobot-agent-skills](https://claude.com/marketplace/plugins/datarobot-agent-skills) | DataRobot | `url` | `claude plugin install datarobot-agent-skills@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
@@ -92,18 +98,18 @@ Machine-readable catalog: [`claude-marketplace-plugins.json`](claude-marketplace
 | [forge-skills](https://claude.com/marketplace/plugins/forge-skills) | Atlassian | `url` | `claude plugin install forge-skills@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [frontend-design](https://claude.com/marketplace/plugins/frontend-design) | Anthropic | `official-plugin` | `claude plugin install frontend-design@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
 | [gitkraken](https://claude.com/marketplace/plugins/gitkraken) | GitKraken | `url` | `claude plugin install gitkraken@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
-| [gopls-lsp](https://claude.com/marketplace/plugins/gopls-lsp) | Anthropic | `official-plugin` | `claude plugin install gopls-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
+| [gopls-lsp](https://claude.com/marketplace/plugins/gopls-lsp) | Anthropic | `official-plugin` | `claude plugin install gopls-lsp@claude-plugins-official` | Requires `gopls` on PATH; routes LLM turns through FreeLLMAPI. |
 | [greptile](https://claude.com/marketplace/plugins/greptile) | Greptile | `git-subdir` | `claude plugin install greptile@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [huggingface-skills](https://claude.com/marketplace/plugins/huggingface-skills) | Unknown | `url` | `claude plugin install huggingface-skills@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [idmp-plugin](https://claude.com/marketplace/plugins/idmp-plugin) | TaosData | `git-subdir` | `claude plugin install idmp-plugin@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
-| [jdtls-lsp](https://claude.com/marketplace/plugins/jdtls-lsp) | Anthropic | `official-plugin` | `claude plugin install jdtls-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
+| [jdtls-lsp](https://claude.com/marketplace/plugins/jdtls-lsp) | Anthropic | `official-plugin` | `claude plugin install jdtls-lsp@claude-plugins-official` | Requires Java and `jdtls` (Eclipse JDT.LS) on PATH; routes LLM turns through FreeLLMAPI. |
 | [kotlin-lsp](https://claude.com/marketplace/plugins/kotlin-lsp) | Anthropic | `official-plugin` | `claude plugin install kotlin-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
 | [laravel-boost](https://claude.com/marketplace/plugins/laravel-boost) | Unknown | `external-plugin` | `claude plugin install laravel-boost@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
 | [liquid-lsp](https://claude.com/marketplace/plugins/liquid-lsp) | Shopify | `git-subdir` | `claude plugin install liquid-lsp@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [liquid-skills](https://claude.com/marketplace/plugins/liquid-skills) | Shopify | `git-subdir` | `claude plugin install liquid-skills@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [lovable](https://claude.com/marketplace/plugins/lovable) | Lovable | `url` | `claude plugin install lovable@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [lua-lsp](https://claude.com/marketplace/plugins/lua-lsp) | Anthropic | `official-plugin` | `claude plugin install lua-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
-| [lumen](https://claude.com/marketplace/plugins/lumen) | Ory Corp | `url` | `claude plugin install lumen@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
+| [lumen](https://claude.com/marketplace/plugins/lumen) | Ory Corp | `url` | `claude plugin install lumen@claude-plugins-official` | Local MCP server — indexes and embeds locally (Ollama or LM Studio), so no vendor OAuth is needed; LLM turns route through FreeLLMAPI `/v1/messages`. |
 | [mattpocock-skills](https://claude.com/marketplace/plugins/mattpocock-skills) | Matt Pocock | `url` | `claude plugin install mattpocock-skills@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [mcp-apps](https://claude.com/marketplace/plugins/mcp-apps) | Anthropic / Model Context Protocol | `git-subdir` | `claude plugin install mcp-apps@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [mcp-server-dev](https://claude.com/marketplace/plugins/mcp-server-dev) | Anthropic | `official-plugin` | `claude plugin install mcp-server-dev@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
@@ -159,7 +165,7 @@ Machine-readable catalog: [`claude-marketplace-plugins.json`](claude-marketplace
 | [streaming-skills-plugin](https://claude.com/marketplace/plugins/streaming-skills-plugin) | Confluent | `url` | `claude plugin install streaming-skills-plugin@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [stripe](https://claude.com/marketplace/plugins/stripe) | Unknown | `git-subdir` | `claude plugin install stripe@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [sumup](https://claude.com/marketplace/plugins/sumup) | Unknown | `url` | `claude plugin install sumup@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
-| [superpowers](https://claude.com/marketplace/plugins/superpowers) | Unknown | `url` | `claude plugin install superpowers@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
+| [superpowers](https://claude.com/marketplace/plugins/superpowers) | Unknown | `url` | `claude plugin install superpowers@claude-plugins-official` | Git-hosted plugin (obra/superpowers) — skills that run locally in Claude Code, not a remote MCP server; LLM turns route through FreeLLMAPI `/v1/messages`. |
 | [swift-lsp](https://claude.com/marketplace/plugins/swift-lsp) | Anthropic | `official-plugin` | `claude plugin install swift-lsp@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
 | [tavily](https://claude.com/marketplace/plugins/tavily) | Tavily Team | `url` | `claude plugin install tavily@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
 | [teamcity-cli](https://claude.com/marketplace/plugins/teamcity-cli) | JetBrains | `url` | `claude plugin install teamcity-cli@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
@@ -374,7 +380,7 @@ Machine-readable catalog: [`claude-marketplace-plugins.json`](claude-marketplace
 | [miro](https://claude.com/marketplace/plugins/miro) | Miro | `git-subdir` | `claude plugin install miro@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [runway-api](https://claude.com/marketplace/plugins/runway-api) | Runway | `git-subdir` | `claude plugin install runway-api@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 | [superdesign](https://claude.com/marketplace/plugins/superdesign) | Superdesign dev, Inc. | `url` | `claude plugin install superdesign@claude-plugins-official` | Remote/hosted MCP or connector — works via Claude Code CLI with FreeLLMAPI once vendor auth/OAuth is completed. |
-| [theme-examples](https://claude.com/marketplace/plugins/theme-examples) | Anthropic | `official-plugin` | `claude plugin install theme-examples@claude-plugins-official` | Official Claude Code plugin — works out-of-the-box with `npx freellmapi launch` / `setup-claude`. |
+| [theme-examples](https://claude.com/marketplace/plugins/theme-examples) | Anthropic | `official-plugin` | `claude plugin install theme-examples@claude-plugins-official` | Claude Desktop plugin — the animated backdrops only render in a Claude Desktop version that draws plugin backdrops, not in the Claude Code CLI. LLM turns in Claude Code still route through FreeLLMAPI. |
 | [ui-theme-designer](https://claude.com/marketplace/plugins/ui-theme-designer) | SAP SE | `git-subdir` | `claude plugin install ui-theme-designer@claude-plugins-official` | Third-party git plugin — works via Claude Code CLI with FreeLLMAPI; tool-calling quality depends on routed model. |
 
 ## deployment
