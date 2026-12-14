@@ -64,10 +64,21 @@ export default function ModelDetailPage() {
   const canonicalId = id ? decodeURIComponent(id) : ''
   const queryClient = useQueryClient()
 
-  const { data: entries = [], isLoading } = useQuery<FallbackEntry[]>({
-    queryKey: ['fallback'],
-    queryFn: () => apiFetch('/api/fallback'),
+  // Read and write ONE chain: the one active when the page loaded. The id rides
+  // in the request (?profile=), so the on/off switch cannot write into another
+  // chain activated elsewhere while this page is open (#2384). Same cache entry
+  // as the Models table.
+  const { data: active, isPending: activePending } = useQuery<{ activeProfileId: number | null }>({
+    queryKey: ['profiles', 'active'],
+    queryFn: () => apiFetch('/api/profiles/active'),
   })
+  const activeProfileId = active?.activeProfileId ?? null
+  const { data: entries = [], isLoading: entriesLoading } = useQuery<FallbackEntry[]>({
+    queryKey: ['fallback', 'chain', activeProfileId],
+    queryFn: () => apiFetch(activeProfileId != null ? `/api/fallback?profile=${activeProfileId}` : '/api/fallback'),
+    enabled: !activePending,
+  })
+  const isLoading = activePending || entriesLoading
   const { data: routing } = useQuery<RoutingData>({
     queryKey: ['fallback', 'routing'],
     queryFn: () => apiFetch('/api/fallback/routing'),
@@ -76,7 +87,7 @@ export default function ModelDetailPage() {
     queryKey: ['unified-key'],
     queryFn: () => apiFetch('/api/settings/api-key'),
   })
-  const { data: unify } = useQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
+  const { data: unify, isSuccess: unifyLoaded, isError: unifyFailed } = useQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
     queryKey: ['unify'],
     queryFn: () => apiFetch('/api/settings/unify'),
   })
@@ -92,13 +103,30 @@ export default function ModelDetailPage() {
     [rateLimitUsage],
   )
 
-  // Toggling a provider persists immediately (no save bar on this page): send the
-  // full entries list with this one flipped, then refresh.
+  // Toggling a provider persists immediately (no save bar on this page). Only
+  // the toggled row is sent, at its saved priority, pinned to the chain this
+  // page read: PUT /api/fallback upserts row by row, so the rest stays as is.
   const saveMutation = useMutation({
-    mutationFn: (data: { modelDbId: number; priority: number; enabled: boolean }[]) =>
-      apiFetch('/api/fallback', { method: 'PUT', body: JSON.stringify(data) }),
+    mutationFn: ({ profileId, items }: { profileId: number | null; items: { modelDbId: number; priority: number; enabled: boolean }[] }) =>
+      apiFetch(profileId != null ? `/api/fallback?profile=${profileId}` : '/api/fallback', { method: 'PUT', body: JSON.stringify(items) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fallback'] }),
   })
+
+  // PUT /api/settings/unify replaces the whole overrides object. Build the
+  // change on a fresh read, never on a cached copy that may be stale or come
+  // from a failed refetch, or a write here would drop merges and splits made
+  // elsewhere (#2384).
+  async function writeUnify(change: (current: UnifyOverrides) => UnifyOverrides) {
+    const fresh = await queryClient.fetchQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
+      queryKey: ['unify'],
+      queryFn: () => apiFetch('/api/settings/unify'),
+      staleTime: 0,
+    })
+    return apiFetch('/api/settings/unify', {
+      method: 'PUT',
+      body: JSON.stringify({ overrides: change(fresh.overrides) }),
+    })
+  }
   const modelPatchMutation = useMutation({
     mutationFn: ({ modelDbId, patch }: { modelDbId: number; patch: ModelSettingsPatch }) =>
       apiFetch(`/api/models/${modelDbId}`, {
@@ -120,15 +148,11 @@ export default function ModelDetailPage() {
     },
   })
 
-  // Split a provider's copy out of its unified model (or merge it back).
-  // PUT /api/settings/unify replaces the whole overrides object, so send the
-  // current merges untouched with the adjusted splits list.
+  // Split a provider's copy out of its unified model (or merge it back). Only
+  // the splits list changes; the merges are kept as the server has them.
   const splitMutation = useMutation({
-    mutationFn: (splits: UnifyOverrides['splits']) =>
-      apiFetch('/api/settings/unify', {
-        method: 'PUT',
-        body: JSON.stringify({ overrides: { merges: unify?.overrides.merges ?? [], splits } }),
-      }),
+    mutationFn: (changeSplits: (splits: UnifyOverrides['splits']) => UnifyOverrides['splits']) =>
+      writeUnify(current => ({ ...current, splits: changeSplits(current.splits) })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unify'] })
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
@@ -142,11 +166,8 @@ export default function ModelDetailPage() {
   // whole-overrides PUT as splits; only the merges list changes.
   const [aliasInput, setAliasInput] = useState('')
   const mergeMutation = useMutation({
-    mutationFn: (merges: UnifyOverrides['merges']) =>
-      apiFetch('/api/settings/unify', {
-        method: 'PUT',
-        body: JSON.stringify({ overrides: { merges, splits: unify?.overrides.splits ?? [] } }),
-      }),
+    mutationFn: (changeMerges: (merges: UnifyOverrides['merges']) => UnifyOverrides['merges']) =>
+      writeUnify(current => ({ ...current, merges: changeMerges(current.merges) })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unify'] })
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
@@ -169,14 +190,14 @@ export default function ModelDetailPage() {
       return {
         kind: 'undo',
         pending: splitMutation.isPending,
-        onClick: () => splitMutation.mutate(splitsWithoutMember(splits, m)),
+        onClick: () => splitMutation.mutate(current => splitsWithoutMember(current, m)),
       }
     }
     if (memberCount < 2) return undefined
     return {
       kind: 'split',
       pending: splitMutation.isPending,
-      onClick: () => splitMutation.mutate([...splits, { member: memberOverrideKey(m) }]),
+      onClick: () => splitMutation.mutate(current => [...current, { member: memberOverrideKey(m) }]),
     }
   }
 
@@ -209,11 +230,12 @@ export default function ModelDetailPage() {
   }
 
   function handleToggle(modelDbId: number, enabled: boolean) {
-    saveMutation.mutate(entries.map(e => ({
-      modelDbId: e.modelDbId,
-      priority: e.priority,
-      enabled: e.modelDbId === modelDbId ? enabled : e.enabled,
-    })))
+    const row = entries.find(e => e.modelDbId === modelDbId)
+    if (!row) return
+    saveMutation.mutate({
+      profileId: activeProfileId,
+      items: [{ modelDbId, priority: row.priority, enabled }],
+    })
   }
 
   const label = members[0]?.groupLabel ?? members[0]?.displayName ?? canonicalId
@@ -224,11 +246,11 @@ export default function ModelDetailPage() {
   // #790: the aliases merged INTO this group. Every edit is expressed against
   // the full overrides list (see lib/alias-merge) — the visible rows are only
   // this group's slice, so editing by row position would hit other groups.
-  const merges = useMemo(() => unify?.overrides.merges ?? [], [unify])
-  const groupAliases = useMemo(() => aliasesFor(merges, label), [merges, label])
+  const groupAliases = aliasesFor(unify?.overrides.merges ?? [], label)
   const submitAlias = () => {
-    if (!aliasInput.trim()) return
-    mergeMutation.mutate(addAlias(merges, label, aliasInput))
+    if (!aliasInput.trim() || !unifyLoaded) return
+    const alias = aliasInput
+    mergeMutation.mutate(current => addAlias(current, label, alias))
   }
 
   // A ready-to-run request referencing this model by its unified id, so it fails
@@ -349,11 +371,15 @@ export default function ModelDetailPage() {
                   placeholder="custom:my-alias"
                   className="font-mono text-xs"
                   aria-label={t('models.aliasMergeHeading')}
+                  disabled={!unifyLoaded}
                 />
-                <Button type="button" size="sm" disabled={mergeMutation.isPending || !aliasInput.trim()} onClick={submitAlias}>
+                <Button type="button" size="sm" disabled={!unifyLoaded || mergeMutation.isPending || !aliasInput.trim()} onClick={submitAlias}>
                   {t('models.aliasMergeAdd')}
                 </Button>
               </div>
+              {unifyFailed && !unifyLoaded && (
+                <p className="mt-2 text-xs text-destructive">{t('models.aliasMergeLoadFailed')}</p>
+              )}
               {groupAliases.length > 0 && (
                 <div className="mt-3 space-y-1.5">
                   {groupAliases.map(alias => (
@@ -364,8 +390,8 @@ export default function ModelDetailPage() {
                         size="xs"
                         variant="ghost"
                         className="text-muted-foreground"
-                        disabled={mergeMutation.isPending}
-                        onClick={() => mergeMutation.mutate(removeAlias(merges, label, alias))}
+                        disabled={!unifyLoaded || mergeMutation.isPending}
+                        onClick={() => mergeMutation.mutate(current => removeAlias(current, label, alias))}
                       >
                         {t('models.aliasMergeRemove')}
                       </Button>

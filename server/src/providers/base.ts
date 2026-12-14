@@ -172,6 +172,8 @@ export function providerRequestError(message: string, kind: 'request' | 'model')
 // response_format…) ride along via ExtendedSamplingOptions; adapters forward
 // them per the platform policy in lib/sampling-params.ts.
 export interface CompletionOptions extends ExtendedSamplingOptions {
+  /** Internal: pseudonymous authenticated principal for explicitly requested sponsored chat. */
+  kadoSubject?: string;
   model?: string;
   temperature?: number;
   max_tokens?: number;

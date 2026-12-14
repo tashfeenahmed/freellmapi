@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Nepavyksta pasiekti serverio. Jūsų darbas šiame puslapyje išlieka."
   },
   "common": {
     "save": "Išsaugoti",
@@ -180,14 +181,14 @@
     "updateNow": "Atnaujinti dabar",
     "updatingContainer": "Atsisiunčiamas naujas atvaizdas ir paleidžiama iš naujo. Puslapis įsikels iš naujo, kai FreeLLMAPI grįš.",
     "updateNowFailed": "Atnaujintuvas nepriėmė užklausos. Patikrinkite, ar veikia watchtower konteineris.",
-    "updateNowTimeout": "FreeLLMAPI per 5 minutes nepasileido iš naujo. Peržiūrėkite watchtower konteinerio žurnalus.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Rodyti tik modelius, kurie gali veikti dabar",
-    "readyOnlyModelsHelp": "Programos, kurios įkelia modelių sąrašą, pavyzdžiui, Open WebUI, matys tik modelius, galinčius priimti užklausą dabar. Modelis vėl atsiras, kai tik galės. Programa vis tiek gali paprašyti viso sąrašo."
+    "readyOnlyModelsHelp": "Programos, kurios įkelia modelių sąrašą, pavyzdžiui, Open WebUI, matys tik modelius, galinčius priimti užklausą dabar. Modelis vėl atsiras, kai tik galės. Programa vis tiek gali paprašyti viso sąrašo.",
+    "updateNowSlow": "Užtrunka ilgiau nei įprastai. Baigus puslapis bus įkeltas iš naujo."
   },
   "models": {
     "title": "Modeliai",
@@ -325,7 +326,8 @@
     "egressTestFail": "Nepavyko pasiekti tiekėjo: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy nustatymai",
-    "egressInheritShort": "Paveldėti ({route})"
+    "egressInheritShort": "Paveldėti ({route})",
+    "aliasMergeLoadFailed": "Nepavyko įkelti išsaugotų slapyvardžių. Įkelkite iš naujo, kad juos redaguotumėte."
   },
   "strategies": {
     "explore": "Tyrinėti neišmatuotus modelius",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Paeiliui",
     "keySelectionHint": "Kaip renkamasi tarp kelių to paties tiekėjo raktų. Automatinis išlaiko dabartinę rotaciją; Mažiausiai likę surikiuoja raktus pagal stebimą kvotą ir pirmiausia išbando tą, kuriam likę daugiausia. Paeiliui naudoja raktus vieną po kito, po vieną užklausą kiekvienam.",
     "cooldownCeiling": "Ilgiausias automatinis atvėsimas",
-    "cooldownCeilingHint": "Riboja, kiek ilgai paties maršrutizatoriaus spėjimai gali nušalinti nesėkmingą rakto ir modelio porą. Laiptai paprastai kyla 2 min, 10 min, 1 val., 24 val., o kredito ar lygio klaidos nušalina parai. Tiekėjo nurodyti pakartojimo laikai niekada netrumpinami.",
+    "cooldownCeilingHint": "Taikoma tik pauzėms dėl užklausų dažnio ribų. Riboja, kiek ilgai paties maršrutizatoriaus spėjimai gali nušalinti nesėkmingą rakto ir modelio porą. Laiptai paprastai kyla 2 min, 10 min, 1 val., 24 val., o kredito ar lygio klaidos nušalina parai. Tiekėjo nurodyti pakartojimo laikai niekada netrumpinami.",
     "cooldownCeilingDefault": "Numatytasis (iki 24 val.)",
     "cooldownCeiling10m": "10 minučių",
     "cooldownCeiling1h": "1 valanda",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modeliai su savo maršrutu",
     "modelRoutesHint": "Šie modeliai nepaiso aukščiau esančių nustatymų. Keiskite modelio puslapyje.",
     "modelRoutesReset": "Atkurti",
-    "modelRoutesResetAll": "Atkurti visus"
+    "modelRoutesResetAll": "Atkurti visus",
+    "proxyInherited": "Naudojamas iš {source}. Palikite lauką tuščią, kad jis liktų.",
+    "proxyFromEnvLocked": "{source} nustatytas serveryje ir turi pirmenybę prieš šį lauką."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Daug žmonių dabar kuria savo Wrapped. Bandykite dar kartą po kelių minučių.",
         "errorSend": "Nepavyko pasiekti Wrapped paslaugos. Patikrinkite ryšį ir bandykite dar kartą."
       }
-    }
+    },
+    "loadFailedTitle": "Nepavyko įkelti analitikos",
+    "loadFailedDescription": "Serveris neatsakė. Jūsų duomenys saugūs."
   },
   "logs": {
     "title": "Žurnalas",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Didelės",
     "thinkingBudget": "Mąstymo biudžetas",
     "errorTitle": "Užklausa atmesta",
+    "saveFailed": "Nepavyko išsaugoti šio pokalbio.",
     "attach": "Pridėti failus",
     "addMenu": "Add files and tools",
     "attachTooMany": "Prie vienos žinutės galite pridėti iki {count} failų.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Dabar nepasiekiami",
+    "unavailableHint": "Išjungti, be rakto arba sujungto modelio dalis. Fusion juos praleidžia.",
+    "removeMember": "Pašalinti"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Patikrinkite interneto ryšį ir bandykite dar kartą.",
     "storeTitle": "Naujinimai gaunami iš Microsoft Store",
     "storeDetail": "Nenaudokite diegimo .exe failo. Jis įdiegia antrą programą su atskirais duomenimis.",
-    "openStore": "Atidaryti Store"
+    "openStore": "Atidaryti Store",
+    "checksOffTitle": "Naujinių tikrinimas išjungtas",
+    "checksOffDetail": "Serveryje nustatyta FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Išjungta serverio nustatymu."
   },
   "search": {
     "tab": "Search",

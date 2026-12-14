@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ସର୍ଭର ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚି ହେଉନାହିଁ। ଏହି ପୃଷ୍ଠାରେ ଆପଣଙ୍କ କାମ ରହିବ।"
   },
   "common": {
     "save": "ସଞ୍ଚୟ କରନ୍ତୁ",
@@ -180,14 +181,14 @@
     "updateNow": "ବର୍ତ୍ତମାନ ଅପଡେଟ୍ କରନ୍ତୁ",
     "updatingContainer": "ନୂଆ ଇମେଜ୍ ଟାଣାଯାଉଛି ଏବଂ ପୁନଃ ଆରମ୍ଭ ହେଉଛି। FreeLLMAPI ଫେରିଲେ ଏହି ପୃଷ୍ଠା ପୁନଃ ଲୋଡ୍ ହେବ।",
     "updateNowFailed": "ଅପଡେଟର ଅନୁରୋଧ ଗ୍ରହଣ କଲା ନାହିଁ। watchtower କଣ୍ଟେନର ଚାଲୁଛି କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ।",
-    "updateNowTimeout": "୫ ମିନିଟ ପରେ ମଧ୍ୟ FreeLLMAPI ପୁନଃ ଆରମ୍ଭ ହୋଇନାହିଁ। watchtower କଣ୍ଟେନରର ଲଗ୍ ଦେଖନ୍ତୁ।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "କେବଳ ବର୍ତ୍ତମାନ ଚାଲିପାରୁଥିବା ମଡେଲ ଦେଖାନ୍ତୁ",
-    "readyOnlyModelsHelp": "ମଡେଲ ତାଲିକା ଲୋଡ କରୁଥିବା ଆପ୍, ଯେପରି Open WebUI, କେବଳ ସେହି ମଡେଲ ଦେଖିବେ ଯାହା ବର୍ତ୍ତମାନ ଅନୁରୋଧ ନେଇପାରିବ। ମଡେଲ ପ୍ରସ୍ତୁତ ହେବା ମାତ୍ରେ ପୁଣି ଦେଖାଯିବ। ଆପ୍ ଏବେ ବି ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା ମାଗିପାରିବ।"
+    "readyOnlyModelsHelp": "ମଡେଲ ତାଲିକା ଲୋଡ କରୁଥିବା ଆପ୍, ଯେପରି Open WebUI, କେବଳ ସେହି ମଡେଲ ଦେଖିବେ ଯାହା ବର୍ତ୍ତମାନ ଅନୁରୋଧ ନେଇପାରିବ। ମଡେଲ ପ୍ରସ୍ତୁତ ହେବା ମାତ୍ରେ ପୁଣି ଦେଖାଯିବ। ଆପ୍ ଏବେ ବି ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା ମାଗିପାରିବ।",
+    "updateNowSlow": "ସାଧାରଣ ଠାରୁ ଅଧିକ ସମୟ ଲାଗୁଛି। ସରିଲେ ପୃଷ୍ଠା ପୁଣି ଲୋଡ୍ ହେବ।"
   },
   "models": {
     "title": "ମଡେଲଗୁଡିକ",
@@ -325,7 +326,8 @@
     "egressTestFail": "ପ୍ରଦାନକାରୀଙ୍କ ପାଖରେ ପହଞ୍ଚି ହେଲା ନାହିଁ: {reason}",
     "egressBadgeProxy": "ପ୍ରକ୍ସି",
     "egressAccordion": "ପ୍ରକ୍ସି ସେଟିଂସ୍",
-    "egressInheritShort": "ଡିଫଲ୍ଟ ({route})"
+    "egressInheritShort": "ଡିଫଲ୍ଟ ({route})",
+    "aliasMergeLoadFailed": "ସଞ୍ଚିତ ଉପନାମ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ସମ୍ପାଦନ ପାଇଁ ପୁଣି ଲୋଡ୍ କରନ୍ତୁ।"
   },
   "strategies": {
     "explore": "ମପାଯାଇନଥିବା ମଡେଲଗୁଡ଼ିକୁ ଅନୁସନ୍ଧାନ କରନ୍ତୁ",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ପାଳି ଅନୁସାରେ",
     "keySelectionHint": "ଏକା ପ୍ରଦାତାର ଏକାଧିକ କୀ ମଧ୍ୟରୁ କିପରି ବାଛିବେ। ସ୍ୱୟଂଚାଳିତ ବର୍ତ୍ତମାନର ଆବର୍ତ୍ତନ ବଜାୟ ରଖେ; ସର୍ବନିମ୍ନ ଅବଶିଷ୍ଟ ପର୍ଯ୍ୟବେକ୍ଷିତ କୋଟା ଅନୁସାରେ କୀଗୁଡ଼ିକୁ ସଜାଏ ଏବଂ ସର୍ବାଧିକ ଅବଶିଷ୍ଟ ଥିବା କୀକୁ ପ୍ରଥମେ ଚେଷ୍ଟା କରେ। ପାଳି ଅନୁସାରେ କୀଗୁଡ଼ିକୁ ଗୋଟିଏ ପରେ ଗୋଟିଏ ବ୍ୟବହାର କରେ, ପ୍ରତ୍ୟେକକୁ ଗୋଟିଏ ଅନୁରୋଧ।",
     "cooldownCeiling": "ସର୍ବାଧିକ ସ୍ୱୟଂଚାଳିତ କୁଲଡାଉନ୍",
-    "cooldownCeilingHint": "ରାଉଟରର ନିଜ ଅନୁମାନ ଏକ ବିଫଳ କି ଏବଂ ମଡେଲ ଯୋଡ଼ିକୁ କେତେ ସମୟ ଅଲଗା ରଖିପାରିବ ତାହା ସୀମିତ କରେ। ସିଢ଼ି ସାଧାରଣତଃ 2 ମିନିଟ୍, 10 ମିନିଟ୍, 1 ଘଣ୍ଟା, 24 ଘଣ୍ଟା ବଢ଼େ, ଏବଂ କ୍ରେଡିଟ୍ ବା ସ୍ତର ତ୍ରୁଟି ଗୋଟିଏ ଦିନ ଅଲଗା ରଖେ। ପ୍ରଦାନକାରୀ କହିଥିବା ପୁନଃଚେଷ୍ଟା ସମୟ କେବେ ଛୋଟ କରାଯାଏ ନାହିଁ।",
+    "cooldownCeilingHint": "କେବଳ ରେଟ୍-ଲିମିଟ୍ ବିରତିରେ ପ୍ରଯୁଜ୍ୟ। ରାଉଟରର ନିଜ ଅନୁମାନ ଏକ ବିଫଳ କି ଏବଂ ମଡେଲ ଯୋଡ଼ିକୁ କେତେ ସମୟ ଅଲଗା ରଖିପାରିବ ତାହା ସୀମିତ କରେ। ସିଢ଼ି ସାଧାରଣତଃ 2 ମିନିଟ୍, 10 ମିନିଟ୍, 1 ଘଣ୍ଟା, 24 ଘଣ୍ଟା ବଢ଼େ, ଏବଂ କ୍ରେଡିଟ୍ ବା ସ୍ତର ତ୍ରୁଟି ଗୋଟିଏ ଦିନ ଅଲଗା ରଖେ। ପ୍ରଦାନକାରୀ କହିଥିବା ପୁନଃଚେଷ୍ଟା ସମୟ କେବେ ଛୋଟ କରାଯାଏ ନାହିଁ।",
     "cooldownCeilingDefault": "ଡିଫଲ୍ଟ (24 ଘଣ୍ଟା ପର୍ଯ୍ୟନ୍ତ)",
     "cooldownCeiling10m": "10 ମିନିଟ୍",
     "cooldownCeiling1h": "1 ଘଣ୍ଟା",
@@ -790,7 +792,9 @@
     "modelRoutes": "ନିଜସ୍ୱ ମାର୍ଗ ଥିବା ମଡେଲଗୁଡିକ",
     "modelRoutesHint": "ଏହି ମଡେଲଗୁଡିକ ଉପରର ସେଟିଂସ୍ ବ୍ୟବହାର କରନ୍ତି ନାହିଁ। ମଡେଲ ପୃଷ୍ଠାରେ ବଦଳାନ୍ତୁ।",
     "modelRoutesReset": "ରିସେଟ",
-    "modelRoutesResetAll": "ସବୁ ରିସେଟ"
+    "modelRoutesResetAll": "ସବୁ ରିସେଟ",
+    "proxyInherited": "{source} ରୁ ବ୍ୟବହାରରେ ଅଛି। ଏହାକୁ ରଖିବାକୁ ଫିଲ୍ଡ ଖାଲି ଛାଡନ୍ତୁ।",
+    "proxyFromEnvLocked": "{source} ସର୍ଭରରେ ସେଟ୍ ଅଛି ଏବଂ ଏହି ଫିଲ୍ଡ ଉପରେ ପ୍ରାଧାନ୍ୟ ପାଏ।"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ଏବେ ଅନେକ ଲୋକ ସେମାନଙ୍କ Wrapped ତିଆରି କରୁଛନ୍ତି। କିଛି ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
         "errorSend": "Wrapped ସେବା ସହ ଯୋଗାଯୋଗ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
       }
-    }
+    },
+    "loadFailedTitle": "ବିଶ୍ଳେଷଣ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ",
+    "loadFailedDescription": "ସର୍ଭର ଉତ୍ତର ଦେଲା ନାହିଁ। ଆପଣଙ୍କ ଡାଟା ସୁରକ୍ଷିତ।"
   },
   "logs": {
     "title": "ଲଗ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ଅଧିକ",
     "thinkingBudget": "ଚିନ୍ତା ବଜେଟ୍",
     "errorTitle": "ଅନୁରୋଧ ବିଫଳ ହୋଇଛି",
+    "saveFailed": "ଏହି ବାର୍ତ୍ତାଳାପ ସେଭ୍ କରାଯାଇପାରିଲା ନାହିଁ।",
     "attach": "ଫାଇଲଗୁଡିକ ସଂଲଗ୍ନ କରନ୍ତୁ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ପ୍ରତି ସନ୍ଦେଶରେ ଆପଣ ସର୍ବାଧିକ {count} ଫାଇଲ୍ ସଂଲଗ୍ନ କରିପାରିବେ।",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ",
+    "unavailableHint": "ବନ୍ଦ, କି ବିନା, କିମ୍ବା ଏକୀକୃତ ମଡେଲର ଅଂଶ। Fusion ଏଗୁଡ଼ିକୁ ଛାଡିଦିଏ।",
+    "removeMember": "ହଟାନ୍ତୁ"
   },
   "premium": {
     "title": "ପ୍ରିମିୟମ",
@@ -1419,7 +1429,10 @@
     "offline": "ଆପଣଙ୍କ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
     "storeTitle": "ଅପଡେଟ୍ Microsoft Store ରୁ ଆସେ",
     "storeDetail": "ସେଟଅପ୍ .exe ବ୍ୟବହାର କରନ୍ତୁ ନାହିଁ। ଏହା ଅଲଗା ଡାଟା ସହ ଦ୍ୱିତୀୟ ଆପ୍ ଇନଷ୍ଟଲ କରେ।",
-    "openStore": "Store ଖୋଲନ୍ତୁ"
+    "openStore": "Store ଖୋଲନ୍ତୁ",
+    "checksOffTitle": "ଅପଡେଟ୍ ଯାଞ୍ଚ ବନ୍ଦ ଅଛି",
+    "checksOffDetail": "ସର୍ଭରରେ FREELLMAPI_UPDATE_CHECK=off ସେଟ୍ ଅଛି।",
+    "checksOffSwitch": "ସର୍ଭର ସେଟିଂ ଏହାକୁ ବନ୍ଦ କରିଛି।"
   },
   "search": {
     "tab": "Search",

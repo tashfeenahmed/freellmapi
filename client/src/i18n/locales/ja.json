@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "このアカウントはダッシュボードへのサインインが許可されていません。",
     "oidcErrorUnverifiedEmail": "サインイン前に ID プロバイダーでメールアドレスを確認する必要があります。",
     "oidcErrorNoAccount": "一致するアカウントがなく、自動アカウント作成も無効になっています。",
-    "oidcErrorFailed": "シングルサインオンに失敗しました。もう一度お試しください。"
+    "oidcErrorFailed": "シングルサインオンに失敗しました。もう一度お試しください。",
+    "serverUnreachableNotice": "サーバーに接続できません。このページの内容は保持されます。"
   },
   "common": {
     "save": "保存",
@@ -180,14 +181,14 @@
     "updateNow": "今すぐアップデート",
     "updatingContainer": "新しいイメージを取得して再起動しています。FreeLLMAPI が戻るとこのページは再読み込みされます。",
     "updateNowFailed": "アップデーターがリクエストを受け付けませんでした。watchtower コンテナが動いているか確認してください。",
-    "updateNowTimeout": "5 分経っても FreeLLMAPI が再起動していません。watchtower コンテナのログを確認してください。",
     "injectSystemDate": "プロンプトにシステム日付を挿入",
     "injectSystemDateHelp": "システムプロンプトの先頭に本日の UTC 日付（YYYY-MM-DD）を追加し、Web 検索で最新情報を取得しやすくします。既に日付が含まれている場合はスキップされます。",
     "injectSystemDateOff": "オフ",
     "injectSystemDateWebSearch": "Web検索時",
     "injectSystemDateAlways": "常に",
     "readyOnlyModels": "今すぐ使えるモデルだけを表示",
-    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。"
+    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。",
+    "updateNowSlow": "通常より時間がかかっています。完了するとページが再読み込みされます。"
   },
   "models": {
     "title": "モデル",
@@ -325,7 +326,8 @@
     "egressTestFail": "プロバイダーに接続できません: {reason}",
     "egressBadgeProxy": "プロキシ",
     "egressAccordion": "プロキシ設定",
-    "egressInheritShort": "継承 ({route})"
+    "egressInheritShort": "継承 ({route})",
+    "aliasMergeLoadFailed": "保存済みのエイリアスを読み込めませんでした。編集するには再読み込みしてください。"
   },
   "strategies": {
     "explore": "未計測のモデルを探索",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ラウンドロビン",
     "keySelectionHint": "同じプロバイダーに複数のキーがある場合の選び方です。自動は現在のローテーションを維持します。残量が少ない順は観測されたクォータでキーを並べ替え、残りが最も多いキーから試します。ラウンドロビンはキーを順番に、1 リクエストずつ使います。",
     "cooldownCeiling": "自動クールダウンの上限",
-    "cooldownCeilingHint": "ルーター自身の推測が、失敗しているキーとモデルの組み合わせを外しておける時間を制限します。段階は通常 2 分、10 分、1 時間、24 時間と上がり、残高不足やティアのエラーは 1 日外します。プロバイダーが明示した再試行時間は短縮されません。",
+    "cooldownCeilingHint": "レート制限による待機にのみ適用されます。ルーター自身の推測が、失敗しているキーとモデルの組み合わせを外しておける時間を制限します。段階は通常 2 分、10 分、1 時間、24 時間と上がり、残高不足やティアのエラーは 1 日外します。プロバイダーが明示した再試行時間は短縮されません。",
     "cooldownCeilingDefault": "デフォルト（最大 24 時間）",
     "cooldownCeiling10m": "10 分",
     "cooldownCeiling1h": "1 時間",
@@ -790,7 +792,9 @@
     "modelRoutes": "独自の経路を持つモデル",
     "modelRoutesHint": "これらのモデルは上の設定を使いません。変更はモデルのページで行います。",
     "modelRoutesReset": "リセット",
-    "modelRoutesResetAll": "すべてリセット"
+    "modelRoutesResetAll": "すべてリセット",
+    "proxyInherited": "{source} のプロキシを使用中です。そのまま使うには欄を空のままにします。",
+    "proxyFromEnvLocked": "{source} がサーバーで設定されており、この欄より優先されます。"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "現在、多くの人が Wrapped を作成しています。数分後にもう一度お試しください。",
         "errorSend": "Wrapped サービスに接続できませんでした。接続を確認して、もう一度お試しください。"
       }
-    }
+    },
+    "loadFailedTitle": "分析データを読み込めませんでした",
+    "loadFailedDescription": "サーバーが応答しませんでした。データは失われていません。"
   },
   "logs": {
     "title": "ログ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考トークン上限",
     "errorTitle": "リクエストが失敗しました",
+    "saveFailed": "この会話を保存できませんでした。",
     "attach": "ファイルを添付",
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "現在利用できません",
+    "unavailableHint": "オフ、キーなし、または統合モデルの一部です。Fusion はこれらを使いません。",
+    "removeMember": "削除"
   },
   "premium": {
     "title": "プレミアム",
@@ -1419,7 +1429,10 @@
     "offline": "インターネット接続を確認して、もう一度お試しください。",
     "storeTitle": "アップデートは Microsoft Store から届きます",
     "storeDetail": "セットアップ .exe は使わないでください。データが別の 2 つ目のアプリがインストールされます。",
-    "openStore": "Store を開く"
+    "openStore": "Store を開く",
+    "checksOffTitle": "更新の確認はオフです",
+    "checksOffDetail": "サーバーで FREELLMAPI_UPDATE_CHECK=off が設定されています。",
+    "checksOffSwitch": "サーバーの設定でオフになっています。"
   },
   "search": {
     "tab": "Search",

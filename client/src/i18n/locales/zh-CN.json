@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "您的账号未被允许登录此仪表盘。",
     "oidcErrorUnverifiedEmail": "登录前，身份提供方必须先验证您的邮箱地址。",
     "oidcErrorNoAccount": "没有匹配的账号，且自动创建账号已关闭。",
-    "oidcErrorFailed": "单点登录失败，请重试。"
+    "oidcErrorFailed": "单点登录失败，请重试。",
+    "serverUnreachableNotice": "无法连接服务器。此页上的内容会保留。"
   },
   "common": {
     "save": "保存",
@@ -180,14 +181,14 @@
     "updateNow": "立即更新",
     "updatingContainer": "正在拉取新镜像并重启。FreeLLMAPI 恢复后此页面会自动重新加载。",
     "updateNowFailed": "更新器未接受请求。请确认 watchtower 容器正在运行。",
-    "updateNowTimeout": "5 分钟后 FreeLLMAPI 仍未重启。请查看 watchtower 容器的日志。",
     "injectSystemDate": "在系统提示词中注入当前日期",
     "injectSystemDateHelp": "在系统提示词前添加当前 UTC 日期（YYYY-MM-DD），便于模型结合联网搜索获取最新信息。若调用方已包含日期则自动跳过。建议选择“关闭”或“仅联网搜索”以保持提示词缓存命中。",
     "injectSystemDateOff": "关闭",
     "injectSystemDateWebSearch": "联网搜索",
     "injectSystemDateAlways": "始终",
     "readyOnlyModels": "仅列出当前可用的模型",
-    "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。"
+    "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。",
+    "updateNowSlow": "耗时比平常长。完成后页面会重新加载。"
   },
   "models": {
     "title": "模型",
@@ -325,7 +326,8 @@
     "egressTestFail": "无法连接到提供方：{reason}",
     "egressBadgeProxy": "代理",
     "egressAccordion": "代理设置",
-    "egressInheritShort": "继承（{route}）"
+    "egressInheritShort": "继承（{route}）",
+    "aliasMergeLoadFailed": "无法加载已保存的别名。重新加载页面后再编辑。"
   },
   "strategies": {
     "explore": "探索未测模型",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "轮询",
     "keySelectionHint": "当同一提供方配置了多个密钥时如何选择。自动保持当前轮换；按剩余额度会根据观测到的配额排序，优先使用剩余最多的密钥。轮询按顺序轮流使用各个密钥，每个密钥一次请求。",
     "cooldownCeiling": "自动冷却上限",
-    "cooldownCeilingHint": "限制路由器自身推测最多能把一个失败的密钥与模型组合停用多久。阶梯通常为 2 分钟、10 分钟、1 小时、24 小时，余额不足或等级限制错误会停用一天。提供方明确给出的重试时间不会被缩短。",
+    "cooldownCeilingHint": "仅适用于速率限制导致的冷却。限制路由器自身推测最多能把一个失败的密钥与模型组合停用多久。阶梯通常为 2 分钟、10 分钟、1 小时、24 小时，余额不足或等级限制错误会停用一天。提供方明确给出的重试时间不会被缩短。",
     "cooldownCeilingDefault": "默认（最长 24 小时）",
     "cooldownCeiling10m": "10 分钟",
     "cooldownCeiling1h": "1 小时",
@@ -790,7 +792,9 @@
     "modelRoutes": "使用独立路由的模型",
     "modelRoutesHint": "这些模型不使用上方设置。请在模型页面中更改。",
     "modelRoutesReset": "重置",
-    "modelRoutesResetAll": "全部重置"
+    "modelRoutesResetAll": "全部重置",
+    "proxyInherited": "当前使用来自 {source} 的代理。保持此栏为空即可继续使用。",
+    "proxyFromEnvLocked": "服务器设置了 {source}，它优先于此栏。"
   },
   "backups": {
     "title": "备份",
@@ -953,7 +957,9 @@
         "errorBusy": "现在有很多人在制作 Wrapped，请几分钟后再试。",
         "errorSend": "无法连接 Wrapped 服务，请检查网络连接后重试。"
       }
-    }
+    },
+    "loadFailedTitle": "无法加载分析数据",
+    "loadFailedDescription": "服务器没有响应。你的数据是安全的。"
   },
   "logs": {
     "title": "日志",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考预算",
     "errorTitle": "请求失败",
+    "saveFailed": "无法保存此对话。",
     "attach": "附加文件",
     "addMenu": "添加文件和工具",
     "attachTooMany": "每条消息最多可附加 {count} 个文件。",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "搜索模型…",
     "providerFilterLabel": "按提供方筛选",
     "providerAll": "全部提供方",
-    "noMatch": "没有匹配搜索条件的模型。"
+    "noMatch": "没有匹配搜索条件的模型。",
+    "unavailableTitle": "当前不可用",
+    "unavailableHint": "已关闭、没有密钥，或已并入统一模型。Fusion 会跳过它们。",
+    "removeMember": "移除"
   },
   "premium": {
     "title": "高级版",
@@ -1419,7 +1429,10 @@
     "offline": "请检查网络连接后重试。",
     "storeTitle": "更新通过 Microsoft Store 提供",
     "storeDetail": "请勿使用安装程序 .exe。它会安装第二个应用，数据彼此独立。",
-    "openStore": "打开应用商店"
+    "openStore": "打开应用商店",
+    "checksOffTitle": "更新检查已关闭",
+    "checksOffDetail": "服务器设置了 FREELLMAPI_UPDATE_CHECK=off。",
+    "checksOffSwitch": "已被服务器设置关闭。"
   },
   "search": {
     "tab": "搜索",

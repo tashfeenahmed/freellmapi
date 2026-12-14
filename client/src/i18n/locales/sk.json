@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Server nie je dostupný. Vaša práca na tejto stránke zostane."
   },
   "common": {
     "save": "Uložiť",
@@ -180,14 +181,14 @@
     "updateNow": "Aktualizovať teraz",
     "updatingContainer": "Sťahuje sa nový obraz a prebieha reštart. Stránka sa znova načíta, keď bude FreeLLMAPI späť.",
     "updateNowFailed": "Aktualizátor žiadosť neprijal. Skontrolujte, či kontajner watchtower beží.",
-    "updateNowTimeout": "FreeLLMAPI sa ani po 5 minútach nereštartoval. Skontrolujte logy kontajnera watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Zobrazovať len modely, ktoré teraz môžu bežať",
-    "readyOnlyModelsHelp": "Aplikácie, ktoré načítavajú zoznam modelov, napríklad Open WebUI, uvidia len modely, ktoré práve teraz môžu prijať požiadavku. Model sa znova zobrazí, hneď ako to bude možné. Aplikácia si stále môže vyžiadať celý zoznam."
+    "readyOnlyModelsHelp": "Aplikácie, ktoré načítavajú zoznam modelov, napríklad Open WebUI, uvidia len modely, ktoré práve teraz môžu prijať požiadavku. Model sa znova zobrazí, hneď ako to bude možné. Aplikácia si stále môže vyžiadať celý zoznam.",
+    "updateNowSlow": "Trvá to dlhšie ako zvyčajne. Stránka sa po dokončení znova načíta."
   },
   "models": {
     "title": "Modely",
@@ -325,7 +326,8 @@
     "egressTestFail": "Poskytovateľ nie je dostupný: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Nastavenia proxy",
-    "egressInheritShort": "Zdediť ({route})"
+    "egressInheritShort": "Zdediť ({route})",
+    "aliasMergeLoadFailed": "Uložené aliasy sa nepodarilo načítať. Na úpravu stránku znova načítajte."
   },
   "strategies": {
     "explore": "Preskúmavať nezmerané modely",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Postupne",
     "keySelectionHint": "Ako sa vyberá spomedzi viacerých kľúčov toho istého poskytovateľa. Automaticky zachová súčasné striedanie; Najmenej zostáva zoradí kľúče podľa zistenej kvóty a najskôr skúsi ten, ktorému zostáva najviac. Postupne používa kľúče jeden za druhým, jednu požiadavku na každý.",
     "cooldownCeiling": "Najdlhšie automatické ochladenie",
-    "cooldownCeilingHint": "Obmedzuje, ako dlho smú vlastné odhady smerovača odstaviť zlyhávajúcu dvojicu kľúča a modelu. Rebrík bežne stúpa 2 min, 10 min, 1 h, 24 h a chyby kreditu alebo úrovne odstavia na deň. Časy opakovania uvedené poskytovateľom sa nikdy neskracujú.",
+    "cooldownCeilingHint": "Platí len pre pauzy pre limity požiadaviek. Obmedzuje, ako dlho smú vlastné odhady smerovača odstaviť zlyhávajúcu dvojicu kľúča a modelu. Rebrík bežne stúpa 2 min, 10 min, 1 h, 24 h a chyby kreditu alebo úrovne odstavia na deň. Časy opakovania uvedené poskytovateľom sa nikdy neskracujú.",
     "cooldownCeilingDefault": "Predvolené (až 24 h)",
     "cooldownCeiling10m": "10 minút",
     "cooldownCeiling1h": "1 hodina",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modely s vlastnou trasou",
     "modelRoutesHint": "Tieto modely ignorujú nastavenia vyššie. Zmeňte ich na stránke modelu.",
     "modelRoutesReset": "Obnoviť",
-    "modelRoutesResetAll": "Obnoviť všetky"
+    "modelRoutesResetAll": "Obnoviť všetky",
+    "proxyInherited": "Používa sa z {source}. Pole nechajte prázdne, aby zostal.",
+    "proxyFromEnvLocked": "{source} je nastavený na serveri a má prednosť pred týmto poľom."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Veľa ľudí práve vytvára svoj Wrapped. Skúste to znova o pár minút.",
         "errorSend": "Nedá sa spojiť so službou Wrapped. Skontrolujte pripojenie a skúste to znova."
       }
-    }
+    },
+    "loadFailedTitle": "Analýzu sa nepodarilo načítať",
+    "loadFailedDescription": "Server neodpovedal. Vaše údaje sú v bezpečí."
   },
   "logs": {
     "title": "Logy",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Vysoké",
     "thinkingBudget": "Rozpočet na premýšľanie",
     "errorTitle": "Žiadosť zlyhala",
+    "saveFailed": "Túto konverzáciu sa nepodarilo uložiť.",
     "attach": "Priložiť súbory",
     "addMenu": "Add files and tools",
     "attachTooMany": "K jednej správe môžete priložiť najviac {count} súborov.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Teraz nedostupné",
+    "unavailableHint": "Vypnuté, bez kľúča alebo súčasť zjednoteného modelu. Fusion ich preskočí.",
+    "removeMember": "Odstrániť"
   },
   "premium": {
     "title": "Prémiové",
@@ -1419,7 +1429,10 @@
     "offline": "Skontrolujte pripojenie na internet a skúste to znova.",
     "storeTitle": "Aktualizácie prichádzajú z Microsoft Store",
     "storeDetail": "Nepoužívajte inštalátor .exe. Nainštaluje druhú aplikáciu s oddelenými údajmi.",
-    "openStore": "Otvoriť Store"
+    "openStore": "Otvoriť Store",
+    "checksOffTitle": "Kontrola aktualizácií je vypnutá",
+    "checksOffDetail": "Server nastavuje FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Vypnuté nastavením servera."
   },
   "search": {
     "tab": "Search",

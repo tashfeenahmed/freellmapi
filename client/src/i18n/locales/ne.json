@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "सर्भरसम्म पुग्न सकिएन। यस पृष्ठमा तपाईंको काम सुरक्षित छ।"
   },
   "common": {
     "save": "बचत गर्नुहोस्",
@@ -180,14 +181,14 @@
     "updateNow": "अहिले अपडेट गर्नुहोस्",
     "updatingContainer": "नयाँ इमेज तानिँदै र पुनः सुरु हुँदैछ। FreeLLMAPI फर्केपछि यो पेज पुनः लोड हुन्छ।",
     "updateNowFailed": "अपडेटरले अनुरोध स्वीकार गरेन। watchtower कन्टेनर चलिरहेको छ कि छैन जाँच गर्नुहोस्।",
-    "updateNowTimeout": "५ मिनेटपछि पनि FreeLLMAPI पुनः सुरु भएको छैन। watchtower कन्टेनरका लगहरू हेर्नुहोस्।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "अहिले चल्न सक्ने मोडेलहरू मात्र देखाउनुहोस्",
-    "readyOnlyModelsHelp": "मोडेल सूची लोड गर्ने एपहरू, जस्तै Open WebUI, ले अहिले नै अनुरोध लिन सक्ने मोडेलहरू मात्र देख्नेछन्। मोडेल तयार हुनेबित्तिकै फेरि देखिन्छ। एपले अझै पनि पूरा सूची माग्न सक्छ।"
+    "readyOnlyModelsHelp": "मोडेल सूची लोड गर्ने एपहरू, जस्तै Open WebUI, ले अहिले नै अनुरोध लिन सक्ने मोडेलहरू मात्र देख्नेछन्। मोडेल तयार हुनेबित्तिकै फेरि देखिन्छ। एपले अझै पनि पूरा सूची माग्न सक्छ।",
+    "updateNowSlow": "सामान्यभन्दा बढी समय लाग्दैछ। सकिएपछि पृष्ठ फेरि लोड हुन्छ।"
   },
   "models": {
     "title": "नमूनाहरू",
@@ -325,7 +326,8 @@
     "egressTestFail": "प्रदायकमा पुग्न सकिएन: {reason}",
     "egressBadgeProxy": "प्रोक्सी",
     "egressAccordion": "प्रोक्सी सेटिङ",
-    "egressInheritShort": "पूर्वनिर्धारित ({route})"
+    "egressInheritShort": "पूर्वनिर्धारित ({route})",
+    "aliasMergeLoadFailed": "सुरक्षित उपनामहरू लोड गर्न सकिएन। सम्पादन गर्न फेरि लोड गर्नुहोस्।"
   },
   "strategies": {
     "explore": "नमापिएका मोडेलहरू अन्वेषण गर्नुहोस्",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "पालैपालो",
     "keySelectionHint": "एउटै प्रदायकका धेरै कुञ्जीमध्ये कसरी छान्ने। स्वतःले हालको पालो कायम राख्छ; सबैभन्दा कम बाँकीले अवलोकन गरिएको कोटा अनुसार कुञ्जीहरू क्रमबद्ध गर्छ र सबैभन्दा बढी बाँकी भएको कुञ्जी पहिले प्रयास गर्छ। पालैपालोले कुञ्जीहरू क्रमैसँग प्रयोग गर्छ, प्रत्येकमा एउटा अनुरोध।",
     "cooldownCeiling": "सबैभन्दा लामो स्वचालित कूलडाउन",
-    "cooldownCeilingHint": "राउटरका आफ्नै अनुमानले असफल हुँदै गरेको कुञ्जी र मोडेल जोडीलाई कति समयसम्म रोक्न सक्छ भन्ने सीमित गर्छ। भर्‍याङ सामान्यतया २ मिनेट, १० मिनेट, १ घण्टा, २४ घण्टा बढ्छ, र क्रेडिट वा तह त्रुटिले एक दिन रोक्छ। प्रदायकले बताएको पुनः प्रयास समय कहिल्यै छोटो पारिँदैन।",
+    "cooldownCeilingHint": "दर सीमाका विरामहरूमा मात्र लागू हुन्छ। राउटरका आफ्नै अनुमानले असफल हुँदै गरेको कुञ्जी र मोडेल जोडीलाई कति समयसम्म रोक्न सक्छ भन्ने सीमित गर्छ। भर्‍याङ सामान्यतया २ मिनेट, १० मिनेट, १ घण्टा, २४ घण्टा बढ्छ, र क्रेडिट वा तह त्रुटिले एक दिन रोक्छ। प्रदायकले बताएको पुनः प्रयास समय कहिल्यै छोटो पारिँदैन।",
     "cooldownCeilingDefault": "पूर्वनिर्धारित (२४ घण्टासम्म)",
     "cooldownCeiling10m": "१० मिनेट",
     "cooldownCeiling1h": "१ घण्टा",
@@ -790,7 +792,9 @@
     "modelRoutes": "आफ्नै मार्ग भएका मोडेलहरू",
     "modelRoutesHint": "यी मोडेलहरूले माथिका सेटिङ प्रयोग गर्दैनन्। मोडेलको पृष्ठमा परिवर्तन गर्नुहोस्।",
     "modelRoutesReset": "रिसेट",
-    "modelRoutesResetAll": "सबै रिसेट"
+    "modelRoutesResetAll": "सबै रिसेट",
+    "proxyInherited": "{source} बाट प्रयोगमा छ। यसलाई राख्न फिल्ड खाली छोड्नुहोस्।",
+    "proxyFromEnvLocked": "{source} सर्भरमा सेट छ र यो फिल्डभन्दा माथि छ।"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "अहिले धेरै मानिसहरू आफ्नो Wrapped बनाउँदैछन्। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
         "errorSend": "Wrapped सेवामा पुग्न सकिएन। आफ्नो जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।"
       }
-    }
+    },
+    "loadFailedTitle": "विश्लेषण लोड गर्न सकिएन",
+    "loadFailedDescription": "सर्भरले जवाफ दिएन। तपाईंको डेटा सुरक्षित छ।"
   },
   "logs": {
     "title": "लग",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "उच्च",
     "thinkingBudget": "सोचाइ बजेट",
     "errorTitle": "अनुरोध असफल भयो",
+    "saveFailed": "यो कुराकानी सेभ गर्न सकिएन।",
     "attach": "फाइलहरू संलग्न गर्नुहोस्",
     "addMenu": "Add files and tools",
     "attachTooMany": "तपाईं प्रति सन्देश {count} वटासम्म फाइल संलग्न गर्न सक्नुहुन्छ।",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "अहिले उपलब्ध छैन",
+    "unavailableHint": "बन्द, कुञ्जीविना, वा एकीकृत मोडेलको भाग। Fusion ले यिनलाई छाड्छ।",
+    "removeMember": "हटाउनुहोस्"
   },
   "premium": {
     "title": "प्रिमियम",
@@ -1419,7 +1429,10 @@
     "offline": "आफ्नो इन्टरनेट जडान जाँच गरी फेरि प्रयास गर्नुहोस्।",
     "storeTitle": "अपडेटहरू Microsoft Store बाट आउँछन्",
     "storeDetail": "सेटअप .exe प्रयोग नगर्नुहोस्। यसले छुट्टै डेटासहितको दोस्रो एप इन्स्टल गर्छ।",
-    "openStore": "Store खोल्नुहोस्"
+    "openStore": "Store खोल्नुहोस्",
+    "checksOffTitle": "अपडेट जाँच बन्द छ",
+    "checksOffDetail": "सर्भरमा FREELLMAPI_UPDATE_CHECK=off सेट छ।",
+    "checksOffSwitch": "सर्भर सेटिङले बन्द गरेको छ।"
   },
   "search": {
     "tab": "Search",

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "A sua conta não tem permissão para iniciar sessão neste painel.",
     "oidcErrorUnverifiedEmail": "O seu fornecedor de identidade tem de verificar o seu e-mail antes de iniciar sessão.",
     "oidcErrorNoAccount": "Não existe nenhuma conta correspondente e a criação automática está desativada.",
-    "oidcErrorFailed": "O início de sessão único falhou. Tente novamente."
+    "oidcErrorFailed": "O início de sessão único falhou. Tente novamente.",
+    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido."
   },
   "common": {
     "save": "Guardar",
@@ -180,14 +181,14 @@
     "updateNow": "Atualizar agora",
     "updatingContainer": "A transferir a nova imagem e a reiniciar. Esta página recarrega quando o FreeLLMAPI voltar.",
     "updateNowFailed": "O atualizador não aceitou o pedido. Verifique se o contentor watchtower está em execução.",
-    "updateNowTimeout": "O FreeLLMAPI não reiniciou ao fim de 5 minutos. Verifique os registos do contentor watchtower.",
     "injectSystemDate": "Data do sistema no prompt",
     "injectSystemDateHelp": "Adiciona a data UTC atual (YYYY-MM-DD) ao início do prompt do sistema para ajudar os modelos na pesquisa web. Ignorado se o cliente já incluir uma data.",
     "injectSystemDateOff": "Desativado",
     "injectSystemDateWebSearch": "Pesquisa web",
     "injectSystemDateAlways": "Sempre",
     "readyOnlyModels": "Listar só modelos que podem funcionar agora",
-    "readyOnlyModelsHelp": "As aplicações que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar um pedido agora. Um modelo volta a aparecer assim que puder. Uma aplicação pode continuar a pedir a lista completa."
+    "readyOnlyModelsHelp": "As aplicações que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar um pedido agora. Um modelo volta a aparecer assim que puder. Uma aplicação pode continuar a pedir a lista completa.",
+    "updateNowSlow": "Está a demorar mais do que o normal. A página recarrega quando terminar."
   },
   "models": {
     "title": "Modelos",
@@ -325,7 +326,8 @@
     "egressTestFail": "Não foi possível alcançar o fornecedor: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Definições de proxy",
-    "egressInheritShort": "Herdar ({route})"
+    "egressInheritShort": "Herdar ({route})",
+    "aliasMergeLoadFailed": "Não foi possível carregar os aliases guardados. Recarregue para os editar."
   },
   "strategies": {
     "explore": "Explorar modelos sem medições",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Rotativa",
     "keySelectionHint": "Como escolher entre várias chaves do mesmo fornecedor. Automática mantém a rotação atual; Menor restante ordena as chaves pela quota observada e tenta primeiro a que tem mais disponível. Rotativa usa as chaves à vez, um pedido para cada uma.",
     "cooldownCeiling": "Arrefecimento automático máximo",
-    "cooldownCeilingHint": "Limita durante quanto tempo as próprias estimativas do encaminhador podem afastar um par de chave e modelo com falhas. A escada sobe normalmente 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de escalão afastam durante um dia. Os tempos de nova tentativa indicados pelo fornecedor nunca são encurtados.",
+    "cooldownCeilingHint": "Aplica-se apenas a pausas por limite de taxa. Limita durante quanto tempo as próprias estimativas do encaminhador podem afastar um par de chave e modelo com falhas. A escada sobe normalmente 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de escalão afastam durante um dia. Os tempos de nova tentativa indicados pelo fornecedor nunca são encurtados.",
     "cooldownCeilingDefault": "Predefinição (até 24 h)",
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modelos com rota própria",
     "modelRoutesHint": "Estes modelos ignoram as definições acima. Altere na página do modelo.",
     "modelRoutesReset": "Repor",
-    "modelRoutesResetAll": "Repor todos"
+    "modelRoutesResetAll": "Repor todos",
+    "proxyInherited": "Em uso a partir de {source}. Deixe o campo vazio para o manter.",
+    "proxyFromEnvLocked": "{source} está definido no servidor e tem prioridade sobre este campo."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Muitas pessoas estão a criar o seu Wrapped agora. Tenta outra vez dentro de alguns minutos.",
         "errorSend": "Não foi possível contactar o serviço Wrapped. Verifica a tua ligação e tenta outra vez."
       }
-    }
+    },
+    "loadFailedTitle": "Não foi possível carregar as análises",
+    "loadFailedDescription": "O servidor não respondeu. Os seus dados estão seguros."
   },
   "logs": {
     "title": "Registos",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Alto",
     "thinkingBudget": "Orçamento de raciocínio",
     "errorTitle": "Pedido falhado",
+    "saveFailed": "Não foi possível guardar esta conversa.",
     "attach": "Anexar ficheiros",
     "addMenu": "Add files and tools",
     "attachTooMany": "Pode anexar até {count} ficheiros por mensagem.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponíveis agora",
+    "unavailableHint": "Desativados, sem chave ou parte de um modelo unificado. O Fusion ignora-os.",
+    "removeMember": "Remover"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Verifique a sua ligação à internet e tente novamente.",
     "storeTitle": "As atualizações chegam pela Microsoft Store",
     "storeDetail": "Não utilize o instalador .exe. Instala uma segunda app com dados separados.",
-    "openStore": "Abrir Store"
+    "openStore": "Abrir Store",
+    "checksOffTitle": "As verificações de atualizações estão desativadas",
+    "checksOffDetail": "O servidor define FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Desativado pela definição do servidor."
   },
   "search": {
     "tab": "Search",

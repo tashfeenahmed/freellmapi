@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Serverul nu poate fi accesat. Ce ai pe această pagină rămâne."
   },
   "common": {
     "save": "Salvează",
@@ -180,14 +181,14 @@
     "updateNow": "Actualizează acum",
     "updatingContainer": "Se descarcă noua imagine și se repornește. Pagina se reîncarcă când FreeLLMAPI revine.",
     "updateNowFailed": "Actualizatorul nu a acceptat cererea. Verifică dacă containerul watchtower rulează.",
-    "updateNowTimeout": "FreeLLMAPI nu a repornit după 5 minute. Verifică jurnalele containerului watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Afișează doar modelele care pot rula acum",
-    "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă."
+    "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă.",
+    "updateNowSlow": "Durează mai mult decât de obicei. Pagina se reîncarcă la final."
   },
   "models": {
     "title": "Modele",
@@ -325,7 +326,8 @@
     "egressTestFail": "Furnizorul nu poate fi atins: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Setări proxy",
-    "egressInheritShort": "Moștenește ({route})"
+    "egressInheritShort": "Moștenește ({route})",
+    "aliasMergeLoadFailed": "Aliasurile salvate nu s-au putut încărca. Reîncarcă pentru a le edita."
   },
   "strategies": {
     "explore": "Explorează modelele nemăsurate",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Pe rând",
     "keySelectionHint": "Cum se alege între mai multe chei ale aceluiași furnizor. Automat păstrează rotația actuală; Cel mai puțin rămas ordonează cheile după cota observată și o încearcă prima pe cea cu cel mai mult rămas. Pe rând folosește cheile una după alta, câte o cerere fiecare.",
     "cooldownCeiling": "Cea mai lungă răcire automată",
-    "cooldownCeilingHint": "Limitează cât timp pot propriile estimări ale routerului să suspende o pereche cheie și model care eșuează. Scara urcă în mod normal la 2 min, 10 min, 1 h, 24 h, iar erorile de credit sau de nivel suspendă pentru o zi. Timpii de reîncercare indicați de furnizor nu sunt niciodată scurtați.",
+    "cooldownCeilingHint": "Se aplică doar pauzelor cauzate de limitele de rată. Limitează cât timp pot propriile estimări ale routerului să suspende o pereche cheie și model care eșuează. Scara urcă în mod normal la 2 min, 10 min, 1 h, 24 h, iar erorile de credit sau de nivel suspendă pentru o zi. Timpii de reîncercare indicați de furnizor nu sunt niciodată scurtați.",
     "cooldownCeilingDefault": "Implicit (până la 24 h)",
     "cooldownCeiling10m": "10 minute",
     "cooldownCeiling1h": "1 oră",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modele cu rută proprie",
     "modelRoutesHint": "Aceste modele ignoră setările de mai sus. Modifică-le pe pagina modelului.",
     "modelRoutesReset": "Resetează",
-    "modelRoutesResetAll": "Resetează tot"
+    "modelRoutesResetAll": "Resetează tot",
+    "proxyInherited": "În uz din {source}. Lasă câmpul gol ca să îl păstrezi.",
+    "proxyFromEnvLocked": "{source} este setat pe server și are prioritate față de acest câmp."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Mulți oameni își creează acum Wrapped-ul. Încearcă din nou peste câteva minute.",
         "errorSend": "Nu s-a putut contacta serviciul Wrapped. Verifică conexiunea și încearcă din nou."
       }
-    }
+    },
+    "loadFailedTitle": "Analizele nu s-au putut încărca",
+    "loadFailedDescription": "Serverul nu a răspuns. Datele tale sunt în siguranță."
   },
   "logs": {
     "title": "Jurnale",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Ridicat",
     "thinkingBudget": "Buget de gândire",
     "errorTitle": "Cerere eșuată",
+    "saveFailed": "Conversația nu a putut fi salvată.",
     "attach": "Atașează fișiere",
     "addMenu": "Add files and tools",
     "attachTooMany": "Poți atașa cel mult {count} fișiere per mesaj.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponibile acum",
+    "unavailableHint": "Oprite, fără cheie sau parte dintr-un model unificat. Fusion le sare.",
+    "removeMember": "Elimină"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Verifică conexiunea la internet și încearcă din nou.",
     "storeTitle": "Actualizările vin din Microsoft Store",
     "storeDetail": "Nu folosiți programul de instalare .exe. Acesta instalează a doua aplicație, cu date separate.",
-    "openStore": "Deschide Store"
+    "openStore": "Deschide Store",
+    "checksOffTitle": "Verificarea actualizărilor este oprită",
+    "checksOffDetail": "Serverul are FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Oprit de setarea serverului."
   },
   "search": {
     "tab": "Search",

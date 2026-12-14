@@ -445,8 +445,8 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
   // are). Same bench as recordAuthFailure, not the day-long tier bench.
   if (isKeyAuthError(err)) return { durationMs: AUTH_FAILURE_COOLDOWN_MS, source: 'heuristic' };
   // Before the model-forbidden check: a suspended account is a 403 too, but
-  // it is the KEY that is out, for as long as an empty balance would be — and
-  // under the same operator ceiling (#952).
+  // it is the KEY that is out, for as long as an empty balance would be, and
+  // likewise not capped by the operator ceiling (#2400).
   if (isAccountSuspendedError(err)) return { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' };
   if (isModelAccessForbiddenError(err)) return { durationMs: getModelForbiddenCooldownMs(), source: 'tier' };
   if (isDailyQuotaExhaustedError(err)) {
@@ -916,6 +916,11 @@ export interface AttemptRecord {
 export function classifyAttemptError(err: any): AttemptErrorClass {
   if (isKeyAuthError(err)) return 'auth';
   if (isPaymentRequiredError(err)) return 'out_of_credits';
+  // A suspended key or account (#2350) is benched until a known time like a
+  // tier 403, whatever status carried it: Groq's restricted organization is a
+  // 400, and booking it as provider_bad_request would blame the caller's
+  // request and mark the model as unable to take tools.
+  if (isAccountSuspendedError(err)) return 'forbidden';
   if (isDailyQuotaExhaustedError(err)) return 'daily_quota_exhausted';
   if (isModelNotFoundError(err)) return 'model_not_found';
   if (isModelAccessForbiddenError(err)) return 'forbidden';

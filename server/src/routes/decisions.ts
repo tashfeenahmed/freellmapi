@@ -54,13 +54,18 @@ decisionsRouter.post('/models/:id/test', async (req: Request, res: Response) => 
     res.status(400).json({ error: { message: 'Invalid model id' } });
     return;
   }
-  if (!listDecisionModels().some(m => m.id === id)) {
+  const target = listDecisionModels().find(m => m.id === id);
+  if (!target) {
     res.status(404).json({ error: { message: 'Decision model not found' } });
     return;
   }
   const started = Date.now();
   try {
-    const result = await runDecision(TEST_DECISION, { rowId: id, clientAgent: 'dashboard' });
+    const probe = target.platform === 'nyckel' ? {
+      state: 'This camera is excellent!',
+      questions: { answer: { type: 'choice' as const, instructions: 'Classify sentiment', criteria: { positive: null, negative: null, neutral: null } } },
+    } : TEST_DECISION;
+    const result = await runDecision(probe, { rowId: id, clientAgent: 'dashboard' });
     res.json({
       success: true,
       model: result.model,

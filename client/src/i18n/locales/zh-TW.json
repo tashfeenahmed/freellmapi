@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "你的帳號未被允許登入此儀表板。",
     "oidcErrorUnverifiedEmail": "登入前，身分提供者必須先驗證你的電子郵件地址。",
     "oidcErrorNoAccount": "沒有相符的帳號，且自動建立帳號已停用。",
-    "oidcErrorFailed": "單一登入失敗，請再試一次。"
+    "oidcErrorFailed": "單一登入失敗，請再試一次。",
+    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。"
   },
   "common": {
     "save": "儲存",
@@ -180,14 +181,14 @@
     "updateNow": "立即更新",
     "updatingContainer": "正在拉取新映像並重新啟動。FreeLLMAPI 恢復後此頁面會自動重新載入。",
     "updateNowFailed": "更新器未接受請求。請確認 watchtower 容器正在執行。",
-    "updateNowTimeout": "5 分鐘後 FreeLLMAPI 仍未重新啟動。請查看 watchtower 容器的記錄。",
     "injectSystemDate": "在系統提示詞中注入目前日期",
     "injectSystemDateHelp": "在系統提示詞前加入目前 UTC 日期（YYYY-MM-DD），協助模型搭配網路搜尋取得最新資訊。若呼叫端已包含日期則自動略過。建議選擇「關閉」或「網路搜尋」以維持提示詞快取。",
     "injectSystemDateOff": "關閉",
     "injectSystemDateWebSearch": "網路搜尋",
     "injectSystemDateAlways": "始終",
     "readyOnlyModels": "只列出目前可用的模型",
-    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。"
+    "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。",
+    "updateNowSlow": "耗時比平常久。完成後頁面會重新載入。"
   },
   "models": {
     "title": "模型",
@@ -325,7 +326,8 @@
     "egressTestFail": "無法連線到提供者：{reason}",
     "egressBadgeProxy": "代理",
     "egressAccordion": "代理設定",
-    "egressInheritShort": "繼承（{route}）"
+    "egressInheritShort": "繼承（{route}）",
+    "aliasMergeLoadFailed": "無法載入已儲存的別名。重新載入頁面後再編輯。"
   },
   "strategies": {
     "explore": "探索未測模型",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "輪詢",
     "keySelectionHint": "當同一供應商設定了多把金鑰時如何選擇。自動維持目前輪換；依剩餘額度會依觀測到的配額排序，優先使用剩餘最多的金鑰。輪詢依序輪流使用各把金鑰，每把金鑰一次請求。",
     "cooldownCeiling": "自動冷卻上限",
-    "cooldownCeilingHint": "限制路由器自身推測最多能將一組失敗的金鑰與模型停用多久。階梯通常為 2 分鐘、10 分鐘、1 小時、24 小時，餘額不足或等級限制錯誤會停用一天。供應商明確給出的重試時間不會被縮短。",
+    "cooldownCeilingHint": "僅適用於速率限制造成的冷卻。限制路由器自身推測最多能將一組失敗的金鑰與模型停用多久。階梯通常為 2 分鐘、10 分鐘、1 小時、24 小時，餘額不足或等級限制錯誤會停用一天。供應商明確給出的重試時間不會被縮短。",
     "cooldownCeilingDefault": "預設（最長 24 小時）",
     "cooldownCeiling10m": "10 分鐘",
     "cooldownCeiling1h": "1 小時",
@@ -790,7 +792,9 @@
     "modelRoutes": "使用獨立路由的模型",
     "modelRoutesHint": "這些模型不使用上方設定。請在模型頁面中變更。",
     "modelRoutesReset": "重設",
-    "modelRoutesResetAll": "全部重設"
+    "modelRoutesResetAll": "全部重設",
+    "proxyInherited": "目前使用來自 {source} 的代理。保持此欄為空即可繼續使用。",
+    "proxyFromEnvLocked": "伺服器設定了 {source}，它優先於此欄。"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "目前有很多人正在製作 Wrapped，請幾分鐘後再試。",
         "errorSend": "無法連線至 Wrapped 服務，請檢查網路連線後重試。"
       }
-    }
+    },
+    "loadFailedTitle": "無法載入分析資料",
+    "loadFailedDescription": "伺服器沒有回應。你的資料是安全的。"
   },
   "logs": {
     "title": "日誌",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考預算",
     "errorTitle": "請求失敗",
+    "saveFailed": "無法儲存此對話。",
     "attach": "附加檔案",
     "addMenu": "Add files and tools",
     "attachTooMany": "每則訊息最多可附加 {count} 個檔案。",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "搜尋模型…",
     "providerFilterLabel": "依供應商篩選",
     "providerAll": "全部供應商",
-    "noMatch": "沒有符合搜尋條件的模型。"
+    "noMatch": "沒有符合搜尋條件的模型。",
+    "unavailableTitle": "目前無法使用",
+    "unavailableHint": "已關閉、沒有金鑰，或已併入統一模型。Fusion 會略過它們。",
+    "removeMember": "移除"
   },
   "premium": {
     "title": "高級版",
@@ -1419,7 +1429,10 @@
     "offline": "請檢查網路連線後再試一次。",
     "storeTitle": "更新由 Microsoft Store 提供",
     "storeDetail": "請勿使用安裝程式 .exe。它會安裝第二個應用程式，資料彼此獨立。",
-    "openStore": "開啟市集"
+    "openStore": "開啟市集",
+    "checksOffTitle": "更新檢查已關閉",
+    "checksOffDetail": "伺服器設定了 FREELLMAPI_UPDATE_CHECK=off。",
+    "checksOffSwitch": "已被伺服器設定關閉。"
   },
   "search": {
     "tab": "Search",

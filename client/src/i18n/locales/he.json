@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "אין גישה לשרת. העבודה שלך בדף הזה נשמרת."
   },
   "common": {
     "save": "שמור",
@@ -180,14 +181,14 @@
     "updateNow": "עדכן עכשיו",
     "updatingContainer": "מושך את האימג׳ החדש ומפעיל מחדש. הדף ייטען מחדש כש-FreeLLMAPI יחזור.",
     "updateNowFailed": "המעדכן לא קיבל את הבקשה. ודאו שמכולת watchtower פועלת.",
-    "updateNowTimeout": "FreeLLMAPI לא הופעל מחדש אחרי 5 דקות. בדקו את היומנים של מכולת watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "להציג רק מודלים שיכולים לפעול עכשיו",
-    "readyOnlyModelsHelp": "אפליקציות שטוענות את רשימת המודלים, כמו Open WebUI, יראו רק מודלים שיכולים לקבל בקשה כרגע. מודל יופיע שוב ברגע שיוכל. אפליקציה עדיין יכולה לבקש את הרשימה המלאה."
+    "readyOnlyModelsHelp": "אפליקציות שטוענות את רשימת המודלים, כמו Open WebUI, יראו רק מודלים שיכולים לקבל בקשה כרגע. מודל יופיע שוב ברגע שיוכל. אפליקציה עדיין יכולה לבקש את הרשימה המלאה.",
+    "updateNowSlow": "זה לוקח יותר זמן מהרגיל. הדף ייטען מחדש בסיום."
   },
   "models": {
     "title": "דגמים",
@@ -325,7 +326,8 @@
     "egressTestFail": "לא ניתן להגיע לספק: {reason}",
     "egressBadgeProxy": "פרוקסי",
     "egressAccordion": "הגדרות פרוקסי",
-    "egressInheritShort": "ירושה ({route})"
+    "egressInheritShort": "ירושה ({route})",
+    "aliasMergeLoadFailed": "לא ניתן לטעון את הכינויים השמורים. טענו מחדש כדי לערוך אותם."
   },
   "strategies": {
     "explore": "חקירת דגמים שטרם נמדדו",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "לפי תור",
     "keySelectionHint": "כיצד לבחור בין כמה מפתחות של אותו ספק. אוטומטי שומר על הסבב הנוכחי; הכי מעט נותר מדרג את המפתחות לפי המכסה שנצפתה ומנסה תחילה את זה שנותר לו הכי הרבה. לפי תור משתמש במפתחות בזה אחר זה, בקשה אחת לכל מפתח.",
     "cooldownCeiling": "צינון אוטומטי מרבי",
-    "cooldownCeilingHint": "מגביל כמה זמן הניחושים של הנתב עצמו רשאים להשבית זוג מפתח ומודל שנכשל. הסולם עולה בדרך כלל 2 דק׳, 10 דק׳, שעה, 24 שעות, ושגיאות יתרה או דרגה משביתות ליום. זמני ניסיון חוזר שהספק מציין לעולם אינם מקוצרים.",
+    "cooldownCeilingHint": "חל רק על השהיות בגלל מגבלת קצב. מגביל כמה זמן הניחושים של הנתב עצמו רשאים להשבית זוג מפתח ומודל שנכשל. הסולם עולה בדרך כלל 2 דק׳, 10 דק׳, שעה, 24 שעות, ושגיאות יתרה או דרגה משביתות ליום. זמני ניסיון חוזר שהספק מציין לעולם אינם מקוצרים.",
     "cooldownCeilingDefault": "ברירת מחדל (עד 24 שעות)",
     "cooldownCeiling10m": "10 דקות",
     "cooldownCeiling1h": "שעה אחת",
@@ -790,7 +792,9 @@
     "modelRoutes": "מודלים עם נתיב משלהם",
     "modelRoutesHint": "מודלים אלה מתעלמים מההגדרות שלמעלה. שנו אותם בדף המודל.",
     "modelRoutesReset": "איפוס",
-    "modelRoutesResetAll": "איפוס הכול"
+    "modelRoutesResetAll": "איפוס הכול",
+    "proxyInherited": "בשימוש מתוך {source}. השאירו את השדה ריק כדי לשמור עליו.",
+    "proxyFromEnvLocked": "{source} מוגדר בשרת וגובר על השדה הזה."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "הרבה אנשים יוצרים עכשיו את ה-Wrapped שלהם. נסו שוב בעוד כמה דקות.",
         "errorSend": "לא ניתן להתחבר לשירות Wrapped. בדקו את החיבור ונסו שוב."
       }
-    }
+    },
+    "loadFailedTitle": "לא ניתן לטעון את הניתוח",
+    "loadFailedDescription": "השרת לא ענה. הנתונים שלך בטוחים."
   },
   "logs": {
     "title": "יומן",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "גבוה",
     "thinkingBudget": "תקציב חשיבה",
     "errorTitle": "הבקשה נכשלה",
+    "saveFailed": "לא ניתן היה לשמור את השיחה הזו.",
     "attach": "צירוף קבצים",
     "addMenu": "Add files and tools",
     "attachTooMany": "אפשר לצרף עד {count} קבצים בכל הודעה.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "לא זמינים כעת",
+    "unavailableHint": "כבויים, בלי מפתח, או חלק ממודל מאוחד. Fusion מדלג עליהם.",
+    "removeMember": "הסרה"
   },
   "premium": {
     "title": "פרימיום",
@@ -1419,7 +1429,10 @@
     "offline": "בדקו את החיבור לאינטרנט ונסו שוב.",
     "storeTitle": "העדכונים מגיעים מ-Microsoft Store",
     "storeDetail": "אל תשתמשו בקובץ ההתקנה ‎.exe. הוא מתקין אפליקציה שנייה עם נתונים נפרדים.",
-    "openStore": "פתיחת Store"
+    "openStore": "פתיחת Store",
+    "checksOffTitle": "בדיקת העדכונים כבויה",
+    "checksOffDetail": "השרת מגדיר FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "כובה על ידי הגדרת השרת."
   },
   "search": {
     "tab": "Search",

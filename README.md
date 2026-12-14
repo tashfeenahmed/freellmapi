@@ -568,6 +568,7 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/dung997tb"><img src="https://images.weserv.nl/?url=github.com/dung997tb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dung997tb" /></a>
 <a href="https://github.com/abdallahabdelkeremtmst565-hub"><img src="https://images.weserv.nl/?url=github.com/abdallahabdelkeremtmst565-hub.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@abdallahabdelkeremtmst565-hub" /></a>
 <a href="https://github.com/jchodev"><img src="https://images.weserv.nl/?url=github.com/jchodev.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@jchodev" /></a>
+<a href="https://github.com/Battlelamb"><img src="https://images.weserv.nl/?url=github.com/Battlelamb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Battlelamb" /></a>
 
 ## Disclaimer
 

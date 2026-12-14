@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ಸರ್ವರ್ ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ. ಈ ಪುಟದಲ್ಲಿನ ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಯುತ್ತದೆ."
   },
   "common": {
     "save": "ಉಳಿಸಿ",
@@ -180,14 +181,14 @@
     "updateNow": "ಈಗಲೇ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ",
     "updatingContainer": "ಹೊಸ ಇಮೇಜ್ ಎಳೆಯಲಾಗುತ್ತಿದೆ ಮತ್ತು ಮರುಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ. FreeLLMAPI ಮರಳಿದಾಗ ಈ ಪುಟ ಮರುಲೋಡ್ ಆಗುತ್ತದೆ.",
     "updateNowFailed": "ಅಪ್‌ಡೇಟರ್ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಲಿಲ್ಲ. watchtower ಕಂಟೇನರ್ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.",
-    "updateNowTimeout": "5 ನಿಮಿಷಗಳ ನಂತರವೂ FreeLLMAPI ಮರುಪ್ರಾರಂಭವಾಗಿಲ್ಲ. watchtower ಕಂಟೇನರ್ ಲಾಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ಈಗ ಚಲಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ",
-    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು."
+    "readyOnlyModelsHelp": "ಮಾದರಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡುವ ಆ್ಯಪ್‌ಗಳು, ಉದಾಹರಣೆಗೆ Open WebUI, ಈಗ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬಲ್ಲ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ನೋಡುತ್ತವೆ. ಮಾದರಿ ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ. ಆ್ಯಪ್ ಈಗಲೂ ಪೂರ್ಣ ಪಟ್ಟಿಯನ್ನು ಕೇಳಬಹುದು.",
+    "updateNowSlow": "ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ಮುಗಿದಾಗ ಪುಟ ಮರುಲೋಡ್ ಆಗುತ್ತದೆ."
   },
   "models": {
     "title": "ಮಾದರಿಗಳು",
@@ -325,7 +326,8 @@
     "egressTestFail": "ಪೂರೈಕೆದಾರರನ್ನು ತಲುಪಲು ಆಗಲಿಲ್ಲ: {reason}",
     "egressBadgeProxy": "ಪ್ರಾಕ್ಸಿ",
     "egressAccordion": "ಪ್ರಾಕ್ಸಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-    "egressInheritShort": "ಡೀಫಾಲ್ಟ್ ({route})"
+    "egressInheritShort": "ಡೀಫಾಲ್ಟ್ ({route})",
+    "aliasMergeLoadFailed": "ಉಳಿಸಿದ ಅಲಿಯಾಸ್‌ಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪಾದಿಸಲು ಮರುಲೋಡ್ ಮಾಡಿ."
   },
   "strategies": {
     "explore": "ಅಳೆಯದ ಮಾದರಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ಸರದಿಯಂತೆ",
     "keySelectionHint": "ಒಂದೇ ಪೂರೈಕೆದಾರರ ಹಲವು ಕೀಗಳ ನಡುವೆ ಹೇಗೆ ಆರಿಸುವುದು. ಸ್ವಯಂ ಪ್ರಸ್ತುತ ಸರದಿಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ; ಅತಿ ಕಡಿಮೆ ಉಳಿದಿರುವುದು ಗಮನಿಸಿದ ಕೋಟಾದ ಪ್ರಕಾರ ಕೀಗಳನ್ನು ಜೋಡಿಸಿ, ಹೆಚ್ಚು ಉಳಿದಿರುವ ಕೀಯನ್ನು ಮೊದಲು ಪ್ರಯತ್ನಿಸುತ್ತದೆ. ಸರದಿಯಂತೆ ಕೀಗಳನ್ನು ಒಂದರ ನಂತರ ಒಂದರಂತೆ ಬಳಸುತ್ತದೆ, ಪ್ರತಿಯೊಂದಕ್ಕೆ ಒಂದು ವಿನಂತಿ.",
     "cooldownCeiling": "ಗರಿಷ್ಠ ಸ್ವಯಂಚಾಲಿತ ಕೂಲ್‌ಡೌನ್",
-    "cooldownCeilingHint": "ರೂಟರ್‌ನ ಸ್ವಂತ ಊಹೆಗಳು ವಿಫಲವಾಗುತ್ತಿರುವ ಕೀ ಮತ್ತು ಮಾಡೆಲ್ ಜೋಡಿಯನ್ನು ಎಷ್ಟು ಕಾಲ ಬದಿಗಿಡಬಹುದು ಎಂಬುದನ್ನು ಮಿತಿಗೊಳಿಸುತ್ತದೆ. ಏಣಿ ಸಾಮಾನ್ಯವಾಗಿ 2 ನಿಮಿ, 10 ನಿಮಿ, 1 ಗಂ, 24 ಗಂ ಏರುತ್ತದೆ; ಕ್ರೆಡಿಟ್ ಅಥವಾ ಶ್ರೇಣಿ ದೋಷಗಳು ಒಂದು ದಿನ ಬದಿಗಿಡುತ್ತವೆ. ಪೂರೈಕೆದಾರ ತಿಳಿಸಿದ ಮರುಪ್ರಯತ್ನ ಸಮಯಗಳನ್ನು ಎಂದಿಗೂ ಕಡಿಮೆ ಮಾಡಲಾಗುವುದಿಲ್ಲ.",
+    "cooldownCeilingHint": "ದರ ಮಿತಿಯ ವಿರಾಮಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ. ರೂಟರ್‌ನ ಸ್ವಂತ ಊಹೆಗಳು ವಿಫಲವಾಗುತ್ತಿರುವ ಕೀ ಮತ್ತು ಮಾಡೆಲ್ ಜೋಡಿಯನ್ನು ಎಷ್ಟು ಕಾಲ ಬದಿಗಿಡಬಹುದು ಎಂಬುದನ್ನು ಮಿತಿಗೊಳಿಸುತ್ತದೆ. ಏಣಿ ಸಾಮಾನ್ಯವಾಗಿ 2 ನಿಮಿ, 10 ನಿಮಿ, 1 ಗಂ, 24 ಗಂ ಏರುತ್ತದೆ; ಕ್ರೆಡಿಟ್ ಅಥವಾ ಶ್ರೇಣಿ ದೋಷಗಳು ಒಂದು ದಿನ ಬದಿಗಿಡುತ್ತವೆ. ಪೂರೈಕೆದಾರ ತಿಳಿಸಿದ ಮರುಪ್ರಯತ್ನ ಸಮಯಗಳನ್ನು ಎಂದಿಗೂ ಕಡಿಮೆ ಮಾಡಲಾಗುವುದಿಲ್ಲ.",
     "cooldownCeilingDefault": "ಡೀಫಾಲ್ಟ್ (24 ಗಂಟೆಗಳವರೆಗೆ)",
     "cooldownCeiling10m": "10 ನಿಮಿಷಗಳು",
     "cooldownCeiling1h": "1 ಗಂಟೆ",
@@ -790,7 +792,9 @@
     "modelRoutes": "ಸ್ವಂತ ಮಾರ್ಗವಿರುವ ಮಾದರಿಗಳು",
     "modelRoutesHint": "ಈ ಮಾದರಿಗಳು ಮೇಲಿನ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ. ಮಾದರಿಯ ಪುಟದಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
     "modelRoutesReset": "ಮರುಹೊಂದಿಸಿ",
-    "modelRoutesResetAll": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ"
+    "modelRoutesResetAll": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ",
+    "proxyInherited": "{source} ನಿಂದ ಬಳಕೆಯಲ್ಲಿದೆ. ಅದನ್ನು ಉಳಿಸಲು ಕ್ಷೇತ್ರವನ್ನು ಖಾಲಿ ಬಿಡಿ.",
+    "proxyFromEnvLocked": "{source} ಸರ್ವರ್‌ನಲ್ಲಿ ಹೊಂದಿಸಲಾಗಿದೆ ಮತ್ತು ಈ ಕ್ಷೇತ್ರಕ್ಕಿಂತ ಮೇಲುಗೈ ಪಡೆಯುತ್ತದೆ."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ಈಗ ಹಲವರು ತಮ್ಮ Wrapped ತಯಾರಿಸುತ್ತಿದ್ದಾರೆ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "errorSend": "Wrapped ಸೇವೆಯನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
       }
-    }
+    },
+    "loadFailedTitle": "ವಿಶ್ಲೇಷಣೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ",
+    "loadFailedDescription": "ಸರ್ವರ್ ಉತ್ತರಿಸಲಿಲ್ಲ. ನಿಮ್ಮ ಡೇಟಾ ಸುರಕ್ಷಿತವಾಗಿದೆ."
   },
   "logs": {
     "title": "ಲಾಗ್‌ಗಳು",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ಹೆಚ್ಚು",
     "thinkingBudget": "ಯೋಚನೆಯ ಬಜೆಟ್",
     "errorTitle": "ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ",
+    "saveFailed": "ಈ ಸಂಭಾಷಣೆಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.",
     "attach": "ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಿ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ ನೀವು ಗರಿಷ್ಠ {count} ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ಈಗ ಲಭ್ಯವಿಲ್ಲ",
+    "unavailableHint": "ಆಫ್ ಆಗಿವೆ, ಕೀ ಇಲ್ಲ, ಅಥವಾ ಏಕೀಕೃತ ಮಾದರಿಯ ಭಾಗ. Fusion ಇವುಗಳನ್ನು ಬಿಟ್ಟುಬಿಡುತ್ತದೆ.",
+    "removeMember": "ತೆಗೆದುಹಾಕಿ"
   },
   "premium": {
     "title": "ಪ್ರೀಮಿಯಂ",
@@ -1419,7 +1429,10 @@
     "offline": "ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "storeTitle": "ಅಪ್‌ಡೇಟ್‌ಗಳು Microsoft Store ನಿಂದ ಬರುತ್ತವೆ",
     "storeDetail": "ಸೆಟಪ್ .exe ಬಳಸಬೇಡಿ. ಅದು ಬೇರೆ ಡೇಟಾದೊಂದಿಗೆ ಎರಡನೇ ಆ್ಯಪ್ ಅನ್ನು ಸ್ಥಾಪಿಸುತ್ತದೆ.",
-    "openStore": "Store ತೆರೆಯಿರಿ"
+    "openStore": "Store ತೆರೆಯಿರಿ",
+    "checksOffTitle": "ಅಪ್‌ಡೇಟ್ ಪರಿಶೀಲನೆ ಆಫ್ ಆಗಿದೆ",
+    "checksOffDetail": "ಸರ್ವರ್‌ನಲ್ಲಿ FREELLMAPI_UPDATE_CHECK=off ಹೊಂದಿಸಲಾಗಿದೆ.",
+    "checksOffSwitch": "ಸರ್ವರ್ ಸೆಟ್ಟಿಂಗ್ ಇದನ್ನು ಆಫ್ ಮಾಡಿದೆ."
   },
   "search": {
     "tab": "Search",

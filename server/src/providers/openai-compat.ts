@@ -184,6 +184,36 @@ export function isMaxTokensUnsupportedError(
 }
 
 /**
+ * Detect a 400 where the upstream rejects a replayed assistant
+ * `reasoning_content` as an unknown field. Groq answers `property
+ * 'reasoning_content' is unsupported` (also when reached through a relay such
+ * as SilvR, #2394), Cerebras the same with a `messages.N.assistant.` prefix,
+ * and 1min.ai `Unrecognized key: "reasoning_content"` (#2315). A message that
+ * asks for the field (DeepSeek-style "required") does not match.
+ */
+export function isReasoningReplayUnsupportedError(
+  status: number,
+  errBody: unknown,
+  fallbackText = '',
+): boolean {
+  if (status !== 400) return false;
+  const e = (errBody as { error?: { message?: unknown } } | null)?.error;
+  const rawText = [typeof e?.message === 'string' ? e.message : '', fallbackText].join(' ').toLowerCase();
+  return /reasoning_content'? is unsupported|unrecognized key:? "?reasoning_content/.test(rawText);
+}
+
+/** The messages with every assistant `reasoning_content` removed, or null when
+ * none carries one (so a retry can never repeat). Does not mutate the input. */
+function withoutReasoningReplay(messages: ChatMessage[]): ChatMessage[] | null {
+  if (!messages.some(m => m.role === 'assistant' && m.reasoning_content !== undefined)) return null;
+  return messages.map((m) => {
+    if (m.role !== 'assistant' || m.reasoning_content === undefined) return m;
+    const { reasoning_content: _reasoning, ...rest } = m;
+    return rest;
+  });
+}
+
+/**
  * Generic provider for platforms that use an OpenAI-compatible API.
  * Covers: Groq, Cerebras, NVIDIA NIM, Mistral, OpenRouter,
  * GitHub Models, Fireworks AI.
@@ -358,6 +388,8 @@ export class OpenAICompatProvider extends BaseProvider {
   /** Requesty's Leanstral route rejects greedy sampling when temperature=0.
    * Omitting that value and supplying a neutral top_p keeps the caller's intent
    * deterministic enough while using the provider's supported sampling path. */
+  protected requestIdentity(_options?: CompletionOptions): Record<string, string> { return {}; }
+
   protected samplingForModel(modelId: string, options?: CompletionOptions): {
     temperature: number | undefined;
     topP: number | undefined;
@@ -509,6 +541,7 @@ export class OpenAICompatProvider extends BaseProvider {
         tool_choice: options?.tool_choice,
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
+        ...this.requestIdentity(options),
         stream: false,
       }),
       // 'request' bounds: the deadline covers the body read too, so a 200
@@ -544,6 +577,11 @@ export class OpenAICompatProvider extends BaseProvider {
       if ('max_tokens' in maxTokensField && isMaxTokensUnsupportedError(res.status, err, errText)) {
         console.log(`[${this.name}] 400 on max_tokens; retrying with max_completion_tokens (#2056)`);
         return this.chatCompletionInternal(apiKey, messages, modelId, options, quotaContext, true);
+      }
+      const withoutReplay = isReasoningReplayUnsupportedError(res.status, err, errText) ? withoutReasoningReplay(messages) : null;
+      if (withoutReplay) {
+        console.log(`[${this.name}] 400 on replayed reasoning_content; retrying without it (#2394)`);
+        return this.chatCompletionInternal(apiKey, withoutReplay, modelId, options, quotaContext, forceMaxCompletionTokens);
       }
       const retry = this.pinnedToolChoiceRetryFor(res.status, options);
       if (retry) return this.chatCompletionInternal(apiKey, messages, modelId, retry, quotaContext, forceMaxCompletionTokens);
@@ -672,6 +710,7 @@ export class OpenAICompatProvider extends BaseProvider {
         tool_choice: options?.tool_choice,
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
+        ...this.requestIdentity(options),
         stream: true,
         stream_options: options?.stream_options,
       }),
@@ -703,6 +742,12 @@ export class OpenAICompatProvider extends BaseProvider {
       if ('max_tokens' in maxTokensField && isMaxTokensUnsupportedError(res.status, err, errText)) {
         console.log(`[${this.name}] 400 on max_tokens; retrying with max_completion_tokens (stream, #2056)`);
         yield* this.streamChatCompletionInternal(apiKey, messages, modelId, options, quotaContext, true);
+        return;
+      }
+      const withoutReplay = isReasoningReplayUnsupportedError(res.status, err, errText) ? withoutReasoningReplay(messages) : null;
+      if (withoutReplay) {
+        console.log(`[${this.name}] 400 on replayed reasoning_content; retrying without it (stream, #2394)`);
+        yield* this.streamChatCompletionInternal(apiKey, withoutReplay, modelId, options, quotaContext, forceMaxCompletionTokens);
         return;
       }
       const retry = this.pinnedToolChoiceRetryFor(res.status, options);

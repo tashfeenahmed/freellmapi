@@ -16,12 +16,23 @@ import { proxyHost } from '@/lib/model-egress'
 import { providerLabel, type FallbackEntry } from '@/lib/routing'
 
 interface ProxySettings {
+  /** The proxy in effect, which may come from the environment or the OS. */
   proxyUrl: string
+  /** Only what the dashboard saved. Older servers do not send it. */
+  storedProxyUrl?: string
+  /** Where `proxyUrl` comes from: 'dashboard', 'PROXY_URL', 'HTTPS_PROXY', 'system(macOS)', 'none'. */
+  proxySource?: string
   proxyMode: ProxyMode
   fetchRelayTokenConfigured: boolean
   enabled: boolean
   bypassPlatforms: string[]
   active: boolean
+}
+
+/** The value the URL field edits: the saved setting, never an inherited proxy.
+ *  An older server sends only the effective URL, which is the best there is. */
+function storedUrl(settings: ProxySettings): string {
+  return settings.storedProxyUrl ?? settings.proxyUrl
 }
 
 /** Host of a probe target, for display. Falls back to the raw value so a
@@ -71,10 +82,10 @@ export function ProxySettingsSection() {
   // in between (controlled input).
   useEffect(() => {
     if (data) {
-      setProxyUrl(data.proxyUrl)
+      setProxyUrl(storedUrl(data))
       setProxyMode(data.proxyMode)
     }
-  }, [data?.proxyUrl, data?.proxyMode])
+  }, [data?.proxyUrl, data?.storedProxyUrl, data?.proxyMode])
 
   const saveProxy = useMutation({
     meta: { silenceToast: true },
@@ -82,7 +93,7 @@ export function ProxySettingsSection() {
       apiFetch<ProxySettings>('/api/settings/proxy', { method: 'PUT', body: JSON.stringify(body) }),
     onSuccess: (result: ProxySettings) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-url'] })
-      setProxyUrl(result.proxyUrl)
+      setProxyUrl(storedUrl(result))
       setProxyMode(result.proxyMode)
       setFetchRelayToken('')
       setFetchRelayTokenChanged(false)
@@ -99,12 +110,22 @@ export function ProxySettingsSection() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (!data) return
+    // Send only what the person changed. Sending the field back unchanged
+    // would turn an inherited HTTPS_PROXY, ALL_PROXY or OS proxy into the
+    // saved dashboard setting, which then outranks the environment (#2384).
     saveProxy.mutate({
-      proxyUrl,
-      proxyMode,
+      ...(proxyUrl.trim() !== storedUrl(data) ? { proxyUrl } : {}),
+      ...(proxyMode !== data.proxyMode ? { proxyMode } : {}),
       ...(fetchRelayTokenChanged ? { fetchRelayToken } : {}),
     })
   }
+
+  // A proxy in use that the dashboard did not save: show it as a hint, not as
+  // a value in the field. PROXY_URL wins over the field, so say that instead.
+  const inheritedSource = data?.proxySource && data.proxySource !== 'dashboard' && data.proxySource !== 'none' && data.proxyUrl
+    ? data.proxySource
+    : null
 
   const enabled = data?.enabled ?? true
   const active = data?.active ?? false
@@ -170,8 +191,9 @@ export function ProxySettingsSection() {
             <Input
               value={proxyUrl}
               onChange={e => setProxyUrl(e.target.value)}
-              placeholder={proxyMode === 'fetch-relay' ? 'https://relay.example.workers.dev' : 'socks5://127.0.0.1:1080'}
+              placeholder={inheritedSource ? data?.proxyUrl : proxyMode === 'fetch-relay' ? 'https://relay.example.workers.dev' : 'socks5://127.0.0.1:1080'}
               className="font-mono text-xs"
+              aria-describedby={inheritedSource ? 'proxy-inherited' : undefined}
             />
           </div>
           {proxyMode === 'fetch-relay' && (
@@ -203,10 +225,18 @@ export function ProxySettingsSection() {
           >
             {testProxy.isPending ? t('keys.testingProxy') : t('keys.testProxy')}
           </Button>
-          <Button type="submit" size="sm" disabled={saveProxy.isPending}>
+          <Button type="submit" size="sm" disabled={saveProxy.isPending || !data}>
             {saveProxy.isPending ? t('keys.savingProxy') : t('keys.saveProxy')}
           </Button>
         </form>
+      )}
+
+      {!isError && inheritedSource && (
+        <p id="proxy-inherited" className="mt-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          {inheritedSource === 'PROXY_URL'
+            ? t('keys.proxyFromEnvLocked', { source: inheritedSource })
+            : t('keys.proxyInherited', { source: inheritedSource })}
+        </p>
       )}
 
       {testProxy.isSuccess && (

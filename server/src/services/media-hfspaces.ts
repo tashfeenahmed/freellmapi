@@ -4,6 +4,7 @@ import { MediaError, sniffImageMime, type ImageParams, type VideoParams } from '
 
 type Route = { kind: 'image' | 'video'; space: string; host: string; endpoint: string; size: string; inputs: (prompt: string) => unknown[] };
 const routes = new Map<string, Route>([
+  ['black-forest-labs/flux-3-image-klein', {kind:'image', space:'black-forest-labs/flux-3-image-klein', host:'black-forest-labs-flux-3-image-klein.hf.space', endpoint:'image', size:'1024x1024', inputs: p => [p]}],
   ['Tongyi-MAI/Z-Image-Turbo', {kind:'image', space:'Tongyi-MAI/Z-Image-Turbo', host:'tongyi-mai-z-image-turbo.hf.space', endpoint:'generate', size:'1024x1024',
     inputs: p => [p,'1024x1024 ( 1:1 )',42,8,3,true,[]]}],
   ['black-forest-labs/FLUX.2-klein-4B', {kind:'image', space:'black-forest-labs/FLUX.2-klein-4B', host:'black-forest-labs-flux-2-klein-4b.hf.space', endpoint:'infer', size:'512x512',

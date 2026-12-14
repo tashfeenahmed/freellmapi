@@ -3,8 +3,8 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 // #952 / #1049: an operator ceiling on the router's OWN cooldown guesses. Relay
 // endpoints emit "busy" / "insufficient balance" for transient reasons, and a
 // few of those per key used to walk a whole pool onto 24h benches. The ceiling
-// caps the escalation ladder and the day-long 402/403 benches, but must never
-// shorten a provider-stated retry time — that one is a fact, not a guess.
+// caps the escalation ladder, but must never shorten a provider-stated retry
+// time (a fact, not a guess) or the terminal 402/403 benches (#2400).
 
 import { initDb, getSetting, setSetting } from '../../db/index.js';
 import { cooldownDecisionForError } from '../../lib/fallback-loop.js';
@@ -67,12 +67,21 @@ describe('cooldown ceiling (#952)', () => {
     expect(getNextCooldownDuration(r.platform, r.modelId, r.keyId)).toBe(10 * MINUTE);
   });
 
-  it('caps the 402 and 403 day-long benches, keeping their provenance', () => {
-    setCooldownCeilingMs(6 * HOUR);
+  // #2400: a 10-minute ceiling turned the 402/403 day bench into 10 minutes,
+  // so a key that needs a top-up was retried about 144 times a day.
+  it('does not cap the 402 and 403 day-long benches', () => {
+    setCooldownCeilingMs(10 * MINUTE);
+    expect(getPaymentRequiredCooldownMs()).toBe(DAY);
+    expect(getModelForbiddenCooldownMs()).toBe(DAY);
     const credit = cooldownDecisionForError(route(), err402());
-    expect(credit).toEqual({ durationMs: 6 * HOUR, source: 'credit' });
+    expect(credit).toEqual({ durationMs: DAY, source: 'credit' });
     const tier = cooldownDecisionForError(route(), err403());
-    expect(tier).toEqual({ durationMs: 6 * HOUR, source: 'tier' });
+    expect(tier).toEqual({ durationMs: DAY, source: 'tier' });
+    // The ladder is still capped in the same configuration.
+    const r = route();
+    getNextCooldownDuration(r.platform, r.modelId, r.keyId);
+    getNextCooldownDuration(r.platform, r.modelId, r.keyId);
+    expect(getNextCooldownDuration(r.platform, r.modelId, r.keyId)).toBe(10 * MINUTE);
   });
 
   it('never shortens a provider-stated Retry-After', () => {

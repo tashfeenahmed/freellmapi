@@ -949,15 +949,17 @@ const COOLDOWN_DURATIONS = [
 ];
 
 // ── Operator ceiling on automatic cooldowns (#952, #1049) ────────────────────
-// The ladder above and the day-long 402/403 benches below assume a provider
-// whose failures mean what they say. Relay endpoints often don't: a "busy" or
-// "insufficient balance" blip clears in minutes, yet a handful of them per key
-// walked every key+model pair of a pool onto a 24h bench with no way back but
-// the per-key reset button. `routing_cooldown_ceiling_ms` caps how long OUR
-// guesses may bench a route. It never shortens a provider-stated retry time
-// (Retry-After, daily-quota reset): those are facts, and re-hammering a
-// provider that told us when to come back would only burn quota. Unset =
-// unchanged behaviour (the ladder tops out at a day).
+// The ladder above assumes a provider whose 429s mean what they say. Relay
+// endpoints often don't: a "busy" blip clears in minutes, yet a handful of them
+// per key walked every key+model pair of a pool onto a 24h bench with no way
+// back but the per-key reset button. `routing_cooldown_ceiling_ms` caps how
+// long OUR rate-limit guesses may bench a route. It never shortens a
+// provider-stated retry time (Retry-After, daily-quota reset): those are facts,
+// and re-hammering a provider that told us when to come back would only burn
+// quota. Nor does it shorten the terminal 402/403 benches below (#2400): out of
+// credits or off-tier needs a top-up or a plan change, and a 10-minute cap had
+// such a key retried about 144 times a day. Unset = unchanged behaviour (the
+// ladder tops out at a day).
 export const COOLDOWN_CEILING_KEY = 'routing_cooldown_ceiling_ms';
 export const MIN_COOLDOWN_CEILING_MS = MINUTE;
 export const MAX_COOLDOWN_CEILING_MS = DAY;
@@ -986,7 +988,8 @@ export function setCooldownCeilingMs(value: number | null): void {
   setSetting(COOLDOWN_CEILING_KEY, String(value));
 }
 
-/** Apply the operator ceiling to one of OUR heuristic bench durations. */
+/** Apply the operator ceiling to one of OUR heuristic rate-limit bench
+ *  durations. Not for the terminal 402/403 benches (#2400). */
 export function capCooldownMs(durationMs: number): number {
   const ceiling = getCooldownCeilingMs();
   return ceiling === null ? durationMs : Math.min(durationMs, ceiling);
@@ -1027,9 +1030,10 @@ const UNKNOWN_LIMIT_MAX_COOLDOWN_MS = 10 * MINUTE;
 // on the next 402 after expiry if still unpaid; a restart re-benches on first hit.
 export const PAYMENT_REQUIRED_COOLDOWN_MS = DAY;
 
-/** The 402 bench with the operator ceiling applied (#952). */
+/** The 402 bench. The operator ceiling does not apply (#2400): it bounds
+ *  rate-limit guesses, and an empty balance will not refill in minutes. */
 export function getPaymentRequiredCooldownMs(): number {
-  return capCooldownMs(PAYMENT_REQUIRED_COOLDOWN_MS);
+  return PAYMENT_REQUIRED_COOLDOWN_MS;
 }
 
 // Long cooldown for a 403 Forbidden on a key that already passed validateKey
@@ -1040,9 +1044,10 @@ export function getPaymentRequiredCooldownMs(): number {
 // the router fail over to a model the key can actually serve. See issue #256.
 export const MODEL_FORBIDDEN_COOLDOWN_MS = DAY;
 
-/** The 403 tier bench with the operator ceiling applied (#952). */
+/** The 403 tier bench. Like the 402 bench, not capped by the operator
+ *  ceiling (#2400): a key's tier does not change within minutes. */
 export function getModelForbiddenCooldownMs(): number {
-  return capCooldownMs(MODEL_FORBIDDEN_COOLDOWN_MS);
+  return MODEL_FORBIDDEN_COOLDOWN_MS;
 }
 
 // When RPD/TPD limits are NULL (provider's published daily quota is unknown or

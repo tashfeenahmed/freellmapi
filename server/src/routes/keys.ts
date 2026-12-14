@@ -1,4 +1,6 @@
+import { specialistKeyError } from '../providers/cloudinary-nyckel.js';
 import { speechFlowCredentials } from '../providers/speechflow.js';
+import { jamaiHeaders } from '../providers/jamai.js';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
@@ -88,6 +90,8 @@ const PLATFORMS = [
   'hfspaces',
   'varosity',
   'speechflow',
+  'cloudinary',
+  'nyckel',
   'sttai',
   'meldport',
   'rime',
@@ -98,6 +102,7 @@ const PLATFORMS = [
   'freeinference',
   'meganova',
   'munito',
+  'kado',
   'voidai',
   'roboflow',
   'freemodel',
@@ -870,6 +875,8 @@ keysRouter.post('/', (req: Request, res: Response) => {
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
 
+  const formatError = specialistKeyError(platform, rawKey);
+  if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
   if (platform === 'speechflow' && !speechFlowCredentials(rawKey)) {
     res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
     return;
@@ -2006,6 +2013,24 @@ keysRouter.patch('/platform/:platform', (req: Request, res: Response) => {
   res.json({ success: true, enabled, updatedKeys: result.changes });
 });
 
+/**
+ * The JamAI credential a PATCH should store (#2384). JamAI keys are stored as
+ * `proj_…:jamai_pat_…`, but the dashboard's edit dialog has one field and sends
+ * only the PAT; storing that alone left a key that could no longer
+ * authenticate. A bare PAT (no colon: a project id never holds one) therefore
+ * keeps the stored project id. A value that still does not form a complete
+ * credential is refused rather than stored broken.
+ */
+function mergeJamaiKey(key: string, storedKey: string | null): string | null {
+  const complete = (value: string): boolean => {
+    try { jamaiHeaders(value); return true; } catch { return false; }
+  };
+  if (complete(key)) return key;
+  if (key.includes(':') || !storedKey || !complete(storedKey)) return null;
+  const candidate = `${storedKey.slice(0, storedKey.indexOf(':'))}:${key}`;
+  return complete(candidate) ? candidate : null;
+}
+
 // Update key (toggle enable/disable or edit label)
 keysRouter.patch('/:id', (req: Request, res: Response) => {
   const id = parseInt(req.params.id as string, 10);
@@ -2024,6 +2049,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   const updates: string[] = [];
   const values: (string | number | null)[] = [];
   let changedKey: string | undefined;
+  let finalKey: string | undefined;
 
   if (key !== undefined) {
     const db = getDb();
@@ -2036,6 +2062,8 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
     // Key-optional platforms (Kilo, OVH, AI Horde) accept a real key here like
     // any other provider: it replaces the anonymous sentinel (#1331).
 
+    const formatError = specialistKeyError(stored.platform, key);
+    if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
     if (stored.platform === 'speechflow' && !speechFlowCredentials(key)) {
       res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
       return;
@@ -2048,12 +2076,23 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
       }
     }
 
+    let storedKey: string | null = null;
     try {
-      if (decrypt(stored.encrypted_key, stored.iv, stored.auth_tag) !== key) changedKey = key;
+      storedKey = decrypt(stored.encrypted_key, stored.iv, stored.auth_tag);
     } catch {
       // An undecryptable old credential is still replaceable.
-      changedKey = key;
     }
+
+    finalKey = key;
+    if (stored.platform === 'jamai') {
+      const merged = mergeJamaiKey(key, storedKey);
+      if (merged === null) {
+        res.status(400).json({ error: { message: 'JamAI key must be "project_id:PAT" (proj_…:jamai_pat_…), or a PAT alone to keep the saved project ID' } });
+        return;
+      }
+      finalKey = merged;
+    }
+    if (storedKey !== finalKey) changedKey = finalKey;
   }
 
   if (enabled !== undefined) {
@@ -2133,7 +2172,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   if (enabled !== undefined) response.enabled = enabled;
   if (label !== undefined) response.label = label;
   if (proxyUrl !== undefined) response.maskedProxyUrl = maskProxyUrl(proxyUrl);
-  if (key !== undefined) response.maskedKey = maskKey(key);
+  if (finalKey !== undefined) response.maskedKey = maskKey(finalKey);
   if (modelScope !== undefined) response.modelScope = scopeIds.length > 0 ? scopeIds : null;
   if (groupLabel !== undefined) response.groupLabel = normalizeGroupLabel(groupLabel);
   res.json(response);

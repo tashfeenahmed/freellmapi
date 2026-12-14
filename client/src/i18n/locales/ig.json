@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Enweghị ike iru sava. Ọrụ gị na peeji a ka dị."
   },
   "common": {
     "save": "Chekwa",
@@ -180,14 +181,14 @@
     "updateNow": "Melite ugbu a",
     "updatingContainer": "Na-adọta onyonyo ọhụrụ ma na-amalitegharị. Ibe a ga-ebugharị mgbe FreeLLMAPI lọghachiri.",
     "updateNowFailed": "Onye mmelite anabataghị arịrịọ ahụ. Lelee ma akpa watchtower na-arụ ọrụ.",
-    "updateNowTimeout": "FreeLLMAPI amalitegharịbeghị mgbe nkeji 5 gachara. Lelee ndekọ akpa watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Gosipụta naanị ụdị nwere ike ịrụ ọrụ ugbu a",
-    "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu."
+    "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu.",
+    "updateNowSlow": "Ọ na-ewe oge karịa ka ọ na-adị. Peeji ga-ebugharị mgbe o mechara."
   },
   "models": {
     "title": "Ụdị",
@@ -325,7 +326,8 @@
     "egressTestFail": "Enweghị ike iru onye na-enye: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Ntọala proxy",
-    "egressInheritShort": "Ndabara ({route})"
+    "egressInheritShort": "Ndabara ({route})",
+    "aliasMergeLoadFailed": "Enweghị ike ibunye aha ọzọ echekwara. Bugharịa ka i dezie ha."
   },
   "strategies": {
     "explore": "Nyochaa ụdị a na-atụbeghị",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "N'usoro",
     "keySelectionHint": "Otú e si ahọrọ n'etiti ọtụtụ igodo nke otu onye na-eweta. Akpaghị aka na-edobe ntụgharị dị ugbu a; Nke fọdụrụ kacha nta na-ahazi igodo site na oke a hụrụ ma nwaa nke fọdụrụ nke kacha ukwuu mbụ. N'usoro na-eji igodo otu otu, otu arịrịọ maka nke ọ bụla.",
     "cooldownCeiling": "Oge ijụ oyi akpaka kacha ogologo",
-    "cooldownCeilingHint": "Ọ na-egbochi ogologo oge nchepụta nke onye na-eduzi n'onwe ya nwere ike iwepụ igodo na ụdị na-ada. Ubube na-arịgokarị nkeji 2, nkeji 10, awa 1, awa 24, ma njehie kredit ma ọ bụ ọkwa na-ewepụ otu ụbọchị. A naghị ebelata oge ịnwale ọzọ nke onye na-eweta ọrụ kwuru.",
+    "cooldownCeilingHint": "Ọ na-emetụta naanị nkwụsịtụ maka oke ọsọ. Ọ na-egbochi ogologo oge nchepụta nke onye na-eduzi n'onwe ya nwere ike iwepụ igodo na ụdị na-ada. Ubube na-arịgokarị nkeji 2, nkeji 10, awa 1, awa 24, ma njehie kredit ma ọ bụ ọkwa na-ewepụ otu ụbọchị. A naghị ebelata oge ịnwale ọzọ nke onye na-eweta ọrụ kwuru.",
     "cooldownCeilingDefault": "Ndabere (ruo awa 24)",
     "cooldownCeiling10m": "Nkeji 10",
     "cooldownCeiling1h": "Awa 1",
@@ -790,7 +792,9 @@
     "modelRoutes": "Ụdị nwere ụzọ nke ha",
     "modelRoutesHint": "Ụdị ndị a na-eleghara ntọala dị n'elu anya. Gbanwee ya na peeji ụdị ahụ.",
     "modelRoutesReset": "Tọgharịa",
-    "modelRoutesResetAll": "Tọgharịa ha niile"
+    "modelRoutesResetAll": "Tọgharịa ha niile",
+    "proxyInherited": "Ọ na-arụ ọrụ site na {source}. Hapụ oghere ahụ efu ka ọ nọgide.",
+    "proxyFromEnvLocked": "Edobere {source} na sava ma ọ na-ebute ụzọ karịa oghere a."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Ọtụtụ mmadụ na-emepụta Wrapped ha ugbu a. Nwaa ọzọ n'ime nkeji ole na ole.",
         "errorSend": "Enweghị ike iru ọrụ Wrapped. Lelee njikọ gị ma nwaa ọzọ."
       }
-    }
+    },
+    "loadFailedTitle": "Enweghị ike ibunye nyocha",
+    "loadFailedDescription": "Sava azaghị. Data gị dị nchebe."
   },
   "logs": {
     "title": "Ndekọ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Elu",
     "thinkingBudget": "Mmefu echiche",
     "errorTitle": "Arịrịọ agaghị",
+    "saveFailed": "Enweghị ike ịchekwa mkparịta ụka a.",
     "attach": "Tinye faịlụ",
     "addMenu": "Add files and tools",
     "attachTooMany": "Ị nwere ike itinye ihe ruru faịlụ {count} n'ozi ọ bụla.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Adịghị ugbu a",
+    "unavailableHint": "Agbanyụrụ, enweghị igodo, ma ọ bụ akụkụ nke ụdị jikọtara ọnụ. Fusion na-awụfe ha.",
+    "removeMember": "Wepụ"
   },
   "premium": {
     "title": "adịchaghị",
@@ -1419,7 +1429,10 @@
     "offline": "Lelee njikọ ịntanetị gị ma nwaa ọzọ.",
     "storeTitle": "Mmelite na-abịa site na Microsoft Store",
     "storeDetail": "Ejila setup .exe. Ọ na-etinye ngwa nke abụọ nwere data dị iche.",
-    "openStore": "Mepee Store"
+    "openStore": "Mepee Store",
+    "checksOffTitle": "Agbanyụrụ nlele mmelite",
+    "checksOffDetail": "Sava setịrị FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Ntọala sava gbanyụrụ ya."
   },
   "search": {
     "tab": "Search",

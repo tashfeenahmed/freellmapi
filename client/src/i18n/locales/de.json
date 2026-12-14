@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Dein Konto darf sich nicht an diesem Dashboard anmelden.",
     "oidcErrorUnverifiedEmail": "Dein Identitätsanbieter muss deine E-Mail-Adresse vor der Anmeldung verifizieren.",
     "oidcErrorNoAccount": "Es existiert kein passendes Konto und die automatische Kontoerstellung ist deaktiviert.",
-    "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut."
+    "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut.",
+    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten."
   },
   "common": {
     "save": "Speichern",
@@ -180,14 +181,14 @@
     "updateNow": "Jetzt aktualisieren",
     "updatingContainer": "Das neue Image wird geladen und neu gestartet. Die Seite lädt neu, sobald FreeLLMAPI wieder da ist.",
     "updateNowFailed": "Der Updater hat die Anfrage nicht angenommen. Prüfen Sie, ob der watchtower-Container läuft.",
-    "updateNowTimeout": "FreeLLMAPI ist nach 5 Minuten nicht neu gestartet. Prüfen Sie die Logs des watchtower-Containers.",
     "injectSystemDate": "Systemdatum im Prompt",
     "injectSystemDateHelp": "Stellt dem System-Prompt das heutige UTC-Datum (YYYY-MM-DD) voran, damit Modelle bei der Websuche aktuelle Ergebnisse abrufen. Wird übersprungen, falls bereits ein Datum enthalten ist.",
     "injectSystemDateOff": "Aus",
     "injectSystemDateWebSearch": "Websuche",
     "injectSystemDateAlways": "Immer",
     "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
-    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern."
+    "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern.",
+    "updateNowSlow": "Dauert länger als üblich. Die Seite lädt neu, sobald es fertig ist."
   },
   "models": {
     "title": "Modelle",
@@ -325,7 +326,8 @@
     "egressTestFail": "Anbieter nicht erreichbar: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy-Einstellungen",
-    "egressInheritShort": "Übernehmen ({route})"
+    "egressInheritShort": "Übernehmen ({route})",
+    "aliasMergeLoadFailed": "Gespeicherte Aliase konnten nicht geladen werden. Neu laden, um sie zu bearbeiten."
   },
   "strategies": {
     "explore": "Unvermessene Modelle erkunden",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Reihum",
     "keySelectionHint": "Wie zwischen mehreren Schlüsseln desselben Anbieters gewählt wird. Automatisch behält die bisherige Rotation bei; Geringstes Restkontingent sortiert die Schlüssel nach beobachtetem Kontingent und probiert zuerst den mit dem meisten Rest. Reihum nutzt die Schlüssel nacheinander, eine Anfrage pro Schlüssel.",
     "cooldownCeiling": "Längste automatische Abkühlung",
-    "cooldownCeilingHint": "Begrenzt, wie lange die eigenen Schätzungen des Routers ein fehlschlagendes Schlüssel-Modell-Paar sperren dürfen. Die Stufen steigen normalerweise auf 2 Min, 10 Min, 1 h, 24 h, und Guthaben- oder Stufenfehler sperren einen Tag. Vom Anbieter genannte Wartezeiten werden nie verkürzt.",
+    "cooldownCeilingHint": "Gilt nur für Sperren wegen Ratenlimits. Begrenzt, wie lange die eigenen Schätzungen des Routers ein fehlschlagendes Schlüssel-Modell-Paar sperren dürfen. Die Stufen steigen normalerweise auf 2 Min, 10 Min, 1 h, 24 h, und Guthaben- oder Stufenfehler sperren einen Tag. Vom Anbieter genannte Wartezeiten werden nie verkürzt.",
     "cooldownCeilingDefault": "Standard (bis zu 24 h)",
     "cooldownCeiling10m": "10 Minuten",
     "cooldownCeiling1h": "1 Stunde",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modelle mit eigener Route",
     "modelRoutesHint": "Diese Modelle ignorieren die Einstellungen oben. Ändern Sie sie auf der jeweiligen Modellseite.",
     "modelRoutesReset": "Zurücksetzen",
-    "modelRoutesResetAll": "Alle zurücksetzen"
+    "modelRoutesResetAll": "Alle zurücksetzen",
+    "proxyInherited": "Aktiv über {source}. Lassen Sie das Feld leer, um es zu behalten.",
+    "proxyFromEnvLocked": "{source} ist auf dem Server gesetzt und hat Vorrang vor diesem Feld."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Gerade erstellen viele Leute ihr Wrapped. Versuche es in ein paar Minuten erneut.",
         "errorSend": "Der Wrapped-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
       }
-    }
+    },
+    "loadFailedTitle": "Analysen konnten nicht geladen werden",
+    "loadFailedDescription": "Der Server hat nicht geantwortet. Ihre Daten sind sicher."
   },
   "logs": {
     "title": "Protokoll",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Hoch",
     "thinkingBudget": "Denkbudget",
     "errorTitle": "Die Anfrage ist fehlgeschlagen",
+    "saveFailed": "Diese Unterhaltung konnte nicht gespeichert werden.",
     "attach": "Dateien anhängen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Sie können bis zu {count} Dateien pro Nachricht anhängen.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Derzeit nicht verfügbar",
+    "unavailableHint": "Aus, ohne Schlüssel oder Teil eines vereinten Modells. Fusion überspringt sie.",
+    "removeMember": "Entfernen"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
     "storeTitle": "Updates kommen aus dem Microsoft Store",
     "storeDetail": "Verwenden Sie nicht das Setup (.exe). Es installiert eine zweite App mit eigenen Daten.",
-    "openStore": "Store öffnen"
+    "openStore": "Store öffnen",
+    "checksOffTitle": "Update-Prüfungen sind aus",
+    "checksOffDetail": "Der Server setzt FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Durch die Servereinstellung ausgeschaltet."
   },
   "search": {
     "tab": "Search",

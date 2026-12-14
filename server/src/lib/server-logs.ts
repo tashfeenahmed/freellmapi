@@ -15,9 +15,18 @@
  *
  * Ids are assigned here, not by SQLite, because the client polls with a
  * `sinceId` cursor and that cursor has to mean the same thing for a line that
- * only ever lived in memory and for one that came back from the table. The
- * counter is seeded from MAX(id) at init, so ids keep increasing across
- * restarts and a cursor held by an open dashboard tab never goes backwards.
+ * only ever lived in memory and for one that came back from the table.
+ *
+ * Ids also keep increasing across restarts, so a cursor held by an open
+ * dashboard tab never goes backwards (#2385). MAX(id) of the table alone cannot
+ * give that: only warn/error rows are persisted, so the info/debug ids a
+ * previous process handed out above that maximum would be handed out again,
+ * and the open tab would get nothing (sinceId >= lastId) and then drop the
+ * lines whose ids it already held. The counter therefore starts at a clock
+ * floor (wall-clock ms times ID_SLOTS_PER_MS, see idFloor) and is raised to
+ * MAX(id) when that is higher. A new process starts above every id the last
+ * one issued unless the last one averaged more than ID_SLOTS_PER_MS lines per
+ * millisecond of uptime, or the wall clock moved backwards between the two.
  *
  * Capture is a TAP inside lib/log-redaction.ts rather than a second console
  * wrapper: there is exactly one console patch in this process, it redacts
@@ -98,8 +107,20 @@ export interface ServerLogEntry extends ServerLogMeta {
 
 // ── State ────────────────────────────────────────────────────────────────────
 
+/** Id space reserved per millisecond of wall-clock time for the clock floor.
+ *  Date.now() * 1000 stays inside Number.MAX_SAFE_INTEGER until the year 2255,
+ *  and SQLite stores it in an ordinary INTEGER column. */
+export const ID_SLOTS_PER_MS = 1000;
+
+/** The lowest id this process may start counting from: every id a previous
+ *  process issued is below it unless that process outran ID_SLOTS_PER_MS
+ *  lines per ms of uptime. */
+export function idFloor(nowMs = Date.now()): number {
+  return Math.floor(nowMs) * ID_SLOTS_PER_MS;
+}
+
 let ring: ServerLogEntry[] = [];
-let lastId = 0;
+let lastId = idFloor();
 let seeded = false;
 
 /**
@@ -388,7 +409,9 @@ function rowToEntry(row: ServerLogRow): ServerLogEntry {
  *
  * Lines already buffered when the database appears keep their order but are
  * re-stamped ABOVE the persisted maximum, because ids have to be unique across
- * both tiers and a pre-DB line was numbered from a counter that started at zero.
+ * both tiers and a pre-DB line was numbered before the maximum was known (a
+ * persisted row can sit above this process's clock floor when the wall clock
+ * moved backwards).
  */
 function ensureSeeded(): void {
   if (seeded || seeding) return;
@@ -547,10 +570,11 @@ export function clearLogs(): void {
 }
 
 /** Test seam: drop every entry AND the counter/seed state, so a suite can
- *  simulate a cold start against a database that still holds rows. */
-export function resetServerLogsForTest(): void {
+ *  simulate a cold start (a new process) against a database that still holds
+ *  rows. `nowMs` sets the new process's clock floor. */
+export function resetServerLogsForTest(nowMs = Date.now()): void {
   ring = [];
-  lastId = 0;
+  lastId = idFloor(nowMs);
   seeded = false;
   seeding = false;
   mirroring = false;

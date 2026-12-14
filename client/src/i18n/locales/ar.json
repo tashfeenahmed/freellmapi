@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "حسابك غير مصرح له بتسجيل الدخول إلى لوحة التحكم هذه.",
     "oidcErrorUnverifiedEmail": "يجب أن يتحقق موفر الهوية من بريدك الإلكتروني قبل تسجيل الدخول.",
     "oidcErrorNoAccount": "لا يوجد حساب مطابق والإنشاء التلقائي للحسابات معطّل.",
-    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى."
+    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى.",
+    "serverUnreachableNotice": "تعذّر الوصول إلى الخادم. يبقى عملك في هذه الصفحة محفوظًا."
   },
   "common": {
     "save": "حفظ",
@@ -180,14 +181,14 @@
     "updateNow": "حدّث الآن",
     "updatingContainer": "جارٍ سحب الصورة الجديدة وإعادة التشغيل. ستُعاد تحميل هذه الصفحة عند عودة FreeLLMAPI.",
     "updateNowFailed": "لم يقبل المحدِّث الطلب. تحقّق من أن حاوية watchtower تعمل.",
-    "updateNowTimeout": "لم يُعد FreeLLMAPI التشغيل بعد 5 دقائق. راجع سجلات حاوية watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
-    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة."
+    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة.",
+    "updateNowSlow": "يستغرق وقتًا أطول من المعتاد. ستُعاد تحميل الصفحة عند الانتهاء."
   },
   "models": {
     "title": "نماذج",
@@ -325,7 +326,8 @@
     "egressTestFail": "تعذر الوصول إلى المزود: {reason}",
     "egressBadgeProxy": "وكيل",
     "egressAccordion": "إعدادات الوكيل",
-    "egressInheritShort": "الافتراضي ({route})"
+    "egressInheritShort": "الافتراضي ({route})",
+    "aliasMergeLoadFailed": "تعذّر تحميل الأسماء المستعارة المحفوظة. أعد التحميل لتعديلها."
   },
   "strategies": {
     "explore": "استكشاف النماذج غير المقيسة",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "بالتناوب",
     "keySelectionHint": "كيفية الاختيار بين عدة مفاتيح لنفس المزوّد. \"تلقائي\" يبقي التناوب الحالي؛ و\"الأقل تبقياً\" يرتّب المفاتيح حسب الحصة المرصودة ويجرّب أولاً المفتاح الذي تبقّى له أكثر. \"بالتناوب\" يستخدم المفاتيح بدورها، طلباً واحداً لكل مفتاح.",
     "cooldownCeiling": "أطول تهدئة تلقائية",
-    "cooldownCeilingHint": "يحدّ من المدة التي يمكن فيها لتخمينات الموجّه نفسه إيقاف زوج مفتاح ونموذج فاشل. يرتفع السلّم عادةً إلى 2 د، 10 د، ساعة، 24 ساعة، وتوقف أخطاء الرصيد أو المستوى ليوم كامل. لا تُقصَّر أبدًا أوقات إعادة المحاولة التي يحددها المزوّد.",
+    "cooldownCeilingHint": "ينطبق على فترات التوقف بسبب حدود المعدل فقط. يحدّ من المدة التي يمكن فيها لتخمينات الموجّه نفسه إيقاف زوج مفتاح ونموذج فاشل. يرتفع السلّم عادةً إلى 2 د، 10 د، ساعة، 24 ساعة، وتوقف أخطاء الرصيد أو المستوى ليوم كامل. لا تُقصَّر أبدًا أوقات إعادة المحاولة التي يحددها المزوّد.",
     "cooldownCeilingDefault": "افتراضي (حتى 24 ساعة)",
     "cooldownCeiling10m": "10 دقائق",
     "cooldownCeiling1h": "ساعة واحدة",
@@ -790,7 +792,9 @@
     "modelRoutes": "نماذج لها مسار خاص",
     "modelRoutesHint": "تتجاهل هذه النماذج الإعدادات أعلاه. غيّر أيًا منها في صفحة النموذج.",
     "modelRoutesReset": "إعادة تعيين",
-    "modelRoutesResetAll": "إعادة تعيين الكل"
+    "modelRoutesResetAll": "إعادة تعيين الكل",
+    "proxyInherited": "قيد الاستخدام من {source}. اترك الحقل فارغًا للإبقاء عليه.",
+    "proxyFromEnvLocked": "{source} مضبوط على الخادم وله الأولوية على هذا الحقل."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "كثير من الناس يُنشئون Wrapped الآن. حاول مرة أخرى بعد بضع دقائق.",
         "errorSend": "تعذّر الوصول إلى خدمة Wrapped. تحقق من اتصالك وحاول مرة أخرى."
       }
-    }
+    },
+    "loadFailedTitle": "تعذّر تحميل التحليلات",
+    "loadFailedDescription": "لم يستجب الخادم. بياناتك آمنة."
   },
   "logs": {
     "title": "السجلات",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "مرتفع",
     "thinkingBudget": "ميزانية التفكير",
     "errorTitle": "فشل الطلب",
+    "saveFailed": "تعذّر حفظ هذه المحادثة.",
     "attach": "إرفاق الملفات",
     "addMenu": "Add files and tools",
     "attachTooMany": "يمكنك إرفاق ما يصل إلى {count} ملفات لكل رسالة.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "غير متاحة الآن",
+    "unavailableHint": "متوقفة أو بلا مفتاح أو جزء من نموذج موحّد. يتخطاها Fusion.",
+    "removeMember": "إزالة"
   },
   "premium": {
     "title": "قسط",
@@ -1419,7 +1429,10 @@
     "offline": "تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.",
     "storeTitle": "تصل التحديثات من Microsoft Store",
     "storeDetail": "لا تستخدم ملف التثبيت ‎.exe. فهو يثبّت تطبيقًا ثانيًا ببيانات منفصلة.",
-    "openStore": "فتح المتجر"
+    "openStore": "فتح المتجر",
+    "checksOffTitle": "التحقق من التحديثات متوقف",
+    "checksOffDetail": "الخادم مضبوط على FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "أوقفه إعداد الخادم."
   },
   "search": {
     "tab": "Search",

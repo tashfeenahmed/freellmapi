@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Kò le dé ọ̀dọ̀ olupin. Iṣẹ́ rẹ lórí ojú-ìwé yìí wà níbẹ̀."
   },
   "common": {
     "save": "Fipamọ",
@@ -180,14 +181,14 @@
     "updateNow": "Ṣe ìmúdójúìwọ̀n báyìí",
     "updatingContainer": "Ń fa àwòrán tuntun ó sì ń tún bẹ̀rẹ̀. Ojú-ìwé yìí yóò tún gbé nígbà tí FreeLLMAPI bá padà.",
     "updateNowFailed": "Olùmúdójúìwọ̀n kò gba ìbéèrè náà. Ṣàyẹ̀wò pé àpótí watchtower ń ṣiṣẹ́.",
-    "updateNowTimeout": "FreeLLMAPI kò tíì tún bẹ̀rẹ̀ lẹ́yìn ìṣẹ́jú 5. Ṣàyẹ̀wò àkọsílẹ̀ àpótí watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
-    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún."
+    "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún.",
+    "updateNowSlow": "Ó ń gba àkókò ju bí ó ti máa ń ṣe lọ. Ojú-ìwé yóò tún gbé nígbà tí ó bá parí."
   },
   "models": {
     "title": "Awọn awoṣe",
@@ -325,7 +326,8 @@
     "egressTestFail": "Ko le de ọdọ olupese: {reason}",
     "egressBadgeProxy": "Aṣoju",
     "egressAccordion": "Eto aṣoju",
-    "egressInheritShort": "Jogun ({route})"
+    "egressInheritShort": "Jogun ({route})",
+    "aliasMergeLoadFailed": "Kò le gbé àwọn orúkọ àfidípò tí a fipamọ́ wọlé. Tún gbé e láti ṣàtúnṣe wọn."
   },
   "strategies": {
     "explore": "Ṣawari awọn awoṣe ti a ko ti wọn",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Ní ìyípo",
     "keySelectionHint": "Bí a ṣe ń yan láàrin àwọn kọ́kọ́rọ́ púpọ̀ ti olùpèsè kan náà. Aládàáṣe ń pa ìyípo tó wà lọ́wọ́ mọ́; Èyí tó kù jù ń tò àwọn kọ́kọ́rọ́ nípa ìwọ̀n tí a rí, ó sì kọ́kọ́ gbìyànjú èyí tó ní ìwọ̀n tó pọ̀ jù tó kù. Ní ìyípo ń lo àwọn kọ́kọ́rọ́ lẹ́sẹẹsẹ, ìbéèrè kan fún ọ̀kọ̀ọ̀kan.",
     "cooldownCeiling": "Àkókò ìtura aládàáni tó gùn jù",
-    "cooldownCeilingHint": "Ó ń dín bí àwọn àròjinlẹ̀ olùdarí fúnra rẹ̀ ṣe lè fi kọ́kọ́rọ́ àti àwòṣe tó ń kùnà sílẹ̀ pẹ́ tó kù. Àtẹ̀gùn sábà máa ń gòkè ní ìṣẹ́jú 2, ìṣẹ́jú 10, wákàtí 1, wákàtí 24, àwọn àṣìṣe kírẹ́dítì tàbí ìpele sì máa ń fi sílẹ̀ fún ọjọ́ kan. A kì í dín àkókò ìgbìyànjú tuntun tí olùpèsè sọ kù láé.",
+    "cooldownCeilingHint": "Ó kan àwọn ìdádúró nítorí ààlà ìyára nìkan. Ó ń dín bí àwọn àròjinlẹ̀ olùdarí fúnra rẹ̀ ṣe lè fi kọ́kọ́rọ́ àti àwòṣe tó ń kùnà sílẹ̀ pẹ́ tó kù. Àtẹ̀gùn sábà máa ń gòkè ní ìṣẹ́jú 2, ìṣẹ́jú 10, wákàtí 1, wákàtí 24, àwọn àṣìṣe kírẹ́dítì tàbí ìpele sì máa ń fi sílẹ̀ fún ọjọ́ kan. A kì í dín àkókò ìgbìyànjú tuntun tí olùpèsè sọ kù láé.",
     "cooldownCeilingDefault": "Àìyípadà (títí dé wákàtí 24)",
     "cooldownCeiling10m": "Ìṣẹ́jú 10",
     "cooldownCeiling1h": "Wákàtí 1",
@@ -790,7 +792,9 @@
     "modelRoutes": "Awọn awoṣe pẹlu ipa ọna tiwọn",
     "modelRoutesHint": "Awọn awoṣe wọnyi ko lo eto ti o wa loke. Yi pada lori oju-iwe awoṣe.",
     "modelRoutesReset": "Tunto",
-    "modelRoutesResetAll": "Tunto gbogbo"
+    "modelRoutesResetAll": "Tunto gbogbo",
+    "proxyInherited": "Ó ń lò láti {source}. Fi àyè náà sílẹ̀ ní òfo láti pa á mọ́.",
+    "proxyFromEnvLocked": "A ṣètò {source} lórí olupin, ó sì borí àyè yìí."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Ọ̀pọ̀ ènìyàn ń ṣe Wrapped wọn báyìí. Tún gbìyànjú lẹ́yìn ìṣẹ́jú díẹ̀.",
         "errorSend": "Kò ṣeé ṣe láti dé iṣẹ́ Wrapped. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú."
       }
-    }
+    },
+    "loadFailedTitle": "Kò le gbé àtúpalẹ̀ wọlé",
+    "loadFailedDescription": "Olupin kò dáhùn. Dátà rẹ wà ní àìléwu."
   },
   "logs": {
     "title": "Àkọọlẹ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Gíga",
     "thinkingBudget": "Ìnáwó ìrònú",
     "errorTitle": "Ibere kuna",
+    "saveFailed": "A kò lè fi ìjíròrò yìí pamọ́.",
     "attach": "Somọ awọn faili",
     "addMenu": "Add files and tools",
     "attachTooMany": "O le somọ to awọn faili {count} fun ifiranṣẹ kọọkan.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Kò sí nísinsìnyí",
+    "unavailableHint": "Wọ́n ti pa, kò ní kọ́kọ́rọ́, tàbí apá kan àwòṣe ìṣọ̀kan ni. Fusion ń fò wọ́n.",
+    "removeMember": "Yọ kúrò"
   },
   "premium": {
     "title": "Ere",
@@ -1419,7 +1429,10 @@
     "offline": "Ṣàyẹ̀wò ìsopọ̀ íńtánẹ́ẹ̀tì rẹ kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
     "storeTitle": "Àwọn àtúnṣe ń wá láti Microsoft Store",
     "storeDetail": "Má ṣe lo setup .exe. Ó ń fi app kejì sí pẹ̀lú dátà tó yàtọ̀.",
-    "openStore": "Ṣí Store"
+    "openStore": "Ṣí Store",
+    "checksOffTitle": "Àyẹ̀wò ìmúdójúìwọ̀n ti wà ní pípa",
+    "checksOffDetail": "Olupin ṣètò FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Ètò olupin ti pa á."
   },
   "search": {
     "tab": "Search",

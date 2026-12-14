@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Palvelimeen ei saada yhteyttä. Työsi tällä sivulla säilyy."
   },
   "common": {
     "save": "Tallenna",
@@ -180,14 +181,14 @@
     "updateNow": "Päivitä nyt",
     "updatingContainer": "Ladataan uutta imagea ja käynnistetään uudelleen. Sivu latautuu uudelleen, kun FreeLLMAPI palaa.",
     "updateNowFailed": "Päivittäjä ei hyväksynyt pyyntöä. Tarkista, että watchtower-kontti on käynnissä.",
-    "updateNowTimeout": "FreeLLMAPI ei ole käynnistynyt uudelleen 5 minuutissa. Tarkista watchtower-kontin lokit.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
-    "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan."
+    "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan.",
+    "updateNowSlow": "Tämä kestää tavallista kauemmin. Sivu latautuu uudelleen, kun valmista."
   },
   "models": {
     "title": "Mallit",
@@ -325,7 +326,8 @@
     "egressTestFail": "Tarjoajaa ei tavoitettu: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Välityspalvelimen asetukset",
-    "egressInheritShort": "Peri ({route})"
+    "egressInheritShort": "Peri ({route})",
+    "aliasMergeLoadFailed": "Tallennettuja aliaksia ei voitu ladata. Lataa sivu uudelleen muokataksesi niitä."
   },
   "strategies": {
     "explore": "Tutki mittaamattomia malleja",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Vuorotellen",
     "keySelectionHint": "Miten valitaan saman palveluntarjoajan useista avaimista. Automaattinen säilyttää nykyisen kierron; Vähiten jäljellä järjestää avaimet havaitun kiintiön mukaan ja kokeilee ensin sitä, jolla on eniten jäljellä. Vuorotellen käyttää avaimia vuorollaan, yksi pyyntö kullekin.",
     "cooldownCeiling": "Pisin automaattinen jäähdytys",
-    "cooldownCeilingHint": "Rajoittaa, kuinka pitkään reitittimen omat arviot voivat hyllyttää epäonnistuvan avain- ja malliparin. Portaat nousevat yleensä 2 min, 10 min, 1 h, 24 h, ja saldo- tai tasovirheet hyllyttävät päiväksi. Palveluntarjoajan ilmoittamia uudelleenyritysaikoja ei koskaan lyhennetä.",
+    "cooldownCeilingHint": "Koskee vain nopeusrajoituksista johtuvia taukoja. Rajoittaa, kuinka pitkään reitittimen omat arviot voivat hyllyttää epäonnistuvan avain- ja malliparin. Portaat nousevat yleensä 2 min, 10 min, 1 h, 24 h, ja saldo- tai tasovirheet hyllyttävät päiväksi. Palveluntarjoajan ilmoittamia uudelleenyritysaikoja ei koskaan lyhennetä.",
     "cooldownCeilingDefault": "Oletus (enintään 24 h)",
     "cooldownCeiling10m": "10 minuuttia",
     "cooldownCeiling1h": "1 tunti",
@@ -790,7 +792,9 @@
     "modelRoutes": "Mallit, joilla on oma reitti",
     "modelRoutesHint": "Nämä mallit ohittavat yllä olevat asetukset. Muuta niitä mallin sivulla.",
     "modelRoutesReset": "Palauta",
-    "modelRoutesResetAll": "Palauta kaikki"
+    "modelRoutesResetAll": "Palauta kaikki",
+    "proxyInherited": "Käytössä lähteestä {source}. Jätä kenttä tyhjäksi, niin se säilyy.",
+    "proxyFromEnvLocked": "{source} on asetettu palvelimelle, ja se ohittaa tämän kentän."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Moni tekee juuri nyt omaa Wrappediaan. Yritä muutaman minuutin päästä uudelleen.",
         "errorSend": "Wrapped-palveluun ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen."
       }
-    }
+    },
+    "loadFailedTitle": "Analytiikkaa ei voitu ladata",
+    "loadFailedDescription": "Palvelin ei vastannut. Tietosi ovat tallessa."
   },
   "logs": {
     "title": "Lokit",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Korkea",
     "thinkingBudget": "Ajattelubudjetti",
     "errorTitle": "Pyyntö epäonnistui",
+    "saveFailed": "Tätä keskustelua ei voitu tallentaa.",
     "attach": "Liitä tiedostoja",
     "addMenu": "Add files and tools",
     "attachTooMany": "Voit liittää enintään {count} tiedostoa viestiä kohden.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Ei käytettävissä nyt",
+    "unavailableHint": "Pois päältä, ilman avainta tai osa yhdistettyä mallia. Fusion ohittaa ne.",
+    "removeMember": "Poista"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Tarkista internetyhteys ja yritä uudelleen.",
     "storeTitle": "Päivitykset tulevat Microsoft Storesta",
     "storeDetail": "Älä käytä asennusohjelmaa .exe. Se asentaa toisen sovelluksen, jolla on erilliset tiedot.",
-    "openStore": "Avaa Store"
+    "openStore": "Avaa Store",
+    "checksOffTitle": "Päivitysten tarkistus on pois päältä",
+    "checksOffDetail": "Palvelimella on asetus FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Palvelimen asetus on poistanut tämän käytöstä."
   },
   "search": {
     "tab": "Search",

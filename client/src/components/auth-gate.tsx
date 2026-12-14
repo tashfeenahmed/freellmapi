@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, ShieldCheck } from 'lucide-react'
+import { Loader2, ShieldCheck, WifiOff } from 'lucide-react'
 import { API_BASE, apiFetch, setToken, UNAUTHORIZED_EVENT, type ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field-error'
@@ -560,7 +560,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [oidcError, setOidcError] = useState<string | null>(() => (
     initialHash.error ? oidcErrorMessage(t, initialHash.error) : null
   ))
-  const { data, isPending, isError, refetch } = useQuery<AuthStatus>({
+  const { data, isPending, isError, isFetching, refetch } = useQuery<AuthStatus>({
     queryKey: ['auth-status'],
     queryFn: () => apiFetch('/api/auth/status'),
     retry: false,
@@ -643,7 +643,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </Centered>
     )
   }
-  if (isError || !data) {
+  // No answer yet at all: the dashboard has nothing to show. A failed refetch
+  // keeps the last answer in `data` (react-query v5), so one network blip on
+  // window focus must not replace a signed-in app and its unsaved drafts.
+  if (!data) {
     return (
       <Centered>
         <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
@@ -668,6 +671,30 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (data.needsSetup) return <AuthForm mode="setup" onAuthed={onAuthed} oidc={data.oidc} initialOidcError={oidcError} />
   if (!data.authenticated) return <AuthForm mode="login" onAuthed={onAuthed} oidc={data.oidc} initialOidcError={oidcError} />
 
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      {isError && <ServerUnreachableNotice retrying={isFetching} onRetry={() => void refetch()} />}
+    </>
+  )
+}
+
+// Shown over a signed-in app when a status refetch fails. It sits under the
+// navbar, away from the composer, and does not block the page, so whatever the
+// person was typing stays where it is.
+function ServerUnreachableNotice({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-3 top-20 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-foreground px-4 py-2.5 text-xs text-background shadow-lg"
+    >
+      <WifiOff className="size-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{t('auth.serverUnreachableNotice')}</span>
+      <Button size="sm" variant="secondary" className="h-7 shrink-0" onClick={onRetry} disabled={retrying}>
+        {retrying ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : t('errors.tryAgain')}
+      </Button>
+    </div>
+  )
 }
 

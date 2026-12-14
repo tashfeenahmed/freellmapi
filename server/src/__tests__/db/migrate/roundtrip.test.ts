@@ -65,6 +65,7 @@ const REQUEST_ATTEMPTS_POINTER_FILENAME = '20261201_000001_request_attempts_poin
 const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts';
 const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
 const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
+const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attachments.ts';
 
 interface SchemaRow {
   type: string;
@@ -177,6 +178,7 @@ describe('migration round trip', () => {
         CHAIN_RETIREMENT_MARK_FILENAME,
         CHAIN_KEYWORD_RULES_FILENAME,
         MODEL_EGRESS_FILENAME,
+        PLAYGROUND_ATTACHMENTS_FILENAME,
       ]);
     } finally {
       db.close();

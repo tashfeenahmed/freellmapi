@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Hindi maabot ang server. Nananatili ang gawa mo sa pahinang ito."
   },
   "common": {
     "save": "I-save",
@@ -180,14 +181,14 @@
     "updateNow": "I-update ngayon",
     "updatingContainer": "Kinukuha ang bagong image at nagre-restart. Magre-reload ang page na ito kapag bumalik ang FreeLLMAPI.",
     "updateNowFailed": "Hindi tinanggap ng updater ang request. Tingnan kung tumatakbo ang watchtower container.",
-    "updateNowTimeout": "Hindi pa nagre-restart ang FreeLLMAPI pagkalipas ng 5 minuto. Tingnan ang logs ng watchtower container.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
-    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan."
+    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."
   },
   "models": {
     "title": "Mga Modelo",
@@ -325,7 +326,8 @@
     "egressTestFail": "Hindi maabot ang provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Mga setting ng proxy",
-    "egressInheritShort": "Default ({route})"
+    "egressInheritShort": "Default ({route})",
+    "aliasMergeLoadFailed": "Hindi ma-load ang mga naka-save na alias. Mag-reload para ma-edit ang mga ito."
   },
   "strategies": {
     "explore": "I-explore ang mga hindi pa nasusukat na modelo",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Salitan",
     "keySelectionHint": "Kung paano pumili sa ilang key ng iisang provider. Pinapanatili ng Awto ang kasalukuyang rotasyon; ini-ranggo ng Pinakakaunti ang natitira ang mga key ayon sa naobserbahang quota at sinusubukan muna ang may pinakamaraming natitira. Ginagamit ng Salitan ang mga key nang paisa-isa, isang request bawat isa.",
     "cooldownCeiling": "Pinakamahabang awtomatikong cooldown",
-    "cooldownCeilingHint": "Nililimitahan kung gaano katagal maaaring itabi ng sariling hula ng router ang isang pares ng key at model na nabibigo. Karaniwang tumataas ang hagdan sa 2 min, 10 min, 1 oras, 24 oras, at ang mga error sa credit o tier ay nagtatabi nang isang araw. Hindi kailanman pinaiikli ang oras ng muling pagsubok na sinabi ng provider.",
+    "cooldownCeilingHint": "Para lamang sa mga pahinga dahil sa rate limit. Nililimitahan kung gaano katagal maaaring itabi ng sariling hula ng router ang isang pares ng key at model na nabibigo. Karaniwang tumataas ang hagdan sa 2 min, 10 min, 1 oras, 24 oras, at ang mga error sa credit o tier ay nagtatabi nang isang araw. Hindi kailanman pinaiikli ang oras ng muling pagsubok na sinabi ng provider.",
     "cooldownCeilingDefault": "Default (hanggang 24 oras)",
     "cooldownCeiling10m": "10 minuto",
     "cooldownCeiling1h": "1 oras",
@@ -790,7 +792,9 @@
     "modelRoutes": "Mga model na may sariling ruta",
     "modelRoutesHint": "Hindi sinusunod ng mga model na ito ang mga setting sa itaas. Baguhin sa pahina ng model.",
     "modelRoutesReset": "I-reset",
-    "modelRoutesResetAll": "I-reset lahat"
+    "modelRoutesResetAll": "I-reset lahat",
+    "proxyInherited": "Ginagamit mula sa {source}. Iwanang blangko ang field para panatilihin ito.",
+    "proxyFromEnvLocked": "Nakatakda ang {source} sa server at nangingibabaw ito sa field na ito."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Maraming tao ang gumagawa ng kanilang Wrapped ngayon. Subukang muli pagkalipas ng ilang minuto.",
         "errorSend": "Hindi maabot ang Wrapped service. Suriin ang iyong koneksyon at subukang muli."
       }
-    }
+    },
+    "loadFailedTitle": "Hindi ma-load ang analytics",
+    "loadFailedDescription": "Hindi sumagot ang server. Ligtas ang iyong data."
   },
   "logs": {
     "title": "Mga Log",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Mataas",
     "thinkingBudget": "Budget sa pag-iisip",
     "errorTitle": "Nabigo ang kahilingan",
+    "saveFailed": "Hindi ma-save ang usapang ito.",
     "attach": "Maglakip ng mga file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hindi available ngayon",
+    "unavailableHint": "Naka-off, walang key, o bahagi ng pinag-isang model. Nilalaktawan sila ng Fusion.",
+    "removeMember": "Alisin"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Tingnan ang iyong koneksyon sa internet at subukang muli.",
     "storeTitle": "Galing sa Microsoft Store ang mga update",
     "storeDetail": "Huwag gamitin ang setup .exe. Nag-i-install ito ng pangalawang app na may hiwalay na data.",
-    "openStore": "Buksan ang Store"
+    "openStore": "Buksan ang Store",
+    "checksOffTitle": "Naka-off ang pag-check ng update",
+    "checksOffDetail": "Itinakda ng server ang FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Pinatay ng setting ng server."
   },
   "search": {
     "tab": "Search",

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ ការងាររបស់អ្នកនៅលើទំព័រនេះនៅដដែល។"
   },
   "common": {
     "save": "រក្សាទុក",
@@ -180,14 +181,14 @@
     "updateNow": "ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ",
     "updatingContainer": "កំពុងទាញរូបភាពថ្មី ហើយចាប់ផ្ដើមឡើងវិញ។ ទំព័រនេះនឹងផ្ទុកឡើងវិញពេល FreeLLMAPI ត្រឡប់មកវិញ។",
     "updateNowFailed": "កម្មវិធីធ្វើបច្ចុប្បន្នភាពមិនបានទទួលសំណើទេ។ ពិនិត្យថា container watchtower កំពុងដំណើរការ។",
-    "updateNowTimeout": "FreeLLMAPI មិនទាន់ចាប់ផ្ដើមឡើងវិញក្រោយ ៥ នាទី។ ពិនិត្យកំណត់ហេតុរបស់ container watchtower។",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "បង្ហាញតែម៉ូដែលដែលអាចដំណើរការឥឡូវនេះ",
-    "readyOnlyModelsHelp": "កម្មវិធីដែលផ្ទុកបញ្ជីម៉ូដែល ដូចជា Open WebUI នឹងឃើញតែម៉ូដែលដែលអាចទទួលសំណើបានឥឡូវនេះ។ ម៉ូដែលនឹងបង្ហាញម្ដងទៀតភ្លាមៗពេលវាអាចធ្វើបាន។ កម្មវិធីនៅតែអាចស្នើសុំបញ្ជីពេញលេញបាន។"
+    "readyOnlyModelsHelp": "កម្មវិធីដែលផ្ទុកបញ្ជីម៉ូដែល ដូចជា Open WebUI នឹងឃើញតែម៉ូដែលដែលអាចទទួលសំណើបានឥឡូវនេះ។ ម៉ូដែលនឹងបង្ហាញម្ដងទៀតភ្លាមៗពេលវាអាចធ្វើបាន។ កម្មវិធីនៅតែអាចស្នើសុំបញ្ជីពេញលេញបាន។",
+    "updateNowSlow": "ចំណាយពេលយូរជាងធម្មតា។ ទំព័រនឹងផ្ទុកឡើងវិញពេលរួចរាល់។"
   },
   "models": {
     "title": "ម៉ូដែល",
@@ -325,7 +326,8 @@
     "egressTestFail": "មិនអាចទៅដល់អ្នកផ្តល់សេវាបានទេ: {reason}",
     "egressBadgeProxy": "ប្រូកស៊ី",
     "egressAccordion": "ការកំណត់ប្រូកស៊ី",
-    "egressInheritShort": "ប្រើលំនាំដើម ({route})"
+    "egressInheritShort": "ប្រើលំនាំដើម ({route})",
+    "aliasMergeLoadFailed": "មិនអាចផ្ទុកឈ្មោះក្លែងដែលបានរក្សាទុកបានទេ។ ផ្ទុកឡើងវិញដើម្បីកែ។"
   },
   "strategies": {
     "explore": "ស្វែងរកម៉ូដែលដែលមិនទាន់វាស់វែង",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "វេនគ្នា",
     "keySelectionHint": "របៀបជ្រើសរើសក្នុងចំណោមកូនសោច្រើនរបស់អ្នកផ្តល់សេវាតែមួយ។ ស្វ័យប្រវត្តិរក្សាការវិលជុំបច្ចុប្បន្ន។ នៅសល់តិចបំផុតរៀបចំកូនសោតាមកូតាដែលបានសង្កេត ហើយសាកល្បងកូនសោដែលនៅសល់ច្រើនបំផុតមុនគេ។ វេនគ្នាប្រើកូនសោម្តងមួយៗ មួយសំណើក្នុងមួយកូនសោ។",
     "cooldownCeiling": "ការត្រជាក់ស្វ័យប្រវត្តិយូរបំផុត",
-    "cooldownCeilingHint": "កំណត់រយៈពេលដែលការស្មានរបស់រ៉ោតទ័រខ្លួនឯងអាចដកគូកូនសោ និងម៉ូដែលដែលបរាជ័យចេញ។ ជណ្ដើរជាធម្មតាឡើង 2 នាទី 10 នាទី 1 ម៉ោង 24 ម៉ោង ហើយកំហុសឥណទាន ឬកម្រិតដកចេញមួយថ្ងៃ។ ពេលព្យាយាមឡើងវិញដែលអ្នកផ្តល់សេវាបញ្ជាក់មិនដែលត្រូវបានកាត់បន្ថយទេ។",
+    "cooldownCeilingHint": "អនុវត្តតែចំពោះការផ្អាកដោយសារដែនកំណត់អត្រាប៉ុណ្ណោះ។ កំណត់រយៈពេលដែលការស្មានរបស់រ៉ោតទ័រខ្លួនឯងអាចដកគូកូនសោ និងម៉ូដែលដែលបរាជ័យចេញ។ ជណ្ដើរជាធម្មតាឡើង 2 នាទី 10 នាទី 1 ម៉ោង 24 ម៉ោង ហើយកំហុសឥណទាន ឬកម្រិតដកចេញមួយថ្ងៃ។ ពេលព្យាយាមឡើងវិញដែលអ្នកផ្តល់សេវាបញ្ជាក់មិនដែលត្រូវបានកាត់បន្ថយទេ។",
     "cooldownCeilingDefault": "លំនាំដើម (រហូតដល់ 24 ម៉ោង)",
     "cooldownCeiling10m": "10 នាទី",
     "cooldownCeiling1h": "1 ម៉ោង",
@@ -790,7 +792,9 @@
     "modelRoutes": "ម៉ូដែលដែលមានផ្លូវផ្ទាល់ខ្លួន",
     "modelRoutesHint": "ម៉ូដែលទាំងនេះមិនប្រើការកំណត់ខាងលើទេ។ ផ្លាស់ប្តូរនៅទំព័រម៉ូដែល។",
     "modelRoutesReset": "កំណត់ឡើងវិញ",
-    "modelRoutesResetAll": "កំណត់ទាំងអស់ឡើងវិញ"
+    "modelRoutesResetAll": "កំណត់ទាំងអស់ឡើងវិញ",
+    "proxyInherited": "កំពុងប្រើពី {source}។ ទុកវាលឱ្យទទេ ដើម្បីរក្សាវា។",
+    "proxyFromEnvLocked": "{source} ត្រូវបានកំណត់នៅលើម៉ាស៊ីនមេ ហើយមានអាទិភាពលើវាលនេះ។"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "មនុស្សជាច្រើនកំពុងបង្កើត Wrapped ឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតក្នុងពីរបីនាទី។",
         "errorSend": "មិនអាចភ្ជាប់ទៅសេវា Wrapped បានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្តងទៀត។"
       }
-    }
+    },
+    "loadFailedTitle": "មិនអាចផ្ទុកការវិភាគបានទេ",
+    "loadFailedDescription": "ម៉ាស៊ីនមេមិនបានឆ្លើយតបទេ។ ទិន្នន័យរបស់អ្នកមានសុវត្ថិភាព។"
   },
   "logs": {
     "title": "កំណត់ហេតុ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ខ្ពស់",
     "thinkingBudget": "ថវិកាគិត",
     "errorTitle": "សំណើបរាជ័យ",
+    "saveFailed": "មិនអាចរក្សាទុកការសន្ទនានេះបានទេ។",
     "attach": "ភ្ជាប់ឯកសារ",
     "addMenu": "Add files and tools",
     "attachTooMany": "អ្នកអាចភ្ជាប់ឯកសារបានរហូតដល់ {count} ក្នុងមួយសារ។",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "មិនមានឥឡូវនេះ",
+    "unavailableHint": "បានបិទ គ្មានសោ ឬជាផ្នែកនៃម៉ូដែលរួម។ Fusion រំលងពួកវា។",
+    "removeMember": "ដកចេញ"
   },
   "premium": {
     "title": "ព្រីមៀម",
@@ -1419,7 +1429,10 @@
     "offline": "សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិត ហើយព្យាយាមម្ដងទៀត។",
     "storeTitle": "ការអាប់ដេតមកពី Microsoft Store",
     "storeDetail": "កុំប្រើ setup .exe។ វាដំឡើងកម្មវិធីទីពីរដែលមានទិន្នន័យដាច់ដោយឡែក។",
-    "openStore": "បើក Store"
+    "openStore": "បើក Store",
+    "checksOffTitle": "ការពិនិត្យបច្ចុប្បន្នភាពត្រូវបានបិទ",
+    "checksOffDetail": "ម៉ាស៊ីនមេកំណត់ FREELLMAPI_UPDATE_CHECK=off។",
+    "checksOffSwitch": "ត្រូវបានបិទដោយការកំណត់ម៉ាស៊ីនមេ។"
   },
   "search": {
     "tab": "Search",

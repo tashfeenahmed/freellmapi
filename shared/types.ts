@@ -110,6 +110,8 @@ export type Platform =
   | 'varosity'
   // Native TTS and transcription; one shared renewable monthly credit grant.
   | 'speechflow'
+  | 'cloudinary'
+  | 'nyckel'
   | 'sttai'
   | 'meldport'
   | 'rime'
@@ -125,6 +127,7 @@ export type Platform =
   | 'meganova'
   | 'voidai'
   | 'munito'
+  | 'kado'
   // Personal BYOK client; shared monthly account allowance, Telegram verification.
   | 'freemodel'
   // Hosted gateways; model rows are delivered by the signed catalog only.

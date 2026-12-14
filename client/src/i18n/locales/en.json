@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Can't reach the server. Your work here is kept."
   },
   "common": {
     "save": "Save",
@@ -180,14 +181,14 @@
     "updateNow": "Update now",
     "updatingContainer": "Pulling the new image and restarting. This page reloads when FreeLLMAPI is back.",
     "updateNowFailed": "The updater did not accept the request. Check that the watchtower container is running.",
-    "updateNowTimeout": "FreeLLMAPI has not restarted after 5 minutes. Check the watchtower container's logs.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
-    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list."
+    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
   },
   "models": {
     "title": "Models",
@@ -325,7 +326,8 @@
     "egressTestFail": "Could not reach the provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy settings",
-    "egressInheritShort": "Inherit ({route})"
+    "egressInheritShort": "Inherit ({route})",
+    "aliasMergeLoadFailed": "Couldn't load the saved aliases. Reload to edit them."
   },
   "strategies": {
     "explore": "Explore unmeasured models",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Round robin",
     "keySelectionHint": "How to choose between several keys on the same provider. Auto keeps the current rotation; Least remaining ranks keys by observed quota and tries the one with the most left first. Round robin takes the keys in turn, one request each.",
     "cooldownCeiling": "Longest automatic cooldown",
-    "cooldownCeilingHint": "Caps how long the router's own guesses may bench a failing key and model pair. The ladder normally climbs 2 min, 10 min, 1 h, 24 h, and out-of-credit or tier errors bench for a day. Retry times stated by the provider are never shortened.",
+    "cooldownCeilingHint": "Bounds rate-limit cooldowns only: how long the router's own guesses may bench a failing key and model pair. The ladder normally climbs 2 min, 10 min, 1 h, 24 h. Out-of-credit and tier errors always bench for a day. Retry times stated by the provider are never shortened.",
     "cooldownCeilingDefault": "Default (up to 24 h)",
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 hour",
@@ -790,7 +792,9 @@
     "modelRoutes": "Models with their own route",
     "modelRoutesHint": "These models ignore the settings above. Change one on its model page.",
     "modelRoutesReset": "Reset",
-    "modelRoutesResetAll": "Reset all"
+    "modelRoutesResetAll": "Reset all",
+    "proxyInherited": "In use from {source}. Leave the field empty to keep it.",
+    "proxyFromEnvLocked": "{source} is set on the server and wins over this field."
   },
   "backups": {
     "title": "Backups",
@@ -1012,7 +1016,9 @@
         "errorBusy": "Many people are making their Wrapped now. Try again in a few minutes.",
         "errorSend": "Could not reach the Wrapped service. Check your connection and try again."
       }
-    }
+    },
+    "loadFailedTitle": "Couldn't load analytics",
+    "loadFailedDescription": "The server did not answer. Your data is safe."
   },
   "logs": {
     "title": "Logs",
@@ -1086,6 +1092,7 @@
     "reasoningHigh": "High",
     "thinkingBudget": "Thinking budget",
     "errorTitle": "Request failed",
+    "saveFailed": "Couldn't save this conversation.",
     "attach": "Attach files",
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",
@@ -1186,7 +1193,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Not available now",
+    "unavailableHint": "Off, without a key, or part of a unified model. Fusion skips them.",
+    "removeMember": "Remove"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Check your internet connection and try again.",
     "storeTitle": "Updates come from the Microsoft Store",
     "storeDetail": "Do not use the setup .exe. It installs a second app with separate data.",
-    "openStore": "Open Store"
+    "openStore": "Open Store",
+    "checksOffTitle": "Update checks are off",
+    "checksOffDetail": "The server sets FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Turned off by the server setting."
   },
   "search": {
     "tab": "Search",
