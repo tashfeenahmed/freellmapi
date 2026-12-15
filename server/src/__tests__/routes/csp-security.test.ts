@@ -52,6 +52,15 @@ describe('CSP security headers', () => {
     expect(csp).toBeTruthy();
   });
 
+  // #2383: the Playground renders stored chat images from blob: object URLs
+  // (the attachment route needs the Bearer header, so a plain <img src> can't
+  // load it). Without blob: here every reloaded screenshot shows as broken.
+  it('allows blob: images for stored Playground attachments', async () => {
+    const headers = await getHeaders(app, '/api/ping');
+    const imgSrc = headers.get('content-security-policy')!.split(';').find(d => d.trim().startsWith('img-src'));
+    expect(imgSrc).toContain('blob:');
+  });
+
   it('restricts default-src to self', async () => {
     const headers = await getHeaders(app, '/api/ping');
     const csp = headers.get('content-security-policy')!;

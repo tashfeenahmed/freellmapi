@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Votre compte n'est pas autorisé à se connecter à ce tableau de bord.",
     "oidcErrorUnverifiedEmail": "Votre fournisseur d'identité doit vérifier votre adresse e-mail avant la connexion.",
     "oidcErrorNoAccount": "Aucun compte correspondant n'existe et la création automatique est désactivée.",
-    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer."
+    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer.",
+    "serverUnreachableNotice": "Impossible de joindre le serveur. Votre travail sur cette page est conservé."
   },
   "common": {
     "save": "Enregistrer",
@@ -180,14 +181,14 @@
     "updateNow": "Mettre à jour maintenant",
     "updatingContainer": "Téléchargement de la nouvelle image et redémarrage. Cette page se recharge quand FreeLLMAPI est de retour.",
     "updateNowFailed": "Le service de mise à jour a refusé la demande. Vérifiez que le conteneur watchtower tourne.",
-    "updateNowTimeout": "FreeLLMAPI n’a pas redémarré après 5 minutes. Consultez les journaux du conteneur watchtower.",
     "injectSystemDate": "Date système dans le prompt",
     "injectSystemDateHelp": "Ajoute la date UTC du jour (YYYY-MM-DD) au début du prompt système pour aider les modèles avec la recherche web. Ignoré si l’appelant fournit déjà une date.",
     "injectSystemDateOff": "Désactivé",
     "injectSystemDateWebSearch": "Recherche web",
     "injectSystemDateAlways": "Toujours",
     "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
-    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète."
+    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète.",
+    "updateNowSlow": "Cela prend plus de temps que d'habitude. La page se recharge une fois terminé."
   },
   "models": {
     "title": "Modèles",
@@ -325,7 +326,8 @@
     "egressTestFail": "Impossible d'atteindre le fournisseur : {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Paramètres du proxy",
-    "egressInheritShort": "Hériter ({route})"
+    "egressInheritShort": "Hériter ({route})",
+    "aliasMergeLoadFailed": "Impossible de charger les alias enregistrés. Rechargez pour les modifier."
   },
   "strategies": {
     "explore": "Explorer les modèles non mesurés",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "À tour de rôle",
     "keySelectionHint": "Comment choisir entre plusieurs clés d'un même fournisseur. Auto conserve la rotation actuelle ; Reste le moins classe les clés selon le quota observé et essaie d'abord celle qui en a le plus. À tour de rôle utilise les clés l’une après l’autre, une requête chacune.",
     "cooldownCeiling": "Refroidissement automatique maximal",
-    "cooldownCeilingHint": "Limite la durée pendant laquelle les propres estimations du routeur peuvent écarter une paire clé et modèle en échec. L'échelle monte normalement à 2 min, 10 min, 1 h, 24 h, et les erreurs de crédit ou de palier écartent pour une journée. Les délais de nouvelle tentative indiqués par le fournisseur ne sont jamais raccourcis.",
+    "cooldownCeilingHint": "S'applique uniquement aux pauses dues aux limites de débit. Limite la durée pendant laquelle les propres estimations du routeur peuvent écarter une paire clé et modèle en échec. L'échelle monte normalement à 2 min, 10 min, 1 h, 24 h, et les erreurs de crédit ou de palier écartent pour une journée. Les délais de nouvelle tentative indiqués par le fournisseur ne sont jamais raccourcis.",
     "cooldownCeilingDefault": "Par défaut (jusqu'à 24 h)",
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 heure",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modèles avec leur propre route",
     "modelRoutesHint": "Ces modèles ignorent les paramètres ci-dessus. Modifiez-les sur la page du modèle.",
     "modelRoutesReset": "Réinitialiser",
-    "modelRoutesResetAll": "Tout réinitialiser"
+    "modelRoutesResetAll": "Tout réinitialiser",
+    "proxyInherited": "Utilisé depuis {source}. Laissez le champ vide pour le garder.",
+    "proxyFromEnvLocked": "{source} est défini sur le serveur et prime sur ce champ."
   },
   "backups": {
     "title": "Sauvegardes",
@@ -953,7 +957,9 @@
         "errorBusy": "Beaucoup de personnes créent leur Wrapped en ce moment. Réessayez dans quelques minutes.",
         "errorSend": "Impossible de joindre le service Wrapped. Vérifiez votre connexion et réessayez."
       }
-    }
+    },
+    "loadFailedTitle": "Impossible de charger les statistiques",
+    "loadFailedDescription": "Le serveur n'a pas répondu. Vos données sont intactes."
   },
   "logs": {
     "title": "Journaux",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Élevé",
     "thinkingBudget": "Budget de réflexion",
     "errorTitle": "La requête a échoué",
+    "saveFailed": "Impossible d'enregistrer cette conversation.",
     "attach": "Joindre des fichiers",
     "addMenu": "Add files and tools",
     "attachTooMany": "Vous pouvez joindre jusqu'à {count} fichiers par message.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Rechercher des modèles…",
     "providerFilterLabel": "Filtrer par fournisseur",
     "providerAll": "Tous les fournisseurs",
-    "noMatch": "Aucun modèle ne correspond à votre recherche."
+    "noMatch": "Aucun modèle ne correspond à votre recherche.",
+    "unavailableTitle": "Indisponibles pour le moment",
+    "unavailableHint": "Désactivés, sans clé ou intégrés à un modèle unifié. Fusion les ignore.",
+    "removeMember": "Retirer"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Vérifiez votre connexion internet et réessayez.",
     "storeTitle": "Les mises à jour viennent du Microsoft Store",
     "storeDetail": "N'utilisez pas le programme d'installation .exe. Il installe une deuxième app avec des données séparées.",
-    "openStore": "Ouvrir le Store"
+    "openStore": "Ouvrir le Store",
+    "checksOffTitle": "Les vérifications de mise à jour sont désactivées",
+    "checksOffDetail": "Le serveur définit FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Désactivé par le réglage du serveur."
   },
   "search": {
     "tab": "Search",

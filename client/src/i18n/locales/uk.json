@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Вашому обліковому запису заборонено вхід до цієї панелі.",
     "oidcErrorUnverifiedEmail": "Постачальник ідентичності має підтвердити ваш email перед входом.",
     "oidcErrorNoAccount": "Відповідного облікового запису немає, а автоматичне створення вимкнено.",
-    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз."
+    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз.",
+    "serverUnreachableNotice": "Сервер недоступний. Усе на цій сторінці збережеться."
   },
   "common": {
     "save": "зберегти",
@@ -180,14 +181,14 @@
     "updateNow": "Оновити зараз",
     "updatingContainer": "Завантажується новий образ і виконується перезапуск. Сторінка перезавантажиться, коли FreeLLMAPI повернеться.",
     "updateNowFailed": "Служба оновлення не прийняла запит. Перевірте, що контейнер watchtower запущено.",
-    "updateNowTimeout": "FreeLLMAPI не перезапустився за 5 хвилин. Перегляньте журнали контейнера watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Показувати лише моделі, доступні зараз",
-    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список."
+    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список.",
+    "updateNowSlow": "Це триває довше, ніж зазвичай. Сторінка перезавантажиться після завершення."
   },
   "models": {
     "title": "Моделі",
@@ -325,7 +326,8 @@
     "egressTestFail": "Не вдалося зв'язатися з провайдером: {reason}",
     "egressBadgeProxy": "Проксі",
     "egressAccordion": "Налаштування проксі",
-    "egressInheritShort": "Успадкувати ({route})"
+    "egressInheritShort": "Успадкувати ({route})",
+    "aliasMergeLoadFailed": "Не вдалося завантажити збережені псевдоніми. Перезавантажте сторінку, щоб змінити їх."
   },
   "strategies": {
     "explore": "Досліджувати невиміряні моделі",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "По черзі",
     "keySelectionHint": "Як обирати між кількома ключами того самого провайдера. «Авто» зберігає поточну ротацію; «За залишком квоти» впорядковує ключі за спостереженою квотою і першим пробує той, у якого залишилося найбільше. «По черзі» використовує ключі почергово, по одному запиту на ключ.",
     "cooldownCeiling": "Найдовше автоматичне охолодження",
-    "cooldownCeilingHint": "Обмежує, наскільки довго власні припущення маршрутизатора можуть відсторонювати збійну пару ключ і модель. Драбина зазвичай зростає: 2 хв, 10 хв, 1 год, 24 год, а помилки балансу чи рівня відсторонюють на добу. Час повтору, вказаний провайдером, ніколи не скорочується.",
+    "cooldownCeilingHint": "Діє лише для пауз через ліміти запитів. Обмежує, наскільки довго власні припущення маршрутизатора можуть відсторонювати збійну пару ключ і модель. Драбина зазвичай зростає: 2 хв, 10 хв, 1 год, 24 год, а помилки балансу чи рівня відсторонюють на добу. Час повтору, вказаний провайдером, ніколи не скорочується.",
     "cooldownCeilingDefault": "Типово (до 24 год)",
     "cooldownCeiling10m": "10 хвилин",
     "cooldownCeiling1h": "1 година",
@@ -790,7 +792,9 @@
     "modelRoutes": "Моделі з власним маршрутом",
     "modelRoutesHint": "Ці моделі ігнорують налаштування вище. Змініть маршрут на сторінці моделі.",
     "modelRoutesReset": "Скинути",
-    "modelRoutesResetAll": "Скинути все"
+    "modelRoutesResetAll": "Скинути все",
+    "proxyInherited": "Використовується з {source}. Залиште поле порожнім, щоб зберегти його.",
+    "proxyFromEnvLocked": "{source} задано на сервері, і він важливіший за це поле."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Зараз багато людей створюють свій Wrapped. Спробуйте за кілька хвилин.",
         "errorSend": "Не вдалося зв'язатися із сервісом Wrapped. Перевірте з'єднання та спробуйте ще раз."
       }
-    }
+    },
+    "loadFailedTitle": "Не вдалося завантажити аналітику",
+    "loadFailedDescription": "Сервер не відповів. Ваші дані в безпеці."
   },
   "logs": {
     "title": "Журнал",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Високе",
     "thinkingBudget": "Бюджет на роздуми",
     "errorTitle": "Запит не виконано",
+    "saveFailed": "Не вдалося зберегти цю розмову.",
     "attach": "Прикріпити файли",
     "addMenu": "Add files and tools",
     "attachTooMany": "До одного повідомлення можна прикріпити не більше {count} файлів.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Зараз недоступні",
+    "unavailableHint": "Вимкнені, без ключа або входять до об’єднаної моделі. Fusion їх пропускає.",
+    "removeMember": "Прибрати"
   },
   "premium": {
     "title": "Преміум",
@@ -1419,7 +1429,10 @@
     "offline": "Перевірте підключення до інтернету й спробуйте ще раз.",
     "storeTitle": "Оновлення надходять із Microsoft Store",
     "storeDetail": "Не використовуйте інсталятор .exe. Він встановлює другу програму з окремими даними.",
-    "openStore": "Відкрити Store"
+    "openStore": "Відкрити Store",
+    "checksOffTitle": "Перевірку оновлень вимкнено",
+    "checksOffDetail": "На сервері задано FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Вимкнено налаштуванням сервера."
   },
   "search": {
     "tab": "Search",

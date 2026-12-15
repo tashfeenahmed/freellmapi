@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Сървърът е недостъпен. Работата ви на тази страница се запазва."
   },
   "common": {
     "save": "Запази",
@@ -180,14 +181,14 @@
     "updateNow": "Актуализирай сега",
     "updatingContainer": "Изтегля се новият образ и се рестартира. Страницата ще се презареди, когато FreeLLMAPI се върне.",
     "updateNowFailed": "Актуализаторът не прие заявката. Проверете дали контейнерът watchtower работи.",
-    "updateNowTimeout": "FreeLLMAPI не се е рестартирал след 5 минути. Проверете логовете на контейнера watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Показвай само модели, които могат да работят сега",
-    "readyOnlyModelsHelp": "Приложенията, които зареждат списъка с модели, например Open WebUI, виждат само модели, които могат да приемат заявка в момента. Моделът се появява отново веднага щом може. Приложението все още може да поиска пълния списък."
+    "readyOnlyModelsHelp": "Приложенията, които зареждат списъка с модели, например Open WebUI, виждат само модели, които могат да приемат заявка в момента. Моделът се появява отново веднага щом може. Приложението все още може да поиска пълния списък.",
+    "updateNowSlow": "Отнема повече време от обичайното. Страницата ще се презареди, когато приключи."
   },
   "models": {
     "title": "Модели",
@@ -325,7 +326,8 @@
     "egressTestFail": "Доставчикът не може да бъде достигнат: {reason}",
     "egressBadgeProxy": "Прокси",
     "egressAccordion": "Настройки на прокси",
-    "egressInheritShort": "Наследяване ({route})"
+    "egressInheritShort": "Наследяване ({route})",
+    "aliasMergeLoadFailed": "Запазените псевдоними не можаха да се заредят. Презаредете, за да ги редактирате."
   },
   "strategies": {
     "explore": "Изследване на неизмерени модели",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Поред",
     "keySelectionHint": "Как се избира между няколко ключа на един и същ доставчик. Автоматично запазва текущото редуване; Най-малко остатък подрежда ключовете по наблюдаваната квота и първо опитва този с най-много останало. Поред използва ключовете един след друг, по една заявка на ключ.",
     "cooldownCeiling": "Най-дълго автоматично охлаждане",
-    "cooldownCeilingHint": "Ограничава колко дълго собствените предположения на маршрутизатора могат да изключват провалящата се двойка ключ и модел. Стълбата обикновено расте 2 мин, 10 мин, 1 ч, 24 ч, а грешките за кредит или ниво изключват за ден. Времената за повторен опит, посочени от доставчика, никога не се съкращават.",
+    "cooldownCeilingHint": "Отнася се само за паузите заради лимит на заявките. Ограничава колко дълго собствените предположения на маршрутизатора могат да изключват провалящата се двойка ключ и модел. Стълбата обикновено расте 2 мин, 10 мин, 1 ч, 24 ч, а грешките за кредит или ниво изключват за ден. Времената за повторен опит, посочени от доставчика, никога не се съкращават.",
     "cooldownCeilingDefault": "По подразбиране (до 24 ч)",
     "cooldownCeiling10m": "10 минути",
     "cooldownCeiling1h": "1 час",
@@ -790,7 +792,9 @@
     "modelRoutes": "Модели със собствен маршрут",
     "modelRoutesHint": "Тези модели пренебрегват настройките по-горе. Променете ги на страницата на модела.",
     "modelRoutesReset": "Нулиране",
-    "modelRoutesResetAll": "Нулиране на всички"
+    "modelRoutesResetAll": "Нулиране на всички",
+    "proxyInherited": "Използва се от {source}. Оставете полето празно, за да го запазите.",
+    "proxyFromEnvLocked": "{source} е зададен на сървъра и има предимство пред това поле."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Много хора създават своя Wrapped в момента. Опитайте пак след няколко минути.",
         "errorSend": "Няма връзка с услугата Wrapped. Проверете връзката си и опитайте пак."
       }
-    }
+    },
+    "loadFailedTitle": "Анализите не можаха да се заредят",
+    "loadFailedDescription": "Сървърът не отговори. Данните ви са в безопасност."
   },
   "logs": {
     "title": "Логове",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Високо",
     "thinkingBudget": "Бюджет за мислене",
     "errorTitle": "Заявката беше провалена",
+    "saveFailed": "Този разговор не можа да бъде запазен.",
     "attach": "Прикачване на файлове",
     "addMenu": "Add files and tools",
     "attachTooMany": "Може да прикачите до {count} файла на съобщение.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Сега не са налични",
+    "unavailableHint": "Изключени, без ключ или част от обединен модел. Fusion ги пропуска.",
+    "removeMember": "Премахни"
   },
   "premium": {
     "title": "Премиум",
@@ -1419,7 +1429,10 @@
     "offline": "Проверете интернет връзката си и опитайте отново.",
     "storeTitle": "Актуализациите идват от Microsoft Store",
     "storeDetail": "Не използвайте инсталатора .exe. Той инсталира второ приложение с отделни данни.",
-    "openStore": "Отвори Store"
+    "openStore": "Отвори Store",
+    "checksOffTitle": "Проверката за актуализации е изключена",
+    "checksOffDetail": "Сървърът задава FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Изключено от настройката на сървъра."
   },
   "search": {
     "tab": "Search",

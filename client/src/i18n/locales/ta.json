@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "சேவையகத்தை அடைய முடியவில்லை. இந்தப் பக்கத்தில் உள்ள உங்கள் வேலை அப்படியே இருக்கும்."
   },
   "common": {
     "save": "சேமிக்கவும்",
@@ -180,14 +181,14 @@
     "updateNow": "இப்போது புதுப்பி",
     "updatingContainer": "புதிய image-ஐப் பெற்று மறுதொடக்கம் செய்கிறது. FreeLLMAPI திரும்பியதும் இந்தப் பக்கம் மீண்டும் ஏற்றப்படும்.",
     "updateNowFailed": "புதுப்பிப்பான் கோரிக்கையை ஏற்கவில்லை. watchtower கொள்கலன் இயங்குகிறதா எனச் சரிபார்க்கவும்.",
-    "updateNowTimeout": "5 நிமிடங்களுக்குப் பிறகும் FreeLLMAPI மறுதொடக்கம் ஆகவில்லை. watchtower கொள்கலனின் பதிவுகளைப் பார்க்கவும்.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "இப்போது இயங்கக்கூடிய மாடல்களை மட்டும் காட்டு",
-    "readyOnlyModelsHelp": "மாடல் பட்டியலை ஏற்றும் ஆப்கள், எடுத்துக்காட்டாக Open WebUI, இப்போது கோரிக்கையை ஏற்கக்கூடிய மாடல்களை மட்டுமே பார்க்கும். ஒரு மாடல் தயாரானவுடன் மீண்டும் தோன்றும். ஆப் இன்னும் முழுப் பட்டியலைக் கேட்கலாம்."
+    "readyOnlyModelsHelp": "மாடல் பட்டியலை ஏற்றும் ஆப்கள், எடுத்துக்காட்டாக Open WebUI, இப்போது கோரிக்கையை ஏற்கக்கூடிய மாடல்களை மட்டுமே பார்க்கும். ஒரு மாடல் தயாரானவுடன் மீண்டும் தோன்றும். ஆப் இன்னும் முழுப் பட்டியலைக் கேட்கலாம்.",
+    "updateNowSlow": "வழக்கத்தை விட அதிக நேரம் ஆகிறது. முடிந்ததும் பக்கம் மீண்டும் ஏற்றப்படும்."
   },
   "models": {
     "title": "மாதிரிகள்",
@@ -325,7 +326,8 @@
     "egressTestFail": "வழங்குநரை அடைய முடியவில்லை: {reason}",
     "egressBadgeProxy": "ப்ராக்ஸி",
     "egressAccordion": "ப்ராக்ஸி அமைப்புகள்",
-    "egressInheritShort": "மரபுரிமை ({route})"
+    "egressInheritShort": "மரபுரிமை ({route})",
+    "aliasMergeLoadFailed": "சேமித்த மாற்றுப்பெயர்களை ஏற்ற முடியவில்லை. திருத்த மீண்டும் ஏற்றவும்."
   },
   "strategies": {
     "explore": "அளவிடப்படாத மாதிரிகளை ஆராயுங்கள்",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "சுழல்முறை",
     "keySelectionHint": "ஒரே வழங்குநரின் பல விசைகளுக்கு இடையே எப்படித் தேர்ந்தெடுப்பது. தானியங்கி தற்போதைய சுழற்சியைத் தக்கவைக்கிறது; மிகக் குறைவாக மீதமுள்ளது கவனிக்கப்பட்ட ஒதுக்கீட்டின்படி விசைகளை வரிசைப்படுத்தி, அதிகம் மீதமுள்ள விசையை முதலில் முயற்சிக்கிறது. சுழல்முறை விசைகளை ஒன்றன்பின் ஒன்றாக, ஒவ்வொன்றுக்கும் ஒரு கோரிக்கை என்று பயன்படுத்துகிறது.",
     "cooldownCeiling": "அதிகபட்ச தானியங்கி குளிர்வு",
-    "cooldownCeilingHint": "ரூட்டரின் சொந்த யூகங்கள் தோல்வியடையும் சாவி மற்றும் மாடல் இணையை எவ்வளவு நேரம் ஒதுக்கலாம் என்பதை வரம்பிடுகிறது. ஏணி பொதுவாக 2 நிமி, 10 நிமி, 1 மணி, 24 மணி என உயரும்; கடன் அல்லது நிலைப் பிழைகள் ஒரு நாள் ஒதுக்கும். வழங்குநர் குறிப்பிடும் மறுமுயற்சி நேரங்கள் ஒருபோதும் குறைக்கப்படாது.",
+    "cooldownCeilingHint": "விகித வரம்பு இடைவேளைகளுக்கு மட்டுமே பொருந்தும். ரூட்டரின் சொந்த யூகங்கள் தோல்வியடையும் சாவி மற்றும் மாடல் இணையை எவ்வளவு நேரம் ஒதுக்கலாம் என்பதை வரம்பிடுகிறது. ஏணி பொதுவாக 2 நிமி, 10 நிமி, 1 மணி, 24 மணி என உயரும்; கடன் அல்லது நிலைப் பிழைகள் ஒரு நாள் ஒதுக்கும். வழங்குநர் குறிப்பிடும் மறுமுயற்சி நேரங்கள் ஒருபோதும் குறைக்கப்படாது.",
     "cooldownCeilingDefault": "இயல்புநிலை (24 மணி வரை)",
     "cooldownCeiling10m": "10 நிமிடங்கள்",
     "cooldownCeiling1h": "1 மணி நேரம்",
@@ -790,7 +792,9 @@
     "modelRoutes": "சொந்த வழி கொண்ட மாடல்கள்",
     "modelRoutesHint": "இந்த மாடல்கள் மேலே உள்ள அமைப்புகளைப் புறக்கணிக்கின்றன. மாடல் பக்கத்தில் மாற்றவும்.",
     "modelRoutesReset": "மீட்டமை",
-    "modelRoutesResetAll": "அனைத்தையும் மீட்டமை"
+    "modelRoutesResetAll": "அனைத்தையும் மீட்டமை",
+    "proxyInherited": "{source} இலிருந்து பயன்பாட்டில் உள்ளது. அதை வைத்திருக்க புலத்தைக் காலியாக விடவும்.",
+    "proxyFromEnvLocked": "{source} சேவையகத்தில் அமைக்கப்பட்டுள்ளது, இந்தப் புலத்தை விட முன்னுரிமை பெறுகிறது."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "இப்போது பலர் தங்கள் Wrapped ஐ உருவாக்குகிறார்கள். சில நிமிடங்களில் மீண்டும் முயலவும்.",
         "errorSend": "Wrapped சேவையை அணுக முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்."
       }
-    }
+    },
+    "loadFailedTitle": "பகுப்பாய்வை ஏற்ற முடியவில்லை",
+    "loadFailedDescription": "சேவையகம் பதிலளிக்கவில்லை. உங்கள் தரவு பாதுகாப்பாக உள்ளது."
   },
   "logs": {
     "title": "பதிவுகள்",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "அதிகம்",
     "thinkingBudget": "சிந்தனை பட்ஜெட்",
     "errorTitle": "கோரிக்கை தோல்வியடைந்தது",
+    "saveFailed": "இந்த உரையாடலைச் சேமிக்க முடியவில்லை.",
     "attach": "கோப்புகளை இணைக்கவும்",
     "addMenu": "Add files and tools",
     "attachTooMany": "ஒரு செய்திக்கு அதிகபட்சம் {count} கோப்புகளை இணைக்கலாம்.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "இப்போது கிடைக்கவில்லை",
+    "unavailableHint": "அணைக்கப்பட்டவை, திறவுகோல் இல்லாதவை, அல்லது ஒருங்கிணைந்த மாதிரியின் பகுதி. Fusion இவற்றைத் தவிர்க்கும்.",
+    "removeMember": "அகற்று"
   },
   "premium": {
     "title": "பிரீமியம்",
@@ -1419,7 +1429,10 @@
     "offline": "இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
     "storeTitle": "புதுப்பிப்புகள் Microsoft Store வழியாக வருகின்றன",
     "storeDetail": "அமைவு .exe ஐப் பயன்படுத்த வேண்டாம். அது தனித் தரவுடன் இரண்டாவது ஆப்பை நிறுவுகிறது.",
-    "openStore": "Store ஐத் திற"
+    "openStore": "Store ஐத் திற",
+    "checksOffTitle": "புதுப்பிப்புச் சோதனைகள் அணைக்கப்பட்டுள்ளன",
+    "checksOffDetail": "சேவையகத்தில் FREELLMAPI_UPDATE_CHECK=off அமைக்கப்பட்டுள்ளது.",
+    "checksOffSwitch": "சேவையக அமைப்பால் அணைக்கப்பட்டது."
   },
   "search": {
     "tab": "Search",

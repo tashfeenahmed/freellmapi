@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "సర్వర్‌ను చేరుకోలేకపోతున్నాం. ఈ పేజీలో మీ పని అలాగే ఉంటుంది."
   },
   "common": {
     "save": "సేవ్ చేయండి",
@@ -180,14 +181,14 @@
     "updateNow": "ఇప్పుడే అప్‌డేట్ చేయండి",
     "updatingContainer": "కొత్త ఇమేజ్‌ను తెచ్చి రీస్టార్ట్ అవుతోంది. FreeLLMAPI తిరిగి వచ్చాక ఈ పేజీ రీలోడ్ అవుతుంది.",
     "updateNowFailed": "అప్‌డేటర్ అభ్యర్థనను అంగీకరించలేదు. watchtower కంటైనర్ నడుస్తోందో లేదో చూడండి.",
-    "updateNowTimeout": "5 నిమిషాల తర్వాత కూడా FreeLLMAPI రీస్టార్ట్ కాలేదు. watchtower కంటైనర్ లాగ్‌లను చూడండి.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ఇప్పుడు పనిచేయగల మోడల్‌లను మాత్రమే చూపించు",
-    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు."
+    "readyOnlyModelsHelp": "మోడల్ జాబితాను లోడ్ చేసే యాప్‌లు, ఉదాహరణకు Open WebUI, ఇప్పుడే అభ్యర్థనను స్వీకరించగల మోడల్‌లను మాత్రమే చూస్తాయి. మోడల్ సిద్ధమైన వెంటనే మళ్లీ కనిపిస్తుంది. యాప్ ఇప్పటికీ పూర్తి జాబితాను అడగవచ్చు.",
+    "updateNowSlow": "సాధారణం కంటే ఎక్కువ సమయం పడుతోంది. పూర్తయ్యాక పేజీ మళ్లీ లోడ్ అవుతుంది."
   },
   "models": {
     "title": "మోడల్స్",
@@ -325,7 +326,8 @@
     "egressTestFail": "ప్రొవైడర్‌ను చేరుకోలేకపోయింది: {reason}",
     "egressBadgeProxy": "ప్రాక్సీ",
     "egressAccordion": "ప్రాక్సీ సెట్టింగ్‌లు",
-    "egressInheritShort": "వారసత్వం ({route})"
+    "egressInheritShort": "వారసత్వం ({route})",
+    "aliasMergeLoadFailed": "సేవ్ చేసిన అలియాస్‌లను లోడ్ చేయలేకపోయాం. సవరించడానికి మళ్లీ లోడ్ చేయండి."
   },
   "strategies": {
     "explore": "కొలవని మోడల్స్‌ను అన్వేషించండి",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "వంతులవారీగా",
     "keySelectionHint": "ఒకే ప్రొవైడర్‌కు ఉన్న అనేక కీల మధ్య ఎలా ఎంచుకోవాలి. ఆటో ప్రస్తుత రొటేషన్‌ను కొనసాగిస్తుంది; అత్యల్పంగా మిగిలినది గమనించిన కోటా ప్రకారం కీలను క్రమబద్ధీకరించి, ఎక్కువ మిగిలిన కీని ముందుగా ప్రయత్నిస్తుంది. వంతులవారీగా కీలను ఒకదాని తర్వాత ఒకటి, ఒక్కోదానికి ఒక అభ్యర్థన చొప్పున వాడుతుంది.",
     "cooldownCeiling": "గరిష్ఠ స్వయంచాలక కూల్‌డౌన్",
-    "cooldownCeilingHint": "రౌటర్ సొంత అంచనాలు విఫలమవుతున్న కీ మరియు మోడల్ జంటను ఎంతసేపు పక్కన పెట్టవచ్చో పరిమితం చేస్తుంది. నిచ్చెన సాధారణంగా 2 నిమి, 10 నిమి, 1 గం, 24 గం వరకు పెరుగుతుంది, క్రెడిట్ లేదా స్థాయి లోపాలు ఒక రోజు పక్కన పెడతాయి. ప్రొవైడర్ తెలిపిన మళ్లీ ప్రయత్నించే సమయాలు ఎప్పుడూ తగ్గించబడవు.",
+    "cooldownCeilingHint": "రేట్ పరిమితి విరామాలకు మాత్రమే వర్తిస్తుంది. రౌటర్ సొంత అంచనాలు విఫలమవుతున్న కీ మరియు మోడల్ జంటను ఎంతసేపు పక్కన పెట్టవచ్చో పరిమితం చేస్తుంది. నిచ్చెన సాధారణంగా 2 నిమి, 10 నిమి, 1 గం, 24 గం వరకు పెరుగుతుంది, క్రెడిట్ లేదా స్థాయి లోపాలు ఒక రోజు పక్కన పెడతాయి. ప్రొవైడర్ తెలిపిన మళ్లీ ప్రయత్నించే సమయాలు ఎప్పుడూ తగ్గించబడవు.",
     "cooldownCeilingDefault": "డిఫాల్ట్ (24 గంటల వరకు)",
     "cooldownCeiling10m": "10 నిమిషాలు",
     "cooldownCeiling1h": "1 గంట",
@@ -790,7 +792,9 @@
     "modelRoutes": "సొంత మార్గం ఉన్న మోడల్‌లు",
     "modelRoutesHint": "ఈ మోడల్‌లు పై సెట్టింగ్‌లను పట్టించుకోవు. మోడల్ పేజీలో మార్చండి.",
     "modelRoutesReset": "రీసెట్",
-    "modelRoutesResetAll": "అన్నీ రీసెట్ చేయి"
+    "modelRoutesResetAll": "అన్నీ రీసెట్ చేయి",
+    "proxyInherited": "{source} నుండి వాడుకలో ఉంది. దాన్ని ఉంచడానికి ఫీల్డ్‌ను ఖాళీగా వదలండి.",
+    "proxyFromEnvLocked": "{source} సర్వర్‌లో సెట్ చేయబడింది, ఇది ఈ ఫీల్డ్ కంటే ముందు వస్తుంది."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ప్రస్తుతం చాలా మంది తమ Wrapped తయారు చేస్తున్నారు. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",
         "errorSend": "Wrapped సేవను చేరుకోలేకపోయాం. మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి."
       }
-    }
+    },
+    "loadFailedTitle": "విశ్లేషణలను లోడ్ చేయలేకపోయాం",
+    "loadFailedDescription": "సర్వర్ స్పందించలేదు. మీ డేటా సురక్షితంగా ఉంది."
   },
   "logs": {
     "title": "లాగ్‌లు",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ఎక్కువ",
     "thinkingBudget": "ఆలోచన బడ్జెట్",
     "errorTitle": "అభ్యర్థన విఫలమైంది",
+    "saveFailed": "ఈ సంభాషణను సేవ్ చేయలేకపోయాం.",
     "attach": "ఫైల్‌లను జోడించండి",
     "addMenu": "Add files and tools",
     "attachTooMany": "ఒక్కో సందేశానికి మీరు గరిష్టంగా {count} ఫైల్‌లను జోడించవచ్చు.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ప్రస్తుతం అందుబాటులో లేవు",
+    "unavailableHint": "ఆఫ్‌లో ఉన్నాయి, కీ లేదు, లేదా ఏకీకృత మోడల్‌లో భాగం. Fusion వీటిని దాటవేస్తుంది.",
+    "removeMember": "తీసివేయి"
   },
   "premium": {
     "title": "ప్రీమియం",
@@ -1419,7 +1429,10 @@
     "offline": "మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
     "storeTitle": "అప్‌డేట్‌లు Microsoft Store నుండి వస్తాయి",
     "storeDetail": "సెటప్ .exe ఉపయోగించవద్దు. అది వేరే డేటాతో రెండో యాప్‌ను ఇన్‌స్టాల్ చేస్తుంది.",
-    "openStore": "Store తెరవండి"
+    "openStore": "Store తెరవండి",
+    "checksOffTitle": "అప్‌డేట్ తనిఖీలు ఆఫ్‌లో ఉన్నాయి",
+    "checksOffDetail": "సర్వర్‌లో FREELLMAPI_UPDATE_CHECK=off సెట్ చేయబడింది.",
+    "checksOffSwitch": "సర్వర్ సెట్టింగ్ దీన్ని ఆఫ్ చేసింది."
   },
   "search": {
     "tab": "Search",

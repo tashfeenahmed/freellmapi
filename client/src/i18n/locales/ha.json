@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Ba a iya isa ga sabar ba. Aikinka a wannan shafi yana nan."
   },
   "common": {
     "save": "Ajiye",
@@ -180,14 +181,14 @@
     "updateNow": "Sabunta yanzu",
     "updatingContainer": "Ana jan sabon hoto ana sake farawa. Wannan shafin zai sake lodawa idan FreeLLMAPI ya dawo.",
     "updateNowFailed": "Mai sabuntawa bai karɓi buƙatar ba. Duba ko kwantena watchtower yana aiki.",
-    "updateNowTimeout": "FreeLLMAPI bai sake farawa ba bayan minti 5. Duba bayanan log na kwantena watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
-    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu."
+    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu.",
+    "updateNowSlow": "Yana ɗaukar lokaci fiye da yadda aka saba. Shafin zai sake lodawa idan ya gama."
   },
   "models": {
     "title": "Samfura",
@@ -325,7 +326,8 @@
     "egressTestFail": "Ba a iya kai wa ga mai bayarwa ba: {reason}",
     "egressBadgeProxy": "Wakili",
     "egressAccordion": "Saitunan wakili",
-    "egressInheritShort": "Tsoho ({route})"
+    "egressInheritShort": "Tsoho ({route})",
+    "aliasMergeLoadFailed": "An kasa loda sunayen laƙabi da aka ajiye. Sake lodawa don gyara su."
   },
   "strategies": {
     "explore": "Bincika samfuran da ba a auna ba",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Bi da bi",
     "keySelectionHint": "Yadda ake zaɓi tsakanin maɓallai da yawa na mai bayarwa ɗaya. Ta atomatik yana riƙe da jujjuyawar yanzu; Mafi ƙarancin saura yana jera maɓallai bisa ƙimar da aka lura da ita kuma yana gwada wanda ya fi sauran da farko. Bi da bi yana amfani da maɓallai ɗaya bayan ɗaya, buƙata ɗaya kowanne.",
     "cooldownCeiling": "Mafi tsawon hutun kai tsaye",
-    "cooldownCeilingHint": "Yana iyakance tsawon lokacin da hasashen na'urar tuƙa kanta zai iya ajiye maɓalli da samfuri masu gazawa. Matakan yawanci suna hawa minti 2, minti 10, awa 1, awa 24, kuma kurakuran kuɗi ko matsayi suna ajiye rana ɗaya. Ba a taɓa rage lokutan sake gwadawa da mai bayarwa ya bayyana ba.",
+    "cooldownCeilingHint": "Yana aiki ne kawai kan dakatarwar iyakar sauri. Yana iyakance tsawon lokacin da hasashen na'urar tuƙa kanta zai iya ajiye maɓalli da samfuri masu gazawa. Matakan yawanci suna hawa minti 2, minti 10, awa 1, awa 24, kuma kurakuran kuɗi ko matsayi suna ajiye rana ɗaya. Ba a taɓa rage lokutan sake gwadawa da mai bayarwa ya bayyana ba.",
     "cooldownCeilingDefault": "Tsoho (har zuwa awa 24)",
     "cooldownCeiling10m": "Minti 10",
     "cooldownCeiling1h": "Awa 1",
@@ -790,7 +792,9 @@
     "modelRoutes": "Samfura masu hanyarsu",
     "modelRoutesHint": "Waɗannan samfura ba sa bin saitunan da ke sama. Canza su a shafin samfurin.",
     "modelRoutesReset": "Sake saiti",
-    "modelRoutesResetAll": "Sake saita duka"
+    "modelRoutesResetAll": "Sake saita duka",
+    "proxyInherited": "Ana amfani da shi daga {source}. Bar filin babu komai don ajiye shi.",
+    "proxyFromEnvLocked": "An saita {source} a sabar kuma yana rinjayar wannan filin."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Mutane da yawa suna ƙirƙirar Wrapped ɗinsu yanzu. Sake gwadawa bayan mintuna kaɗan.",
         "errorSend": "An kasa isa ga sabis ɗin Wrapped. Duba haɗinka kuma sake gwadawa."
       }
-    }
+    },
+    "loadFailedTitle": "An kasa loda nazari",
+    "loadFailedDescription": "Sabar ba ta amsa ba. Bayananka suna lafiya."
   },
   "logs": {
     "title": "Logs",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Babba",
     "thinkingBudget": "Kasafin tunani",
     "errorTitle": "Buƙatar ta kasa",
+    "saveFailed": "Ba a iya ajiye wannan tattaunawa ba.",
     "attach": "Haɗa fayiloli",
     "addMenu": "Add files and tools",
     "attachTooMany": "Za ka iya haɗa har fayiloli {count} a kowane saƙo.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Babu a yanzu",
+    "unavailableHint": "An kashe, babu maɓalli, ko ɓangare ne na samfuri da aka haɗa. Fusion yana tsallake su.",
+    "removeMember": "Cire"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Duba haɗin intanet ɗinka sannan ka sake gwadawa.",
     "storeTitle": "Sabuntawa na zuwa daga Microsoft Store",
     "storeDetail": "Kada ku yi amfani da setup .exe. Yana shigar da manhaja ta biyu mai bayanai daban.",
-    "openStore": "Buɗe Store"
+    "openStore": "Buɗe Store",
+    "checksOffTitle": "An kashe duba sabuntawa",
+    "checksOffDetail": "Sabar ta saita FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Saitin sabar ya kashe shi."
   },
   "search": {
     "tab": "Search",

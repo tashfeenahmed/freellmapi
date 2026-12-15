@@ -84,6 +84,9 @@ function positiveIntEnv(raw: string | undefined, fallback: number): number {
 
 // Track consecutive failures per key
 const failureCount = new Map<number, number>();
+// #2376: deduplicate repeated preserved-status transport warnings per key so
+// transient probes do not flood server_logs on every health cycle.
+const lastTransportErrorLog = new Map<number, string>();
 
 // #1510: consecutive transport errors per key. A key whose provider has been
 // unreachable (DNS, connection refused, TCP timeout) for this many probes in a
@@ -116,6 +119,7 @@ const transportFailures = new Map<number, number>();
 /** Test seam: drop transport-parking state. */
 export function clearTransportFailureState(): void {
   transportFailures.clear();
+  lastTransportErrorLog.clear();
 }
 
 /** Increment and apply the park rule. A 429 never reaches here — the caller
@@ -340,6 +344,7 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
       // #1510: the provider answered — whatever unreachable streak this key had
       // is over, so the transport counter starts from zero again.
       transportFailures.delete(keyId);
+      lastTransportErrorLog.delete(keyId);
       // The provider answered again: whatever rate-limit told us to back off
       // is over, so the key rejoins the normal cadence.
       validationRateLimitedAt.delete(keyId);
@@ -354,6 +359,7 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
         void pollKeyQuota(keyId, row, provider).catch(() => {});
       }
     } else {
+      lastTransportErrorLog.delete(keyId);
       providerLog(
         'warn',
         `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) invalid: ${lastError}`,
@@ -403,10 +409,6 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
     // 5 minutes (#1369). Other transport errors carry no such instruction.
     if (err?.status === 429) recordValidationRateLimited(keyId);
     const lastError = sanitizeProviderErrorMessage(err?.message ?? err);
-    console.error(
-      `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) ` +
-      `transport error: ${lastError} — status preserved as '${row.status}'`,
-    );
     // Do NOT write status='error' on the first transport failure. selectKeyForModel
     // only considers keys with status IN ('healthy','unknown'), so demoting here
     // silently removes the key's capacity for up to a full check interval — and a
@@ -426,6 +428,25 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
     let parked = false;
     if (err?.status === 429) transportFailures.delete(keyId);
     else parked = recordTransportFailure(keyId, row.platform);
+
+    // #2376: An inconclusive probe that preserves the key's previous status is
+    // benign, not an actionable error. Log at warn level and deduplicate
+    // repeated identical (status, error) pairs per key so steady-state flapping
+    // or 429s do not flood server_logs. The "[Health] Key N (" prefix is kept
+    // verbatim for the 12h watchdog.
+    const logLine =
+      `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) ` +
+      `transport error: ${lastError} — status preserved as '${row.status}'`;
+    if (parked) {
+      lastTransportErrorLog.delete(keyId);
+      console.error(logLine);
+    } else {
+      const signature = `${row.status}\0${lastError}`;
+      if (lastTransportErrorLog.get(keyId) !== signature) {
+        lastTransportErrorLog.set(keyId, signature);
+        console.warn(logLine);
+      }
+    }
     db.prepare("UPDATE api_keys SET last_health_error = ?, last_checked_at = datetime('now') WHERE id = ?")
       .run(lastError, keyId);
     return (parked ? 'error' : row.status) as KeyStatus;
@@ -526,6 +547,7 @@ export function markKeyHealthyFromRequest(keyId: number): void {
     // #1510: a served request is the strongest reachability evidence there is —
     // it also ends any transport-error streak, parked or not.
     transportFailures.delete(keyId);
+    lastTransportErrorLog.delete(keyId);
   } catch {
     // Never let health bookkeeping break a request that already succeeded.
   }

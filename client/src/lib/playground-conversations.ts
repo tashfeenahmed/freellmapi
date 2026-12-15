@@ -9,6 +9,7 @@
 // Relative, not the `@/` alias: the unit tests run under the standalone
 // vitest config, which does not carry the app's path aliases.
 import { apiFetch } from './api'
+import { toImageRefs } from './playground-attachments'
 
 export interface FusionPanelEntry {
   platform: string
@@ -27,8 +28,10 @@ export interface FusionPanelEntry {
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
-  // Data URIs of the images attached to this turn: rendered as thumbnails in
-  // the bubble and replayed as `image_url` parts on every follow-up request.
+  // The images attached to this turn: data URIs while the turn is live, and
+  // "attachment:<sha256>" references once loaded from the server (#2383).
+  // Rendered as thumbnails in the bubble and replayed as `image_url` data URIs
+  // on every follow-up request (see lib/playground-attachments.ts).
   images?: string[]
   // Request-level failure rendered as a distinct error bubble, not a fake
   // assistant reply.
@@ -125,18 +128,46 @@ export function autoTitle(messages: ChatMessage[]): string {
  * Drop the in-flight-only fields before a save. `streaming` marks a bubble the
  * reader is still filling in; storing it would restore a transcript frozen
  * mid-answer, and the same goes for the fusion trace's own streaming flag.
+ * Images the server already stores go as their reference, not their bytes.
  */
 export function toStoredMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map(message => {
     const stored: ChatMessage = { ...message }
     delete stored.streaming
     delete stored.pauseInfo
+    if (stored.images) stored.images = toImageRefs(stored.images)
     if (stored.meta && stored.meta.fusionStreaming !== undefined) {
       stored.meta = { ...stored.meta }
       delete stored.meta.fusionStreaming
     }
     return stored
   })
+}
+
+/**
+ * The turns a follow-up request replays to the model. Error bubbles are the
+ * Playground talking, not the model, so they never go back as assistant turns.
+ */
+export function requestHistory(messages: ChatMessage[]): ChatMessage[] {
+  return messages.filter(message => !message.isError)
+}
+
+/**
+ * The assistant turn(s) a fusion stream leaves behind. A failure is its own
+ * error bubble, like a broken plain stream: a partial answer stays a normal
+ * reply, and with no answer at all the error bubble keeps the panel trace.
+ */
+export function fusionReply(
+  content: string,
+  meta: NonNullable<ChatMessage['meta']>,
+  failure: string | null,
+): ChatMessage[] {
+  if (failure === null) return [{ role: 'assistant', content, meta }]
+  if (!content) return [{ role: 'assistant', isError: true, content: failure, meta }]
+  return [
+    { role: 'assistant', content, meta },
+    { role: 'assistant', isError: true, content: failure },
+  ]
 }
 
 export type RelativeTimeKey = 'justNow' | 'minutesAgo' | 'hoursAgo' | 'daysAgo'

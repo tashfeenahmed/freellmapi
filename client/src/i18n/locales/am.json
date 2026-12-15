@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ሰርቨሩን ማግኘት አልተቻለም። በዚህ ገጽ ላይ ያለው ሥራዎ ይቆያል።"
   },
   "common": {
     "save": "አስቀምጥ",
@@ -180,14 +181,14 @@
     "updateNow": "አሁን አዘምን",
     "updatingContainer": "አዲሱን ምስል እያወረደ እንደገና በመጀመር ላይ። FreeLLMAPI ሲመለስ ይህ ገጽ እንደገና ይጫናል።",
     "updateNowFailed": "አዘማኙ ጥያቄውን አልተቀበለም። የwatchtower ኮንቴይነር እየሰራ መሆኑን ያረጋግጡ።",
-    "updateNowTimeout": "FreeLLMAPI ከ5 ደቂቃ በኋላም እንደገና አልጀመረም። የwatchtower ኮንቴይነርን ምዝግብ ማስታወሻዎች ይመልከቱ።",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
-    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።"
+    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።",
+    "updateNowSlow": "ከወትሮው በላይ እየቆየ ነው። ሲጨርስ ገጹ እንደገና ይጫናል።"
   },
   "models": {
     "title": "ሞዴሎች",
@@ -325,7 +326,8 @@
     "egressTestFail": "አቅራቢውን መድረስ አልተቻለም: {reason}",
     "egressBadgeProxy": "ፕሮክሲ",
     "egressAccordion": "የፕሮክሲ ቅንብሮች",
-    "egressInheritShort": "ነባሪ ({route})"
+    "egressInheritShort": "ነባሪ ({route})",
+    "aliasMergeLoadFailed": "የተቀመጡትን ተለዋጭ ስሞች መጫን አልተቻለም። ለማስተካከል እንደገና ይጫኑ።"
   },
   "strategies": {
     "explore": "ያልተለኩ ሞዴሎችን ያስሱ",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ተራ በተራ",
     "keySelectionHint": "ከአንድ አቅራቢ በርካታ ቁልፎች መካከል እንዴት እንደሚመረጥ። ራስ-ሰር አሁን ያለውን ተራ ይጠብቃል፤ ትንሹ የቀረው ቁልፎቹን በተስተዋለው ኮታ ደርድሮ ብዙ የቀረውን ቁልፍ አስቀድሞ ይሞክራል። ተራ በተራ ቁልፎቹን በየተራ ይጠቀማል፤ ለእያንዳንዱ አንድ ጥያቄ።",
     "cooldownCeiling": "ረጅሙ አውቶማቲክ ማቀዝቀዣ",
-    "cooldownCeilingHint": "የራውተሩ የራሱ ግምቶች የሚወድቅን የቁልፍ እና ሞዴል ጥንድ ለምን ያህል ጊዜ ማግለል እንደሚችሉ ይገድባል። መሰላሉ በተለምዶ 2 ደቂቃ፣ 10 ደቂቃ፣ 1 ሰዓት፣ 24 ሰዓት ይወጣል፣ የክሬዲት ወይም የደረጃ ስህተቶች ደግሞ ለአንድ ቀን ያገልላሉ። አቅራቢው የገለጻቸው የድጋሚ ሙከራ ጊዜያት በፍጹም አይቀነሱም።",
+    "cooldownCeilingHint": "በፍጥነት ገደብ ማቆያዎች ላይ ብቻ ይሠራል። የራውተሩ የራሱ ግምቶች የሚወድቅን የቁልፍ እና ሞዴል ጥንድ ለምን ያህል ጊዜ ማግለል እንደሚችሉ ይገድባል። መሰላሉ በተለምዶ 2 ደቂቃ፣ 10 ደቂቃ፣ 1 ሰዓት፣ 24 ሰዓት ይወጣል፣ የክሬዲት ወይም የደረጃ ስህተቶች ደግሞ ለአንድ ቀን ያገልላሉ። አቅራቢው የገለጻቸው የድጋሚ ሙከራ ጊዜያት በፍጹም አይቀነሱም።",
     "cooldownCeilingDefault": "ነባሪ (እስከ 24 ሰዓት)",
     "cooldownCeiling10m": "10 ደቂቃ",
     "cooldownCeiling1h": "1 ሰዓት",
@@ -790,7 +792,9 @@
     "modelRoutes": "የራሳቸው መንገድ ያላቸው ሞዴሎች",
     "modelRoutesHint": "እነዚህ ሞዴሎች ከላይ ያሉትን ቅንብሮች አይጠቀሙም። በሞዴሉ ገጽ ላይ ይቀይሩት።",
     "modelRoutesReset": "ዳግም አስጀምር",
-    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር"
+    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር",
+    "proxyInherited": "ከ{source} ጥቅም ላይ ነው። ለማቆየት መስኩን ባዶ ይተዉት።",
+    "proxyFromEnvLocked": "{source} በሰርቨሩ ላይ ተዘጋጅቷል፤ ከዚህ መስክ ቅድሚያ ያገኛል።"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "አሁን ብዙ ሰዎች Wrapped እየሠሩ ነው። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
         "errorSend": "የWrapped አገልግሎትን ማግኘት አልተቻለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።"
       }
-    }
+    },
+    "loadFailedTitle": "ትንታኔዎቹን መጫን አልተቻለም",
+    "loadFailedDescription": "ሰርቨሩ አልመለሰም። ውሂብዎ ደህንነቱ የተጠበቀ ነው።"
   },
   "logs": {
     "title": "መዝገቦች",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ከፍተኛ",
     "thinkingBudget": "የማሰቢያ በጀት",
     "errorTitle": "ጥያቄ አልተሳካም",
+    "saveFailed": "ይህን ውይይት ማስቀመጥ አልተቻለም።",
     "attach": "ፋይሎችን ያያይዙ",
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "አሁን አይገኙም",
+    "unavailableHint": "ጠፍተዋል፣ ቁልፍ የላቸውም፣ ወይም የተዋሃደ ሞዴል አካል ናቸው። Fusion ይዘላቸዋል።",
+    "removeMember": "አስወግድ"
   },
   "premium": {
     "title": "ከፍተኛ",
@@ -1419,7 +1429,10 @@
     "offline": "የበይነመረብ ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
     "storeTitle": "ዝማኔዎች ከ Microsoft Store ይመጣሉ",
     "storeDetail": "የማዋቀሪያውን .exe አይጠቀሙ። የተለየ ውሂብ ያለው ሁለተኛ መተግበሪያ ይጭናል።",
-    "openStore": "Store ክፈት"
+    "openStore": "Store ክፈት",
+    "checksOffTitle": "የዝማኔ ፍተሻ ጠፍቷል",
+    "checksOffDetail": "ሰርቨሩ FREELLMAPI_UPDATE_CHECK=off አድርጓል።",
+    "checksOffSwitch": "በሰርቨሩ ቅንብር ጠፍቷል።"
   },
   "search": {
     "tab": "Search",

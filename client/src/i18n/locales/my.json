@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ဤစာမျက်နှာရှိ သင့်အလုပ် ကျန်ရှိနေပါမည်။"
   },
   "common": {
     "save": "သိမ်းဆည်းပါ",
@@ -180,14 +181,14 @@
     "updateNow": "ယခု အပ်ဒိတ်လုပ်ရန်",
     "updatingContainer": "image အသစ်ကို ဆွဲယူပြီး ပြန်စတင်နေသည်။ FreeLLMAPI ပြန်လာသောအခါ ဤစာမျက်နှာ ပြန်ဖွင့်ပါမည်။",
     "updateNowFailed": "အပ်ဒိတ်လုပ်သူက တောင်းဆိုမှုကို မလက်ခံပါ။ watchtower container လည်ပတ်နေကြောင်း စစ်ဆေးပါ။",
-    "updateNowTimeout": "၅ မိနစ်ကြာသော်လည်း FreeLLMAPI ပြန်မစတင်သေးပါ။ watchtower container ၏ မှတ်တမ်းများကို စစ်ဆေးပါ။",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ယခု အလုပ်လုပ်နိုင်သော မော်ဒယ်များကိုသာ ပြပါ",
-    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။"
+    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။",
+    "updateNowSlow": "ပုံမှန်ထက် ကြာနေပါသည်။ ပြီးသည့်အခါ စာမျက်နှာ ပြန်ဖွင့်ပါမည်။"
   },
   "models": {
     "title": "မော်ဒယ်များ",
@@ -325,7 +326,8 @@
     "egressTestFail": "ပံ့ပိုးသူထံ မရောက်နိုင်ပါ: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy ဆက်တင်များ",
-    "egressInheritShort": "မူရင်းအတိုင်း ({route})"
+    "egressInheritShort": "မူရင်းအတိုင်း ({route})",
+    "aliasMergeLoadFailed": "သိမ်းထားသော အမည်တွဲများကို ဖွင့်၍ မရပါ။ ပြင်ရန် ပြန်ဖွင့်ပါ။"
   },
   "strategies": {
     "explore": "မတိုင်းတာရသေးသော မော်ဒယ်များကို စူးစမ်းရန်",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "အလှည့်ကျ",
     "keySelectionHint": "တူညီသောဝန်ဆောင်မှုပေးသူ၏ သော့များစွာအနက် မည်သို့ရွေးမည်ကို သတ်မှတ်သည်။ အလိုအလျောက်သည် လက်ရှိလှည့်ပတ်မှုကို ဆက်ထိန်းသည်။ ကျန်အနည်းဆုံးသည် တွေ့ရှိထားသော ကုန်ကျခွင့်အလိုက် သော့များကို စီပြီး ကျန်အများဆုံးသော့ကို ဦးစွာစမ်းသည်။ အလှည့်ကျသည် သော့များကို တစ်ခုပြီးတစ်ခု တောင်းဆိုမှုတစ်ခုစီ အလှည့်ကျ သုံးသည်။",
     "cooldownCeiling": "အလိုအလျောက် cooldown အကြာဆုံး",
-    "cooldownCeilingHint": "router ၏ ကိုယ်ပိုင်ခန့်မှန်းချက်များက ကျရှုံးနေသော key နှင့် model အတွဲကို မည်မျှကြာကြာ ဘေးဖယ်ထားနိုင်သည်ကို ကန့်သတ်သည်။ လှေကားသည် ပုံမှန်အားဖြင့် 2 မိနစ်၊ 10 မိနစ်၊ 1 နာရီ၊ 24 နာရီ တက်ပြီး credit သို့မဟုတ် tier အမှားများက တစ်ရက်ဘေးဖယ်သည်။ ပံ့ပိုးသူဖော်ပြသော ပြန်ကြိုးစားချိန်များကို ဘယ်တော့မှ မတိုစေပါ။",
+    "cooldownCeilingHint": "rate limit ကြောင့် ရပ်နားချိန်များတွင်သာ သက်ရောက်သည်။ router ၏ ကိုယ်ပိုင်ခန့်မှန်းချက်များက ကျရှုံးနေသော key နှင့် model အတွဲကို မည်မျှကြာကြာ ဘေးဖယ်ထားနိုင်သည်ကို ကန့်သတ်သည်။ လှေကားသည် ပုံမှန်အားဖြင့် 2 မိနစ်၊ 10 မိနစ်၊ 1 နာရီ၊ 24 နာရီ တက်ပြီး credit သို့မဟုတ် tier အမှားများက တစ်ရက်ဘေးဖယ်သည်။ ပံ့ပိုးသူဖော်ပြသော ပြန်ကြိုးစားချိန်များကို ဘယ်တော့မှ မတိုစေပါ။",
     "cooldownCeilingDefault": "မူလ (24 နာရီအထိ)",
     "cooldownCeiling10m": "10 မိနစ်",
     "cooldownCeiling1h": "1 နာရီ",
@@ -790,7 +792,9 @@
     "modelRoutes": "ကိုယ်ပိုင်လမ်းကြောင်းရှိသော မော်ဒယ်များ",
     "modelRoutesHint": "ဤမော်ဒယ်များသည် အထက်ပါဆက်တင်များကို မသုံးပါ။ မော်ဒယ်စာမျက်နှာတွင် ပြောင်းပါ။",
     "modelRoutesReset": "ပြန်သတ်မှတ်ရန်",
-    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်"
+    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်",
+    "proxyInherited": "{source} မှ အသုံးပြုနေသည်။ ဆက်ထားရန် အကွက်ကို ဗလာထားပါ။",
+    "proxyFromEnvLocked": "{source} ကို ဆာဗာတွင် သတ်မှတ်ထားပြီး ဤအကွက်ထက် ဦးစားပေးသည်။"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ယခု လူအများအပြား Wrapped ပြုလုပ်နေကြသည်။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်စမ်းကြည့်ပါ။",
         "errorSend": "Wrapped ဝန်ဆောင်မှုသို့ ချိတ်ဆက်၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။"
       }
-    }
+    },
+    "loadFailedTitle": "ခွဲခြမ်းစိတ်ဖြာချက်များကို ဖွင့်၍ မရပါ",
+    "loadFailedDescription": "ဆာဗာက တုံ့ပြန်ခြင်း မရှိပါ။ သင့်ဒေတာ လုံခြုံပါသည်။"
   },
   "logs": {
     "title": "မှတ်တမ်းများ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "မြင့်",
     "thinkingBudget": "စဉ်းစားမှု ဘတ်ဂျက်",
     "errorTitle": "တောင်းဆိုမှု မအောင်မြင်ပါ",
+    "saveFailed": "ဤစကားဝိုင်းကို သိမ်းဆည်း၍ မရပါ။",
     "attach": "ဖိုင်များ ပူးတွဲပါ",
     "addMenu": "Add files and tools",
     "attachTooMany": "မက်ဆေ့ခ်ျတစ်ခုလျှင် ဖိုင် {count} ခုအထိ ပူးတွဲနိုင်ပါသည်။",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ယခု မရရှိနိုင်ပါ",
+    "unavailableHint": "ပိတ်ထားသည်၊ ကီးမရှိ၊ သို့မဟုတ် ပေါင်းစည်းထားသော မော်ဒယ်၏ အစိတ်အပိုင်း ဖြစ်သည်။ Fusion က ကျော်သွားပါမည်။",
+    "removeMember": "ဖယ်ရှားရန်"
   },
   "premium": {
     "title": "ပရီးမီယံ",
@@ -1419,7 +1429,10 @@
     "offline": "အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။",
     "storeTitle": "အပ်ဒိတ်များကို Microsoft Store မှ ရရှိပါသည်",
     "storeDetail": "setup .exe ကို မသုံးပါနှင့်။ ၎င်းသည် ဒေတာသီးခြားရှိသော ဒုတိယအက်ပ်ကို ထည့်သွင်းပါသည်။",
-    "openStore": "Store ဖွင့်ရန်"
+    "openStore": "Store ဖွင့်ရန်",
+    "checksOffTitle": "အပ်ဒိတ်စစ်ဆေးခြင်း ပိတ်ထားသည်",
+    "checksOffDetail": "ဆာဗာတွင် FREELLMAPI_UPDATE_CHECK=off သတ်မှတ်ထားသည်။",
+    "checksOffSwitch": "ဆာဗာဆက်တင်က ပိတ်ထားသည်။"
   },
   "search": {
     "tab": "Search",

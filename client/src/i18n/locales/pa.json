@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੇ। ਇਸ ਪੰਨੇ 'ਤੇ ਤੁਹਾਡਾ ਕੰਮ ਸੁਰੱਖਿਅਤ ਹੈ।"
   },
   "common": {
     "save": "ਸੇਵ ਕਰੋ",
@@ -180,14 +181,14 @@
     "updateNow": "ਹੁਣੇ ਅੱਪਡੇਟ ਕਰੋ",
     "updatingContainer": "ਨਵੀਂ ਇਮੇਜ ਖਿੱਚੀ ਜਾ ਰਹੀ ਹੈ ਅਤੇ ਮੁੜ ਚਾਲੂ ਹੋ ਰਿਹਾ ਹੈ। FreeLLMAPI ਵਾਪਸ ਆਉਣ 'ਤੇ ਇਹ ਪੰਨਾ ਮੁੜ ਲੋਡ ਹੋਵੇਗਾ।",
     "updateNowFailed": "ਅੱਪਡੇਟਰ ਨੇ ਬੇਨਤੀ ਸਵੀਕਾਰ ਨਹੀਂ ਕੀਤੀ। ਜਾਂਚੋ ਕਿ watchtower ਕੰਟੇਨਰ ਚੱਲ ਰਿਹਾ ਹੈ।",
-    "updateNowTimeout": "5 ਮਿੰਟ ਬਾਅਦ ਵੀ FreeLLMAPI ਮੁੜ ਚਾਲੂ ਨਹੀਂ ਹੋਇਆ। watchtower ਕੰਟੇਨਰ ਦੇ ਲੌਗ ਵੇਖੋ।",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦਿਖਾਓ ਜੋ ਹੁਣ ਚੱਲ ਸਕਦੇ ਹਨ",
-    "readyOnlyModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦੇਖਣਗੀਆਂ ਜੋ ਇਸ ਵੇਲੇ ਬੇਨਤੀ ਲੈ ਸਕਦੇ ਹਨ। ਮਾਡਲ ਤਿਆਰ ਹੁੰਦੇ ਹੀ ਦੁਬਾਰਾ ਦਿਖੇਗਾ। ਐਪ ਹਾਲੇ ਵੀ ਪੂਰੀ ਸੂਚੀ ਮੰਗ ਸਕਦੀ ਹੈ।"
+    "readyOnlyModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦੇਖਣਗੀਆਂ ਜੋ ਇਸ ਵੇਲੇ ਬੇਨਤੀ ਲੈ ਸਕਦੇ ਹਨ। ਮਾਡਲ ਤਿਆਰ ਹੁੰਦੇ ਹੀ ਦੁਬਾਰਾ ਦਿਖੇਗਾ। ਐਪ ਹਾਲੇ ਵੀ ਪੂਰੀ ਸੂਚੀ ਮੰਗ ਸਕਦੀ ਹੈ।",
+    "updateNowSlow": "ਆਮ ਨਾਲੋਂ ਵੱਧ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ। ਪੂਰਾ ਹੋਣ 'ਤੇ ਪੰਨਾ ਮੁੜ ਲੋਡ ਹੋਵੇਗਾ।"
   },
   "models": {
     "title": "ਮਾਡਲ",
@@ -325,7 +326,8 @@
     "egressTestFail": "ਪ੍ਰਦਾਤਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ: {reason}",
     "egressBadgeProxy": "ਪ੍ਰੌਕਸੀ",
     "egressAccordion": "ਪ੍ਰੌਕਸੀ ਸੈਟਿੰਗਾਂ",
-    "egressInheritShort": "ਡਿਫੌਲਟ ({route})"
+    "egressInheritShort": "ਡਿਫੌਲਟ ({route})",
+    "aliasMergeLoadFailed": "ਸੰਭਾਲੇ ਉਪਨਾਮ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ। ਸੋਧਣ ਲਈ ਮੁੜ ਲੋਡ ਕਰੋ।"
   },
   "strategies": {
     "explore": "ਬਿਨਾਂ ਮਾਪੇ ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕਰੋ",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ਵਾਰੀ-ਵਾਰੀ",
     "keySelectionHint": "ਇੱਕੋ ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਕਈ ਕੁੰਜੀਆਂ ਵਿੱਚੋਂ ਕਿਵੇਂ ਚੁਣਨਾ ਹੈ। ਆਪਣੇ-ਆਪ ਮੌਜੂਦਾ ਵਾਰੀ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ; ਸਭ ਤੋਂ ਘੱਟ ਬਾਕੀ ਵੇਖੇ ਗਏ ਕੋਟੇ ਅਨੁਸਾਰ ਕੁੰਜੀਆਂ ਨੂੰ ਕ੍ਰਮਬੱਧ ਕਰਦਾ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਬਚੀ ਕੁੰਜੀ ਪਹਿਲਾਂ ਅਜ਼ਮਾਉਂਦਾ ਹੈ। ਵਾਰੀ-ਵਾਰੀ ਕੁੰਜੀਆਂ ਨੂੰ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਵਰਤਦਾ ਹੈ, ਹਰ ਇੱਕ ਨੂੰ ਇੱਕ ਬੇਨਤੀ।",
     "cooldownCeiling": "ਸਭ ਤੋਂ ਲੰਮਾ ਆਟੋਮੈਟਿਕ ਕੂਲਡਾਊਨ",
-    "cooldownCeilingHint": "ਸੀਮਤ ਕਰਦਾ ਹੈ ਕਿ ਰਾਊਟਰ ਦੇ ਆਪਣੇ ਅੰਦਾਜ਼ੇ ਕਿਸੇ ਅਸਫਲ ਕੁੰਜੀ ਅਤੇ ਮਾਡਲ ਜੋੜੀ ਨੂੰ ਕਿੰਨੀ ਦੇਰ ਰੋਕ ਸਕਦੇ ਹਨ। ਪੌੜੀ ਆਮ ਤੌਰ 'ਤੇ 2 ਮਿੰਟ, 10 ਮਿੰਟ, 1 ਘੰਟਾ, 24 ਘੰਟੇ ਤੱਕ ਵਧਦੀ ਹੈ, ਅਤੇ ਕ੍ਰੈਡਿਟ ਜਾਂ ਪੱਧਰ ਦੀਆਂ ਗਲਤੀਆਂ ਇੱਕ ਦਿਨ ਲਈ ਰੋਕਦੀਆਂ ਹਨ। ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਦੱਸੇ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਸਮੇਂ ਕਦੇ ਘਟਾਏ ਨਹੀਂ ਜਾਂਦੇ।",
+    "cooldownCeilingHint": "ਸਿਰਫ਼ ਰੇਟ-ਲਿਮਿਟ ਵਿਰਾਮਾਂ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਸੀਮਤ ਕਰਦਾ ਹੈ ਕਿ ਰਾਊਟਰ ਦੇ ਆਪਣੇ ਅੰਦਾਜ਼ੇ ਕਿਸੇ ਅਸਫਲ ਕੁੰਜੀ ਅਤੇ ਮਾਡਲ ਜੋੜੀ ਨੂੰ ਕਿੰਨੀ ਦੇਰ ਰੋਕ ਸਕਦੇ ਹਨ। ਪੌੜੀ ਆਮ ਤੌਰ 'ਤੇ 2 ਮਿੰਟ, 10 ਮਿੰਟ, 1 ਘੰਟਾ, 24 ਘੰਟੇ ਤੱਕ ਵਧਦੀ ਹੈ, ਅਤੇ ਕ੍ਰੈਡਿਟ ਜਾਂ ਪੱਧਰ ਦੀਆਂ ਗਲਤੀਆਂ ਇੱਕ ਦਿਨ ਲਈ ਰੋਕਦੀਆਂ ਹਨ। ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਦੱਸੇ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਸਮੇਂ ਕਦੇ ਘਟਾਏ ਨਹੀਂ ਜਾਂਦੇ।",
     "cooldownCeilingDefault": "ਡਿਫੌਲਟ (24 ਘੰਟਿਆਂ ਤੱਕ)",
     "cooldownCeiling10m": "10 ਮਿੰਟ",
     "cooldownCeiling1h": "1 ਘੰਟਾ",
@@ -790,7 +792,9 @@
     "modelRoutes": "ਆਪਣੇ ਰੂਟ ਵਾਲੇ ਮਾਡਲ",
     "modelRoutesHint": "ਇਹ ਮਾਡਲ ਉੱਪਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਵਰਤਦੇ। ਮਾਡਲ ਦੇ ਪੰਨੇ 'ਤੇ ਬਦਲੋ।",
     "modelRoutesReset": "ਰੀਸੈੱਟ",
-    "modelRoutesResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ"
+    "modelRoutesResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ",
+    "proxyInherited": "{source} ਤੋਂ ਵਰਤੋਂ ਵਿੱਚ ਹੈ। ਇਸਨੂੰ ਰੱਖਣ ਲਈ ਖੇਤਰ ਖਾਲੀ ਛੱਡੋ।",
+    "proxyFromEnvLocked": "{source} ਸਰਵਰ 'ਤੇ ਸੈੱਟ ਹੈ ਅਤੇ ਇਸ ਖੇਤਰ ਤੋਂ ਉੱਪਰ ਹੈ।"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ਇਸ ਵੇਲੇ ਬਹੁਤ ਲੋਕ ਆਪਣਾ Wrapped ਬਣਾ ਰਹੇ ਹਨ। ਕੁਝ ਮਿੰਟਾਂ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
         "errorSend": "Wrapped ਸੇਵਾ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਹੋ ਸਕੀ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
       }
-    }
+    },
+    "loadFailedTitle": "ਵਿਸ਼ਲੇਸ਼ਣ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ",
+    "loadFailedDescription": "ਸਰਵਰ ਨੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ। ਤੁਹਾਡਾ ਡਾਟਾ ਸੁਰੱਖਿਅਤ ਹੈ।"
   },
   "logs": {
     "title": "ਲੌਗ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "ਵੱਧ",
     "thinkingBudget": "ਸੋਚ ਬਜਟ",
     "errorTitle": "ਬੇਨਤੀ ਅਸਫਲ ਰਹੀ",
+    "saveFailed": "ਇਹ ਗੱਲਬਾਤ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ।",
     "attach": "ਫਾਈਲਾਂ ਨੱਥੀ ਕਰੋ",
     "addMenu": "Add files and tools",
     "attachTooMany": "ਤੁਸੀਂ ਪ੍ਰਤੀ ਸੁਨੇਹਾ ਵੱਧ ਤੋਂ ਵੱਧ {count} ਫਾਈਲਾਂ ਨੱਥੀ ਕਰ ਸਕਦੇ ਹੋ।",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ",
+    "unavailableHint": "ਬੰਦ, ਕੁੰਜੀ ਤੋਂ ਬਿਨਾਂ, ਜਾਂ ਏਕੀਕ੍ਰਿਤ ਮਾਡਲ ਦਾ ਹਿੱਸਾ। Fusion ਇਨ੍ਹਾਂ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ।",
+    "removeMember": "ਹਟਾਓ"
   },
   "premium": {
     "title": "ਪ੍ਰੀਮੀਅਮ",
@@ -1419,7 +1429,10 @@
     "offline": "ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "storeTitle": "ਅੱਪਡੇਟ Microsoft Store ਤੋਂ ਆਉਂਦੇ ਹਨ",
     "storeDetail": "ਸੈੱਟਅੱਪ .exe ਨਾ ਵਰਤੋ। ਇਹ ਵੱਖਰੇ ਡਾਟੇ ਵਾਲੀ ਦੂਜੀ ਐਪ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ।",
-    "openStore": "Store ਖੋਲ੍ਹੋ"
+    "openStore": "Store ਖੋਲ੍ਹੋ",
+    "checksOffTitle": "ਅੱਪਡੇਟ ਜਾਂਚ ਬੰਦ ਹੈ",
+    "checksOffDetail": "ਸਰਵਰ 'ਤੇ FREELLMAPI_UPDATE_CHECK=off ਸੈੱਟ ਹੈ।",
+    "checksOffSwitch": "ਸਰਵਰ ਸੈਟਿੰਗ ਨੇ ਬੰਦ ਕੀਤਾ ਹੈ।"
   },
   "search": {
     "tab": "Search",

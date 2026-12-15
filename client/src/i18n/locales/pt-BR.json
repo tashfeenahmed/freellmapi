@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Sua conta não tem permissão para entrar neste painel.",
     "oidcErrorUnverifiedEmail": "Seu provedor de identidade precisa verificar seu e-mail antes de entrar.",
     "oidcErrorNoAccount": "Nenhuma conta correspondente existe e o provisionamento automático está desativado.",
-    "oidcErrorFailed": "Falha no login único. Tente novamente."
+    "oidcErrorFailed": "Falha no login único. Tente novamente.",
+    "serverUnreachableNotice": "Não foi possível acessar o servidor. O que está nesta página é mantido."
   },
   "common": {
     "save": "Salvar",
@@ -180,14 +181,14 @@
     "updateNow": "Atualizar agora",
     "updatingContainer": "Baixando a nova imagem e reiniciando. Esta página recarrega quando o FreeLLMAPI voltar.",
     "updateNowFailed": "O atualizador não aceitou a solicitação. Verifique se o contêiner watchtower está em execução.",
-    "updateNowTimeout": "O FreeLLMAPI não reiniciou após 5 minutos. Verifique os logs do contêiner watchtower.",
     "injectSystemDate": "Data do sistema no prompt",
     "injectSystemDateHelp": "Adiciona a data UTC atual (YYYY-MM-DD) ao início do prompt do sistema para ajudar modelos na busca na web. Ignorado se o cliente já incluir uma data.",
     "injectSystemDateOff": "Desativado",
     "injectSystemDateWebSearch": "Busca web",
     "injectSystemDateAlways": "Sempre",
     "readyOnlyModels": "Listar só modelos que podem rodar agora",
-    "readyOnlyModelsHelp": "Apps que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar uma solicitação agora. Um modelo volta a aparecer assim que puder. Um app ainda pode pedir a lista completa."
+    "readyOnlyModelsHelp": "Apps que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar uma solicitação agora. Um modelo volta a aparecer assim que puder. Um app ainda pode pedir a lista completa.",
+    "updateNowSlow": "Está demorando mais que o normal. A página recarrega quando terminar."
   },
   "models": {
     "title": "Modelos",
@@ -325,7 +326,8 @@
     "egressTestFail": "Não foi possível alcançar o provedor: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Configurações de proxy",
-    "egressInheritShort": "Herdar ({route})"
+    "egressInheritShort": "Herdar ({route})",
+    "aliasMergeLoadFailed": "Não foi possível carregar os aliases salvos. Recarregue para editá-los."
   },
   "strategies": {
     "explore": "Explorar modelos sem medições",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Rodízio",
     "keySelectionHint": "Como escolher entre várias chaves do mesmo provedor. Automática mantém o rodízio atual; Menor restante ordena as chaves pela cota observada e tenta primeiro a que tem mais sobrando. Rodízio usa as chaves uma de cada vez, uma solicitação para cada.",
     "cooldownCeiling": "Resfriamento automático máximo",
-    "cooldownCeilingHint": "Limita por quanto tempo as próprias estimativas do roteador podem afastar um par de chave e modelo com falhas. A escada normalmente sobe 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de nível afastam por um dia. Tempos de nova tentativa informados pelo provedor nunca são encurtados.",
+    "cooldownCeilingHint": "Vale só para pausas por limite de taxa. Limita por quanto tempo as próprias estimativas do roteador podem afastar um par de chave e modelo com falhas. A escada normalmente sobe 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de nível afastam por um dia. Tempos de nova tentativa informados pelo provedor nunca são encurtados.",
     "cooldownCeilingDefault": "Padrão (até 24 h)",
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modelos com rota própria",
     "modelRoutesHint": "Estes modelos ignoram as configurações acima. Altere na página do modelo.",
     "modelRoutesReset": "Redefinir",
-    "modelRoutesResetAll": "Redefinir todos"
+    "modelRoutesResetAll": "Redefinir todos",
+    "proxyInherited": "Em uso a partir de {source}. Deixe o campo vazio para mantê-lo.",
+    "proxyFromEnvLocked": "{source} está definido no servidor e tem prioridade sobre este campo."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Muitas pessoas estão criando o Wrapped agora. Tente novamente em alguns minutos.",
         "errorSend": "Não foi possível acessar o serviço Wrapped. Verifique sua conexão e tente novamente."
       }
-    }
+    },
+    "loadFailedTitle": "Não foi possível carregar as análises",
+    "loadFailedDescription": "O servidor não respondeu. Seus dados estão seguros."
   },
   "logs": {
     "title": "Logs",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Alto",
     "thinkingBudget": "Orçamento de raciocínio",
     "errorTitle": "A solicitação falhou",
+    "saveFailed": "Não foi possível salvar esta conversa.",
     "attach": "Anexar arquivos",
     "addMenu": "Add files and tools",
     "attachTooMany": "Você pode anexar até {count} arquivos por mensagem.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponíveis agora",
+    "unavailableHint": "Desativados, sem chave ou parte de um modelo unificado. O Fusion os ignora.",
+    "removeMember": "Remover"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Verifique sua conexão com a internet e tente novamente.",
     "storeTitle": "As atualizações vêm da Microsoft Store",
     "storeDetail": "Não use o instalador .exe. Ele instala um segundo app com dados separados.",
-    "openStore": "Abrir Store"
+    "openStore": "Abrir Store",
+    "checksOffTitle": "As verificações de atualização estão desativadas",
+    "checksOffDetail": "O servidor define FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Desativado pela configuração do servidor."
   },
   "search": {
     "tab": "Search",

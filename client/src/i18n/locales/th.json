@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ งานของคุณในหน้านี้ยังอยู่"
   },
   "common": {
     "save": "บันทึก",
@@ -180,14 +181,14 @@
     "updateNow": "อัปเดตตอนนี้",
     "updatingContainer": "กำลังดึงอิมเมจใหม่และรีสตาร์ต หน้านี้จะโหลดใหม่เมื่อ FreeLLMAPI กลับมา",
     "updateNowFailed": "ตัวอัปเดตไม่รับคำขอ ตรวจสอบว่าคอนเทนเนอร์ watchtower กำลังทำงาน",
-    "updateNowTimeout": "FreeLLMAPI ยังไม่รีสตาร์ตหลังผ่านไป 5 นาที ตรวจสอบบันทึกของคอนเทนเนอร์ watchtower",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "แสดงเฉพาะโมเดลที่ใช้งานได้ตอนนี้",
-    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม"
+    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม",
+    "updateNowSlow": "ใช้เวลานานกว่าปกติ หน้าจะโหลดใหม่เมื่อเสร็จ"
   },
   "models": {
     "title": "โมเดล",
@@ -325,7 +326,8 @@
     "egressTestFail": "เข้าถึงผู้ให้บริการไม่ได้: {reason}",
     "egressBadgeProxy": "พร็อกซี",
     "egressAccordion": "การตั้งค่าพร็อกซี",
-    "egressInheritShort": "สืบทอด ({route})"
+    "egressInheritShort": "สืบทอด ({route})",
+    "aliasMergeLoadFailed": "โหลดชื่อแทนที่บันทึกไว้ไม่ได้ โหลดหน้าใหม่เพื่อแก้ไข"
   },
   "strategies": {
     "explore": "สำรวจโมเดลที่ยังไม่ได้วัดผล",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "เวียนตามลำดับ",
     "keySelectionHint": "วิธีเลือกระหว่างคีย์หลายอันของผู้ให้บริการเดียวกัน อัตโนมัติจะคงการหมุนเวียนเดิมไว้ ส่วนเหลือน้อยที่สุดจะจัดอันดับคีย์ตามโควตาที่สังเกตได้ และลองคีย์ที่เหลือมากที่สุดก่อน เวียนตามลำดับจะใช้คีย์ทีละอัน คีย์ละหนึ่งคำขอ",
     "cooldownCeiling": "คูลดาวน์อัตโนมัติสูงสุด",
-    "cooldownCeilingHint": "จำกัดว่าการคาดเดาของเราเตอร์เองจะพักคู่คีย์และโมเดลที่ล้มเหลวได้นานเพียงใด ปกติขั้นบันไดจะเพิ่มเป็น 2 นาที 10 นาที 1 ชม. 24 ชม. และข้อผิดพลาดด้านเครดิตหรือระดับจะพักหนึ่งวัน เวลาลองใหม่ที่ผู้ให้บริการระบุจะไม่ถูกย่อลง",
+    "cooldownCeilingHint": "ใช้กับการพักเนื่องจากขีดจำกัดอัตราเท่านั้น จำกัดว่าการคาดเดาของเราเตอร์เองจะพักคู่คีย์และโมเดลที่ล้มเหลวได้นานเพียงใด ปกติขั้นบันไดจะเพิ่มเป็น 2 นาที 10 นาที 1 ชม. 24 ชม. และข้อผิดพลาดด้านเครดิตหรือระดับจะพักหนึ่งวัน เวลาลองใหม่ที่ผู้ให้บริการระบุจะไม่ถูกย่อลง",
     "cooldownCeilingDefault": "ค่าเริ่มต้น (สูงสุด 24 ชม.)",
     "cooldownCeiling10m": "10 นาที",
     "cooldownCeiling1h": "1 ชั่วโมง",
@@ -790,7 +792,9 @@
     "modelRoutes": "โมเดลที่มีเส้นทางของตัวเอง",
     "modelRoutesHint": "โมเดลเหล่านี้ไม่ใช้การตั้งค่าด้านบน เปลี่ยนได้ที่หน้าของโมเดล",
     "modelRoutesReset": "รีเซ็ต",
-    "modelRoutesResetAll": "รีเซ็ตทั้งหมด"
+    "modelRoutesResetAll": "รีเซ็ตทั้งหมด",
+    "proxyInherited": "กำลังใช้จาก {source} เว้นช่องว่างไว้เพื่อใช้ต่อ",
+    "proxyFromEnvLocked": "{source} ตั้งค่าไว้บนเซิร์ฟเวอร์และมีผลเหนือช่องนี้"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ขณะนี้มีคนสร้าง Wrapped จำนวนมาก ลองใหม่ในอีกไม่กี่นาที",
         "errorSend": "ติดต่อบริการ Wrapped ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
       }
-    }
+    },
+    "loadFailedTitle": "โหลดข้อมูลวิเคราะห์ไม่ได้",
+    "loadFailedDescription": "เซิร์ฟเวอร์ไม่ตอบกลับ ข้อมูลของคุณปลอดภัย"
   },
   "logs": {
     "title": "บันทึก",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "สูง",
     "thinkingBudget": "งบการคิด",
     "errorTitle": "คำขอล้มเหลว",
+    "saveFailed": "บันทึกการสนทนานี้ไม่ได้",
     "attach": "แนบไฟล์",
     "addMenu": "Add files and tools",
     "attachTooMany": "คุณแนบไฟล์ได้สูงสุด {count} ไฟล์ต่อหนึ่งข้อความ",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ใช้งานไม่ได้ในขณะนี้",
+    "unavailableHint": "ปิดอยู่ ไม่มีคีย์ หรือเป็นส่วนหนึ่งของโมเดลรวม Fusion จะข้ามไป",
+    "removeMember": "นำออก"
   },
   "premium": {
     "title": "พรีเมี่ยม",
@@ -1419,7 +1429,10 @@
     "offline": "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
     "storeTitle": "อัปเดตมาจาก Microsoft Store",
     "storeDetail": "อย่าใช้ไฟล์ติดตั้ง .exe เพราะจะติดตั้งแอปตัวที่สองที่มีข้อมูลแยกกัน",
-    "openStore": "เปิด Store"
+    "openStore": "เปิด Store",
+    "checksOffTitle": "ปิดการตรวจหาอัปเดตอยู่",
+    "checksOffDetail": "เซิร์ฟเวอร์ตั้งค่า FREELLMAPI_UPDATE_CHECK=off ไว้",
+    "checksOffSwitch": "ถูกปิดโดยการตั้งค่าของเซิร์ฟเวอร์"
   },
   "search": {
     "tab": "Search",

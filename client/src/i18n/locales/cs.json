@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Server není dostupný. Vaše práce na této stránce zůstane."
   },
   "common": {
     "save": "Uložit",
@@ -180,14 +181,14 @@
     "updateNow": "Aktualizovat nyní",
     "updatingContainer": "Stahuje se nový obraz a probíhá restart. Stránka se znovu načte, až bude FreeLLMAPI zpět.",
     "updateNowFailed": "Aktualizátor požadavek nepřijal. Zkontrolujte, že kontejner watchtower běží.",
-    "updateNowTimeout": "FreeLLMAPI se ani po 5 minutách nerestartoval. Zkontrolujte logy kontejneru watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Zobrazovat jen modely, které teď mohou běžet",
-    "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam."
+    "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam.",
+    "updateNowSlow": "Trvá to déle než obvykle. Stránka se po dokončení znovu načte."
   },
   "models": {
     "title": "Modely",
@@ -325,7 +326,8 @@
     "egressTestFail": "Poskytovatele nelze dosáhnout: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Nastavení proxy",
-    "egressInheritShort": "Zdědit ({route})"
+    "egressInheritShort": "Zdědit ({route})",
+    "aliasMergeLoadFailed": "Uložené aliasy se nepodařilo načíst. Pro úpravy stránku znovu načtěte."
   },
   "strategies": {
     "explore": "Prozkoumávat nezměřené modely",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Dokola",
     "keySelectionHint": "Jak se vybírá mezi několika klíči téhož poskytovatele. Automaticky zachová stávající střídání; Nejméně zbývá seřadí klíče podle zjištěné kvóty a nejdřív zkusí ten, kterému zbývá nejvíc. Dokola používá klíče postupně, jeden požadavek na každý.",
     "cooldownCeiling": "Nejdelší automatické ochlazení",
-    "cooldownCeilingHint": "Omezuje, jak dlouho smí vlastní odhady směrovače odstavit selhávající dvojici klíče a modelu. Žebřík běžně stoupá 2 min, 10 min, 1 h, 24 h a chyby kreditu nebo úrovně odstaví na den. Časy opakování uvedené poskytovatelem se nikdy nezkracují.",
+    "cooldownCeilingHint": "Platí jen pro pauzy kvůli limitům požadavků. Omezuje, jak dlouho smí vlastní odhady směrovače odstavit selhávající dvojici klíče a modelu. Žebřík běžně stoupá 2 min, 10 min, 1 h, 24 h a chyby kreditu nebo úrovně odstaví na den. Časy opakování uvedené poskytovatelem se nikdy nezkracují.",
     "cooldownCeilingDefault": "Výchozí (až 24 h)",
     "cooldownCeiling10m": "10 minut",
     "cooldownCeiling1h": "1 hodina",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modely s vlastní trasou",
     "modelRoutesHint": "Tyto modely ignorují nastavení výše. Změňte je na stránce modelu.",
     "modelRoutesReset": "Obnovit",
-    "modelRoutesResetAll": "Obnovit vše"
+    "modelRoutesResetAll": "Obnovit vše",
+    "proxyInherited": "Používá se z {source}. Pole nechte prázdné, aby zůstal.",
+    "proxyFromEnvLocked": "{source} je nastaven na serveru a má přednost před tímto polem."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Spousta lidí teď vytváří svůj Wrapped. Zkuste to znovu za pár minut.",
         "errorSend": "Nelze se spojit se službou Wrapped. Zkontrolujte připojení a zkuste to znovu."
       }
-    }
+    },
+    "loadFailedTitle": "Analýzu se nepodařilo načíst",
+    "loadFailedDescription": "Server neodpověděl. Vaše data jsou v bezpečí."
   },
   "logs": {
     "title": "Logy",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Vysoké",
     "thinkingBudget": "Rozpočet na přemýšlení",
     "errorTitle": "Žádost neúspěšná",
+    "saveFailed": "Tuto konverzaci se nepodařilo uložit.",
     "attach": "Připojit soubory",
     "addMenu": "Add files and tools",
     "attachTooMany": "Ke zprávě můžete připojit až {count} souborů.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Teď nedostupné",
+    "unavailableHint": "Vypnuté, bez klíče nebo součást sjednoceného modelu. Fusion je přeskočí.",
+    "removeMember": "Odebrat"
   },
   "premium": {
     "title": "Prémiové",
@@ -1419,7 +1429,10 @@
     "offline": "Zkontrolujte připojení k internetu a zkuste to znovu.",
     "storeTitle": "Aktualizace přicházejí z Microsoft Store",
     "storeDetail": "Nepoužívejte instalátor .exe. Nainstaluje druhou aplikaci s oddělenými daty.",
-    "openStore": "Otevřít Store"
+    "openStore": "Otevřít Store",
+    "checksOffTitle": "Kontrola aktualizací je vypnutá",
+    "checksOffDetail": "Server nastavuje FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Vypnuto nastavením serveru."
   },
   "search": {
     "tab": "Search",

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "سرور تک رسائی نہیں ہو رہی۔ اس صفحے پر آپ کا کام محفوظ ہے۔"
   },
   "common": {
     "save": "محفوظ کریں۔",
@@ -180,14 +181,14 @@
     "updateNow": "ابھی اپ ڈیٹ کریں",
     "updatingContainer": "نئی امیج کھینچی جا رہی ہے اور دوبارہ شروع ہو رہا ہے۔ FreeLLMAPI واپس آنے پر یہ صفحہ دوبارہ لوڈ ہوگا۔",
     "updateNowFailed": "اپ ڈیٹر نے درخواست قبول نہیں کی۔ چیک کریں کہ watchtower کنٹینر چل رہا ہے۔",
-    "updateNowTimeout": "5 منٹ بعد بھی FreeLLMAPI دوبارہ شروع نہیں ہوا۔ watchtower کنٹینر کے لاگز دیکھیں۔",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "صرف وہ ماڈلز دکھائیں جو ابھی چل سکتے ہیں",
-    "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔"
+    "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔",
+    "updateNowSlow": "معمول سے زیادہ وقت لگ رہا ہے۔ مکمل ہونے پر صفحہ دوبارہ لوڈ ہوگا۔"
   },
   "models": {
     "title": "ماڈلز",
@@ -325,7 +326,8 @@
     "egressTestFail": "فراہم کنندہ تک رسائی نہیں ہو سکی: {reason}",
     "egressBadgeProxy": "پراکسی",
     "egressAccordion": "پراکسی کی ترتیبات",
-    "egressInheritShort": "ڈیفالٹ ({route})"
+    "egressInheritShort": "ڈیفالٹ ({route})",
+    "aliasMergeLoadFailed": "محفوظ عرفی نام لوڈ نہیں ہو سکے۔ ترمیم کے لیے دوبارہ لوڈ کریں۔"
   },
   "strategies": {
     "explore": "غیر پیمائش شدہ ماڈلز دریافت کریں",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "باری باری",
     "keySelectionHint": "ایک ہی فراہم کنندہ کی متعدد کلیدوں میں سے انتخاب کا طریقہ۔ خودکار موجودہ گردش برقرار رکھتا ہے؛ کم ترین باقی کلیدوں کو مشاہدہ شدہ کوٹے کے مطابق ترتیب دیتا ہے اور سب سے زیادہ باقی والی کلید پہلے آزماتا ہے۔ باری باری کلیدوں کو ایک ایک کر کے استعمال کرتا ہے، ہر ایک پر ایک درخواست۔",
     "cooldownCeiling": "زیادہ سے زیادہ خودکار کول ڈاؤن",
-    "cooldownCeilingHint": "حد مقرر کرتا ہے کہ روٹر کے اپنے اندازے کسی ناکام کلید اور ماڈل کے جوڑے کو کتنی دیر روک سکتے ہیں۔ سیڑھی عموماً 2 منٹ، 10 منٹ، 1 گھنٹہ، 24 گھنٹے تک جاتی ہے اور بیلنس یا درجے کی غلطیاں ایک دن کے لیے روکتی ہیں۔ فراہم کنندہ کے بتائے ہوئے دوبارہ کوشش کے اوقات کبھی کم نہیں کیے جاتے۔",
+    "cooldownCeilingHint": "صرف ریٹ لمٹ کے وقفوں پر لاگو ہوتا ہے۔ حد مقرر کرتا ہے کہ روٹر کے اپنے اندازے کسی ناکام کلید اور ماڈل کے جوڑے کو کتنی دیر روک سکتے ہیں۔ سیڑھی عموماً 2 منٹ، 10 منٹ، 1 گھنٹہ، 24 گھنٹے تک جاتی ہے اور بیلنس یا درجے کی غلطیاں ایک دن کے لیے روکتی ہیں۔ فراہم کنندہ کے بتائے ہوئے دوبارہ کوشش کے اوقات کبھی کم نہیں کیے جاتے۔",
     "cooldownCeilingDefault": "طے شدہ (24 گھنٹے تک)",
     "cooldownCeiling10m": "10 منٹ",
     "cooldownCeiling1h": "1 گھنٹہ",
@@ -790,7 +792,9 @@
     "modelRoutes": "اپنے راستے والے ماڈلز",
     "modelRoutesHint": "یہ ماڈلز اوپر کی ترتیبات کو نظر انداز کرتے ہیں۔ ماڈل کے صفحے پر تبدیل کریں۔",
     "modelRoutesReset": "ری سیٹ",
-    "modelRoutesResetAll": "سب ری سیٹ کریں"
+    "modelRoutesResetAll": "سب ری سیٹ کریں",
+    "proxyInherited": "{source} سے استعمال ہو رہا ہے۔ اسے رکھنے کے لیے خانہ خالی چھوڑیں۔",
+    "proxyFromEnvLocked": "{source} سرور پر سیٹ ہے اور اس خانے پر فوقیت رکھتا ہے۔"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "اس وقت بہت سے لوگ اپنا Wrapped بنا رہے ہیں۔ چند منٹ بعد دوبارہ کوشش کریں۔",
         "errorSend": "Wrapped سروس سے رابطہ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"
       }
-    }
+    },
+    "loadFailedTitle": "تجزیات لوڈ نہیں ہو سکے",
+    "loadFailedDescription": "سرور نے جواب نہیں دیا۔ آپ کا ڈیٹا محفوظ ہے۔"
   },
   "logs": {
     "title": "لاگز",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "زیادہ",
     "thinkingBudget": "سوچنے کا بجٹ",
     "errorTitle": "درخواست ناکام ہوگئی",
+    "saveFailed": "یہ گفتگو محفوظ نہیں ہو سکی۔",
     "attach": "فائلیں منسلک کریں۔",
     "addMenu": "Add files and tools",
     "attachTooMany": "آپ فی پیغام زیادہ سے زیادہ {count} فائلیں منسلک کر سکتے ہیں۔",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ابھی دستیاب نہیں",
+    "unavailableHint": "بند، کلید کے بغیر، یا کسی یکجا ماڈل کا حصہ۔ Fusion انہیں چھوڑ دیتا ہے۔",
+    "removeMember": "ہٹائیں"
   },
   "premium": {
     "title": "پریمیم",
@@ -1419,7 +1429,10 @@
     "offline": "اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
     "storeTitle": "اپ ڈیٹس Microsoft Store سے آتی ہیں",
     "storeDetail": "سیٹ اپ ‎.exe استعمال نہ کریں۔ یہ الگ ڈیٹا کے ساتھ دوسری ایپ انسٹال کرتا ہے۔",
-    "openStore": "Store کھولیں"
+    "openStore": "Store کھولیں",
+    "checksOffTitle": "اپڈیٹ کی جانچ بند ہے",
+    "checksOffDetail": "سرور پر FREELLMAPI_UPDATE_CHECK=off سیٹ ہے۔",
+    "checksOffSwitch": "سرور کی سیٹنگ نے بند کیا ہے۔"
   },
   "search": {
     "tab": "Search",

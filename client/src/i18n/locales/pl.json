@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Twoje konto nie ma uprawnień do logowania się do tego panelu.",
     "oidcErrorUnverifiedEmail": "Dostawca tożsamości musi zweryfikować Twój adres e-mail przed zalogowaniem.",
     "oidcErrorNoAccount": "Brak pasującego konta, a automatyczne tworzenie kont jest wyłączone.",
-    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie."
+    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie.",
+    "serverUnreachableNotice": "Brak połączenia z serwerem. Twoja praca na tej stronie zostaje."
   },
   "common": {
     "save": "Zapisz",
@@ -180,14 +181,14 @@
     "updateNow": "Aktualizuj teraz",
     "updatingContainer": "Pobieranie nowego obrazu i ponowne uruchamianie. Strona odświeży się, gdy FreeLLMAPI wróci.",
     "updateNowFailed": "Aktualizator nie przyjął żądania. Sprawdź, czy kontener watchtower działa.",
-    "updateNowTimeout": "FreeLLMAPI nie uruchomił się ponownie po 5 minutach. Sprawdź logi kontenera watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
-    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę."
+    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę.",
+    "updateNowSlow": "Trwa to dłużej niż zwykle. Strona przeładuje się po zakończeniu."
   },
   "models": {
     "title": "Modele",
@@ -325,7 +326,8 @@
     "egressTestFail": "Nie można połączyć z dostawcą: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Ustawienia proxy",
-    "egressInheritShort": "Dziedzicz ({route})"
+    "egressInheritShort": "Dziedzicz ({route})",
+    "aliasMergeLoadFailed": "Nie udało się wczytać zapisanych aliasów. Odśwież, aby je edytować."
   },
   "strategies": {
     "explore": "Eksploruj niezmierzone modele",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Po kolei",
     "keySelectionHint": "Jak wybierać spośród kilku kluczy tego samego dostawcy. Automatycznie zachowuje bieżącą rotację; Najmniej pozostało porządkuje klucze według zaobserwowanego limitu i najpierw próbuje ten, któremu zostało najwięcej. Po kolei używa kluczy jeden po drugim, po jednym żądaniu na klucz.",
     "cooldownCeiling": "Najdłuższe automatyczne schłodzenie",
-    "cooldownCeilingHint": "Ogranicza, jak długo własne przypuszczenia routera mogą odstawiać zawodzącą parę klucz i model. Drabina zwykle rośnie: 2 min, 10 min, 1 h, 24 h, a błędy salda lub poziomu odstawiają na dobę. Czasy ponowienia podane przez dostawcę nigdy nie są skracane.",
+    "cooldownCeilingHint": "Dotyczy tylko przerw z powodu limitów zapytań. Ogranicza, jak długo własne przypuszczenia routera mogą odstawiać zawodzącą parę klucz i model. Drabina zwykle rośnie: 2 min, 10 min, 1 h, 24 h, a błędy salda lub poziomu odstawiają na dobę. Czasy ponowienia podane przez dostawcę nigdy nie są skracane.",
     "cooldownCeilingDefault": "Domyślnie (do 24 h)",
     "cooldownCeiling10m": "10 minut",
     "cooldownCeiling1h": "1 godzina",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modele z własną trasą",
     "modelRoutesHint": "Te modele pomijają powyższe ustawienia. Zmień je na stronie modelu.",
     "modelRoutesReset": "Resetuj",
-    "modelRoutesResetAll": "Resetuj wszystkie"
+    "modelRoutesResetAll": "Resetuj wszystkie",
+    "proxyInherited": "Używany z {source}. Zostaw pole puste, aby go zachować.",
+    "proxyFromEnvLocked": "{source} jest ustawiony na serwerze i ma pierwszeństwo przed tym polem."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Wiele osób tworzy teraz swój Wrapped. Spróbuj ponownie za kilka minut.",
         "errorSend": "Nie można połączyć się z usługą Wrapped. Sprawdź połączenie i spróbuj ponownie."
       }
-    }
+    },
+    "loadFailedTitle": "Nie udało się wczytać analityki",
+    "loadFailedDescription": "Serwer nie odpowiedział. Twoje dane są bezpieczne."
   },
   "logs": {
     "title": "Logi",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Wysoki",
     "thinkingBudget": "Budżet myślenia",
     "errorTitle": "Żądanie nie powiodło się",
+    "saveFailed": "Nie udało się zapisać tej rozmowy.",
     "attach": "Załącz pliki",
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Obecnie niedostępne",
+    "unavailableHint": "Wyłączone, bez klucza lub część zunifikowanego modelu. Fusion je pomija.",
+    "removeMember": "Usuń"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Sprawdź połączenie z internetem i spróbuj ponownie.",
     "storeTitle": "Aktualizacje przychodzą ze sklepu Microsoft Store",
     "storeDetail": "Nie używaj instalatora .exe. Instaluje on drugą aplikację z osobnymi danymi.",
-    "openStore": "Otwórz Store"
+    "openStore": "Otwórz Store",
+    "checksOffTitle": "Sprawdzanie aktualizacji jest wyłączone",
+    "checksOffDetail": "Serwer ustawia FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Wyłączone przez ustawienie serwera."
   },
   "search": {
     "tab": "Search",

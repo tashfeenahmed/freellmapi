@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "સર્વર સુધી પહોંચી શકાતું નથી. આ પેજ પરનું તમારું કામ સચવાય છે."
   },
   "common": {
     "save": "સાચવો",
@@ -180,14 +181,14 @@
     "updateNow": "હમણાં અપડેટ કરો",
     "updatingContainer": "નવી ઇમેજ ખેંચી રહ્યા છીએ અને ફરી શરૂ કરી રહ્યા છીએ. FreeLLMAPI પાછું આવે ત્યારે આ પેજ ફરી લોડ થશે.",
     "updateNowFailed": "અપડેટરે વિનંતી સ્વીકારી નહીં. watchtower કન્ટેનર ચાલુ છે કે નહીં તે તપાસો.",
-    "updateNowTimeout": "5 મિનિટ પછી પણ FreeLLMAPI ફરી શરૂ થયું નથી. watchtower કન્ટેનરના લૉગ તપાસો.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
-    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે."
+    "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે.",
+    "updateNowSlow": "સામાન્ય કરતાં વધુ સમય લાગી રહ્યો છે. પૂરું થતાં પેજ ફરી લોડ થશે."
   },
   "models": {
     "title": "મોડલ્સ",
@@ -325,7 +326,8 @@
     "egressTestFail": "પ્રદાતા સુધી પહોંચી શકાયું નહીં: {reason}",
     "egressBadgeProxy": "પ્રોક્સી",
     "egressAccordion": "પ્રોક્સી સેટિંગ્સ",
-    "egressInheritShort": "ડિફોલ્ટ ({route})"
+    "egressInheritShort": "ડિફોલ્ટ ({route})",
+    "aliasMergeLoadFailed": "સાચવેલા ઉપનામો લોડ ન થયા. ફેરફાર કરવા ફરી લોડ કરો."
   },
   "strategies": {
     "explore": "માપ્યા વગરના મોડલ્સ એક્સપ્લોર કરો",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "વારાફરતી",
     "keySelectionHint": "એક જ પ્રદાતાની અનેક કીમાંથી કેવી રીતે પસંદ કરવું. આપોઆપ હાલનું રોટેશન જાળવે છે; સૌથી ઓછું બાકી અવલોકન કરેલા ક્વોટા પ્રમાણે કીને ક્રમમાં ગોઠવે છે અને સૌથી વધુ બાકી હોય તે કી પહેલાં અજમાવે છે. વારાફરતી કીનો એક પછી એક ઉપયોગ કરે છે, દરેકને એક વિનંતી.",
     "cooldownCeiling": "સૌથી લાંબો સ્વચાલિત કૂલડાઉન",
-    "cooldownCeilingHint": "રાઉટરના પોતાના અંદાજો નિષ્ફળ થતી કી અને મોડેલ જોડીને કેટલો સમય બાજુ પર રાખી શકે તે મર્યાદિત કરે છે. સીડી સામાન્ય રીતે 2 મિનિટ, 10 મિનિટ, 1 કલાક, 24 કલાક વધે છે, અને ક્રેડિટ કે સ્તરની ભૂલો એક દિવસ માટે બાજુ પર રાખે છે. પ્રદાતાએ જણાવેલા ફરી પ્રયાસના સમય ક્યારેય ટૂંકા કરાતા નથી.",
+    "cooldownCeilingHint": "ફક્ત રેટ-લિમિટ વિરામ પર લાગુ થાય છે. રાઉટરના પોતાના અંદાજો નિષ્ફળ થતી કી અને મોડેલ જોડીને કેટલો સમય બાજુ પર રાખી શકે તે મર્યાદિત કરે છે. સીડી સામાન્ય રીતે 2 મિનિટ, 10 મિનિટ, 1 કલાક, 24 કલાક વધે છે, અને ક્રેડિટ કે સ્તરની ભૂલો એક દિવસ માટે બાજુ પર રાખે છે. પ્રદાતાએ જણાવેલા ફરી પ્રયાસના સમય ક્યારેય ટૂંકા કરાતા નથી.",
     "cooldownCeilingDefault": "ડિફૉલ્ટ (24 કલાક સુધી)",
     "cooldownCeiling10m": "10 મિનિટ",
     "cooldownCeiling1h": "1 કલાક",
@@ -790,7 +792,9 @@
     "modelRoutes": "પોતાના રૂટ સાથેના મોડેલ",
     "modelRoutesHint": "આ મોડેલ ઉપરની સેટિંગ્સને અવગણે છે. મોડેલના પેજ પર બદલો.",
     "modelRoutesReset": "રીસેટ",
-    "modelRoutesResetAll": "બધું રીસેટ કરો"
+    "modelRoutesResetAll": "બધું રીસેટ કરો",
+    "proxyInherited": "{source} માંથી ઉપયોગમાં છે. તેને રાખવા માટે ફીલ્ડ ખાલી રાખો.",
+    "proxyFromEnvLocked": "{source} સર્વર પર સેટ છે અને આ ફીલ્ડ પર અગ્રતા ધરાવે છે."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "અત્યારે ઘણા લોકો તેમનું Wrapped બનાવી રહ્યા છે. થોડી મિનિટ પછી ફરી પ્રયાસ કરો.",
         "errorSend": "Wrapped સેવા સુધી પહોંચી શકાયું નહીં. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
       }
-    }
+    },
+    "loadFailedTitle": "એનાલિટિક્સ લોડ ન થઈ શક્યા",
+    "loadFailedDescription": "સર્વરે જવાબ ન આપ્યો. તમારો ડેટા સુરક્ષિત છે."
   },
   "logs": {
     "title": "લોગ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "વધુ",
     "thinkingBudget": "વિચાર બજેટ",
     "errorTitle": "વિનંતી નિષ્ફળ",
+    "saveFailed": "આ વાતચીત સાચવી શકાઈ નહીં.",
     "attach": "ફાઇલો જોડો",
     "addMenu": "Add files and tools",
     "attachTooMany": "તમે સંદેશ દીઠ વધુમાં વધુ {count} ફાઇલો જોડી શકો છો.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "હમણાં ઉપલબ્ધ નથી",
+    "unavailableHint": "બંધ, કી વિના, અથવા એકીકૃત મોડેલનો ભાગ. Fusion તેમને છોડી દે છે.",
+    "removeMember": "દૂર કરો"
   },
   "premium": {
     "title": "પ્રીમિયમ",
@@ -1419,7 +1429,10 @@
     "offline": "તમારું ઇન્ટરનેટ કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
     "storeTitle": "અપડેટ Microsoft Store માંથી આવે છે",
     "storeDetail": "સેટઅપ .exe નો ઉપયોગ કરશો નહીં. તે અલગ ડેટા સાથે બીજી એપ ઇન્સ્ટોલ કરે છે.",
-    "openStore": "Store ખોલો"
+    "openStore": "Store ખોલો",
+    "checksOffTitle": "અપડેટ તપાસ બંધ છે",
+    "checksOffDetail": "સર્વર પર FREELLMAPI_UPDATE_CHECK=off સેટ છે.",
+    "checksOffSwitch": "સર્વર સેટિંગે બંધ કર્યું છે."
   },
   "search": {
     "tab": "Search",

@@ -147,16 +147,16 @@ describe('a suspended account benches the whole key, not one model', () => {
   });
 
 
-  // #952: the bench is one of the router's OWN guesses, so an operator ceiling
-  // caps it like the 402/403 benches it borrows its duration from.
-  it('honours the operator cooldown ceiling', () => {
+  // #2400: like the 402 bench it borrows its duration from, a suspended
+  // account is a terminal state, so the rate-limit ceiling does not shorten it.
+  it('is not capped by the operator cooldown ceiling', () => {
     setCooldownCeilingMs(10 * 60_000);
     try {
       recordRetryableFailure(routeFor(models[0], keyA), SUSPENDED(), newFallbackState());
       const cds = getActiveCooldownsForKeys([keyA]).get(keyA) ?? [];
       expect(cds.length).toBeGreaterThan(1);
       for (const cd of cds) {
-        expect(cd.expiresAtMs - Date.now()).toBeLessThanOrEqual(10 * 60_000 + 1_000);
+        expect(cd.expiresAtMs - Date.now()).toBeGreaterThan(PAYMENT_REQUIRED_COOLDOWN_MS - 60_000);
       }
     } finally {
       setCooldownCeilingMs(null);

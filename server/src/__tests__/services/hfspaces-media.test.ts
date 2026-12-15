@@ -11,6 +11,7 @@ const routes = [
   ['Tongyi-MAI/Z-Image-Turbo','generate','png'],
   ['black-forest-labs/FLUX.2-klein-4B','infer','webp'],
   ['Lightricks/LTX-Video-0.9.8-13B-distilled','text_to_video','mp4'],
+  ['black-forest-labs/flux-3-image-klein','image','png'],
 ] as const;
 const identity = (permissions: string[] = []) => ({
   type:'user', isPro:false, orgs:[], auth:{accessToken:{role:'fineGrained',fineGrained:{
@@ -30,14 +31,14 @@ function setup(ep:string, ext:string, settings:{foreign?:boolean;pro?:boolean;qu
       expect(settings.anonymous).not.toBe(true);
       expect(u.pathname).toBe('/api/whoami-v2');return Response.json({...identity(),isPro:!!settings.pro});
     }
-    const hosts:Record<string,string>={generate:'tongyi-mai-z-image-turbo.hf.space',infer:'black-forest-labs-flux-2-klein-4b.hf.space',text_to_video:'lightricks-ltx-video-distilled.hf.space'};
+    const hosts:Record<string,string>={image:'black-forest-labs-flux-3-image-klein.hf.space',generate:'tongyi-mai-z-image-turbo.hf.space',infer:'black-forest-labs-flux-2-klein-4b.hf.space',text_to_video:'lightricks-ltx-video-distilled.hf.space'};
     expect(u.origin).toBe('https://'+hosts[ep]);expect(u.search).toBe('');
     expect(header).toBe(u.pathname.startsWith('/gradio_api/call/')&&!settings.anonymous?'Bearer unit-test':null);
     if(u.pathname==='/gradio_api/call/'+ep){expect(JSON.parse(String(init?.body)).data[0]).toBe(prompt);return Response.json({event_id:'test123'});}
     if(u.pathname==='/gradio_api/call/'+ep+'/test123'){
       if(settings.quota)return new Response('event: error\ndata: "GPU quota exhausted"\n\n');
       const file={url:(settings.foreign?'https://elsewhere.invalid':u.origin)+'/gradio_api/file=/tmp/gradio/abc123/output.'+ext};
-      const data=ext==='png'?[[{image:file}]]:ext==='mp4'?[{video:file}]:[file];
+      const data=ep==='generate'?[[{image:file}]]:ext==='mp4'?[{video:file}]:[file];
       return new Response('event: heartbeat\ndata: null\n\nevent: complete\ndata: '+JSON.stringify(data)+'\n\n');
     }
     expect(u.pathname).toMatch(/^\/gradio_api\/file=/);return new Response(new Uint8Array(media));

@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Poslužitelj nije dostupan. Vaš rad na ovoj stranici ostaje."
   },
   "common": {
     "save": "Spasi",
@@ -180,14 +181,14 @@
     "updateNow": "Ažuriraj sada",
     "updatingContainer": "Preuzimanje nove slike i ponovno pokretanje. Stranica će se ponovno učitati kad se FreeLLMAPI vrati.",
     "updateNowFailed": "Ažurirač nije prihvatio zahtjev. Provjerite radi li kontejner watchtower.",
-    "updateNowTimeout": "FreeLLMAPI se nije ponovno pokrenuo nakon 5 minuta. Provjerite zapise kontejnera watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu raditi",
-    "readyOnlyModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu primiti zahtjev. Model se ponovno prikazuje čim to bude moguće. Aplikacija i dalje može zatražiti cijeli popis."
+    "readyOnlyModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu primiti zahtjev. Model se ponovno prikazuje čim to bude moguće. Aplikacija i dalje može zatražiti cijeli popis.",
+    "updateNowSlow": "Traje dulje nego inače. Stranica se ponovno učitava kad završi."
   },
   "models": {
     "title": "Modeli",
@@ -325,7 +326,8 @@
     "egressTestFail": "Pružatelj nije dostupan: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Postavke proxyja",
-    "egressInheritShort": "Naslijedi ({route})"
+    "egressInheritShort": "Naslijedi ({route})",
+    "aliasMergeLoadFailed": "Spremljeni aliasi nisu se mogli učitati. Ponovno učitajte za uređivanje."
   },
   "strategies": {
     "explore": "Istraži nemjerene modele",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Redom",
     "keySelectionHint": "Kako se bira između više ključeva istog pružatelja. Automatski zadržava trenutačnu rotaciju; Najmanje preostalo rangira ključeve prema opaženoj kvoti i prvo isprobava onaj kojemu je najviše preostalo. Redom koristi ključeve jedan za drugim, po jedan zahtjev svaki.",
     "cooldownCeiling": "Najdulje automatsko hlađenje",
-    "cooldownCeilingHint": "Ograničava koliko dugo vlastite procjene usmjerivača smiju isključiti neuspješan par ključa i modela. Ljestvica obično raste 2 min, 10 min, 1 h, 24 h, a pogreške kredita ili razine isključuju na jedan dan. Vremena ponovnog pokušaja koja navede pružatelj nikad se ne skraćuju.",
+    "cooldownCeilingHint": "Vrijedi samo za pauze zbog ograničenja brzine. Ograničava koliko dugo vlastite procjene usmjerivača smiju isključiti neuspješan par ključa i modela. Ljestvica obično raste 2 min, 10 min, 1 h, 24 h, a pogreške kredita ili razine isključuju na jedan dan. Vremena ponovnog pokušaja koja navede pružatelj nikad se ne skraćuju.",
     "cooldownCeilingDefault": "Zadano (do 24 h)",
     "cooldownCeiling10m": "10 minuta",
     "cooldownCeiling1h": "1 sat",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modeli s vlastitom rutom",
     "modelRoutesHint": "Ovi modeli zanemaruju gornje postavke. Promijenite ih na stranici modela.",
     "modelRoutesReset": "Poništi",
-    "modelRoutesResetAll": "Poništi sve"
+    "modelRoutesResetAll": "Poništi sve",
+    "proxyInherited": "U upotrebi iz {source}. Ostavite polje prazno da ga zadržite.",
+    "proxyFromEnvLocked": "{source} je postavljen na poslužitelju i ima prednost pred ovim poljem."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Mnogo ljudi sada izrađuje svoj Wrapped. Pokušajte ponovno za nekoliko minuta.",
         "errorSend": "Nije moguće povezati se s uslugom Wrapped. Provjerite vezu i pokušajte ponovno."
       }
-    }
+    },
+    "loadFailedTitle": "Analitika se nije mogla učitati",
+    "loadFailedDescription": "Poslužitelj nije odgovorio. Vaši su podaci sigurni."
   },
   "logs": {
     "title": "Logovi",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Visoko",
     "thinkingBudget": "Proračun za razmišljanje",
     "errorTitle": "Zahtjev nije uspio",
+    "saveFailed": "Ovaj razgovor nije bilo moguće spremiti.",
     "attach": "Priloži datoteke",
     "addMenu": "Add files and tools",
     "attachTooMany": "Po poruci možete priložiti najviše {count} datoteka.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Trenutačno nedostupni",
+    "unavailableHint": "Isključeni, bez ključa ili dio objedinjenog modela. Fusion ih preskače.",
+    "removeMember": "Ukloni"
   },
   "premium": {
     "title": "Premija",
@@ -1419,7 +1429,10 @@
     "offline": "Provjerite internetsku vezu i pokušajte ponovno.",
     "storeTitle": "Ažuriranja dolaze iz trgovine Microsoft Store",
     "storeDetail": "Ne koristite instalacijski .exe. On instalira drugu aplikaciju s odvojenim podacima.",
-    "openStore": "Otvori Store"
+    "openStore": "Otvori Store",
+    "checksOffTitle": "Provjera ažuriranja je isključena",
+    "checksOffDetail": "Poslužitelj postavlja FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Isključeno postavkom poslužitelja."
   },
   "search": {
     "tab": "Search",

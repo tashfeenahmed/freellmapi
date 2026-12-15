@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Tidak dapat mencapai pelayan. Kerja anda di halaman ini kekal."
   },
   "common": {
     "save": "Simpan",
@@ -180,14 +181,14 @@
     "updateNow": "Kemas kini sekarang",
     "updatingContainer": "Menarik imej baharu dan memulakan semula. Halaman ini dimuat semula apabila FreeLLMAPI kembali.",
     "updateNowFailed": "Pengemas kini tidak menerima permintaan. Semak bahawa kontena watchtower sedang berjalan.",
-    "updateNowTimeout": "FreeLLMAPI belum bermula semula selepas 5 minit. Semak log kontena watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Senaraikan hanya model yang boleh berjalan sekarang",
-    "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh."
+    "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh.",
+    "updateNowSlow": "Mengambil masa lebih lama daripada biasa. Halaman dimuat semula apabila selesai."
   },
   "models": {
     "title": "Model",
@@ -325,7 +326,8 @@
     "egressTestFail": "Tidak dapat mencapai penyedia: {reason}",
     "egressBadgeProxy": "Proksi",
     "egressAccordion": "Tetapan proksi",
-    "egressInheritShort": "Warisi ({route})"
+    "egressInheritShort": "Warisi ({route})",
+    "aliasMergeLoadFailed": "Tidak dapat memuatkan alias yang disimpan. Muat semula untuk menyuntingnya."
   },
   "strategies": {
     "explore": "Teroka model yang belum diukur",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Bergilir-gilir",
     "keySelectionHint": "Cara memilih antara beberapa kunci pembekal yang sama. Auto mengekalkan giliran semasa; Paling sedikit baki menyusun kunci mengikut kuota yang diperhatikan dan mencuba yang paling banyak baki dahulu. Bergilir-gilir menggunakan kunci secara bergiliran, satu permintaan setiap satu.",
     "cooldownCeiling": "Cooldown automatik terpanjang",
-    "cooldownCeilingHint": "Mengehadkan berapa lama tekaan penghala sendiri boleh mengetepikan pasangan kunci dan model yang gagal. Tangga biasanya naik 2 min, 10 min, 1 j, 24 j, dan ralat kredit atau peringkat mengetepikan selama sehari. Masa cuba semula yang dinyatakan pembekal tidak pernah dipendekkan.",
+    "cooldownCeilingHint": "Hanya terpakai pada jeda kerana had kadar. Mengehadkan berapa lama tekaan penghala sendiri boleh mengetepikan pasangan kunci dan model yang gagal. Tangga biasanya naik 2 min, 10 min, 1 j, 24 j, dan ralat kredit atau peringkat mengetepikan selama sehari. Masa cuba semula yang dinyatakan pembekal tidak pernah dipendekkan.",
     "cooldownCeilingDefault": "Lalai (sehingga 24 j)",
     "cooldownCeiling10m": "10 minit",
     "cooldownCeiling1h": "1 jam",
@@ -790,7 +792,9 @@
     "modelRoutes": "Model dengan laluan sendiri",
     "modelRoutesHint": "Model ini mengabaikan tetapan di atas. Ubah pada halaman model.",
     "modelRoutesReset": "Set semula",
-    "modelRoutesResetAll": "Set semula semua"
+    "modelRoutesResetAll": "Set semula semua",
+    "proxyInherited": "Digunakan daripada {source}. Biarkan medan kosong untuk mengekalkannya.",
+    "proxyFromEnvLocked": "{source} ditetapkan pada pelayan dan mengatasi medan ini."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Ramai orang sedang membuat Wrapped mereka sekarang. Cuba lagi dalam beberapa minit.",
         "errorSend": "Tidak dapat menghubungi perkhidmatan Wrapped. Semak sambungan anda dan cuba lagi."
       }
-    }
+    },
+    "loadFailedTitle": "Tidak dapat memuatkan analitik",
+    "loadFailedDescription": "Pelayan tidak menjawab. Data anda selamat."
   },
   "logs": {
     "title": "Log",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Tinggi",
     "thinkingBudget": "Bajet berfikir",
     "errorTitle": "Permintaan gagal",
+    "saveFailed": "Tidak dapat menyimpan perbualan ini.",
     "attach": "Lampirkan fail",
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda boleh melampirkan sehingga {count} fail bagi setiap mesej.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Tidak tersedia sekarang",
+    "unavailableHint": "Dimatikan, tanpa kunci, atau sebahagian model bersatu. Fusion melangkaunya.",
+    "removeMember": "Buang"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Semak sambungan internet anda dan cuba lagi.",
     "storeTitle": "Kemas kini datang daripada Microsoft Store",
     "storeDetail": "Jangan gunakan setup .exe. Ia memasang aplikasi kedua dengan data berasingan.",
-    "openStore": "Buka Store"
+    "openStore": "Buka Store",
+    "checksOffTitle": "Semakan kemas kini dimatikan",
+    "checksOffDetail": "Pelayan menetapkan FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Dimatikan oleh tetapan pelayan."
   },
   "search": {
     "tab": "Search",

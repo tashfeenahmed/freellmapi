@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Når ikke serveren. Arbeidet ditt på siden blir værende."
   },
   "common": {
     "save": "Lagre",
@@ -180,14 +181,14 @@
     "updateNow": "Oppdater nå",
     "updatingContainer": "Henter det nye imaget og starter på nytt. Siden lastes inn på nytt når FreeLLMAPI er tilbake.",
     "updateNowFailed": "Oppdateringstjenesten godtok ikke forespørselen. Sjekk at watchtower-containeren kjører.",
-    "updateNowTimeout": "FreeLLMAPI har ikke startet på nytt etter 5 minutter. Sjekk loggene til watchtower-containeren.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis bare modeller som kan kjøre nå",
-    "readyOnlyModelsHelp": "Apper som henter modellisten, for eksempel Open WebUI, ser bare modeller som kan ta imot en forespørsel akkurat nå. En modell vises igjen så snart den kan. En app kan fortsatt be om hele listen."
+    "readyOnlyModelsHelp": "Apper som henter modellisten, for eksempel Open WebUI, ser bare modeller som kan ta imot en forespørsel akkurat nå. En modell vises igjen så snart den kan. En app kan fortsatt be om hele listen.",
+    "updateNowSlow": "Det tar lengre tid enn vanlig. Siden lastes inn på nytt når det er ferdig."
   },
   "models": {
     "title": "Modeller",
@@ -325,7 +326,8 @@
     "egressTestFail": "Kunne ikke nå leverandøren: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxyinnstillinger",
-    "egressInheritShort": "Arv ({route})"
+    "egressInheritShort": "Arv ({route})",
+    "aliasMergeLoadFailed": "Kunne ikke laste inn de lagrede aliasene. Last inn på nytt for å redigere dem."
   },
   "strategies": {
     "explore": "Utforsk umålte modeller",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Etter tur",
     "keySelectionHint": "Hvordan det velges mellom flere nøkler hos samme leverandør. Automatisk beholder gjeldende rotasjon; Minst igjen rangerer nøklene etter observert kvote og prøver først den som har mest igjen. Etter tur bruker nøklene etter hverandre, én forespørsel hver.",
     "cooldownCeiling": "Lengste automatiske nedkjøling",
-    "cooldownCeilingHint": "Begrenser hvor lenge ruterens egne gjetninger kan benke et sviktende nøkkel- og modellpar. Stigen øker normalt 2 min, 10 min, 1 t, 24 t, og kreditt- eller nivåfeil benker i en dag. Ventetider oppgitt av leverandøren forkortes aldri.",
+    "cooldownCeilingHint": "Gjelder bare pauser på grunn av hastighetsgrenser. Begrenser hvor lenge ruterens egne gjetninger kan benke et sviktende nøkkel- og modellpar. Stigen øker normalt 2 min, 10 min, 1 t, 24 t, og kreditt- eller nivåfeil benker i en dag. Ventetider oppgitt av leverandøren forkortes aldri.",
     "cooldownCeilingDefault": "Standard (opptil 24 t)",
     "cooldownCeiling10m": "10 minutter",
     "cooldownCeiling1h": "1 time",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modeller med egen rute",
     "modelRoutesHint": "Disse modellene ignorerer innstillingene over. Endre dem på modellsiden.",
     "modelRoutesReset": "Tilbakestill",
-    "modelRoutesResetAll": "Tilbakestill alle"
+    "modelRoutesResetAll": "Tilbakestill alle",
+    "proxyInherited": "I bruk fra {source}. La feltet stå tomt for å beholde den.",
+    "proxyFromEnvLocked": "{source} er satt på serveren og går foran dette feltet."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Mange lager sin Wrapped akkurat nå. Prøv igjen om noen minutter.",
         "errorSend": "Fikk ikke kontakt med Wrapped-tjenesten. Sjekk tilkoblingen og prøv igjen."
       }
-    }
+    },
+    "loadFailedTitle": "Kunne ikke laste inn analysene",
+    "loadFailedDescription": "Serveren svarte ikke. Dataene dine er trygge."
   },
   "logs": {
     "title": "Logg",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Høy",
     "thinkingBudget": "Tenkebudsjett",
     "errorTitle": "Forespørselen ble avvist",
+    "saveFailed": "Kunne ikke lagre denne samtalen.",
     "attach": "Legg ved filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan legge ved opptil {count} filer per melding.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Ikke tilgjengelige nå",
+    "unavailableHint": "Slått av, uten nøkkel eller del av en samlet modell. Fusion hopper over dem.",
+    "removeMember": "Fjern"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "Sjekk internettforbindelsen og prøv igjen.",
     "storeTitle": "Oppdateringer kommer fra Microsoft Store",
     "storeDetail": "Ikke bruk installasjonsfilen .exe. Den installerer en app nummer to med egne data.",
-    "openStore": "Åpne Store"
+    "openStore": "Åpne Store",
+    "checksOffTitle": "Oppdateringssjekk er slått av",
+    "checksOffDetail": "Serveren har FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Slått av av serverinnstillingen."
   },
   "search": {
     "tab": "Search",

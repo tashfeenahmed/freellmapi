@@ -65,6 +65,7 @@ export function setDecisionRoutingSettings(patch: Partial<DecisionRoutingSetting
   if (patch.model !== undefined) {
     const model = patch.model.trim();
     if (!model) throw new Error('decision model must be a model id or "auto"');
+    if (model === 'text-sentiment-analyzer') throw new Error('Nyckel is sentiment-only, not a routing model');
     setSetting(DECISION_MODEL_KEY, model);
   }
   if (patch.minProbability !== undefined) {
@@ -250,7 +251,7 @@ export function routingStrategyHeader(pick: DecisionPick): string {
 export function getDecisionRoutingStatus() {
   const settings = getDecisionRoutingSettings();
   const candidates = listDecisionModels()
-    .filter(m => m.enabled && !isClairic(m.modelId))
+    .filter(m => m.enabled && m.platform !== 'nyckel' && !isClairic(m.modelId))
     .filter(m => settings.model === 'auto' ? !AUTO_SKIP_PLATFORMS.has(m.platform) : m.modelId === settings.model)
     .sort((a, b) => a.priority - b.priority || a.id - b.id);
   return {

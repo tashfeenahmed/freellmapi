@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Je account mag niet inloggen op dit dashboard.",
     "oidcErrorUnverifiedEmail": "Je identiteitsprovider moet je e-mailadres verifiëren voordat je inlogt.",
     "oidcErrorNoAccount": "Er bestaat geen overeenkomstig account en automatisch aanmaken is uitgeschakeld.",
-    "oidcErrorFailed": "Single sign-on mislukt. Probeer het opnieuw."
+    "oidcErrorFailed": "Single sign-on mislukt. Probeer het opnieuw.",
+    "serverUnreachableNotice": "Server niet bereikbaar. Je werk op deze pagina blijft bewaard."
   },
   "common": {
     "save": "Sla op",
@@ -180,14 +181,14 @@
     "updateNow": "Nu bijwerken",
     "updatingContainer": "De nieuwe image wordt opgehaald en herstart. Deze pagina laadt opnieuw zodra FreeLLMAPI terug is.",
     "updateNowFailed": "De updater heeft het verzoek niet geaccepteerd. Controleer of de watchtower-container draait.",
-    "updateNowTimeout": "FreeLLMAPI is na 5 minuten niet herstart. Bekijk de logs van de watchtower-container.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
-    "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen."
+    "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen.",
+    "updateNowSlow": "Duurt langer dan normaal. De pagina herlaadt zodra het klaar is."
   },
   "models": {
     "title": "Modellen",
@@ -325,7 +326,8 @@
     "egressTestFail": "Kan aanbieder niet bereiken: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy-instellingen",
-    "egressInheritShort": "Overnemen ({route})"
+    "egressInheritShort": "Overnemen ({route})",
+    "aliasMergeLoadFailed": "Opgeslagen aliassen konden niet worden geladen. Herlaad om ze te bewerken."
   },
   "strategies": {
     "explore": "Ongemeten modellen verkennen",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Om de beurt",
     "keySelectionHint": "Hoe er wordt gekozen tussen meerdere sleutels van dezelfde provider. Automatisch houdt de huidige rotatie aan; Minste resterend rangschikt sleutels op het waargenomen quotum en probeert eerst die met het meeste over. Om de beurt gebruikt de sleutels na elkaar, één verzoek per sleutel.",
     "cooldownCeiling": "Langste automatische afkoeling",
-    "cooldownCeilingHint": "Begrenst hoe lang de eigen schattingen van de router een falend sleutel-en-modelpaar mogen uitsluiten. De ladder loopt normaal op naar 2 min, 10 min, 1 u, 24 u, en tegoed- of niveaufouten sluiten een dag uit. Door de provider opgegeven wachttijden worden nooit ingekort.",
+    "cooldownCeilingHint": "Geldt alleen voor pauzes door snelheidslimieten. Begrenst hoe lang de eigen schattingen van de router een falend sleutel-en-modelpaar mogen uitsluiten. De ladder loopt normaal op naar 2 min, 10 min, 1 u, 24 u, en tegoed- of niveaufouten sluiten een dag uit. Door de provider opgegeven wachttijden worden nooit ingekort.",
     "cooldownCeilingDefault": "Standaard (tot 24 u)",
     "cooldownCeiling10m": "10 minuten",
     "cooldownCeiling1h": "1 uur",
@@ -790,7 +792,9 @@
     "modelRoutes": "Modellen met een eigen route",
     "modelRoutesHint": "Deze modellen negeren de instellingen hierboven. Wijzig ze op de modelpagina.",
     "modelRoutesReset": "Herstellen",
-    "modelRoutesResetAll": "Alles herstellen"
+    "modelRoutesResetAll": "Alles herstellen",
+    "proxyInherited": "In gebruik via {source}. Laat het veld leeg om het te houden.",
+    "proxyFromEnvLocked": "{source} is op de server ingesteld en gaat voor dit veld."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Veel mensen maken nu hun Wrapped. Probeer het over een paar minuten opnieuw.",
         "errorSend": "Kan de Wrapped-dienst niet bereiken. Controleer je verbinding en probeer het opnieuw."
       }
-    }
+    },
+    "loadFailedTitle": "Analyses konden niet worden geladen",
+    "loadFailedDescription": "De server gaf geen antwoord. Je gegevens zijn veilig."
   },
   "logs": {
     "title": "Logs",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Hoog",
     "thinkingBudget": "Denkbudget",
     "errorTitle": "Verzoek afgewezen",
+    "saveFailed": "Dit gesprek kon niet worden opgeslagen.",
     "attach": "Bestanden bijvoegen",
     "addMenu": "Add files and tools",
     "attachTooMany": "Je kunt maximaal {count} bestanden per bericht bijvoegen.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Nu niet beschikbaar",
+    "unavailableHint": "Uit, zonder sleutel of deel van een samengevoegd model. Fusion slaat ze over.",
+    "removeMember": "Verwijderen"
   },
   "premium": {
     "title": "Premie",
@@ -1419,7 +1429,10 @@
     "offline": "Controleer je internetverbinding en probeer het opnieuw.",
     "storeTitle": "Updates komen uit de Microsoft Store",
     "storeDetail": "Gebruik de setup-.exe niet. Die installeert een tweede app met aparte gegevens.",
-    "openStore": "Store openen"
+    "openStore": "Store openen",
+    "checksOffTitle": "Updatecontroles staan uit",
+    "checksOffDetail": "De server zet FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Uitgezet door de serverinstelling."
   },
   "search": {
     "tab": "Search",

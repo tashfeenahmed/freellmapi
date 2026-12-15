@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Akun Anda tidak diizinkan masuk ke dasbor ini.",
     "oidcErrorUnverifiedEmail": "Penyedia identitas Anda harus memverifikasi alamat email Anda sebelum masuk.",
     "oidcErrorNoAccount": "Tidak ada akun yang cocok dan pembuatan akun otomatis dinonaktifkan.",
-    "oidcErrorFailed": "Login SSO gagal. Silakan coba lagi."
+    "oidcErrorFailed": "Login SSO gagal. Silakan coba lagi.",
+    "serverUnreachableNotice": "Tidak dapat menjangkau server. Pekerjaan Anda di halaman ini tetap ada."
   },
   "common": {
     "save": "Simpan",
@@ -180,14 +181,14 @@
     "updateNow": "Perbarui sekarang",
     "updatingContainer": "Menarik image baru dan memulai ulang. Halaman ini dimuat ulang saat FreeLLMAPI kembali.",
     "updateNowFailed": "Pembaru tidak menerima permintaan. Pastikan kontainer watchtower berjalan.",
-    "updateNowTimeout": "FreeLLMAPI belum dimulai ulang setelah 5 menit. Periksa log kontainer watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Hanya tampilkan model yang bisa berjalan sekarang",
-    "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap."
+    "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap.",
+    "updateNowSlow": "Butuh waktu lebih lama dari biasanya. Halaman dimuat ulang setelah selesai."
   },
   "models": {
     "title": "Model",
@@ -325,7 +326,8 @@
     "egressTestFail": "Tidak dapat menjangkau penyedia: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Pengaturan proxy",
-    "egressInheritShort": "Warisi ({route})"
+    "egressInheritShort": "Warisi ({route})",
+    "aliasMergeLoadFailed": "Tidak dapat memuat alias tersimpan. Muat ulang untuk mengeditnya."
   },
   "strategies": {
     "explore": "Jelajahi model yang belum terukur",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Bergiliran",
     "keySelectionHint": "Cara memilih di antara beberapa kunci pada penyedia yang sama. Otomatis mempertahankan rotasi saat ini; Sisa paling sedikit mengurutkan kunci berdasarkan kuota yang teramati dan mencoba yang sisanya paling banyak lebih dulu. Bergiliran memakai kunci secara bergantian, satu permintaan per kunci.",
     "cooldownCeiling": "Cooldown otomatis terlama",
-    "cooldownCeilingHint": "Membatasi berapa lama tebakan router sendiri boleh menyingkirkan pasangan kunci dan model yang gagal. Tangganya biasanya naik 2 mnt, 10 mnt, 1 jam, 24 jam, dan kesalahan kredit atau tingkat menyingkirkan selama sehari. Waktu coba ulang yang disebutkan penyedia tidak pernah dipersingkat.",
+    "cooldownCeilingHint": "Hanya berlaku untuk jeda karena batas laju. Membatasi berapa lama tebakan router sendiri boleh menyingkirkan pasangan kunci dan model yang gagal. Tangganya biasanya naik 2 mnt, 10 mnt, 1 jam, 24 jam, dan kesalahan kredit atau tingkat menyingkirkan selama sehari. Waktu coba ulang yang disebutkan penyedia tidak pernah dipersingkat.",
     "cooldownCeilingDefault": "Bawaan (hingga 24 jam)",
     "cooldownCeiling10m": "10 menit",
     "cooldownCeiling1h": "1 jam",
@@ -790,7 +792,9 @@
     "modelRoutes": "Model dengan rute sendiri",
     "modelRoutesHint": "Model ini mengabaikan pengaturan di atas. Ubah di halaman modelnya.",
     "modelRoutesReset": "Atur ulang",
-    "modelRoutesResetAll": "Atur ulang semua"
+    "modelRoutesResetAll": "Atur ulang semua",
+    "proxyInherited": "Digunakan dari {source}. Biarkan kolom kosong untuk mempertahankannya.",
+    "proxyFromEnvLocked": "{source} diatur di server dan mengalahkan kolom ini."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Banyak orang sedang membuat Wrapped mereka. Coba lagi dalam beberapa menit.",
         "errorSend": "Tidak dapat menghubungi layanan Wrapped. Periksa koneksi Anda lalu coba lagi."
       }
-    }
+    },
+    "loadFailedTitle": "Tidak dapat memuat analitik",
+    "loadFailedDescription": "Server tidak menjawab. Data Anda aman."
   },
   "logs": {
     "title": "Log",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Tinggi",
     "thinkingBudget": "Anggaran berpikir",
     "errorTitle": "Permintaan gagal",
+    "saveFailed": "Tidak dapat menyimpan percakapan ini.",
     "attach": "Lampirkan file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Anda dapat melampirkan hingga {count} file per pesan.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Tidak tersedia sekarang",
+    "unavailableHint": "Nonaktif, tanpa kunci, atau bagian dari model terpadu. Fusion melewatinya.",
+    "removeMember": "Hapus"
   },
   "premium": {
     "title": "Premi",
@@ -1419,7 +1429,10 @@
     "offline": "Periksa koneksi internet Anda lalu coba lagi.",
     "storeTitle": "Pembaruan datang dari Microsoft Store",
     "storeDetail": "Jangan gunakan setup .exe. File itu memasang aplikasi kedua dengan data terpisah.",
-    "openStore": "Buka Store"
+    "openStore": "Buka Store",
+    "checksOffTitle": "Pemeriksaan pembaruan dimatikan",
+    "checksOffDetail": "Server menetapkan FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Dimatikan oleh pengaturan server."
   },
   "search": {
     "tab": "Search",

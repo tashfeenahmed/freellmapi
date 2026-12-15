@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "სერვერთან დაკავშირება ვერ ხერხდება. ამ გვერდზე თქვენი სამუშაო შენარჩუნდება."
   },
   "common": {
     "save": "შენახვა",
@@ -180,14 +181,14 @@
     "updateNow": "ახლავე განახლება",
     "updatingContainer": "ახალი იმიჯის ჩამოტვირთვა და გადატვირთვა. გვერდი გადაიტვირთება, როცა FreeLLMAPI დაბრუნდება.",
     "updateNowFailed": "განახლების სერვისმა მოთხოვნა არ მიიღო. შეამოწმეთ, მუშაობს თუ არა watchtower კონტეინერი.",
-    "updateNowTimeout": "FreeLLMAPI 5 წუთის შემდეგაც არ გადაიტვირთა. შეამოწმეთ watchtower კონტეინერის ჟურნალები.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "მხოლოდ ახლა ხელმისაწვდომი მოდელების ჩვენება",
-    "readyOnlyModelsHelp": "აპები, რომლებიც მოდელების სიას ტვირთავენ, მაგალითად Open WebUI, დაინახავენ მხოლოდ იმ მოდელებს, რომლებსაც ახლა შეუძლიათ მოთხოვნის მიღება. მოდელი ხელახლა გამოჩნდება, როგორც კი შეძლებს. აპს მაინც შეუძლია სრული სიის მოთხოვნა."
+    "readyOnlyModelsHelp": "აპები, რომლებიც მოდელების სიას ტვირთავენ, მაგალითად Open WebUI, დაინახავენ მხოლოდ იმ მოდელებს, რომლებსაც ახლა შეუძლიათ მოთხოვნის მიღება. მოდელი ხელახლა გამოჩნდება, როგორც კი შეძლებს. აპს მაინც შეუძლია სრული სიის მოთხოვნა.",
+    "updateNowSlow": "ჩვეულებრივზე მეტ ხანს გრძელდება. დასრულებისას გვერდი თავიდან ჩაიტვირთება."
   },
   "models": {
     "title": "მოდელები",
@@ -325,7 +326,8 @@
     "egressTestFail": "პროვაიდერთან დაკავშირება ვერ მოხერხდა: {reason}",
     "egressBadgeProxy": "პროქსი",
     "egressAccordion": "პროქსის პარამეტრები",
-    "egressInheritShort": "მემკვიდრეობით ({route})"
+    "egressInheritShort": "მემკვიდრეობით ({route})",
+    "aliasMergeLoadFailed": "შენახული ფსევდონიმების ჩატვირთვა ვერ მოხერხდა. რედაქტირებისთვის თავიდან ჩატვირთეთ."
   },
   "strategies": {
     "explore": "გაუზომავი მოდელების შესწავლა",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "რიგრიგობით",
     "keySelectionHint": "როგორ ხდება არჩევანი ერთი და იმავე პროვაიდერის რამდენიმე გასაღებს შორის. ავტომატური ინარჩუნებს მიმდინარე როტაციას; ყველაზე ნაკლები დარჩენილი ალაგებს გასაღებებს დაფიქსირებული კვოტის მიხედვით და ჯერ იმას სცდის, რომელსაც ყველაზე მეტი დარჩა. რიგრიგობით იყენებს გასაღებებს რიგის მიხედვით, თითოზე ერთ მოთხოვნას.",
     "cooldownCeiling": "ყველაზე ხანგრძლივი ავტომატური გაგრილება",
-    "cooldownCeilingHint": "ზღუდავს, რამდენ ხანს შეუძლია მარშრუტიზატორის საკუთარ ვარაუდებს წარუმატებელი გასაღებისა და მოდელის წყვილის გამორთვა. კიბე ჩვეულებრივ 2 წთ, 10 წთ, 1 სთ, 24 სთ იზრდება, ხოლო კრედიტის ან დონის შეცდომები ერთი დღით გამორთავს. პროვაიდერის მითითებული ხელახლა ცდის დროები არასდროს მცირდება.",
+    "cooldownCeilingHint": "ეხება მხოლოდ სიჩქარის ლიმიტით გამოწვეულ პაუზებს. ზღუდავს, რამდენ ხანს შეუძლია მარშრუტიზატორის საკუთარ ვარაუდებს წარუმატებელი გასაღებისა და მოდელის წყვილის გამორთვა. კიბე ჩვეულებრივ 2 წთ, 10 წთ, 1 სთ, 24 სთ იზრდება, ხოლო კრედიტის ან დონის შეცდომები ერთი დღით გამორთავს. პროვაიდერის მითითებული ხელახლა ცდის დროები არასდროს მცირდება.",
     "cooldownCeilingDefault": "ნაგულისხმევი (24 სთ-მდე)",
     "cooldownCeiling10m": "10 წუთი",
     "cooldownCeiling1h": "1 საათი",
@@ -790,7 +792,9 @@
     "modelRoutes": "მოდელები საკუთარი მარშრუტით",
     "modelRoutesHint": "ეს მოდელები ზემოთ მოცემულ პარამეტრებს არ იყენებს. შეცვალეთ მოდელის გვერდზე.",
     "modelRoutesReset": "გადატვირთვა",
-    "modelRoutesResetAll": "ყველას გადატვირთვა"
+    "modelRoutesResetAll": "ყველას გადატვირთვა",
+    "proxyInherited": "გამოიყენება {source}-დან. შესანარჩუნებლად ველი ცარიელი დატოვეთ.",
+    "proxyFromEnvLocked": "{source} სერვერზეა დაყენებული და ამ ველზე უპირატესია."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ახლა ბევრი ადამიანი ქმნის Wrapped-ს. სცადეთ რამდენიმე წუთში.",
         "errorSend": "Wrapped სერვისთან დაკავშირება ვერ მოხერხდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა."
       }
-    }
+    },
+    "loadFailedTitle": "ანალიტიკის ჩატვირთვა ვერ მოხერხდა",
+    "loadFailedDescription": "სერვერმა არ უპასუხა. თქვენი მონაცემები უსაფრთხოა."
   },
   "logs": {
     "title": "ჟურნალი",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "მაღალი",
     "thinkingBudget": "ფიქრის ბიუჯეტი",
     "errorTitle": "მოთხოვნა ვერ მოხერხდა",
+    "saveFailed": "ამ საუბრის შენახვა ვერ მოხერხდა.",
     "attach": "ფაილების მიმაგრება",
     "addMenu": "Add files and tools",
     "attachTooMany": "ერთ შეტყობინებაზე შეგიძლიათ მაქსიმუმ {count} ფაილის მიმაგრება.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ახლა მიუწვდომელია",
+    "unavailableHint": "გამორთულია, გასაღების გარეშეა ან გაერთიანებული მოდელის ნაწილია. Fusion მათ გამოტოვებს.",
+    "removeMember": "წაშლა"
   },
   "premium": {
     "title": "პრემიუმი",
@@ -1419,7 +1429,10 @@
     "offline": "შეამოწმეთ ინტერნეტკავშირი და სცადეთ ხელახლა.",
     "storeTitle": "განახლებები მოდის Microsoft Store-დან",
     "storeDetail": "ნუ გამოიყენებთ ინსტალერს .exe. ის აყენებს მეორე აპს ცალკე მონაცემებით.",
-    "openStore": "Store-ის გახსნა"
+    "openStore": "Store-ის გახსნა",
+    "checksOffTitle": "განახლებების შემოწმება გამორთულია",
+    "checksOffDetail": "სერვერზე დაყენებულია FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "გამორთულია სერვერის პარამეტრით."
   },
   "search": {
     "tab": "Search",

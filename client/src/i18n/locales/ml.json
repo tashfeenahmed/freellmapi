@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "സെർവറിൽ എത്താനാകുന്നില്ല. ഈ പേജിലെ നിങ്ങളുടെ ജോലി നിലനിൽക്കും."
   },
   "common": {
     "save": "സംരക്ഷിക്കുക",
@@ -180,14 +181,14 @@
     "updateNow": "ഇപ്പോൾ അപ്‌ഡേറ്റ് ചെയ്യുക",
     "updatingContainer": "പുതിയ ഇമേജ് എടുത്ത് റീസ്റ്റാർട്ട് ചെയ്യുന്നു. FreeLLMAPI തിരിച്ചെത്തുമ്പോൾ ഈ പേജ് റീലോഡ് ചെയ്യും.",
     "updateNowFailed": "അപ്‌ഡേറ്റർ അഭ്യർത്ഥന സ്വീകരിച്ചില്ല. watchtower കണ്ടെയ്‌നർ പ്രവർത്തിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക.",
-    "updateNowTimeout": "5 മിനിറ്റിനുശേഷവും FreeLLMAPI റീസ്റ്റാർട്ട് ആയില്ല. watchtower കണ്ടെയ്‌നറിന്റെ ലോഗുകൾ പരിശോധിക്കുക.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ഇപ്പോൾ പ്രവർത്തിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രം കാണിക്കുക",
-    "readyOnlyModelsHelp": "മോഡൽ ലിസ്റ്റ് ലോഡ് ചെയ്യുന്ന ആപ്പുകൾ, ഉദാഹരണത്തിന് Open WebUI, ഇപ്പോൾ അഭ്യർത്ഥന സ്വീകരിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രമേ കാണൂ. ഒരു മോഡൽ തയ്യാറായാലുടൻ വീണ്ടും കാണിക്കും. ആപ്പിന് ഇപ്പോഴും പൂർണ്ണ ലിസ്റ്റ് ആവശ്യപ്പെടാം."
+    "readyOnlyModelsHelp": "മോഡൽ ലിസ്റ്റ് ലോഡ് ചെയ്യുന്ന ആപ്പുകൾ, ഉദാഹരണത്തിന് Open WebUI, ഇപ്പോൾ അഭ്യർത്ഥന സ്വീകരിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രമേ കാണൂ. ഒരു മോഡൽ തയ്യാറായാലുടൻ വീണ്ടും കാണിക്കും. ആപ്പിന് ഇപ്പോഴും പൂർണ്ണ ലിസ്റ്റ് ആവശ്യപ്പെടാം.",
+    "updateNowSlow": "സാധാരണയിലും കൂടുതൽ സമയമെടുക്കുന്നു. പൂർത്തിയാകുമ്പോൾ പേജ് വീണ്ടും ലോഡ് ചെയ്യും."
   },
   "models": {
     "title": "മോഡലുകൾ",
@@ -325,7 +326,8 @@
     "egressTestFail": "ദാതാവിനെ എത്താനായില്ല: {reason}",
     "egressBadgeProxy": "പ്രോക്സി",
     "egressAccordion": "പ്രോക്സി ക്രമീകരണങ്ങൾ",
-    "egressInheritShort": "ഡിഫോൾട്ട് ({route})"
+    "egressInheritShort": "ഡിഫോൾട്ട് ({route})",
+    "aliasMergeLoadFailed": "സേവ് ചെയ്ത അപരനാമങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. എഡിറ്റ് ചെയ്യാൻ റീലോഡ് ചെയ്യുക."
   },
   "strategies": {
     "explore": "അളക്കാത്ത മോഡലുകൾ പര്യവേക്ഷണം ചെയ്യുക",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "ഊഴമനുസരിച്ച്",
     "keySelectionHint": "ഒരേ ദാതാവിന്റെ പല കീകൾക്കിടയിൽ എങ്ങനെ തിരഞ്ഞെടുക്കണം. സ്വയം നിലവിലെ ക്രമം നിലനിർത്തുന്നു; ഏറ്റവും കുറവ് ബാക്കി നിരീക്ഷിച്ച ക്വോട്ട അനുസരിച്ച് കീകൾ അടുക്കി, ഏറ്റവും കൂടുതൽ ബാക്കിയുള്ള കീ ആദ്യം പരീക്ഷിക്കുന്നു. ഊഴമനുസരിച്ച് കീകൾ ഓരോന്നായി ഉപയോഗിക്കുന്നു, ഓരോന്നിനും ഒരു അഭ്യർത്ഥന.",
     "cooldownCeiling": "പരമാവധി സ്വയമേവയുള്ള കൂൾഡൗൺ",
-    "cooldownCeilingHint": "റൂട്ടറിന്റെ സ്വന്തം ഊഹങ്ങൾ പരാജയപ്പെടുന്ന കീയും മോഡലും ജോഡിയെ എത്ര നേരം മാറ്റിനിർത്താമെന്ന് പരിമിതപ്പെടുത്തുന്നു. ഗോവണി സാധാരണയായി 2 മിനിറ്റ്, 10 മിനിറ്റ്, 1 മണിക്കൂർ, 24 മണിക്കൂർ എന്നിങ്ങനെ ഉയരുന്നു; ക്രെഡിറ്റ് അല്ലെങ്കിൽ ടയർ പിശകുകൾ ഒരു ദിവസത്തേക്ക് മാറ്റിനിർത്തുന്നു. ദാതാവ് പറയുന്ന വീണ്ടും ശ്രമിക്കൽ സമയങ്ങൾ ഒരിക്കലും കുറയ്ക്കില്ല.",
+    "cooldownCeilingHint": "റേറ്റ് ലിമിറ്റ് ഇടവേളകൾക്ക് മാത്രം ബാധകം. റൂട്ടറിന്റെ സ്വന്തം ഊഹങ്ങൾ പരാജയപ്പെടുന്ന കീയും മോഡലും ജോഡിയെ എത്ര നേരം മാറ്റിനിർത്താമെന്ന് പരിമിതപ്പെടുത്തുന്നു. ഗോവണി സാധാരണയായി 2 മിനിറ്റ്, 10 മിനിറ്റ്, 1 മണിക്കൂർ, 24 മണിക്കൂർ എന്നിങ്ങനെ ഉയരുന്നു; ക്രെഡിറ്റ് അല്ലെങ്കിൽ ടയർ പിശകുകൾ ഒരു ദിവസത്തേക്ക് മാറ്റിനിർത്തുന്നു. ദാതാവ് പറയുന്ന വീണ്ടും ശ്രമിക്കൽ സമയങ്ങൾ ഒരിക്കലും കുറയ്ക്കില്ല.",
     "cooldownCeilingDefault": "സ്ഥിരസ്ഥിതി (24 മണിക്കൂർ വരെ)",
     "cooldownCeiling10m": "10 മിനിറ്റ്",
     "cooldownCeiling1h": "1 മണിക്കൂർ",
@@ -790,7 +792,9 @@
     "modelRoutes": "സ്വന്തം റൂട്ടുള്ള മോഡലുകൾ",
     "modelRoutesHint": "ഈ മോഡലുകൾ മുകളിലെ ക്രമീകരണങ്ങൾ ഉപയോഗിക്കുന്നില്ല. മോഡലിന്റെ പേജിൽ മാറ്റുക.",
     "modelRoutesReset": "റീസെറ്റ്",
-    "modelRoutesResetAll": "എല്ലാം റീസെറ്റ് ചെയ്യുക"
+    "modelRoutesResetAll": "എല്ലാം റീസെറ്റ് ചെയ്യുക",
+    "proxyInherited": "{source}-ൽ നിന്ന് ഉപയോഗത്തിലാണ്. അത് നിലനിർത്താൻ ഫീൽഡ് ശൂന്യമായി വിടുക.",
+    "proxyFromEnvLocked": "{source} സെർവറിൽ സജ്ജമാണ്, ഈ ഫീൽഡിനേക്കാൾ മുൻഗണന അതിനാണ്."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "ഇപ്പോൾ നിരവധി പേർ അവരുടെ Wrapped നിർമ്മിക്കുന്നു. കുറച്ച് മിനിറ്റുകൾക്ക് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
         "errorSend": "Wrapped സേവനത്തിൽ എത്താനായില്ല. നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക."
       }
-    }
+    },
+    "loadFailedTitle": "അനലിറ്റിക്സ് ലോഡ് ചെയ്യാനായില്ല",
+    "loadFailedDescription": "സെർവർ പ്രതികരിച്ചില്ല. നിങ്ങളുടെ ഡാറ്റ സുരക്ഷിതമാണ്."
   },
   "logs": {
     "title": "ലോഗുകൾ",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "കൂടുതൽ",
     "thinkingBudget": "ചിന്താ ബജറ്റ്",
     "errorTitle": "അഭ്യർത്ഥന പരാജയപ്പെട്ടു",
+    "saveFailed": "ഈ സംഭാഷണം സംരക്ഷിക്കാനായില്ല.",
     "attach": "ഫയലുകൾ അറ്റാച്ചുചെയ്യുക",
     "addMenu": "Add files and tools",
     "attachTooMany": "ഓരോ സന്ദേശത്തിലും പരമാവധി {count} ഫയലുകൾ വരെ അറ്റാച്ചുചെയ്യാം.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ഇപ്പോൾ ലഭ്യമല്ല",
+    "unavailableHint": "ഓഫാണ്, കീ ഇല്ല, അല്ലെങ്കിൽ ഏകീകൃത മോഡലിന്റെ ഭാഗം. Fusion ഇവ ഒഴിവാക്കുന്നു.",
+    "removeMember": "നീക്കം ചെയ്യുക"
   },
   "premium": {
     "title": "പ്രീമിയം",
@@ -1419,7 +1429,10 @@
     "offline": "ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
     "storeTitle": "അപ്ഡേറ്റുകൾ Microsoft Store വഴിയാണ് വരുന്നത്",
     "storeDetail": "സെറ്റപ്പ് .exe ഉപയോഗിക്കരുത്. അത് വേറെ ഡാറ്റയുള്ള രണ്ടാമതൊരു ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യും.",
-    "openStore": "Store തുറക്കുക"
+    "openStore": "Store തുറക്കുക",
+    "checksOffTitle": "അപ്‌ഡേറ്റ് പരിശോധന ഓഫാണ്",
+    "checksOffDetail": "സെർവറിൽ FREELLMAPI_UPDATE_CHECK=off സജ്ജമാക്കിയിരിക്കുന്നു.",
+    "checksOffSwitch": "സെർവർ ക്രമീകരണം ഇത് ഓഫാക്കി."
   },
   "search": {
     "tab": "Search",

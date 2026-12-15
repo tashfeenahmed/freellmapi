@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "A szerver nem érhető el. Az oldalon végzett munkája megmarad."
   },
   "common": {
     "save": "Mentés",
@@ -180,14 +181,14 @@
     "updateNow": "Frissítés most",
     "updatingContainer": "Az új image letöltése és újraindítás. Az oldal újratöltődik, amikor a FreeLLMAPI visszatér.",
     "updateNowFailed": "A frissítő nem fogadta el a kérést. Ellenőrizze, hogy fut-e a watchtower konténer.",
-    "updateNowTimeout": "A FreeLLMAPI 5 perc után sem indult újra. Nézze meg a watchtower konténer naplóit.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Csak a most futtatható modellek listázása",
-    "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát."
+    "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát.",
+    "updateNowSlow": "A szokásosnál tovább tart. Az oldal a végén újratöltődik."
   },
   "models": {
     "title": "Modellek",
@@ -325,7 +326,8 @@
     "egressTestFail": "A szolgáltató nem érhető el: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxybeállítások",
-    "egressInheritShort": "Öröklés ({route})"
+    "egressInheritShort": "Öröklés ({route})",
+    "aliasMergeLoadFailed": "A mentett álnevek nem tölthetők be. Szerkesztéshez töltse újra az oldalt."
   },
   "strategies": {
     "explore": "Nem mért modellek felfedezése",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Sorban",
     "keySelectionHint": "Hogyan válasszon a rendszer ugyanazon szolgáltató több kulcsa közül. Az Automatikus megtartja a jelenlegi váltogatást; a Legkevesebb maradt a megfigyelt kvóta szerint rendezi a kulcsokat, és először azt próbálja, amelyiknek a legtöbb maradt. A Sorban egymás után használja a kulcsokat, mindegyikre egy kérést.",
     "cooldownCeiling": "Leghosszabb automatikus lehűlés",
-    "cooldownCeilingHint": "Korlátozza, meddig tilthatja ki a router saját becslése a hibázó kulcs és modell párt. A létra általában 2 perc, 10 perc, 1 óra, 24 óra, a kredit- vagy szinthibák pedig egy napra tiltanak. A szolgáltató által megadott újrapróbálási időket sosem rövidíti.",
+    "cooldownCeilingHint": "Csak a sebességkorlát miatti szünetekre vonatkozik. Korlátozza, meddig tilthatja ki a router saját becslése a hibázó kulcs és modell párt. A létra általában 2 perc, 10 perc, 1 óra, 24 óra, a kredit- vagy szinthibák pedig egy napra tiltanak. A szolgáltató által megadott újrapróbálási időket sosem rövidíti.",
     "cooldownCeilingDefault": "Alapértelmezett (legfeljebb 24 óra)",
     "cooldownCeiling10m": "10 perc",
     "cooldownCeiling1h": "1 óra",
@@ -790,7 +792,9 @@
     "modelRoutes": "Saját útvonalú modellek",
     "modelRoutesHint": "Ezek a modellek figyelmen kívül hagyják a fenti beállításokat. A modell oldalán módosíthatja.",
     "modelRoutesReset": "Visszaállítás",
-    "modelRoutesResetAll": "Összes visszaállítása"
+    "modelRoutesResetAll": "Összes visszaállítása",
+    "proxyInherited": "Használatban: {source}. A megtartásához hagyja üresen a mezőt.",
+    "proxyFromEnvLocked": "A(z) {source} a szerveren van beállítva, és felülírja ezt a mezőt."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +957,9 @@
         "errorBusy": "Most sokan készítik a Wrappedjüket. Próbáld újra néhány perc múlva.",
         "errorSend": "Nem érhető el a Wrapped szolgáltatás. Ellenőrizd a kapcsolatot, és próbáld újra."
       }
-    }
+    },
+    "loadFailedTitle": "Nem sikerült betölteni az elemzéseket",
+    "loadFailedDescription": "A szerver nem válaszolt. Az adatai biztonságban vannak."
   },
   "logs": {
     "title": "Napló",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Magas",
     "thinkingBudget": "Gondolkodási keret",
     "errorTitle": "Kérés meghiúsult",
+    "saveFailed": "Nem sikerült menteni ezt a beszélgetést.",
     "attach": "Fájlok csatolása",
     "addMenu": "Add files and tools",
     "attachTooMany": "Üzenetenként legfeljebb {count} fájlt csatolhatsz.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Most nem érhetők el",
+    "unavailableHint": "Kikapcsolva, kulcs nélkül vagy egy egyesített modell része. A Fusion kihagyja őket.",
+    "removeMember": "Eltávolítás"
   },
   "premium": {
     "title": "Prémium",
@@ -1419,7 +1429,10 @@
     "offline": "Ellenőrizze az internetkapcsolatot, és próbálja újra.",
     "storeTitle": "A frissítések a Microsoft Store-ból érkeznek",
     "storeDetail": "Ne használja a telepítő .exe fájlt. Egy második alkalmazást telepít külön adatokkal.",
-    "openStore": "Store megnyitása"
+    "openStore": "Store megnyitása",
+    "checksOffTitle": "A frissítések keresése ki van kapcsolva",
+    "checksOffDetail": "A szerver beállítása FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "A szerver beállítása kikapcsolta."
   },
   "search": {
     "tab": "Search",

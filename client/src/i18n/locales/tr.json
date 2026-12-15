@@ -69,7 +69,8 @@
     "oidcErrorNotAllowed": "Hesabının bu panoda oturum açma izni yok.",
     "oidcErrorUnverifiedEmail": "Oturum açmadan önce kimlik sağlayıcın e-posta adresini doğrulamalıdır.",
     "oidcErrorNoAccount": "Eşleşen bir hesap yok ve otomatik hesap oluşturma kapalı.",
-    "oidcErrorFailed": "Tek oturum açma başarısız oldu. Lütfen tekrar dene."
+    "oidcErrorFailed": "Tek oturum açma başarısız oldu. Lütfen tekrar dene.",
+    "serverUnreachableNotice": "Sunucuya ulaşılamıyor. Bu sayfadaki çalışmanız korunur."
   },
   "common": {
     "save": "Kaydet",
@@ -180,14 +181,14 @@
     "updateNow": "Şimdi güncelle",
     "updatingContainer": "Yeni imaj çekiliyor ve yeniden başlatılıyor. FreeLLMAPI geri geldiğinde bu sayfa yenilenecek.",
     "updateNowFailed": "Güncelleyici isteği kabul etmedi. watchtower konteynerinin çalıştığından emin olun.",
-    "updateNowTimeout": "FreeLLMAPI 5 dakika sonra hâlâ yeniden başlamadı. watchtower konteynerinin günlüklerine bakın.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
-    "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir."
+    "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir.",
+    "updateNowSlow": "Her zamankinden uzun sürüyor. Bitince sayfa yeniden yüklenir."
   },
   "models": {
     "title": "Modeller",
@@ -325,7 +326,8 @@
     "egressTestFail": "Sağlayıcıya ulaşılamadı: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy ayarları",
-    "egressInheritShort": "Devral ({route})"
+    "egressInheritShort": "Devral ({route})",
+    "aliasMergeLoadFailed": "Kayıtlı takma adlar yüklenemedi. Düzenlemek için yeniden yükleyin."
   },
   "strategies": {
     "explore": "Ölçülmemiş modelleri keşfet",
@@ -336,7 +338,7 @@
     "keySelectionRoundRobin": "Sırayla",
     "keySelectionHint": "Aynı sağlayıcıdaki birden çok anahtar arasında nasıl seçim yapılacağı. Otomatik mevcut sırayı korur; En az kalan, anahtarları gözlenen kotaya göre sıralar ve en çok kotası kalanı önce dener. Sırayla, anahtarları her birine bir istek düşecek şekilde sırayla kullanır.",
     "cooldownCeiling": "En uzun otomatik bekleme süresi",
-    "cooldownCeilingHint": "Yönlendiricinin kendi tahminleri nedeniyle başarısız bir anahtar-model çiftini en fazla ne kadar süre devre dışı bırakabileceğini sınırlar. Süre normalde 2 dk, 10 dk, 1 sa ve 24 sa olarak artar; kredi veya kademe hatalarında bir gün devre dışı kalır. Sağlayıcının belirttiği yeniden deneme süreleri asla kısaltılmaz.",
+    "cooldownCeilingHint": "Yalnızca hız sınırı beklemelerine uygulanır. Yönlendiricinin kendi tahminleri nedeniyle başarısız bir anahtar-model çiftini en fazla ne kadar süre devre dışı bırakabileceğini sınırlar. Süre normalde 2 dk, 10 dk, 1 sa ve 24 sa olarak artar; kredi veya kademe hatalarında bir gün devre dışı kalır. Sağlayıcının belirttiği yeniden deneme süreleri asla kısaltılmaz.",
     "cooldownCeilingDefault": "Varsayılan (en fazla 24 sa)",
     "cooldownCeiling10m": "10 dakika",
     "cooldownCeiling1h": "1 saat",
@@ -790,7 +792,9 @@
     "modelRoutes": "Kendi rotası olan modeller",
     "modelRoutesHint": "Bu modeller yukarıdaki ayarları yok sayar. Model sayfasından değiştirin.",
     "modelRoutesReset": "Sıfırla",
-    "modelRoutesResetAll": "Tümünü sıfırla"
+    "modelRoutesResetAll": "Tümünü sıfırla",
+    "proxyInherited": "{source} üzerinden kullanılıyor. Korumak için alanı boş bırakın.",
+    "proxyFromEnvLocked": "{source} sunucuda ayarlı ve bu alanın önüne geçer."
   },
   "backups": {
     "title": "Yedekler",
@@ -953,7 +957,9 @@
         "errorBusy": "Şu anda birçok kişi Wrapped oluşturuyor. Birkaç dakika sonra tekrar dene.",
         "errorSend": "Wrapped hizmetine ulaşılamadı. Bağlantını kontrol edip tekrar dene."
       }
-    }
+    },
+    "loadFailedTitle": "Analizler yüklenemedi",
+    "loadFailedDescription": "Sunucu yanıt vermedi. Verileriniz güvende."
   },
   "logs": {
     "title": "Günlükler",
@@ -1027,6 +1033,7 @@
     "reasoningHigh": "Yüksek",
     "thinkingBudget": "Düşünme bütçesi",
     "errorTitle": "İstek başarısız oldu",
+    "saveFailed": "Bu sohbet kaydedilemedi.",
     "attach": "Dosya ekle",
     "addMenu": "Add files and tools",
     "attachTooMany": "Her mesajda en fazla {count} dosya ekleyebilirsiniz.",
@@ -1127,7 +1134,10 @@
     "searchPlaceholder": "Modellerde ara…",
     "providerFilterLabel": "Sağlayıcıya göre filtrele",
     "providerAll": "Tüm sağlayıcılar",
-    "noMatch": "Aramanızla eşleşen model yok."
+    "noMatch": "Aramanızla eşleşen model yok.",
+    "unavailableTitle": "Şu anda kullanılamıyor",
+    "unavailableHint": "Kapalı, anahtarsız veya birleşik bir modelin parçası. Fusion bunları atlar.",
+    "removeMember": "Kaldır"
   },
   "premium": {
     "title": "Premium",
@@ -1419,7 +1429,10 @@
     "offline": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
     "storeTitle": "Güncellemeler Microsoft Store'dan gelir",
     "storeDetail": "Kurulum .exe dosyasını kullanmayın. Ayrı verilerle ikinci bir uygulama kurar.",
-    "openStore": "Store'u aç"
+    "openStore": "Store'u aç",
+    "checksOffTitle": "Güncelleme denetimleri kapalı",
+    "checksOffDetail": "Sunucuda FREELLMAPI_UPDATE_CHECK=off ayarlı.",
+    "checksOffSwitch": "Sunucu ayarı tarafından kapatıldı."
   },
   "search": {
     "tab": "Search",
