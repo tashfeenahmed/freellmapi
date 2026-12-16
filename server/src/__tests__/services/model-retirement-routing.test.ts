@@ -230,16 +230,30 @@ describe('an existing tombstone (#2142 early return)', () => {
 });
 
 describe('catalog sync vs. the retirement (#2142)', () => {
-  it('a newer catalog that still lists the model enabled makes it selectable again', () => {
+  it('a newer catalog that still lists the model enabled leaves it unselectable', () => {
     const id = seed('groq', 'relisted');
     retire(id, 'groq', 'relisted');
     expect(selectableById(id)).toBe(false);
 
     applyCatalog(getDb(), catalogListing('groq', 'relisted', true, '2099.04.04'));
 
-    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'relisted')).toBeUndefined();
-    expect(selectableById(id)).toBe(true);
-    expect(resolveFusionCandidate('relisted')?.modelDbId).toBe(id);
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'relisted')?.source).toBe('upstream_eol');
+    expect(selectableById(id)).toBe(false);
+    expect(resolveFusionCandidate('relisted')).toBeNull();
+  });
+
+  it('a catalog that drops the model and then lists it again makes it selectable', () => {
+    const id = seed('groq', 'relisted-back');
+    retire(id, 'groq', 'relisted-back');
+
+    applyCatalog(getDb(), catalogListing('groq', 'something-else', true, '2099.04.05'));
+    applyCatalog(getDb(), catalogListing('groq', 'relisted-back', true, '2099.04.06'));
+
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'relisted-back')).toBeUndefined();
+    const row = getDb().prepare("SELECT id FROM models WHERE platform = 'groq' AND model_id = 'relisted-back'").get() as { id: number };
+    expect(row.id).not.toBe(id); // the drop removed the old row; the relist adds a fresh one
+    expect(selectableById(row.id)).toBe(true);
+    expect(resolveFusionCandidate('relisted-back')?.modelDbId).toBe(row.id);
   });
 
   it('a cached-catalog replay (same version) leaves the model unselectable', () => {
