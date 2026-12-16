@@ -13,6 +13,7 @@ describe('native Puter wire protocol',()=>{
   it.each([
     ['glm-5-3-flash-260828', 'byteplus:byteplus/glm-5-3-flash-260828'],
     ['deepseek-v4-1-flash-261017', 'byteplus:byteplus/deepseek-v4-1-flash-261017'],
+    ['deepseek-v4.1-flash-1214', 'openrouter:deepseek/deepseek-v4.1-flash-1214'],
     ['deepseek-v4-1-flash-economy-261017', 'byteplus:byteplus/deepseek-v4-1-flash-economy-261017'],
     ['deepseek-v4-1-flash-260910', 'byteplus:byteplus/deepseek-v4-1-flash-260910'],
     ['deepseek-v4-pro-ga-260813', 'byteplus:byteplus/deepseek-v4-pro-ga-260813'],

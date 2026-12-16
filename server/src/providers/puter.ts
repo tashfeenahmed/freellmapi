@@ -79,6 +79,7 @@ const pinned: Record<string,string> = {
   "qwen3.8-flash": "alibaba:qwen/qwen3.8-flash",
   "glm-5.3-flash": "z-ai:z-ai/glm-5.3-flash",
   "deepseek-v4.1-flash": "alibaba:deepseek/deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-1214": "openrouter:deepseek/deepseek-v4.1-flash-1214",
   "kimi-k3": "moonshotai:moonshotai/kimi-k3",
   "minimax-m3": "minimax:minimax/minimax-m3",
   "mistral-small-2603": "mistralai:mistralai/mistral-small-2603",
