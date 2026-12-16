@@ -227,7 +227,14 @@ export function codexLayers(
     toml = '';
   }
 
-  const selected = /^\s*model_provider\s*=\s*["']([^"']+)["']/m.exec(toml)?.[1];
+  // Only the root table selects the provider. A `model_provider` under
+  // `[profiles.NAME]` (what `setup-codex --profile NAME` writes) applies only
+  // to that profile: with `codex --profile NAME`, or when the root `profile`
+  // key names it, and then it wins over the root value.
+  const root = rootTable(toml);
+  const profile = rootValue(root, 'profile');
+  const fromProfile = profile ? profileProvider(toml, root, profile) : undefined;
+  const selected = fromProfile ?? rootValue(root, 'model_provider');
   if (selected) {
     // Both spellings the file format allows: a dotted key and a section.
     const dotted = new RegExp(
@@ -238,7 +245,7 @@ export function codexLayers(
     const url = dotted ?? section;
     if (url) {
       layers.push({
-        source: `${configPath} ([model_providers.${selected}] base_url)`,
+        source: `${configPath} (${fromProfile ? `profile "${profile}", ` : ''}[model_providers.${selected}] base_url)`,
         value: url,
         effective: false,
       });
@@ -252,6 +259,28 @@ export function codexLayers(
 
   if (layers.length) layers[0].effective = true;
   return layers;
+}
+
+/** The root table: everything before the first `[table]` or `[[array]]` header. */
+function rootTable(toml: string): string {
+  const header = /^\s*\[/m.exec(toml);
+  return header ? toml.slice(0, header.index) : toml;
+}
+
+/** A string value of a bare key in the root table. */
+function rootValue(root: string, key: string): string | undefined {
+  return new RegExp(`^\\s*${escapeRegExp(key)}\\s*=\\s*["']([^"']+)["']`, 'm').exec(root)?.[1];
+}
+
+/** `model_provider` of profile `name`, as a dotted root key or in its table. */
+function profileProvider(toml: string, root: string, name: string): string | undefined {
+  // setup-codex quotes a profile name that is not a bare key (one with a dot).
+  for (const key of [name, JSON.stringify(name)]) {
+    const value = rootValue(root, `profiles.${key}.model_provider`)
+      ?? sectionValue(toml, `profiles.${key}`, 'model_provider');
+    if (value) return value;
+  }
+  return undefined;
 }
 
 function escapeRegExp(value: string): string {
