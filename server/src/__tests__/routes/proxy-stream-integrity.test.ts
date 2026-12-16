@@ -34,7 +34,9 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
 function frames(text: string): any[] {
   return text.split('\n')
     .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
-    .map(l => JSON.parse(l.slice(6)));
+    .map(l => l.slice(6))
+    .filter(data => data.trim().length > 0)
+    .map(data => JSON.parse(data));
 }
 
 const sse = (...payloads: (object | string)[]) =>

@@ -1848,7 +1848,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           if (headerSent) {
             console.error(`[Proxy] Mid-stream legacy completion error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            if (!finishMidstreamGracefully()) writeOpenAiSseError(res, payload);
+            writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,
