@@ -29,17 +29,33 @@ export function getDefaultDbPath(): string {
   return process.env.FREEAPI_DB_PATH?.trim() || DB_PATH;
 }
 
-/** Default factory: opens a better-sqlite3 connection at the given path. */
-function betterSqliteFactory(resolvedPath: string): Db {
-  let BetterSqlite: new (path: string) => unknown;
+/**
+ * better-sqlite3's constructor. It is an optional dependency, so npm install
+ * finishes without it when its native build fails. Its native addon loads later,
+ * when the first connection opens, so an addon error is not handled here.
+ */
+export function loadBetterSqlite(
+  load: () => unknown = () => runtimeRequire('better-sqlite3'),
+): new (path: string) => unknown {
   try {
-    BetterSqlite = runtimeRequire('better-sqlite3') as new (path: string) => unknown;
+    return load() as new (path: string) => unknown;
   } catch (cause) {
+    const error = cause as NodeJS.ErrnoException;
+    const missing = error?.code === 'MODULE_NOT_FOUND'
+      && String(error.message).startsWith("Cannot find module 'better-sqlite3'");
     throw new Error(
-      'better-sqlite3 is not installed. Reinstall dependencies, or use Node.js 22.13+ on Android/Termux.',
+      missing
+        ? 'better-sqlite3 is not installed. It is an optional dependency, so npm install skips it '
+          + 'when its native build fails, for example on a Node.js version with no prebuilt binary.'
+        : `better-sqlite3 could not be loaded: ${error instanceof Error ? error.message : String(cause)}`,
       { cause },
     );
   }
+}
+
+/** Default factory: opens a better-sqlite3 connection at the given path. */
+function betterSqliteFactory(resolvedPath: string): Db {
+  const BetterSqlite = loadBetterSqlite();
   return new BetterSqlite(resolvedPath) as Db;
 }
 
