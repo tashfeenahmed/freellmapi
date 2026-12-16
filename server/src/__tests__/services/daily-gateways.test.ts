@@ -41,6 +41,20 @@ describe('renewing BYOK gateways',()=>{
     vi.spyOn(global,'fetch').mockResolvedValue(Response.json({id:'c',model:'other',choices:[{index:0,message:{role:'assistant',content:'ok'},finish_reason:'stop'}]}));
     await expect(new DailyGateway('voidai').chatCompletion('test', [{role:'user',content:'hi'}],'gpt-4o-mini')).rejects.toThrow(/different/);
   });
+  it('pins VoidAI DeepSeek 1214 and rejects an undated fallback before yielding text', async () => {
+    const api = new DailyGateway('voidai');
+    const model = 'deepseek-v4.1-flash-1214';
+    const messages = [{role: 'user' as const, content: 'hi'}];
+    const fallback = {model: 'deepseek-v4.1-flash', choices: [{index: 0, delta: {content: 'wrong'}, finish_reason: null}]};
+    const fetch = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.json({
+        model, choices: [{index: 0, message: {role: 'assistant', content: 'ok'}, finish_reason: 'stop'}],
+      }))
+      .mockResolvedValueOnce(new Response('data: '+JSON.stringify(fallback)+'\n\ndata: [DONE]\n\n'));
+    expect((await api.chatCompletion('test', messages, model)).model).toBe(model);
+    await expect(api.streamChatCompletion('test', messages, model).next()).rejects.toThrow(/different/);
+    expect(fetch.mock.calls.map(([,init]) => JSON.parse(String(init?.body)).model)).toEqual([model, model]);
+  });
   it('pins Munito to flex at the fixed endpoint and rejects unknown routes before dispatch', async () => {
     const api = new DailyGateway('munito');
     const model = 'deepseek-ai/deepseek-v4.1-flash-1017';

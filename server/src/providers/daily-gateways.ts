@@ -47,6 +47,7 @@ const chatModels: Record<Gateway, ReadonlySet<string>> = {
     'deepseek-v4-pro',
     'deepseek-v4-pro-0813',
     'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash-1214',
     'gemini-2.5-flash',
     'gemini-3-flash-preview',
     'gemini-3.1-flash-lite',
