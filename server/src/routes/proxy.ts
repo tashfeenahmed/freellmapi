@@ -3303,7 +3303,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            writeOpenAiSseError(res, payload);
+            if (!finishMidstreamGracefully()) writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,
