@@ -32,8 +32,8 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
 
 /** Parse an SSE response body into JSON frames (excluding [DONE]). */
 function frames(text: string): any[] {
-  return text.split('\n')
-    .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
+  return text.split(/\r?\n/)
+    .filter(l => l.startsWith('data: ') && !l.slice(6).trimStart().startsWith('[DONE]'))
     .map(l => l.slice(6))
     .filter(data => data.trim().length > 0)
     .map(data => JSON.parse(data));
