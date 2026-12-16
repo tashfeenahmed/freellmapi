@@ -2932,7 +2932,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           ) return false;
           writeChunk(mkChunk({}, 'length'));
           try {
-            res.write('data: [DONE]\\n\\n');
+            res.write('data: [DONE]\n\n');
             res.end();
           } catch { /* socket gone */ }
           return true;
