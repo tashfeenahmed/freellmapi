@@ -2931,6 +2931,10 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             || toolCallAcc.entries().length > 0
           ) return false;
           writeChunk(mkChunk({}, 'length'));
+          try {
+            res.write('data: [DONE]\\n\\n');
+            res.end();
+          } catch { /* socket gone */ }
           return true;
         };
 
