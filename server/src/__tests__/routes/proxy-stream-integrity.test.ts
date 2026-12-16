@@ -200,6 +200,43 @@ describe('proxy stream turn-integrity', () => {
     expect(rows[0].error).toMatch(/stream ended unexpectedly/);
   });
 
+  it('gracefully closes text-only mid-stream failures when explicitly enabled', async () => {
+    const previous = process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = '1';
+    try {
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer retained.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'graceful close opt-in test' }],
+      });
+      expect(r.status).toBe(200);
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(false);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(true);
+      expect(r.text.trimEnd().endsWith('data: [DONE]')).toBe(true);
+      const rows = getDb().prepare("SELECT status FROM requests ORDER BY id").all() as any[];
+      expect(rows[0].status).toBe('error');
+    } finally {
+      if (previous === undefined) delete process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+      else process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = previous;
+    }
+  });
+
+  it('preserves stream_error by default when graceful close is not enabled', async () => {
+    const previous = process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    delete process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    try {
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'default-off compatibility test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(true);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(false);
+    } finally {
+      if (previous !== undefined) process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = previous;
+    }
+  });
+
   it('surfaces an honest error frame when truncation happens after payload reached the client', async () => {
     mockUpstream([
       { body: sse(roleChunk, textChunk('Partial ans')) /* EOF mid-generation */ },
