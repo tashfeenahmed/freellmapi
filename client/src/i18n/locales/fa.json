@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "دسترسی به سرور ممکن نیست. کار شما در این صفحه حفظ می‌شود."
+    "serverUnreachableNotice": "دسترسی به سرور ممکن نیست. کار شما در این صفحه حفظ می‌شود.",
+    "reauthProxyTitle": "برای تغییر پروکسی، رمز عبور خود را وارد کنید"
   },
   "common": {
     "save": "ذخیره کنید",

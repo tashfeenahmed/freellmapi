@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ဤစာမျက်နှာရှိ သင့်အလုပ် ကျန်ရှိနေပါမည်။"
+    "serverUnreachableNotice": "ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ဤစာမျက်နှာရှိ သင့်အလုပ် ကျန်ရှိနေပါမည်။",
+    "reauthProxyTitle": "ပရောက်စီကို ပြောင်းရန် စကားဝှက်ကို ထည့်ပါ"
   },
   "common": {
     "save": "သိမ်းဆည်းပါ",

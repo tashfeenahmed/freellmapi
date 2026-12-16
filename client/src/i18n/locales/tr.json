@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Oturum açmadan önce kimlik sağlayıcın e-posta adresini doğrulamalıdır.",
     "oidcErrorNoAccount": "Eşleşen bir hesap yok ve otomatik hesap oluşturma kapalı.",
     "oidcErrorFailed": "Tek oturum açma başarısız oldu. Lütfen tekrar dene.",
-    "serverUnreachableNotice": "Sunucuya ulaşılamıyor. Bu sayfadaki çalışmanız korunur."
+    "serverUnreachableNotice": "Sunucuya ulaşılamıyor. Bu sayfadaki çalışmanız korunur.",
+    "reauthProxyTitle": "Proxy'yi değiştirmek için şifrenizi girin"
   },
   "common": {
     "save": "Kaydet",

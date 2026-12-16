@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "సర్వర్‌ను చేరుకోలేకపోతున్నాం. ఈ పేజీలో మీ పని అలాగే ఉంటుంది."
+    "serverUnreachableNotice": "సర్వర్‌ను చేరుకోలేకపోతున్నాం. ఈ పేజీలో మీ పని అలాగే ఉంటుంది.",
+    "reauthProxyTitle": "ప్రాక్సీని మార్చడానికి మీ పాస్‌వర్డ్ నమోదు చేయండి"
   },
   "common": {
     "save": "సేవ్ చేయండి",

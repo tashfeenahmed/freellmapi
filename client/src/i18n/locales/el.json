@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "Δεν είναι δυνατή η σύνδεση με τον διακομιστή. Η εργασία σας σε αυτή τη σελίδα διατηρείται."
+    "serverUnreachableNotice": "Δεν είναι δυνατή η σύνδεση με τον διακομιστή. Η εργασία σας σε αυτή τη σελίδα διατηρείται.",
+    "reauthProxyTitle": "Εισαγάγετε τον κωδικό σας για να αλλάξετε τον διακομιστή μεσολάβησης"
   },
   "common": {
     "save": "Αποθήκευση",

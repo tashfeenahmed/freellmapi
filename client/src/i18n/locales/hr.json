@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "Poslužitelj nije dostupan. Vaš rad na ovoj stranici ostaje."
+    "serverUnreachableNotice": "Poslužitelj nije dostupan. Vaš rad na ovoj stranici ostaje.",
+    "reauthProxyTitle": "Unesite lozinku za promjenu proxyja"
   },
   "common": {
     "save": "Spasi",

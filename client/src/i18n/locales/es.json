@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Tu proveedor de identidad debe verificar tu correo electrónico antes de iniciar sesión.",
     "oidcErrorNoAccount": "No existe una cuenta coincidente y la creación automática está desactivada.",
     "oidcErrorFailed": "El inicio de sesión único falló. Inténtalo de nuevo.",
-    "serverUnreachableNotice": "No se puede conectar con el servidor. Lo que hay en esta página se conserva."
+    "serverUnreachableNotice": "No se puede conectar con el servidor. Lo que hay en esta página se conserva.",
+    "reauthProxyTitle": "Introduce tu contraseña para cambiar el proxy"
   },
   "common": {
     "save": "Guardar",

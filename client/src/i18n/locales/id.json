@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Penyedia identitas Anda harus memverifikasi alamat email Anda sebelum masuk.",
     "oidcErrorNoAccount": "Tidak ada akun yang cocok dan pembuatan akun otomatis dinonaktifkan.",
     "oidcErrorFailed": "Login SSO gagal. Silakan coba lagi.",
-    "serverUnreachableNotice": "Tidak dapat menjangkau server. Pekerjaan Anda di halaman ini tetap ada."
+    "serverUnreachableNotice": "Tidak dapat menjangkau server. Pekerjaan Anda di halaman ini tetap ada.",
+    "reauthProxyTitle": "Masukkan kata sandi untuk mengubah proxy"
   },
   "common": {
     "save": "Simpan",

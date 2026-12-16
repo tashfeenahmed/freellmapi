@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "登录前，身份提供方必须先验证您的邮箱地址。",
     "oidcErrorNoAccount": "没有匹配的账号，且自动创建账号已关闭。",
     "oidcErrorFailed": "单点登录失败，请重试。",
-    "serverUnreachableNotice": "无法连接服务器。此页上的内容会保留。"
+    "serverUnreachableNotice": "无法连接服务器。此页上的内容会保留。",
+    "reauthProxyTitle": "输入密码以更改代理"
   },
   "common": {
     "save": "保存",

@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "সার্ভারে পৌঁছানো যাচ্ছে না। এই পেজে আপনার কাজ থেকে যাবে।"
+    "serverUnreachableNotice": "সার্ভারে পৌঁছানো যাচ্ছে না। এই পেজে আপনার কাজ থেকে যাবে।",
+    "reauthProxyTitle": "প্রক্সি পরিবর্তন করতে আপনার পাসওয়ার্ড দিন"
   },
   "common": {
     "save": "সংরক্ষণ করুন",

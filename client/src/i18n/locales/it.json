@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Il provider di identità deve verificare il tuo indirizzo email prima dell'accesso.",
     "oidcErrorNoAccount": "Non esiste alcun account corrispondente e la creazione automatica è disattivata.",
     "oidcErrorFailed": "Accesso SSO non riuscito. Riprova.",
-    "serverUnreachableNotice": "Impossibile raggiungere il server. Il lavoro su questa pagina resta."
+    "serverUnreachableNotice": "Impossibile raggiungere il server. Il lavoro su questa pagina resta.",
+    "reauthProxyTitle": "Inserisci la password per modificare il proxy"
   },
   "common": {
     "save": "Salva",

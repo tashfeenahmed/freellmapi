@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Nhà cung cấp danh tính phải xác minh địa chỉ email của bạn trước khi đăng nhập.",
     "oidcErrorNoAccount": "Không có tài khoản khớp và tính năng tự động tạo tài khoản đang tắt.",
     "oidcErrorFailed": "Đăng nhập một lần thất bại. Vui lòng thử lại.",
-    "serverUnreachableNotice": "Không kết nối được máy chủ. Nội dung trên trang này vẫn được giữ."
+    "serverUnreachableNotice": "Không kết nối được máy chủ. Nội dung trên trang này vẫn được giữ.",
+    "reauthProxyTitle": "Nhập mật khẩu để thay đổi proxy"
   },
   "common": {
     "save": "Lưu",

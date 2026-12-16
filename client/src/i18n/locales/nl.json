@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Je identiteitsprovider moet je e-mailadres verifiëren voordat je inlogt.",
     "oidcErrorNoAccount": "Er bestaat geen overeenkomstig account en automatisch aanmaken is uitgeschakeld.",
     "oidcErrorFailed": "Single sign-on mislukt. Probeer het opnieuw.",
-    "serverUnreachableNotice": "Server niet bereikbaar. Je werk op deze pagina blijft bewaard."
+    "serverUnreachableNotice": "Server niet bereikbaar. Je werk op deze pagina blijft bewaard.",
+    "reauthProxyTitle": "Voer je wachtwoord in om de proxy te wijzigen"
   },
   "common": {
     "save": "Sla op",
