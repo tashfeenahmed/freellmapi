@@ -159,6 +159,7 @@ register(new RimeProvider());
 register(new SpeechFlowProvider());
 register(new SpecialistProvider('cloudinary', 'Cloudinary'));
 register(new SpecialistProvider('nyckel', 'Nyckel'));
+register(new SpecialistProvider('replicavox', 'Replicavox'));
 register(new SttAiProvider());
 register(new MeldportProvider());
 register(new TypecastProvider());
