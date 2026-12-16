@@ -122,6 +122,7 @@ export type Platform =
   | 'silvr'
   // Local personal BYOK TTS; shared monthly characters, watermarked Free audio.
   | 'freetts'
+  | 'replicavox'
   // Research API; chat and embeddings share a daily quota. Requests are logged.
   | 'freeinference'
   | 'meganova'

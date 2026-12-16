@@ -115,6 +115,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'typecast') return 'typecast::monthly-credit';
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
+  if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
   if (platform === 'voidai') return 'voidai::daily-credits';
   if (platform === 'meganova' || platform === 'munito') return platform + '::' + (normalizedModelId || 'unknown');
@@ -201,7 +202,7 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'varosity') return true;
   if (platform === 'rime') return true;
   if (platform === 'typecast' || platform === 'cartesia' || platform === 'silvr') return true;
-  if (platform === 'freetts') return true;
+  if (platform === 'freetts' || platform === 'replicavox') return true;
   if (platform === 'freemodel') return true;
   if (platform === 'apinex') return true;
   if (platform === 'onomeo') return true;
