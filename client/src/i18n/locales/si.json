@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "සේවාදායකයට ළඟා විය නොහැක. මෙම පිටුවේ ඔබේ වැඩ රැඳී තිබේ."
+    "serverUnreachableNotice": "සේවාදායකයට ළඟා විය නොහැක. මෙම පිටුවේ ඔබේ වැඩ රැඳී තිබේ.",
+    "reauthProxyTitle": "ප්‍රොක්සිය වෙනස් කිරීමට ඔබේ මුරපදය ඇතුළත් කරන්න"
   },
   "common": {
     "save": "සුරකින්න",

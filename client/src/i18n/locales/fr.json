@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Votre fournisseur d'identité doit vérifier votre adresse e-mail avant la connexion.",
     "oidcErrorNoAccount": "Aucun compte correspondant n'existe et la création automatique est désactivée.",
     "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer.",
-    "serverUnreachableNotice": "Impossible de joindre le serveur. Votre travail sur cette page est conservé."
+    "serverUnreachableNotice": "Impossible de joindre le serveur. Votre travail sur cette page est conservé.",
+    "reauthProxyTitle": "Saisissez votre mot de passe pour modifier le proxy"
   },
   "common": {
     "save": "Enregistrer",

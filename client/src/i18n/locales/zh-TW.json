@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "登入前，身分提供者必須先驗證你的電子郵件地址。",
     "oidcErrorNoAccount": "沒有相符的帳號，且自動建立帳號已停用。",
     "oidcErrorFailed": "單一登入失敗，請再試一次。",
-    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。"
+    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。",
+    "reauthProxyTitle": "輸入密碼以變更代理伺服器"
   },
   "common": {
     "save": "儲存",

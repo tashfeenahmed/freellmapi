@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "O seu fornecedor de identidade tem de verificar o seu e-mail antes de iniciar sessão.",
     "oidcErrorNoAccount": "Não existe nenhuma conta correspondente e a criação automática está desativada.",
     "oidcErrorFailed": "O início de sessão único falhou. Tente novamente.",
-    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido."
+    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido.",
+    "reauthProxyTitle": "Introduza a sua palavra-passe para alterar o proxy"
   },
   "common": {
     "save": "Guardar",

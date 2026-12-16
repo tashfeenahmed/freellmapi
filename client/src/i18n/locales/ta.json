@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "சேவையகத்தை அடைய முடியவில்லை. இந்தப் பக்கத்தில் உள்ள உங்கள் வேலை அப்படியே இருக்கும்."
+    "serverUnreachableNotice": "சேவையகத்தை அடைய முடியவில்லை. இந்தப் பக்கத்தில் உள்ள உங்கள் வேலை அப்படியே இருக்கும்.",
+    "reauthProxyTitle": "ப்ராக்ஸியை மாற்ற உங்கள் கடவுச்சொல்லை உள்ளிடவும்"
   },
   "common": {
     "save": "சேமிக்கவும்",

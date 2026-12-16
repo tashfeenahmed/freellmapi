@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "Tidak dapat mencapai pelayan. Kerja anda di halaman ini kekal."
+    "serverUnreachableNotice": "Tidak dapat mencapai pelayan. Kerja anda di halaman ini kekal.",
+    "reauthProxyTitle": "Masukkan kata laluan anda untuk menukar proksi"
   },
   "common": {
     "save": "Simpan",

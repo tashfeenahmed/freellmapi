@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Kirishdan oldin identifikatsiya provayderingiz email manzilingizni tasdiqlashi kerak.",
     "oidcErrorNoAccount": "Mos keladigan hisob topilmadi va avtomatik hisob yaratish o'chirilgan.",
     "oidcErrorFailed": "Yagona kirish (SSO) amalga oshmadi. Qaytadan urinib ko'ring.",
-    "serverUnreachableNotice": "Serverga ulanib bo‘lmadi. Bu sahifadagi ishingiz saqlanadi."
+    "serverUnreachableNotice": "Serverga ulanib bo‘lmadi. Bu sahifadagi ishingiz saqlanadi.",
+    "reauthProxyTitle": "Proksini o‘zgartirish uchun parolingizni kiriting"
   },
   "common": {
     "save": "Saqlash",

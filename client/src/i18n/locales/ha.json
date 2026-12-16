@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "Ba a iya isa ga sabar ba. Aikinka a wannan shafi yana nan."
+    "serverUnreachableNotice": "Ba a iya isa ga sabar ba. Aikinka a wannan shafi yana nan.",
+    "reauthProxyTitle": "Shigar da kalmar sirrinka don canza proxy"
   },
   "common": {
     "save": "Ajiye",

@@ -13,6 +13,7 @@ import { useI18n } from '@/i18n'
 import { PLATFORMS, SpecialistKeyHelp } from './shared'
 import { GroupLabelField } from './group-label-field'
 import { capUsage } from './cap-usage'
+import { ReauthDialog, needsReauth, reauthHeaders } from './reauth-dialog'
 
 type UpdateBody = {
   label?: string
@@ -133,9 +134,16 @@ export function EditKeyDialog({
   const proxyChanged = Boolean(proxyUrl.trim()) || clearProxy
   const hasChanges = label !== apiKey.label || Boolean(credential) || requestCapChanged || tokenCapChanged || groupLabelChanged || proxyChanged
 
+  // Pointing a stored key at a new proxy needs the password again (the server
+  // answers 403): the change is held here while the password dialog is open.
+  const [reauthBody, setReauthBody] = useState<UpdateBody | null>(null)
+
   const updateKey = useMutation({
-    mutationFn: (body: UpdateBody) =>
-      apiFetch(`/api/keys/${apiKey.id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    mutationFn: ({ body, password }: { body: UpdateBody; password?: string }) =>
+      apiFetch(`/api/keys/${apiKey.id}`, { method: 'PATCH', body: JSON.stringify(body), headers: reauthHeaders(password) }),
+    onError: (err, { body, password }) => {
+      if (needsReauth(err) && password === undefined) setReauthBody(body)
+    },
     onSuccess: () => {
       for (const key of ['keys', 'health', 'fallback']) queryClient.invalidateQueries({ queryKey: [key] })
       invalidateSearchQueries(queryClient)
@@ -158,11 +166,12 @@ export function EditKeyDialog({
     if (groupLabelChanged) body.groupLabel = groupLabel.trim()
     // '' clears the override; a typed URL replaces it (and wins over Remove).
     if (proxyChanged) body.proxyUrl = proxyUrl.trim()
-    if (Object.keys(body).length > 0) updateKey.mutate(body)
+    if (Object.keys(body).length > 0) updateKey.mutate({ body })
     else onOpenChange(false)
   }
 
   return (
+    <>
     <Dialog open onOpenChange={onOpenChange}>
       <DialogPopup maxWidth="max-w-lg">
         <div className="mb-4 flex items-center justify-between gap-4">
@@ -323,7 +332,7 @@ export function EditKeyDialog({
             ) : null}
           </details>
 
-          {updateKey.isError && (
+          {updateKey.isError && !needsReauth(updateKey.error) && (
             <p className="text-xs text-destructive">{(updateKey.error as Error).message}</p>
           )}
 
@@ -338,5 +347,13 @@ export function EditKeyDialog({
         </form>
       </DialogPopup>
     </Dialog>
+    {reauthBody && (
+      <ReauthDialog
+        title={t('auth.reauthProxyTitle')}
+        onConfirm={async password => { await updateKey.mutateAsync({ body: reauthBody, password: password ?? '' }) }}
+        onOpenChange={open => { if (!open) setReauthBody(null) }}
+      />
+    )}
+    </>
   )
 }

@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Dein Identitätsanbieter muss deine E-Mail-Adresse vor der Anmeldung verifizieren.",
     "oidcErrorNoAccount": "Es existiert kein passendes Konto und die automatische Kontoerstellung ist deaktiviert.",
     "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut.",
-    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten."
+    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten.",
+    "reauthProxyTitle": "Gib dein Passwort ein, um den Proxy zu ändern"
   },
   "common": {
     "save": "Speichern",

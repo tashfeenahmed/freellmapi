@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ ការងាររបស់អ្នកនៅលើទំព័រនេះនៅដដែល។"
+    "serverUnreachableNotice": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ ការងាររបស់អ្នកនៅលើទំព័រនេះនៅដដែល។",
+    "reauthProxyTitle": "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក ដើម្បីប្តូរប្រូកស៊ី"
   },
   "common": {
     "save": "រក្សាទុក",

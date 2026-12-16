@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Seu provedor de identidade precisa verificar seu e-mail antes de entrar.",
     "oidcErrorNoAccount": "Nenhuma conta correspondente existe e o provisionamento automático está desativado.",
     "oidcErrorFailed": "Falha no login único. Tente novamente.",
-    "serverUnreachableNotice": "Não foi possível acessar o servidor. O que está nesta página é mantido."
+    "serverUnreachableNotice": "Não foi possível acessar o servidor. O que está nesta página é mantido.",
+    "reauthProxyTitle": "Digite sua senha para alterar o proxy"
   },
   "common": {
     "save": "Salvar",

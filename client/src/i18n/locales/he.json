@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "אין גישה לשרת. העבודה שלך בדף הזה נשמרת."
+    "serverUnreachableNotice": "אין גישה לשרת. העבודה שלך בדף הזה נשמרת.",
+    "reauthProxyTitle": "הזינו את הסיסמה כדי לשנות את הפרוקסי"
   },
   "common": {
     "save": "שמור",
