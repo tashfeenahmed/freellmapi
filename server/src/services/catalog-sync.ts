@@ -17,6 +17,7 @@ import {
   deleteTombstonedCatalogModels,
   isCatalogModelTombstoned,
   reinstateUpstreamRetiredCatalogModel,
+  acknowledgeUpstreamRetirements,
 } from './model-state.js';
 import { ensureAllModelsInProfiles } from './profile-models.js';
 import { applyKeylessDefaults } from './keyless-defaults.js';
@@ -477,7 +478,9 @@ function isCatalog(value: unknown): value is Catalog {
  *    media_models.source follows the same rule for every media modality;
  *  - catalog models the user deleted stay deleted via tombstones, while models
  *    auto-retired from an upstream 410/end-of-life response (#634) are only
- *    disabled — a catalog that still lists them lifts the retirement;
+ *    disabled — a catalog that still lists them does NOT lift the retirement
+ *    (it can be behind the provider); one that lists them enabled again after
+ *    an earlier catalog dropped or disabled them does;
  *  - models that vanished from the catalog are deleted, exactly like the
  *    dead-model migrations do (fallback_config row first, FK order);
  *  - rows found by built-in model discovery (models.source = 'discovered',
@@ -623,6 +626,7 @@ function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['co
 
   const apply = db.transaction(() => {
     const inCatalog = new Set<string>();
+    const listedEnabled = new Set<string>();
     const inMediaCatalog = new Set<string>();
     const inEmbeddingCatalog = new Set<string>();
     const inTranscriptionCatalog = new Set<string>();
@@ -679,12 +683,13 @@ function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['co
       }
       if (isCatalogModelTombstoned(db, 'chat', m.platform, m.modelId)) continue;
       // A model auto-retired from a 410/end-of-life response (#634) is disabled,
-      // not deleted. A catalog that STILL lists it — and lists it enabled — is
-      // newer evidence than that one provider response, so lift the retirement.
-      // Only for a catalog we have not applied yet: `reapplyCachedCatalog`
-      // replays the snapshot the retirement already came after, so replaying it
-      // back would clear every retirement on the next boot, however fresh the
-      // provider's 410 was.
+      // not deleted. A catalog that still lists it enabled does not lift that:
+      // the catalog can be behind the provider. Only a catalog that lists it
+      // enabled AGAIN, after an earlier one since the retirement listed it
+      // disabled or left it out, lifts it (see acknowledgeUpstreamRetirements
+      // below). Only for a catalog we have not applied yet: `reapplyCachedCatalog`
+      // replays the snapshot the retirement already came after.
+      if (m.enabled) listedEnabled.add(`${m.platform}:${m.modelId}`);
       if (m.enabled && newEvidence) reinstateUpstreamRetiredCatalogModel(db, m.platform, m.modelId);
       inCatalog.add(`${m.platform}:${m.modelId}`);
 
@@ -952,6 +957,12 @@ function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['co
       missingFb.forEach((r, i) => addFb.run(r.id, maxPriority + 1 + i));
     }
     ensureAllModelsInProfiles(db);
+
+    // A newer catalog that lists an upstream-retired model disabled, or not at
+    // all, agrees it is gone. Mark that, so a later catalog that lists it
+    // enabled again can lift the retirement. Runs after the loop above, so this
+    // catalog's own listing never both acknowledges and lifts.
+    if (newEvidence) acknowledgeUpstreamRetirements(db, listedEnabled);
 
     // Remove catalog-managed models that the catalog no longer lists.
     // Ownership is decided by the `source` provenance column: only rows the
