@@ -574,6 +574,9 @@ export function isUpstreamClassificationOutput(text: unknown, platform?: string)
 // see an invalid-request error rather than a misleading rate-limit exhaustion.
 export function isProviderBadRequestError(err: any): boolean {
   if (isProviderDegradedError(err)) return false;
+  // Model-not-found errors are MODEL-level, not request-level: skip the model
+  // for the rest of the request instead of blaming the caller's request shape.
+  if (isModelNotFoundError(err)) return false;
   const status = typeof err?.status === 'number' ? err.status : 0;
   const msg = (err?.message ?? '').toLowerCase();
   if (status === 400) return err?.providerRejection === 'upstream' || err?.providerRejection === 'request' || msg.includes('api error 400');
@@ -675,7 +678,9 @@ export function isPaymentRequiredError(err: any): boolean {
 // exist" — one non-space token (optionally quoted) between the word "model" and
 // the verdict. Bounded so an unrelated sentence containing both words never
 // matches; the model id itself is never inspected.
-const MODEL_ID_DOES_NOT_EXIST = /\bmodel\b\s+['"`]?[^\s'"`]{1,200}['"`]?\s+(?:does\s+not|doesn't)\s+exist\b/;
+// NavyAI also says "does not exist or is not supported for chat completions",
+// so we allow optional trailing text after "exist".
+const MODEL_ID_DOES_NOT_EXIST = /\bmodel\b\s+['"`]?[^\s'"`]{1,200}['"`]?\s+(?:does\s+not|doesn't)\s+exist(?:\s|$)/i;
 
 // A 404 "model removed/deprecated upstream" error. It's a MODEL-level failure,
 // not a key-level one: every key for the platform will 404 the same way, so the
