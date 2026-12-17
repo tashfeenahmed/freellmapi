@@ -75,6 +75,7 @@ describe('decision service', () => {
 
   it.each([
     ['openrouter', 'scaledown/toolcall:free'],
+    ['openrouter', 'scaledown/toolcall-fast:free'],
     ['kilo', 'scaledown/toolcall:free'],
     ['kilo', 'scaledown/toolcall-fast:free'],
   ] as const)('validates a free tool selection on %s %s and never runs the tool', async (platform, model) => {

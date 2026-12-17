@@ -561,7 +561,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein', 'sdxl-lightning'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1418,6 +1418,8 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
+        : row.model_id === 'aws-polly' ? 'Joanna'
+        : row.model_id === 'azure-neural' ? 'en-US-JennyNeural'
         : row.model_id.startsWith('gemini-') ? 'Kore' : 'alloy';
       const voice = !p.voice || p.voice === 'alloy' ? defaultVoice : p.voice;
       const r = await mediaFetch(`${ELECTRONHUB_BASE_URL}/audio/speech`, 'electronhub', 'audio', {

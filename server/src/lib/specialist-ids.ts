@@ -1,6 +1,6 @@
 export const isToolcallDecision = (platform: string | undefined, model: string) =>
-  ((platform === 'openrouter' || platform === 'kilo') && model === 'scaledown/toolcall:free') ||
-  (platform === 'kilo' && model === 'scaledown/toolcall-fast:free');
+  (platform === 'openrouter' || platform === 'kilo') &&
+  (model === 'scaledown/toolcall:free' || model === 'scaledown/toolcall-fast:free');
 
 export const cohereTranslationModels = {
   'command-a-translate-08-2025': 'translation',

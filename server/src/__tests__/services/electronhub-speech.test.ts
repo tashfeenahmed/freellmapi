@@ -5,7 +5,12 @@ import { MEDIA_PLATFORMS, runSpeech } from '../../services/media.js';
 import { applyCatalog } from '../../services/catalog-sync.js';
 import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
-const models = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'humain-tts'];
+const defaults = [
+  ['gemini-3.8-flash-tts', 'Kore'], ['gemini-3.8-flash-lite-tts', 'Kore'],
+  ['humain-tts', 'sara'], ['tts-1', 'alloy'], ['aws-polly', 'Joanna'],
+  ['azure-neural', 'en-US-JennyNeural'],
+] as const;
+const models = defaults.map(([id]) => id);
 const wav = Buffer.alloc(48);
 wav.write('RIFF', 0); wav.writeUInt32LE(40, 4); wav.write('WAVE', 8);
 wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
@@ -24,16 +29,16 @@ describe('ElectronHub speech and Plugsky catalog integration', () => {
   beforeEach(() => { process.env.ENCRYPTION_KEY = '0'.repeat(64); initDb(':memory:'); });
   afterEach(() => vi.restoreAllMocks());
 
-  it.each(models)('routes %s to speech with a compatible default voice', async model => {
+  it.each(defaults)('routes %s to speech with a compatible default voice', async (model, voice) => {
     seed();
-    const audio = model === 'humain-tts' ? mp3 : wav;
+    const audio = model.startsWith('gemini-') ? wav : mp3;
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(audio, { headers: { 'content-type': 'application/octet-stream' } }));
     const result = await runSpeech(model, { input: 'Hello', voice: 'alloy' });
-    expect(result).toMatchObject({ platform: 'electronhub', modelId: model, audio, contentType: model === 'humain-tts' ? 'audio/mpeg' : 'audio/wav' });
+    expect(result).toMatchObject({ platform: 'electronhub', modelId: model, audio, contentType: audio === mp3 ? 'audio/mpeg' : 'audio/wav' });
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe('https://api.electronhub.ai/v1/audio/speech');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer electronhub-test-key');
-    expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice: model === 'humain-tts' ? 'sara' : 'Kore', response_format: 'mp3' });
+    expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice, response_format: 'mp3' });
   });
 
   it('forwards an explicit voice and format, and detects actual audio instead of trusting MIME', async () => {

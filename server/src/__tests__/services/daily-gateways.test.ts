@@ -41,9 +41,11 @@ describe('renewing BYOK gateways',()=>{
     vi.spyOn(global,'fetch').mockResolvedValue(Response.json({id:'c',model:'other',choices:[{index:0,message:{role:'assistant',content:'ok'},finish_reason:'stop'}]}));
     await expect(new DailyGateway('voidai').chatCompletion('test', [{role:'user',content:'hi'}],'gpt-4o-mini')).rejects.toThrow(/different/);
   });
-  it('pins VoidAI DeepSeek 1214 and rejects an undated fallback before yielding text', async () => {
+  it.each([
+    'deepseek-v4.1-flash-1214', 'deepseek-v4-flash-0731', 'kimi-k2.7-code',
+    'qwen3.8-27b', 'qwen3.8-2.4t-a95b',
+  ])('pins VoidAI %s and rejects a substituted stream before yielding text', async model => {
     const api = new DailyGateway('voidai');
-    const model = 'deepseek-v4.1-flash-1214';
     const messages = [{role: 'user' as const, content: 'hi'}];
     const fallback = {model: 'deepseek-v4.1-flash', choices: [{index: 0, delta: {content: 'wrong'}, finish_reason: null}]};
     const fetch = vi.spyOn(global, 'fetch')
