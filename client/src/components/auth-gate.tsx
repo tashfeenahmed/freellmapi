@@ -494,9 +494,10 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
   }
 
   return (
-    // Escape, outside-press, focus trap and restore come from the shared Dialog.
-    // Closing is blocked mid-request, matching the disabled Cancel button.
-    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+    // Escape, focus trap and restore come from the shared Dialog. Outside clicks
+    // don't close it: a stray click (or a password-manager menu) would wipe the
+    // typed passwords. Closing is blocked mid-request, matching the disabled Cancel.
+    <Dialog open disablePointerDismissal onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogPopup maxWidth="max-w-sm">
         <DialogTitle className="mb-1">
           {isPassword ? t('auth.changePassword') : t('auth.changeEmail')}

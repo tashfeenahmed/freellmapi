@@ -52,6 +52,21 @@ describe('ChangeCredentialsModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('stays open on a click outside, so typed passwords survive', async () => {
+    const onClose = vi.fn()
+    render(<ChangeCredentialsModal mode="password" onClose={onClose} />)
+    await flush()
+
+    const outside = document.querySelector('[data-slot="dialog-backdrop"]') ?? document.body
+    act(() => {
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+        outside.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }))
+      }
+    })
+    await flush()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('links each input to its error after an empty submit', async () => {
     render(<ChangeCredentialsModal mode="email" onClose={() => {}} />)
     await flush()
