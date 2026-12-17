@@ -45,6 +45,7 @@ export interface ParseResult {
 
 export const PREFIX_MAP: Record<string, string> = {
   ACLIDE_: 'aclide',
+  JARVISAI_: 'jarvisai',
   SPEKA_: 'speka',
   MELDPORT_: 'meldport',
   KENARI_: 'kenari',
@@ -202,6 +203,8 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   groq: 'groq',
   sail: 'sail',
   aclide: 'aclide',
+  jarvisai: 'jarvisai',
+  'jarvisai.to': 'jarvisai',
   speka: 'speka',
   kenari: 'kenari',
   kiosapi: 'kiosapi',
