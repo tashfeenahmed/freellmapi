@@ -539,7 +539,7 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
             />}
             {attempted && <FieldError id="cred-new-value-error" error={newValueError} />}
           </div>
-          {error && <p className="text-destructive text-xs">{error}</p>}
+          {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" className="flex-1" onClick={onClose} disabled={busy}>
               {t('common.cancel')}
