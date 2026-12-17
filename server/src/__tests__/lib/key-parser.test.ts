@@ -101,6 +101,13 @@ describe('key parser', () => {
     expect(detectPlatform('NARAROUTER_')).toBe('nara');
     expect(detectPlatform('AIONLABS_')).toBe('aion');
     expect(detectPlatform('REQUESTY_')).toBe('requesty');
+    expect(detectPlatform('ONEAI_')).toBe('oneai');
+    expect(detectPlatform('ONE_AI_')).toBe('oneai');
+    expect(detectPlatform('ONEAIAPIKEY_')).toBe('oneai');
+    expect(detectPlatform('INFERWAY_')).toBe('inferway');
+    expect(detectPlatform('INFERWAYAI_')).toBe('inferway');
+    expect(detectPlatform('MALIBU_')).toBe('malibu');
+    expect(detectPlatform('MALIBUAI_')).toBe('malibu');
     expect(detectPlatform('NAVYAI_')).toBe('navy');
     expect(detectPlatform('SEALION_')).toBe('sealion');
     expect(detectPlatform('ORCAROUTER_')).toBe('orcarouter');
@@ -144,6 +151,14 @@ describe('key parser', () => {
     expect(AUTH_JSON_PROVIDER_MAP['bynara']).toBe('nara');
     expect(AUTH_JSON_PROVIDER_MAP['aion-labs']).toBe('aion');
     expect(AUTH_JSON_PROVIDER_MAP['requesty']).toBe('requesty');
+    expect(AUTH_JSON_PROVIDER_MAP['oneai']).toBe('oneai');
+    expect(AUTH_JSON_PROVIDER_MAP['one-ai']).toBe('oneai');
+    expect(AUTH_JSON_PROVIDER_MAP['oneaiapikey']).toBe('oneai');
+    expect(AUTH_JSON_PROVIDER_MAP['inferway']).toBe('inferway');
+    expect(AUTH_JSON_PROVIDER_MAP['inferway-ai']).toBe('inferway');
+    expect(AUTH_JSON_PROVIDER_MAP['malibu']).toBe('malibu');
+    expect(AUTH_JSON_PROVIDER_MAP['malibu-ai']).toBe('malibu');
+    expect(AUTH_JSON_PROVIDER_MAP['malibu-tech']).toBe('malibu');
     expect(AUTH_JSON_PROVIDER_MAP['api-navy']).toBe('navy');
     expect(AUTH_JSON_PROVIDER_MAP['sea-lion']).toBe('sealion');
     expect(AUTH_JSON_PROVIDER_MAP['orca-router']).toBe('orcarouter');

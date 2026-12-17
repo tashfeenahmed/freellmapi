@@ -793,6 +793,13 @@ describe('OpenAICompatProvider - platform instances', () => {
     { platform: 'opencode',   name: 'OpenCode Zen',  baseUrl: 'https://opencode.ai/zen/v1' },
     { platform: 'aion',       name: 'Aion Labs',     baseUrl: 'https://api.aionlabs.ai/v1' },
     { platform: 'requesty',   name: 'Requesty',      baseUrl: 'https://router.requesty.ai/v1' },
+    // One AI's /v1/models 401s without a key, so default key validation works.
+    { platform: 'oneai',      name: 'One AI',        baseUrl: 'https://api.oneaiapikey.com/v1' },
+    // Inferway and Malibu publish /v1/models publicly, so both validate against
+    // the authenticated /v1/usage balance endpoint; chat routing is stock
+    // openai-compat.
+    { platform: 'inferway',   name: 'Inferway',      baseUrl: 'https://api.inferway.ai/v1' },
+    { platform: 'malibu',     name: 'Malibu',        baseUrl: 'https://api.malibu.tech/v1' },
     { platform: 'navy',       name: 'NavyAI',        baseUrl: 'https://api.navy/v1' },
     { platform: 'nara',       name: 'NaraRouter',    baseUrl: 'https://router.bynara.id/v1' },
     { platform: 'sealion',    name: 'SEA-LION',      baseUrl: 'https://api.sea-lion.ai/v1' },
