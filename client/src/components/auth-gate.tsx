@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, WifiOff } from 'lucide-react'
 import { API_BASE, apiFetch, setToken, UNAUTHORIZED_EVENT, type ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -460,6 +461,7 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
         ? t('validation.email')
         : null
   const currentPwError = !currentPassword ? t('validation.required') : null
+  const newValueDescribedBy = attempted && newValueError ? 'cred-new-value-error' : undefined
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -492,14 +494,13 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
-    >
-      <div className="w-full max-w-sm rounded-3xl border bg-card p-6 shadow-xl">
-        <h2 className="text-base font-medium mb-1">
+    // Escape, outside-press, focus trap and restore come from the shared Dialog.
+    // Closing is blocked mid-request, matching the disabled Cancel button.
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogPopup maxWidth="max-w-sm">
+        <DialogTitle className="mb-1">
           {isPassword ? t('auth.changePassword') : t('auth.changeEmail')}
-        </h2>
+        </DialogTitle>
         <form onSubmit={submit} className="space-y-3 mt-4" noValidate>
           <div className="space-y-1.5">
             <Label className="text-xs" htmlFor="cred-current-password">{t('auth.currentPassword')}</Label>
@@ -510,8 +511,9 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
               onChange={e => setCurrentPassword(e.target.value)}
               placeholder={t('auth.passwordPlaceholderLogin')}
               aria-invalid={attempted && !!currentPwError}
+              aria-describedby={attempted && currentPwError ? 'cred-current-password-error' : undefined}
             />
-            {attempted && <FieldError error={currentPwError} />}
+            {attempted && <FieldError id="cred-current-password-error" error={currentPwError} />}
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs" htmlFor="cred-new-value">
@@ -524,6 +526,7 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
               onChange={e => setNewValue(e.target.value)}
               placeholder={t('auth.passwordPlaceholderSetup')}
               aria-invalid={attempted && !!newValueError}
+              aria-describedby={newValueDescribedBy}
             /> : <Input
               id="cred-new-value"
               type="email"
@@ -532,8 +535,9 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
               onChange={e => setNewValue(e.target.value)}
               placeholder={t('auth.emailPlaceholder')}
               aria-invalid={attempted && !!newValueError}
+              aria-describedby={newValueDescribedBy}
             />}
-            {attempted && <FieldError error={newValueError} />}
+            {attempted && <FieldError id="cred-new-value-error" error={newValueError} />}
           </div>
           {error && <p className="text-destructive text-xs">{error}</p>}
           <div className="flex gap-2 pt-1">
@@ -547,8 +551,8 @@ export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModal
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogPopup>
+    </Dialog>
   )
 }
 
