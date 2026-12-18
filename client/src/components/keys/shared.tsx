@@ -132,6 +132,11 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'ainative', label: 'AINative Studio (paid credits)', url: 'https://ainative.studio', hidden: true },
   { value: 'aion', label: 'Aion Labs (free key)', url: 'https://www.aionlabs.ai' },
   { value: 'requesty', label: 'Requesty (free key)', url: 'https://www.requesty.ai' },
+  // One AI's `:free` models are free in its browser apps; its API keys are a
+  // paid Verified Go/prepaid product, so the setup label says so explicitly.
+  { value: 'oneai', label: 'One AI (paid API key; 22 free-lane models)', url: 'https://oneaiapikey.com/console/keys' },
+  { value: 'inferway', label: 'Inferway (2 free-tier models)', url: 'https://inferway.ai/sign-up' },
+  { value: 'malibu', label: 'Malibu (1M free tokens/day on Apple Silicon pool)', url: 'https://malibu.tech/console/keys/' },
   { value: 'navy', label: 'NavyAI (free key)', url: 'https://api.navy' },
   { value: 'nara', label: 'NaraRouter (free key)', url: 'https://router.bynara.id' },
   { value: 'sealion', label: 'SEA-LION (free key)', url: 'https://sea-lion.ai' },

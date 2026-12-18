@@ -2,13 +2,13 @@
 
 # Supported platforms
 
-The `Platform` union in [`shared/types.ts` (line 59)](../../../shared/types.ts) is the single source of truth for platform identity; the runtime registry in [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) must match it. The union currently declares **107 members**:
+The `Platform` union in [`shared/types.ts` (line 59)](../../../shared/types.ts) is the single source of truth for platform identity; the runtime registry in [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) must match it. The union currently declares **119 members**:
 
-- **105 built-in platforms** registered as adapters at startup (chat, speech, media, search and decision providers),
-- plus the **`custom`** placeholder (a real OpenAI-compatible adapter built per API key, since its base URL is user-supplied), giving **106 entries** in the registry map,
+- **117 built-in platforms** registered as adapters at startup (chat, speech, media, search and decision providers),
+- plus the **`custom`** placeholder (a real OpenAI-compatible adapter built per API key, since its base URL is user-supplied), giving **118 entries** in the registry map,
 - plus **`sambanova`**, retained in the type union but no longer registered — it was dropped in V23 (June 2026) when its free tier was permanently retired (every chat call returns 402 "payment method required" once the one-time $5 trial credit lapses).
 
-Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of them subclass `OpenAICompatProvider`) and **35 ride `OpenAICompatProvider`** directly against a provider-specific base URL. Nine platforms are registered keyless: `kilo`, `ovh`, `aihorde` (which auto-configures with its documented anonymous sentinel key), the decision-only `halx`, `aisense`, `classifierdev` and `tanod`, and the search providers `keenable` and `parallel`. The table below lists only part of the platforms; several others have their own pages in this folder or at the top of `docs/`. The public catalog headline is smaller than the union because several registered gateways keep their free rosters in the hosted catalog rather than shipping them to every binary.
+Of the 117 built-in platforms, **78 use a dedicated adapter class** (many of them subclass `OpenAICompatProvider`) and **39 ride `OpenAICompatProvider`** directly against a provider-specific base URL. Nine platforms are registered keyless: `kilo`, `ovh`, `aihorde` (which auto-configures with its documented anonymous sentinel key), the decision-only `halx`, `aisense`, `classifierdev` and `tanod`, and the search providers `keenable` and `parallel`. The table below lists only part of the platforms; several others have their own pages in this folder or at the top of `docs/`. The public catalog headline is smaller than the union because several registered gateways keep their free rosters in the hosted catalog rather than shipping them to every binary.
 
 ## Catalog
 
@@ -51,6 +51,9 @@ Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of the
 | `ainative` | AINative Studio | Keyed | OpenAI-compat | Paid plans only (Pro/Business/Enterprise, no free tier as of 2026-11, #2019); hidden from the setup checklist for new users, existing keys keep working. |
 | `aion` | Aion Labs | Keyed | OpenAI-compat | No-card free key; availability catalog-managed behind the 30-day age gate. |
 | `requesty` | Requesty | Keyed | OpenAI-compat | Router endpoint at `router.requesty.ai/v1`; free rows age into the monthly catalog; the free tier is 200 requests/day shared across all free models. |
+| `oneai` | One AI | Keyed | OpenAI-compat | 22 `:free` models share 100 requests / 3M tokens/day in the free browser apps; API keys require the $5/mo Verified Go plan or prepaid credit, so the browser allowance is not advertised as a free API tier. `/v1/models` needs a key, so default validation works. Hosted-catalog rows. |
+| `inferway` | Inferway | Keyed | OpenAI-compat | Two free-tier models with separate daily allowances shared by every key on the account: `qwen/qwen4-35b-a3b-uncensored` (2M tokens/day) and `inferway/qwen3.8-27b-uncensored` (600K tokens/day). `/v1/models` is public, so validation probes `/v1/usage`. Hosted-catalog rows. |
+| `malibu` | Malibu | Keyed | OpenAI-compat | 1M combined input+output tokens/day (UTC reset) on available standard Apple Silicon pool models for eligible accounts; `mp_*` Bearer key. `/v1/models` is public, so validation probes `/v1/usage`. Hosted-catalog rows. |
 | `navy` | NavyAI | Keyed | OpenAI-compat | Free plan: 150K tokens/day and 20 RPM; live smoke tests require an explicit User-Agent header. |
 | `nara` | NaraRouter | Keyed | OpenAI-compat | Free plan additionally requires Telegram channel/link verification; live-probed 2026-07-09. |
 | `sealion` | SEA-LION (AI Singapore) | Keyed | OpenAI-compat | First-party API; Google sign-in, no card, no region wall; 10 RPM recurring free tier. |

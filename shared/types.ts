@@ -184,6 +184,8 @@ export type Platform =
   // rotating public-model roster is free without consuming instance credits,
   // with recurring account-level allowance and request/concurrency controls.
   | 'radeon'
+  // AMD Tokenlab — OpenAI-compatible gateway (api.tokenlab.amd.com/v1).
+  | 'tokenlab'
   | 'nvidia'
   | 'mistral'
   | 'sambanova'
@@ -249,6 +251,23 @@ export type Platform =
   // Requesty — OpenAI-compatible router with no-card free models/credits.
   // Catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'requesty'
+  // One AI (oneaiapikey.com) — OpenAI-compatible gateway. Its 22 free-lane
+  // model ids end in `:free` and share 100 requests / 3M tokens per day in the
+  // free browser apps. API keys require the paid Verified Go plan or prepaid
+  // credit; GET /v1/models 401s on a missing/invalid key, so default validation
+  // works. Catalog rows live in the hosted catalog (premium now, free after 30 days).
+  | 'oneai'
+  // Inferway — OpenAI-compatible gateway (api.inferway.ai/v1). Two free-tier
+  // models with separate daily token allowances: 2M
+  // (qwen/qwen4-35b-a3b-uncensored) and 600K (inferway/qwen3.8-27b-uncensored),
+  // each shared by every key on the account. /v1/models is public, so key
+  // validation probes /v1/usage. Catalog rows live in the hosted catalog.
+  | 'inferway'
+  // Malibu — OpenAI-compatible router (api.malibu.tech/v1). Eligible accounts
+  // get 1M combined input+output tokens/day (UTC reset) on the Apple Silicon
+  // pool models. /v1/models is public, so key validation probes /v1/usage.
+  // Catalog rows live in the hosted catalog.
+  | 'malibu'
   // NavyAI — OpenAI-compatible unified API. Free plan is 150K tokens/day and
   // 20 RPM; catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'navy'

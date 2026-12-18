@@ -37,3 +37,78 @@ Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出�
 ElectronHub 的嵌入使用 `/v1/embeddings`，编码为 float，与聊天共用同一个每周钱包。接受向量之前，会检查返回的模型 ID、维度、向量值是否有限以及批次索引。迁移中不附带任何嵌入模型行。
 
 来源：[Inferbase 定价](https://inferbase.ai/pricing)、[SimpleLLM API](https://simplellm.eu/docs/)、[SimpleLLM 限额](https://simplellm.eu/docs/reference/getRateLimit.html)、[ElectronHub 嵌入](https://docs.electronhub.ai/api-reference/embeddings)。
+
+## One AI、Inferway 和 Malibu（#2453）
+
+2026 年 12 月 17 日加入。三者都是使用 Bearer 鉴权的标准 `OpenAICompatProvider` 注册项；模型行由托管目录维护，不随迁移预置。One AI 和 Malibu 的额度覆盖所有合格模型，因此每个平台只对应一个额度池；Inferway 的两个免费模型各有独立的每日词元额度（由同一账户下所有密钥共享），因此按模型分池。
+
+| 提供方 ID | API 基础 URL | 密钥校验端点 | 免费计划额度 |
+| --- | --- | --- | --- |
+| `oneai` | `https://api.oneaiapikey.com/v1` | `GET /v1/models`（没有有效密钥时返回 401） | 下列 22 个 `:free` id 在免费网页应用中共享每天 100 次请求 / 300 万词元（无需信用卡）。用自己的代码调用 API 并不免费：Verified Go 为每月 $5，包含 1 个密钥、每天 300 请求额度和 1000 万词元；也可使用预付额度。 |
+| `inferway` | `https://api.inferway.ai/v1` | `GET /v1/usage` | 两个免费模型分别有每天 200 万和 60 万词元的独立额度（00:00 UTC 重置），各自由同一账户下所有密钥共享。可在控制台用「Free tier only」支出限制把密钥限定为免费模型。 |
+| `malibu` | `https://api.malibu.tech/v1` | `GET /v1/usage` | 符合条件的 GitHub、钱包或即时注册账户，在可用的标准 Apple Silicon 池模型上每天共享 100 万输入+输出词元（UTC 重置）；无需信用卡。 |
+
+One AI 的 22 个免费通道 id（2026-12-17 对照[免费模型](https://oneaiapikey.com/models/free)核对）：
+
+```text
+step-5:free
+stepaudio-3-chat-preview:free
+gpt-6-luna:free
+deepseek-v4-flash-0731-1:free
+nemotron-3.5-super-vl:free
+agnes-3.0-flash:free
+auto/chat:free
+qwen/qwen4-35b-a3b:free
+qwen4-35b-abliterated:free
+deepseek-v4.1-flash-1214:free
+deepseek-v4.1-flash-1214-uncensored:free
+deepseek-v4.1-flash-1017-ultrafast:free
+deepseek/deepseek-v4.1-flash-1017:free
+qwen/qwen3.8-27b:free
+nemotron-3.5-super-vl-2:free
+nemotron-3-5-lightning-1:free
+nvidia-nemotron-3-ultra-550b-a55b-3:free
+nemotron-3-nano-omni-30b-a3b-reasoning-1:free
+glm-5.3-flash:free
+dealignai/glm-5.3-flash-uncensored:free
+dealignai/glm-5.3-uncensored:free
+nvidia-nemotron-3-ultra-550b-a55b-1:free
+```
+
+Inferway 的两个免费档 id（2026-12-17 对照[模型与价格](https://inferway.ai/models)核对）：
+
+```text
+qwen/qwen4-35b-a3b-uncensored         每天 200 万词元
+inferway/qwen3.8-27b-uncensored       每天 60 万词元
+```
+
+Malibu 的 12 个标准 Apple Silicon 池 id（2026-12-17 对照
+[model-health.json](https://malibu.tech/model-health.json) 核对，条件为
+`trust_tier: apple_silicon`）。实际可用模型会轮换，由 `/v1/stats/models` 和
+`/v1/stats/routability` 报告：
+
+```text
+glm-5.3-flash-uncensored
+minimax-m3.1-flash-abliterated
+deepseek-v4-flash-abliterated
+inkling-2-mini-uncensored
+qwen3.8-27b-uncensored
+llama-3.2-3b-instruct
+glm-5.3-flash
+inkling-2-mini
+qwen3-8b
+deepseek-v4-flash
+qwen3.6-35b
+ternary-bonsai-2-2b-mlx-2bit
+```
+
+密钥导入接受 `ONEAI_API_KEY`、`ONE_AI_API_KEY`、`ONEAIAPIKEY_API_KEY`、
+`INFERWAY_API_KEY`、`INFERWAYAI_API_KEY`、`MALIBU_API_KEY` 和
+`MALIBUAI_API_KEY`；auth.json 提供方别名为 `oneai`、`one-ai`、
+`oneaiapikey`、`inferway`、`inferway-ai`、`malibu`、`malibu-ai` 和
+`malibu-tech`。Inferway 和 Malibu 的 `/v1/models` 无需密钥即返回 200，所以
+`validateUrl` 指向 `/v1/usage`——缺失或无效密钥时返回 401。One AI 的
+`/v1/models` 需要密钥，默认校验探测已经有效。适配器不会虚构数值额度上限；
+冷却仍由 429 和提供方额度响应头驱动。
+
+来源：[One AI 免费模型](https://oneaiapikey.com/models/free)、[Verified Go 条款](https://oneaiapikey.com/resources/verified-go-plan)、[One AI 开发者文档](https://oneaiapikey.com/docs)、[Inferway 模型](https://inferway.ai/models)、[Inferway 文档](https://inferway.ai/docs)、[Malibu API 密钥文档](https://malibu.tech/docs/getting-started/api-key)、[Malibu 免费额度](https://malibu.tech/uncensored/free-uncensored-ai-api/)、[Malibu 模型健康](https://malibu.tech/model-health.json)。

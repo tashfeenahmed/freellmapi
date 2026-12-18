@@ -2,10 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionChunk } from '@freellmapi/shared/types.js';
 import { getProvider, hasProvider } from '../../providers/index.js';
 import { isRetryableError } from '../../lib/error-classify.js';
+import { inferPoolForPlatform } from '../../services/provider-quota.js';
 
 const gateways = [
   { platform: 'electronhub', base: 'https://api.electronhub.ai/v1', validate: 'https://api.electronhub.ai/v1/user/me' },
   { platform: 'experiential', base: 'https://api.experientiallabs.ai/v1', validate: 'https://api.experientiallabs.ai/v1/models' },
+  // One AI's /v1/models requires a key; the default validation probe is real.
+  { platform: 'oneai', base: 'https://api.oneaiapikey.com/v1', validate: 'https://api.oneaiapikey.com/v1/models' },
+  // Inferway and Malibu publish /v1/models, so validation uses /v1/usage.
+  { platform: 'inferway', base: 'https://api.inferway.ai/v1', validate: 'https://api.inferway.ai/v1/usage' },
+  { platform: 'malibu', base: 'https://api.malibu.tech/v1', validate: 'https://api.malibu.tech/v1/usage' },
 ] as const;
 
 function completion(content = 'OK') {
@@ -80,6 +86,17 @@ describe('recurring-credit gateway adapters', () => {
       await expect(getProvider(gateway.platform)!.chatCompletion('test-key', [], 'tested-model')).rejects.toMatchObject({ status: 429, retryAfterMs: 180_000 });
     });
   }
+
+  it('One AI and Malibu use one account-wide free pool; Inferway pools per model', () => {
+    for (const platform of ['oneai', 'malibu'] as const) {
+      expect(inferPoolForPlatform(platform, 'first-model')).toBe(`${platform}::free`);
+      expect(inferPoolForPlatform(platform, 'second-model')).toBe(inferPoolForPlatform(platform, 'first-model'));
+    }
+    expect(inferPoolForPlatform('inferway', 'qwen/qwen4-35b-a3b-uncensored'))
+      .toBe('inferway::qwen/qwen4-35b-a3b-uncensored');
+    expect(inferPoolForPlatform('inferway', 'inferway/qwen3.8-27b-uncensored'))
+      .toBe('inferway::inferway/qwen3.8-27b-uncensored');
+  });
 
   it('ElectronHub treats its HTTP-200 proxy-error banner as a retryable 502, without leaking the body', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify(completion('### **Proxy error (HTTP 404 Not Found)**\nPrivate upstream details'))));

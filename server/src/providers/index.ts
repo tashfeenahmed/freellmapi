@@ -271,6 +271,14 @@ register(new OpenAICompatProvider({
   timeoutMs: 600_000,
 }));
 
+// AMD Tokenlab — OpenAI-compatible gateway (https://api.tokenlab.amd.com/v1).
+// Free tier with per-key rate limiting; model rows live in the hosted catalog.
+register(new OpenAICompatProvider({
+  platform: 'tokenlab',
+  name: 'AMD Tokenlab',
+  baseUrl: 'https://api.tokenlab.amd.com/v1',
+}));
+
 // SambaNova was dropped in V23 (June 2026): the free tier is permanently gone.
 // The always-free tier was retired in early 2025 for a one-time $5 trial
 // credit (expires in 3 months); once it lapses, every chat call 402s
@@ -574,6 +582,49 @@ register(new OpenAICompatProvider({
   platform: 'requesty',
   name: 'Requesty',
   baseUrl: 'https://router.requesty.ai/v1',
+}));
+
+// One AI (oneaiapikey.com) — OpenAI-compatible gateway at
+// https://api.oneaiapikey.com/v1 (Bearer). Its 22 free-lane model ids end in
+// `:free` and share 100 requests / 3M tokens a day across the free browser
+// apps; API access for your own code requires the $5/mo Verified Go plan
+// (300 request credits + 10M tokens/day) or prepaid credit. Do not advertise
+// the browser allowance as a free API key. GET /v1/models 401s on a missing
+// or invalid key (checked 2026-12-17), so the default validation probe is
+// meaningful. Catalog rows live in the hosted catalog (premium now, free
+// after the 30-day age gate).
+register(new OpenAICompatProvider({
+  platform: 'oneai',
+  name: 'One AI',
+  baseUrl: 'https://api.oneaiapikey.com/v1',
+}));
+
+// Inferway — OpenAI-compatible gateway (api.inferway.ai/v1, Bearer). The free
+// tier covers exactly two catalog models (checked 2026-12-17):
+// qwen/qwen4-35b-a3b-uncensored at 2M tokens/day and
+// inferway/qwen3.8-27b-uncensored at 600K tokens/day, both UTC reset and
+// shared by every key on the account. GET /v1/models is public (200 without
+// a key), so validation probes GET /v1/usage, which 401s on a missing/invalid
+// key. Catalog rows live in the hosted catalog.
+register(new OpenAICompatProvider({
+  platform: 'inferway',
+  name: 'Inferway',
+  baseUrl: 'https://api.inferway.ai/v1',
+  validateUrl: 'https://api.inferway.ai/v1/usage',
+}));
+
+// Malibu — OpenAI-compatible router (api.malibu.tech/v1, Bearer `mp_*` key).
+// Eligible GitHub/wallet/instant-signup accounts get 1,000,000 combined
+// input+output tokens/day (UTC reset) on the available standard Apple Silicon
+// pool models; 12 ids are published in that pool today. GET /v1/models is
+// public, so validation probes GET /v1/usage, which 401s on a missing/invalid
+// key. Live pool availability is published at /v1/stats/models. Catalog rows
+// live in the hosted catalog.
+register(new OpenAICompatProvider({
+  platform: 'malibu',
+  name: 'Malibu',
+  baseUrl: 'https://api.malibu.tech/v1',
+  validateUrl: 'https://api.malibu.tech/v1/usage',
 }));
 
 // NavyAI — OpenAI-compatible unified API (api.navy/v1). Free key from the
