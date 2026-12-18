@@ -172,6 +172,12 @@ function codex(ctx: GenerateContext): Generation {
 
 function cline(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // Cline registers any non-built-in `settings.provider` id in providers.json
+  // as a new custom provider, so a named profile becomes a second provider
+  // beside the built-in `openai-compatible` one rather than replacing it.
+  const provider = ctx.profile === 'default'
+    ? 'openai-compatible'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   return {
     files: [{
       path: path.join(ctx.homeDir, '.cline', 'data', 'settings', 'providers.json'),
@@ -179,11 +185,13 @@ function cline(ctx: GenerateContext): Generation {
       sensitive: true,
       value: {
         version: 1,
-        lastUsedProvider: 'openai-compatible',
+        // Only the default profile moves the pointer; a named profile is an
+        // extra entry in the provider picker.
+        ...(ctx.profile === 'default' ? { lastUsedProvider: provider } : {}),
         providers: {
-          'openai-compatible': {
+          [provider]: {
             settings: {
-              provider: 'openai-compatible',
+              provider,
               protocol: 'openai-chat',
               client: 'openai-compatible',
               model: model.id,
@@ -200,23 +208,32 @@ function cline(ctx: GenerateContext): Generation {
         },
       },
     }],
-    notes: ['Cline will use the generated OpenAI Compatible provider immediately.'],
+    notes: [
+      ctx.profile === 'default'
+        ? 'Cline will use the generated OpenAI Compatible provider immediately.'
+        : `Added the ${provider} custom provider; pick it in Cline's provider picker — the previously configured provider stays the default.`,
+    ],
   };
 }
 
 function continueDev(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // The entry name is what mergeContinueYaml matches on re-runs, so the
+  // default keeps the unquoted literal existing installs were written with;
+  // a named profile's display name can carry any character and is quoted.
+  const entryName = ctx.profile === 'default' ? 'FreeLLMAPI' : `FreeLLMAPI (${ctx.profile})`;
+  const entryNameYaml = ctx.profile === 'default' ? entryName : yamlString(entryName);
   return {
     files: [{
       path: path.join(ctx.homeDir, '.continue', 'config.yaml'),
       format: 'yaml',
       content: [
         '# freellmapi:start',
-        'name: FreeLLMAPI',
+        `name: ${entryNameYaml}`,
         'version: 1.0.0',
         'schema: v1',
         'models:',
-        '  - name: FreeLLMAPI',
+        `  - name: ${entryNameYaml}`,
         '    provider: openai',
         `    model: ${yamlString(model.id)}`,
         `    apiBase: ${yamlString(v1Url(ctx.url))}`,
@@ -249,9 +266,18 @@ function continueDev(ctx: GenerateContext): Generation {
 
 function aider(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // Aider reads exactly one config file and has no entry concept, so a named
+  // profile gets its own file, read instead of (never in addition to) the
+  // default ~/.aider.conf.yml via `aider --config <file>`.
+  const configFile = ctx.profile === 'default'
+    ? path.join(ctx.homeDir, '.aider.conf.yml')
+    : path.join(
+      ctx.homeDir,
+      `.aider.${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.conf.yml`,
+    );
   return {
     files: [{
-      path: path.join(ctx.homeDir, '.aider.conf.yml'),
+      path: configFile,
       format: 'yaml',
       sensitive: true,
       content: [
@@ -264,7 +290,9 @@ function aider(ctx: GenerateContext): Generation {
       ].join('\n'),
     }],
     notes: [
-      `Environment-only alternative: OPENAI_API_BASE=${v1Url(ctx.url)} OPENAI_API_KEY=… aider --model openai/${model.id}`,
+      ctx.profile === 'default'
+        ? `Environment-only alternative: OPENAI_API_BASE=${v1Url(ctx.url)} OPENAI_API_KEY=… aider --model openai/${model.id}`
+        : `Launch with: aider --config ${configFile} — the file replaces ~/.aider.conf.yml for that run, so the default setup stays untouched.`,
     ],
   };
 }
@@ -305,7 +333,11 @@ function aider(ctx: GenerateContext): Generation {
 // key" while Connect reported success. So Connect also clears our provider's
 // apiKey and baseURL from each of those files that sets them; a file that
 // does not exist or does not mention them is left alone.
-export function staleOpencodeOverrides(configHome: string, homeDir: string): string[] {
+export function staleOpencodeOverrides(
+  configHome: string,
+  homeDir: string,
+  providerId = 'freellmapi',
+): string[] {
   const candidates = [
     path.join(configHome, 'opencode', 'opencode.jsonc'),
     path.join(configHome, 'opencode', 'config.json'),
@@ -317,7 +349,7 @@ export function staleOpencodeOverrides(configHome: string, homeDir: string): str
   return candidates.filter((file) => {
     try {
       if (!existsSync(file)) return false;
-      const options = (parseJsonc(readFileSync(file, 'utf8')) as any)?.provider?.freellmapi?.options;
+      const options = (parseJsonc(readFileSync(file, 'utf8')) as any)?.provider?.[providerId]?.options;
       return Boolean(options) && typeof options === 'object' && ('apiKey' in options || 'baseURL' in options);
     } catch {
       return false;
@@ -327,6 +359,12 @@ export function staleOpencodeOverrides(configHome: string, homeDir: string): str
 
 function opencode(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // A provider id is referenced by every `<provider>/<model>` ref and by
+  // session state, so a named profile becomes a second provider beside the
+  // default one rather than replacing it.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   const configHome = process.env.XDG_CONFIG_HOME?.trim() || path.join(ctx.homeDir, '.config');
   const dataHome = process.env.XDG_DATA_HOME?.trim() || path.join(ctx.homeDir, '.local', 'share');
   const roster = catalogModels(ctx.models);
@@ -343,11 +381,11 @@ function opencode(ctx: GenerateContext): Generation {
         format: 'json',
         value: {
           $schema: 'https://opencode.ai/config.json',
-          model: `freellmapi/${model.id}`,
+          ...(ctx.profile === 'default' ? { model: `${provider}/${model.id}` } : {}),
           provider: {
-            freellmapi: {
+            [provider]: {
               npm: '@ai-sdk/openai-compatible',
-              name: 'FreeLLMAPI',
+              name: ctx.profile === 'default' ? 'FreeLLMAPI' : `FreeLLMAPI (${ctx.profile})`,
               options: {
                 baseURL: v1Url(ctx.url),
                 apiKey: ctx.apiKey,
@@ -363,19 +401,21 @@ function opencode(ctx: GenerateContext): Generation {
         format: 'json',
         sensitive: true,
         value: {
-          freellmapi: { type: 'api', key: ctx.apiKey },
+          [provider]: { type: 'api', key: ctx.apiKey },
         },
       },
-      ...staleOpencodeOverrides(configHome, ctx.homeDir).map((file) => ({
+      ...staleOpencodeOverrides(configHome, ctx.homeDir, provider).map((file) => ({
         path: file,
         format: 'json' as const,
-        value: { provider: { freellmapi: { options: { apiKey: undefined, baseURL: undefined } } } },
+        value: { provider: { [provider]: { options: { apiKey: undefined, baseURL: undefined } } } },
       })),
     ],
     notes: [
       'The key is stored in OpenCode\'s config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.',
-      'If you start OpenCode inside a project folder that has its own opencode.json with a freellmapi entry, remove that entry: it overrides this setup.',
-      `freellmapi/${model.id} is now the default model.`,
+      `If you start OpenCode inside a project folder that has its own opencode.json with a ${provider} entry, remove that entry: it overrides this setup.`,
+      ctx.profile === 'default'
+        ? `freellmapi/${model.id} is now the default model.`
+        : `Added ${provider}/${model.id} — switch with /models (or opencode run -m ${provider}/${model.id}); the default model is unchanged.`,
     ],
   };
 }
@@ -387,6 +427,11 @@ function goose(ctx: GenerateContext): Generation {
       ? path.join(process.env.APPDATA || path.join(ctx.homeDir, 'AppData', 'Roaming'), 'Block', 'goose', 'config')
       : path.join(ctx.homeDir, '.config', 'goose');
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // A named profile is a second custom-provider file beside the default one;
+  // the config.yaml selection block is only written for the default.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   // GOOSE_MODEL names the default, so it belongs in the provider's list too;
   // `auto` is filtered out of the plain roster and goes back at the front.
   const roster = catalogModels(ctx.models);
@@ -400,13 +445,13 @@ function goose(ctx: GenerateContext): Generation {
         path: path.join(
           dir,
           'custom_providers',
-          'freellmapi.json',
+          `${provider}.json`,
         ),
         format: 'json',
         value: {
-          name: 'freellmapi',
+          name: provider,
           engine: 'openai',
-          display_name: 'FreeLLMAPI',
+          display_name: ctx.profile === 'default' ? 'FreeLLMAPI' : `FreeLLMAPI (${ctx.profile})`,
           description: 'FreeLLMAPI OpenAI-compatible gateway',
           api_key_env: 'FREELLMAPI_API_KEY',
           base_url: v1Url(ctx.url),
@@ -417,9 +462,9 @@ function goose(ctx: GenerateContext): Generation {
           preserves_thinking: true,
         },
       },
-      {
+      ...(ctx.profile === 'default' ? [{
         path: path.join(dir, 'config.yaml'),
-        format: 'yaml',
+        format: 'yaml' as const,
         content: [
           '# freellmapi:start',
           'GOOSE_PROVIDER: freellmapi',
@@ -427,9 +472,13 @@ function goose(ctx: GenerateContext): Generation {
           '# freellmapi:end',
           '',
         ].join('\n'),
-      },
+      }] : []),
     ],
-    notes: ['Export FREELLMAPI_API_KEY before starting Goose.'],
+    notes: [
+      ctx.profile === 'default'
+        ? 'Export FREELLMAPI_API_KEY before starting Goose.'
+        : `Added the ${provider} provider; switch to it with goose configure (or GOOSE_PROVIDER=${provider}) — the default provider is unchanged. Export FREELLMAPI_API_KEY before starting Goose.`,
+    ],
   };
 }
 
@@ -439,7 +488,12 @@ function qwen(ctx: GenerateContext): Generation {
   // Qwen Code looks the selected model up in the provider list and, finding
   // nothing, silently falls back to the FIRST listed model — with `auto`
   // filtered out of the roster that was `fusion`, a multi-model fan-out. The
-  // default goes first so the lookup always succeeds.
+  // default goes first so the lookup always succeeds. A named profile is a
+  // second provider key beside `openai`; the default model and auth type are
+  // only claimed for the default profile.
+  const provider = ctx.profile === 'default'
+    ? 'openai'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   const roster = catalogModels(ctx.models);
   const models = [model, ...roster.filter(entry => entry.id !== model.id)].map(entry => ({
     id: entry.id,
@@ -456,14 +510,16 @@ function qwen(ctx: GenerateContext): Generation {
         path: path.join(dir, 'settings.json'),
         format: 'json',
         value: {
-          model: { name: model.id },
+          ...(ctx.profile === 'default' ? { model: { name: model.id } } : {}),
           modelProviders: {
-            openai: {
+            [provider]: {
               protocol: 'openai',
               models,
             },
           },
-          security: { auth: { selectedType: 'openai' } },
+          ...(ctx.profile === 'default'
+            ? { security: { auth: { selectedType: 'openai' } } }
+            : {}),
         },
       },
       {
@@ -474,7 +530,9 @@ function qwen(ctx: GenerateContext): Generation {
       },
     ],
     notes: [
-      `Native Gemini mode is also available at ${rootUrl(ctx.url)}/v1beta with GEMINI_API_KEY.`,
+      ctx.profile === 'default'
+        ? `Native Gemini mode is also available at ${rootUrl(ctx.url)}/v1beta with GEMINI_API_KEY.`
+        : `Added the ${provider} provider; pick its models with /model in Qwen Code — the default model is unchanged.`,
     ],
   };
 }
@@ -490,8 +548,14 @@ function qwen(ctx: GenerateContext): Generation {
 // ~/.vscode-mock/global-storage/global-state.json.
 function roo(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
-  const importPath = path.join(ctx.homeDir, '.roo', 'freellmapi.json');
-  const cliImportPath = path.join(ctx.homeDir, '.roo', 'freellmapi-cli.json');
+  // Profile names in Roo are permanent (autoImportSettingsPath points at a
+  // file whose currentApiConfigName is activated), so a named profile gets
+  // its own suffixed pair of import files beside the default ones.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const importPath = path.join(ctx.homeDir, '.roo', `${provider}.json`);
+  const cliImportPath = path.join(ctx.homeDir, '.roo', `${provider}-cli.json`);
   const cliProfile = {
     apiProvider: 'openrouter',
     openRouterBaseUrl: v1Url(ctx.url),
@@ -506,9 +570,11 @@ function roo(ctx: GenerateContext): Generation {
         sensitive: true,
         value: {
           providerProfiles: {
-            currentApiConfigName: 'freellmapi',
+            // Only the default import file moves the current profile; a named
+            // file adds its entries as extra options in the profile picker.
+            ...(ctx.profile === 'default' ? { currentApiConfigName: provider } : {}),
             apiConfigs: {
-              freellmapi: {
+              [provider]: {
                 apiProvider: 'openai',
                 openAiBaseUrl: v1Url(ctx.url),
                 openAiApiKey: ctx.apiKey,
@@ -520,7 +586,7 @@ function roo(ctx: GenerateContext): Generation {
                   supportsPromptCache: false,
                 },
               },
-              'freellmapi-cli': cliProfile,
+              [`${provider}-cli`]: cliProfile,
             },
           },
           globalSettings: {},
@@ -532,8 +598,8 @@ function roo(ctx: GenerateContext): Generation {
         sensitive: true,
         value: {
           providerProfiles: {
-            currentApiConfigName: 'freellmapi-cli',
-            apiConfigs: { 'freellmapi-cli': cliProfile },
+            currentApiConfigName: `${provider}-cli`,
+            apiConfigs: { [`${provider}-cli`]: cliProfile },
           },
           globalSettings: {},
         },
@@ -541,15 +607,20 @@ function roo(ctx: GenerateContext): Generation {
       // The CLI's own defaults file. `provider` is honoured (it guards against
       // the CLI defaulting to Roo Cloud when a Roo token exists); `model` is
       // shadowed in Roo CLI 0.1.x by the -m flag's built-in default, so -m is
-      // still needed on the command line until Roo fixes that.
+      // still needed on the command line until Roo fixes that. A named run
+      // leaves the model alone so the default setup keeps pointing where it
+      // pointed (the merge keeps keys a previous run wrote).
       {
         path: path.join(ctx.homeDir, '.roo', 'cli-settings.json'),
         format: 'json',
-        value: { provider: 'openrouter', model: model.id },
+        value: {
+          provider: 'openrouter',
+          ...(ctx.profile === 'default' ? { model: model.id } : {}),
+        },
       },
     ],
     notes: [
-      `VS Code: add "roo-cline.autoImportSettingsPath": "${importPath}" to settings.json and reload (or Roo Settings → Import); the freellmapi profile becomes current.`,
+      `VS Code: add "roo-cline.autoImportSettingsPath": "${importPath}" to settings.json and reload (or Roo Settings → Import); the ${provider} profile becomes current.`,
       `Roo CLI: merge {"roo-cline.autoImportSettingsPath": "${cliImportPath}"} into ~/.vscode-mock/global-storage/global-state.json (create it if missing), then:`,
       `  export OPENROUTER_API_KEY=<unified-key>   # the CLI refuses to start without it, even with the key in the profile`,
       `  roo -m ${model.id} "Say hello"            # -m is required: the CLI's built-in default model shadows cli-settings.json`,
@@ -559,6 +630,12 @@ function roo(ctx: GenerateContext): Generation {
 
 function kilo(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // A named profile is a second provider beside the built-in
+  // `openai-compatible` one; the default model ref is only claimed for the
+  // default profile.
+  const provider = ctx.profile === 'default'
+    ? 'openai-compatible'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   // Kilo refuses to start (`Model not found: openai-compatible/auto`) unless
   // the selected model is in the provider's map, so the default goes first.
   const roster = catalogModels(ctx.models);
@@ -579,9 +656,12 @@ function kilo(ctx: GenerateContext): Generation {
       format: 'json',
       value: {
         $schema: 'https://app.kilo.ai/config.json',
-        model: `openai-compatible/${model.id}`,
+        ...(ctx.profile === 'default' ? { model: `${provider}/${model.id}` } : {}),
         provider: {
-          'openai-compatible': {
+          [provider]: {
+            // Kilo resolves a custom provider id (anything outside its own
+            // catalog) through the AI SDK package named here.
+            ...(ctx.profile === 'default' ? {} : { npm: '@ai-sdk/openai-compatible' }),
             options: {
               apiKey: '{env:FREELLMAPI_API_KEY}',
               baseURL: v1Url(ctx.url),
@@ -593,7 +673,9 @@ function kilo(ctx: GenerateContext): Generation {
     }],
     notes: [
       'Export FREELLMAPI_API_KEY before starting Kilo; global config is trusted for {env:…} expansion.',
-      `One-shot check: kilo run "Say hello" — openai-compatible/${model.id} is the default model.`,
+      ctx.profile === 'default'
+        ? `One-shot check: kilo run "Say hello" — openai-compatible/${model.id} is the default model.`
+        : `Added ${provider}/${model.id}; try it with: kilo run -m ${provider}/${model.id} "Say hello" — the default model is unchanged.`,
     ],
   };
 }
@@ -606,6 +688,11 @@ function kilo(ctx: GenerateContext): Generation {
 // out of the plain roster, so it goes back at the front.
 function crush(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // A named profile is a second provider entry; the large/small selection is
+  // only claimed for the default profile.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   const roster = catalogModels(ctx.models);
   const models = [model, ...roster.filter(entry => entry.id !== model.id)].map(entry => ({
     id: entry.id,
@@ -625,13 +712,17 @@ function crush(ctx: GenerateContext): Generation {
       format: 'json',
       value: {
         $schema: 'https://charm.land/crush.json',
-        models: {
-          large: { provider: 'freellmapi', model: model.id },
-          small: { provider: 'freellmapi', model: model.id },
-        },
+        ...(ctx.profile === 'default'
+          ? {
+            models: {
+              large: { provider: 'freellmapi', model: model.id },
+              small: { provider: 'freellmapi', model: model.id },
+            },
+          }
+          : {}),
         providers: {
-          freellmapi: {
-            name: 'FreeLLMAPI',
+          [provider]: {
+            name: ctx.profile === 'default' ? 'FreeLLMAPI' : `FreeLLMAPI (${ctx.profile})`,
             type: 'openai-compat',
             base_url: v1Url(ctx.url),
             api_key: '$FREELLMAPI_API_KEY',
@@ -642,7 +733,9 @@ function crush(ctx: GenerateContext): Generation {
     }],
     notes: [
       'Export FREELLMAPI_API_KEY before starting Crush.',
-      `freellmapi/${model.id} is now the large and small model.`,
+      ctx.profile === 'default'
+        ? `freellmapi/${model.id} is now the large and small model.`
+        : `Added ${provider}/${model.id}; point the large and small slots at it with: crush model large ${provider}/${model.id} and crush model small ${provider}/${model.id} — the default selection is unchanged.`,
     ],
   };
 }
@@ -753,9 +846,14 @@ function mimo(ctx: GenerateContext): Generation {
       process.env.XDG_CONFIG_HOME?.trim() || path.join(ctx.homeDir, '.config'),
       'mimocode',
     );
-  // The default model is named as `freellmapi/<id>`, so it has to exist in the
+  // The default model is named as `<provider>/<id>`, so it has to exist in the
   // provider's own `models` map — `auto`, the usual default, is filtered out
   // of the plain catalog roster, so put the chosen model back at the front.
+  // A named profile becomes a second provider beside the default one; the
+  // top-level default model is only claimed for the default profile.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   const roster = catalogModels(ctx.models);
   const modelEntries = Object.fromEntries(
     [model, ...roster.filter(entry => entry.id !== model.id)].map(entry => [entry.id, {
@@ -770,9 +868,9 @@ function mimo(ctx: GenerateContext): Generation {
       value: {
         $schema: 'https://mimo.xiaomi.com/mimocode/config.json',
         provider: {
-          freellmapi: {
+          [provider]: {
             npm: '@ai-sdk/openai-compatible',
-            name: 'FreeLLMAPI',
+            name: ctx.profile === 'default' ? 'FreeLLMAPI' : `FreeLLMAPI (${ctx.profile})`,
             options: {
               baseURL: v1Url(ctx.url),
               apiKey: '{env:FREELLMAPI_API_KEY}',
@@ -780,13 +878,15 @@ function mimo(ctx: GenerateContext): Generation {
             models: modelEntries,
           },
         },
-        model: `freellmapi/${model.id}`,
+        ...(ctx.profile === 'default' ? { model: `${provider}/${model.id}` } : {}),
       },
     }],
     notes: [
       'Install MiMo Code with: curl -fsSL https://mimo.xiaomi.com/install | bash',
       'Export FREELLMAPI_API_KEY before starting MiMo Code.',
-      `Start it with \`mimo\` — freellmapi/${model.id} is the default model.`,
+      ctx.profile === 'default'
+        ? `Start it with \`mimo\` — ${provider}/${model.id} is the default model.`
+        : `Added ${provider}/${model.id}; switch with mimo run -m ${provider}/${model.id} (or /model) — the default model is unchanged.`,
       'One-shot check: mimo run "Say hello"',
     ],
   };
@@ -1262,29 +1362,35 @@ function atomcode(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
   const configDir = path.join(ctx.homeDir, '.atomcode');
   // default_model takes precedence over legacy default_provider settings.
-  // Keep the selector above tables so mergeToml writes it at the root.
+  // Keep the selector above tables so mergeToml writes it at the root. A
+  // named profile is a second account/model pair beside the default one; the
+  // default_model selection is only claimed for the default profile.
+  const provider = ctx.profile === 'default'
+    ? 'freellmapi'
+    : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
   return {
     files: [{
       path: path.join(configDir, 'config.toml'),
       format: 'toml',
       sensitive: true,
       content: [
-        'default_model = "freellmapi"',
-        '',
-        '[provider_accounts.freellmapi]',
+        ...(ctx.profile === 'default' ? [`default_model = "${provider}"`, ''] : []),
+        `[provider_accounts.${provider}]`,
         'provider = "openai"',
         `base_url = ${JSON.stringify(v1Url(ctx.url))}`,
         `api_key = ${JSON.stringify(ctx.apiKey)}`,
         '',
-        '[models.freellmapi]',
-        'account = "freellmapi"',
+        `[models.${provider}]`,
+        `account = "${provider}"`,
         `model = ${JSON.stringify(model.id)}`,
         `context_window = ${contextWindow(model)}`,
       ].join('\n'),
     }],
     notes: [
       'AtomCode reads ~/.atomcode/config.toml; unrelated accounts, models and legacy providers are kept.',
-      `default_model now points at [models.freellmapi] with ${model.id} via [provider_accounts.freellmapi].`,
+      ctx.profile === 'default'
+        ? `default_model now points at [models.${provider}] with ${model.id} via [provider_accounts.${provider}].`
+        : `Added [models.${provider}] — select it with: atomcode model ${provider}; default_model is unchanged.`,
       'Point base_url at the unified /v1 endpoint; api_key is the unified key shown on the Agents page.',
       'One-shot check: atomcode -p "Say hello" (telemetry is on by default: atomcode telemetry disable).',
     ],

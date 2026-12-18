@@ -176,6 +176,21 @@ function continueModelLines(generated: string): string[] {
   return lines.slice(modelsIndex + 1, endIndex < 0 ? undefined : endIndex);
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function continueEntryName(generated: string): string {
+  const line = generated.split(/\r?\n/).find(candidate => /^name:/.test(candidate));
+  if (!line) return 'FreeLLMAPI';
+  const value = line.slice('name:'.length).trim();
+  try {
+    return JSON.parse(value) as string;
+  } catch {
+    return value.replace(/^["'](.*)["']$/, '$1');
+  }
+}
+
 function mergeContinueYaml(existing: string, generated: string): string {
   const generatedLines = generated.split(/\r?\n/);
   const missingHeader = ['name', 'version', 'schema']
@@ -194,10 +209,14 @@ function mergeContinueYaml(existing: string, generated: string): string {
 
   let modelsEnd = modelsIndex + 1;
   while (modelsEnd < lines.length && !topLevelYamlKey(lines[modelsEnd])) modelsEnd += 1;
+  // The generated entry's own name decides which existing entry to replace,
+  // so a named profile's re-run updates its entry without touching the
+  // default one (both may be quoted).
+  const entryName = escapeRegExp(continueEntryName(generated));
   const entryStart = lines.findIndex(
     (line, index) => index > modelsIndex
       && index < modelsEnd
-      && /^\s{2}-\s+name:\s+["']?FreeLLMAPI["']?\s*$/.test(line),
+      && new RegExp(`^\\s{2}-\\s+name:\\s+["']?${entryName}["']?\\s*$`).test(line),
   );
   if (entryStart >= 0) {
     let entryEnd = entryStart + 1;
@@ -217,7 +236,9 @@ function mergeContinueYaml(existing: string, generated: string): string {
 }
 
 function mergeYaml(existing: string, generated: string): string {
-  if (/^name: FreeLLMAPI$/m.test(generated) && /^models:$/m.test(generated)) {
+  // Only Continue emits a top-level `name:` in yaml content routed here, so
+  // the key alone identifies the per-entry merge.
+  if (/^name:/m.test(generated) && /^models:$/m.test(generated)) {
     const withoutOldBlock = existing.replace(markerPattern(), '').trimEnd();
     return mergeContinueYaml(withoutOldBlock, generated);
   }
