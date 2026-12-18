@@ -1044,6 +1044,8 @@
     "attachFailed": "Imeshindwa kusoma {name}.",
     "noVisionBadge": "Hakuna picha",
     "visionWarning": "{model} haikubali picha. Chagua muundo wa maono au Otomatiki.",
+    "payloadWarning": "Ombi hili ni {size} kati ya {limit} ambayo seva inakubali. Anza mazungumzo mapya hivi karibuni — picha zilizoambatishwa hutumwa tena kila zunguko.",
+    "payloadBlocked": "Hayatumwa: ombi hili ni {size} na seva inakubali {limit} kwa juu zaidi. Picha za zunguko zilizopita hutumwa tena kwa kila ujumbe, kwa hivyo mazungumzo marefu yenye viambatisho yanazidi kikomo. Anza mazungumzo mapya, au ondoa viambatisho, ili kuendelea.",
     "dictate": "Sema uandikishe",
     "dictationStop": "Simamisha kurekodi",
     "dictationTranscribing": "Inanukuu…",

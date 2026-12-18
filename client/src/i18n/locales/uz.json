@@ -1044,6 +1044,8 @@
     "attachFailed": "{name} oʻqib boʻlmadi.",
     "noVisionBadge": "Rasmsiz",
     "visionWarning": "{model} rasmlarni qabul qilmaydi. Rasmni qoʻllaydigan model yoki Avtomatik variantini tanlang.",
+    "payloadWarning": "Bu so‘rov {size}, server qabul qiladigan chegara esa {limit}. Tez orada yangi suhbat boshlang — ilova qilingan rasmlar har galda qaytadan yuboriladi.",
+    "payloadBlocked": "Yuborilmadi: bu so‘rov {size}, server esa ko‘pi bilan {limit} qabul qiladi. Oldingi xabarlardagi rasmlar ham har bir xabar bilan qaytadan yuboriladi, shu sababli ilovalar bilan uzun suhbat chegaradan oshib ketadi. Davom etish uchun yangi suhbat boshlang yoki ilovalarni olib tashlang.",
     "dictate": "Diktovka",
     "dictationStop": "Yozib olishni to‘xtatish",
     "dictationTranscribing": "Matnga o‘girilmoqda…",

@@ -1044,6 +1044,8 @@
     "attachFailed": "A(z) {name} nem olvasható.",
     "noVisionBadge": "Nincs kép",
     "visionWarning": "A(z) {model} nem fogad képeket. Válassz képfeldolgozó modellt vagy az Automatikus lehetőséget.",
+    "payloadWarning": "Ez a kérés {size}, a kiszolgáló pedig {limit} méretig fogad el kérést. Hamarosan kezdjen új beszélgetést — a csatolt képek minden körben újra elküldésre kerülnek.",
+    "payloadBlocked": "Nem lett elküldve: ez a kérés {size}, a kiszolgáló pedig legfeljebb {limit} méretet fogad el. A korábbi körök képei minden üzenettel újra elküldésre kerülnek, ezért a csatolmányokkal hosszúra nyúló beszélgetés túllép a korláton. A folytatáshoz kezdjen új beszélgetést, vagy távolítsa el a csatolmányokat.",
     "dictate": "Diktálás",
     "dictationStop": "Felvétel leállítása",
     "dictationTranscribing": "Átírás…",

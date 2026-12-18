@@ -1044,6 +1044,8 @@
     "attachFailed": "Enweghị ike ịgụ {name}.",
     "noVisionBadge": "Enweghị onyonyo",
     "visionWarning": "{model} anaghị anabata onyonyo. Họrọ ụdị na-anabata onyonyo ma ọ bụ Akpaaka.",
+    "payloadWarning": "Arịrịọ a bụ {size} n’ime {limit} nke sava na-anabata. Malite mkparịta ụka ọhụrụ n’oge na-adịghị anya — a na-ezigharị foto ndị etinyere n’oge ọ bụla.",
+    "payloadBlocked": "E zighaghị ya: arịrịọ a bụ {size} ebe sava na-anabata {limit} kacha. A na-ezigharị foto sitere na ozi ndị gara aga na ozi ọ bụla, ya mere mkparịta ụka ogologo nwere ihe ntinye na-agafe oke ahụ. Malite mkparịta ụka ọhụrụ, ma ọ bụ wepụ ihe ntinye, ka ị gaa n’ihu.",
     "dictate": "Kwuo ka e dee",
     "dictationStop": "Kwụsị ndekọ",
     "dictationTranscribing": "Na-edegharị…",

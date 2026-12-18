@@ -1044,6 +1044,8 @@
     "attachFailed": "{name} okunamadı.",
     "noVisionBadge": "Görüntü yok",
     "visionWarning": "{model} görüntü kabul etmiyor. Görüntü destekleyen bir model veya Otomatik seçin.",
+    "payloadWarning": "Bu istek {size} boyutunda; sunucunun kabul ettiği sınır {limit}. Yakında yeni bir sohbet başlatın — ekli görseller her turda yeniden gönderilir.",
+    "payloadBlocked": "Gönderilmedi: bu istek {size} boyutunda ve sunucu en fazla {limit} kabul ediyor. Önceki turlardaki görseller her mesajla yeniden gönderildiği için ekli uzun sohbetler sınırı aşar. Devam etmek için yeni bir sohbet başlatın ya da ekleri kaldırın.",
     "dictate": "Dikte et",
     "dictationStop": "Kaydı durdur",
     "dictationTranscribing": "Yazıya dökülüyor…",

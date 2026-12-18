@@ -1044,6 +1044,8 @@
     "attachFailed": "Impossibile leggere {name}.",
     "noVisionBadge": "No immagini",
     "visionWarning": "{model} non accetta immagini. Scegli un modello con visione o Auto.",
+    "payloadWarning": "Questa richiesta occupa {size} dei {limit} accettati dal server. Inizia presto una nuova conversazione: le immagini allegate vengono inviate di nuovo a ogni turno.",
+    "payloadBlocked": "Non inviata: questa richiesta occupa {size} e il server accetta al massimo {limit}. Le immagini dei turni precedenti vengono rinviate con ogni messaggio, quindi una conversazione lunga con allegati supera il limite. Inizia una nuova conversazione o rimuovi gli allegati per continuare.",
     "dictate": "Detta",
     "dictationStop": "Interrompi registrazione",
     "dictationTranscribing": "Trascrizione…",

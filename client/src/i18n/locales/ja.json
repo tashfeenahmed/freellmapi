@@ -1044,6 +1044,8 @@
     "attachFailed": "{name} を読み取れませんでした。",
     "noVisionBadge": "画像不可",
     "visionWarning": "{model} は画像を受け付けません。ビジョン モデルまたは「自動」を選択してください。",
+    "payloadWarning": "このリクエストは {size} で、サーバーの上限は {limit} です。早めに新しい会話を始めてください。添付画像は毎回送り直されます。",
+    "payloadBlocked": "送信されませんでした: このリクエストは {size} で、サーバーが受け付けるのは最大 {limit} です。以前のやり取りの画像も毎回送り直されるため、添付のある長い会話は上限を超えます。続けるには新しい会話を始めるか、添付を外してください。",
     "dictate": "音声入力",
     "dictationStop": "録音を停止",
     "dictationTranscribing": "文字起こし中…",

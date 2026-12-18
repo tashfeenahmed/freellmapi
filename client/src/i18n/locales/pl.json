@@ -1044,6 +1044,8 @@
     "attachFailed": "Nie udało się odczytać pliku {name}.",
     "noVisionBadge": "Bez obrazów",
     "visionWarning": "{model} nie przyjmuje obrazów. Wybierz model obsługujący obrazy lub Auto.",
+    "payloadWarning": "To żądanie ma {size} z {limit}, które przyjmuje serwer. Rozpocznij wkrótce nową rozmowę — załączone obrazy są wysyłane ponownie w każdej turze.",
+    "payloadBlocked": "Nie wysłano: to żądanie ma {size}, a serwer przyjmuje najwyżej {limit}. Obrazy z wcześniejszych tur są wysyłane ponownie z każdą wiadomością, więc długa rozmowa z załącznikami przekracza limit. Rozpocznij nową rozmowę lub usuń załączniki, aby kontynuować.",
     "dictate": "Dyktuj",
     "dictationStop": "Zatrzymaj nagrywanie",
     "dictationTranscribing": "Transkrypcja…",

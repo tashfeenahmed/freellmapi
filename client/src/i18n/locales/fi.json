@@ -1044,6 +1044,8 @@
     "attachFailed": "Tiedostoa {name} ei voitu lukea.",
     "noVisionBadge": "Ei kuvia",
     "visionWarning": "{model} ei hyväksy kuvia. Valitse kuvasyötteen hyväksyvä malli tai Auto.",
+    "payloadWarning": "Tämä pyyntö on {size}, ja palvelin hyväksyy enintään {limit}. Aloita pian uusi keskustelu — liitetyt kuvat lähetetään uudelleen joka kierroksella.",
+    "payloadBlocked": "Ei lähetetty: tämä pyyntö on {size} ja palvelin hyväksyy enintään {limit}. Aiempien viestien kuvat lähetetään uudelleen joka viestin mukana, joten liitteitä sisältävä pitkä keskustelu kasvaa rajan yli. Aloita uusi keskustelu tai poista liitteitä jatkaaksesi.",
     "dictate": "Sanele",
     "dictationStop": "Lopeta tallennus",
     "dictationTranscribing": "Litteroidaan…",

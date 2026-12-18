@@ -1044,6 +1044,8 @@
     "attachFailed": "Ba a iya karanta {name} ba.",
     "noVisionBadge": "Babu hotuna",
     "visionWarning": "{model} ba ya karɓar hotuna. Zaɓi samfurin da ke karɓar hotuna ko Auto.",
+    "payloadWarning": "Wannan buƙata tana {size} daga {limit} da uwar garken ke karɓa. Fara sabon zance ba da jimawa ba — hotunan da aka haɗa ana sake aika su kowane zagaye.",
+    "payloadBlocked": "Ba a aika ba: wannan buƙata tana {size} kuma uwar garken tana karɓar {limit} a mafi yawa. Ana sake aika hotunan zagayen baya tare da kowane saƙo, don haka dogon zance mai haɗe-haɗe yana wuce iyaka. Fara sabon zance, ko cire haɗe-haɗe, don ci gaba.",
     "dictate": "Faɗa a rubuta",
     "dictationStop": "Dakatar da rikodi",
     "dictationTranscribing": "Ana rubutawa…",

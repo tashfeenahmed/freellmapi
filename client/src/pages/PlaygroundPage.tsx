@@ -33,6 +33,12 @@ import {
 import { readChatStream } from '@/lib/playground-stream'
 import { rememberStoredImages, resolveImagesForRequest } from '@/lib/playground-attachments'
 import { ChatImage } from '@/components/playground/chat-image'
+import {
+  formatPayloadSize,
+  measureRequestBody,
+  payloadStatus,
+  serializedBytes,
+} from '@/lib/payload-size'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
 import { LiquidComposer } from '@/components/playground/liquid-composer'
@@ -348,6 +354,18 @@ export default function PlaygroundPage() {
     queryKey: ['unified-key'],
     queryFn: () => apiFetch('/api/settings/api-key'),
   })
+
+  // The ceilings THIS server enforces, so the composer measures against the
+  // real limit rather than a copy of the default. An older server without the
+  // endpoint (or a failed fetch) leaves them undefined, which every consumer
+  // below reads as "unknown" and fails open — the server still enforces them.
+  const { data: limits } = useQuery<{ requestBodyLimitBytes: number; conversationMaxBytes: number }>({
+    queryKey: ['server-limits'],
+    queryFn: () => apiFetch('/api/settings/limits'),
+    retry: false,
+    staleTime: Infinity,
+  })
+  const requestBodyLimitBytes = limits?.requestBodyLimitBytes ?? null
 
   // Speech-to-text for the composer's mic: which transcription models can
   // route right now, and which one the user asked for (Auto by default,
@@ -885,6 +903,76 @@ export default function PlaygroundPage() {
 
   const removeAttachment = (id: string) => setAttachments(prev => prev.filter(a => a.id !== id))
 
+  /**
+   * The exact envelope posted to /v1/chat/completions. Extracted so the
+   * composer's size indicator measures the same object handleSend sends — a
+   * warning computed from a near-miss approximation of the body would be worse
+   * than none, since the one number that matters is the one body-parser sees.
+   *
+   * Key order is deliberate (messages, sampling, model, stream): it matches
+   * what this page has always sent.
+   */
+  const buildRequestBody = useCallback(async (msgs: ChatMessage[], searchContext: string | null) => {
+    const sysPrompt = systemPrompt.trim()
+    // Error bubbles are this page talking, not the model, so they never go
+    // back as turns; a reopened chat holds stored image references, and the
+    // model gets the same data URIs it always did.
+    const history = await Promise.all(requestHistory(msgs).map(async m => ({
+      role: m.role,
+      content: toMessageContent(m.content, await resolveImagesForRequest(m.images)),
+    })))
+    const body: any = {
+      messages: [
+        ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
+        ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
+        ...history,
+      ],
+      // Only the knobs switched on in the settings rail: temperature, top_p
+      // and max_tokens, spelled as /v1/chat/completions parses them. An
+      // untouched rail adds nothing at all, leaving provider defaults alone.
+      ...samplingRequestParams(sampling),
+      // reasoning_effort (+ reasoning.max_tokens when a budget is on) only
+      // for a model known to honor them; nothing at all otherwise.
+      ...reasoningRequestParams(reasoningChoice),
+    }
+    if (selectedModel !== 'auto') body.model = selectedModel
+    // Everything streams: fusion so you can watch the panel and the judge
+    // arrive, every other model so the answer appears token by token instead
+    // of after a silent minute.
+    body.stream = true
+    return body
+  }, [systemPrompt, sampling, selectedModel, reasoningChoice])
+
+  // Running size of the request the next send would make, so the composer can
+  // warn while there is still room to act. Split in two on purpose: the
+  // committed transcript is where the base64 images live and is re-measured
+  // only when it changes, while the draft — the part that moves on every
+  // keystroke — is measured on its own. The sum is a few bytes short of the
+  // real envelope (the separators between messages), which is immaterial
+  // against a 25MB ceiling; the block in handleSend is the exact check.
+  // Measured in an effect rather than a memo: resolving stored images back to
+  // the data URIs a request carries is async (#2383). Each image is fetched
+  // once per page load and cached, so every later re-measure is a map lookup,
+  // and the first one for a reopened chat rides along with the fetch its
+  // thumbnails already make.
+  const [historyPayloadBytes, setHistoryPayloadBytes] = useState(0)
+  useEffect(() => {
+    let live = true
+    void buildRequestBody(messages, null)
+      .then(body => { if (live) setHistoryPayloadBytes(serializedBytes(JSON.stringify(body))) })
+      // An image that will not load is the send's problem to report, not the
+      // size indicator's: keep the last good number instead of showing zero.
+      .catch(() => {})
+    return () => { live = false }
+  }, [messages, buildRequestBody])
+  const draftPayloadBytes = useMemo(() => serializedBytes(JSON.stringify({
+    role: 'user',
+    content: composeText(input.trim(), attachments),
+    ...(pendingImages.length > 0 ? { images: pendingImages } : {}),
+  })), [input, attachments, pendingImages])
+  const projectedPayloadBytes = historyPayloadBytes + draftPayloadBytes
+  const payloadWarning = payloadStatus(projectedPayloadBytes, requestBodyLimitBytes) !== 'ok'
+
   const handleSend = async () => {
     const text = input.trim()
     if ((!text && attachments.length === 0) || loading) return
@@ -897,6 +985,21 @@ export default function PlaygroundPage() {
       ...(pendingImages.length > 0 ? { images: pendingImages } : {}),
     }
     const newMessages = [...messages, userMsg]
+
+    // Refuse an over-limit request HERE, before a single piece of state moves:
+    // what you typed and what you attached are still in the composer, so the
+    // way out is to drop an attachment or start a new conversation — not to
+    // retype the question. Sent anyway, this would 413 inside body-parser
+    // before routing, which produces no fallback attempt and no analytics row.
+    const preflight = measureRequestBody(await buildRequestBody(newMessages, null))
+    if (payloadStatus(preflight.bytes, requestBodyLimitBytes) === 'over') {
+      toast.error(t('playground.payloadBlocked', {
+        size: formatPayloadSize(preflight.bytes),
+        limit: formatPayloadSize(requestBodyLimitBytes ?? preflight.bytes),
+      }))
+      return
+    }
+
     // Your own message always brings the transcript back down, however far up
     // you had scrolled to read.
     followRef.current = true
@@ -958,39 +1061,35 @@ export default function PlaygroundPage() {
       }
 
       const isFusion = selectedModel === 'fusion'
-      const sysPrompt = systemPrompt.trim()
-      // A reopened chat holds stored image references; the model gets the
-      // same data URIs it always did.
-      const history = await Promise.all(requestHistory(newMessages).map(async m => ({
-        role: m.role,
-        content: toMessageContent(m.content, await resolveImagesForRequest(m.images)),
-      })))
+
+      // Serialise once and send THAT string, so the bytes measured are the
+      // bytes transmitted. Awaited because a reopened chat stores its images
+      // by reference (#2383) and they are fetched back to data URIs here —
+      // which is also why the abort check follows it. The pre-flight above
+      // already cleared the transcript itself; this re-check catches the one
+      // thing it could not know: web search context, fetched since, rides
+      // along as another system message.
+      const { payload, bytes } = measureRequestBody(await buildRequestBody(newMessages, searchContext))
       if (controller.signal.aborted) return
-      const body: any = {
-        messages: [
-          ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
-          ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
-          ...history,
-        ],
-        // Only the knobs switched on in the settings rail: temperature, top_p
-        // and max_tokens, spelled as /v1/chat/completions parses them. An
-        // untouched rail adds nothing at all, leaving provider defaults alone.
-        ...samplingRequestParams(sampling),
-        // reasoning_effort (+ reasoning.max_tokens when a budget is on) only
-        // for a model known to honor them; nothing at all otherwise.
-        ...reasoningRequestParams(reasoningChoice),
+      if (payloadStatus(bytes, requestBodyLimitBytes) === 'over') {
+        const message = t('playground.payloadBlocked', {
+          size: formatPayloadSize(bytes),
+          limit: formatPayloadSize(requestBodyLimitBytes ?? bytes),
+        })
+        toast.error(message)
+        // The question is already on screen and is worth keeping; mark why it
+        // went unanswered rather than leaving a user turn with no reply.
+        const blocked: ChatMessage[] = [...newMessages, { role: 'assistant', isError: true, content: message }]
+        setMessages(blocked)
+        await save(blocked)
+        return
       }
-      if (selectedModel !== 'auto') body.model = selectedModel
-      // Everything streams: fusion so you can watch the panel and the judge
-      // arrive, every other model so the answer appears token by token instead
-      // of after a silent minute.
-      body.stream = true
 
       const start = Date.now()
       const res = await fetch(`${base}/v1/chat/completions`, {
         method: 'POST',
         headers,
-        body: JSON.stringify(body),
+        body: payload,
         signal: controller.signal,
       })
 
@@ -1363,6 +1462,17 @@ export default function PlaygroundPage() {
             <div className="mb-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
               <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
               <span>{t('playground.visionWarning', { model: activeModelLabel })}</span>
+            </div>
+          )}
+          {/* Approaching the body limit. Shown while the next send would still
+              be accepted — past it, handleSend refuses and says so instead. */}
+          {payloadWarning && (
+            <div className="mb-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+              <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+              <span>{t('playground.payloadWarning', {
+                size: formatPayloadSize(projectedPayloadBytes),
+                limit: formatPayloadSize(requestBodyLimitBytes ?? projectedPayloadBytes),
+              })}</span>
             </div>
           )}
           <input

@@ -1044,6 +1044,8 @@
     "attachFailed": "Soubor {name} se nepodařilo přečíst.",
     "noVisionBadge": "Bez obrázků",
     "visionWarning": "{model} nepřijímá obrázky. Zvolte model podporující obrázky nebo Auto.",
+    "payloadWarning": "Tento požadavek má {size} z {limit}, které server přijímá. Začněte brzy novou konverzaci — přiložené obrázky se posílají znovu v každém kole.",
+    "payloadBlocked": "Neodesláno: tento požadavek má {size} a server přijímá nejvýše {limit}. Obrázky z předchozích zpráv se posílají znovu s každou zprávou, takže dlouhá konverzace s přílohami přeroste limit. Pokud chcete pokračovat, začněte novou konverzaci nebo odeberte přílohy.",
     "dictate": "Diktovat",
     "dictationStop": "Zastavit nahrávání",
     "dictationTranscribing": "Přepisuje se…",

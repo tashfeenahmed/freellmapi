@@ -1044,6 +1044,8 @@
     "attachFailed": "Kan {name} niet lezen.",
     "noVisionBadge": "Geen afbeeldingen",
     "visionWarning": "{model} accepteert geen afbeeldingen. Kies een model met beeldinvoer of Auto.",
+    "payloadWarning": "Dit verzoek is {size} van de {limit} die de server accepteert. Begin binnenkort een nieuw gesprek — bijgevoegde afbeeldingen worden elke ronde opnieuw verzonden.",
+    "payloadBlocked": "Niet verzonden: dit verzoek is {size} en de server accepteert maximaal {limit}. Afbeeldingen uit eerdere berichten worden bij elk bericht opnieuw verzonden, dus een lang gesprek met bijlagen gaat over de limiet. Begin een nieuw gesprek of verwijder bijlagen om door te gaan.",
     "dictate": "Dicteren",
     "dictationStop": "Opname stoppen",
     "dictationTranscribing": "Transcriberen…",

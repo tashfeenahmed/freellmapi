@@ -1044,6 +1044,8 @@
     "attachFailed": "{name} konnte nicht gelesen werden.",
     "noVisionBadge": "Keine Bilder",
     "visionWarning": "{model} akzeptiert keine Bilder. Wählen Sie ein Vision-Modell oder Auto.",
+    "payloadWarning": "Diese Anfrage belegt {size} von {limit}, die der Server annimmt. Beginnen Sie bald eine neue Unterhaltung – angehängte Bilder werden in jeder Runde erneut gesendet.",
+    "payloadBlocked": "Nicht gesendet: Diese Anfrage belegt {size}, der Server nimmt höchstens {limit} an. Bilder aus früheren Runden werden mit jeder Nachricht erneut gesendet, daher wächst eine lange Unterhaltung mit Anhängen über das Limit. Beginnen Sie eine neue Unterhaltung oder entfernen Sie Anhänge, um weiterzumachen.",
     "dictate": "Diktieren",
     "dictationStop": "Aufnahme beenden",
     "dictationTranscribing": "Wird transkribiert…",
