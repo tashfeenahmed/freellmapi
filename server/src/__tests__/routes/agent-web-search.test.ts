@@ -199,6 +199,21 @@ describe('agent web search served from the search pool', () => {
       expect(filterHitsByDomain(HITS, { allowedDomains: ['example.com/news'] })).toHaveLength(1);
     });
 
+    it('judges a Google redirect link by the host the engine reported', () => {
+      const wrapped = { title: 'W', url: 'https://www.google.com/goto?url=CAESdToken&gsessionid=sess', content: '', score: 0.4, host: 'www.blocked.test' };
+      const unknown = { title: 'U', url: wrapped.url, content: '', score: 0.3 };
+      expect(filterHitsByDomain([wrapped, unknown], {})).toHaveLength(2);
+      expect(filterHitsByDomain([wrapped], { blockedDomains: ['blocked.test'] })).toEqual([]);
+      expect(filterHitsByDomain([wrapped], { blockedDomains: ['blocked.test/post'] })).toEqual([]);
+      expect(filterHitsByDomain([wrapped], { blockedDomains: ['google.com'] })).toEqual([wrapped]);
+      expect(filterHitsByDomain([wrapped], { allowedDomains: ['blocked.test'] })).toEqual([wrapped]);
+      expect(filterHitsByDomain([wrapped], { allowedDomains: ['blocked.test/post'] })).toEqual([]);
+      expect(filterHitsByDomain([wrapped], { allowedDomains: ['example.com', 'google.com'] })).toEqual([]);
+      // No host known: the destination cannot be judged, so any rule drops it.
+      expect(filterHitsByDomain([unknown], { blockedDomains: ['other.test'] })).toEqual([]);
+      expect(filterHitsByDomain([unknown], { allowedDomains: ['google.com'] })).toEqual([]);
+    });
+
     it('defers the search when the model also calls a client tool', async () => {
       addSearchKey();
       const mixed = searchCall('q');

@@ -196,7 +196,7 @@ print(resp.choices[0].message.content)
 
 ## 网页搜索 `POST /v1/search`
 
-`POST /v1/search` 把查询交给已启用的搜索引擎（例如 Tavily、Exa、Brave Search、Outcrawl 或 TinyFish）执行，返回 `{ query, results, provider, engine }`。`GET /v1/search/engines` 列出这些引擎，以及每个引擎是否可用。
+`POST /v1/search` 把查询交给已启用的搜索引擎（例如 Tavily、Exa、Brave Search、Outcrawl、TinyFish 或 SearchApi）执行，返回 `{ query, results, provider, engine }`。`GET /v1/search/engines` 列出这些引擎，以及每个引擎是否可用。
 
 **自定义搜索中继（#1777）。** 搜索也可以指向你自己的中继，而不是目录里的引擎：在仪表盘里打开 **密钥 → 添加密钥 → 自定义端点**，选择 **网页搜索**；或者用 `POST /api/media/custom` 注册，设置 `modality: "search"`，并提供中继的 `baseUrl`、一个 `model` id 和可选的 `apiKey`（无密钥的本地中继可以省略）。中继使用 Tavily 的协议格式：`POST {base_url}/search`，请求正文为 `{ query, max_results }`，返回 `{ results: [{ title, url, content, score? }] }`。已注册的中继排在所有目录引擎之前尝试，所以能用的中继总是最先应答；中继宕机时，会像任何引擎故障一样转移到目录引擎。
 
