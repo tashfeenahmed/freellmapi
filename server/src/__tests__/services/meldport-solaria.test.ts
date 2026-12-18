@@ -16,6 +16,13 @@ describe('Meldport promo-only chat', () => {
     expect(new Headers(init?.headers).get('x-meldport-funding')).toBe('promo');
     expect(init?.redirect).toBe('error'); expect(JSON.parse(String(init?.body)).model).toBe(route);
   });
+  it('checks the requested DeepSeek identity, not just membership of the free allowlist', async () => {
+    const model = 'deepseek-v4.1-flash-1017';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(payload(model), { headers }))
+      .mockResolvedValueOnce(Response.json(payload(), { headers }));
+    expect((await meld.chatCompletion('test', messages, model + ':free')).model).toBe(model);
+    await expect(meld.chatCompletion('test', messages, model + ':free')).rejects.toThrow('unexpected model');
+  });
   it.each(['wallet', ''])('does not accept funding %j', async funding => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(payload(), { headers: { 'x-meldport-funding': funding } }));
     await expect(meld.chatCompletion('test', messages, route)).rejects.toThrow('funding');

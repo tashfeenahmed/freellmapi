@@ -1,3 +1,4 @@
+import { checkSixtyDbPlan, SIXTY_DB_URL, SixtyDbError } from '../providers/sixtydb.js';
 import { nyckelCredentials } from '../providers/cloudinary-nyckel.js';
 import { reserveMonthlyCalls } from './specialist-allowance.js';
 import { getDb } from '../db/index.js';
@@ -234,6 +235,10 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
     FETCH_TIMEOUT_MS,
   );
   if (!res.ok) {
+    if (platform === '60db') {
+      await res.body?.cancel();
+      throw new DecisionError('60db decision failed (' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
+    }
     if (platform === 'nyckel') {
       await res.body?.cancel();
       throw new DecisionError('Nyckel request failed (' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
@@ -310,6 +315,20 @@ function toolcallAdapter(platform: 'kilo' | 'openrouter'): Adapter {
   };
 }
 const ADAPTERS: Record<string, Adapter> = {
+  '60db': async (cred, modelId, body, signal) => {
+    if (modelId !== '60db-judge-model-v1') throw new DecisionError('Unsupported 60db decision model', 400);
+    try { await checkSixtyDbPlan(cred.key, signal); }
+    catch (e) {
+      if (e instanceof SixtyDbError) throw new DecisionError(e.message, e.status);
+      throw e;
+    }
+    const result = await upstream(SIXTY_DB_URL + '/v1/systemone', '60db', {
+      method: 'POST', redirect: 'error',
+      headers: { Authorization: 'Bearer ' + cred.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId, state: body.state, questions: body.questions }),
+    }, signal);
+    return checkedDecisionResult(result, '60db', modelId, body);
+  },
   nyckel: async (cred, modelId, body, signal) => {
     const entries = Object.entries(body.questions);
     const [id, q] = entries[0] ?? [];
@@ -429,7 +448,7 @@ const ADAPTERS: Record<string, Adapter> = {
   // Gemini Decisions uses input (not System One's state) and reports usage
   // under total_input_tokens. It is not a generateContent/chat model.
   google: async (cred, modelId, body, signal) => {
-    if (modelId !== 'gemini-decision-1') throw new DecisionError('Unsupported Google decision model', 400);
+    if (!['gemini-decision-1', 'gemini-decision-2'].includes(modelId)) throw new DecisionError('Unsupported Google decision model', 400);
     const json = await upstream('https://generativelanguage.googleapis.com/v1beta/decisions', 'google', {
       method: 'POST', redirect: 'error',
       headers: { 'x-goog-api-key': cred.key, 'Content-Type': 'application/json' },

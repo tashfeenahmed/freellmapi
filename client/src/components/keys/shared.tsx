@@ -76,6 +76,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'nyckel', label: 'Nyckel (sentiment only)', url: 'https://www.nyckel.com/console/' },
   { value: 'speechflow', label: 'SpeechFlow (file transcription)', url: 'https://speechflow.io' },
   { value: 'sttai', label: 'STT.ai (file transcription, optional key)', url: 'https://stt.ai/account/#tab-api', keyless: true },
+  { value: '60db', label: '60db (Free plan · shared monthly chat, speech and decision credits)', url: 'https://60db.ai' },
   { value: 'meldport', label: 'Meldport (monthly free tokens)', url: 'https://console.meldport.com' },
   { value: 'rime', label: 'Rime (shared monthly TTS / transcription credits)', url: 'https://app.rime.ai' },
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
