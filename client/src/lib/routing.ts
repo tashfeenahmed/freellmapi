@@ -455,6 +455,7 @@ export const platformColors: Record<string, string> = {
   nyckel:      '#047857',
   sttai:       '#2563eb',
   meldport:    '#256381',
+  genmagic:    '#2563eb',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',

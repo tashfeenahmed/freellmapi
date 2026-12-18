@@ -88,6 +88,7 @@ const PLATFORMS = [
   'sttai',
   'meldport',
   '60db',
+  'genmagic',
   'rime',
   'typecast',
   'cartesia',
