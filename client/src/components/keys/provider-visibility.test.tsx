@@ -50,6 +50,7 @@ it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', asyn
   await mount(<AddKeyForm onSuccess={() => {}} />)
   const options = [...container.querySelectorAll('option')].map(option => option.value)
   expect(options).toContain('groq')
+  expect(options).toContain('jarvisai')
   expect(options).toContain('rime')
   expect(options).toContain('freetts')
   expect(options).toContain('replicavox')

@@ -112,6 +112,12 @@ register(new OpenAICompatProvider({
 register(new SailProvider());
 register(new PuterProvider());
 register(new AclideProvider());
+register(new OpenAICompatProvider({
+  platform: 'jarvisai',
+  name: 'JarvisAI',
+  baseUrl: 'https://jarvisai.to/v1',
+  timeoutMs: 120_000,
+}));
 register(new SpekaProvider());
 register(new KenariProvider());
 register(new KiosAPIProvider());

@@ -432,6 +432,7 @@ export const platformColors: Record<string, string> = {
   cerebras:    '#8b5cf6',
   sail:        '#0ea5e9',
   aclide:      '#6366f1',
+  jarvisai:    '#0891b2',
   speka:       '#0d9488',
   kenari:      '#d97706',
   kiosapi:     '#15803d',

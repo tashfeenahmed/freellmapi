@@ -66,6 +66,7 @@ export type Platform =
   | 'sail'
   // Responses-only gateway; a shared monthly free allowance, not per model.
   | 'aclide'
+  | 'jarvisai'
   // OpenAI-compatible chat and embeddings; one shared $1 monthly allowance.
   | 'speka'
   // Named free chat/image routes share one renewable daily account allowance.
