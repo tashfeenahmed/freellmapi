@@ -129,6 +129,13 @@ export interface RoutingData {
   /** Ceiling on the router's own cooldown guesses in ms (#952); null = no cap
    *  (ladder tops out at 24h, 402/403 bench a day). */
   cooldownCeilingMs: number | null
+  /** Concurrency limit per key: max in-flight requests per API key. When set,
+   *  requests over the limit queue instead of 429-ing. Null = unlimited. */
+  maxConcurrencyPerKey: number | null
+  /** Providers whose cap overrides `maxConcurrencyPerKey` (#2401), as
+   *  `platform -> cap`. A provider absent here follows the global cap; a stored 0
+   *  is that provider opting out of it. Required: the picker renders from GET /routing. */
+  maxConcurrencyPerKeyOverrides: Record<string, number>
   scores: (RoutingScore & { platform: string; modelId: string; displayName: string; enabled: boolean })[]
 }
 

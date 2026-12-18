@@ -13,6 +13,8 @@ import {
   canUseProviderMinute,
   canUseProviderTokens,
   canUseKeyConcurrency,
+  queueForKeyConcurrency,
+  type KeySlotWait,
   acquireLease,
   releaseLease,
   getSoonestCooldownExpiry,
@@ -308,6 +310,18 @@ export interface RouteResult {
    * rather than destroy the error being propagated.
    */
   release?: () => void;
+  /**
+   * Present only when `maxConcurrencyPerKey` is set and this key was already at that cap
+   * when the route was selected: call it to take this request's turn in the key's queue,
+   * passing the time the request has left. Resolves true once a slot is the route's (the
+   * dispatch may proceed) and false when the wait ran out, in which case the attempt must
+   * not dispatch — treat it as a retryable failure and try the next candidate.
+   *
+   * Deferred rather than started at selection because routing is synchronous: a candidate
+   * that loses the key walk must be able to disappear without a promise left hanging, and
+   * the deadline that bounds the wait belongs to the fallback loop, not to the router.
+   */
+  waitForSlot?: KeySlotWait;
 }
 
 // ── Routing token estimate: cap the reserved OUTPUT, not the full max_tokens ──
@@ -1809,6 +1823,64 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     ? customEndpointKeyIds(db, entry.key_id)
     : null;
 
+  /**
+   * Builds the route for a key that has cleared every gate. The concurrency decision is
+   * made here, once: the lease takes a slot when the key has room, and otherwise the route
+   * comes back carrying a queue wait the fallback loop runs with its remaining time.
+   */
+  const claimKey = (key: KeyRow): RouteResult | null => {
+    let decryptedKey: string;
+    try {
+      decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
+    } catch {
+      db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
+        .run(key.id);
+      note('decrypt-error');
+      return null;
+    }
+    // Workers AI's free neurons are per ACCOUNT, and on Workers Paid nothing
+    // upstream says when they are gone: Cloudflare bills instead. Skip a key
+    // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
+    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); return null; }
+
+    const resolvedProvider = entry.platform === 'custom'
+      ? resolveProvider('custom', key.base_url)
+      : provider;
+    if (!resolvedProvider) { note('no-resolved-provider'); return null; }
+
+    roundRobinIndex.set(rrKey, idx);
+    // Taken only once the key has cleared every gate and is definitely being
+    // returned, so a rejected candidate never consumes concurrency budget.
+    const proxyUrl = decryptProxyUrl(key);
+    const budget = reserveMonthlyBudget(key.id, estimatedTokens);
+    if (!budget.allowed) { note('monthly-budget-cap'); return null; }
+    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
+
+    return {
+      provider: resolvedProvider,
+      modelId: entry.model_id,
+      modelDbId: entry.model_db_id,
+      apiKey: decryptedKey,
+      keyId: key.id,
+      keyLabel: key.label || null,
+      // Decrypted once here, at the point the row is already in hand (#590).
+      proxyUrl,
+      egress: getModelEgress(db, entry.model_db_id),
+      platform: entry.platform,
+      displayName: entry.display_name,
+      contextWindow: entry.context_window,
+      endpointScope: entry.endpoint_scope ?? '',
+      rpdLimit: limits.rpd,
+      tpdLimit: limits.tpd,
+      release: () => { releaseLease(leaseId); budget.release(); },
+      waitForSlot: queueForKeyConcurrency(leaseId, entry.platform, key.id),
+    };
+  };
+
+  // First key found at its concurrency cap, kept as the last-resort candidate so the
+  // request can queue for it — but only after the walk proves no sibling key is free.
+  let queuedKey: KeyRow | null = null;
+
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const key = ranked ? ranked[attempt] : keys[idx % keys.length];
     idx++;
@@ -1832,9 +1904,16 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     // siblings share.
     if (!canUseProviderMinute(entry.platform, key.id)) { note('provider-minute-cap'); continue; }
     // Skip a key that already has its allowed requests in the air. Without this,
-    // parallel streams all pick the same key and 429 each other on providers that
-    // meter concurrency per credential.
-    if (!canUseKeyConcurrency(entry.platform, key.id)) { note('key-concurrency'); continue; }
+    // parallel streams all pick the same key and 429 each other on providers that meter
+    // concurrency per credential. An at-cap key is remembered, not discarded: if the
+    // walk finds nothing else usable the request queues for it (see below). Checking it
+    // non-blockingly here is what keeps sibling keys rotating — a cap on one credential
+    // must not funnel every concurrent stream onto it because it was free first.
+    if (!canUseKeyConcurrency(entry.platform, key.id)) {
+      note('key-concurrency');
+      if (queuedKey === null) queuedKey = key;
+      continue;
+    }
     if (!canMakeRequest(entry.platform, entry.model_id, key.id, limits)) { note('rpm/rpd-limit'); continue; }
     if (!canUseTokens(entry.platform, entry.model_id, key.id, estimatedTokens, limits)) { note('tpm/tpd-limit'); continue; }
     if (!canUseProviderTokens(entry.platform, key.id, entry.model_id, estimatedTokens)) { note('provider-daily-token-cap'); continue; }
@@ -1844,50 +1923,17 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     // fallback exhaustion path rather than blocking here.
     if (!checkMonthlyBudget(key.id, estimatedTokens).allowed) { note('monthly-budget-cap'); continue; }
 
-    let decryptedKey: string;
-    try {
-      decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
-    } catch {
-      db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
-        .run(key.id);
-      note('decrypt-error');
-      continue;
-    }
-    // Workers AI's free neurons are per ACCOUNT, and on Workers Paid nothing
-    // upstream says when they are gone: Cloudflare bills instead. Skip a key
-    // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
-    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); continue; }
+    const route = claimKey(key);
+    if (route) return route;
+  }
 
-    const resolvedProvider = entry.platform === 'custom'
-      ? resolveProvider('custom', key.base_url)
-      : provider;
-    if (!resolvedProvider) { note('no-resolved-provider'); continue; }
-
-    roundRobinIndex.set(rrKey, idx);
-    // Taken only once the key has cleared every gate and is definitely being
-    // returned, so a rejected candidate never consumes concurrency budget.
-    const proxyUrl = decryptProxyUrl(key);
-    const budget = reserveMonthlyBudget(key.id, estimatedTokens);
-    if (!budget.allowed) { note('monthly-budget-cap'); continue; }
-    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
-    return {
-      provider: resolvedProvider,
-      modelId: entry.model_id,
-      modelDbId: entry.model_db_id,
-      apiKey: decryptedKey,
-      keyId: key.id,
-      keyLabel: key.label || null,
-      // Decrypted once here, at the point the row is already in hand (#590).
-      proxyUrl,
-      egress: getModelEgress(db, entry.model_db_id),
-      platform: entry.platform,
-      displayName: entry.display_name,
-      contextWindow: entry.context_window,
-      endpointScope: entry.endpoint_scope ?? '',
-      rpdLimit: limits.rpd,
-      tpdLimit: limits.tpd,
-      release: () => { releaseLease(leaseId); budget.release(); },
-    };
+  if (queuedKey) {
+    // Every usable key for this model is at its concurrency cap. Queue for the first one
+    // instead of failing: `maxConcurrencyPerKey` exists so an overload waits for a slot
+    // rather than 429-ing, and the wait — bounded by the caller's remaining time — starts
+    // in the fallback loop, never here.
+    const route = claimKey(queuedKey);
+    if (route) return route;
   }
 
   // No usable key for this model. Advance the round-robin index anyway so we
