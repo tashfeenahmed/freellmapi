@@ -114,6 +114,7 @@ export type Platform =
   | 'nyckel'
   | 'sttai'
   | 'meldport'
+  | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
   | 'typecast'
