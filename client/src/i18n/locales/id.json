@@ -1044,6 +1044,8 @@
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tanpa gambar",
     "visionWarning": "{model} tidak menerima gambar. Pilih model visi atau Otomatis.",
+    "payloadWarning": "Permintaan ini berukuran {size} dari {limit} yang diterima server. Segera mulai percakapan baru — gambar yang dilampirkan dikirim ulang setiap kali.",
+    "payloadBlocked": "Tidak terkirim: permintaan ini berukuran {size} dan server menerima maksimal {limit}. Gambar dari pesan sebelumnya dikirim ulang setiap kali, sehingga percakapan panjang dengan lampiran melewati batas. Mulai percakapan baru, atau hapus lampiran, untuk melanjutkan.",
     "dictate": "Dikte",
     "dictationStop": "Hentikan perekaman",
     "dictationTranscribing": "Menranskripsi…",

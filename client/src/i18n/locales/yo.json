@@ -1044,6 +1044,8 @@
     "attachFailed": "A ko le ka {name}.",
     "noVisionBadge": "Ko si aworan",
     "visionWarning": "{model} ko gba aworan. Yan awoṣe ti o gba aworan tabi Aifọwọyi.",
+    "payloadWarning": "Ìbéèrè yìí jẹ́ {size} nínú {limit} tí sẹ́fà gbà. Bẹ̀rẹ̀ ìjíròrò tuntun láìpẹ́ — àwọn àwòrán tí a so mọ́ ni a tún fi ránṣẹ́ nígbà gbogbo.",
+    "payloadBlocked": "Kò ránṣẹ́: ìbéèrè yìí jẹ́ {size} àti sẹ́fà gbà {limit} ní ẹ̀kúnrẹ́rẹ́. A tún fi àwọn àwòrán ìgbà àtẹ̀yìnwá ránṣẹ́ pẹ̀lú ìfọ̀rọ̀wérọ̀ kọ̀ọ̀kan, nítorí náà ìjíròrò gígùn pẹ̀lú àwọn ohun tí a so mọ́ máa ń kọjá ààlà. Bẹ̀rẹ̀ ìjíròrò tuntun, tàbí yọ àwọn ohun tí a so mọ́, láti tẹ̀síwájú.",
     "dictate": "Sọ kí a kọ",
     "dictationStop": "Dá gbigbasilẹ dúró",
     "dictationTranscribing": "Ń kọ sílẹ̀…",

@@ -1044,6 +1044,8 @@
     "attachFailed": "{name} oxunmadı.",
     "noVisionBadge": "Şəkilsiz",
     "visionWarning": "{model} şəkilləri qəbul etmir. Şəkil dəstəkləyən model və ya Avtomatik seçin.",
+    "payloadWarning": "Bu sorğu {size} həcmindədir, serverin qəbul etdiyi hədd isə {limit}. Tezliklə yeni söhbətə başlayın — əlavə edilmiş şəkillər hər dəfə yenidən göndərilir.",
+    "payloadBlocked": "Göndərilmədi: bu sorğu {size} həcmindədir, server isə ən çox {limit} qəbul edir. Əvvəlki mesajlardaki şəkillər hər mesajla yenidən göndərildiyi üçün əlavələri olan uzun söhbət həddi keçir. Davam etmək üçün yeni söhbətə başlayın və ya əlavələri silin.",
     "dictate": "Diktə et",
     "dictationStop": "Yazmağı dayandır",
     "dictationTranscribing": "Transkripsiya edilir…",

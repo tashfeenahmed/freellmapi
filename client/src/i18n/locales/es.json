@@ -1044,6 +1044,8 @@
     "attachFailed": "No se pudo leer {name}.",
     "noVisionBadge": "Sin imágenes",
     "visionWarning": "{model} no acepta imágenes. Elige un modelo de visión o Auto.",
+    "payloadWarning": "Esta solicitud ocupa {size} del {limit} que acepta el servidor. Empieza una conversación nueva pronto: las imágenes adjuntas se reenvían en cada turno.",
+    "payloadBlocked": "No enviada: esta solicitud ocupa {size} y el servidor acepta como máximo {limit}. Las imágenes de turnos anteriores se reenvían con cada mensaje, por lo que una conversación larga con adjuntos supera el límite. Empieza una conversación nueva o quita los adjuntos para continuar.",
     "dictate": "Dictar",
     "dictationStop": "Detener grabación",
     "dictationTranscribing": "Transcribiendo…",

@@ -1044,6 +1044,8 @@
     "attachFailed": "Nu s-a putut citi {name}.",
     "noVisionBadge": "Fără imagini",
     "visionWarning": "{model} nu acceptă imagini. Alege un model cu suport pentru imagini sau Auto.",
+    "payloadWarning": "Cererea are {size} din {limit} acceptați de server. Începe curând o conversație nouă — imaginile atașate sunt retrimise la fiecare tur.",
+    "payloadBlocked": "Nu a fost trimisă: cererea are {size}, iar serverul acceptă cel mult {limit}. Imaginile din turele anterioare sunt retrimise cu fiecare mesaj, așa că o conversație lungă cu atașamente depășește limita. Începe o conversație nouă sau elimină atașamente pentru a continua.",
     "dictate": "Dictează",
     "dictationStop": "Oprește înregistrarea",
     "dictationTranscribing": "Se transcrie…",

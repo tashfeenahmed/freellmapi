@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { keysRouter } from './routes/keys.js';
 import { clientProfilesRouter } from './routes/client-profiles.js';
-import { CONVERSATION_BODY_LIMIT, conversationsRouter } from './routes/conversations.js';
+import { CONVERSATION_BODY_LIMIT, conversationsRouter, MAX_MESSAGES_BYTES } from './routes/conversations.js';
 import { logsRouter } from './routes/logs.js';
 import { modelsRouter } from './routes/models.js';
 import { proxyRouter } from './routes/proxy.js';
@@ -333,6 +333,19 @@ export function createApp(config?: Config) {
   app.use('/api/analytics', requireAuth, analyticsRouter);
   app.use('/api/health', requireAuth, healthRouter);
   app.use('/api/free-tier', requireAuth, freeTierRouter);
+  // Effective size ceilings, so the dashboard can measure a request against
+  // the limit THIS server actually enforces instead of a hardcoded copy that
+  // drifts the moment REQUEST_BODY_LIMIT_MB is set. Registered here rather
+  // than inside settingsRouter because only createApp holds the resolved
+  // config: a loadConfig() call inside the router would re-read the env and
+  // miss an explicit `createApp({ ...cfg, requestBodyLimitBytes })` override.
+  // Declared before the settingsRouter mount so this exact path wins.
+  app.get('/api/settings/limits', requireAuth, (_req, res) => {
+    res.json({
+      requestBodyLimitBytes: cfg.requestBodyLimitBytes,
+      conversationMaxBytes: MAX_MESSAGES_BYTES,
+    });
+  });
   app.use('/api/settings', requireAuth, settingsRouter);
   app.use('/api/premium', requireAuth, premiumRouter);
   // Database dumps and restores. Dashboard-session gated: the dump files carry

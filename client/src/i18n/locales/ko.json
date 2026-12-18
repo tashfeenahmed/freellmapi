@@ -1044,6 +1044,8 @@
     "attachFailed": "{name}을(를) 읽을 수 없습니다.",
     "noVisionBadge": "이미지 불가",
     "visionWarning": "{model}은(는) 이미지를 지원하지 않습니다. 이미지 입력이 가능한 모델 또는 자동을 선택하세요.",
+    "payloadWarning": "이 요청은 {size}이며 서버가 받는 한도는 {limit}입니다. 곧 새 대화를 시작하세요 — 첨부한 이미지는 매 차례 다시 전송됩니다.",
+    "payloadBlocked": "보내지 않았습니다: 이 요청은 {size}이고 서버는 최대 {limit}까지 받습니다. 이전 차례의 이미지도 메시지마다 다시 전송되므로 첨부가 있는 긴 대화는 한도를 넘습니다. 계속하려면 새 대화를 시작하거나 첨부를 제거하세요.",
     "dictate": "받아쓰기",
     "dictationStop": "녹음 중지",
     "dictationTranscribing": "변환 중…",

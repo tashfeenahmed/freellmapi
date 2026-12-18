@@ -1044,6 +1044,8 @@
     "attachFailed": "Kunne ikke lese {name}.",
     "noVisionBadge": "Ingen bilder",
     "visionWarning": "{model} godtar ikke bilder. Velg en modell med bildeinput eller Auto.",
+    "payloadWarning": "Denne forespørselen er {size} av de {limit} serveren godtar. Start en ny samtale snart — vedlagte bilder sendes på nytt hver gang.",
+    "payloadBlocked": "Ikke sendt: denne forespørselen er {size}, og serveren godtar maksimalt {limit}. Bilder fra tidligere meldinger sendes på nytt med hver melding, så en lang samtale med vedlegg vokser forbi grensen. Start en ny samtale, eller fjern vedlegg, for å fortsette.",
     "dictate": "Dikter",
     "dictationStop": "Stopp opptak",
     "dictationTranscribing": "Transkriberer…",

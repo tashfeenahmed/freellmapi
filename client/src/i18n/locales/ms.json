@@ -1044,6 +1044,8 @@
     "attachFailed": "Tidak dapat membaca {name}.",
     "noVisionBadge": "Tiada imej",
     "visionWarning": "{model} tidak menerima imej. Pilih model yang menyokong imej atau Auto.",
+    "payloadWarning": "Permintaan ini bersaiz {size} daripada {limit} yang diterima pelayan. Mulakan perbualan baharu segera — imej yang dilampirkan dihantar semula setiap pusingan.",
+    "payloadBlocked": "Tidak dihantar: permintaan ini bersaiz {size} dan pelayan menerima paling banyak {limit}. Imej daripada pusingan terdahulu dihantar semula bersama setiap mesej, jadi perbualan panjang berlampiran melepasi had. Mulakan perbualan baharu, atau buang lampiran, untuk meneruskan.",
     "dictate": "Dikte",
     "dictationStop": "Hentikan rakaman",
     "dictationTranscribing": "Mentranskripsi…",

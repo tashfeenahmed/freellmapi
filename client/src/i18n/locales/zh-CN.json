@@ -1044,6 +1044,8 @@
     "attachFailed": "无法读取 {name}。",
     "noVisionBadge": "不支持图像",
     "visionWarning": "{model} 不接受图像。请选择视觉模型或「自动」。",
+    "payloadWarning": "此请求为 {size}，服务器上限为 {limit}。请尽快开始新对话——已附加的图片会在每一轮重新发送。",
+    "payloadBlocked": "未发送：此请求为 {size}，而服务器最多接受 {limit}。较早轮次的图片会随每条消息重新发送，因此带附件的长对话会超出上限。请开始新对话或移除附件以继续。",
     "dictate": "语音输入",
     "dictationStop": "停止录音",
     "dictationTranscribing": "正在转写…",

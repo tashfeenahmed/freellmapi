@@ -1044,6 +1044,8 @@
     "attachFailed": "Nepavyko perskaityti failo {name}.",
     "noVisionBadge": "Be vaizdų",
     "visionWarning": "Modelis {model} nepriima vaizdų. Pasirinkite vaizdo įvestį palaikantį modelį arba Auto.",
+    "payloadWarning": "Ši užklausa yra {size} iš {limit}, kurį priima serveris. Greitai pradėkite naują pokalbį — pridėti vaizdai siunčiami iš naujo kiekvieną kartą.",
+    "payloadBlocked": "Neišsiųsta: ši užklausa yra {size}, o serveris priima daugiausia {limit}. Ankstesnių žinučių vaizdai siunčiami iš naujo su kiekviena žinute, todėl ilgas pokalbis su priedais išauga už ribos. Norėdami tęsti, pradėkite naują pokalbį arba pašalinkite priedus.",
     "dictate": "Diktuoti",
     "dictationStop": "Stabdyti įrašymą",
     "dictationTranscribing": "Transkribuojama…",
