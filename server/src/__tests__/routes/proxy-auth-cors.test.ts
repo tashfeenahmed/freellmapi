@@ -109,4 +109,15 @@ describe('Proxy authentication and CORS', () => {
     expect(status).toBe(200);
     expect(headers.get('access-control-allow-origin')).toBe('http://localhost:5173');
   });
+
+  it('allows the keyrig local dev origins through CORS', async () => {
+    for (const origin of ['http://localhost:5199', 'http://127.0.0.1:5199']) {
+      const { status, headers } = await request(app, 'GET', '/api/ping', undefined, {
+        Origin: origin,
+      });
+
+      expect(status).toBe(200);
+      expect(headers.get('access-control-allow-origin')).toBe(origin);
+    }
+  });
 });

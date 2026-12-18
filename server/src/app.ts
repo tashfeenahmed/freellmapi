@@ -60,6 +60,10 @@ const DEFAULT_DASHBOARD_ORIGINS = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://[::1]:5173',
+  // keyrig local dev server (Vite, fixed port). A browser page from keyrig
+  // calls FreeLLMAPI directly, so its origin must be allowed by default.
+  'http://localhost:5199',
+  'http://127.0.0.1:5199',
 ];
 
 // SHA-256 of the inline theme/direction bootstrap in client/index.html, which
