@@ -70,6 +70,7 @@ import {
   isMethodNotAllowedError,
   isHostConnectionError,
   isKeyScopedFailure,
+  modelRetirementSignal,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
@@ -503,6 +504,41 @@ export function resetEmptyCompletionStreaks(): void {
   emptyCompletionStreaks.clear();
 }
 
+// ── Repeated model_not_found streak (issue #2402) ─────────────────────────────
+// A removed model whose 404 carries no end-of-life or "gone" wording produces
+// no retirement signal (modelRetirementSignal → null), so nothing persists:
+// the model is skipped for one request, benched ~90s by the transient ladder,
+// and routed again on the next request, forever. Count consecutive
+// model_not_found answers on one route, streak-bounded like the truncation
+// streak (#1218); at the limit, bench the route for a full day. The bench is a
+// 'heuristic' cooldown, so the cooldown-probe job can lift it after about half
+// its life (~12h) — but that probe only validates the KEY (its /models
+// listing); it does not check that this model answers. A model that is still
+// missing re-benches after 3 more misses. The bench also expires on its own.
+// Definitive/probable retirement signals own the worded cases and never feed
+// this streak.
+export const MODEL_NOT_FOUND_STREAK_LIMIT = 3;
+// A day, not the ladder's minutes: the reporter's dead models were re-paying a
+// round trip on EVERY request (#2402).
+export const MODEL_NOT_FOUND_BENCH_MS = 24 * 60 * 60 * 1000;
+const modelNotFoundStreaks = new Map<string, number>(); // "platform:modelId:keyId"
+
+export function resetModelNotFoundStreaks(): void {
+  modelNotFoundStreaks.clear();
+}
+
+/** OpenRouter-style 404s that are about the REQUEST's shape or the account's
+ *  policy, not the model being gone: "No endpoints found that support tool
+ *  use", "... that support image input", "... that can handle the requested
+ *  parameters", "... matching your data policy". A client that always sends
+ *  tools would otherwise bench a model that serves plain chat perfectly.
+ *  Narrow on purpose: "No endpoints found for <model>" is the delisted /
+ *  moved-to-paid wording (#2402's actual symptom on OpenRouter) and must
+ *  keep feeding the streak. */
+function isRequestShapeNotFoundError(err: any): boolean {
+  return /no endpoints found (?:that|matching)\b/i.test(String(err?.message ?? ''));
+}
+
 /** Drop every model's sliding failure window. Module state outlives a test
  *  case, so without this a case inherits the previous one's failure counts and
  *  trips the threshold early — clearing `rate_limit_cooldowns` alone does not
@@ -737,6 +773,24 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
     // cooldown ladder is already handling whatever that is.
     truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
   }
+  // Repeated bare model_not_found (#2402): streak-bounded bench, see the
+  // constants block above. Only wordless 404s feed it — a 410 or a worded
+  // 404 is already owned by the retirement path, and a request-shape 404
+  // (OpenRouter's "No endpoints found that support tool use" family) is a
+  // fact about the request, not about the model being gone.
+  if (isModelNotFoundError(err) && !modelRetirementSignal(err) && !isRequestShapeNotFoundError(err)) {
+    const nk = `${route.platform}:${route.modelId}:${route.keyId}`;
+    const streak = (modelNotFoundStreaks.get(nk) ?? 0) + 1;
+    if (streak >= MODEL_NOT_FOUND_STREAK_LIMIT) {
+      modelNotFoundStreaks.delete(nk);
+      setCooldown(route.platform, route.modelId, route.keyId, MODEL_NOT_FOUND_BENCH_MS, 'heuristic');
+      console.warn(`[FallbackLoop] ${route.platform} ${route.modelId} key ${route.keyId}: ${streak} consecutive model_not_found answers — benching the route for ${Math.round(MODEL_NOT_FOUND_BENCH_MS / 3_600_000)}h`);
+    } else {
+      modelNotFoundStreaks.set(nk, streak);
+    }
+  } else {
+    modelNotFoundStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
+  }
   // A 400 "bad request" answer to a request that carries `tools` is how a
   // model that does not really support tool calling shows up (#1230). The 90s
   // transient cooldown above forgets it, so remember it per model+endpoint;
@@ -874,6 +928,9 @@ export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: numbe
   // A served request is the strongest evidence the route's edge is alive:
   // the truncated-stream streak (#1218) starts over too.
   truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
+  // And so does the repeated-model_not_found streak (#2402): the route just
+  // served this exact model, so it is not missing.
+  modelNotFoundStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
   // A served request is the strongest possible evidence the model works, so
   // clear any model-level failure streak that could bench it later.
   clearModelFailure(route);
