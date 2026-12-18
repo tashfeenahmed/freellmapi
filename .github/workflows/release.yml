@@ -1,0 +1,108 @@
+name: CLI release
+
+# Builds the `freellmapi` CLI package (npm tarball) and attaches it to a GitHub
+# Release for the tag. cli-release.yml publishes the same version to npm on main
+# pushes (trusted publishing, OIDC); this job owns the GitHub Release page +
+# tarball asset so a version tag produces a release users can download from.
+#
+# Triggers:
+#   - push tags 'v*.*.*'   build + create/publish the release
+#   - workflow_dispatch    manual run
+#
+# Auth: GITHUB_TOKEN (contents: write) for creating the release and uploading
+# the asset. No registry secrets are needed here — npm publish is owned by
+# cli-release.yml via OIDC.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build CLI + create release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # #948-style guard: the tag must match the CLI package version so the
+      # tarball and the release stay in sync (desktop-release.yml does the same
+      # check for desktop/package.json).
+      - name: Verify CLI version matches the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./cli/package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=cli/package.json::cli/package.json is $VERSION, so the tarball would be stamped $VERSION, but the tag is $GITHUB_REF_NAME. Bump cli/package.json (and cli/package-lock.json) to ${GITHUB_REF_NAME#v}, then move the tag."
+            exit 1
+          fi
+          echo "cli/package.json $VERSION matches tag $GITHUB_REF_NAME."
+
+      - name: Build the CLI
+        run: npm run build -w cli
+
+      - name: Pack the npm tarball
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARBALL=$(cd cli && npm pack --silent --pack-destination "$RUNNER_TEMP")
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+          echo "tarball-path=$RUNNER_TEMP/$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Create the GitHub Release (draft)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME already exists — leaving it as the author left it"
+            exit 0
+          fi
+          printf '# %s\n\nBuilt from %s. See the CHANGELOG for details.\n' \
+            "$GITHUB_REF_NAME" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          echo "created draft release $GITHUB_REF_NAME"
+
+      - name: Attach the npm tarball to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "${{ steps.pack.outputs.tarball-path }}" --clobber
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)"
+          if [ "$draft" = "true" ]; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+            echo "published $GITHUB_REF_NAME"
+          else
+            echo "already published; nothing to do"
+          fi
