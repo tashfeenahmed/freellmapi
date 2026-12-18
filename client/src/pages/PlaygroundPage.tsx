@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, type ApiError } from '@/lib/api'
 import { buildModelOptions } from '@/lib/model-groups'
 import type { Chain } from '@/components/chain-manager'
 import { Markdown } from '@/components/markdown'
@@ -33,6 +33,7 @@ import {
 import { readChatStream } from '@/lib/playground-stream'
 import { rememberStoredImages, resolveImagesForRequest } from '@/lib/playground-attachments'
 import { ChatImage } from '@/components/playground/chat-image'
+import { copyText } from '@/lib/clipboard'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
 import { LiquidComposer } from '@/components/playground/liquid-composer'
@@ -335,6 +336,11 @@ export default function PlaygroundPage() {
   // Memoised create, so two saves racing at the start of a conversation (a
   // fast first answer and a quick second question) cannot mint two rows.
   const createRef = useRef<Promise<number | null> | null>(null)
+  // Bumped every time the transcript on screen is replaced — a switch, a new
+  // conversation, a clear. A save reports on the transcript it was saving, so
+  // a rejection that lands after the switch must not raise (or clear) the
+  // banner over whatever is on screen by then.
+  const conversationGenerationRef = useRef(0)
 
   const { data: conversations = [] } = useQuery<ConversationSummary[]>({
     queryKey: ['playground-conversations'],
@@ -348,6 +354,12 @@ export default function PlaygroundPage() {
     queryKey: ['unified-key'],
     queryFn: () => apiFetch('/api/settings/api-key'),
   })
+
+  // Set when a save was REFUSED or failed, and cleared only by a save that
+  // succeeds. The transcript on screen is never touched: a conversation that
+  // cannot be stored is still a conversation, and silently dropping the save
+  // (the old behaviour) lost it on the next reload with nothing said.
+  const [saveError, setSaveError] = useState<{ tooLarge: boolean; reason: string } | null>(null)
 
   // Speech-to-text for the composer's mic: which transcription models can
   // route right now, and which one the user asked for (Auto by default,
@@ -523,6 +535,21 @@ export default function PlaygroundPage() {
   // setMessages on an unmounted tree (and hold the socket open).
   useEffect(() => () => abortRef.current?.abort(), [])
 
+  // While a save is failing, the transcript lives only in this tab: a reload
+  // loses it for good. Browsers show their own generic wording here (the
+  // string is ignored), so the banner carries the explanation and this is just
+  // the stop sign. Registered only while there is something to lose, so a
+  // normally-saving conversation never interrupts a reload.
+  useEffect(() => {
+    if (saveError === null) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [saveError])
+
   // Adopt a conversation the server just handed back as the one this page is
   // writing to, and remember it for the next reload.
   const adoptConversation = (id: number, title: string) => {
@@ -532,11 +559,20 @@ export default function PlaygroundPage() {
     writeActiveConversationId(id)
   }
 
-  // A failed save never costs you the answer on screen, but it must not be
-  // silent either: without this toast the chat looks saved until a reload.
-  const reportSaveFailure = (err: unknown) => {
-    console.error('[playground] could not save the conversation', err)
-    toast.error(t('playground.saveFailed'))
+  // A refused or failed save, turned into the banner's content. Supersedes the
+  // toast #2408 raised here: a toast is gone in four seconds, while the thing
+  // it reports — a transcript that exists only in this tab — lasts until the
+  // page is left. The server's
+  // own message is shown verbatim: it already names the actual size and the
+  // actual cap ("Conversation is too large to save (3104 KB; the limit is
+  // 2048 KB)"), which beats anything this page could restate — and it stays
+  // correct if the cap ever moves.
+  const noteSaveFailure = (err: unknown) => {
+    const apiError = err as ApiError | undefined
+    setSaveError({
+      tooLarge: apiError?.code === 'conversation_too_large',
+      reason: apiError?.message || t('common.unknownError'),
+    })
   }
 
   // The id to save into, creating the row on the first message. Returns null
@@ -545,6 +581,7 @@ export default function PlaygroundPage() {
   const conversationIdFor = (msgs: ChatMessage[]): Promise<number | null> => {
     if (conversationIdRef.current !== null) return Promise.resolve(conversationIdRef.current)
     if (!createRef.current) {
+      const generation = conversationGenerationRef.current
       const pending: Promise<number | null> = createConversation({
         title: autoTitle(msgs),
         messages: toStoredMessages(msgs),
@@ -564,8 +601,11 @@ export default function PlaygroundPage() {
         .catch(err => {
           // Let the next completed exchange try again rather than wedging the
           // page on one bad request.
+          // Only if nothing newer took the slot: "new chat" clears it, and a
+          // late failure must not wipe a create the user has since started.
           if (createRef.current === pending) createRef.current = null
-          reportSaveFailure(err)
+          console.error('[playground] could not create the conversation', err)
+          if (conversationGenerationRef.current === generation) noteSaveFailure(err)
           return null
         })
       createRef.current = pending
@@ -575,12 +615,16 @@ export default function PlaygroundPage() {
 
   // Save the whole conversation — transcript, title, model, system prompt — in
   // one PUT. Called when a response FINISHES (never per delta) and on
-  // rename/clear. A failure is reported in a toast: the transcript on screen
-  // stays, and the next exchange tries the save again.
+  // rename/clear. A failure raises the banner: the transcript on screen stays,
+  // and the next exchange tries the save again.
   //
   // `target` is the row a send was bound to when it STARTED. A reply always
   // saves there, never into whatever conversation is open by the time it lands.
   const persistConversation = async (msgs: ChatMessage[], target?: Promise<number | null>) => {
+    // Captured before the first await: everything below reports on THIS
+    // transcript, which the user may have navigated away from by the time the
+    // server answers.
+    const generation = conversationGenerationRef.current
     const id = await (target ?? conversationIdFor(msgs))
     if (id === null) return
     try {
@@ -595,9 +639,13 @@ export default function PlaygroundPage() {
       // The server now stores this turn's images; later saves send references.
       rememberStoredImages(msgs, saved.messages)
       if (conversationIdRef.current === id) titleRef.current = saved.title
+      // Only a save that actually landed clears the banner, so the page never
+      // implies a conversation is stored when the last write was refused.
+      if (conversationGenerationRef.current === generation) setSaveError(null)
       refreshConversations()
     } catch (err) {
-      reportSaveFailure(err)
+      console.error('[playground] could not save the conversation', err)
+      if (conversationGenerationRef.current === generation) noteSaveFailure(err)
     }
   }
 
@@ -613,8 +661,19 @@ export default function PlaygroundPage() {
     writeActiveConversationId(null)
     setMessages([])
     setAttachments([])
+    setSaveError(null)
+    conversationGenerationRef.current += 1
     followRef.current = true
   }
+
+  /**
+   * Gate for anything that replaces the on-screen transcript. A conversation
+   * whose last save was refused exists ONLY in this tab, and the flush on the
+   * way out will be refused for the same reason — so leaving really does
+   * discard it. Ask first instead of losing it to a sidebar click.
+   */
+  const confirmDiscardUnsaved = (): boolean =>
+    saveError === null || window.confirm(t('playground.notSavedDiscardConfirm'))
 
   // Save whatever is on screen before it goes away — leaving a conversation
   // mid-stream should keep the part that had already arrived. The last
@@ -632,6 +691,11 @@ export default function PlaygroundPage() {
     createRef.current = null
     setMessages(conversation.messages)
     setAttachments([])
+    // The conversation now on screen came FROM the server, so whatever was
+    // wrong with saving the last one does not apply to it — and the flush on
+    // the way out must not report back onto it either.
+    setSaveError(null)
+    conversationGenerationRef.current += 1
     pickModel(conversation.model ?? 'auto')
     updateSystemPrompt(conversation.systemPrompt ?? '')
     adoptConversation(conversation.id, conversation.title)
@@ -641,6 +705,7 @@ export default function PlaygroundPage() {
 
   const handleSelectConversation = (id: number) => {
     if (id === conversationIdRef.current) return
+    if (!confirmDiscardUnsaved()) return
     flushCurrentConversation()
     openConversation(id).catch(err => {
       console.error('[playground] could not open the conversation', err)
@@ -652,6 +717,7 @@ export default function PlaygroundPage() {
   // "New conversation" and "Clear" are the same move now: bank the current
   // transcript, then start with a blank one. The old chat stays in the sidebar.
   const handleNewConversation = () => {
+    if (!confirmDiscardUnsaved()) return
     flushCurrentConversation()
     resetConversationState()
     inputRef.current?.focus()
@@ -885,6 +951,18 @@ export default function PlaygroundPage() {
 
   const removeAttachment = (id: string) => setAttachments(prev => prev.filter(a => a.id !== id))
 
+  // Text only: the thumbnails on screen are not part of this, and the banner
+  // says so by calling it a transcript rather than a backup.
+  const copyTranscript = () => {
+    const transcript = messages
+      .map(m => `${m.role === 'user' ? '## You' : '## Assistant'}\n\n${m.content}`)
+      .join('\n\n')
+    void copyText(transcript).then(ok => {
+      if (ok) toast.success(t('playground.notSavedCopied'))
+      else toast.error(t('playground.notSavedCopyFailed'))
+    })
+  }
+
   const handleSend = async () => {
     const text = input.trim()
     if ((!text && attachments.length === 0) || loading) return
@@ -897,6 +975,7 @@ export default function PlaygroundPage() {
       ...(pendingImages.length > 0 ? { images: pendingImages } : {}),
     }
     const newMessages = [...messages, userMsg]
+
     // Your own message always brings the transcript back down, however far up
     // you had scrolled to read.
     followRef.current = true
@@ -1363,6 +1442,38 @@ export default function PlaygroundPage() {
             <div className="mb-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
               <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
               <span>{t('playground.visionWarning', { model: activeModelLabel })}</span>
+            </div>
+          )}
+          {/* A conversation the server would not store. Sticky until a save
+              succeeds: this used to be a console.error, so the transcript
+              simply vanished on the next reload with nothing said. */}
+          {saveError && (
+            <div
+              role="alert"
+              className="mb-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+            >
+              <div className="flex items-start gap-1.5">
+                <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">{t('playground.notSavedTitle')}</p>
+                  {/* The size refusal arrives already explaining itself, with
+                      the real numbers in it; anything else gets a prefix that
+                      says where the failure came from. */}
+                  <p className="text-destructive/90">
+                    {saveError.tooLarge
+                      ? saveError.reason
+                      : t('playground.notSavedFailed', { reason: saveError.reason })}
+                  </p>
+                  <p className="text-destructive/90">{t('playground.notSavedKeep')}</p>
+                  <button
+                    type="button"
+                    onClick={copyTranscript}
+                    className="font-medium underline underline-offset-2 hover:no-underline"
+                  >
+                    {t('playground.notSavedCopy')}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
           <input
