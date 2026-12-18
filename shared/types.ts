@@ -290,6 +290,10 @@ export type Platform =
   // every call 401s. Catalog rows land after community testing confirms
   // per-model behavior (#581).
   | 'modelscope'
+  // ModelScope International (modelscope.ai) — international sister site of
+  // modelscope.cn with key prefix 'ms-' and base URL api-inference.modelscope.ai/v1.
+  // Reuses ModelScope validation logic (chat completion probe) against intl endpoint.
+  | 'modelscope-intl'
   // ── Chinese domestic providers (#922/#923/#924) ────────────────────────────
   // All four need Chinese real-name verification (实名认证) on the cloud account
   // before a key will serve traffic, the same wall ModelScope hits above.

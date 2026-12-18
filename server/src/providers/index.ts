@@ -16,6 +16,7 @@ import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
 import { AIHordeProvider } from './aihorde.js';
 import { ModelScopeProvider } from './modelscope.js';
+import { ModelScopeIntlProvider } from './modelscope-intl.js';
 import { PollinationsProvider } from './pollinations.js';
 import { ZhipuProvider } from './zhipu.js';
 import { PuterProvider } from './puter.js';
@@ -683,6 +684,11 @@ register(new OpenAICompatProvider({
 // retired ids out of the catalog instead; the quota-header path in
 // provider-quota.ts keys on response headers, never on that message text.
 register(new ModelScopeProvider());
+
+// ModelScope International (modelscope.ai) — international sister site of
+// modelscope.cn with key prefix 'ms-' and base URL api-inference.modelscope.ai/v1.
+// Reuses ModelScope validation logic (chat completion probe) against intl endpoint.
+register(new ModelScopeIntlProvider());
 
 // ── Chinese domestic providers (#922/#923/#924) ─────────────────────────────
 // Plain OpenAI-compatible Bearer endpoints, so no dedicated provider class is
