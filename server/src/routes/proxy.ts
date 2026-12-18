@@ -2920,6 +2920,24 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           res.write(frame);
         };
 
+        // Opt-in compatibility mode: close a text-only interrupted stream as
+        // a valid truncated completion. Never do this with buffered tool calls,
+        // because that could expose an incomplete invocation as a finished turn.
+        const finishMidstreamGracefully = (): boolean => {
+          if (
+            process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE !== '1'
+            || !headerSent
+            || totalOutputTokens <= 0
+            || toolCallAcc.entries().length > 0
+          ) return false;
+          writeChunk(mkChunk({}, 'length'));
+          try {
+            res.write('data: [DONE]\n\n');
+            res.end();
+          } catch { /* socket gone */ }
+          return true;
+        };
+
         try {
           const gen = route.provider.streamChatCompletion(
             route.apiKey, outboundMessages, route.modelId,
@@ -2949,8 +2967,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               const msg = anyChunk.error.message ?? JSON.stringify(anyChunk.error).slice(0, 200);
               if (!headerSent) throw new Error(`in-band provider error from ${route.displayName}: ${msg}`);
               console.error(`[Proxy] In-band error frame from ${route.displayName} mid-stream:`, msg);
-              writeChunk({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(String(msg))}`, type: 'stream_error' } });
-              try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
+              if (!finishMidstreamGracefully()) writeChunk({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(String(msg))}`, type: 'stream_error' } });
+              if (!res.writableEnded) try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
               traceRouteEvent('Proxy', {
                 event: 'fail',
                 requestId: requestGroupId,
@@ -3289,7 +3307,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
             const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            writeOpenAiSseError(res, payload);
+            if (!finishMidstreamGracefully()) writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,
