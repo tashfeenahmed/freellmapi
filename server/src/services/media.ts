@@ -727,7 +727,7 @@ async function callImageProvider(
           body: JSON.stringify(body),
         };
       }
-      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512) };
+      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512), inputImages: Math.min(p.inputImages?.length ?? 0, 4) };
       const r = await meterCloudflare(`${accountId}:${token}`, row.model_id, imageUsage,
         () => mediaFetch(url, 'cloudflare', 'image', init), () => imageUsage, capAsMediaError);
       // FLUX returns JSON { result: { image: <b64> } }; SDXL returns raw PNG bytes.
