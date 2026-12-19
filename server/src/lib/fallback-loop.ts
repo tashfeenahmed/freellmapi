@@ -65,6 +65,7 @@ import {
   isModelScopedOverloadError,
   isProviderMomentFailure,
   isContextTooLargeError,
+  isBodySizeLimitError,
   isTimeoutErrorText,
   isStreamTruncatedError,
   isMethodNotAllowedError,
@@ -605,6 +606,31 @@ function consumeSkipBenchExemption(route: RouteResult, err: any): boolean {
   return streak < EMPTY_COMPLETION_STREAK_LIMIT;
 }
 
+// Rule out the entrance a route came through for the rest of this request: for
+// a custom endpoint, every model row behind that relay (every relay shares the
+// one 'custom' platform id, so a platform-wide skip would take the healthy
+// relays with it); for a catalog platform, the whole provider, since it exposes
+// a single entrance. A custom row with no endpoint scope cannot name its relay,
+// so it skips only itself.
+function skipEntranceForRequest(route: RouteResult, state: FallbackState): void {
+  if (route.endpointScope) {
+    // The row that just failed is always skipped, even when the listing below
+    // comes back empty (row deleted mid-request) or the DB read fails.
+    state.skipModels.add(route.modelDbId);
+    try {
+      const sameRelay = getDb().prepare('SELECT id FROM models WHERE platform = ? AND endpoint_scope = ?')
+        .all(route.platform, route.endpointScope) as { id: number }[];
+      for (const row of sameRelay) state.skipModels.add(row.id);
+    } catch (dbErr: any) {
+      console.warn(`[FallbackLoop] could not list ${route.platform} models for endpoint ${route.endpointScope}: ${dbErr?.message ?? dbErr}`);
+    }
+  } else if (route.platform === 'custom') {
+    state.skipModels.add(route.modelDbId);
+  } else {
+    state.skipPlatforms.add(route.platform);
+  }
+}
+
 /**
  * Apply the full per-key failure bookkeeping shared by every surface after a
  * retryable failure:
@@ -686,7 +712,9 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // Groq shape, and the github limit-only case), so behavior is unchanged
   // when there's nothing to latch. Max wins so a smaller later reading of
   // the same request can't drop the estimate.
-  if (isContextTooLargeError(err) || isProviderBadRequestError(err)) {
+  // A byte cap on the body (#2489) measured no tokens: a "Requested N bytes"
+  // must never be read as a token count.
+  if ((isContextTooLargeError(err) || isProviderBadRequestError(err)) && !isBodySizeLimitError(err)) {
     const reported = parseProviderReportedSize(route.platform, err?.message);
     if (reported != null) {
       const field = reported.kind === 'input' ? 'observedInputTokens' : 'observedTotalTokens';
@@ -723,22 +751,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // or the rest of the pool — keeping the relay out of the NEXT request is
   // endpoint-level cooling, a separate follow-up.
   if (isMethodNotAllowedError(err)) {
-    if (route.endpointScope) {
-      // The row that just failed is always skipped, even when the listing below
-      // comes back empty (row deleted mid-request) or the DB read fails.
-      state.skipModels.add(route.modelDbId);
-      try {
-        const sameRelay = getDb().prepare('SELECT id FROM models WHERE platform = ? AND endpoint_scope = ?')
-          .all(route.platform, route.endpointScope) as { id: number }[];
-        for (const row of sameRelay) state.skipModels.add(row.id);
-      } catch (dbErr: any) {
-        console.warn(`[FallbackLoop] could not list ${route.platform} models for endpoint ${route.endpointScope}: ${dbErr?.message ?? dbErr}`);
-      }
-    } else if (route.platform === 'custom') {
-      state.skipModels.add(route.modelDbId);
-    } else {
-      state.skipPlatforms.add(route.platform);
-    }
+    skipEntranceForRequest(route, state);
     return true;
   }
   // An adapter's own "cannot serve this" rejection (#1876: Gizmo asked for
@@ -757,6 +770,11 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // turn (Claude Code ships ~16k tokens of tool schemas) sink every small-TPM
   // model it touched, so later ordinary requests found the pool rate limited.
   if (isContextTooLargeError(err)) {
+    // A byte cap on the body (#2489: "Request body exceeds 512KB") belongs to
+    // the entrance, which refuses the same bytes for every model behind it, so
+    // rule the whole entrance out instead of walking its models one hop each.
+    // The window learner below ignores it: the model never read the prompt.
+    if (isBodySizeLimitError(err)) skipEntranceForRequest(route, state);
     learnLimitFromError(route.modelDbId, err);
     const refusedTokens = Math.max(state.estimatedTotalTokens ?? 0, state.observedTotalTokens ?? 0, state.observedInputTokens ?? 0);
     learnContextWindowFromError(route.modelDbId, err, refusedTokens > 0 ? refusedTokens : undefined);
