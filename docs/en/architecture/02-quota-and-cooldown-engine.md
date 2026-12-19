@@ -57,7 +57,7 @@ Some providers enforce **one quota across the whole account**, not per model:
 
 `inferQuotaPoolKey(platform, modelId)` → string like `openrouter::free`, `google::project`, `nvidia::credit-pool`. Used by analytics and routing to attribute usage to the correct shared bucket.
 
-- Per-platform `inferPoolForPlatform()` maps each platform to its pool key shape. Aggregators with a single shared free pool (`routeway`, `bazaarlink`, `unorouter`, `orcarouter`, `xkiro`, `anyapi`, `navy`, `nara`, `sealion`, `aion`, `requesty`) get one pool; `openrouter` distinguishes `:free` from `:account`; others default to `::account` or `::<modelId>`.
+- Per-platform `inferPoolForPlatform()` maps each platform to its pool key shape. Aggregators with a single shared free pool (`routeway`, `bazaarlink`, `unorouter`, `orcarouter`, `xkiro`, `anyapi`, `navy`, `nara`, `sealion`, `aion`, `requesty`, `vercel`) get one pool; `openrouter` distinguishes `:free` from `:account`; others default to `::account` or `::<modelId>`.
 - `isSharedPool(platform)` (internal) is true for platforms that enforce one quota across the whole account. The `least-remaining` key selection separately skips models whose pool key ends in `::account`, since every key reports the same number.
 - `provider-quota.ts` also exposes `getKeyQuotaHeadroom(platform)` → a cached, platform-filtered read of `provider_quota_state` (5s TTL, confidence ≥ 0.7 floor, expired windows treated as full) that the router's `least-remaining` strategy reads to rank keys by remaining budget.
 

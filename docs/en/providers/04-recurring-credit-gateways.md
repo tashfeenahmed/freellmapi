@@ -75,3 +75,25 @@ Sources: [Inferbase pricing](https://inferbase.ai/pricing),
 [SimpleLLM API](https://simplellm.eu/docs/),
 [SimpleLLM limits](https://simplellm.eu/docs/reference/getRateLimit.html),
 [ElectronHub embeddings](https://docs.electronhub.ai/api-reference/embeddings).
+
+## Vercel AI Gateway
+
+Added December 10, 2026. `vercel` uses the stock `OpenAICompatProvider` at
+`https://ai-gateway.vercel.sh/v1`; model rows arrive only through the signed
+catalog. `GET /v1/models` is public (200 without a key; 532 rows including 28
+embedding models on 2026-12-10), so key validation probes `GET /v1/credits`,
+which 401s for a missing or invalid key.
+
+| Provider ID | Base URL | Key-validation endpoint | Free-plan funding |
+| --- | --- | --- | --- |
+| `vercel` | `https://ai-gateway.vercel.sh/v1` | `GET /v1/credits` | Every team has a free tier covering a subset of the catalog at lower per-model limits (429 on cap, retry after a short wait) with **$5/month included**; the credit starts on the first request and stops applying once credits are purchased (pricing page last updated 2026-11-13). |
+
+Import `VERCEL_API_KEY` or `AI_GATEWAY_API_KEY`, or select the provider on the
+Keys page. Embeddings use `/v1/embeddings` and share the same account credit;
+no embedding rows are bundled into migrations. Errors follow
+`{ error: { message, type, param, code } }`: 401 is an authentication failure,
+402 means no positive balance or the budget is reached, and 429 is a rate limit.
+
+Sources: [Vercel AI Gateway pricing](https://vercel.com/docs/ai-gateway/pricing),
+[rate limits](https://vercel.com/docs/ai-gateway/rate-limits),
+[authentication](https://vercel.com/docs/ai-gateway/authentication).

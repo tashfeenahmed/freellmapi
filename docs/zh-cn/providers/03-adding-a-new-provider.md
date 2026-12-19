@@ -2,7 +2,7 @@
 
 # 添加新提供方
 
-一篇贡献者走查，与现有 105 个内置平台的接入方式如出一辙。阅读时请把 [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 放在手边——它既是注册表，也是各平台取舍判断的最好文档。
+一篇贡献者走查，与现有 111 个内置平台的接入方式如出一辙。阅读时请把 [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 放在手边——它既是注册表，也是各平台取舍判断的最好文档。
 
 ## 1. 声明平台
 

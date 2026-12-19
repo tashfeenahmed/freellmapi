@@ -6,6 +6,9 @@ import { isRetryableError } from '../../lib/error-classify.js';
 const gateways = [
   { platform: 'electronhub', base: 'https://api.electronhub.ai/v1', validate: 'https://api.electronhub.ai/v1/user/me' },
   { platform: 'experiential', base: 'https://api.experientiallabs.ai/v1', validate: 'https://api.experientiallabs.ai/v1/models' },
+  // /v1/models answers 200 without a key, so Vercel validates against the
+  // authenticated /v1/credits balance endpoint instead.
+  { platform: 'vercel', base: 'https://ai-gateway.vercel.sh/v1', validate: 'https://ai-gateway.vercel.sh/v1/credits' },
 ] as const;
 
 function completion(content = 'OK') {

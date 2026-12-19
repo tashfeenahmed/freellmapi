@@ -101,6 +101,8 @@ describe('key parser', () => {
     expect(detectPlatform('NARAROUTER_')).toBe('nara');
     expect(detectPlatform('AIONLABS_')).toBe('aion');
     expect(detectPlatform('REQUESTY_')).toBe('requesty');
+    expect(detectPlatform('VERCEL_')).toBe('vercel');
+    expect(detectPlatform('AI_GATEWAY_')).toBe('vercel');
     expect(detectPlatform('NAVYAI_')).toBe('navy');
     expect(detectPlatform('SEALION_')).toBe('sealion');
     expect(detectPlatform('ORCAROUTER_')).toBe('orcarouter');
@@ -144,6 +146,9 @@ describe('key parser', () => {
     expect(AUTH_JSON_PROVIDER_MAP['bynara']).toBe('nara');
     expect(AUTH_JSON_PROVIDER_MAP['aion-labs']).toBe('aion');
     expect(AUTH_JSON_PROVIDER_MAP['requesty']).toBe('requesty');
+    expect(AUTH_JSON_PROVIDER_MAP['vercel']).toBe('vercel');
+    expect(AUTH_JSON_PROVIDER_MAP['ai-gateway']).toBe('vercel');
+    expect(AUTH_JSON_PROVIDER_MAP['ai_gateway']).toBe('vercel');
     expect(AUTH_JSON_PROVIDER_MAP['api-navy']).toBe('navy');
     expect(AUTH_JSON_PROVIDER_MAP['sea-lion']).toBe('sealion');
     expect(AUTH_JSON_PROVIDER_MAP['orca-router']).toBe('orcarouter');
