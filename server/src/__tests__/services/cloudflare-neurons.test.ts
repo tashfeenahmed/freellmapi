@@ -82,6 +82,18 @@ describe('neuronsFor', () => {
     expect(unknown).toBeGreaterThanOrEqual(neuronsFor('@cf/zai-org/glm-5.3', { inputTokens: 1000, outputTokens: 1000 }));
     expect(neuronsFor('@cf/new/image-model', {})).toBe(1000);
   });
+
+  // Expected values come from the per-unit neuron column of Cloudflare's pricing page.
+  it.each([
+    ['flux-1-schnell', { tiles: 4 }, 4 * 4.8 + 4 * 9.6],
+    ['flux-2-dev', { tiles: 4, inputImages: 1 }, 25 * (4 * 37.5 + 18.75)],
+    ['flux-2-klein-4b', { tiles: 4, inputImages: 2 }, 4 * 26.05 + 2 * 5.37],
+    ['flux-2-klein-9b', { tiles: 1 }, 1363.64],
+    ['flux-2-klein-9b', { tiles: 6, inputImages: 1 }, 1363.64 + 181.82 + 181.82],
+  ])('prices %s %j', (model, usage, expected) => {
+    const actual = neuronsFor(`@cf/black-forest-labs/${model}`, usage);
+    expect(Math.abs(actual - expected) / expected).toBeLessThan(0.01);
+  });
 });
 
 describe('startCloudflareCall ledger', () => {
@@ -282,6 +294,15 @@ describe('max_tokens reservation', () => {
     expect(() => startCloudflareCall(KEY_A1, SCOUT, { inputTokens: 100, maxOutputTokens: 8192 }, T0))
       .toThrow(CloudflareNeuronCapError);
     expect(isOnCooldown('cloudflare', SCOUT, a1)).toBe(true);
+  });
+
+  it('refuses a dear image without benching the account for cheaper models', () => {
+    process.env.CLOUDFLARE_DAILY_NEURON_CAP = '3000';
+    const a1 = insertKey(KEY_A1);
+    scoutRow();
+    expect(() => startCloudflareCall(KEY_A1, '@cf/black-forest-labs/flux-2-dev', { tiles: 4 }, T0))
+      .toThrow(CloudflareRequestTooLargeError);
+    expect(isOnCooldown('cloudflare', SCOUT, a1)).toBe(false);
   });
 
   it('calls in flight hold their reservation but never bench the account; settling frees the room', () => {
