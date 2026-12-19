@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronsUpDown, Check, Search } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Tooltip } from '@/components/tooltip'
@@ -64,12 +64,15 @@ export function ModelCombobox({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const listboxRef = useRef<HTMLDivElement>(null)
 
   const q = query.trim().toLowerCase()
   const filtered = q
     ? options.filter(o => `${o.label} ${o.sub ?? ''} ${o.value} ${(o.platforms ?? []).join(' ')}`.toLowerCase().includes(q))
     : options
   const triggerLabel = options.find(o => o.value === value)?.label ?? value
+  const activeOption = filtered[active]
+  const activeOptionId = activeOption ? `model-option-${activeOption.value}` : undefined
 
   function pick(v: string) {
     onSelect(v)
@@ -87,8 +90,16 @@ export function ModelCombobox({
     } else if (e.key === 'Enter' && filtered[active]) {
       e.preventDefault()
       pick(filtered[active].value)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setOpen(false)
     }
   }
+
+  useEffect(() => {
+    const el = listboxRef.current?.querySelector(`[id="${activeOptionId}"]`)
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [active, activeOptionId])
 
   return (
     <Popover
@@ -100,8 +111,13 @@ export function ModelCombobox({
       }}
     >
       <PopoverTrigger
+        role="combobox"
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid || undefined}
+        aria-expanded={open}
+        aria-controls="model-combobox-listbox"
+        aria-activedescendant={activeOptionId}
+        aria-autocomplete="list"
         className={
           triggerClassName ??
           'flex h-8 w-[260px] items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
@@ -126,19 +142,22 @@ export function ModelCombobox({
           />
         </div>
         {header}
-        <div className="max-h-72 overflow-y-auto p-1">
+        <div ref={listboxRef} id="model-combobox-listbox" role="listbox" className="max-h-72 overflow-y-auto p-1">
           {filtered.length === 0 ? (
             <div className="px-2 py-6 text-center text-xs text-muted-foreground">{emptyText}</div>
           ) : (
             filtered.map((o, i) => (
               <Fragment key={o.value}>
                 {o.group && o.group !== filtered[i - 1]?.group && (
-                  <div className="px-2 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <div className="px-2 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground" role="separator">
                     {o.group}
                   </div>
                 )}
                 <button
                   type="button"
+                  role="option"
+                  id={`model-option-${o.value}`}
+                  aria-selected={o.value === value}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o.value)}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground ${

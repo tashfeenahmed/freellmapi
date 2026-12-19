@@ -28,6 +28,7 @@ import { COMMAND_PALETTE_EVENT } from '@/components/command-palette-state'
 import { useI18n } from '@/i18n'
 import type { FallbackEntry } from '@/lib/routing'
 import { useTheme } from '@/theme-context'
+import { Dialog, DialogPopup, DialogClose } from '@/components/ui/dialog'
 
 interface Command {
   id: string
@@ -47,8 +48,8 @@ async function copyAndToast(value: string, success: string, failure: string) {
 }
 
 // Cmd+K / Ctrl+K palette: jump to any page or model, toggle theme, copy the
-// unified key or base URL. Zero-dep overlay; list is keyboard-driven
-// (arrows + Enter) with proper listbox semantics.
+// unified key or base URL. Uses @base-ui/react Dialog for proper focus trapping
+// and focus restoration on close.
 export function CommandPalette() {
   const { t } = useI18n()
   const { resolvedDark, setTheme } = useTheme()
@@ -59,6 +60,7 @@ export function CommandPalette() {
   const openRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   // Reset happens on show (not in an effect watching `open`): the palette
   // always opens blank with the first row active.
@@ -81,8 +83,6 @@ export function CommandPalette() {
         e.preventDefault()
         if (openRef.current) hide()
         else show()
-      } else if (e.key === 'Escape' && openRef.current) {
-        hide()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -189,10 +189,8 @@ export function CommandPalette() {
     el?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
-  if (!open) return null
-
   function runCommand(cmd: Command) {
-    hide()
+    setOpen(false)
     cmd.run()
   }
 
@@ -206,6 +204,9 @@ export function CommandPalette() {
     } else if (e.key === 'Enter' && filtered[active]) {
       e.preventDefault()
       runCommand(filtered[active])
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setOpen(false)
     }
   }
 
@@ -218,19 +219,8 @@ export function CommandPalette() {
   let flatIndex = -1
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/40 px-4 pt-[18vh] backdrop-blur-[2px]"
-      onMouseDown={e => {
-        if (e.target === e.currentTarget) hide()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('palette.title')}
-        className="w-full max-w-lg overflow-hidden rounded-2xl border bg-popover shadow-2xl animate-in fade-in zoom-in-95 duration-150"
-        onKeyDown={onListKeyDown}
-      >
+    <Dialog open={open} onOpenChange={setOpen} modal>
+      <DialogPopup maxWidth="max-w-lg" className="animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center gap-2.5 border-b px-3.5">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
@@ -290,7 +280,7 @@ export function CommandPalette() {
             )
           })}
         </div>
-      </div>
-    </div>
+      </DialogPopup>
+    </Dialog>
   )
 }

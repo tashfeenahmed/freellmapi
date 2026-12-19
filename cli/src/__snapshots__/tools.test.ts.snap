@@ -11,7 +11,7 @@ model: "openai/fast-coder"
 # freellmapi:end
 ",
       "format": "yaml",
-      "path": "/home/tester/.aider.conf.yml",
+      "path": "/home/tester/.aider.freellmapi.conf.yml",
       "sensitive": true,
     },
   ],
@@ -84,13 +84,20 @@ exports[`tool generators > setup-cline has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "providers": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.cline/data/settings/providers.json",
       "sensitive": true,
       "value": {
         "lastUsedProvider": "openai-compatible",
         "providers": {
-          "openai-compatible": {
+          "freellmapi": {
             "settings": {
               "apiKey": "freellmapi-test-key",
               "baseUrl": "http://localhost:3000/v1",
@@ -200,11 +207,11 @@ exports[`tool generators > setup-continue has stable golden output 1`] = `
   "files": [
     {
       "content": "# freellmapi:start
-name: FreeLLMAPI
+name: "FreeLLMAPI"
 version: 1.0.0
 schema: v1
 models:
-  - name: FreeLLMAPI
+  - name: "FreeLLMAPI"
     provider: openai
     model: "fast-coder"
     apiBase: "http://localhost:3000/v1"
@@ -237,6 +244,13 @@ exports[`tool generators > setup-crush has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "providers": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.config/crush/crush.json",
       "value": {
@@ -455,8 +469,15 @@ exports[`tool generators > setup-goose has stable golden output 1`] = `
       },
     },
     {
+      "arrays": {
+        "providers": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "content": "# freellmapi:start
-GOOSE_PROVIDER: freellmapi
+GOOSE_PROVIDER: "freellmapi"
 GOOSE_MODEL: "fast-coder"
 # freellmapi:end
 ",
@@ -512,13 +533,20 @@ exports[`tool generators > setup-kilo has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "provider": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.config/kilo/kilo.jsonc",
       "value": {
         "$schema": "https://app.kilo.ai/config.json",
-        "model": "openai-compatible/fast-coder",
+        "model": "freellmapi/fast-coder",
         "provider": {
-          "openai-compatible": {
+          "freellmapi": {
             "models": {
               "fast-coder": {
                 "limit": {
@@ -548,7 +576,7 @@ exports[`tool generators > setup-kilo has stable golden output 1`] = `
   ],
   "notes": [
     "Export FREELLMAPI_API_KEY before starting Kilo; global config is trusted for {env:…} expansion.",
-    "One-shot check: kilo run "Say hello" — openai-compatible/fast-coder is the default model.",
+    "One-shot check: kilo run "Say hello" — freellmapi/fast-coder is the default model.",
   ],
 }
 `;
@@ -557,6 +585,13 @@ exports[`tool generators > setup-mimo has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "provider": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.config/mimocode/config.json",
       "value": {
@@ -683,6 +718,13 @@ exports[`tool generators > setup-opencode has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "provider": {
+          "ownedBy": {
+            "name": "freellmapi",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.config/opencode/opencode.json",
       "sensitive": true,
@@ -814,6 +856,14 @@ exports[`tool generators > setup-qwen has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "modelProviders.openai.models": {
+          "ownedBy": {
+            "baseUrl": "http://localhost:3000/v1",
+            "envKey": "FREELLMAPI_API_KEY",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.qwen/settings.json",
       "value": {
@@ -821,7 +871,7 @@ exports[`tool generators > setup-qwen has stable golden output 1`] = `
           "name": "fast-coder",
         },
         "modelProviders": {
-          "openai": {
+          "freellmapi": {
             "models": [
               {
                 "baseUrl": "http://localhost:3000/v1",
@@ -847,7 +897,7 @@ exports[`tool generators > setup-qwen has stable golden output 1`] = `
         },
         "security": {
           "auth": {
-            "selectedType": "openai",
+            "selectedType": "freellmapi",
           },
         },
       },
@@ -1122,7 +1172,7 @@ exports[`tool generators > setup-zero has stable golden output 1`] = `
   "notes": [
     "Install Zero with: npm install -g @twigpine/zero",
     "freellmapi (fast-coder) is now the active provider; other providers are kept.",
-    "Zero reads ~/.config/zero/config.json (%APPDATA%\\zero\\config.json on Windows); inline keys are written 0600 and migrated to Zero's credential store on startup.",
+    "Zero reads ~/.config/zero/config.json (%APPDATA%/zero/config.json on Windows); inline keys are written 0600 and migrated to Zero's credential store on startup.",
   ],
 }
 `;

@@ -225,7 +225,7 @@ describe('tool generators', () => {
       version: 1,
       lastUsedProvider: 'openai-compatible',
     });
-    expect(state.providers['openai-compatible']).toMatchObject({
+    expect(state.providers['freellmapi']).toMatchObject({
       settings: {
         provider: 'openai-compatible',
         protocol: 'openai-chat',
@@ -243,7 +243,7 @@ describe('tool generators', () => {
   it('generates a complete Continue v1 config with Agent tool support', () => {
     const config = tools.find(tool => tool.id === 'continue')!
       .generate(context).files[0].content!;
-    expect(config).toContain('name: FreeLLMAPI');
+    expect(config).toContain('name: "FreeLLMAPI"');
     expect(config).toContain('version: 1.0.0');
     expect(config).toContain('schema: v1');
     expect(config).toContain('      - tool_use');
@@ -266,24 +266,23 @@ describe('tool generators', () => {
       'fast-coder',
       'reasoning-model',
     ]);
-    expect(selection).toContain('GOOSE_PROVIDER: freellmapi');
+    expect(selection).toContain('GOOSE_PROVIDER: "freellmapi"');
     expect(JSON.stringify(generation)).not.toContain('freellmapi-test-key');
   });
 
   it('generates Qwen Code provider catalogs using a supported auth type', () => {
     const generation = tools.find(tool => tool.id === 'qwen')!.generate(context);
     const settings = generation.files.find(file => file.path.endsWith('settings.json'))!.value as any;
-    expect(settings.security.auth.selectedType).toBe('openai');
+    expect(settings.security.auth.selectedType).toBe('freellmapi');
     expect(settings.model).toEqual({ name: 'fast-coder' });
-    expect(settings.modelProviders.openai.protocol).toBe('openai');
-    expect(settings.modelProviders.openai.models).toHaveLength(2);
-    expect(settings.modelProviders.openai.models[0]).toMatchObject({
+    expect(settings.modelProviders.freellmapi.protocol).toBe('openai');
+    expect(settings.modelProviders.freellmapi.models).toHaveLength(2);
+    expect(settings.modelProviders.freellmapi.models[0]).toMatchObject({
       id: 'fast-coder',
       envKey: 'FREELLMAPI_API_KEY',
       baseUrl: 'http://localhost:3000/v1',
       generationConfig: { contextWindowSize: 131072 },
     });
-    expect(settings.modelProviders).not.toHaveProperty('freellmapi');
   });
 
   it('wraps Roo Code imports in the documented provider profile envelope', () => {
@@ -303,16 +302,16 @@ describe('tool generators', () => {
     const config = file.value as any;
     expect(asPosix(file.path)).toBe('/home/tester/.config/kilo/kilo.jsonc');
     expect(config.$schema).toBe('https://app.kilo.ai/config.json');
-    expect(config.model).toBe('openai-compatible/fast-coder');
-    expect(config.provider['openai-compatible'].options).toEqual({
+    expect(config.model).toBe('freellmapi/fast-coder');
+    expect(config.provider['freellmapi'].options).toEqual({
       apiKey: '{env:FREELLMAPI_API_KEY}',
       baseURL: 'http://localhost:3000/v1',
     });
-    expect(Object.keys(config.provider['openai-compatible'].models)).toEqual([
+    expect(Object.keys(config.provider['freellmapi'].models)).toEqual([
       'fast-coder',
       'reasoning-model',
     ]);
-    expect(config.provider['openai-compatible'].models['fast-coder']).toMatchObject({
+    expect(config.provider['freellmapi'].models['fast-coder']).toMatchObject({
       tool_call: true,
       limit: { context: 131072, output: 8192 },
     });
@@ -446,10 +445,10 @@ describe('tool generators', () => {
     // Qwen Code silently falls back to the first listed model when the selected
     // one is missing (it picked `fusion`); Kilo refuses to start outright.
     const qwen = tools.find(tool => tool.id === 'qwen')!.generate(liveContext).files[0].value as any;
-    expect(qwen.modelProviders.openai.models[0].id).toBe('auto');
+    expect(qwen.modelProviders.freellmapi.models[0].id).toBe('auto');
     const kilo = tools.find(tool => tool.id === 'kilo')!.generate(liveContext).files[0].value as any;
-    expect(kilo.model).toBe('openai-compatible/auto');
-    expect(Object.keys(kilo.provider['openai-compatible'].models)[0]).toBe('auto');
+    expect(kilo.model).toBe('freellmapi/auto');
+    expect(Object.keys(kilo.provider['freellmapi'].models)[0]).toBe('auto');
   });
 
   it('delivers the Continue secret through ~/.continue/.env', () => {
