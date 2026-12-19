@@ -14,6 +14,7 @@ import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './mo
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
 import { keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
 import type { CatalogModel, ContextWindowChoice, GenerateContext } from './types.js';
+import {CLAUDE_LABELS_NOTE} from './tools.js';
 
 interface CliOptions extends KeyCommandOptions {
   apiKey?: string;
@@ -489,7 +490,11 @@ async function launchClaude(options: CliOptions): Promise<number> {
   const env = claudeLaunchEnv(
     options, apiKey, rosters.available, process.env, os.homedir(), rosters.full,
   );
+fix/issue-2313-claude-label-warning
+  process.stderr.write(`Note: ${CLAUDE_LABELS_NOTE}\n`);
+=======
   process.stderr.write(CLAUDE_ROUTING_NOTE);
+ main
   return runChild('claude', options.args, env);
 }
 

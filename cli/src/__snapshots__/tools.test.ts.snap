@@ -76,6 +76,7 @@ exports[`tool generators > setup-claude has stable golden output 1`] = `
     "Claude Code will read this configuration automatically.",
     "Claude Code context window: 131072 tokens.",
     "For zero-persistence credentials, prefer: freellmapi launch",
+    "Claude model names are labels: a free model from your pool writes the answer unless you pin a family on Keys -> Anthropic.",
   ],
 }
 `;
@@ -1122,7 +1123,7 @@ exports[`tool generators > setup-zero has stable golden output 1`] = `
   "notes": [
     "Install Zero with: npm install -g @twigpine/zero",
     "freellmapi (fast-coder) is now the active provider; other providers are kept.",
-    "Zero reads ~/.config/zero/config.json (%APPDATA%\\zero\\config.json on Windows); inline keys are written 0600 and migrated to Zero's credential store on startup.",
+    "Zero reads ~/.config/zero/config.json (%APPDATA%/zero/config.json on Windows); inline keys are written 0600 and migrated to Zero's credential store on startup.",
   ],
 }
 `;

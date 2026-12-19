@@ -93,6 +93,41 @@ export function classifyClaudeFamily(model?: string): ClaudeFamily | null {
   return null;
 }
 
+export const REJECT_UNMAPPED_CLAUDE_SETTING = 'reject_unmapped_claude_models';
+
+export function isRejectUnmappedClaudeModelsEnabled(): boolean {
+  try {
+    return getSetting(REJECT_UNMAPPED_CLAUDE_SETTING) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setRejectUnmappedClaudeModelsEnabled(enabled: boolean): boolean {
+  setSetting(REJECT_UNMAPPED_CLAUDE_SETTING, enabled ? '1' : '0');
+  return isRejectUnmappedClaudeModelsEnabled();
+}
+
+// #2313: when enabled, reject requests naming a Claude model whose mapped
+// family is still set to 'auto' instead of answering with a free model under
+// that name. Explicit 'auto' / 'default' / 'freellmapi-auto' requests are not
+// Claude model names and continue to auto-route normally.
+export function unmappedClaudeModelError(model?: string): string | null {
+  if (!isRejectUnmappedClaudeModelsEnabled()) return null;
+  const trimmed = (model ?? '').trim();
+  const lower = trimmed.toLowerCase();
+  if (!lower || lower === 'auto' || lower === 'default' || lower === 'freellmapi-auto') {
+    return null;
+  }
+  const family = classifyClaudeFamily(trimmed);
+  if (!family) return null;
+  const target = getClaudeModelMap()[family];
+  if (!target || target === 'auto') {
+    return `Claude model "${trimmed}" maps to the "${family}" family, which is still set to "auto". Pin a model to "${family}" on Keys -> Anthropic or disable strict Claude mapping.`;
+  }
+  return null;
+}
+
 export interface ResolvedAnthropicModel {
   // The catalog model db id to pin, or undefined to auto-route.
   preferredModelDbId?: number;
@@ -197,7 +232,8 @@ export const CLAUDE_FAMILY_ALIASES: { id: string; family: ClaudeFamily; label: s
 export type ClaudeAliasDispatch =
   | { kind: 'model'; modelId: string }
   | { kind: 'auto' }
-  | { kind: 'tier'; dbIds: number[] };
+  | { kind: 'tier'; dbIds: number[] }
+  | { kind: 'rejected'; message: string};
 
 // GET /v1/models lists CLAUDE_FAMILY_ALIASES on the OpenAI-shaped listing too
 // (#880), so OpenAI-wire clients (agents seeded from that listing, ZCode,
@@ -210,6 +246,8 @@ export function resolveListedClaudeAlias(model?: string): ClaudeAliasDispatch | 
   const id = (model ?? '').trim().toLowerCase();
   if (!CLAUDE_FAMILY_ALIASES.some(alias => alias.id === id)) return null;
   if (getDb().prepare('SELECT 1 FROM models WHERE model_id = ? LIMIT 1').get(model!.trim())) return null;
+  const rejection = unmappedClaudeModelError(model);
+  if (rejection) return { kind: 'rejected', message: rejection };
   const resolved = resolveAnthropicModel(id);
   if (resolved.modelId) return { kind: 'model', modelId: resolved.modelId };
   if (resolved.tierDbIds?.length) return { kind: 'tier', dbIds: resolved.tierDbIds };
