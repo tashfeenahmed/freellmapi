@@ -326,3 +326,31 @@ Independent of the routing strategy on purpose — model ranking and key selecti
 ## 15. Cache Key v4 (#901)
 
 The exact-match response cache key is now at **version 4**. Default-valued sampling params (`top_p: 1`, `n: 1`, `presence_penalty: 0`, `frequency_penalty: 0`) are normalized down to `undefined` so a client that always serializes the full param set shares a cache entry with one that omits the defaults. `reasoning_effort` and `compression` were also added to the key. Bump version when changing the key shape — `v: 4` is embedded in the canonical JSON.
+
+---
+
+## 16. Offline Replay (`npm run replay:routing`)
+
+> **Source:** `server/src/services/routing-replay.ts`, `server/src/scripts/routing-replay.ts`
+
+Replays the install's own `requests` log to compare weight vectors without sending a request. The database is opened read-only.
+
+```bash
+npm run replay:routing -w server                              # last 7 days, the four presets
+npm run replay:routing -w server -- --weights 0.6,0.1,0.3     # add a custom vector (repeatable)
+npm run replay:routing -w server -- --days 3 --json           # narrower range, machine-readable
+```
+
+**Decisions.** One per failover ladder (rows sharing `COALESCE(attempts_request_id, id)`): its first attempt, when the request was auto-routed chat traffic (`requested_model IS NULL`). Rows from before `attempts_request_id` existed are each their own ladder.
+
+**No lookahead.** At each decision the policy sees only rows created before it, aggregated like `refreshStatsCache` (7-day window, 2-day half-life, key-scoped failures kept off the model, timeouts as capped latency) and refreshed at most every 60 s. A test pins the replay's reliability and speed axes to `getRoutingScores()`.
+
+**Measures.**
+
+| Column | Meaning |
+|--------|---------|
+| `matched` | Share of decisions where the policy picks the model that was really picked |
+| `matched ok` | Real first-attempt success rate on those decisions (exact, but only covers what the logging router chose) |
+| `est. ok` / `est. tok/s` | Every decision, scored by an outcome model: the picked model's success rate and throughput over its logged attempts within ±12 h, widened until it has 5 samples |
+
+**Not modelled** (factor 1): headroom and rate-window guardrails, the 429 penalty, `MODEL_ROUTING_OVERRIDES`, capability gates, community priors, exploration. Reliability is the posterior mean rather than a Thompson draw, so a replay is deterministic and shows the ranking the bandit converges to. A policy that sends 100% of traffic to one model would in practice be spread by quota guardrails. Candidates are the models the logged router picked that have catalog metadata, so every pick has real outcomes to be measured against.
