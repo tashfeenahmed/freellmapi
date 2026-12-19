@@ -128,4 +128,32 @@ describe('learnContextWindowFromError with the refused request size (#1717)', ()
     expect(learnContextWindowFromError(id, groq, 33_476)).toBeNull();
     expect(windowOf(id)).toBe(131_072);
   });
+
+  it('does not learn from byte-size rejections like "Request body exceeds 512KB"', () => {
+    const id = insertModel(1_048_576);
+    const byteLimit = { message: 'Request body exceeds 512KB' };
+    expect(learnContextWindowFromError(id, byteLimit, 260_000)).toBeNull();
+    expect(windowOf(id)).toBe(1_048_576);
+  });
+
+  it('does not learn from "Request Entity Too Large" byte-size rejection', () => {
+    const id = insertModel(500_000);
+    const entityTooLarge = { message: 'Request Entity Too Large' };
+    expect(learnContextWindowFromError(id, entityTooLarge, 300_000)).toBeNull();
+    expect(windowOf(id)).toBe(500_000);
+  });
+
+  it('does not learn from "Payload too large" byte-size rejection', () => {
+    const id = insertModel(500_000);
+    const payloadTooLarge = { message: 'Payload too large: exceeds 512KB limit' };
+    expect(learnContextWindowFromError(id, payloadTooLarge, 300_000)).toBeNull();
+    expect(windowOf(id)).toBe(500_000);
+  });
+
+  it('still learns from provider-named window even with byte-size rejection present', () => {
+    const id = insertModel(1_048_576);
+    const named = { message: 'This endpoint\'s maximum context length is 262144 tokens.' };
+    expect(learnContextWindowFromError(id, named, 500_000)).toBe(262144);
+    expect(windowOf(id)).toBe(262144);
+  });
 });
