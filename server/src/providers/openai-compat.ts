@@ -421,36 +421,21 @@ export class OpenAICompatProvider extends BaseProvider {
       // Rebuild every message from a whitelist of keys, so `partial` and the
       // reasoning extensions never reach these platforms.
       return messages.map((m) => {
-        if (m.role === 'assistant') {
-          return {
-            role: m.role,
-            content: m.content,
-            ...(m.name ? { name: m.name } : {}),
-            ...(m.tool_calls && m.tool_calls.length > 0 ? {
-              tool_calls: m.tool_calls.map((tc) => ({
-                id: tc.id,
-                type: tc.type,
-                function: {
-                  name: tc.function.name,
-                  arguments: tc.function.arguments,
-                },
-              })),
-            } : {}),
-          };
+        const keep: ChatMessage = { role: m.role, content: m.content };
+        if (m.name) keep.name = m.name;
+        if (this.forwardsPartial && m.partial !== undefined) keep.partial = m.partial;
+        if (m.role === 'tool' && m.tool_call_id) keep.tool_call_id = m.tool_call_id;
+        if (m.tool_calls && m.tool_calls.length > 0) {
+          keep.tool_calls = m.tool_calls.map((tc) => ({
+            id: tc.id,
+            type: tc.type,
+            function: {
+              name: tc.function.name,
+              arguments: tc.function.arguments,
+            },
+          }));
         }
-        if (m.role === 'tool') {
-          return {
-            role: m.role,
-            content: m.content,
-            ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}),
-            ...(m.name ? { name: m.name } : {}),
-          };
-        }
-        return {
-          role: m.role,
-          content: m.content,
-          ...(m.name ? { name: m.name } : {}),
-        };
+        return keep;
       });
     }
 

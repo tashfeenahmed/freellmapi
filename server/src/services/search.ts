@@ -14,6 +14,8 @@ import { PARALLEL_BASE_URL, PARALLEL_MCP_URL } from '../providers/parallel.js';
 import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js';
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
+import { SERPAPI_BASE_URL } from '../providers/serpapi.js';
+import { SERPER_BASE_URL } from '../providers/serper.js';
 import { isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -533,6 +535,39 @@ const ADAPTERS: Record<string, Adapter> = {
     }));
     return { results: keepHits(hits) };
   },
+
+  // #2234: SerpApi — pay-per-credit, no no-cost probe (the provider stays
+  // no-probe for the same reason). The key rides in the query string, Google
+  // is its default engine, and the SERP comes back as organic_results.
+  serpapi: async (cred, query, opts, n) => {
+    const url = new URL(SERPAPI_BASE_URL);
+    url.searchParams.set('api_key', cred.key);
+    url.searchParams.set('engine', 'google');
+    url.searchParams.set('q', query);
+    const parsed = await upstream(url.toString(), 'serpapi', {
+      method: 'GET', redirect: 'error',
+    }, opts.signal) as { organic_results?: unknown };
+    const rows = Array.isArray(parsed?.organic_results) ? parsed.organic_results : [];
+    const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
+      title: str(r.title), url: str(r.link), content: str(r.snippet),
+    }));
+    return { results: keepHits(hits).slice(0, n) };
+  },
+
+  // #2234: Serper.dev — burns a free search on any probe, so the provider
+  // stays no-probe. X-API-Key auth, a JSON body, hits under organic.
+  serper: async (cred, query, opts, n) => {
+    const parsed = await upstream(SERPER_BASE_URL, 'serper', {
+      method: 'POST',
+      headers: { 'X-API-Key': cred.key.trim(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: query, num: n }),
+    }, opts.signal) as { organic?: unknown };
+    const rows = Array.isArray(parsed?.organic) ? parsed.organic : [];
+    const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
+      title: str(r.title), url: str(r.link), content: str(r.snippet),
+    }));
+    return { results: keepHits(hits).slice(0, n) };
+  },
 };
 
 /** Platforms with a search adapter. catalog-sync gates searchEngines rows on
@@ -620,6 +655,8 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   brave: { name: 'Brave Search' },
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
+  serpapi: { name: 'SerpApi' },
+  serper: { name: 'Serper' },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;
