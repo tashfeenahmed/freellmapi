@@ -21,6 +21,8 @@ export const embeddingWidths = {
 const chatModels: Record<Gateway, ReadonlySet<string>> = {
   kado: new Set(['kado']),
   munito: new Set([
+    'deepseek-ai/deepseek-v4.1-flash-1214',
+    'qwen/qwen4-35b-a3b',
     'deepseek-ai/deepseek-v4.1-flash-1017',
     'zai-org/glm-5.3-flash',
     'deepseek-ai/deepseek-v4-flash',
