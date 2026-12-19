@@ -1810,10 +1810,14 @@ export const MIN_LEARNED_CONTEXT_WINDOW = 1024;
 const UNKNOWN_WINDOW_FRACTION = 0.9;
 // Per-minute / per-day wording marks a throughput ceiling, not a window.
 const THROUGHPUT_REJECTION = /per (minute|day)|\btp[md]\b|rate.?limit/i;
+// Byte-size rejections (e.g., "Request body exceeds 512KB") name no token count
+// or window. Learning a window from an estimate would write a bogus low value
+// that burns the failover ladder.
+const BYTE_SIZE_REJECTION = /request (?:body|entity|payload) (?:exceeds|too large)|body too large|payload too large/i;
 
 function windowFromRefusedSize(message: string | undefined | null, requestTokens: number | undefined): number | null {
   if (requestTokens == null || !Number.isFinite(requestTokens)) return null;
-  if (message && THROUGHPUT_REJECTION.test(message)) return null;
+  if (message && (THROUGHPUT_REJECTION.test(message) || BYTE_SIZE_REJECTION.test(message))) return null;
   const window = Math.floor(requestTokens * UNKNOWN_WINDOW_FRACTION);
   return window >= MIN_LEARNED_CONTEXT_WINDOW ? window : null;
 }
