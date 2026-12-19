@@ -11,6 +11,10 @@ const model='gemini-3.8-flash', messages=[{role:'user' as const,content:'Hi'}];
 describe('native Puter wire protocol',()=>{
   afterEach(()=>vi.unstubAllGlobals());
   it.each([
+    ['gemini-helium', 'openrouter:google/gemini-helium'],
+    ['intellect-4', 'openrouter:prime-intellect/intellect-4'],
+    ['mistral-5-nano', 'openrouter:mistralai/mistral-5-nano'],
+    ['mistral-5-flash', 'openrouter:mistralai/mistral-5-flash'],
     ['glm-5-3-flash-260828', 'byteplus:byteplus/glm-5-3-flash-260828'],
     ['deepseek-v4-1-flash-261017', 'byteplus:byteplus/deepseek-v4-1-flash-261017'],
     ['deepseek-v4.1-flash-1214', 'openrouter:deepseek/deepseek-v4.1-flash-1214'],

@@ -5,10 +5,11 @@ import { OpenAICompatProvider } from './openai-compat.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const MELDPORT_FREE_CHAT = 'gpt-6-luna:free';
+const freeRoutes = new Set([MELDPORT_FREE_CHAT, 'gpt-5.6-luna:free', 'deepseek-v4.1-flash-1017:free']);
 const origin = 'https://api.meldport.com/v1';
 const invalid = (message: string, status = 502) => Object.assign(new Error(message), { status });
 function checkRoute(id: string) {
-  if (id !== MELDPORT_FREE_CHAT && id !== 'deepseek-v4.1-flash-1017:free') throw invalid('Unsupported free Meldport route', 400);
+  if (!freeRoutes.has(id)) throw invalid('Unsupported free Meldport route', 400);
 }
 function checkIdentity(model: unknown, requested: string) {
   if (model !== requested && model !== requested.replace(/:free$/, '')) throw invalid('Meldport returned an unexpected model');
