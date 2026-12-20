@@ -654,6 +654,10 @@ const DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS: Record<string, number> = {
   // APINex Free: 5 requests/minute per key shared across every model
   // (apinex.bond/api/public/rate-limits `rpmFree`), not 5 per model.
   apinex: 5,
+  // Vaaya free tier: 30 requests a minute per account across every `:free`
+  // model (vaaya.ai/free-llm-api, 2026-12-20); past it, 429 rate_limited with
+  // Retry-After 60. Its daily tokens get no cap here: see providers/index.ts.
+  vaaya: 30,
 };
 
 export function getProviderDailyRequestCap(platform: string): number | null {

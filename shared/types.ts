@@ -179,6 +179,13 @@ export type Platform =
   // paid ones in one roster; only live-verified free ids go in the hosted
   // catalog. Some free ids need a linked Discord account. 2026-11-23.
   | 'tokenreply'
+  // Vaaya - OpenAI-compatible. Ongoing free tier, no card: four `:free` chat
+  // models sharing 200,000 tokens a day and 30 requests a minute per account,
+  // reset at midnight IST (18:30 UTC). Sign-in plus a one-time GitHub check:
+  // one free key per GitHub account, which must be at least 90 days old (a
+  // newer one needs a one-time $1 / ₹99 payment). Paid models sit in the same
+  // roster, so hosted catalog only. 2026-12-20.
+  | 'vaaya'
   | 'puter'
   // AMD Radeon Cloud TokenFactory — OpenAI-compatible shared inference. Its
   // rotating public-model roster is free without consuming instance credits,

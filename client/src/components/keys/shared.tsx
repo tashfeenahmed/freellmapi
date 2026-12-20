@@ -152,6 +152,9 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'llmkiwi', label: 'LLM.kiwi (free: auto router)', url: 'https://llm.kiwi/dashboard' },
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.
   { value: 'tokenreply', label: 'TokenReply (free models)', url: 'https://www.tokenreply.com/console/token' },
+  // Four `:free` chat models, 200K tokens/day and 30 requests/minute per account, one free
+  // key per GitHub account (90+ days old, or a one-time $1); not served in mainland China, 2026-12-20.
+  { value: 'vaaya', label: 'Vaaya (free models; GitHub account 90+ days old)', url: 'https://vaaya.ai/free-llm-api/key' },
   { value: 'modelscope', label: 'ModelScope (free key, needs Aliyun cn binding)', url: 'https://modelscope.cn/my/myaccesstoken' },
   { value: 'aihorde', label: 'AI Horde (no key needed, slow)', url: 'https://aihorde.net/register', keyless: true },
   // Chinese domestic providers. All four gate API access behind real-name
