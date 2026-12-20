@@ -206,6 +206,36 @@ describe('safe config writes', () => {
     expect(renderFile(file, first)).toBe(first);
   });
 
+  it.each([
+    ['on one line', ['models: [{name: Existing, provider: ollama}]']],
+    ['over several lines', ['models: [', '  {name: Existing, provider: ollama},', ']']],
+  ])('leaves a Continue config alone when its models are an inline list %s', (_label, modelsLines) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-inline-models-'));
+    const target = path.join(dir, 'config.yaml');
+    const existing = ['name: Personal', 'version: 2.0.0', 'schema: v1', ...modelsLines, ''].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    try {
+      fs.writeFileSync(target, existing);
+      expect(() => applyGeneratedFile({ path: target, format: 'yaml', content: generated }, false))
+        .toThrow(/models list is written inline/);
+      expect(fs.readFileSync(target, 'utf8')).toBe(existing);
+      expect(fs.readdirSync(dir)).toEqual(['config.yaml']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('updates an existing Continue entry in a flush list instead of adding a second one', () => {
     const existing = [
       'name: Personal',

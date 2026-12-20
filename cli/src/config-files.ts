@@ -194,6 +194,10 @@ function mergeContinueYaml(existing: string, generated: string): string {
 
   // An empty flow list cannot take block entries after it.
   lines[modelsIndex] = lines[modelsIndex].replace(/^models:\s*\[\s*\]/, 'models:');
+  // A flow list with entries cannot either, and rewriting it would touch the user's own models.
+  if (/^models:\s*\[/.test(lines[modelsIndex])) {
+    throw new Error('Existing models list is written inline as [...]; put each model on its own "- name:" line and run setup again');
+  }
 
   let modelsEnd = modelsIndex + 1;
   while (modelsEnd < lines.length && !topLevelYamlKey(lines[modelsEnd])) modelsEnd += 1;
