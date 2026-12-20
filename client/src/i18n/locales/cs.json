@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Zobrazovat jen modely, které teď mohou běžet",
     "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam.",
+    "keepPartialAnswers": "Ponechat částečné odpovědi",
+    "keepPartialAnswersHelp": "Když poskytovatel selže během streamované odpovědi chatu, skončí dosavadním textem místo chyby. Jen pro /v1/chat/completions.",
     "updateNowSlow": "Trvá to déle než obvykle. Stránka se po dokončení znovu načte."
   },
   "models": {

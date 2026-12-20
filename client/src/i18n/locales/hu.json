@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Csak a most futtatható modellek listázása",
     "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát.",
+    "keepPartialAnswers": "Részleges válaszok megtartása",
+    "keepPartialAnswersHelp": "Ha egy szolgáltató egy streamelt csevegőválasz közben hibázik, a válasz az eddigi szöveggel zárul hiba helyett. Csak a /v1/chat/completions végponthoz.",
     "updateNowSlow": "A szokásosnál tovább tart. Az oldal a végén újratöltődik."
   },
   "models": {

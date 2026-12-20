@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
     "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "keepPartialAnswers": "Itago ang bahagyang sagot",
+    "keepPartialAnswersHelp": "Kapag pumalya ang provider habang nagsi-stream ang sagot sa chat, magtatapos ito sa tekstong natanggap na, hindi sa error. Para lang sa /v1/chat/completions.",
     "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."
   },
   "models": {

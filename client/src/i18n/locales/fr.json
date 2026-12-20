@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Toujours",
     "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
     "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète.",
+    "keepPartialAnswers": "Garder les réponses partielles",
+    "keepPartialAnswersHelp": "Si un fournisseur échoue pendant une réponse de chat en streaming, elle se termine avec le texte déjà reçu, sans erreur. Uniquement pour /v1/chat/completions.",
     "updateNowSlow": "Cela prend plus de temps que d'habitude. La page se recharge une fois terminé."
   },
   "models": {

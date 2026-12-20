@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
     "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir.",
+    "keepPartialAnswers": "Yarım yanıtları koru",
+    "keepPartialAnswersHelp": "Bir sağlayıcı akışlı bir sohbet yanıtı sırasında başarısız olursa, yanıt hata yerine o ana kadarki metinle biter. Yalnızca /v1/chat/completions için.",
     "updateNowSlow": "Her zamankinden uzun sürüyor. Bitince sayfa yeniden yüklenir."
   },
   "models": {

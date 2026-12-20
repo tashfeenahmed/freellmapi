@@ -189,6 +189,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
     "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።",
+    "keepPartialAnswers": "ከፊል መልሶችን አቆይ",
+    "keepPartialAnswersHelp": "አቅራቢ በሚተላለፍ የውይይት መልስ መካከል ካልተሳካ፣ መልሱ በስህተት ፋንታ እስካሁን በደረሰው ጽሑፍ ያበቃል። ለ/v1/chat/completions ብቻ።",
     "updateNowSlow": "ከወትሮው በላይ እየቆየ ነው። ሲጨርስ ገጹ እንደገና ይጫናል።"
   },
   "models": {
