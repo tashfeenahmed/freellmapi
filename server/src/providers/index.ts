@@ -265,7 +265,7 @@ register(new OpenAICompatProvider({
 // requests a minute per account, reset at midnight IST (18:30 UTC). The API
 // caps a free call at 8,192 output tokens. The minute limit is a provider-wide
 // cap in ratelimit.ts. The daily one is not: invites can raise an account's day
-// (up to 600,000 tokens), and the router's daily window ends at midnight UTC,
+// (up to 1,000,000 tokens), and the router's daily window ends at midnight UTC,
 // not IST. Past the day's tokens Vaaya answers 429 free_daily_limit with
 // Retry-After set to its own reset, which the cooldown honors. No card; sign-in
 // plus a one-time GitHub check. The roster lists paid models next to the free
