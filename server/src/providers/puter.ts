@@ -4,6 +4,18 @@ import { BaseProvider, providerHttpError, type CompletionOptions } from './base.
 
 // Wire IDs only. No route is discovered or enabled without the signed catalog.
 const pinned: Record<string,string> = {
+  "glm-5.4": "infron:z-ai/glm-5.4",
+  "minimax-m4": "infron:minimax/minimax-m4",
+  "ling-3.2-flash": "infron:inclusionai/ling-3.2-flash",
+  "xing4.1-preview": "infron:xingchen-agi/xing4.1-preview",
+  "daisyrose-27b": "infron:radixark/daisyrose-27b",
+  "qwen3-coder-next": "infron:qwen/qwen3-coder-next",
+  "qwen3-30b-a3b-instruct-2507": "infron:qwen/qwen3-30b-a3b-instruct-2507",
+  "inkling-2-small": "infron:thinkingmachines/inkling-2-small",
+  "hy4-flash": "infron:tencent/hy4-flash",
+  "savant-1.4": "infron:subq/savant-1.4",
+  "muse-ember-1.1": "infron:meta-ai/muse-ember-1.1",
+  "muse-glimmer-30b": "infron:meta-ai/muse-glimmer-30b",
   "gemini-helium": "openrouter:google/gemini-helium",
   "intellect-4": "openrouter:prime-intellect/intellect-4",
   "mistral-5-nano": "openrouter:mistralai/mistral-5-nano",
