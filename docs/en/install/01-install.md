@@ -86,7 +86,7 @@ docker compose up -d
 
 ## Local development
 
-**Prerequisites:** Node.js 20.18 or later, below 25 (`>=20.18.0 <25.0.0` in `package.json` `engines`), npm 10+.
+**Prerequisites:** Node.js 20.18 or later (`>=20.18.0` in `package.json` `engines`), npm 10+. If `better-sqlite3` cannot be installed or loaded (for example on a Node.js release with no prebuilt binary and no C++ build toolchain), the server logs why and uses the built-in `node:sqlite` driver on Node.js 22.13 or later.
 
 *On macOS / Linux (Bash):*
 ```bash
