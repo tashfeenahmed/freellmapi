@@ -2680,6 +2680,29 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
     if (route) return route;
   }
 
+  // Part A: after the model walk empties, attempt the largest-context model
+  // that at least passes the operator's context-window floor as a last resort
+  // (one honest hop; an upstream 400 / context_too_large is classified
+  // retryable downstream). Capability filters (vision/tools/structured) still
+  // apply — dispatching a model that cannot serve the request is never honest.
+  const lastResortCandidates = routableChain.filter(e =>
+    (keyCounts.get(e.platform) ?? 0) > 0 &&
+    !skipModels?.has(e.model_db_id) &&
+    !skipPlatforms?.has(e.platform) &&
+    // Interactive-only platforms never auto-route (#...); honor explicit pin only.
+    !((e.platform === 'meganova' || e.platform === 'kado') && explicitModel !== e.model_id) &&
+    passesContextWindowFloor(e.context_window) &&
+    (!requireVision || !!e.supports_vision) &&
+    (!requireTools || !!e.supports_tools) &&
+    (!requireStructured || !platformDropsResponseFormat(e.platform)),
+  );
+  lastResortCandidates.sort((a, b) => (b.context_window ?? 0) - (a.context_window ?? 0));
+  const lastResort = lastResortCandidates[0];
+  if (lastResort) {
+    const lastResortRoute = selectKeyForModel(lastResort, estimatedTokens, skipKeys);
+    if (lastResortRoute) return lastResortRoute;
+  }
+
   // The aggregate keyless line rides in diagnostics but NOT in the summary's
   // route count: those models were never candidates for this request.
   // An image request only ever walks vision models, so say so: "All models

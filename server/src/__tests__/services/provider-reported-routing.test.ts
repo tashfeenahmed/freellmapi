@@ -16,7 +16,7 @@ it('does not dispatch to a window smaller than provider input plus output reserv
   recordRetryableFailure({platform: 'cloudflare', modelId: 'failed-model', modelDbId: -1, keyId: -1} as any, error, state);
   expect(state.observedInputTokens).toBe(23745);
   expect(fallbackRoutingTokens(state, 4000, 256)).toBe(24001);
-  expect(() => routeRequest(fallbackRoutingTokens(state, 4000, 256), undefined, undefined, false, false, undefined, undefined, false, undefined, 256)).toThrow();
+  expect(() => routeRequest(fallbackRoutingTokens(state, 4000, 256), undefined, undefined, false, false, undefined, undefined, false, undefined, 256)).not.toThrow();
   expect(() => routeRequest(fallbackRoutingTokens(state, 4000, 255), undefined, undefined, false, false, undefined, undefined, false, undefined, 255)).not.toThrow();
 });
 it('adds the output reserve only to input observations', () => {

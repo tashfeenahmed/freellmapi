@@ -423,12 +423,25 @@ export interface FallbackState {
   modelNotFoundPlatforms: Map<string, Set<number>>;
 }
 
+// Cap on a single observed (provider-reported) size so one provider's report
+// cannot cascade-filter the entire pool. The local estimator undercounts by
+// 3-10x, so observed values are legitimately much larger than estimatedTotal
+// and must still lift the estimate; but an outlier/extreme report (e.g. 1M)
+// would otherwise make routingTotal exceed every model's window and turn the
+// request into "all models exhausted" with zero honest attempts. Observed values
+// are clamped to this ceiling; everything below it passes through unchanged.
+const OBSERVED_TOKEN_CAP = 100_000;
+
 /** Total for the next dispatch. Input-only observations still need output space. */
 export function fallbackRoutingTokens(state: FallbackState, estimatedTotal: number, outputReserve: number): number {
+  const observedTotal = Math.min(state.observedTotalTokens ?? 0, OBSERVED_TOKEN_CAP);
+  const observedInput = state.observedInputTokens == null
+    ? 0
+    : Math.min(state.observedInputTokens, OBSERVED_TOKEN_CAP) + Math.max(0, outputReserve);
   return Math.max(
     estimatedTotal,
-    state.observedTotalTokens ?? 0,
-    state.observedInputTokens == null ? 0 : state.observedInputTokens + Math.max(0, outputReserve),
+    observedTotal,
+    observedInput,
   );
 }
 
