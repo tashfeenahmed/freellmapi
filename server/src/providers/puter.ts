@@ -4,6 +4,10 @@ import { BaseProvider, providerHttpError, type CompletionOptions } from './base.
 
 // Wire IDs only. No route is discovered or enabled without the signed catalog.
 const pinned: Record<string,string> = {
+  "gemini-helium": "openrouter:google/gemini-helium",
+  "intellect-4": "openrouter:prime-intellect/intellect-4",
+  "mistral-5-nano": "openrouter:mistralai/mistral-5-nano",
+  "mistral-5-flash": "openrouter:mistralai/mistral-5-flash",
   "seed-2-0-lite-260428": "byteplus:byteplus/seed-2-0-lite-260428",
   "deepseek-v4-flash-ga-260731": "byteplus:byteplus/deepseek-v4-flash-ga-260731",
   "zai-glm-5-3": "mistralai:mistralai/zai-glm-5-3",
@@ -79,6 +83,7 @@ const pinned: Record<string,string> = {
   "qwen3.8-flash": "alibaba:qwen/qwen3.8-flash",
   "glm-5.3-flash": "z-ai:z-ai/glm-5.3-flash",
   "deepseek-v4.1-flash": "alibaba:deepseek/deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-1214": "openrouter:deepseek/deepseek-v4.1-flash-1214",
   "kimi-k3": "moonshotai:moonshotai/kimi-k3",
   "minimax-m3": "minimax:minimax/minimax-m3",
   "mistral-small-2603": "mistralai:mistralai/mistral-small-2603",

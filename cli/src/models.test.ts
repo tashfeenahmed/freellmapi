@@ -62,6 +62,47 @@ describe('resolveLaunchModel', () => {
 });
 
 describe('defaultModelId', () => {
+  it('does not opt a default launch into fusion or a named fallback chain', () => {
+    const catalog = [
+      { id: 'auto', available: true },
+      { id: 'fusion', available: true },
+      { id: 'auto:coding', available: true },
+      { id: 'fast-coder', available: true },
+    ];
+    expect(defaultModelId(catalog)).toBe('fast-coder');
+    expect(resolveLaunchModel(undefined, catalog).id).toBe('fast-coder');
+  });
+
+  it('falls back to auto when only routing entries are available', () => {
+    expect(defaultModelId([
+      { id: 'fusion', available: true },
+      { id: 'auto:coding', available: true },
+      { id: 'benched', available: false },
+    ])).toBe('auto');
+  });
+
+  it('skips named chains even when fusion is absent', () => {
+    expect(defaultModelId([
+      { id: 'auto:coding', available: true },
+      { id: 'auto:review', available: true },
+      { id: 'fast-coder', available: true },
+    ])).toBe('fast-coder');
+    expect(defaultModelId([{ id: 'auto:coding', available: true }])).toBe('auto');
+  });
+
+  it('keeps model names that only contain routing words', () => {
+    expect(defaultModelId([{ id: 'vendor/fusion-coder', available: true }]))
+      .toBe('vendor/fusion-coder');
+    expect(defaultModelId([{ id: 'automatic-coder', available: true }]))
+      .toBe('automatic-coder');
+  });
+
+  it('preserves explicit fusion and named-chain selections', () => {
+    const catalog = [{ id: 'fusion' }, { id: 'auto:coding' }, { id: 'fast-coder' }];
+    expect(resolveLaunchModel('fusion', catalog).id).toBe('fusion');
+    expect(resolveLaunchModel('auto:coding', catalog).id).toBe('auto:coding');
+  });
+
   it('prefers a concrete servable model over auto, so the session names its model', () => {
     expect(defaultModelId(AVAILABLE)).toBe('fast-coder');
   });

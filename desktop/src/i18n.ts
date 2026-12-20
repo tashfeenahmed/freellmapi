@@ -62,6 +62,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} is ready to install",
     updateReadyBody: "Restart FreeLLMAPI to finish updating. It also installs the next time you quit.",
     restartToUpdate: "Restart Now",
+    dashboardNotLoaded: "The dashboard did not load",
+    dashboardNotLoadedDetail: "FreeLLMAPI is still running. The log file has the details:\n{path}",
+    tryAgain: "Try Again",
+    close: "Close",
   },
   'zh-CN': {
     tooltip: 'FreeLLMAPI — 本地 LLM 路由器',
@@ -101,6 +105,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} 已可安装",
     updateReadyBody: "重启 FreeLLMAPI 以完成更新。下次退出时也会自动安装。",
     restartToUpdate: "立即重启",
+    dashboardNotLoaded: "控制台未能加载",
+    dashboardNotLoadedDetail: "FreeLLMAPI 仍在运行。详细信息在日志文件中：\n{path}",
+    tryAgain: "重试",
+    close: "关闭",
   },
   fr: {
     tooltip: 'FreeLLMAPI — routeur LLM local',
@@ -140,6 +148,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} est prête à être installée",
     updateReadyBody: "Redémarrez FreeLLMAPI pour terminer la mise à jour. Elle s’installe aussi à la prochaine fermeture.",
     restartToUpdate: "Redémarrer maintenant",
+    dashboardNotLoaded: "Le tableau de bord ne s'est pas chargé",
+    dashboardNotLoadedDetail: "FreeLLMAPI fonctionne toujours. Le fichier journal contient les détails :\n{path}",
+    tryAgain: "Réessayer",
+    close: "Fermer",
   },
   es: {
     tooltip: 'FreeLLMAPI — enrutador LLM local',
@@ -179,6 +191,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} está lista para instalarse",
     updateReadyBody: "Reinicia FreeLLMAPI para terminar de actualizar. También se instala la próxima vez que salgas.",
     restartToUpdate: "Reiniciar ahora",
+    dashboardNotLoaded: "El panel no se cargó",
+    dashboardNotLoadedDetail: "FreeLLMAPI sigue en ejecución. El archivo de registro tiene los detalles:\n{path}",
+    tryAgain: "Reintentar",
+    close: "Cerrar",
   },
   'pt-BR': {
     tooltip: 'FreeLLMAPI — roteador LLM local',
@@ -218,6 +234,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} está pronto para instalar",
     updateReadyBody: "Reinicie o FreeLLMAPI para concluir a atualização. Ela também é instalada na próxima vez que você sair.",
     restartToUpdate: "Reiniciar agora",
+    dashboardNotLoaded: "O painel não carregou",
+    dashboardNotLoadedDetail: "O FreeLLMAPI continua em execução. O arquivo de log tem os detalhes:\n{path}",
+    tryAgain: "Tentar novamente",
+    close: "Fechar",
   },
   it: {
     tooltip: 'FreeLLMAPI — router LLM locale',
@@ -257,6 +277,10 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateReadyTitle: "FreeLLMAPI v{version} è pronto per l’installazione",
     updateReadyBody: "Riavvia FreeLLMAPI per completare l’aggiornamento. Viene installato anche alla prossima chiusura.",
     restartToUpdate: "Riavvia ora",
+    dashboardNotLoaded: "La dashboard non si è caricata",
+    dashboardNotLoadedDetail: "FreeLLMAPI è ancora in esecuzione. Il file di log contiene i dettagli:\n{path}",
+    tryAgain: "Riprova",
+    close: "Chiudi",
   },
 };
 

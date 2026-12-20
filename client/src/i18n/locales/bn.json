@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "সার্ভারে পৌঁছানো যাচ্ছে না। এই পেজে আপনার কাজ থেকে যাবে।"
+    "serverUnreachableNotice": "সার্ভারে পৌঁছানো যাচ্ছে না। এই পেজে আপনার কাজ থেকে যাবে।",
+    "reauthProxyTitle": "প্রক্সি পরিবর্তন করতে আপনার পাসওয়ার্ড দিন"
   },
   "common": {
     "save": "সংরক্ষণ করুন",
@@ -102,6 +103,7 @@
     "success": "সফলতা",
     "failures": "ব্যর্থতা",
     "dismiss": "খারিজ",
+    "undo": "Undo",
     "status": "স্ট্যাটাস"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "নেটওয়ার্ক রুট",
     "egressInherit": "ডিফল্ট",
     "egressDirect": "সরাসরি সংযোগ",

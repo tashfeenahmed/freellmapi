@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Dein Identitätsanbieter muss deine E-Mail-Adresse vor der Anmeldung verifizieren.",
     "oidcErrorNoAccount": "Es existiert kein passendes Konto und die automatische Kontoerstellung ist deaktiviert.",
     "oidcErrorFailed": "Single Sign-On fehlgeschlagen. Bitte versuche es erneut.",
-    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten."
+    "serverUnreachableNotice": "Server nicht erreichbar. Ihre Arbeit auf dieser Seite bleibt erhalten.",
+    "reauthProxyTitle": "Gib dein Passwort ein, um den Proxy zu ändern"
   },
   "common": {
     "save": "Speichern",
@@ -102,6 +103,7 @@
     "success": "Erfolg",
     "failures": "Misserfolge",
     "dismiss": "Entlassen",
+    "undo": "Rückgängig",
     "status": "Status"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "Alle angezeigten Modelle ein- oder ausschalten",
     "enableAll": "Alle einschalten",
     "disableAll": "Alle ausschalten",
-    "enableAllHint": "Alle angezeigten Modelle einschalten, dann speichern",
-    "disableAllHint": "Alle angezeigten Modelle ausschalten, dann speichern",
+    "enableAllHint": "Alle angezeigten Modelle einschalten",
+    "disableAllHint": "Alle angezeigten Modelle ausschalten",
     "enabledOfShown": "{enabled} von {shown} angezeigten Modellen sind in der Kette",
+    "bulkConfirmEnable": "{count} angezeigte Modelle einschalten?",
+    "bulkConfirmDisable": "{count} angezeigte Modelle ausschalten?",
+    "bulkConfirmScope": "Nur die Modelle in der Liste ändern sich. Alle anderen Modelle bleiben, wie sie sind.",
+    "bulkEnabledDone": "{count} Modelle eingeschaltet.",
+    "bulkDisabledDone": "{count} Modelle ausgeschaltet.",
     "egressHeading": "Netzwerkroute",
     "egressInherit": "Übernehmen",
     "egressDirect": "Direkte Verbindung",

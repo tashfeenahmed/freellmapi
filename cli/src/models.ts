@@ -64,7 +64,13 @@ export function parseContextWindow(value: string): ContextWindowChoice {
  * `freellmapi launch` runs.
  */
 export function defaultModelId(models: CatalogModel[]): string {
-  return models.find(model => model.id !== 'auto' && model.available !== false)?.id ?? 'auto';
+  // The gateway lists fusion and named fallback chains before catalog models.
+  // Keep these routing modes opt-in instead of silently selecting a panel of
+  // models (fusion) or a different chain for a default launch.
+  return models.find(model => model.id !== 'auto'
+    && model.id !== 'fusion'
+    && !model.id.startsWith('auto:')
+    && model.available !== false)?.id ?? 'auto';
 }
 
 /**

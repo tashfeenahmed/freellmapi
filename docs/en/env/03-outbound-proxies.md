@@ -26,6 +26,8 @@ PROXY_URL → dashboard setting (proxy_url) → ALL_PROXY → HTTPS_PROXY → HT
 
 `PROXY_URL` stays highest; the dashboard beats the generic environment variables; the final fallback is system auto-detect (commit `86368ac`, closes #353/#1069) — reads the OS-wide proxy so the app works without duplicating OS config. Never per request; evaluated once at boot and on `PUT /api/settings/proxy`, and again via `restoreProxySettings()`. Best-effort and never throws — failure falls through to direct.
 
+A dashboard change that points the provider keys somewhere new (a new proxy URL or a new proxy mode in `PUT /api/settings/proxy`, or a new per-key `proxyUrl` on `PATCH /api/keys/:id`) needs the dashboard password again in the `x-reauth-password` header, like key export and reveal (`server/src/lib/reauth.ts`). Saving the same values again, clearing the URL, the on/off switch and the bypass list need nothing. Dashboard proxy, relay and probe URLs also follow the `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` address rules (`assessProxyUrl` in `server/src/lib/url-guard.ts`); env-set proxies are not checked.
+
 The standard variables are also read in their lower-case spellings (`all_proxy`, `https_proxy`, `http_proxy`) via `readEnv()` (`server/src/lib/proxy.ts:130-132`).
 
 | Variable | Role in the chain |

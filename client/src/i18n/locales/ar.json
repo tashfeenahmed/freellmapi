@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "يجب أن يتحقق موفر الهوية من بريدك الإلكتروني قبل تسجيل الدخول.",
     "oidcErrorNoAccount": "لا يوجد حساب مطابق والإنشاء التلقائي للحسابات معطّل.",
     "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى.",
-    "serverUnreachableNotice": "تعذّر الوصول إلى الخادم. يبقى عملك في هذه الصفحة محفوظًا."
+    "serverUnreachableNotice": "تعذّر الوصول إلى الخادم. يبقى عملك في هذه الصفحة محفوظًا.",
+    "reauthProxyTitle": "أدخل كلمة المرور لتغيير الوكيل"
   },
   "common": {
     "save": "حفظ",
@@ -102,6 +103,7 @@
     "success": "النجاح",
     "failures": "الفشل",
     "dismiss": "استبعاد",
+    "undo": "تراجع",
     "status": "الحالة"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "تفعيل أو تعطيل كل النماذج المعروضة",
     "enableAll": "تفعيل الكل",
     "disableAll": "تعطيل الكل",
-    "enableAllHint": "فعّل كل النماذج المعروضة ثم احفظ",
-    "disableAllHint": "عطّل كل النماذج المعروضة ثم احفظ",
+    "enableAllHint": "فعّل كل النماذج المعروضة",
+    "disableAllHint": "عطّل كل النماذج المعروضة",
     "enabledOfShown": "{enabled} من {shown} من النماذج المعروضة داخل السلسلة",
+    "bulkConfirmEnable": "تفعيل {count} من النماذج المعروضة؟",
+    "bulkConfirmDisable": "تعطيل {count} من النماذج المعروضة؟",
+    "bulkConfirmScope": "تتغير النماذج المعروضة في القائمة فقط. تبقى كل النماذج الأخرى كما هي.",
+    "bulkEnabledDone": "تم تفعيل {count} من النماذج.",
+    "bulkDisabledDone": "تم تعطيل {count} من النماذج.",
     "egressHeading": "مسار الشبكة",
     "egressInherit": "الافتراضي",
     "egressDirect": "اتصال مباشر",

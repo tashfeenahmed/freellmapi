@@ -437,10 +437,26 @@ describe('reapplyCachedCatalog', () => {
       (getDb().prepare('SELECT enabled FROM models WHERE id = ?').get(row.id) as { enabled: number }).enabled,
     ).toBe(1);
 
-    // Same model, still listed enabled, but a catalog the install has not seen.
+    // Same model, still listed enabled, in a catalog the install has not seen:
+    // the catalog can be behind the provider, so the retirement stays.
     const newer = catalogOf(existingAsCatalogModels());
     newer.version = '2099.02.02';
     applyCatalog(getDb(), newer);
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')?.source).toBe('upstream_eol');
+    expect(chainOff()).toBe(0);
+
+    // The catalog lists it disabled (agrees it is gone), then enabled again
+    // (the provider brought it back): only that lifts the retirement.
+    const disabled = catalogOf(existingAsCatalogModels().map((m) =>
+      m.platform === 'groq' && m.modelId === 'replay-retired' ? { ...m, enabled: false } : m));
+    disabled.version = '2099.02.03';
+    applyCatalog(getDb(), disabled);
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')?.source).toBe('upstream_eol');
+
+    const relisted = catalogOf(existingAsCatalogModels().map((m) =>
+      m.platform === 'groq' && m.modelId === 'replay-retired' ? { ...m, enabled: true } : m));
+    relisted.version = '2099.02.04';
+    applyCatalog(getDb(), relisted);
     expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')).toBeUndefined();
     expect(chainOff()).toBe(1);
   });

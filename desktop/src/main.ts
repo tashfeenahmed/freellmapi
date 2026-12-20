@@ -12,6 +12,7 @@ import { getDashboardWindow, openDashboard } from './window.js';
 import { todayStats, hourlyRequests, successRateToday } from './stats.js';
 import { normalizeLocale, nativeStrings, type NativeLocale } from './i18n.js';
 import { installGpuRecovery } from './gpu-recovery-host.js';
+import { checkDashboardFiles } from './dashboard-health-host.js';
 import { initUpdater, getUpdateState, checkForUpdates, downloadUpdate, installUpdate, checkFromTray } from './updater.js';
 import { gatewayBaseUrl, parseBaseUrlKind } from './base-urls.js';
 
@@ -275,6 +276,9 @@ if (!app.requestSingleInstanceLock()) {
     const clientDist = app.isPackaged
       ? path.join(process.resourcesPath, 'client-dist')
       : path.join(repoRoot, 'client/dist');
+    // A dashboard file that is gone (a broken install, an antivirus
+    // quarantine) leaves the window black; say which one in the log (#2477).
+    checkDashboardFiles(clientDist);
 
     // LAN access binds the embedded server to 0.0.0.0 so Tailscale / VMs / other
     // devices can reach it (#442, #418). Off by default — 127.0.0.1 keeps the

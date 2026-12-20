@@ -161,7 +161,8 @@ export function isCatalogManagedModel(row: { platform: string; key_id?: number |
 //                   life, issue #634). The row SURVIVES and is only disabled,
 //                   so the dashboard can show "retired upstream" instead of
 //                   silently losing the model, and so a later catalog that
-//                   still lists it can lift the retirement.
+//                   lists it enabled AGAIN, after dropping or disabling it,
+//                   can lift the retirement (`catalog_ack`).
 export type CatalogTombstoneSource = 'user' | 'upstream_eol';
 
 export interface CatalogModelTombstone {
@@ -242,7 +243,7 @@ export function recordCatalogModelTombstone(
     INSERT INTO catalog_model_tombstones (kind, platform, model_id, source, reason)
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(kind, platform, model_id)
-    DO UPDATE SET created_at = datetime('now'), source = excluded.source, reason = excluded.reason
+    DO UPDATE SET created_at = datetime('now'), source = excluded.source, reason = excluded.reason, catalog_ack = 0
   `).run(kind, platform, modelId, source, options.reason ?? null);
   // A user deletion drops their local metadata edits with the row. An upstream
   // retirement keeps the row, so it keeps the overrides too — they must survive
@@ -300,16 +301,24 @@ function switchOffRetiredModel(db: Db, modelDbId: number): void {
 }
 
 /**
- * Lift an upstream retirement: a catalog that still lists the model — and lists
- * it enabled — is newer and better evidence than one provider's 404. Returns
- * true when a retirement was actually lifted.
+ * Lift an upstream retirement when a newer catalog lists the model enabled
+ * AGAIN: only after a catalog applied since the retirement listed it disabled
+ * or left it out (`catalog_ack`, see acknowledgeUpstreamRetirements).
+ *
+ * A catalog that simply still lists the model is not evidence against the
+ * provider's 410: it can be behind the provider. The old rule lifted on that,
+ * so every publish switched dead models back on across every install (NVIDIA
+ * end-of-life rows, December 2026). Returns true when a retirement was lifted.
  */
 export function reinstateUpstreamRetiredCatalogModel(
   db: Db,
   platform: string,
   modelId: string,
 ): boolean {
-  if (getCatalogModelTombstone(db, 'chat', platform, modelId)?.source !== 'upstream_eol') return false;
+  const ack = db
+    .prepare("SELECT catalog_ack FROM catalog_model_tombstones WHERE kind = 'chat' AND platform = ? AND model_id = ? AND source = 'upstream_eol'")
+    .get(platform, modelId) as { catalog_ack: number } | undefined;
+  if (!ack || ack.catalog_ack !== 1) return false;
   clearCatalogModelTombstone(db, 'chat', platform, modelId);
   // Only the catalog's own row: a user-owned row with the same id is the
   // user's state, and the catalog never re-enables it. `models.enabled` is
@@ -326,6 +335,28 @@ export function reinstateUpstreamRetiredCatalogModel(
     }
   }
   return true;
+}
+
+/**
+ * Record that the catalog being applied agrees an upstream-retired chat model
+ * is gone: it lists the model disabled, or not at all. `listedEnabled` holds
+ * `platform:modelId` for every chat model the catalog lists enabled. From then
+ * on, a later catalog that lists the model enabled again can lift the
+ * retirement (reinstateUpstreamRetiredCatalogModel). Returns how many
+ * retirements were acknowledged.
+ */
+export function acknowledgeUpstreamRetirements(db: Db, listedEnabled: ReadonlySet<string>): number {
+  const pending = db
+    .prepare("SELECT platform, model_id FROM catalog_model_tombstones WHERE kind = 'chat' AND source = 'upstream_eol' AND catalog_ack = 0")
+    .all() as Array<{ platform: string; model_id: string }>;
+  const mark = db.prepare("UPDATE catalog_model_tombstones SET catalog_ack = 1 WHERE kind = 'chat' AND platform = ? AND model_id = ?");
+  let acknowledged = 0;
+  for (const t of pending) {
+    if (listedEnabled.has(`${t.platform}:${t.model_id}`)) continue;
+    mark.run(t.platform, t.model_id);
+    acknowledged++;
+  }
+  return acknowledged;
 }
 
 export function clearCatalogModelTombstone(

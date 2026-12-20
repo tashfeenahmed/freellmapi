@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Dostawca tożsamości musi zweryfikować Twój adres e-mail przed zalogowaniem.",
     "oidcErrorNoAccount": "Brak pasującego konta, a automatyczne tworzenie kont jest wyłączone.",
     "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie.",
-    "serverUnreachableNotice": "Brak połączenia z serwerem. Twoja praca na tej stronie zostaje."
+    "serverUnreachableNotice": "Brak połączenia z serwerem. Twoja praca na tej stronie zostaje.",
+    "reauthProxyTitle": "Wpisz hasło, aby zmienić serwer proxy"
   },
   "common": {
     "save": "Zapisz",
@@ -102,6 +103,7 @@
     "success": "Sukces",
     "failures": "Awarie",
     "dismiss": "Odrzuć",
+    "undo": "Cofnij",
     "status": "Stan"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "Włącz lub wyłącz wszystkie pokazane modele",
     "enableAll": "Włącz wszystkie",
     "disableAll": "Wyłącz wszystkie",
-    "enableAllHint": "Włącz wszystkie pokazane modele, potem zapisz",
-    "disableAllHint": "Wyłącz wszystkie pokazane modele, potem zapisz",
+    "enableAllHint": "Włącz wszystkie pokazane modele",
+    "disableAllHint": "Wyłącz wszystkie pokazane modele",
     "enabledOfShown": "{enabled} z {shown} pokazanych modeli jest w łańcuchu",
+    "bulkConfirmEnable": "Włączyć {count} pokazanych modeli?",
+    "bulkConfirmDisable": "Wyłączyć {count} pokazanych modeli?",
+    "bulkConfirmScope": "Zmienią się tylko modele z listy. Pozostałe modele zostaną bez zmian.",
+    "bulkEnabledDone": "Włączono modele: {count}.",
+    "bulkDisabledDone": "Wyłączono modele: {count}.",
     "egressHeading": "Trasa sieciowa",
     "egressInherit": "Dziedzicz",
     "egressDirect": "Połączenie bezpośrednie",

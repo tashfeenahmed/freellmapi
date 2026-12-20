@@ -20,7 +20,9 @@ async function request(app: Express, method: string, path: string, body: any, to
   const addr = server.address() as any;
   const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    // The password the helper account was minted with: a new proxy URL or mode
+    // needs it again (lib/reauth.ts). settings-proxy-reauth.test.ts covers the gate.
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-reauth-password': 'password123' },
     body: JSON.stringify(body),
   });
   const raw = await res.text();

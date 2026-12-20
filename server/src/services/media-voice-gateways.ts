@@ -29,7 +29,7 @@ async function boundedBody(response: Response, maximum: number): Promise<Buffer>
 }
 
 /** Check actual PCM chunks rather than trusting MIME, an ID3 tag or RIFF alone. */
-function validWave(audio: Buffer): boolean {
+export function validWave(audio: Buffer, sampleRate = 44100): boolean {
   if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') return false;
   let format: Buffer | undefined, data: Buffer | undefined;
   for (let offset = 12; offset + 8 <= audio.length;) {
@@ -41,7 +41,7 @@ function validWave(audio: Buffer): boolean {
     offset = end + size % 2;
   }
   return !!format && format.length >= 16 && format.readUInt16LE(0) === 1 && format.readUInt16LE(2) === 1
-    && format.readUInt32LE(4) === 44100 && format.readUInt16LE(14) === 16 && format.readUInt16LE(12) === 2
+    && format.readUInt32LE(4) === sampleRate && format.readUInt16LE(14) === 16 && format.readUInt16LE(12) === 2
     && !!data && data.length > 0 && data.length % 2 === 0;
 }
 

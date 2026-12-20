@@ -642,6 +642,24 @@ export function isContextTooLargeError(err: any): boolean {
     || msg.includes('api error 413');
 }
 
+// A size rejection of the HTTP BODY in bytes, not of the prompt in tokens
+// (#2489): a relay's "Request body exceeds 512KB", a gateway's "413 Request
+// Entity Too Large". The model behind it never read the body, so the rejection
+// says nothing about the model's context window; it is a cap of the ENTRANCE
+// (that provider or relay), which refuses the same bytes for every model behind
+// it. Any mention of tokens or a context window means the provider measured the
+// prompt, and the rejection keeps the context-too-large handling it had.
+const BYTE_SIZE_AMOUNT = /\b\d[\d,.]*\s*(?:bytes?|[kmg]i?b)\b/i;
+const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large/i;
+export function isBodySizeLimitMessage(message: unknown): boolean {
+  const msg = typeof message === 'string' ? message : '';
+  if (/token|context/i.test(msg)) return false;
+  return BYTE_SIZE_AMOUNT.test(msg) || BODY_SIZE_WORDING.test(msg);
+}
+export function isBodySizeLimitError(err: any): boolean {
+  return isContextTooLargeError(err) && isBodySizeLimitMessage(err?.message);
+}
+
 // A 402 Payment Required / out-of-credits error. Distinct from a transient 429:
 // it won't recover on the next window, so the caller benches the model+key with
 // PAYMENT_REQUIRED_COOLDOWN_MS (a full day) rather than the 90s transient cooldown.

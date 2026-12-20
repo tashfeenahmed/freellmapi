@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "Penyedia identitas Anda harus memverifikasi alamat email Anda sebelum masuk.",
     "oidcErrorNoAccount": "Tidak ada akun yang cocok dan pembuatan akun otomatis dinonaktifkan.",
     "oidcErrorFailed": "Login SSO gagal. Silakan coba lagi.",
-    "serverUnreachableNotice": "Tidak dapat menjangkau server. Pekerjaan Anda di halaman ini tetap ada."
+    "serverUnreachableNotice": "Tidak dapat menjangkau server. Pekerjaan Anda di halaman ini tetap ada.",
+    "reauthProxyTitle": "Masukkan kata sandi untuk mengubah proxy"
   },
   "common": {
     "save": "Simpan",
@@ -102,6 +103,7 @@
     "success": "Sukses",
     "failures": "Kegagalan",
     "dismiss": "Singkirkan",
+    "undo": "Urungkan",
     "status": "Status"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "Aktifkan atau nonaktifkan semua model yang tampil",
     "enableAll": "Aktifkan semua",
     "disableAll": "Nonaktifkan semua",
-    "enableAllHint": "Aktifkan semua model yang tampil, lalu simpan",
-    "disableAllHint": "Nonaktifkan semua model yang tampil, lalu simpan",
+    "enableAllHint": "Aktifkan semua model yang tampil",
+    "disableAllHint": "Nonaktifkan semua model yang tampil",
     "enabledOfShown": "{enabled} dari {shown} model yang tampil ada di rantai",
+    "bulkConfirmEnable": "Aktifkan {count} model yang tampil?",
+    "bulkConfirmDisable": "Nonaktifkan {count} model yang tampil?",
+    "bulkConfirmScope": "Hanya model yang tampil di daftar yang berubah. Model lain tetap sama.",
+    "bulkEnabledDone": "{count} model diaktifkan.",
+    "bulkDisabledDone": "{count} model dinonaktifkan.",
     "egressHeading": "Rute jaringan",
     "egressInherit": "Warisi",
     "egressDirect": "Koneksi langsung",

@@ -105,7 +105,12 @@ describe('CLI arguments and launchers', () => {
     process.env.PATH = `${directory}${path.delimiter}${previousPath ?? ''}`;
     process.env.FREELLMAPI_TEST_ARGV = marker;
     globalThis.fetch = async () => new Response(JSON.stringify({
-      data: [{ id: 'test-model', available: true }],
+      data: [
+        { id: 'auto', available: true },
+        { id: 'fusion', available: true },
+        { id: 'auto:coding', available: true },
+        { id: 'test-model', available: true },
+      ],
     }), { headers: { 'Content-Type': 'application/json' } });
     const gateway = ['--url', 'http://127.0.0.1:3001', '--api-key', 'test-key'];
     const extras = [
@@ -196,6 +201,19 @@ describe('CLI arguments and launchers', () => {
     expect(fallback.ANTHROPIC_MODEL).toBe('fast-coder');
     expect(fallback.ANTHROPIC_AUTH_TOKEN).toBe('unified-key');
     expect(fallback.ANTHROPIC_BASE_URL).toBe('http://localhost:3000');
+
+    const routedCatalog: CatalogModel[] = [
+      { id: 'auto', available: true },
+      { id: 'fusion', available: true },
+      { id: 'auto:coding', available: true },
+      ...models.slice(1),
+    ];
+    const pinned = claudeLaunchEnv(baseOptions, 'unified-key', routedCatalog, {}, '/home/tester');
+    for (const variable of ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL']) {
+      expect(pinned[variable]).toBe('fast-coder');
+    }
+    expect(pinned.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('131072');
   });
 
   it('takes --context-window for setup-claude and launch only (#2122)', async () => {

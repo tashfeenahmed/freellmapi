@@ -70,7 +70,8 @@
     "oidcErrorUnverifiedEmail": "O seu fornecedor de identidade tem de verificar o seu e-mail antes de iniciar sessão.",
     "oidcErrorNoAccount": "Não existe nenhuma conta correspondente e a criação automática está desativada.",
     "oidcErrorFailed": "O início de sessão único falhou. Tente novamente.",
-    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido."
+    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido.",
+    "reauthProxyTitle": "Introduza a sua palavra-passe para alterar o proxy"
   },
   "common": {
     "save": "Guardar",
@@ -102,6 +103,7 @@
     "success": "Sucesso",
     "failures": "Falhas",
     "dismiss": "Arquivamento",
+    "undo": "Anular",
     "status": "Estado"
   },
   "settings": {
@@ -308,9 +310,14 @@
     "bulkToggle": "Ativar ou desativar todos os modelos apresentados",
     "enableAll": "Ativar todos",
     "disableAll": "Desativar todos",
-    "enableAllHint": "Ative todos os modelos apresentados e guarde",
-    "disableAllHint": "Desative todos os modelos apresentados e guarde",
+    "enableAllHint": "Ative todos os modelos apresentados",
+    "disableAllHint": "Desative todos os modelos apresentados",
     "enabledOfShown": "{enabled} de {shown} modelos apresentados estão na cadeia",
+    "bulkConfirmEnable": "Ativar {count} modelos apresentados?",
+    "bulkConfirmDisable": "Desativar {count} modelos apresentados?",
+    "bulkConfirmScope": "Só os modelos apresentados na lista mudam. Os outros modelos ficam como estão.",
+    "bulkEnabledDone": "{count} modelos ativados.",
+    "bulkDisabledDone": "{count} modelos desativados.",
     "egressHeading": "Rota de rede",
     "egressInherit": "Herdar",
     "egressDirect": "Ligação direta",

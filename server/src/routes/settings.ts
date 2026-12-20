@@ -3,6 +3,8 @@ import type { Request, Response } from 'express';
 import { getUnifiedApiKey, regenerateUnifiedKey, getSetting, setSetting, getDb } from '../db/index.js';
 import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyUrlSource, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
 import { getProvider } from '../providers/index.js';
+import { passesReauth } from '../lib/reauth.js';
+import { assessProxyUrl } from '../lib/url-guard.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
 import { getSavedFusionConfig, setSavedFusionConfig, savedFusionConfigSchema, getFusionMaxK } from '../services/fusion.js';
@@ -582,7 +584,18 @@ function proxyUrlError(proxyUrl: string, proxyMode: ProxyMode): string | undefin
 }
 
 // Set the proxy settings. Accepts partial updates.
-settingsRouter.put('/proxy', (req: Request, res: Response) => {
+// Refuse a dashboard-supplied proxy or relay URL on a blocked address class
+// (cloud metadata, link-local; loopback/private when
+// FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set). Sends the 400 and returns false.
+async function proxyAddressAllowed(proxyUrl: string, res: Response): Promise<boolean> {
+  if (!proxyUrl) return true;
+  const verdict = await assessProxyUrl(proxyUrl);
+  if (verdict.allowed) return true;
+  res.status(400).json({ error: { message: `Proxy URL is not allowed: ${verdict.reason}`, type: 'invalid_request_error' } });
+  return false;
+}
+
+settingsRouter.put('/proxy', async (req: Request, res: Response) => {
   const { proxyUrl, proxyMode, fetchRelayToken, enabled, bypassPlatforms } = req.body as {
     proxyUrl?: string;
     proxyMode?: ProxyMode;
@@ -609,6 +622,19 @@ settingsRouter.put('/proxy', (req: Request, res: Response) => {
     if (urlError) {
       res.status(400).json({ error: { message: urlError, type: 'invalid_request_error' } });
       return;
+    }
+
+    // A new proxy URL or mode decides where every provider request, with its
+    // API key, goes next. In fetch-relay mode the relay reads the key in the
+    // clear. So this needs the password, like a key export does: a stolen
+    // session must not be able to point the keys at its own relay. Saving the
+    // same URL and mode again (the form sends both), or clearing the URL,
+    // needs nothing.
+    const urlChanges = typeof proxyUrl === 'string' && nextUrl !== '' && nextUrl !== getProxyUrl();
+    const modeChanges = proxyMode !== undefined && proxyMode !== getProxyMode();
+    if (urlChanges || modeChanges) {
+      if (typeof proxyUrl === 'string' && !(await proxyAddressAllowed(nextUrl, res))) return;
+      if (!passesReauth(req, res, 'change the proxy')) return;
     }
   }
 
@@ -710,6 +736,10 @@ settingsRouter.post('/proxy/test', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: urlError, type: 'invalid_request_error' } });
     return;
   }
+  // The probe reports reachability and latency for the host it is given, so a
+  // draft URL gets the same address policy as a saved one. The saved or
+  // env-inherited proxy (no draft in the body) is the operator's own setting.
+  if ((proxyUrl ?? '').trim() && !(await proxyAddressAllowed(url, res))) return;
   const result = await probeProxyUrl(proxyUrl, {
     targetUrl: proxyProbeTarget(),
     mode,
