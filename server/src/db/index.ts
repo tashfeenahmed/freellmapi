@@ -53,14 +53,59 @@ export function loadBetterSqlite(
   }
 }
 
-/** Default factory: opens a better-sqlite3 connection at the given path. */
-function betterSqliteFactory(resolvedPath: string): Db {
-  const BetterSqlite = loadBetterSqlite();
-  return new BetterSqlite(resolvedPath) as Db;
+/** True when this Node has the built-in node:sqlite module without flags (22.13+). */
+function nodeSqliteAvailable(): boolean {
+  try {
+    runtimeRequire('node:sqlite');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function defaultDbFactory(platform: NodeJS.Platform = process.platform): DbFactory {
-  return platform === 'android' ? nodeSqliteFactory : betterSqliteFactory;
+/** Seams for tests; production uses the real module loaders and console. */
+export interface DbDriverProbe {
+  loadBetterSqlite?: () => new (path: string) => unknown;
+  nodeSqliteAvailable?: () => boolean;
+  warn?: (message: string) => void;
+}
+
+/**
+ * Picks the SQLite driver. Android always uses node:sqlite. Elsewhere the
+ * default is better-sqlite3; when it cannot be loaded (not installed because
+ * its native build failed, or built for another Node.js version), the server
+ * logs the reason and uses node:sqlite if this Node has it.
+ */
+export function defaultDbFactory(
+  platform: NodeJS.Platform = process.platform,
+  probe: DbDriverProbe = {},
+): DbFactory {
+  if (platform === 'android') return nodeSqliteFactory;
+
+  let BetterSqlite: new (path: string) => unknown;
+  try {
+    BetterSqlite = (probe.loadBetterSqlite ?? loadBetterSqlite)();
+    // Requiring the package does not load its native addon; the first
+    // connection does. An in-memory connection checks the addon without
+    // touching the database file, so a file error (permissions, a damaged
+    // file) still comes from the real open and never changes the driver.
+    (new BetterSqlite(':memory:') as Db).close?.();
+  } catch (error) {
+    const original = error instanceof Error ? error.message : String(error);
+    const reason = original.startsWith('better-sqlite3 ')
+      ? original
+      : `better-sqlite3 could not be loaded: ${original}`;
+    if (!(probe.nodeSqliteAvailable ?? nodeSqliteAvailable)()) {
+      throw new Error(
+        `${reason} Node.js 22.13 or newer has a built-in SQLite driver that the server uses instead. `
+          + 'Use that, or install a C++ build toolchain and reinstall dependencies.',
+        { cause: error },
+      );
+    }
+    (probe.warn ?? console.warn)(`[db] Using the built-in node:sqlite driver. ${reason}`);
+    return nodeSqliteFactory;
+  }
+  return (resolvedPath) => new BetterSqlite(resolvedPath) as Db;
 }
 
 export function connectDb(
@@ -69,7 +114,7 @@ export function connectDb(
     /** Create the parent directory if absent. Default: true. Set false in
      *  environments that do not have a writable local filesystem. */
     ensureDir?: boolean;
-    /** Factory that constructs the raw Db connection. Default: better-sqlite3. */
+    /** Factory that constructs the raw Db connection. Default: defaultDbFactory(). */
     factory?: DbFactory;
   },
 ): Db {

@@ -90,7 +90,7 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 | `enabled: true` | **永不重启用**用户关掉的模型 |
 | 用户建行（`source = 'user'`） | **永不更新、永不删除、永不收养** —— `platform:model_id` 撞车时用户行胜、目录条目跳过 |
 | 用户删过的目录模型 | 经**墓碑**（`catalog_model_tombstones` 表）保持删除 |
-| 自动退役（410/寿终） | **禁用、不删** —— 目录里再出现 enabled 就解除退役（#634）。只有被退役关掉的链行（`disabled_by_retirement = 1`）会重新打开；用户自己关掉该模型的链保持关闭（#2240） |
+| 自动退役（410/寿终） | **禁用、不删**（#634）。较新的目录如果仍以 enabled 列出该模型，**不会**解除退役，因为目录可能落后于提供方。只有在退役之后应用的目录先移除该模型或将其标为 disabled，之后的目录再次以 enabled 列出时，才解除退役（`catalog_model_tombstones.catalog_ack`）。只有被退役关掉的链行（`disabled_by_retirement = 1`）会重新打开；用户自己关掉该模型的链保持关闭（#2240） |
 | 目录里消失的模型 | **删除**（先 fallback_config、FK 顺序） |
 
 ### 来源列（`source`）

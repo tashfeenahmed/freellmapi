@@ -36,6 +36,7 @@ import {
   recordRequest,
   recordTokens,
   setCooldown,
+  capCooldownMs,
   getActiveCooldownsForKeys,
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
@@ -65,18 +66,22 @@ import {
   isModelScopedOverloadError,
   isProviderMomentFailure,
   isContextTooLargeError,
+  isBodySizeLimitError,
   isTimeoutErrorText,
   isStreamTruncatedError,
   isMethodNotAllowedError,
   isHostConnectionError,
   isKeyScopedFailure,
+  isAccountScopedModelNotFound,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
 import { parseProviderReportedSize } from './provider-size-parser.js';
 import { checkKeyHealth, markKeyHealthyFromRequest } from '../services/health.js';
 import { noteModelRetirementSignal } from '../services/model-retirement.js';
+import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
+import { customEndpointKeyIds } from '../services/custom-endpoint.js';
 import { newBreaker, recordBreakerFailure } from './guardrails.js';
 import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
 import { logRequest, persistRequestAttempts } from './request-log.js';
@@ -162,9 +167,14 @@ function benchKeyAcrossPlatform(
 ): void {
   let modelIds: string[] = [];
   try {
-    modelIds = (getDb().prepare(
-      'SELECT model_id FROM models WHERE platform = ? AND enabled = 1 AND (key_id IS NULL OR key_id = ?)',
-    ).all(route.platform, route.keyId) as { model_id: string }[]).map(r => r.model_id);
+    const db = getDb();
+    // A custom endpoint's models belong to one of its keys but every key on
+    // the same base_url routes them (#619), so a sibling key's bench must
+    // cover them too.
+    const ownerIds = route.platform === 'custom' ? [...customEndpointKeyIds(db, route.keyId)] : [route.keyId];
+    modelIds = (db.prepare(
+      `SELECT model_id FROM models WHERE platform = ? AND enabled = 1 AND (key_id IS NULL OR key_id IN (${ownerIds.map(() => '?').join(', ')}))`,
+    ).all(route.platform, ...ownerIds) as { model_id: string }[]).map(r => r.model_id);
   } catch (dbErr: any) {
     console.warn(`[FallbackLoop] could not list ${route.platform} models to bench key ${route.keyId}: ${dbErr?.message ?? dbErr}`);
     return;
@@ -188,6 +198,61 @@ function shouldBenchPaymentRequiredAcrossPlatform(route: RouteResult, err: any):
   return isApinexCheckinRequired(route.platform, err) || isSharedWallet402Platform(route.platform);
 }
 
+// ── Empty-wallet streak (#2490) ──────────────────────────────────────────────
+// A generic 402 benches only the route that failed (#2309): a wallet that is
+// merely low still serves a smaller prompt or a cheaper sibling model. But a
+// wallet that is EMPTY 402s on every model, and per-route benching then walks
+// the key's whole catalog one dead hop at a time (one custom key: 491 x 402 on
+// 380 models in 16.5 h, 0 successes). So count each key's 402s: once one key
+// has KEY_CREDIT_STREAK_MIN_ERRORS of them on at least
+// KEY_CREDIT_STREAK_MIN_MODELS distinct models within KEY_CREDIT_STREAK_WINDOW_MS,
+// with no success on that key in between, bench the key on every model of its
+// platform like an account-level 402. Any success on the key resets the
+// streak, so a key that still serves anything keeps the per-route default.
+// The streak must also span KEY_CREDIT_STREAK_MIN_SPAN_MS: one large request
+// can hop across five expensive models of a low wallet in a second (or a wave
+// of parallel requests can) before a cheap model would have served it, and
+// that burst alone must not bench a working key for a day.
+export const KEY_CREDIT_STREAK_WINDOW_MS = 60 * 60 * 1000;  // sliding window: 1 h
+export const KEY_CREDIT_STREAK_MIN_ERRORS = 5;               // 402s within window
+export const KEY_CREDIT_STREAK_MIN_MODELS = 3;               // distinct models among them
+export const KEY_CREDIT_STREAK_MIN_SPAN_MS = 10 * 60 * 1000; // first to last 402: 10 min
+const keyCreditStreaks = new Map<number, { at: number; modelId: string }[]>(); // key id → 402s
+
+/** Record one per-route 402 for a key and escalate to a key-wide bench once
+ *  the streak is convincing (see above). Returns true when it escalated. */
+function noteKeyCreditFailure(
+  route: RouteResult,
+  decision: CooldownDecision,
+  skipKeys: Set<string>,
+  now: number,
+): boolean {
+  const streak = (keyCreditStreaks.get(route.keyId) ?? [])
+    .filter(e => now - e.at < KEY_CREDIT_STREAK_WINDOW_MS);
+  streak.push({ at: now, modelId: route.modelId });
+  keyCreditStreaks.set(route.keyId, streak);
+  if (streak.length < KEY_CREDIT_STREAK_MIN_ERRORS) return false;
+  const models = new Set(streak.map(e => e.modelId)).size;
+  if (models < KEY_CREDIT_STREAK_MIN_MODELS) return false;
+  if (now - streak[0]!.at < KEY_CREDIT_STREAK_MIN_SPAN_MS) return false;
+  keyCreditStreaks.delete(route.keyId);
+  benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
+    `is out of credits (${streak.length} x 402 on ${models} models, no success)`);
+  return true;
+}
+
+/** A served request on a key proves its wallet pays for something: the
+ *  empty-wallet streak (#2490) starts over. Called by every success path that
+ *  books 402s through applyCooldownForError (the fallback loop and fusion). */
+export function clearKeyCreditStreak(keyId: number): void {
+  keyCreditStreaks.delete(keyId);
+}
+
+/** Drop every key's empty-wallet streak. Module state outlives a test case. */
+export function resetKeyCreditStreaks(): void {
+  keyCreditStreaks.clear();
+}
+
 /**
  * The cooldown for one failed attempt, shared by the fallback loop and the
  * fusion panel so both book a failure the same way: bench the model+key with
@@ -196,7 +261,7 @@ function shouldBenchPaymentRequiredAcrossPlatform(route: RouteResult, err: any):
  * an empty shared wallet) to the key's other models on the platform. Returns
  * the decision so the caller can reuse its duration and provenance.
  */
-export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Set<string>): CooldownDecision {
+export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Set<string>, now: number = Date.now()): CooldownDecision {
   const decision = cooldownDecisionForError(route, err);
   setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
   // Workers AI's daily neurons pool is per ACCOUNT: bench every model on every
@@ -217,6 +282,10 @@ export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Se
     // APINex daily check-in, and shared-wallet providers (HuggingFace, #1239).
     benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
       isApinexCheckinRequired(route.platform, err) ? 'requires daily website check-in' : 'is out of credits (402)');
+  } else if (isPaymentRequiredError(err) && decision.source === 'credit') {
+    // A per-route 402 still counts toward the key's empty-wallet streak
+    // (#2490): many models, no success, and the whole key is benched.
+    noteKeyCreditFailure(route, decision, skipKeys, now);
   }
   return decision;
 }
@@ -503,6 +572,96 @@ export function resetEmptyCompletionStreaks(): void {
   emptyCompletionStreaks.clear();
 }
 
+// ── Repeated model_not_found streak (issue #2402) ─────────────────────────────
+// A model the provider no longer serves to THIS key answers 404 on every
+// request, and nothing persisted it: the model was skipped for one request,
+// benched ~90s by the transient ladder, and routed again on the next request,
+// forever. Count consecutive model_not_found answers on one route
+// (platform:model:key) and, at the limit, bench the route for a day.
+//
+// Per key, not per model: Google serves gemini-2.5-flash-lite only to projects
+// that used Gemini 2.5 before (#2466), so an old key keeps serving the model
+// while a new key 404s on it.
+//
+// Three guards keep a provider's bad minute from benching a whole catalog:
+//  - only a real 404/410, or wording that names the MODEL as missing, feeds the
+//    streak; a 4xx that merely says "not found" about something else does not,
+//    nor does an OpenRouter request-shape 404 ("No endpoints found that
+//    support tool use");
+//  - the day bench needs proof the KEY is alive: it served some other request
+//    after this streak's first miss. A provider (or a relay with a wrong base
+//    path) that 404s everything serves nothing, so its models keep the short
+//    ladder benches and come back when the provider does;
+//  - the bench honours the operator's cooldown ceiling (#952).
+// A model the retirement path (#634) has just switched off is not counted.
+// The bench is 'heuristic', so the cooldown-probe job lifts it once half of it
+// has been served and the key still validates; a model still missing then
+// benches again after another streak.
+export const MODEL_NOT_FOUND_STREAK_LIMIT = 3;
+export const MODEL_NOT_FOUND_BENCH_MS = 24 * 60 * 60 * 1000;
+const modelNotFoundStreaks = new Map<string, { count: number; keySuccessSeq: number }>(); // "platform:modelId:keyId"
+// Served requests per key, counted so a streak can tell whether its key served
+// anything after its first miss (a sequence, not a clock: two events in the
+// same millisecond must still order).
+const keySuccessSeq = new Map<number, number>();
+
+export function resetModelNotFoundStreaks(): void {
+  modelNotFoundStreaks.clear();
+  keySuccessSeq.clear();
+}
+
+/** OpenRouter-style 404s that are about the REQUEST's shape or the account's
+ *  policy, not the model being gone: "No endpoints found that support tool
+ *  use", "... that support image input", "... that can handle the requested
+ *  parameters", "... matching your data policy". A client that always sends
+ *  tools would otherwise bench a model that serves plain chat perfectly.
+ *  Narrow on purpose: "No endpoints found for <model>" is the delisted /
+ *  moved-to-paid wording and must keep feeding the streak. */
+function isRequestShapeNotFoundError(err: any): boolean {
+  return /no endpoints found (?:that|matching)\b/i.test(String(err?.message ?? ''));
+}
+
+const STATED_MISSING_STATUS = /\bapi error (?:404|410)\b|\(http (?:404|410)\)/i;
+const MODEL_MISSING_WORDING = /\b(?:model not found|no model found|unknown model|model does not exist|no such model|no endpoints found for)\b/i;
+
+/** Evidence that the provider does not serve this model to this key: a 404 or
+ *  410, or wording that names the model as missing. isModelNotFoundError also
+ *  accepts any 4xx that says "not found", which may be about a tool, a file or
+ *  some other part of the request; that is enough to skip the model for one
+ *  request, but not to bench it for a day. */
+function isModelMissingEvidence(err: any): boolean {
+  if (!isModelNotFoundError(err) || isRequestShapeNotFoundError(err)) return false;
+  if (err?.status === 404 || err?.status === 410) return true;
+  const msg = String(err?.message ?? '');
+  return STATED_MISSING_STATUS.test(msg) || MODEL_MISSING_WORDING.test(msg);
+}
+
+/** Advance (or break) the route's model_not_found streak and bench the route
+ *  for a day once the streak is convincing (see above). */
+function noteModelNotFound(route: RouteResult, err: any, retiredNow: boolean): void {
+  const nk = `${route.platform}:${route.modelId}:${route.keyId}`;
+  if (retiredNow || !isModelMissingEvidence(err)) {
+    modelNotFoundStreaks.delete(nk);
+    return;
+  }
+  const keySeq = keySuccessSeq.get(route.keyId) ?? 0;
+  const streak = modelNotFoundStreaks.get(nk) ?? { count: 0, keySuccessSeq: keySeq };
+  streak.count++;
+  modelNotFoundStreaks.set(nk, streak);
+  if (streak.count < MODEL_NOT_FOUND_STREAK_LIMIT) return;
+  // No request served on this key since the first miss: the provider may be
+  // down as a whole. Keep the count and decide on a later miss.
+  if (keySeq <= streak.keySuccessSeq) return;
+  modelNotFoundStreaks.delete(nk);
+  const durationMs = capCooldownMs(MODEL_NOT_FOUND_BENCH_MS);
+  setCooldown(route.platform, route.modelId, route.keyId, durationMs, 'heuristic');
+  providerLog(
+    'warn',
+    `[FallbackLoop] ${route.platform} ${route.modelId} key ${route.keyId}: model not found ${streak.count} times in a row while the key serves other requests; benched this key on the model for ${Math.round(durationMs / 60_000)} min`,
+    { provider: route.platform, model: route.modelId, event: 'model_not_found_bench' },
+  );
+}
+
 /** Drop every model's sliding failure window. Module state outlives a test
  *  case, so without this a case inherits the previous one's failure counts and
  *  trips the threshold early — clearing `rate_limit_cooldowns` alone does not
@@ -517,6 +676,10 @@ export function resetModelFailureWindows(): void {
 export function clearModelFailureWindows(): number {
   const count = modelFailureTimestamps.size;
   modelFailureTimestamps.clear();
+  // The per-key empty-wallet streaks (#2490) are router pressure too, and so
+  // are the model_not_found streaks (#2402).
+  keyCreditStreaks.clear();
+  modelNotFoundStreaks.clear();
   return count;
 }
 
@@ -536,6 +699,31 @@ function consumeSkipBenchExemption(route: RouteResult, err: any): boolean {
   const streak = (emptyCompletionStreaks.get(key) ?? 0) + 1;
   emptyCompletionStreaks.set(key, streak);
   return streak < EMPTY_COMPLETION_STREAK_LIMIT;
+}
+
+// Rule out the entrance a route came through for the rest of this request: for
+// a custom endpoint, every model row behind that relay (every relay shares the
+// one 'custom' platform id, so a platform-wide skip would take the healthy
+// relays with it); for a catalog platform, the whole provider, since it exposes
+// a single entrance. A custom row with no endpoint scope cannot name its relay,
+// so it skips only itself.
+function skipEntranceForRequest(route: RouteResult, state: FallbackState): void {
+  if (route.endpointScope) {
+    // The row that just failed is always skipped, even when the listing below
+    // comes back empty (row deleted mid-request) or the DB read fails.
+    state.skipModels.add(route.modelDbId);
+    try {
+      const sameRelay = getDb().prepare('SELECT id FROM models WHERE platform = ? AND endpoint_scope = ?')
+        .all(route.platform, route.endpointScope) as { id: number }[];
+      for (const row of sameRelay) state.skipModels.add(row.id);
+    } catch (dbErr: any) {
+      console.warn(`[FallbackLoop] could not list ${route.platform} models for endpoint ${route.endpointScope}: ${dbErr?.message ?? dbErr}`);
+    }
+  } else if (route.platform === 'custom') {
+    state.skipModels.add(route.modelDbId);
+  } else {
+    state.skipPlatforms.add(route.platform);
+  }
 }
 
 /**
@@ -580,7 +768,9 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // A 403 that is really the ACCOUNT (an empty wallet worded as a 403, a
   // suspended plan) is not the model's tier: a sibling key is another account
   // and may serve this model, so it must not rule the model out (#2271).
-  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
+  // A model withheld from this key's account only ("no longer available to new
+  // users", #2466) stays open to sibling keys: they may be older accounts.
+  if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
     state.skipModels.add(route.modelDbId);
   }
   // A stale CATALOG (not a single dead model) answers model-not-found on every
@@ -594,7 +784,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // Custom relays are exempt: every relay shares the one platform id 'custom'
   // (#651), so three misses spread over three different relays would rule out
   // every healthy relay too. Their misses stay per-model.
-  if (isModelNotFoundError(err) && !route.endpointScope) {
+  if (isModelNotFoundError(err) && !isAccountScopedModelNotFound(err) && !route.endpointScope) {
     const seen = state.modelNotFoundPlatforms.get(route.platform) ?? new Set<number>();
     seen.add(route.modelDbId);
     state.modelNotFoundPlatforms.set(route.platform, seen);
@@ -607,7 +797,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // or the retired model burns a fallback slot on every request forever (#634).
   // The trace object identifies the request, so one request's failover across
   // sibling keys counts as the single observation it is.
-  noteModelRetirementSignal(route, err, getRequestTrace());
+  const retiredNow = noteModelRetirementSignal(route, err, getRequestTrace());
   // Provider-reported request size (#507): if the just-failed attempt was a
   // size-related rejection that names the request's real token count, latch it
   // onto the request state. The route() closure on the next attempt picks it
@@ -619,7 +809,9 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // Groq shape, and the github limit-only case), so behavior is unchanged
   // when there's nothing to latch. Max wins so a smaller later reading of
   // the same request can't drop the estimate.
-  if (isContextTooLargeError(err) || isProviderBadRequestError(err)) {
+  // A byte cap on the body (#2489) measured no tokens: a "Requested N bytes"
+  // must never be read as a token count.
+  if ((isContextTooLargeError(err) || isProviderBadRequestError(err)) && !isBodySizeLimitError(err)) {
     const reported = parseProviderReportedSize(route.platform, err?.message);
     if (reported != null) {
       const field = reported.kind === 'input' ? 'observedInputTokens' : 'observedTotalTokens';
@@ -656,22 +848,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // or the rest of the pool — keeping the relay out of the NEXT request is
   // endpoint-level cooling, a separate follow-up.
   if (isMethodNotAllowedError(err)) {
-    if (route.endpointScope) {
-      // The row that just failed is always skipped, even when the listing below
-      // comes back empty (row deleted mid-request) or the DB read fails.
-      state.skipModels.add(route.modelDbId);
-      try {
-        const sameRelay = getDb().prepare('SELECT id FROM models WHERE platform = ? AND endpoint_scope = ?')
-          .all(route.platform, route.endpointScope) as { id: number }[];
-        for (const row of sameRelay) state.skipModels.add(row.id);
-      } catch (dbErr: any) {
-        console.warn(`[FallbackLoop] could not list ${route.platform} models for endpoint ${route.endpointScope}: ${dbErr?.message ?? dbErr}`);
-      }
-    } else if (route.platform === 'custom') {
-      state.skipModels.add(route.modelDbId);
-    } else {
-      state.skipPlatforms.add(route.platform);
-    }
+    skipEntranceForRequest(route, state);
     return true;
   }
   // An adapter's own "cannot serve this" rejection (#1876: Gizmo asked for
@@ -690,6 +867,11 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // turn (Claude Code ships ~16k tokens of tool schemas) sink every small-TPM
   // model it touched, so later ordinary requests found the pool rate limited.
   if (isContextTooLargeError(err)) {
+    // A byte cap on the body (#2489: "Request body exceeds 512KB") belongs to
+    // the entrance, which refuses the same bytes for every model behind it, so
+    // rule the whole entrance out instead of walking its models one hop each.
+    // The window learner below ignores it: the model never read the prompt.
+    if (isBodySizeLimitError(err)) skipEntranceForRequest(route, state);
     learnLimitFromError(route.modelDbId, err);
     const refusedTokens = Math.max(state.estimatedTotalTokens ?? 0, state.observedTotalTokens ?? 0, state.observedInputTokens ?? 0);
     learnContextWindowFromError(route.modelDbId, err, refusedTokens > 0 ? refusedTokens : undefined);
@@ -715,7 +897,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   if (consumeSkipBenchExemption(route, err)) return true;
   // Also benches the key across the platform for an account verdict (a
   // suspended plan, a shared-wallet empty 402): see applyCooldownForError.
-  const decision = applyCooldownForError(route, err, state.skipKeys);
+  const decision = applyCooldownForError(route, err, state.skipKeys, now);
   // A truncated stream (200 + partial SSE, no [DONE]/finish_reason) on the
   // SAME route repeatedly is a sick edge, not bad luck — but a single one is
   // common enough on flaky free gateways that benching on first sight would
@@ -737,6 +919,8 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
     // cooldown ladder is already handling whatever that is.
     truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
   }
+  // Repeated model_not_found on this route (#2402): see noteModelNotFound.
+  noteModelNotFound(route, err, retiredNow);
   // A 400 "bad request" answer to a request that carries `tools` is how a
   // model that does not really support tool calling shows up (#1230). The 90s
   // transient cooldown above forgets it, so remember it per model+endpoint;
@@ -874,9 +1058,17 @@ export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: numbe
   // A served request is the strongest evidence the route's edge is alive:
   // the truncated-stream streak (#1218) starts over too.
   truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
+  // And so does the repeated-model_not_found streak (#2402): the route just
+  // served this exact model, so it is not missing. The key served a request,
+  // which is the proof a sibling model's streak waits for.
+  modelNotFoundStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
+  keySuccessSeq.set(route.keyId, (keySuccessSeq.get(route.keyId) ?? 0) + 1);
   // A served request is the strongest possible evidence the model works, so
   // clear any model-level failure streak that could bench it later.
   clearModelFailure(route);
+  // ...and that the key's wallet still pays: the empty-wallet streak (#2490)
+  // starts over.
+  clearKeyCreditStreak(route.keyId);
   // A served request is the strongest possible evidence the key works, so clear
   // any stale 'error' status left by an earlier transport blip instead of waiting
   // for the next health pass to make the key routable again.

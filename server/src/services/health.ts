@@ -547,7 +547,11 @@ export function markKeyHealthyFromRequest(keyId: number): void {
     // #1510: a served request is the strongest reachability evidence there is —
     // it also ends any transport-error streak, parked or not.
     transportFailures.delete(keyId);
-    lastTransportErrorLog.delete(keyId);
+    // The transport-warning dedup (lastTransportErrorLog) is deliberately left
+    // alone: a served request says nothing new about the probe, and a busy key
+    // whose probe is always inconclusive would otherwise log once per health
+    // cycle again (#2376). A status change here still re-arms it, because the
+    // dedup signature includes the status.
   } catch {
     // Never let health bookkeeping break a request that already succeeded.
   }

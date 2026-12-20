@@ -28,7 +28,7 @@ import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { isGracefulMidstreamCloseEnabled } from '../lib/graceful-midstream.js';
-import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
 import { ToolCallAccumulator } from '../lib/tool-call-accumulator.js';
 import { getContextHandoffMode, recordIncomingMessages, maybeInjectContextHandoff, recordSuccessfulModel, hasPriorModel, HANDOFF_MAX_TOKENS } from '../services/context-handoff.js';
@@ -1848,7 +1848,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // try the next provider on the same open SSE stream (#2217).
           if (headerSent) {
             console.error(`[Proxy] Mid-stream legacy completion error from ${route.displayName}:`, streamErr.message);
-            const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
+            const payload = { error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } };
             writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
@@ -3310,7 +3310,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // Mid-stream error after real payload reached the client — finish
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
-            const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
+            const payload = { error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } };
             if (!finishMidstreamGracefully()) writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',

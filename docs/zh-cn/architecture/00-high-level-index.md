@@ -45,7 +45,7 @@ FreeLLMAPI 是一个自托管的、兼容 OpenAI 的网关，把约 87 家提供
 - **提供方适配器**（`server/src/providers/*.ts`）—— 每个提供方一个文件，实现 `Provider` 基类的 `chatCompletion()` 与 `streamChatCompletion()`。
 - **健康服务**（`server/src/services/health.ts`）—— 周期性探测，保持密钥状态最新。
 - **仪表盘**（`client/`）—— 基于 React + Vite + shadcn/ui 的管理界面。
-- **存储** —— SQLite（`better-sqlite3`），密钥使用 AES-256-GCM 信封加密。
+- **存储** —— SQLite（`better-sqlite3`；在 Android 上，或 `better-sqlite3` 无法加载时，使用 Node 内置的 `node:sqlite`），密钥使用 AES-256-GCM 信封加密。
 - **工具调用救援**（`server/src/lib/tool-call-rescue.ts`）—— 把工具调用以纯文本而非结构化 JSON 输出的模型，其输出会被自动恢复为真正的 `tool_calls`；带工具的请求只会路由到确实支持工具的模型。
 - **密钥导入与导出** —— 粘贴 `.env` 文件即可批量导入密钥（带预览与逐条选择），也可导出为 JSON、`.env` 或 CSV。
 

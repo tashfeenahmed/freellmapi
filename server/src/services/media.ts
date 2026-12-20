@@ -35,6 +35,7 @@ import { reserveMonthlyCalls } from './specialist-allowance.js';
 import { apifyImage, apifyVideo, ApifyMediaError } from './media-apify.js';
 import { spacesImage, spacesVideo } from './media-hfspaces.js';
 import { VarosityMediaError, varosityImage, varositySpeech, varosityVideo } from './media-varosity.js';
+import { checkSixtyDbPlan, SIXTY_DB_URL, SixtyDbError } from '../providers/sixtydb.js';
 import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
 import { solariaTranscription } from './media-solaria.js';
@@ -45,7 +46,7 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -59,7 +60,7 @@ const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
 /** Platforms with a speech-to-text adapter below. catalog-sync gates the
  *  catalog's `transcriptionModels` entries on this, the way MEDIA_PLATFORMS
  *  gates the generative-media rows. */
-export const TRANSCRIPTION_PLATFORMS = new Set(['groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
+export const TRANSCRIPTION_PLATFORMS = new Set(['60db', 'groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
 
 // 'transcription' rows live in media_models like the other modalities; they
 // arrive via the catalog's dedicated `transcriptionModels` array (see
@@ -300,7 +301,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
+    if (platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -561,7 +562,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein', 'sdxl-lightning'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1245,6 +1246,62 @@ async function replicavoxSpeech(model: string, key: string | null, p: SpeechPara
   }
 }
 
+async function sixtyDbMediaKey(key: string | null) {
+  try { await checkSixtyDbPlan(key); }
+  catch (e) {
+    if (e instanceof SixtyDbError) throw new MediaError(e.message, e.status);
+    throw e;
+  }
+  return { Authorization: 'Bearer ' + key };
+}
+
+// 60db selects the engine through a voice in its current tier, not a model
+// field. The documentation's sample voice need not be accessible to a user.
+async function sixtyDbSpeech(model: string, key: string | null, p: SpeechParams) {
+  const tier = model === '60db Fast' ? 'fast' : model === '60db Quality' ? 'quality' : null;
+  if (!tier || (p.format && p.format !== 'wav')) throw new MediaError('Choose a supported 60db speech tier and WAV format', 400);
+  const headers = await sixtyDbMediaKey(key);
+  const list = await mediaFetch(SIXTY_DB_URL + '/voices?model=' + tier, '60db', 'audio', { headers, redirect: 'error' });
+  type Voice = { voice_id: string; model: string; labels?: { language?: string }; is_custom?: boolean; is_cloned?: boolean };
+  const roster = await boundedMediaJson(list, 4 * 1024 * 1024) as { data?: Voice[] };
+  const stock = Array.isArray(roster?.data) ? roster.data.filter(v =>
+    v?.model === model && typeof v.voice_id === 'string' && v.voice_id && !v.is_custom && !v.is_cloned) : [];
+  const automatic = !p.voice || ['alloy','ash','ballad','coral','echo','fable','nova','onyx','sage','shimmer','verse','marin','cedar'].includes(p.voice.toLowerCase());
+  const voice = automatic ? stock.find(v => v.labels?.language === 'en') : stock.find(v => v.voice_id === p.voice);
+  if (!voice) throw new MediaError('No matching 60db stock voice in this tier', automatic ? 503 : 400);
+  const res = await mediaFetch(SIXTY_DB_URL + '/tts-synthesize', '60db', 'audio', {
+    method: 'POST', redirect: 'error', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: p.input, voice_id: voice.voice_id, stream: false,
+      audio_config: { audio_encoding: 'LINEAR16', sample_rate_hertz: 24000 } }),
+  });
+  const result = await boundedMediaJson(res, 64 * 1024 * 1024) as { success?: boolean; audio_base64?: string };
+  const audio = result?.success && typeof result.audio_base64 === 'string' ? Buffer.from(result.audio_base64, 'base64') : null;
+  if (!audio || audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF' ||
+      audio.toString('ascii', 8, 12) !== 'WAVE' || audio.readUInt32LE(4) + 8 !== audio.length) {
+    throw new MediaError('60db returned invalid WAV audio', 502);
+  }
+  return { audio, contentType: 'audio/wav' };
+}
+
+async function sixtyDbTranscription(model: string, key: string | null, p: TranscriptionParams) {
+  if (model !== 'Garuda' || !['json', 'text', 'verbose_json'].includes(p.responseFormat) || (p.temperature ?? 0) !== 0) {
+    throw new MediaError('Unsupported 60db transcription model or options', 400);
+  }
+  const form = new FormData();
+  form.append('file', transcriptionBlob(p), p.filename);
+  form.append('language', p.language || 'auto');
+  if (p.prompt) form.append('context', p.prompt);
+  const res = await mediaFetch(SIXTY_DB_URL + '/stt', '60db', 'transcription', {
+    method: 'POST', redirect: 'error', headers: await sixtyDbMediaKey(key), body: form,
+  });
+  const result = await boundedMediaJson(res, 8 * 1024 * 1024) as {
+    success?: boolean; text?: string; language?: string; duration_sec?: number;
+  };
+  if (result?.success === false || typeof result?.text !== 'string') throw new MediaError('Invalid 60db transcript', 502);
+  return { text: result.text, language: typeof result.language === 'string' ? result.language : p.language,
+    duration: typeof result.duration_sec === 'number' ? result.duration_sec : undefined };
+}
+
 async function callSpeechProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
@@ -1296,6 +1353,7 @@ async function callSpeechProvider(
       if (streamed) audio.writeUInt32LE(audio.length - 8, 4);
       return { audio, contentType: 'audio/wav' };
     }
+    case '60db': return sixtyDbSpeech(row.model_id, key, p);
     case 'rime':
       return nativeMediaResult(rimeSpeech(row.model_id, key, p));
     case 'typecast':
@@ -1418,6 +1476,8 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
+        : row.model_id === 'aws-polly' ? 'Joanna'
+        : row.model_id === 'azure-neural' ? 'en-US-JennyNeural'
         : row.model_id.startsWith('gemini-') ? 'Kore' : 'alloy';
       const voice = !p.voice || p.voice === 'alloy' ? defaultVoice : p.voice;
       const r = await mediaFetch(`${ELECTRONHUB_BASE_URL}/audio/speech`, 'electronhub', 'audio', {
@@ -2034,6 +2094,7 @@ async function callTranscriptionProvider(
   const key = credential.key;
   switch (m.platform) {
     case 'sttai': case 'puter': return nativeFileTranscript(m.platform, m.modelId, key, p);
+    case '60db': return sixtyDbTranscription(m.modelId, key, p);
     case 'speechflow': return speechFlowTranscription(m.modelId, key, p);
     case 'silvr': {
       if (!key) throw new MediaError('SilvR API key required', 401);

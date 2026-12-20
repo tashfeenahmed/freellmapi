@@ -5,8 +5,11 @@ import path from 'node:path';
 import { connectDb } from '../../db/index.js';
 import type { Db } from '../../db/types.js';
 
+// Reads the first column of the pragma's row. Works with both drivers
+// (better-sqlite3 and node:sqlite), which return the same row array.
 function pragmaValue(db: Db, name: string): unknown {
-  return db.pragma(name, { simple: true } as never);
+  const rows = db.pragma(name) as Record<string, unknown>[];
+  return rows[0]?.[name];
 }
 
 describe('connectDb - synchronous pragma', () => {
