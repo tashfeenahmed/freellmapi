@@ -41,7 +41,7 @@ import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { samplingParamSchemaFields, pickSamplingParams, type ResponseFormat } from '../lib/sampling-params.js';
 import { enforceJsonContent } from '../lib/structured-output.js';
-import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -1668,7 +1668,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
               error: safe,
             });
             logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, Date.now() - start, safe, ttfbMs, null, null, 'http', failureAttributionFor(streamErr));
-            try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } }); } catch { /* socket gone */ }
+            try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } } }); } catch { /* socket gone */ }
             try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
             return 'committed';
           }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeProviderErrorMessage, summarizeAttemptError } from '../../lib/error-redaction.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage, summarizeAttemptError } from '../../lib/error-redaction.js';
 
 describe('sanitizeProviderErrorMessage', () => {
   it('redacts Bearer tokens', () => {
@@ -62,5 +62,23 @@ describe('summarizeAttemptError', () => {
   it('leaves ordinary provider prose intact', () => {
     const msg = '429 Too Many Requests: rate limit reached for llama-3.3-70b, retry in 7m12s';
     expect(summarizeAttemptError(msg)).toBe(msg);
+  });
+});
+
+describe('midStreamErrorMessage (#2370)', () => {
+  it('names the real cause', () => {
+    expect(midStreamErrorMessage('NVIDIA NIM', new Error('NVIDIA NIM stream stalled: no data for 90000ms (timeout)')))
+      .toBe('Provider error (NVIDIA NIM): NVIDIA NIM stream stalled: no data for 90000ms (timeout)');
+  });
+
+  it('redacts secrets and URLs in the cause', () => {
+    const msg = midStreamErrorMessage('Groq', new Error('failed at https://x.example/v1?key=1 with Bearer abc.def gsk_abcdefghijkl'));
+    expect(msg).toBe('Provider error (Groq): failed at [redacted-url] with Bearer [redacted] [redacted-key]');
+  });
+
+  it('falls back to "stream interrupted" when there is no message', () => {
+    expect(midStreamErrorMessage('Groq', new Error(''))).toBe('Provider error (Groq): stream interrupted');
+    expect(midStreamErrorMessage('Groq', undefined)).toBe('Provider error (Groq): stream interrupted');
+    expect(midStreamErrorMessage('Groq', { message: 42 })).toBe('Provider error (Groq): stream interrupted');
   });
 });
