@@ -46,7 +46,7 @@ import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neu
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -556,6 +556,8 @@ async function callImageProvider(
       return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
     case 'hfspaces':
       return spacesImage(row.model_id, key, p, clientSignal);
+    case 'puter':
+      return puterImage(row.model_id, key, p, clientSignal);
     case 'blaze':
     case 'electronhub': {
       const blaze = row.platform === 'blaze';
@@ -772,6 +774,60 @@ const MAX_POLLINATIONS_VIDEO_BYTES = 256 * 1024 * 1024;
 const MAX_MEDIA_JOB_JSON_BYTES = 4 * 1024 * 1024;
 // Transcription JSON: text plus optional segments for a 25 MB upload.
 const MAX_TRANSCRIPTION_JSON_BYTES = 32 * 1024 * 1024;
+
+async function puterImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
+  if (!key) throw new MediaError('Puter token required', 401);
+  const inline = model === 'flux.1-schnell';
+  if (!inline && model !== 'flux-2-klein-4b') throw new MediaError('Unsupported Puter image model', 400);
+  const size = inline ? '1024x1024' : '512x512';
+  if ((p.n ?? 1) !== 1 || p.image || p.inputImages || (p.size && p.size !== 'auto' && p.size !== size)) {
+    throw new MediaError('This Puter route supports one ' + size + ' text-to-image result', 400);
+  }
+  if (!cpuCanRunSharp()) throw new MediaError('Puter images require a compatible decoder', 502);
+  const sharp = (await import('sharp')).default;
+  const route = inline
+    ? { provider: 'cloudflare-image-generation', model: '@cf/black-forest-labs/flux-1-schnell', steps: 4 }
+    : { provider: 'replicate-image-generation', model: 'black-forest-labs/flux-2-klein-4b', output_megapixels: '0.25', num_outputs: 1 };
+  const response = await mediaFetch('https://api.puter.com/drivers/call', 'puter', 'image', {
+    method: 'POST', redirect: 'error',
+    headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+    body: JSON.stringify({
+      interface: 'puter-image-generation', driver: 'ai-image', method: 'generate',
+      args: { ...route, prompt: p.prompt }, test_mode: false,
+    }),
+  }, 120_000, signal);
+  const body = await boundedMediaJson(response, inline ? 12 * 1024 * 1024 : 32 * 1024) as
+    { error?: unknown; result?: unknown; fallbackModel?: unknown; usageDetails?: { fallbackModel?: unknown } } | string | null;
+  const result = typeof body === 'string' ? body : body?.result;
+  if (typeof result !== 'string' || (body && typeof body !== 'string' && (body.error || body.fallbackModel || body.usageDetails?.fallbackModel))) {
+    throw new MediaError('Invalid Puter image response', 502);
+  }
+  let bytes: Buffer;
+  if (inline) {
+    const encoded = result.replace(/^data:image\/(?:jpeg|jpg|webp|png);base64,/i, '');
+    if (!/^[a-zA-Z0-9+/]+={0,2}$/.test(encoded)) throw new MediaError('Invalid Puter inline image', 502);
+    bytes = Buffer.from(encoded, 'base64');
+  } else {
+    // Replicate returns a temporary URL. Never follow redirects, forward the
+    // Puter credential, or expose the download URL in the response.
+    let url: URL;
+    try { url = new URL(result); }
+    catch { throw new MediaError('Invalid Puter image location', 502); }
+    if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+        !/^([a-z0-9-]+\.)*replicate\.delivery$/.test(url.hostname) ||
+        !(await assessProviderUrl(url.href, { blockPrivate: true })).allowed) {
+      throw new MediaError('Unsafe Puter image location', 502);
+    }
+    const asset = await mediaFetch(url.href, 'puter', 'image', { method: 'GET', redirect: 'error' }, 45_000, signal);
+    bytes = await boundedMediaBody(asset, 8 * 1024 * 1024);
+  }
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(sniffImageMime(bytes) ?? '')) {
+    throw new MediaError('Invalid Puter image', 502);
+  }
+  try { await sharp(bytes, { limitInputPixels: 16 * 1024 * 1024, failOn: 'warning' }).stats(); }
+  catch { throw new MediaError('Invalid Puter image data', 502); }
+  return [{ b64_json: bytes.toString('base64') }];
+}
 
 const cloudinaryCost = new Map([
   ['flux-2-klein-9b', 1], ['flux-2-flash', 1], ['gpt-image-2.6-flare', 5], ['recraft-v4.1-utility', 4],
@@ -1476,12 +1532,14 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
+        : row.model_id === 'inworld-mini' ? 'Ashley'
+        : row.model_id === 'google-gemini-3.1-flash-tts-preview' ? 'Kore'
         : row.model_id === 'aws-polly' ? 'Joanna'
         : row.model_id === 'azure-neural' ? 'en-US-JennyNeural'
         : row.model_id.startsWith('gemini-') ? 'Kore' : 'alloy';
       const voice = !p.voice || p.voice === 'alloy' ? defaultVoice : p.voice;
       const r = await mediaFetch(`${ELECTRONHUB_BASE_URL}/audio/speech`, 'electronhub', 'audio', {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
       });
