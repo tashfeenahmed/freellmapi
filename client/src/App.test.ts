@@ -35,4 +35,10 @@ describe('app shell heights', () => {
   it('keeps /playground in the full-bleed set', () => {
     expect(app).toMatch(/FULL_BLEED_ROUTES = new Set\(\[[^\]]*'\/playground'[^\]]*\]\)/)
   })
+
+  it('provides thumb-friendly primary navigation on mobile', () => {
+    expect(app).toContain('grid-cols-4')
+    expect(app).toContain('env(safe-area-inset-bottom)')
+    expect(app).toContain("location.pathname !== '/playground'")
+  })
 })

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { MutationCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ChevronDown, KeyRound, LogOut, Menu, MoreHorizontal, RefreshCw, Search, Settings, Sparkles } from 'lucide-react'
+import { Bot, ChevronDown, KeyRound, LogOut, Menu, MessageSquare, MoreHorizontal, RefreshCw, Search, Settings, Shapes, Sparkles } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -150,6 +150,13 @@ function Brand() {
   )
 }
 
+const mobileNavItems = [
+  { to: '/models/chat', labelKey: 'nav.models', icon: Shapes },
+  { to: '/playground', labelKey: 'nav.playground', icon: MessageSquare },
+  { to: '/keys', labelKey: 'nav.keys', icon: KeyRound },
+  { to: '/agents', labelKey: 'nav.agents', icon: Bot },
+] as const
+
 // True when the dashboard runs inside the desktop shell (Electron preload
 // sets this). The navbar then doubles as the window title bar: draggable,
 // padded for the macOS traffic lights, and without the web-only Sign out.
@@ -275,7 +282,7 @@ function Navbar() {
         // In macOS desktop shell the window carries vibrancy blur, so a lighter wash (45%)
         // lets it read as glass. Everywhere else (Windows/Linux/browser), use solid wash (80%)
         // so text and contrast stay sharp and readable.
-        className={`sticky top-0 z-40 border-b backdrop-blur ${isMacDesktop ? 'bg-background/45' : 'bg-background/80'}`}
+        className={`sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] backdrop-blur ${isMacDesktop ? 'bg-background/45' : 'bg-background/80'}`}
         style={isDesktopApp ? ({ WebkitAppRegion: 'drag' } as React.CSSProperties) : undefined}
       >
         <div
@@ -417,6 +424,27 @@ function Navbar() {
           </div>
         </div>
       </header>
+      {location.pathname !== '/playground' && (
+        <nav
+          aria-label={t('nav.openMenu')}
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        >
+          {mobileNavItems.map(({ to, labelKey, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
+                  isActive ? 'text-foreground' : 'text-muted-foreground'
+                }`
+              }
+            >
+              <Icon className="size-5" strokeWidth={1.8} />
+              <span>{t(labelKey)}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <UpdatesDialog open={updatesOpen} onOpenChange={setUpdatesOpen} />
       {credentialsMode && (
@@ -463,7 +491,7 @@ function PageContainer({ children }: { children: ReactNode }) {
   const location = useLocation()
   const fullBleed = FULL_BLEED_ROUTES.has(location.pathname)
   return (
-    <main className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-6xl px-6 py-8'}>
+    <main className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-6xl px-4 py-6 pb-20 sm:px-6 sm:py-8 md:pb-8'}>
       {children}
     </main>
   )
