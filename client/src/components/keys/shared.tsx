@@ -23,6 +23,9 @@ export function SpecialistKeyHelp({ platform }: { platform: string }) {
   if (platform === 'cloudinary') return <p className="text-xs text-muted-foreground">
     Enable the free Image Generation add-on, then paste cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Use a free environment without paid overages. 50 credits/month shared across image models.
   </p>
+  if (platform === 'replicavox') return <p className="text-xs text-muted-foreground">
+    Use only your own Free key for personal, non-commercial speech. Select replicavox-signature-v1 explicitly on localhost with your unified key. No shared access or automatic fallback.
+  </p>;
   if (platform === 'nyckel') return <p className="text-xs text-muted-foreground">
     Copy Text Sentiment Analyzer into your account, then paste clientId:clientSecret:functionId. Use an account without paid overages. 100 free calls/month shared. Only explicit sentiment requests are sent.
   </p>
@@ -73,11 +76,13 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'nyckel', label: 'Nyckel (sentiment only)', url: 'https://www.nyckel.com/console/' },
   { value: 'speechflow', label: 'SpeechFlow (file transcription)', url: 'https://speechflow.io' },
   { value: 'sttai', label: 'STT.ai (file transcription, optional key)', url: 'https://stt.ai/account/#tab-api', keyless: true },
+  { value: '60db', label: '60db (Free plan · shared monthly chat, speech and decision credits)', url: 'https://60db.ai' },
   { value: 'meldport', label: 'Meldport (monthly free tokens)', url: 'https://console.meldport.com' },
   { value: 'rime', label: 'Rime (shared monthly TTS / transcription credits)', url: 'https://app.rime.ai' },
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },
   { value: 'silvr', label: 'SilvR AI ($3.50 shared daily allowance)', url: 'https://dashboard.silvrai.net' },
+  { value: 'replicavox', label: 'Replicavox (personal TTS only; local, explicit model)', url: 'https://www.replicavox.com/' },
   { value: 'freetts', label: 'FreeTTS (personal use only; watermarked TTS)', url: 'https://freetts.org/dashboard?section=api-keys' },
   { value: 'voidai', label: 'VoidAI (daily credits; verified Discord required)', url: 'https://voidai.app/dashboard/settings' },
   { value: 'meganova', label: 'MegaNova (interactive only; turn off paid overages)', url: 'https://console.meganova.ai' },

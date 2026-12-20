@@ -19,6 +19,9 @@ async function request(app: Express, method: string, path: string, body?: any) {
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(isGatedApiPath(path) ? { Authorization: `Bearer ${dashToken}` } : {}),
+      // Pointing a stored key at a new proxy needs the password again;
+      // keys-proxy-reauth.test.ts covers the gate itself.
+      'x-reauth-password': 'password123',
     },
     body: body ? JSON.stringify(body) : undefined,
   });

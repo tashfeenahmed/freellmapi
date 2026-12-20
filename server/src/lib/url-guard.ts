@@ -288,3 +288,33 @@ export async function assertProviderUrlAllowed(rawUrl: string): Promise<void> {
     throw new Error(`Custom provider URL blocked: ${verdict.reason}`);
   }
 }
+
+/**
+ * Save-time and probe-time check for an outbound proxy or Fetch Relay URL (the
+ * global setting and a per-key override). Every provider request goes through
+ * that host, so it gets the same address policy as a custom provider base_url:
+ * cloud metadata and link-local are always refused, loopback and private
+ * ranges only when FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set. Any proxy scheme
+ * (socks5, socks4, ...) is accepted here; the scheme itself is checked by the
+ * proxy validators. An unresolvable name is allowed, as for base_url saves: the
+ * proxy agent then fails to connect, which is no reach into the network.
+ * Proxies configured through env variables are not checked: the operator set
+ * them, not a dashboard session.
+ */
+export async function assessProxyUrl(rawUrl: string, opts: AssessOptions = {}): Promise<UrlAssessment> {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return { allowed: false, reason: 'not a valid URL' };
+  }
+  if (!url.hostname) return { allowed: false, reason: 'the URL names no host' };
+  const verdict = await assessProviderUrl(`http://${url.host}/`, { allowUnresolved: true, ...opts });
+  if (verdict.allowed) return verdict;
+  return {
+    allowed: false,
+    reason: verdict.reason === 'cloud metadata endpoints are not reachable through custom providers'
+      ? 'cloud metadata endpoints cannot be used as a proxy'
+      : verdict.reason,
+  };
+}

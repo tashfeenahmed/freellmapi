@@ -10,8 +10,10 @@
 // model right away, and a merely-probable one waits for corroboration from a
 // second distinct request first, so a single flaky 404 from a load balancer can
 // never kill a healthy model. The disable is reversible in both directions —
-// the user can switch the model back on, and a catalog refresh that still lists
-// it lifts the retirement (services/catalog-sync.ts).
+// the user can switch the model back on, and a catalog that drops the model (or
+// lists it disabled) and later lists it enabled again lifts the retirement
+// (services/catalog-sync.ts). A catalog that merely still lists it does not: it
+// can be behind the provider.
 
 import { getDb } from '../db/index.js';
 import { modelRetirementSignal } from '../lib/error-classify.js';

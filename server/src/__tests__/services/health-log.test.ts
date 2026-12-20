@@ -15,7 +15,7 @@ vi.mock('../../providers/index.js', () => ({
 }));
 
 // Imported lazily so the mock above is wired first.
-const { checkKeyHealth } = await import('../../services/health.js');
+const { checkKeyHealth, markKeyHealthyFromRequest, clearLastHealthyStampState } = await import('../../services/health.js');
 
 // The crash watchdog (cron bff5ae167d28, every 12h) greps /tmp/freellmapi.log for
 // "[Health] Key N (... transport error" to attribute transport failures to the
@@ -143,5 +143,40 @@ describe('checkKeyHealth transport-error log format', () => {
     await checkKeyHealth(id);
     expect(consoleSpy).toHaveBeenCalledTimes(3);
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  // #2376 follow-up: a key whose probe is always inconclusive (Typhoon, Router9
+  // on a 429) usually still serves traffic. A served request between two probes
+  // says nothing new about the probe, so it must not re-arm the warning, or a
+  // busy key writes one row per health cycle again.
+  it('keeps the warning suppressed when the key serves a request between identical probes', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+
+    clearLastHealthyStampState();
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('logs again when a served request changes the key status', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+    getDb().prepare("UPDATE api_keys SET status = 'unknown' WHERE id = ?").run(id);
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(firstLine()).toContain("status preserved as 'unknown'");
+
+    // The request promotes 'unknown' to 'healthy': a new state, so the next
+    // inconclusive probe is reported once more.
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(2);
+    expect(String(consoleSpy.mock.calls[1]![0])).toContain("status preserved as 'healthy'");
   });
 });

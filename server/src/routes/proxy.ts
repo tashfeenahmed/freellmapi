@@ -11,6 +11,7 @@ import { runRerank, RerankError, rerankRetryAfterSec } from '../services/rerank.
 import { runSearch, SearchError, searchRetryAfterSec, listSearchEngines } from '../services/search.js';
 import { runDecision, DecisionError, decisionRetryAfterSec, listDecisionModels, DECISION_QUESTION_TYPES } from '../services/decision.js';
 import { retryAfterSeconds } from '../lib/retry-hint.js';
+import { isLoopbackRequest } from '../lib/loopback.js';
 import { runImageGeneration, runVideoGeneration, runSpeech, runTranscription, MediaError, MAX_TRANSCRIPTION_BYTES } from '../services/media.js';
 import multer from 'multer';
 import { getDb, getUnifiedApiKey } from '../db/index.js';
@@ -26,7 +27,8 @@ import { resolveTaskType } from '../lib/task-type.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
-import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
+import { isGracefulMidstreamCloseEnabled } from '../lib/graceful-midstream.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
 import { ToolCallAccumulator } from '../lib/tool-call-accumulator.js';
 import { getContextHandoffMode, recordIncomingMessages, maybeInjectContextHandoff, recordSuccessfulModel, hasPriorModel, HANDOFF_MAX_TOKENS } from '../services/context-handoff.js';
@@ -1289,16 +1291,21 @@ const SpeechBody = z.object({
 });
 
 proxyRouter.post('/audio/speech', async (req: Request, res: Response) => {
-  if (!requireInferenceAuth(req, res)) return;
+  const auth = requireInferenceAuth(req, res);
+  if (!auth) return;
   const parsed = SpeechBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: 'Invalid request: `input` is required', type: 'invalid_request_error' } });
     return;
   }
   try {
+    // Never let a profile, forwarded request, or user-supplied body flag opt in.
+    const personal = auth.kind === 'unified' && isLoopbackRequest(req)
+      && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.headers.host ?? '')
+      && !Object.keys(req.headers).some(h => /^(?:forwarded|x-forwarded-.*|x-real-ip|via|cf-connecting-ip|true-client-ip)$/i.test(h));
     const result = await runSpeech(parsed.data.model, {
       input: parsed.data.input, voice: parsed.data.voice, format: parsed.data.response_format,
-    });
+    }, personal);
     res.setHeader('Content-Type', result.contentType);
     res.setHeader('X-Provider', safeHeaderValue(result.platform));
     res.send(result.audio);
@@ -1841,7 +1848,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           // try the next provider on the same open SSE stream (#2217).
           if (headerSent) {
             console.error(`[Proxy] Mid-stream legacy completion error from ${route.displayName}:`, streamErr.message);
-            const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
+            const payload = { error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } };
             writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
@@ -2914,6 +2921,27 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           res.write(frame);
         };
 
+        // Opt-in compatibility mode (#2370): close a text-only interrupted stream as
+        // a valid truncated completion. Never do this with buffered tool calls,
+        // because that could expose an incomplete invocation as a finished turn.
+        // Visible text must have reached the client ('passthrough'): after a
+        // #1642 reasoning-only commit, or with text still held (dialect/json),
+        // a "length" close would deliver an empty answer as if it were final.
+        const finishMidstreamGracefully = (): boolean => {
+          if (
+            !headerSent
+            || mode !== 'passthrough'
+            || toolCallAcc.entries().length > 0
+            || !isGracefulMidstreamCloseEnabled()
+          ) return false;
+          writeChunk(mkChunk({}, 'length'));
+          try {
+            res.write('data: [DONE]\n\n');
+            res.end();
+          } catch { /* socket gone */ }
+          return true;
+        };
+
         try {
           const gen = route.provider.streamChatCompletion(
             route.apiKey, outboundMessages, route.modelId,
@@ -2943,8 +2971,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               const msg = anyChunk.error.message ?? JSON.stringify(anyChunk.error).slice(0, 200);
               if (!headerSent) throw new Error(`in-band provider error from ${route.displayName}: ${msg}`);
               console.error(`[Proxy] In-band error frame from ${route.displayName} mid-stream:`, msg);
-              writeChunk({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(String(msg))}`, type: 'stream_error' } });
-              try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
+              if (!finishMidstreamGracefully()) writeChunk({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(String(msg))}`, type: 'stream_error' } });
+              if (!res.writableEnded) try { res.write('data: [DONE]\n\n'); res.end(); } catch { /* socket gone */ }
               traceRouteEvent('Proxy', {
                 event: 'fail',
                 requestId: requestGroupId,
@@ -3282,8 +3310,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // Mid-stream error after real payload reached the client — finish
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
-            const payload = { error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } };
-            writeOpenAiSseError(res, payload);
+            const payload = { error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } };
+            if (!finishMidstreamGracefully()) writeOpenAiSseError(res, payload);
             traceRouteEvent('Proxy', {
               event: 'fail',
               requestId: requestGroupId,

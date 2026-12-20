@@ -86,7 +86,7 @@ docker compose up -d
 
 ## 本地开发
 
-**前置条件：** Node.js 20.18 或更高、低于 25（`package.json` `engines` 中的 `>=20.18.0 <25.0.0`），npm 10+。
+**前置条件：** Node.js 20.18 或更高（`package.json` `engines` 中的 `>=20.18.0`），npm 10+。如果 `better-sqlite3` 无法安装或加载（例如在没有预编译二进制、也没有 C++ 构建工具链的 Node.js 版本上），服务器会记录原因，并在 Node.js 22.13 或更高版本上改用内置的 `node:sqlite` 驱动。
 
 *在 macOS / Linux 上（Bash）：*
 ```bash
@@ -247,7 +247,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 ## 桌面应用
 
-[`desktop/`](../desktop) 里有一个原生的菜单栏应用：整个路由器加仪表盘就在你的托盘里本地运行，还有一个玻璃质感的悬浮窗显示实时请求统计。
+[`desktop/`](../../../desktop) 里有一个原生的菜单栏应用：整个路由器加仪表盘就在你的托盘里本地运行，还有一个玻璃质感的悬浮窗显示实时请求统计。
 
 ![FreeLLMAPI 桌面应用](../../../repo-assets/desktop.png)
 
