@@ -7,6 +7,7 @@ This is the user entry point — start here to install the gateway, call the Ope
 ## Guides
 
 - **[Install & deploy](install/01-install.md)** — quick start, Docker Compose, local development, declarative startup config, the Docker image, backups, the desktop app, where your data lives, and an FAQ on password resets, logs and uninstalling.
+- **[Mobile app & remote access plan](mobile-remote-access-plan.md)** — a Tailscale-first private mobile experience and the security gate required before public access.
 - **[API reference](api/01-rest-api.md)** — chat completions, `auto:*` routing strategies, streaming, tool calling, vision, Gemini Google Search grounding, embeddings, response headers, and the Anthropic Messages surface.
 - **[Supported agents](clients/02-supported-agents.md)** — every agent FreeLLMAPI works with and its one-line setup command.
 - **[Clients & coding agents](clients/01-agent-clients.md)** — OpenAI-compatible clients, recipes for Claude Code / Codex CLI / Cline / Continue / Aider / opencode / Cursor, the MCP server, editor autocomplete, and Context Handoff.
