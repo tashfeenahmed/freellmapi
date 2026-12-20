@@ -42,6 +42,7 @@ import {
 } from '../lib/system-date.js';
 import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
 import { isGracefulMidstreamCloseEnabled, setGracefulMidstreamClose } from '../lib/graceful-midstream.js';
+import { getFallbackMaxAttempts, FALLBACK_MAX_ATTEMPTS_SETTING } from '../lib/fallback-loop.js';
 
 export const settingsRouter = Router();
 
@@ -553,6 +554,29 @@ settingsRouter.put('/guardrails', (req: Request, res: Response) => {
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
   });
+});
+
+// Get the fallback max attempts cap (#2494): the max number of failover hops
+// per request. Falls back to env FALLBACK_MAX_ATTEMPTS, then default 20.
+// Takes effect on the next request — no restart needed.
+settingsRouter.get('/fallback-max-attempts', (_req: Request, res: Response) => {
+  res.json({ value: getFallbackMaxAttempts() });
+});
+
+const fallbackMaxAttemptsPutSchema = z.object({
+  value: z.number().int().min(1).max(1000),
+});
+
+// Update the fallback max attempts cap. Takes effect on the next request — no
+// restart needed.
+settingsRouter.put('/fallback-max-attempts', (req: Request, res: Response) => {
+  const parsed = fallbackMaxAttemptsPutSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: 'Invalid fallback-max-attempts: send {"value": 1..1000}', type: 'invalid_request_error' } });
+    return;
+  }
+  setSetting(FALLBACK_MAX_ATTEMPTS_SETTING, String(parsed.data.value));
+  res.json({ value: getFallbackMaxAttempts() });
 });
 
 // Get the unified API key

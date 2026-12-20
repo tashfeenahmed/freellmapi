@@ -90,8 +90,26 @@ import { runWithUpstreamWatch, type UpstreamStreamWatch } from './upstream-watch
 import { getEndpointTimeBudgetMs } from './ttfb-budget.js';
 import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 
-// Every surface caps failover hops at the same number.
-export const FALLBACK_MAX_RETRIES = 20;
+// Every surface caps failover hops at the same number. The operator can
+// override via the `fallback_max_attempts` setting or the
+// `FALLBACK_MAX_ATTEMPTS` env var (setting → env → default 20).
+export const DEFAULT_FALLBACK_MAX_ATTEMPTS = 20;
+export const FALLBACK_MAX_ATTEMPTS_SETTING = 'fallback_max_attempts';
+
+export function getFallbackMaxAttempts(): number {
+  let stored: string | undefined;
+  try {
+    stored = getSetting(FALLBACK_MAX_ATTEMPTS_SETTING);
+  } catch {
+    stored = undefined; // DB not ready — never throw on the proxy hot path
+  }
+  for (const raw of [stored, process.env.FALLBACK_MAX_ATTEMPTS]) {
+    if (raw === undefined || raw.trim() === '') continue;
+    const n = Number(raw);
+    if (Number.isInteger(n) && n >= 1) return n;
+  }
+  return DEFAULT_FALLBACK_MAX_ATTEMPTS;
+}
 
 // ── Model-level failure benching ─────────────────────────────────────────────
 // A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
@@ -1803,7 +1821,7 @@ export interface FallbackHooks {
   // True when the request carries an image. Drives the vision-specific block
   // causes; the rule comes from this flag, never from diagnostic text.
   requireVision?: boolean;
-  // Defaults to FALLBACK_MAX_RETRIES.
+  // Defaults to getFallbackMaxAttempts() (setting → env → 20).
   maxRetries?: number;
   // Base wall-clock retry budget override, mostly for tests. Defaults to
   // getFallbackTimeBudgetMs() (setting → env → 45s; 0 disables).
@@ -1915,6 +1933,38 @@ export interface FallbackHooks {
  * request translation, stream framing, error-body shape, context handoff, group
  * routing — lives in the hooks.
  */
+// When every attempt so far failed with a class no further hop can fix
+// (oversized body every candidate rejects identically, model not found
+// everywhere, same account-level gate on every key, every provider rejected
+// the request as invalid), stop the ladder early instead of walking to the cap.
+// Requires at least two attempts: one bad key or one too-small model must still
+// get the rotation its second hop (the terminal bodies aggregate the full trail
+// at real exhaustion anyway). Returns true when the loop should stop.
+function stopIfNoProgress(
+  attempts: AttemptRecord[],
+  hooks: FallbackHooks,
+  maxRetries: number,
+  lastError: any,
+): boolean {
+  if (attempts.length < 2) return false;
+  const unfixable: AttemptErrorClass[] = [
+    'context_too_large',
+    'model_not_found',
+    'auth',
+    'provider_bad_request',
+  ];
+  for (const cls of unfixable) {
+    if (attempts.every(a => a.errorClass === cls)) {
+      hooks.onExhausted(
+        exhaustedRetryError(lastError, maxRetries, { attempts }),
+        { attempts, timedOut: false },
+      );
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
   // Durable per-attempt trace (P2 #15): every dispatched attempt — including
   // the successful final one — is recorded with timing and outcome, then
@@ -1937,7 +1987,7 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
 }
 
 async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace): Promise<void> {
-  const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
+  const maxRetries = hooks.maxRetries ?? getFallbackMaxAttempts();
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
   // #1960 silent-window cap: streaming surfaces that can abort an attempt.
   const attemptSilentMs = hooks.streaming && hooks.abortInFlight
@@ -2275,6 +2325,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass: 'auth' });
         traceAttempt('auth', err);
         lastError = err;
+        if (stopIfNoProgress(attempts, hooks, maxRetries, lastError)) return;
         if (stopIfBreakerTripped()) return;
         continue;
       }
@@ -2303,6 +2354,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass });
         traceAttempt(errorClass, err);
         lastError = err;
+        if (stopIfNoProgress(attempts, hooks, maxRetries, lastError)) return;
         // A still-exempt skipBench failure (format ignored, hidden-reasoning
         // truncation under the streak limit) is model behavior, not provider
         // health — recordRetryableFailure skipped the cooldown/penalty for it,

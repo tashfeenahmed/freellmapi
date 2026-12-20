@@ -201,7 +201,8 @@ Returns `null` (fall back to round-robin) when the model has fewer than 2 keys o
 
 The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, legacy `/completions`):
 
-- **Max 20 attempts** per request (`FALLBACK_MAX_RETRIES`, fixed).
+- **Max 20 retries** (configurable via setting `fallback_max_attempts` or env `FALLBACK_MAX_ATTEMPTS`, setting → env → default 20).
+- **No-progress early exit**: when every attempt so far shares an unfixable error class (`context_too_large`, `model_not_found`, `auth`, `provider_bad_request`), the loop stops early instead of walking to the cap.
 - **Wall-clock retry budget** (default 45s, setting `fallback_time_budget_ms`). Stops starting new attempts after budget; first retry always allowed.
 - **Hedging** (1d2226a): when budget expires mid-attempt, `abortInFlight()` cancels the upstream fetch instead of waiting for a stall.
 - **Circuit breaker**: `max_consecutive_upstream_fails` (default 0 = off) stops the loop with 503 when the pool looks unhealthy.
