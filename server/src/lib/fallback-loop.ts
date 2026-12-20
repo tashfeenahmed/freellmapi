@@ -72,6 +72,7 @@ import {
   isMethodNotAllowedError,
   isHostConnectionError,
   isKeyScopedFailure,
+  isAccountScopedModelNotFound,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
@@ -767,7 +768,9 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // A 403 that is really the ACCOUNT (an empty wallet worded as a 403, a
   // suspended plan) is not the model's tier: a sibling key is another account
   // and may serve this model, so it must not rule the model out (#2271).
-  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
+  // A model withheld from this key's account only ("no longer available to new
+  // users", #2466) stays open to sibling keys: they may be older accounts.
+  if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
     state.skipModels.add(route.modelDbId);
   }
   // A stale CATALOG (not a single dead model) answers model-not-found on every
@@ -781,7 +784,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // Custom relays are exempt: every relay shares the one platform id 'custom'
   // (#651), so three misses spread over three different relays would rule out
   // every healthy relay too. Their misses stay per-model.
-  if (isModelNotFoundError(err) && !route.endpointScope) {
+  if (isModelNotFoundError(err) && !isAccountScopedModelNotFound(err) && !route.endpointScope) {
     const seen = state.modelNotFoundPlatforms.get(route.platform) ?? new Set<number>();
     seen.add(route.modelDbId);
     state.modelNotFoundPlatforms.set(route.platform, seen);

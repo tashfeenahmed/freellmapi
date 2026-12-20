@@ -13,7 +13,7 @@ import { logRequest } from '../lib/request-log.js';
 import { applyCooldownForError, clearKeyCreditStreak } from '../lib/fallback-loop.js';
 import {
   isRetryableError, isRateLimitSignal, isPaymentRequiredError,
-  isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure,
+  isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure, isAccountScopedModelNotFound,
   isContextTooLargeError, isDailyQuotaExhaustedError, isClientAbortError,
 } from '../lib/error-classify.js';
 import { contentToString, stripImagesFromMessages } from '../lib/content.js';
@@ -474,7 +474,7 @@ export async function runModelCall(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
+        if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         // An adapter's own capability/allow-list rejection is request-specific,
         // not evidence that the key hit a rate limit.
@@ -632,7 +632,7 @@ async function runJudgeStreaming(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
+        if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         if (err?.providerRejection === 'request' || err?.providerRejection === 'model') {
           skipModels.add(route.modelDbId);
