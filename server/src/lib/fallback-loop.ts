@@ -82,7 +82,7 @@ import { noteModelRetirementSignal } from '../services/model-retirement.js';
 import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
 import { customEndpointKeyIds } from '../services/custom-endpoint.js';
-import { newBreaker, recordBreakerFailure } from './guardrails.js';
+import { newBreaker, recordBreakerFailure, getFallbackMaxAttempts, DEFAULT_FALLBACK_MAX_ATTEMPTS } from './guardrails.js';
 import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
 import { logRequest, persistRequestAttempts } from './request-log.js';
 import { withKeyProxy, withModelEgress } from './proxy.js';
@@ -90,8 +90,11 @@ import { runWithUpstreamWatch, type UpstreamStreamWatch } from './upstream-watch
 import { getEndpointTimeBudgetMs } from './ttfb-budget.js';
 import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 
-// Every surface caps failover hops at the same number.
-export const FALLBACK_MAX_RETRIES = 20;
+// Every surface caps failover hops at the same number. The cap itself is
+// operator-tunable (#2494): the fallback_max_attempts setting (then the
+// FALLBACK_MAX_ATTEMPTS env var) overrides this default, validated to
+// [1, 100] in lib/guardrails.ts. This constant remains the default value.
+export const FALLBACK_MAX_RETRIES = DEFAULT_FALLBACK_MAX_ATTEMPTS;
 
 // ── Model-level failure benching ─────────────────────────────────────────────
 // A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
@@ -1336,6 +1339,11 @@ export interface ExhaustionContext {
   // Set (to the failure count) when the circuit-breaker guardrail stopped the
   // loop; renders as a 503 instead of a rate-limit exhaustion.
   breakerFails?: number;
+  // True when the no-progress early exit (#2494) stopped the loop: every
+  // attempt failed with a request-intrinsic class (context_too_large /
+  // provider_bad_request) across enough distinct models that walking the
+  // rest of the ladder could not change the verdict.
+  noProgress?: boolean;
 }
 
 // Attempt classes that mean "this candidate is unavailable until a KNOWN time"
@@ -1350,6 +1358,33 @@ const UNAVAILABLE_UNTIL_KNOWN_TIME: ReadonlySet<AttemptErrorClass> = new Set([
   'daily_quota_exhausted',
   'out_of_credits',
   'forbidden',
+]);
+
+// ── No-progress early exit (#2494) ───────────────────────────────────────────
+// Request-intrinsic failure classes: the verdict is about THIS request (its
+// size, its shape, a capability it needs), not about the candidate's health
+// or quota. One such verdict proves little — the next candidate may have a
+// bigger window or accept the shape, and failover exists for exactly that.
+// But when EVERY attempt so far is in this family, across enough DISTINCT
+// models, the remaining ladder is being asked the same question and giving
+// the same answer: stop and return the honest terminal body instead of
+// walking to the hop cap burning quota. Deliberately NOT in the set:
+// auth / out_of_credits / forbidden / rate limits (a sibling key is another
+// account and may serve — including a 402 streak and a model withheld from
+// this key's account only, "no longer available to new users"),
+// model_not_found and method_not_allowed (the next model/entrance is a
+// different fact, and per-platform skips already bound those), timeouts/5xx/
+// empty completions (provider health — the next hop is the cure). A
+// byte-size 413 (#2499) also disarms despite classifying as
+// context_too_large: it is the ENTRANCE's body cap, the model never read
+// the prompt, and the next entrance may accept the same bytes — upstream
+// already rules that entrance out for the request, which bounds the walk.
+// Any attempt outside the set permanently disarms the exit for the
+// request: a mixed trail might still recover, so it walks on.
+export const NO_PROGRESS_MIN_DISTINCT_MODELS = 5;
+const NO_PROGRESS_CLASSES: ReadonlySet<AttemptErrorClass> = new Set([
+  'context_too_large',
+  'provider_bad_request',
 ]);
 
 /**
@@ -1385,7 +1420,9 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   const trail = attempts.length > 0 ? ` Attempt trail: ${formatAttemptTrail(attempts)}.` : '';
   const budgetNote = ctx?.timedOut
     ? ` (stopped early: retry time budget ${Math.round((ctx.budgetMs ?? 0) / 1000)}s exceeded)`
-    : '';
+    : ctx?.noProgress
+      ? ' (stopped early: every attempt failed the same request-intrinsic way, so no remaining candidate can serve this request)'
+      : '';
   const everyAttempt = (cls: AttemptErrorClass | ReadonlySet<AttemptErrorClass>): boolean =>
     attempts.length > 0 && attempts.every(a => (cls instanceof Set ? cls.has(a.errorClass) : a.errorClass === cls));
 
@@ -1484,6 +1521,24 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
         `upstream entrance${budgetNote}. The relay's chat endpoint or a gateway in front of it does not accept ` +
         `this POST (a login/WAF page or a wrong base path), not a problem with the request payload. ` +
         `Switch the relay or check its base URL.${trail} Last error: ${safeLastError}`,
+    };
+  }
+
+  // No-progress early exit (#2494) on a MIXED request-intrinsic trail (some
+  // context_too_large, some provider_bad_request): neither unanimous branch
+  // above applies, but every verdict still blames the request itself, so the
+  // honest terminal is a 400 naming that — not the mixed 502 below, which
+  // would call it a provider-side failure. Gated on ctx.noProgress so a
+  // chain that merely RAN OUT of candidates with this trail shape keeps its
+  // existing body.
+  if (ctx?.noProgress && everyAttempt(NO_PROGRESS_CLASSES)) {
+    return {
+      kind: 'bad_request',
+      status: 400,
+      type: 'invalid_request_error',
+      code: 'provider_rejected_request',
+      message: `All ${attempts.length} routed attempt(s) rejected the request itself (too large or invalid for the model)${budgetNote}. ` +
+        `Shorten the prompt or history, or check the request shape.${trail} Last error: ${safeLastError}`,
     };
   }
 
@@ -1803,7 +1858,8 @@ export interface FallbackHooks {
   // True when the request carries an image. Drives the vision-specific block
   // causes; the rule comes from this flag, never from diagnostic text.
   requireVision?: boolean;
-  // Defaults to FALLBACK_MAX_RETRIES.
+  // Defaults to getFallbackMaxAttempts() (fallback_max_attempts setting →
+  // FALLBACK_MAX_ATTEMPTS env → FALLBACK_MAX_RETRIES = 20).
   maxRetries?: number;
   // Base wall-clock retry budget override, mostly for tests. Defaults to
   // getFallbackTimeBudgetMs() (setting → env → 45s; 0 disables).
@@ -1937,7 +1993,7 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
 }
 
 async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace): Promise<void> {
-  const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
+  const maxRetries = hooks.maxRetries ?? getFallbackMaxAttempts();
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
   // #1960 silent-window cap: streaming surfaces that can abort an attempt.
   const attemptSilentMs = hooks.streaming && hooks.abortInFlight
@@ -1993,6 +2049,41 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     }
     onExhausted(
       exhaustedRetryError(lastError, maxRetries, { attempts, breakerFails: breaker.consecutive }),
+      { attempts, timedOut: false },
+    );
+    return true;
+  };
+
+  // No-progress early exit (#2494), tracked incrementally: O(1) per failed
+  // attempt, no rescanning the trail. `noProgressPossible` starts armed only
+  // on an empty trail (a pre-filled attemptLog is evidence this loop did not
+  // witness) and disarms permanently on the first failure outside
+  // NO_PROGRESS_CLASSES. The distinct-model set is capped at the threshold —
+  // past it the loop has already stopped, so it never grows further.
+  let noProgressPossible = attempts.length === 0;
+  const noProgressModels = new Set<number>();
+  const stopIfNoProgress = (route: RouteResult, errorClass: AttemptErrorClass, err?: any): boolean => {
+    if (!noProgressPossible) return false;
+    // A byte-size 413 is an entrance cap (#2499), not a request verdict —
+    // see NO_PROGRESS_CLASSES above. It classifies as context_too_large,
+    // so it must be ruled out on the error itself, not the class.
+    if (!NO_PROGRESS_CLASSES.has(errorClass) || (err != null && isBodySizeLimitError(err))) {
+      noProgressPossible = false;
+      noProgressModels.clear();
+      return false;
+    }
+    if (noProgressModels.size < NO_PROGRESS_MIN_DISTINCT_MODELS) {
+      noProgressModels.add(route.modelDbId);
+    }
+    // Not "early" if this was already the last hop the cap allows.
+    if (noProgressModels.size < NO_PROGRESS_MIN_DISTINCT_MODELS || attempts.length >= maxRetries) return false;
+    if (hooks.clientGone?.()) {
+      console.log(`[FallbackLoop] no-progress exit after client disconnect — stopping without rendering (${attempts.length} failed attempt(s))`);
+      return true;
+    }
+    console.log(`[FallbackLoop] no-progress early exit: ${attempts.length} attempt(s) across ${noProgressModels.size} distinct model(s) all failed request-intrinsically — stopping before the ${maxRetries}-hop cap`);
+    onExhausted(
+      exhaustedRetryError(lastError, maxRetries, { attempts, noProgress: true }),
       { attempts, timedOut: false },
     );
     return true;
@@ -2247,6 +2338,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass: 'timeout' });
         traceAttempt('timeout', stallErr);
         lastError = stallErr;
+        stopIfNoProgress(route, 'timeout'); // disarms: a stall is recoverable
         if (stopIfBreakerTripped()) return;
         continue;
       }
@@ -2275,6 +2367,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass: 'auth' });
         traceAttempt('auth', err);
         lastError = err;
+        stopIfNoProgress(route, 'auth'); // disarms: a sibling key may serve
         if (stopIfBreakerTripped()) return;
         continue;
       }
@@ -2310,6 +2403,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         // either: three prose answers to a json_schema request say nothing
         // about whether candidate four is up. Once the empty-completion streak
         // lifts the exemption (#751), the failure counts everywhere.
+        if (stopIfNoProgress(route, errorClass, err)) return;
         if (!exempt && stopIfBreakerTripped()) return;
         continue;
       }

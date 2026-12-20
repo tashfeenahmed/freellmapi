@@ -705,7 +705,6 @@ proxyRouter.get('/usage', (req: Request, res: Response) => {
 });
 
 
-const MAX_RETRIES = 20;
 
 // Echo-tolerant tool calls: agents replay OUR responses back as history, and
 // not all of them preserve the strict OpenAI shape. `type` may be dropped
@@ -1686,7 +1685,6 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
   // shared; only the text_completion request/stream translation lives here.
   try {
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     logIdentity: { surface: 'legacy completions', requestId: requestGroupId, requestedModel: requestedModelLabel },
@@ -2755,7 +2753,6 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,

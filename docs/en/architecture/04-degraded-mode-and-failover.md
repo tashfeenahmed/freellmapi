@@ -91,6 +91,8 @@ abortInFlight: () => hedgeAbort.abort(newHedgeAbortError())
 ### Circuit Breaker Guardrail
 
 - `max_consecutive_upstream_fails` (setting `max_consecutive_upstream_fails`, default 0 = disabled).
+- Hop cap: `fallback_max_attempts` (setting `fallback_max_attempts` / env `FALLBACK_MAX_ATTEMPTS`, default 20, validated to [1, 100], #2494). The wall-clock budget above remains the real time bound.
+- No-progress early exit (#2494): when every attempt so far failed request-intrinsically (`context_too_large` / `provider_bad_request`) across 5 distinct models, the ladder stops with the honest terminal body instead of walking to the cap. Any recoverable failure (rate limit, 5xx, auth, …) disarms it for the request.
 - Counts consecutive retryable upstream failures across the attempt loop.
 - Trips → `breakerFails` in `ExhaustionContext` → **503 service_unavailable** with "upstream_unhealthy" code.
 - "The enabled pool looks unhealthy right now, so the remaining candidates were skipped instead of burning quota on them."
@@ -178,7 +180,7 @@ if (isUpstreamClassificationOutput(text, route.platform)) {
 
 ```typescript
 interface FallbackHooks {
-  maxRetries?: number;              // default 20
+  maxRetries?: number;              // default getFallbackMaxAttempts() (20)
   timeBudgetMs?: number;            // default getFallbackTimeBudgetMs()
   breakerLimit?: number;            // default getMaxConsecutiveUpstreamFails()
   attemptLog?: AttemptRecord[];     // mutated, used for X-Fallback-Trail
