@@ -27,6 +27,7 @@ import { resolveTaskType } from '../lib/task-type.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
+import { isGracefulMidstreamCloseEnabled } from '../lib/graceful-midstream.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker } from '../lib/tool-call-rescue.js';
 import { ToolCallAccumulator } from '../lib/tool-call-accumulator.js';
@@ -2920,15 +2921,18 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           res.write(frame);
         };
 
-        // Opt-in compatibility mode: close a text-only interrupted stream as
+        // Opt-in compatibility mode (#2370): close a text-only interrupted stream as
         // a valid truncated completion. Never do this with buffered tool calls,
         // because that could expose an incomplete invocation as a finished turn.
+        // Visible text must have reached the client ('passthrough'): after a
+        // #1642 reasoning-only commit, or with text still held (dialect/json),
+        // a "length" close would deliver an empty answer as if it were final.
         const finishMidstreamGracefully = (): boolean => {
           if (
-            process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE !== '1'
-            || !headerSent
-            || totalOutputTokens <= 0
+            !headerSent
+            || mode !== 'passthrough'
             || toolCallAcc.entries().length > 0
+            || !isGracefulMidstreamCloseEnabled()
           ) return false;
           writeChunk(mkChunk({}, 'length'));
           try {
