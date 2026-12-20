@@ -36,6 +36,7 @@ import {
   recordRequest,
   recordTokens,
   setCooldown,
+  capCooldownMs,
   getActiveCooldownsForKeys,
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
@@ -71,13 +72,13 @@ import {
   isMethodNotAllowedError,
   isHostConnectionError,
   isKeyScopedFailure,
-  modelRetirementSignal,
 } from './error-classify.js';
 import { sanitizeProviderErrorMessage, summarizeAttemptError } from './error-redaction.js';
 import { benchForTools, clearToolRejections, noteToolRejection, toolCapabilityKey } from './tool-capability.js';
 import { parseProviderReportedSize } from './provider-size-parser.js';
 import { checkKeyHealth, markKeyHealthyFromRequest } from '../services/health.js';
 import { noteModelRetirementSignal } from '../services/model-retirement.js';
+import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
 import { customEndpointKeyIds } from '../services/custom-endpoint.js';
 import { newBreaker, recordBreakerFailure } from './guardrails.js';
@@ -571,26 +572,41 @@ export function resetEmptyCompletionStreaks(): void {
 }
 
 // ── Repeated model_not_found streak (issue #2402) ─────────────────────────────
-// A removed model whose 404 carries no end-of-life or "gone" wording produces
-// no retirement signal (modelRetirementSignal → null), so nothing persists:
-// the model is skipped for one request, benched ~90s by the transient ladder,
-// and routed again on the next request, forever. Count consecutive
-// model_not_found answers on one route, streak-bounded like the truncation
-// streak (#1218); at the limit, bench the route for a full day. The bench is a
-// 'heuristic' cooldown, so the cooldown-probe job can lift it after about half
-// its life (~12h) — but that probe only validates the KEY (its /models
-// listing); it does not check that this model answers. A model that is still
-// missing re-benches after 3 more misses. The bench also expires on its own.
-// Definitive/probable retirement signals own the worded cases and never feed
-// this streak.
+// A model the provider no longer serves to THIS key answers 404 on every
+// request, and nothing persisted it: the model was skipped for one request,
+// benched ~90s by the transient ladder, and routed again on the next request,
+// forever. Count consecutive model_not_found answers on one route
+// (platform:model:key) and, at the limit, bench the route for a day.
+//
+// Per key, not per model: Google serves gemini-2.5-flash-lite only to projects
+// that used Gemini 2.5 before (#2466), so an old key keeps serving the model
+// while a new key 404s on it.
+//
+// Three guards keep a provider's bad minute from benching a whole catalog:
+//  - only a real 404/410, or wording that names the MODEL as missing, feeds the
+//    streak; a 4xx that merely says "not found" about something else does not,
+//    nor does an OpenRouter request-shape 404 ("No endpoints found that
+//    support tool use");
+//  - the day bench needs proof the KEY is alive: it served some other request
+//    after this streak's first miss. A provider (or a relay with a wrong base
+//    path) that 404s everything serves nothing, so its models keep the short
+//    ladder benches and come back when the provider does;
+//  - the bench honours the operator's cooldown ceiling (#952).
+// A model the retirement path (#634) has just switched off is not counted.
+// The bench is 'heuristic', so the cooldown-probe job lifts it once half of it
+// has been served and the key still validates; a model still missing then
+// benches again after another streak.
 export const MODEL_NOT_FOUND_STREAK_LIMIT = 3;
-// A day, not the ladder's minutes: the reporter's dead models were re-paying a
-// round trip on EVERY request (#2402).
 export const MODEL_NOT_FOUND_BENCH_MS = 24 * 60 * 60 * 1000;
-const modelNotFoundStreaks = new Map<string, number>(); // "platform:modelId:keyId"
+const modelNotFoundStreaks = new Map<string, { count: number; keySuccessSeq: number }>(); // "platform:modelId:keyId"
+// Served requests per key, counted so a streak can tell whether its key served
+// anything after its first miss (a sequence, not a clock: two events in the
+// same millisecond must still order).
+const keySuccessSeq = new Map<number, number>();
 
 export function resetModelNotFoundStreaks(): void {
   modelNotFoundStreaks.clear();
+  keySuccessSeq.clear();
 }
 
 /** OpenRouter-style 404s that are about the REQUEST's shape or the account's
@@ -599,10 +615,50 @@ export function resetModelNotFoundStreaks(): void {
  *  parameters", "... matching your data policy". A client that always sends
  *  tools would otherwise bench a model that serves plain chat perfectly.
  *  Narrow on purpose: "No endpoints found for <model>" is the delisted /
- *  moved-to-paid wording (#2402's actual symptom on OpenRouter) and must
- *  keep feeding the streak. */
+ *  moved-to-paid wording and must keep feeding the streak. */
 function isRequestShapeNotFoundError(err: any): boolean {
   return /no endpoints found (?:that|matching)\b/i.test(String(err?.message ?? ''));
+}
+
+const STATED_MISSING_STATUS = /\bapi error (?:404|410)\b|\(http (?:404|410)\)/i;
+const MODEL_MISSING_WORDING = /\b(?:model not found|no model found|unknown model|model does not exist|no such model|no endpoints found for)\b/i;
+
+/** Evidence that the provider does not serve this model to this key: a 404 or
+ *  410, or wording that names the model as missing. isModelNotFoundError also
+ *  accepts any 4xx that says "not found", which may be about a tool, a file or
+ *  some other part of the request; that is enough to skip the model for one
+ *  request, but not to bench it for a day. */
+function isModelMissingEvidence(err: any): boolean {
+  if (!isModelNotFoundError(err) || isRequestShapeNotFoundError(err)) return false;
+  if (err?.status === 404 || err?.status === 410) return true;
+  const msg = String(err?.message ?? '');
+  return STATED_MISSING_STATUS.test(msg) || MODEL_MISSING_WORDING.test(msg);
+}
+
+/** Advance (or break) the route's model_not_found streak and bench the route
+ *  for a day once the streak is convincing (see above). */
+function noteModelNotFound(route: RouteResult, err: any, retiredNow: boolean): void {
+  const nk = `${route.platform}:${route.modelId}:${route.keyId}`;
+  if (retiredNow || !isModelMissingEvidence(err)) {
+    modelNotFoundStreaks.delete(nk);
+    return;
+  }
+  const keySeq = keySuccessSeq.get(route.keyId) ?? 0;
+  const streak = modelNotFoundStreaks.get(nk) ?? { count: 0, keySuccessSeq: keySeq };
+  streak.count++;
+  modelNotFoundStreaks.set(nk, streak);
+  if (streak.count < MODEL_NOT_FOUND_STREAK_LIMIT) return;
+  // No request served on this key since the first miss: the provider may be
+  // down as a whole. Keep the count and decide on a later miss.
+  if (keySeq <= streak.keySuccessSeq) return;
+  modelNotFoundStreaks.delete(nk);
+  const durationMs = capCooldownMs(MODEL_NOT_FOUND_BENCH_MS);
+  setCooldown(route.platform, route.modelId, route.keyId, durationMs, 'heuristic');
+  providerLog(
+    'warn',
+    `[FallbackLoop] ${route.platform} ${route.modelId} key ${route.keyId}: model not found ${streak.count} times in a row while the key serves other requests; benched this key on the model for ${Math.round(durationMs / 60_000)} min`,
+    { provider: route.platform, model: route.modelId, event: 'model_not_found_bench' },
+  );
 }
 
 /** Drop every model's sliding failure window. Module state outlives a test
@@ -619,8 +675,10 @@ export function resetModelFailureWindows(): void {
 export function clearModelFailureWindows(): number {
   const count = modelFailureTimestamps.size;
   modelFailureTimestamps.clear();
-  // The per-key empty-wallet streaks (#2490) are router pressure too.
+  // The per-key empty-wallet streaks (#2490) are router pressure too, and so
+  // are the model_not_found streaks (#2402).
   keyCreditStreaks.clear();
+  modelNotFoundStreaks.clear();
   return count;
 }
 
@@ -736,7 +794,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // or the retired model burns a fallback slot on every request forever (#634).
   // The trace object identifies the request, so one request's failover across
   // sibling keys counts as the single observation it is.
-  noteModelRetirementSignal(route, err, getRequestTrace());
+  const retiredNow = noteModelRetirementSignal(route, err, getRequestTrace());
   // Provider-reported request size (#507): if the just-failed attempt was a
   // size-related rejection that names the request's real token count, latch it
   // onto the request state. The route() closure on the next attempt picks it
@@ -858,24 +916,8 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
     // cooldown ladder is already handling whatever that is.
     truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
   }
-  // Repeated bare model_not_found (#2402): streak-bounded bench, see the
-  // constants block above. Only wordless 404s feed it — a 410 or a worded
-  // 404 is already owned by the retirement path, and a request-shape 404
-  // (OpenRouter's "No endpoints found that support tool use" family) is a
-  // fact about the request, not about the model being gone.
-  if (isModelNotFoundError(err) && !modelRetirementSignal(err) && !isRequestShapeNotFoundError(err)) {
-    const nk = `${route.platform}:${route.modelId}:${route.keyId}`;
-    const streak = (modelNotFoundStreaks.get(nk) ?? 0) + 1;
-    if (streak >= MODEL_NOT_FOUND_STREAK_LIMIT) {
-      modelNotFoundStreaks.delete(nk);
-      setCooldown(route.platform, route.modelId, route.keyId, MODEL_NOT_FOUND_BENCH_MS, 'heuristic');
-      console.warn(`[FallbackLoop] ${route.platform} ${route.modelId} key ${route.keyId}: ${streak} consecutive model_not_found answers — benching the route for ${Math.round(MODEL_NOT_FOUND_BENCH_MS / 3_600_000)}h`);
-    } else {
-      modelNotFoundStreaks.set(nk, streak);
-    }
-  } else {
-    modelNotFoundStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
-  }
+  // Repeated model_not_found on this route (#2402): see noteModelNotFound.
+  noteModelNotFound(route, err, retiredNow);
   // A 400 "bad request" answer to a request that carries `tools` is how a
   // model that does not really support tool calling shows up (#1230). The 90s
   // transient cooldown above forgets it, so remember it per model+endpoint;
@@ -1014,8 +1056,10 @@ export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: numbe
   // the truncated-stream streak (#1218) starts over too.
   truncationStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
   // And so does the repeated-model_not_found streak (#2402): the route just
-  // served this exact model, so it is not missing.
+  // served this exact model, so it is not missing. The key served a request,
+  // which is the proof a sibling model's streak waits for.
   modelNotFoundStreaks.delete(`${route.platform}:${route.modelId}:${route.keyId}`);
+  keySuccessSeq.set(route.keyId, (keySuccessSeq.get(route.keyId) ?? 0) + 1);
   // A served request is the strongest possible evidence the model works, so
   // clear any model-level failure streak that could bench it later.
   clearModelFailure(route);
