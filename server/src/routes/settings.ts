@@ -41,6 +41,7 @@ import {
   setSystemDateMode,
 } from '../lib/system-date.js';
 import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
+import { isGracefulMidstreamCloseEnabled, setGracefulMidstreamClose } from '../lib/graceful-midstream.js';
 
 export const settingsRouter = Router();
 
@@ -100,6 +101,30 @@ settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
     return;
   }
   res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
+});
+
+// Opt-in graceful mid-stream close for /v1/chat/completions (#2370). Off
+// unless the operator turns it on: see lib/graceful-midstream.ts. A stored
+// value wins over FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE, so the desktop app,
+// which inherits no shell environment, can still turn it on.
+const gracefulMidstreamCloseSchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/graceful-midstream-close', (_req: Request, res: Response) => {
+  res.json({ enabled: isGracefulMidstreamCloseEnabled() });
+});
+
+settingsRouter.put('/graceful-midstream-close', (req: Request, res: Response) => {
+  const parsed = gracefulMidstreamCloseSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid graceful mid-stream close setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setGracefulMidstreamClose(parsed.data.enabled) });
 });
 
 // Opt-in system-date injection into outbound system prompts (#1931).

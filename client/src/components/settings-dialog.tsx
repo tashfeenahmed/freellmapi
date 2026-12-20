@@ -554,6 +554,7 @@ function GeneralSection({ open }: { open: boolean }) {
   const loginItem = useDesktopLoginItem()
   const [systemDateMode, setSystemDateMode] = useState<SystemDateMode>('off')
   const [readyOnlyModels, setReadyOnlyModels] = useState(false)
+  const [keepPartialAnswers, setKeepPartialAnswers] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -570,6 +571,11 @@ function GeneralSection({ open }: { open: boolean }) {
         if (!cancelled && typeof res.enabled === 'boolean') setReadyOnlyModels(res.enabled)
       })
       .catch(() => { /* keep default when offline/test env */ })
+    apiFetch<{ enabled: boolean }>('/api/settings/graceful-midstream-close')
+      .then(res => {
+        if (!cancelled && typeof res.enabled === 'boolean') setKeepPartialAnswers(res.enabled)
+      })
+      .catch(() => { /* keep default when offline/test env */ })
     return () => { cancelled = true }
   }, [open])
 
@@ -583,6 +589,20 @@ function GeneralSection({ open }: { open: boolean }) {
       .then(res => setReadyOnlyModels(res.enabled))
       .catch(() => {
         setReadyOnlyModels(prev)
+      })
+  }
+
+  // #2370: end a failed streamed chat reply with the text so far, not an error.
+  function updateKeepPartialAnswers(next: boolean) {
+    const prev = keepPartialAnswers
+    setKeepPartialAnswers(next)
+    apiFetch<{ enabled: boolean }>('/api/settings/graceful-midstream-close', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next }),
+    })
+      .then(res => setKeepPartialAnswers(res.enabled))
+      .catch(() => {
+        setKeepPartialAnswers(prev)
       })
   }
 
@@ -645,6 +665,17 @@ function GeneralSection({ open }: { open: boolean }) {
             aria-label={t('settings.readyOnlyModels')}
             checked={readyOnlyModels}
             onCheckedChange={checked => updateReadyOnlyModels(checked)}
+          />
+        )}
+      />
+      <Row
+        label={t('settings.keepPartialAnswers')}
+        hint={t('settings.keepPartialAnswersHelp')}
+        control={(
+          <Switch
+            aria-label={t('settings.keepPartialAnswers')}
+            checked={keepPartialAnswers}
+            onCheckedChange={checked => updateKeepPartialAnswers(checked)}
           />
         )}
       />

@@ -190,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis kun modeller, der kan køre nu",
     "readyOnlyModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser kun modeller, der kan tage imod en forespørgsel lige nu. En model vises igen, så snart den kan. En app kan stadig bede om hele listen.",
+    "keepPartialAnswers": "Behold delvise svar",
+    "keepPartialAnswersHelp": "Hvis en udbyder fejler under et streamet chatsvar, slutter det med teksten indtil nu i stedet for en fejl. Kun for /v1/chat/completions.",
     "updateNowSlow": "Det tager længere tid end normalt. Siden genindlæses, når det er færdigt."
   },
   "models": {
