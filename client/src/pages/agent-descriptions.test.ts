@@ -39,7 +39,7 @@ describe('agent card descriptions', () => {
     expect(english.crush).not.toMatch(/VS Code/)
   })
 
-  it('carries the same description ids in all 60 locales', () => {
+  it('carries the same description ids in all 61 locales', () => {
     const expected = Object.keys(descriptions('en')).sort()
     const locales = readdirSync(localeDir)
       .filter(name => name.endsWith('.json'))

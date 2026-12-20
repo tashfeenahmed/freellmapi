@@ -12,7 +12,7 @@ const expectedLocales = [
   'ko', 'fa', 'th', 'gu', 'pl', 'uk', 'kn', 'ml', 'or', 'my',
   'pa', 'ro', 'nl', 'ms', 'tl', 'ha', 'yo', 'ig', 'am', 'uz',
   'az', 'si', 'ne', 'km', 'el', 'cs', 'hu', 'sv', 'he', 'da',
-  'fi', 'no', 'sk', 'bg', 'hr', 'sr', 'lt', 'zh-TW', 'pt-PT', 'ka',
+  'fi', 'no', 'sk', 'bg', 'hr', 'sr', 'lt', 'zh-TW', 'pt-PT', 'ka', 'kk',
 ]
 
 function flatten(value, prefix = '', output = new Map()) {

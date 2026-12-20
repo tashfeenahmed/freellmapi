@@ -1,6 +1,6 @@
 # Translating
 
-The dashboard ships 60 locales under `client/src/i18n/locales/`. `en.json` is the source of
+The dashboard ships 61 locales under `client/src/i18n/locales/`. `en.json` is the source of
 truth: every other file mirrors its key structure exactly.
 
 Translating the README and the docs pages is a separate job: the tree is `docs/<lang>/<domain>/…`,
@@ -18,7 +18,7 @@ below applies to both.
   npm run check:i18n
   ```
 
-  It checks all 60 locales for key parity, value types, and matching `{placeholder}` names.
+  It checks all 61 locales for key parity, value types, and matching `{placeholder}` names.
   It does not check whether the translation is any good, so read your diff too.
 - Keep a PR to one locale where you can. A 60-file diff is very hard to review.
 - Translate the meaning, not the words. If an English string is ambiguous, look at where it

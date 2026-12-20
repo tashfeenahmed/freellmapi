@@ -59,6 +59,7 @@ export const SUPPORTED_LOCALES = [
   'zh-TW',
   'pt-PT',
   'ka',
+  'kk',
 ] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
