@@ -126,6 +126,7 @@ Provider-stated reset wins; everything past it is our guess.
 |---------|----------|--------|
 | 402 Payment Required | 24 h | `credit` |
 | 403 Model Forbidden | 24 h | `tier` |
+| Streak of bare 403s on one key (5 failures, 3+ models, 10+ min, within 1 h) | 24 h, every model of the platform | `tier` |
 | Daily quota exhausted (explicit) | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, or a longer Retry-After) | `authoritative` |
 | APINex check-in required (402) | 15 min | `checkin` |
 | Auth failure (401) | 5 min (health cycle) | `heuristic` |
