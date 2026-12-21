@@ -283,14 +283,18 @@ const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   // Embedding first: "embedding" ids sometimes also carry family tokens.
   ['embedding', /^embed(ding)?s?$/],
   ['embedding', /^bge$/],
-  // Speech-to-text families.
+  // Speech-to-text families. `asr`/`stt` also appear glued to a brand token
+  // ("XingChenASR"), which the per-token split never yields as a bare word.
   ['transcription', /^whisper$/],
   ['transcription', /^(asr|stt)$/],
+  ['transcription', /asr$/],
+  ['transcription', /stt$/],
   ['transcription', /^transcri(be|ption)$/],
   ['transcription', /^sensevoice(small|large)?$/],
   ['transcription', /^voxtral$/],
-  // Text-to-speech families.
+  // Text-to-speech families. `tts` is often glued to a brand ("IndexTTS2").
   ['audio', /^tts$/],
+  ['audio', /tts\d*$/],
   ['audio', /^cosyvoice\d*$/],
   // Video generation: Wan2.2's own tokens (`wan2`, `t2v`, `i2v`) plus ids that
   // simply say video (HunyuanVideo, LTX-Video, ...).
@@ -309,6 +313,30 @@ const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   ['image', /^photomaker(v\d+)?$/],
 ];
 
+// Weaker evidence, tried only when no marker above matched ANY token of the id.
+// First the bare `image` word (gpt-5-image-mini, agnes-image-2.7): it must not
+// beat a `video` token later in the same id ("minimax-...-image-to-video").
+// Then brand names with no modality word at all. A brand that ships both image
+// and video models (Luma: Photon / Ray) is left out, and a modality word beats
+// a brand ("kling-image-3" is an image model).
+const KIND_ID_WORD_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
+  ['image', /^images?$/],
+];
+const KIND_ID_BRAND_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
+  ['video', /^kling\d*$/],
+  ['video', /^seedance\d*$/],
+  ['video', /^sora\d*$/],
+  ['video', /^veo\d*$/],
+  ['video', /^pika\d*$/],
+  ['video', /^hailuo\d*$/],
+  ['video', /^runway$/],
+  ['image', /^seedream\d*$/],
+  ['image', /^midjourney$/],
+  ['image', /^ideogram\d*$/],
+  ['image', /^recraft\d*$/],
+];
+const KIND_ID_MARKER_TIERS = [KIND_ID_MARKERS, KIND_ID_WORD_MARKERS, KIND_ID_BRAND_MARKERS] as const;
+
 // Upstream type metadata beats the id when it exists: a few relays ship a
 // `type`/`task`/`object` per entry ("embedding", "text-to-image", ...). OpenAI's
 // own `object: "model"` says nothing and maps to undefined here.
@@ -325,12 +353,25 @@ const KIND_METADATA_VALUES: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]
  *  type metadata (#1051). Returns a kind or undefined and never 'chat': absence
  *  of a marker is not evidence of anything, and chat stays the default. */
 export function classifyModelId(id: string): DiscoveredModelKind | undefined {
-  for (const token of id.toLowerCase().split(/[^a-z0-9]+/)) {
-    for (const [kind, pattern] of KIND_ID_MARKERS) {
-      if (pattern.test(token)) return kind;
+  const tokens = id.toLowerCase().split(/[^a-z0-9]+/);
+  for (const markers of KIND_ID_MARKER_TIERS) {
+    for (const token of tokens) {
+      for (const [kind, pattern] of markers) {
+        if (pattern.test(token)) return kind;
+      }
     }
   }
   return undefined;
+}
+
+/** A vision verdict keeps a model on chat unless its kind is one a chat model
+ *  can never be. "LLaVA-NeXT-Video" is a chat model that watches video, and
+ *  OpenRouter's gemini-*-image answers on /chat/completions, so vision still
+ *  beats video and image (#1051). An embedding, speech-to-text or speech model
+ *  that carries a VL token ("Qwen3-VL-Embedding-8B") can only 400 on chat. */
+function kindDespiteVision(kind: DiscoveredModelKind | undefined, vision: boolean | undefined): DiscoveredModelKind | undefined {
+  if (vision === true && (kind === 'video' || kind === 'image')) return undefined;
+  return kind;
 }
 
 function kindFromMetadata(record: Record<string, unknown>): DiscoveredModelKind | undefined {
@@ -353,10 +394,10 @@ function toDiscovered(entry: unknown): DiscoveredModel | null {
     const bare: DiscoveredModel = { id, ownedBy: null };
     const bareVision = visionFromId(id);
     if (bareVision !== undefined) bare.vision = bareVision;
-    if (bareVision !== true) {
-      const bareKind = classifyModelId(id);
-      if (bareKind !== undefined) bare.kind = bareKind;
-    }
+    // An embedding/speech family outranks the VL token (`Qwen3-VL-Embedding-8B`);
+    // see kindDespiteVision.
+    const bareKind = kindDespiteVision(classifyModelId(id), bareVision);
+    if (bareKind !== undefined) bare.kind = bareKind;
     return bare;
   }
   const record = asRecord(entry);
@@ -377,12 +418,11 @@ function toDiscovered(entry: unknown): DiscoveredModel | null {
   // `??` not `||`: an upstream that explicitly says false keeps saying false.
   const vision = visionOf(record) ?? visionFromId(id);
   if (vision !== undefined) model.vision = vision;
-  // Metadata wins over the id; a vision verdict wins over both — a VL model is
-  // a chat model that sees, not a media model (#1051).
-  if (vision !== true) {
-    const kind = kindFromMetadata(record) ?? classifyModelId(id);
-    if (kind !== undefined) model.kind = kind;
-  }
+  // Metadata wins over the id. A VL model is a chat model that sees (#1051),
+  // but an embedding/speech family that carries a VL token is not: see
+  // kindDespiteVision.
+  const kind = kindDespiteVision(kindFromMetadata(record) ?? classifyModelId(id), vision);
+  if (kind !== undefined) model.kind = kind;
   return model;
 }
 
