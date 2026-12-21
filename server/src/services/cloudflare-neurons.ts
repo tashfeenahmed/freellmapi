@@ -32,6 +32,10 @@ import { cloudflareAccountId, benchCloudflareAccountId } from './cloudflare-dail
 
 export const DEFAULT_CLOUDFLARE_DAILY_NEURON_CAP = 9_000;
 
+/** Steps sent with every FLUX.2 dev call (Cloudflare's own example). It is
+ *  billed per step, so the meter must know the count. */
+export const FLUX_2_DEV_STEPS = 25;
+
 /** Workers AI bills $0.011 per 1,000 neurons, so one USD buys this many. */
 const NEURONS_PER_USD = 1000 / 0.011;
 
@@ -60,11 +64,11 @@ export const CLOUDFLARE_PRICES: Record<string, CloudflarePrice> = {
   '@cf/baai/bge-m3': { inputPerM: 0.0118 },
   '@cf/baai/bge-reranker-base': { inputPerM: 0.00311 },
   '@cf/baai/bge-small-en-v1.5': { inputPerM: 0.0202 },
-  // FLUX prices are from the Workers AI pricing page (2026-12-14). The adapter
-  // sends no step count, so per-step prices are multiplied out here.
-  '@cf/black-forest-labs/flux-1-schnell': { perTile: 0.0000528, perRequest: 4 * 0.0001056 }, // default: 4 steps
-  // shortcut: assumes 25 steps (Cloudflare's example; its default is undocumented), correct if billing differs
-  '@cf/black-forest-labs/flux-2-dev': { perTile: 25 * 0.00041, perInputImage: 25 * 0.00021 },
+  // FLUX prices are from the Workers AI pricing page (2026-12-14). Per-step
+  // prices are multiplied out here by the step count each call runs with.
+  '@cf/black-forest-labs/flux-1-schnell': { perTile: 0.0000528, perRequest: 4 * 0.0001056 }, // sends no steps; default 4
+  // FLUX.2 dev's default step count is undocumented, so the adapter sends this one.
+  '@cf/black-forest-labs/flux-2-dev': { perTile: FLUX_2_DEV_STEPS * 0.00041, perInputImage: FLUX_2_DEV_STEPS * 0.00021 },
   '@cf/black-forest-labs/flux-2-klein-4b': { perTile: 0.000287, perInputImage: 0.000059 },
   // $0.015 for the first megapixel, $0.002 for each one after it.
   '@cf/black-forest-labs/flux-2-klein-9b': { perRequest: 0.013, perMegapixel: 0.002, perInputImage: 0.002 },
