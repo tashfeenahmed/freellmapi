@@ -54,8 +54,11 @@ function mergeJson(existing: string, value: Record<string, unknown>, arrays: Rec
         continue;
       }
       const arrayRule = arrays[propertyPath.join('.')];
-      const merged = arrayRule && Array.isArray(current) && Array.isArray(next)
-        ? mergeJsonArray(current, next, arrayRule)
+      const items = arrayRule && 'oldKey' in arrayRule && arrayRule.oldKey && isRecord(current)
+        ? current[arrayRule.oldKey]
+        : current;
+      const merged = arrayRule && Array.isArray(items) && Array.isArray(next)
+        ? mergeJsonArray(items, next, arrayRule)
         : next;
       rendered = applyEdits(rendered, modify(
         rendered,
