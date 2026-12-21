@@ -46,6 +46,7 @@ import {
   newClientAbortError,
 } from '../../lib/error-classify.js';
 import { invalidToolArgumentsError } from '../../lib/tool-validate.js';
+import { emptyCompletionError } from '../../lib/empty-turn.js';
 import { providerHttpError, providerRequestError } from '../../providers/base.js';
 import { getAllPenalties } from '../../services/router.js';
 import type { RouteResult } from '../../services/router.js';
@@ -332,6 +333,28 @@ describe('empty-completion streak lifts the skipBench exemption (#751)', () => {
     // …and they did not pre-charge the empty-completion streak either.
     expect(recordRetryableFailure(route, emptyLengthErr(route), newFallbackState())).toBe(true);
     expect(cooldownFor(route)).toBeUndefined();
+  });
+
+  it('a reasoning-only empty turn (#2519) skips its model for the request and still accrues the streak', () => {
+    const route = fakeRoute();
+    const reasoningOnlyErr = () => emptyCompletionError(route.displayName, { reasoning: 'thinking', finishReason: 'length' });
+    for (let i = 1; i < EMPTY_COMPLETION_STREAK_LIMIT; i++) {
+      const state = newFallbackState();
+      expect(recordRetryableFailure(route, reasoningOnlyErr(), state)).toBe(true);
+      expect(state.skipModels.has(route.modelDbId)).toBe(true);
+      expect(cooldownFor(route)).toBeUndefined();
+    }
+    // Unlike a format violation, the streak limit still lifts the exemption.
+    expect(recordRetryableFailure(route, reasoningOnlyErr(), newFallbackState())).toBe(false);
+    expect(cooldownFor(route)).toBeDefined();
+  });
+
+  it('an empty turn with no reasoning keeps the old scope: key only, model stays open (#2519)', () => {
+    const route = fakeRoute();
+    const state = newFallbackState();
+    recordRetryableFailure(route, emptyCompletionError(route.displayName, { reasoning: '', finishReason: 'length' }), state);
+    expect(state.skipModels.has(route.modelDbId)).toBe(false);
+    expect(state.skipKeys.size).toBeGreaterThan(0);
   });
 
   it('an over-the-limit empty completion counts toward the breaker', async () => {
