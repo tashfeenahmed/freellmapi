@@ -27,11 +27,13 @@ export interface GeneratedFile {
   /** json only: arrays merged item by item instead of replaced whole, keyed by
    *  the array's dotted path. `ownedBy` drops the existing items whose fields
    *  all match it, then appends the patch's items; `union` keeps the existing
-   *  values and appends the patch's missing ones. */
+   *  values and appends the patch's missing ones. `oldKey` reads the existing
+   *  items from under that key when an older format wrapped the array in an
+   *  object. */
   arrays?: Record<string, JsonArrayMerge>;
 }
 
-export type JsonArrayMerge = { ownedBy: Record<string, string> } | { union: true };
+export type JsonArrayMerge = { ownedBy: Record<string, string>; oldKey?: string } | { union: true };
 
 export interface GenerateContext {
   url: string;

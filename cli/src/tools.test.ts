@@ -318,9 +318,8 @@ describe('tool generators', () => {
     const settings = generation.files.find(file => file.path.endsWith('settings.json'))!.value as any;
     expect(settings.security.auth.selectedType).toBe('openai');
     expect(settings.model).toEqual({ name: 'fast-coder' });
-    expect(settings.modelProviders.openai.protocol).toBe('openai');
-    expect(settings.modelProviders.openai.models).toHaveLength(2);
-    expect(settings.modelProviders.openai.models[0]).toMatchObject({
+    expect(settings.modelProviders.openai).toHaveLength(2);
+    expect(settings.modelProviders.openai[0]).toMatchObject({
       id: 'fast-coder',
       envKey: 'FREELLMAPI_API_KEY',
       baseUrl: 'http://localhost:3000/v1',
@@ -329,14 +328,31 @@ describe('tool generators', () => {
     expect(settings.modelProviders).not.toHaveProperty('freellmapi');
   });
 
+  it('moves an old wrapped Qwen Code entry to the plain list and keeps the user\'s models', () => {
+    const mine = { id: 'mine', envKey: 'MY_KEY', baseUrl: 'http://other.invalid/v1' };
+    const stale = { id: 'gone', envKey: 'FREELLMAPI_API_KEY', baseUrl: 'http://old.invalid/v1' };
+    const file = tools.find(tool => tool.id === 'qwen')!.generate(context).files[0];
+    for (const openai of [{ protocol: 'openai', models: [mine, stale] }, [mine, stale]]) {
+      const first = renderFile(file, JSON.stringify({
+        $version: 4, modelProviders: { openai, anthropic: [{ id: 'claude' }] },
+      }));
+      const { modelProviders } = JSON.parse(first);
+      expect(modelProviders.openai.map((model: { id: string }) => model.id)).toEqual(['mine', 'fast-coder', 'reasoning-model']);
+      expect(modelProviders.openai[0]).toEqual(mine);
+      expect(modelProviders.anthropic).toEqual([{ id: 'claude' }]);
+      expect(renderFile(file, first)).toBe(first);
+    }
+  });
+
   it('adds a named Qwen Code profile as a second modelProviders entry without claiming the default model', () => {
     const generation = tools.find(tool => tool.id === 'qwen')!.generate({ ...context, profile: 'Work' });
     const settings = generation.files.find(file => file.path.endsWith('settings.json'))!.value as any;
     expect(settings.model).toBeUndefined();
     expect(settings.security).toBeUndefined();
     const provider = settings.modelProviders['freellmapi-work'];
-    expect(provider.protocol).toBe('openai');
-    expect(provider.models[0]).toMatchObject({
+    // Qwen Code ignores an id of our own that has no protocol mapping.
+    expect(settings.providerProtocol).toEqual({ 'freellmapi-work': 'openai' });
+    expect(provider[0]).toMatchObject({
       id: 'fast-coder',
       envKey: 'FREELLMAPI_API_KEY',
       baseUrl: 'http://localhost:3000/v1',
@@ -557,7 +573,7 @@ describe('tool generators', () => {
     // Qwen Code silently falls back to the first listed model when the selected
     // one is missing (it picked `fusion`); Kilo refuses to start outright.
     const qwen = tools.find(tool => tool.id === 'qwen')!.generate(liveContext).files[0].value as any;
-    expect(qwen.modelProviders.openai.models[0].id).toBe('auto');
+    expect(qwen.modelProviders.openai[0].id).toBe('auto');
     const kilo = tools.find(tool => tool.id === 'kilo')!.generate(liveContext).files[0].value as any;
     expect(kilo.model).toBe('openai-compatible/auto');
     expect(Object.keys(kilo.provider['openai-compatible'].models)[0]).toBe('auto');

@@ -814,6 +814,14 @@ exports[`tool generators > setup-qwen has stable golden output 1`] = `
 {
   "files": [
     {
+      "arrays": {
+        "modelProviders.openai": {
+          "oldKey": "models",
+          "ownedBy": {
+            "envKey": "FREELLMAPI_API_KEY",
+          },
+        },
+      },
       "format": "json",
       "path": "/home/tester/.qwen/settings.json",
       "value": {
@@ -821,29 +829,26 @@ exports[`tool generators > setup-qwen has stable golden output 1`] = `
           "name": "fast-coder",
         },
         "modelProviders": {
-          "openai": {
-            "models": [
-              {
-                "baseUrl": "http://localhost:3000/v1",
-                "envKey": "FREELLMAPI_API_KEY",
-                "generationConfig": {
-                  "contextWindowSize": 131072,
-                },
-                "id": "fast-coder",
-                "name": "Fast Coder",
+          "openai": [
+            {
+              "baseUrl": "http://localhost:3000/v1",
+              "envKey": "FREELLMAPI_API_KEY",
+              "generationConfig": {
+                "contextWindowSize": 131072,
               },
-              {
-                "baseUrl": "http://localhost:3000/v1",
-                "envKey": "FREELLMAPI_API_KEY",
-                "generationConfig": {
-                  "contextWindowSize": 262144,
-                },
-                "id": "reasoning-model",
-                "name": "Reasoning Model",
+              "id": "fast-coder",
+              "name": "Fast Coder",
+            },
+            {
+              "baseUrl": "http://localhost:3000/v1",
+              "envKey": "FREELLMAPI_API_KEY",
+              "generationConfig": {
+                "contextWindowSize": 262144,
               },
-            ],
-            "protocol": "openai",
-          },
+              "id": "reasoning-model",
+              "name": "Reasoning Model",
+            },
+          ],
         },
         "security": {
           "auth": {

@@ -491,6 +491,11 @@ function qwen(ctx: GenerateContext): Generation {
   // default goes first so the lookup always succeeds. A named profile is a
   // second provider key beside `openai`; the default model and auth type are
   // only claimed for the default profile.
+  //
+  // Each provider holds a plain list of models. Only Qwen Code 0.19.0 wrapped
+  // that list as `{ protocol, models }`; every later version ignores a wrapped
+  // list in a settings.json it has already opened (`$version: 4`). A provider
+  // id of our own also needs its protocol named in `providerProtocol`.
   const provider = ctx.profile === 'default'
     ? 'openai'
     : `freellmapi-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
@@ -512,14 +517,15 @@ function qwen(ctx: GenerateContext): Generation {
         value: {
           ...(ctx.profile === 'default' ? { model: { name: model.id } } : {}),
           modelProviders: {
-            [provider]: {
-              protocol: 'openai',
-              models,
-            },
+            [provider]: models,
           },
           ...(ctx.profile === 'default'
             ? { security: { auth: { selectedType: 'openai' } } }
-            : {}),
+            : { providerProtocol: { [provider]: 'openai' } }),
+        },
+        // `openai` is shared with the user's own OpenAI-compatible models.
+        arrays: {
+          [`modelProviders.${provider}`]: { ownedBy: { envKey: 'FREELLMAPI_API_KEY' }, oldKey: 'models' },
         },
       },
       {
