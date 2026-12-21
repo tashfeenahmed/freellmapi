@@ -173,6 +173,7 @@ export function ProxySettingsSection() {
             checked={enabled}
             onCheckedChange={(checked) => saveProxy.mutate({ body: { enabled: checked } })}
             disabled={saveProxy.isPending || !data}
+            aria-label={t('keys.outboundProxy')}
           />
           {active && enabled && (
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">

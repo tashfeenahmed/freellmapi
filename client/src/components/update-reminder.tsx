@@ -184,36 +184,33 @@ export function UpdateReminder() {
   if (!release) return null
   if (dismissed === release.tagName) return null
 
+  // Two sibling buttons in one pill: a button may not contain another
+  // interactive element, so the dismiss X sits beside the open button.
   return (
-    <button
-      type="button"
-      onClick={() => openUpdates()}
-      className="fixed bottom-6 left-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm shadow-lg ring-1 ring-foreground/10 outline-none transition-all duration-150 hover:scale-[1.02] hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:left-6"
-    >
-      <CircleArrowUp className="size-4 shrink-0 text-primary" aria-hidden />
-      {/* Only the label may shorten: the version is the point of the pill.
-          A phone shows the new version alone so both always fit. */}
-      <span className="min-w-0 truncate">{t('update.available')}</span>
-      <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums">
-        <span className="hidden sm:inline">v{version}</span>
-        <ArrowRight className="hidden size-3.5 font-normal text-muted-foreground sm:inline" aria-hidden />
-        <span>v{release.tagName}</span>
-      </span>
-      <span
-        role="button"
-        tabIndex={0}
+    <div className="fixed bottom-6 left-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center rounded-full border bg-card pr-4 text-sm shadow-lg ring-1 ring-foreground/10 transition-all duration-150 hover:scale-[1.02] hover:bg-muted has-[>button:first-child:focus-visible]:ring-3 has-[>button:first-child:focus-visible]:ring-ring/50 sm:left-6">
+      <button
+        type="button"
+        onClick={() => openUpdates()}
+        className="flex min-w-0 items-center gap-2 rounded-full py-2 pl-4 outline-none"
+      >
+        <CircleArrowUp className="size-4 shrink-0 text-primary" aria-hidden />
+        {/* Only the label may shorten: the version is the point of the pill.
+            A phone shows the new version alone so both always fit. */}
+        <span className="min-w-0 truncate">{t('update.available')}</span>
+        <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums">
+          <span className="hidden sm:inline">v{version}</span>
+          <ArrowRight className="hidden size-3.5 font-normal text-muted-foreground sm:inline" aria-hidden />
+          <span>v{release.tagName}</span>
+        </span>
+      </button>
+      <button
+        type="button"
         aria-label={t('update.dismiss')}
-        onClick={event => { event.stopPropagation(); dismiss(release.tagName) }}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.stopPropagation()
-            dismiss(release.tagName)
-          }
-        }}
-        className="ml-1 inline-flex shrink-0 rounded-full text-muted-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        onClick={() => dismiss(release.tagName)}
+        className="ml-3 inline-flex shrink-0 rounded-full text-muted-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <X className="size-3.5" aria-hidden />
-      </span>
-    </button>
+      </button>
+    </div>
   )
 }

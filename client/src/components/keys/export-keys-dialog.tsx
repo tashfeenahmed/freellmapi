@@ -248,6 +248,7 @@ export function ExportKeysDialog({ open, onOpenChange }: { open: boolean; onOpen
               size="sm"
               checked={healthyOnly}
               onCheckedChange={setHealthyOnly}
+              aria-label={t('keys.exportHealthyOnly')}
             />
           </div>
 
