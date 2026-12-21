@@ -52,6 +52,7 @@ import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../servi
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
+import { emptyCompletionError, isReasoningOnlyEmptyCompletion } from '../lib/empty-turn.js';
 
 export const proxyRouter = Router();
 
@@ -1728,6 +1729,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
         let headerSent = false;
         let ttfbMs: number | null = null;
         let sawText = false;
+        let sawReasoning = '';
         let upstreamFinish: string | null = null;
         const buffered: unknown[] = [];
 
@@ -1778,6 +1780,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
             // ttfb must count the first token of ANY kind — otherwise the speed
             // shown is the thinking tail, or NULL when headers never flush.
             const reasoning = streamReasoningText(chunk);
+            if (!sawText && reasoning.length > 0) sawReasoning += reasoning;
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
             }
@@ -1811,10 +1814,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
             // finish_reason 'length' means the model spent the whole output
             // budget before any visible text (hidden reasoning) — fail over,
             // but skip the cooldown/penalty: not a provider-health signal.
-            throw Object.assign(
-              new Error(`empty completion from ${route.displayName} (legacy stream produced no text)`),
-              upstreamFinish === 'length' ? { skipBench: true } : {},
-            );
+            // Reasoning-only skips the model for this request (#2519).
+            throw emptyCompletionError(route.displayName, { reasoning: sawReasoning, finishReason: upstreamFinish, detail: 'legacy stream produced no text' });
           }
 
           flushHeaders();
@@ -1876,10 +1877,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       if (!text) {
         // finish_reason 'length' = output budget consumed by hidden reasoning
         // before any visible text: fail over without a cooldown/penalty.
-        throw Object.assign(
-          new Error(`empty completion from ${route.displayName}`),
-          result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-        );
+        throw emptyCompletionError(route.displayName, { reasoning: completionReasoningText(result), finishReason: result.choices?.[0]?.finish_reason });
       }
       // #809: a bare "safe"/"unsafe" classification word from a relay is an
       // upstream filter, not the requested model — fail over like an empty
@@ -3156,10 +3154,9 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             // finish_reason 'length' = the model spent the whole output budget
             // on hidden reasoning before any visible text: fail over, but skip
             // the cooldown/penalty (not a provider-health signal).
-            throw Object.assign(
-              new Error(`empty completion from ${route.displayName} (stream produced no content and no tool calls)`),
-              upstreamFinish === 'length' ? { skipBench: true } : {},
-            );
+            // Reasoning-only skips the model for this request and may fail
+            // over even after a #1642 commit: no answer went out (#2519).
+            throw emptyCompletionError(route.displayName, { reasoning: streamReasoning, finishReason: upstreamFinish, detail: 'stream produced no content and no tool calls' });
           }
           // #809: a bare "safe"/"unsafe" classification word streamed by a
           // relay is an upstream filter, not the requested model — fail over
@@ -3302,8 +3299,11 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           if (isClientAbortError(streamErr)) throw streamErr;
           // headerSent = real content went out. If only early keep-alive
           // headers + comments went out, throw so the fallback loop can still
-          // try the next provider on the same open SSE stream (#2217).
-          if (headerSent) {
+          // try the next provider on the same open SSE stream (#2217). The
+          // same holds for a reasoning-only turn after a #1642 commit: the
+          // client saw thinking, never an answer, so the next model answers
+          // on this stream instead of ending it with an error (#2519).
+          if (headerSent && !isReasoningOnlyEmptyCompletion(streamErr)) {
             // Mid-stream error after real payload reached the client — finish
             // the SSE response honestly instead of leaving the client hanging.
             console.error(`[Proxy] Mid-stream error from ${route.displayName}:`, streamErr.message);
@@ -3359,10 +3359,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // hidden reasoning before any visible text (observed live: 5 of 11
           // hops in one chain). Still fail over, but skipBench tells the shared
           // loop not to cooldown/penalize a healthy model for a truncated turn.
-          throw Object.assign(
-            new Error(`empty completion from ${route.displayName}`),
-            result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-          );
+          // Reasoning-only skips the model for this request (#2519).
+          throw emptyCompletionError(route.displayName, { reasoning: completionReasoningText(result), finishReason: result.choices?.[0]?.finish_reason });
         }
         // #809: a bare "safe"/"unsafe" classification word from a relay is an
         // upstream filter, not the requested model — fail over like an empty

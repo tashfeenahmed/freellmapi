@@ -698,7 +698,9 @@ function consumeSkipBenchExemption(route: RouteResult, err: any): boolean {
     emptyCompletionStreaks.delete(key);
     return false;
   }
-  if (err?.skipModelForRequest === true) return true;
+  // A reasoning-only empty turn (#2519) skips its model too, but it is the
+  // very failure this streak exists for, so it still accrues.
+  if (err?.skipModelForRequest === true && err?.reasoningOnly !== true) return true;
   const streak = (emptyCompletionStreaks.get(key) ?? 0) + 1;
   emptyCompletionStreaks.set(key, streak);
   return streak < EMPTY_COMPLETION_STREAK_LIMIT;
