@@ -571,6 +571,9 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/Battlelamb"><img src="https://images.weserv.nl/?url=github.com/Battlelamb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Battlelamb" /></a>
 <a href="https://github.com/nurlanmnn"><img src="https://images.weserv.nl/?url=github.com/nurlanmnn.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@nurlanmnn" /></a>
 <a href="https://github.com/yug2814"><img src="https://images.weserv.nl/?url=github.com/yug2814.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yug2814" /></a>
+<a href="https://github.com/tycebot"><img src="https://images.weserv.nl/?url=github.com/tycebot.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tycebot" /></a>
+<a href="https://github.com/imssurya"><img src="https://images.weserv.nl/?url=github.com/imssurya.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@imssurya" /></a>
+<a href="https://github.com/TheLearnerAllTime002"><img src="https://images.weserv.nl/?url=github.com/TheLearnerAllTime002.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@TheLearnerAllTime002" /></a>
 
 ## Disclaimer
 
