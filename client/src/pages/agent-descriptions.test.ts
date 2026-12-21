@@ -44,7 +44,7 @@ describe('agent card descriptions', () => {
     const locales = readdirSync(localeDir)
       .filter(name => name.endsWith('.json'))
       .map(name => name.slice(0, -5))
-    expect(locales.length).toBe(60)
+    expect(locales.length).toBe(61)
     for (const locale of locales) {
       expect(Object.keys(descriptions(locale)).sort(), locale).toEqual(expected)
     }
