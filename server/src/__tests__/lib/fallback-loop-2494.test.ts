@@ -4,9 +4,8 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 // a chain whose every hop failed the same request-intrinsic way (oversized
 // body, request-shape rejection) walked all 20 hops before giving up. These
 // tests pin: the cap is the fallback_max_attempts setting (default still
-// 20), and the no-progress early exit stops a unanimous request-intrinsic
-// trail across enough DISTINCT models — but never a mixed/recoverable trail,
-// never the same model repeated, and never before the threshold.
+// 20). The proposed no-progress early exit was dropped: it stopped requests
+// before a candidate that could serve them (see fallback-loop-2494-safety).
 
 const { mockCheckKeyHealth } = vi.hoisted(() => ({ mockCheckKeyHealth: vi.fn() }));
 vi.mock('../../services/health.js', () => ({
@@ -19,7 +18,6 @@ import {
   runFallbackLoop,
   newFallbackState,
   FALLBACK_MAX_RETRIES,
-  NO_PROGRESS_MIN_DISTINCT_MODELS,
   type FallbackHooks,
 } from '../../lib/fallback-loop.js';
 import { FALLBACK_MAX_ATTEMPTS_SETTING } from '../../lib/guardrails.js';
@@ -46,22 +44,6 @@ function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
 }
 
 const rateLimited = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 });
-const tooLarge = () => Object.assign(
-  new Error("API error 413: Payload Too Large — this model's maximum context length is 8192 tokens"),
-  { status: 413 },
-);
-// A byte-size 413 (#2499): the ENTRANCE caps the HTTP body, the model never
-// read the prompt. It classifies as context_too_large, but the next entrance
-// may accept the same bytes, so it must not arm the early exit.
-const bodyTooLarge = () => Object.assign(
-  new Error('API error 413: Request body exceeds 512KB'),
-  { status: 413 },
-);
-const badRequest = () => Object.assign(
-  new Error('API error 400: unsupported outbound text protocol for this model'),
-  { status: 400, providerRejection: 'request' as const },
-);
-
 function hooksSkeleton(overrides: Partial<FallbackHooks>): FallbackHooks {
   return {
     state: newFallbackState(),
@@ -122,86 +104,5 @@ describe('configurable hop cap (#2494)', () => {
     const dispatch = vi.fn(async () => { throw rateLimited(); });
     await runFallbackLoop(hooksSkeleton({ maxRetries: 2, dispatch, onExhausted: vi.fn() }));
     expect(dispatch).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('no-progress early exit (#2494)', () => {
-  it('stops a unanimous context-too-large trail at the distinct-model threshold, not the cap', async () => {
-    const dispatch = vi.fn(async () => { throw tooLarge(); });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 20, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(NO_PROGRESS_MIN_DISTINCT_MODELS);
-    const [body] = onExhausted.mock.calls[0];
-    expect(body.status).toBe(413);
-    expect(body.code).toBe('context_length_exceeded');
-    expect(body.message).toContain('stopped early');
-  });
-
-  it('stops a mixed request-intrinsic trail (context + bad-request) with an honest 400', async () => {
-    let call = 0;
-    const dispatch = vi.fn(async () => { throw (++call % 2 === 0 ? badRequest() : tooLarge()); });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 20, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(NO_PROGRESS_MIN_DISTINCT_MODELS);
-    const [body] = onExhausted.mock.calls[0];
-    expect(body.status).toBe(400);
-    expect(body.code).toBe('provider_rejected_request');
-    expect(body.message).toContain('stopped early');
-  });
-
-  it('does NOT stop a trail with a recoverable failure mixed in — it walks to the cap', async () => {
-    let call = 0;
-    const dispatch = vi.fn(async () => {
-      call += 1;
-      // Four request-intrinsic verdicts, then a rate limit: the pool, not
-      // just the request, is in play, so the exit disarms permanently.
-      throw call === 5 ? rateLimited() : tooLarge();
-    });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 8, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(8);
-    expect(onExhausted.mock.calls[0][0].message).not.toContain('no remaining candidate');
-  });
-
-  it('does NOT stop on byte-size 413s — an entrance cap is not a request verdict (#2499)', async () => {
-    const dispatch = vi.fn(async () => { throw bodyTooLarge(); });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 8, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(8);
-    expect(onExhausted.mock.calls[0][0].message).not.toContain('stopped early');
-  });
-
-  it('does NOT stop when the same model repeats — distinct models are the evidence', async () => {
-    const dispatch = vi.fn(async () => { throw tooLarge(); });
-    await runFallbackLoop(hooksSkeleton({
-      maxRetries: 8,
-      route: () => fakeRoute({ modelDbId: 424242, modelId: 'same-model' }),
-      dispatch,
-      onExhausted: vi.fn(),
-    }));
-    expect(dispatch).toHaveBeenCalledTimes(8);
-  });
-
-  it('does NOT stop below the threshold — a later candidate can still serve', async () => {
-    let call = 0;
-    const dispatch = vi.fn(async () => {
-      call += 1;
-      if (call < NO_PROGRESS_MIN_DISTINCT_MODELS) throw tooLarge();
-      return 'done' as const;
-    });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 20, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(NO_PROGRESS_MIN_DISTINCT_MODELS);
-    expect(onExhausted).not.toHaveBeenCalled();
-  });
-
-  it('a cap at/below the threshold keeps plain cap semantics (no early-exit note)', async () => {
-    const dispatch = vi.fn(async () => { throw tooLarge(); });
-    const onExhausted = vi.fn();
-    await runFallbackLoop(hooksSkeleton({ maxRetries: 3, dispatch, onExhausted }));
-    expect(dispatch).toHaveBeenCalledTimes(3);
-    const [body] = onExhausted.mock.calls[0];
-    expect(body.status).toBe(413);
-    expect(body.message).not.toContain('stopped early');
   });
 });
