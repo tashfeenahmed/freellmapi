@@ -103,6 +103,7 @@
     "success": "Başarı",
     "failures": "Başarısızlıklar",
     "dismiss": "Kapat",
+    "undo": "Geri al",
     "status": "Durum"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
     "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir.",
+    "keepPartialAnswers": "Yarım yanıtları koru",
+    "keepPartialAnswersHelp": "Bir sağlayıcı akışlı bir sohbet yanıtı sırasında başarısız olursa, yanıt hata yerine o ana kadarki metinle biter. Yalnızca /v1/chat/completions için.",
     "updateNowSlow": "Her zamankinden uzun sürüyor. Bitince sayfa yeniden yüklenir."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Gösterilen tüm modelleri aç veya kapat",
     "enableAll": "Tümünü aç",
     "disableAll": "Tümünü kapat",
-    "enableAllHint": "Gösterilen tüm modelleri açın, sonra kaydedin",
-    "disableAllHint": "Gösterilen tüm modelleri kapatın, sonra kaydedin",
+    "enableAllHint": "Gösterilen tüm modelleri açın",
+    "disableAllHint": "Gösterilen tüm modelleri kapatın",
     "enabledOfShown": "Gösterilen {shown} modelden {enabled} tanesi zincirde",
+    "bulkConfirmEnable": "Gösterilen {count} model açılsın mı?",
+    "bulkConfirmDisable": "Gösterilen {count} model kapatılsın mı?",
+    "bulkConfirmScope": "Yalnızca listede gösterilen modeller değişir. Diğer modeller olduğu gibi kalır.",
+    "bulkEnabledDone": "{count} model açıldı.",
+    "bulkDisabledDone": "{count} model kapatıldı.",
     "egressHeading": "Ağ rotası",
     "egressInherit": "Devral",
     "egressDirect": "Doğrudan bağlantı",

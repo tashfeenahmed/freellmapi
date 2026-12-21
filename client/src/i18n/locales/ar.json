@@ -103,6 +103,7 @@
     "success": "النجاح",
     "failures": "الفشل",
     "dismiss": "استبعاد",
+    "undo": "تراجع",
     "status": "الحالة"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
     "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة.",
+    "keepPartialAnswers": "الاحتفاظ بالإجابات الجزئية",
+    "keepPartialAnswersHelp": "إذا فشل مزوّد أثناء رد محادثة متدفق، ينتهي الرد بالنص الذي وصل حتى الآن بدلًا من خطأ. فقط لـ /v1/chat/completions.",
     "updateNowSlow": "يستغرق وقتًا أطول من المعتاد. ستُعاد تحميل الصفحة عند الانتهاء."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "تفعيل أو تعطيل كل النماذج المعروضة",
     "enableAll": "تفعيل الكل",
     "disableAll": "تعطيل الكل",
-    "enableAllHint": "فعّل كل النماذج المعروضة ثم احفظ",
-    "disableAllHint": "عطّل كل النماذج المعروضة ثم احفظ",
+    "enableAllHint": "فعّل كل النماذج المعروضة",
+    "disableAllHint": "عطّل كل النماذج المعروضة",
     "enabledOfShown": "{enabled} من {shown} من النماذج المعروضة داخل السلسلة",
+    "bulkConfirmEnable": "تفعيل {count} من النماذج المعروضة؟",
+    "bulkConfirmDisable": "تعطيل {count} من النماذج المعروضة؟",
+    "bulkConfirmScope": "تتغير النماذج المعروضة في القائمة فقط. تبقى كل النماذج الأخرى كما هي.",
+    "bulkEnabledDone": "تم تفعيل {count} من النماذج.",
+    "bulkDisabledDone": "تم تعطيل {count} من النماذج.",
     "egressHeading": "مسار الشبكة",
     "egressInherit": "الافتراضي",
     "egressDirect": "اتصال مباشر",

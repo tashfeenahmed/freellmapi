@@ -103,6 +103,7 @@
     "success": "Успех",
     "failures": "Неуспеси",
     "dismiss": "Одбаци",
+    "undo": "Undo",
     "status": "Статус"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu da rade",
     "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu.",
+    "keepPartialAnswers": "Задржи делимичне одговоре",
+    "keepPartialAnswersHelp": "Ако провајдер откаже током стримованог одговора у чету, одговор се завршава досадашњим текстом уместо грешком. Само за /v1/chat/completions.",
     "updateNowSlow": "Траје дуже него обично. Страница се поново учитава када се заврши."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Мрежна рута",
     "egressInherit": "Наследи",
     "egressDirect": "Директна веза",

@@ -103,6 +103,7 @@
     "success": "ភាពជោគជ័យ",
     "failures": "ការបរាជ័យ",
     "dismiss": "បណ្តេញចេញ",
+    "undo": "Undo",
     "status": "ស្ថានភាព"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "បង្ហាញតែម៉ូដែលដែលអាចដំណើរការឥឡូវនេះ",
     "readyOnlyModelsHelp": "កម្មវិធីដែលផ្ទុកបញ្ជីម៉ូដែល ដូចជា Open WebUI នឹងឃើញតែម៉ូដែលដែលអាចទទួលសំណើបានឥឡូវនេះ។ ម៉ូដែលនឹងបង្ហាញម្ដងទៀតភ្លាមៗពេលវាអាចធ្វើបាន។ កម្មវិធីនៅតែអាចស្នើសុំបញ្ជីពេញលេញបាន។",
+    "keepPartialAnswers": "រក្សាចម្លើយមិនពេញលេញ",
+    "keepPartialAnswersHelp": "ប្រសិនបើអ្នកផ្តល់សេវាបរាជ័យពេលកំពុងផ្សាយចម្លើយជជែក ចម្លើយនឹងបញ្ចប់ដោយអត្ថបទដែលបានទទួលរួច ជំនួសឱ្យកំហុស។ សម្រាប់តែ /v1/chat/completions ប៉ុណ្ណោះ។",
     "updateNowSlow": "ចំណាយពេលយូរជាងធម្មតា។ ទំព័រនឹងផ្ទុកឡើងវិញពេលរួចរាល់។"
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "ផ្លូវបណ្តាញ",
     "egressInherit": "ប្រើលំនាំដើម",
     "egressDirect": "ការតភ្ជាប់ផ្ទាល់",

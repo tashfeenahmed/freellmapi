@@ -103,6 +103,7 @@
     "success": "Kejayaan",
     "failures": "Kegagalan",
     "dismiss": "Bubarkan",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Senaraikan hanya model yang boleh berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh.",
+    "keepPartialAnswers": "Simpan jawapan separa",
+    "keepPartialAnswersHelp": "Jika penyedia gagal semasa balasan sembang distrim, balasan tamat dengan teks setakat ini, bukan ralat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Mengambil masa lebih lama daripada biasa. Halaman dimuat semula apabila selesai."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Laluan rangkaian",
     "egressInherit": "Warisi",
     "egressDirect": "Sambungan terus",

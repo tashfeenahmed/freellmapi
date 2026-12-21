@@ -103,6 +103,7 @@
     "success": "यश",
     "failures": "अपयश",
     "dismiss": "डिसमिस करा",
+    "undo": "Undo",
     "status": "स्थिती"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
     "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते.",
+    "keepPartialAnswers": "अर्धवट उत्तरे ठेवा",
+    "keepPartialAnswersHelp": "स्ट्रीम होत असलेल्या चॅट उत्तरादरम्यान प्रदाता अयशस्वी झाल्यास, उत्तर त्रुटीऐवजी आतापर्यंतच्या मजकुरावर संपते. फक्त /v1/chat/completions साठी.",
     "updateNowSlow": "नेहमीपेक्षा जास्त वेळ लागत आहे. पूर्ण झाल्यावर पान पुन्हा लोड होईल."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "नेटवर्क मार्ग",
     "egressInherit": "डीफॉल्ट वापरा",
     "egressDirect": "थेट कनेक्शन",

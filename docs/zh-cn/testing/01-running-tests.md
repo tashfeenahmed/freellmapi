@@ -48,7 +48,7 @@ npm run check:i18n -w client      # scripts/check-i18n.mjs
 
 ## CI 摘要
 
-[`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) 运行在 `ubuntu-24.04` 上，针对 `main` 的推送和 PR 触发，是一个横跨 Node **20、22 和 24** 矩阵的单一 `test` 任务，即受支持的引擎区间（`>=20.18 <25`）。Node 20 是基线，历史上曾抓住被较新的本地 Node 掩盖的崩溃；22 是多数贡献者在用的 LTS；24 是 Docker 镜像所用的版本。步骤按顺序：
+[`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) 运行在 `ubuntu-24.04` 上，针对 `main` 的推送和 PR 触发，是一个横跨 Node **20、22、24 和 26** 矩阵的单一 `test` 任务，均在受支持的引擎区间（`>=20.18`）内。Node 20 是基线，历史上曾抓住被较新的本地 Node 掩盖的崩溃；22 是多数贡献者在用的 LTS；24 是 Docker 镜像所用的版本；26 是当前的活跃 LTS。步骤按顺序：
 
 1. checkout + setup-node（带 npm 缓存）
 2. `npm ci`

@@ -103,6 +103,7 @@
     "success": "Sucessos",
     "failures": "Falhas",
     "dismiss": "Dispensar",
+    "undo": "Desfazer",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Sempre",
     "readyOnlyModels": "Listar só modelos que podem rodar agora",
     "readyOnlyModelsHelp": "Apps que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar uma solicitação agora. Um modelo volta a aparecer assim que puder. Um app ainda pode pedir a lista completa.",
+    "keepPartialAnswers": "Manter respostas parciais",
+    "keepPartialAnswersHelp": "Se um provedor falhar durante uma resposta de chat em streaming, ela termina com o texto recebido, sem erro. Só para /v1/chat/completions.",
     "updateNowSlow": "Está demorando mais que o normal. A página recarrega quando terminar."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Ativar ou desativar todos os modelos exibidos",
     "enableAll": "Ativar todos",
     "disableAll": "Desativar todos",
-    "enableAllHint": "Ative todos os modelos exibidos e salve",
-    "disableAllHint": "Desative todos os modelos exibidos e salve",
+    "enableAllHint": "Ative todos os modelos exibidos",
+    "disableAllHint": "Desative todos os modelos exibidos",
     "enabledOfShown": "{enabled} de {shown} modelos exibidos estão na cadeia",
+    "bulkConfirmEnable": "Ativar {count} modelos exibidos?",
+    "bulkConfirmDisable": "Desativar {count} modelos exibidos?",
+    "bulkConfirmScope": "Só os modelos exibidos na lista mudam. Os outros modelos continuam como estão.",
+    "bulkEnabledDone": "{count} modelos ativados.",
+    "bulkDisabledDone": "{count} modelos desativados.",
     "egressHeading": "Rota de rede",
     "egressInherit": "Herdar",
     "egressDirect": "Conexão direta",

@@ -103,6 +103,7 @@
     "success": "Erfolg",
     "failures": "Misserfolge",
     "dismiss": "Entlassen",
+    "undo": "Rückgängig",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Immer",
     "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
     "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern.",
+    "keepPartialAnswers": "Teilantworten behalten",
+    "keepPartialAnswersHelp": "Fällt ein Anbieter während einer gestreamten Chat-Antwort aus, endet sie mit dem bisherigen Text statt mit einem Fehler. Nur für /v1/chat/completions.",
     "updateNowSlow": "Dauert länger als üblich. Die Seite lädt neu, sobald es fertig ist."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Alle angezeigten Modelle ein- oder ausschalten",
     "enableAll": "Alle einschalten",
     "disableAll": "Alle ausschalten",
-    "enableAllHint": "Alle angezeigten Modelle einschalten, dann speichern",
-    "disableAllHint": "Alle angezeigten Modelle ausschalten, dann speichern",
+    "enableAllHint": "Alle angezeigten Modelle einschalten",
+    "disableAllHint": "Alle angezeigten Modelle ausschalten",
     "enabledOfShown": "{enabled} von {shown} angezeigten Modellen sind in der Kette",
+    "bulkConfirmEnable": "{count} angezeigte Modelle einschalten?",
+    "bulkConfirmDisable": "{count} angezeigte Modelle ausschalten?",
+    "bulkConfirmScope": "Nur die Modelle in der Liste ändern sich. Alle anderen Modelle bleiben, wie sie sind.",
+    "bulkEnabledDone": "{count} Modelle eingeschaltet.",
+    "bulkDisabledDone": "{count} Modelle ausgeschaltet.",
     "egressHeading": "Netzwerkroute",
     "egressInherit": "Übernehmen",
     "egressDirect": "Direkte Verbindung",

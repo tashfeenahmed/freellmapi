@@ -103,6 +103,7 @@
     "success": "Success",
     "failures": "Failures",
     "dismiss": "Dismiss",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
     "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "keepPartialAnswers": "Keep partial answers",
+    "keepPartialAnswersHelp": "If a provider fails during a streamed chat reply, end it with the text so far, not an error. Only for /v1/chat/completions.",
     "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Network route",
     "egressInherit": "Inherit",
     "egressDirect": "Direct connection",

@@ -103,6 +103,7 @@
     "success": "सफलता",
     "failures": "असफलताएँ",
     "dismiss": "ख़ारिज करें",
+    "undo": "पूर्ववत करें",
     "status": "स्थिति"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "सिर्फ़ वे मॉडल दिखाएँ जो अभी चल सकते हैं",
     "readyOnlyModelsHelp": "मॉडल सूची लोड करने वाले ऐप, जैसे Open WebUI, सिर्फ़ वे मॉडल देखेंगे जो इस समय अनुरोध ले सकते हैं। कोई मॉडल तैयार होते ही फिर से दिखेगा। ऐप अब भी पूरी सूची माँग सकता है।",
+    "keepPartialAnswers": "अधूरे जवाब रखें",
+    "keepPartialAnswersHelp": "अगर कोई प्रदाता स्ट्रीम हो रहे चैट जवाब के बीच विफल हो जाए, तो जवाब त्रुटि के बजाय अब तक के टेक्स्ट पर खत्म होता है। केवल /v1/chat/completions के लिए।",
     "updateNowSlow": "सामान्य से अधिक समय लग रहा है। पूरा होने पर पेज फिर से लोड होगा।"
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "दिखाए गए सभी मॉडल चालू या बंद करें",
     "enableAll": "सभी चालू करें",
     "disableAll": "सभी बंद करें",
-    "enableAllHint": "दिखाए गए सभी मॉडल चालू करें, फिर सहेजें",
-    "disableAllHint": "दिखाए गए सभी मॉडल बंद करें, फिर सहेजें",
+    "enableAllHint": "दिखाए गए सभी मॉडल चालू करें",
+    "disableAllHint": "दिखाए गए सभी मॉडल बंद करें",
     "enabledOfShown": "दिखाए गए {shown} में से {enabled} मॉडल चेन में हैं",
+    "bulkConfirmEnable": "दिखाए गए {count} मॉडल चालू करें?",
+    "bulkConfirmDisable": "दिखाए गए {count} मॉडल बंद करें?",
+    "bulkConfirmScope": "केवल सूची में दिखाए गए मॉडल बदलेंगे। बाकी सभी मॉडल वैसे ही रहेंगे।",
+    "bulkEnabledDone": "{count} मॉडल चालू किए गए।",
+    "bulkDisabledDone": "{count} मॉडल बंद किए गए।",
     "egressHeading": "नेटवर्क रूट",
     "egressInherit": "डिफ़ॉल्ट",
     "egressDirect": "सीधा कनेक्शन",

@@ -103,6 +103,7 @@
     "success": "thành công",
     "failures": "Thất bại",
     "dismiss": "Loại bỏ",
+    "undo": "Hoàn tác",
     "status": "Trạng thái"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Chỉ liệt kê các mô hình chạy được ngay",
     "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ.",
+    "keepPartialAnswers": "Giữ câu trả lời dở dang",
+    "keepPartialAnswersHelp": "Nếu nhà cung cấp lỗi giữa chừng khi đang truyền câu trả lời chat, câu trả lời sẽ kết thúc bằng phần văn bản đã nhận thay vì báo lỗi. Chỉ cho /v1/chat/completions.",
     "updateNowSlow": "Mất nhiều thời gian hơn bình thường. Trang sẽ tải lại khi xong."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Bật hoặc tắt mọi mô hình đang hiển thị",
     "enableAll": "Bật tất cả",
     "disableAll": "Tắt tất cả",
-    "enableAllHint": "Bật mọi mô hình đang hiển thị rồi lưu",
-    "disableAllHint": "Tắt mọi mô hình đang hiển thị rồi lưu",
+    "enableAllHint": "Bật mọi mô hình đang hiển thị",
+    "disableAllHint": "Tắt mọi mô hình đang hiển thị",
     "enabledOfShown": "{enabled} trong {shown} mô hình đang hiển thị nằm trong chuỗi",
+    "bulkConfirmEnable": "Bật {count} mô hình đang hiển thị?",
+    "bulkConfirmDisable": "Tắt {count} mô hình đang hiển thị?",
+    "bulkConfirmScope": "Chỉ các mô hình trong danh sách thay đổi. Các mô hình khác giữ nguyên.",
+    "bulkEnabledDone": "Đã bật {count} mô hình.",
+    "bulkDisabledDone": "Đã tắt {count} mô hình.",
     "egressHeading": "Tuyến mạng",
     "egressInherit": "Kế thừa",
     "egressDirect": "Kết nối trực tiếp",

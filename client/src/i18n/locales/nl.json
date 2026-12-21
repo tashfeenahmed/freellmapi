@@ -103,6 +103,7 @@
     "success": "Succes",
     "failures": "Mislukkingen",
     "dismiss": "Ontslag",
+    "undo": "Ongedaan maken",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
     "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen.",
+    "keepPartialAnswers": "Gedeeltelijke antwoorden bewaren",
+    "keepPartialAnswersHelp": "Als een provider uitvalt tijdens een gestreamd chatantwoord, eindigt het met de tekst tot dan toe in plaats van een fout. Alleen voor /v1/chat/completions.",
     "updateNowSlow": "Duurt langer dan normaal. De pagina herlaadt zodra het klaar is."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Alle getoonde modellen aan- of uitzetten",
     "enableAll": "Alles aan",
     "disableAll": "Alles uit",
-    "enableAllHint": "Zet alle getoonde modellen aan en sla op",
-    "disableAllHint": "Zet alle getoonde modellen uit en sla op",
+    "enableAllHint": "Zet alle getoonde modellen aan",
+    "disableAllHint": "Zet alle getoonde modellen uit",
     "enabledOfShown": "{enabled} van {shown} getoonde modellen zitten in de keten",
+    "bulkConfirmEnable": "{count} getoonde modellen aanzetten?",
+    "bulkConfirmDisable": "{count} getoonde modellen uitzetten?",
+    "bulkConfirmScope": "Alleen de modellen in de lijst veranderen. Alle andere modellen blijven zoals ze zijn.",
+    "bulkEnabledDone": "{count} modellen aangezet.",
+    "bulkDisabledDone": "{count} modellen uitgezet.",
     "egressHeading": "Netwerkroute",
     "egressInherit": "Overnemen",
     "egressDirect": "Directe verbinding",

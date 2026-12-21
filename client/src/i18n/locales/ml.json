@@ -103,6 +103,7 @@
     "success": "വിജയം",
     "failures": "പരാജയങ്ങൾ",
     "dismiss": "പിരിച്ചുവിടുക",
+    "undo": "Undo",
     "status": "നില"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ഇപ്പോൾ പ്രവർത്തിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രം കാണിക്കുക",
     "readyOnlyModelsHelp": "മോഡൽ ലിസ്റ്റ് ലോഡ് ചെയ്യുന്ന ആപ്പുകൾ, ഉദാഹരണത്തിന് Open WebUI, ഇപ്പോൾ അഭ്യർത്ഥന സ്വീകരിക്കാൻ കഴിയുന്ന മോഡലുകൾ മാത്രമേ കാണൂ. ഒരു മോഡൽ തയ്യാറായാലുടൻ വീണ്ടും കാണിക്കും. ആപ്പിന് ഇപ്പോഴും പൂർണ്ണ ലിസ്റ്റ് ആവശ്യപ്പെടാം.",
+    "keepPartialAnswers": "ഭാഗിക ഉത്തരങ്ങൾ നിലനിർത്തുക",
+    "keepPartialAnswersHelp": "സ്ട്രീം ചെയ്യുന്ന ചാറ്റ് മറുപടിക്കിടെ ദാതാവ് പരാജയപ്പെട്ടാൽ, മറുപടി പിശകിന് പകരം ഇതുവരെയുള്ള വാചകത്തോടെ അവസാനിക്കും. /v1/chat/completions ന് മാത്രം.",
     "updateNowSlow": "സാധാരണയിലും കൂടുതൽ സമയമെടുക്കുന്നു. പൂർത്തിയാകുമ്പോൾ പേജ് വീണ്ടും ലോഡ് ചെയ്യും."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "നെറ്റ്‌വർക്ക് റൂട്ട്",
     "egressInherit": "ഡിഫോൾട്ട് ഉപയോഗിക്കുക",
     "egressDirect": "നേരിട്ടുള്ള കണക്ഷൻ",
