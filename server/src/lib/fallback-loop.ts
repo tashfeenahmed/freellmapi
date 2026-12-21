@@ -150,56 +150,6 @@ function noteModelFailure(route: RouteResult, now: number): void {
  *  window so a recovered model is not benched for a stale streak. */
 function clearModelFailure(route: RouteResult): void {
   modelFailureTimestamps.delete(route.modelDbId);
-  clearModelForbidden(route);
-}
-
-// ── Cross-model 403 streak (account-level ban) ───────────────────────────────
-// A relay that has banned the ACCOUNT answers every model behind that key with a
-// bare `403: Forbidden` — no wording names the plan or the account — so
-// isAccountSuspendedError cannot see it, and booking it as model-forbidden
-// benches ONE model per attempt: on a catalog of 131 rows a single request walks
-// the remaining candidates, each paying the same round trip. Distinct-model 403s
-// inside a short window are the only evidence the log carries, so count them and
-// escalate to a key-level bench once the streak is convincing. Model-level
-// permissions still bench only their own model: a key that is merely not
-// entitled to one model never trips the limit.
-export const FORBIDDEN_MODEL_STREAK_LIMIT = 3;
-export const FORBIDDEN_STREAK_WINDOW_MS = 10 * 60 * 1000;
-const forbiddenStreaks = new Map<string, Map<string, number>>(); // "platform:keyId" -> modelId -> ts
-// Keys whose streak just crossed the limit. applyCooldownForError has no
-// FallbackState, so the verdict is left here for recordRetryableFailure, which
-// owns the request-scoped skip.
-const forbiddenAccountTrips = new Set<string>(); // "platform:keyId"
-
-export function resetForbiddenStreaks(): void {
-  forbiddenStreaks.clear();
-  forbiddenAccountTrips.clear();
-}
-
-/** Remember this key's 403 on the model and report how many DISTINCT models it
- *  was forbidden on inside the window. */
-function noteModelForbidden(route: RouteResult, now = Date.now()): number {
-  const key = `${route.platform}:${route.keyId}`;
-  let models = forbiddenStreaks.get(key);
-  if (!models) {
-    models = new Map();
-    forbiddenStreaks.set(key, models);
-  }
-  models.set(route.modelId, now);
-  for (const [modelId, ts] of models) {
-    if (now - ts > FORBIDDEN_STREAK_WINDOW_MS) models.delete(modelId);
-  }
-  return models.size;
-}
-
-/** A served request is counter-evidence for this model only: the key may still
- *  be banned elsewhere, so drop just this model from the streak. */
-function clearModelForbidden(route: RouteResult): void {
-  const key = `${route.platform}:${route.keyId}`;
-  const models = forbiddenStreaks.get(key);
-  if (!models) return;
-  models.delete(route.modelId);
-  if (models.size === 0) forbiddenStreaks.delete(key);
 }
 
 /** Bench one key on every enabled model of its platform it can route to (the
@@ -339,19 +289,6 @@ export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Se
     // A per-route 402 still counts toward the key's empty-wallet streak
     // (#2490): many models, no success, and the whole key is benched.
     noteKeyCreditFailure(route, decision, skipKeys, now);
-  } else if (isModelAccessForbiddenError(err)) {
-    // A bare 403 says nothing about scope, so the scope has to be inferred from
-    // the streak: N distinct models forbidden on the same key inside the window
-    // is an account verdict. Below the limit the per-route tier bench stays as
-    // it was — one model's permission denial must not sink the whole key.
-    const distinct = noteModelForbidden(route, now);
-    if (distinct >= FORBIDDEN_MODEL_STREAK_LIMIT) {
-      const tripKey = `${route.platform}:${route.keyId}`;
-      forbiddenStreaks.delete(tripKey);
-      forbiddenAccountTrips.add(tripKey);
-      benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
-        `got 403 on ${distinct} different models (account_banned)`);
-    }
   }
   return decision;
 }
@@ -966,14 +903,6 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // Also benches the key across the platform for an account verdict (a
   // suspended plan, a shared-wallet empty 402): see applyCooldownForError.
   const decision = applyCooldownForError(route, err, state.skipKeys, now);
-  // A 403 streak verdict is an ACCOUNT verdict: the key was just benched on
-  // every model of the platform, so the platform is out for the rest of THIS
-  // request too — otherwise the loop keeps picking sibling models behind the
-  // banned key and re-pays the round trip. Same request-scoped skip as a
-  // suspended plan; custom relays stay exempt for the same reason (#2023).
-  if (forbiddenAccountTrips.delete(`${route.platform}:${route.keyId}`) && route.platform !== 'custom') {
-    state.skipPlatforms.add(route.platform);
-  }
   // A truncated stream (200 + partial SSE, no [DONE]/finish_reason) on the
   // SAME route repeatedly is a sick edge, not bad luck — but a single one is
   // common enough on flaky free gateways that benching on first sight would
