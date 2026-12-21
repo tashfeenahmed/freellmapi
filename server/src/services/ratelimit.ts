@@ -4,7 +4,7 @@ import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isLoopbackOrPrivateUrl } from '../lib/url-guard.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { providerTimeoutMs } from '../lib/provider-timeout.js';
-import { isBodySizeLimitMessage } from '../lib/error-classify.js';
+import { INPUT_TOKEN_CAP, isBodySizeLimitMessage } from '../lib/error-classify.js';
 
 interface Window {
   timestamps: number[];
@@ -1800,6 +1800,9 @@ const CONTEXT_WINDOW_PATTERNS: RegExp[] = [
   /prompt is too long:\s*[\d,]+\s*tokens\s*>\s*([\d,]+)\s*maximum/i,
   // Google: "exceeds the maximum number of tokens allowed (1048576)"
   /exceeds the maximum number of tokens allowed\s*\(([\d,]+)\)/i,
+  // A relay's free tier (#2520): "too long for a free model (limit 8000 input
+  // tokens)". Never followed by "per minute": that is a throughput limit.
+  INPUT_TOKEN_CAP,
 ];
 // A window below this is almost certainly a misread, and a wrong low value
 // would size the model out of nearly every request until the next catalog sync.

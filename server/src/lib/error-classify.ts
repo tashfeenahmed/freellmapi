@@ -582,6 +582,11 @@ export function isProviderBadRequestError(err: any): boolean {
   return msg.includes('api error 400') || msg.includes('api error 422') || msg.includes('unprocessable entity');
 }
 
+// "limit 8000 input tokens" / "limit of 16,000 input tokens" (#2520), and the
+// per-minute / per-day wording that turns the same phrase into a rate limit.
+export const INPUT_TOKEN_CAP = /\blimit:?\s*(?:of\s+)?([\d,]+)\s+input tokens?\b(?!\s*(?:per\b|\/))/i;
+const INPUT_THROUGHPUT_WORDING = /per (?:minute|min|hour|day)\b|\bi?tp[md]\b|rate.?limit|too many/i;
+
 // A "this request/prompt is too large" rejection. Providers word it very
 // differently and even disagree on the HTTP status:
 //   - OpenAI-compat: 400 with code `context_length_exceeded` — "This model's
@@ -631,6 +636,12 @@ export function isContextTooLargeError(err: any): boolean {
     // bucketed as provider_bad_request and the next candidate got the same
     // oversized payload.
     || msg.includes('request is too large')
+    // A relay's free tier: 400 "This request is too long for a free model
+    // (limit 8000 input tokens)" (#2520). The "limit N input tokens" form
+    // names a window only when no throughput wording sits next to it: "limit
+    // 8000 input tokens per minute" is a rate limit, not a size.
+    || (!INPUT_THROUGHPUT_WORDING.test(msg)
+      && (msg.includes('request is too long') || INPUT_TOKEN_CAP.test(msg)))
     || msg.includes('payload too large')
     || msg.includes('request entity too large')
     || msg.includes('request body too large')
