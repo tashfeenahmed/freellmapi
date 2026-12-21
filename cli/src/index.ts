@@ -359,6 +359,7 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     models: rosters.available,
     homeDir: os.homedir(),
     requestedModelId,
+    requestedModel: rosters.full.find(model => model.id === requestedModelId),
     contextWindow: options.contextWindow,
     detectedClient: detectChatGptClient(),
     codexHome: process.env.CODEX_HOME || undefined,

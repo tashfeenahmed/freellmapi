@@ -155,6 +155,23 @@ describe('tool generators', () => {
     expect(JSON.stringify(claude.files)).toContain('benched-model');
   });
 
+  it('sizes Claude and Codex to a pinned model the available-roster does not carry', () => {
+    const pinned = {
+      ...context,
+      requestedModelId: 'benched-model',
+      requestedModel: { id: 'benched-model', context_window: 262_144, available: false },
+    };
+    const generate = (id: string, ctx: typeof context) => tools.find(tool => tool.id === id)!.generate(ctx);
+    const claudeWindow = (ctx: typeof context) => (generate('claude', ctx).files[0].value as { env: Record<string, string> })
+      .env.CLAUDE_CODE_AUTO_COMPACT_WINDOW;
+    expect(claudeWindow(pinned)).toBe('262144');
+    expect(generate('codex', pinned).files[0].content).toContain('model_context_window = 262144');
+    // No catalog entry at all: the fallback window stays.
+    const unknown = { ...pinned, requestedModel: undefined };
+    expect(claudeWindow(unknown)).toBe('128000');
+    expect(generate('codex', unknown).files[0].content).toContain('model_context_window = 128000');
+  });
+
   it('setup-codex with a named profile has stable golden output', () => {
     const generation = tools.find(tool => tool.id === 'codex')!
       .generate({ ...context, profile: 'work' });
