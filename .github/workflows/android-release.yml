@@ -1,0 +1,77 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*.*.*"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Verify Android version matches tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' android/app/build.gradle)
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::android/app/build.gradle versionName is $VERSION, but tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 8.9
+          ./gradlew assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: FreeLLMAPI-${{ github.ref_name }}-android
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+      - name: Create GitHub release draft
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "$GITHUB_REF_NAME" \
+              --notes "Unsigned Android APK for FreeLLMAPI $GITHUB_REF_NAME"
+          fi
+
+      - name: Attach APK
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            --clobber
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)"
+          if [ "$draft" = "true" ]; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          fi

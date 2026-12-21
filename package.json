@@ -23,6 +23,7 @@
     "desktop:dist:mac:x64": "npm run build -w client && npm --prefix desktop run dist:mac:x64",
     "desktop:dist:win": "npm run build -w client && npm --prefix desktop run dist:win",
     "desktop:dist:linux": "npm run build -w client && npm --prefix desktop run dist:linux",
+    "android:release": "bash scripts/android-release.sh",
     "db:migration:up": "npm run db:migration:up -w server",
     "db:migration:down": "npm run db:migration:down -w server",
     "db:migration:fresh": "npm run db:migration:fresh -w server",
