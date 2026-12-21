@@ -203,11 +203,12 @@ interface FallbackHooks {
 | 402 payment required (also an empty wallet sent as 429/403) | **key, every model of the platform** (#1239) | 24h | no (#2271) | no |
 | 403 account suspended | **key, every model of the platform**; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | **model** | 24h | light (1)\* | no |
+| streak of 402s or of bare 403s on one key (#2490, #2429) | **key, every model of the platform** | 24h | same as the single failure | no |
 | 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | **heavy (3)**\* | yes |
 | 429 transient (rpm/tpm) | key | 90s / ladder | heavy (3)\* | yes |
 | 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1)\* | no |
-| empty completion (reasoning) | key | exempt (until 3 in a row) | no | no |
-| context too large | model | — | no | yes (context window) |
+| empty completion (reasoning only) | **model** (#2519) | exempt when `finish_reason=length` (until 3 in a row) | no | no |
+| context too large (also a free-model input cap, #2520) | model | — | no | yes (context window) |
 | response_format ignored | model | — | no | no |
 | invalid tool arguments | key | — | no | no |
 

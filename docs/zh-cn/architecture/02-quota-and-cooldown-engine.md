@@ -126,6 +126,7 @@ else → our bench 维持, source = 'heuristic'
 |---------|----------|--------|
 | 402 需付款 | 24 h | `credit` |
 | 403 模型被禁 | 24 h | `tier` |
+| 同一密钥连续出现不带原因的 403（5 次失败、至少 3 个模型、间隔至少 10 分钟、1 小时内） | 24 h，平台全部模型 | `tier` |
 | 每日额度耗尽（显式） | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，或更长的 Retry-After） | `authoritative` |
 | 需要 APINex 签到（402） | 15 min | `checkin` |
 | 鉴权失败 (401) | 5 min（健康周期） | `heuristic` |

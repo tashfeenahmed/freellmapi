@@ -86,7 +86,7 @@ Applied inside **one transaction** (`applyCatalog`):
 | Rule | Behavior |
 |------|----------|
 | Metadata (name, ranks, limits, context, capabilities) | Tracks catalog **unless** user has explicit local override |
-| `enabled: false` | **Force-disables** (model dead upstream) |
+| `enabled: false` | **Disables** the model when this is new: the previously applied catalog listed it as on, or did not list it. If the previous catalog already listed it as off, the user's own on/off choice stays, also after a restart (#2518) |
 | `enabled: true` | **Never re-enables** a model the user turned off |
 | User-created rows (`source = 'user'`) | **Never updated, never deleted, never adopted** — on `platform:model_id` collision, user row wins, catalog entry skipped |
 | Catalog models user deleted | Stay deleted via **tombstones** (`catalog_model_tombstones` table) |
@@ -211,7 +211,7 @@ startCatalogSync(scheduler: Scheduler)
 | **Version** | `MIN_CATALOG_VERSION` (date) | `catalog.version` (date) |
 | **New models** | Added via migration PR | Appear in next catalog publish |
 | **Limit corrections** | Migration PR | Learned from provider errors + catalog update |
-| **Retirements** | Migration (disabled + tombstone) | Catalog `enabled: false` → force-disable |
+| **Retirements** | Migration (disabled + tombstone) | A new `enabled: false` in the catalog → disable |
 | **Relay models** | Not in catalog | Custom endpoints only (user rows) |
 | **Rollback protection** | N/A | `version < MIN_CATALOG_VERSION` → skipped |
 
