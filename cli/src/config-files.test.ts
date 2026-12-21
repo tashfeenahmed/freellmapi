@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse } from 'jsonc-parser';
+import { parse as parseYaml } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyGeneratedFile, applyGeneratedFiles, renderFile } from './config-files.js';
 
@@ -176,6 +177,96 @@ describe('safe config writes', () => {
     expect(first).toContain('  - name: FreeLLMAPI');
     expect(first).toContain('rules:\n  - Keep this rule');
     expect(first.match(/^models:$/gm)).toHaveLength(1);
+  });
+
+  it.each([
+    ['a list written flush with the key', ['models:', '- name: Existing', '  provider: ollama']],
+    ['a list indented four spaces', ['models:', '    - name: Existing', '      provider: ollama']],
+    ['an empty flow list', ['models: []']],
+  ])('keeps a Continue config with %s valid after the merge', (_label, modelsLines) => {
+    const existing = ['name: Personal', 'version: 2.0.0', 'schema: v1', ...modelsLines, ''].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const file = { path: '/unused', format: 'yaml' as const, content: generated };
+    const first = renderFile(file, existing);
+    const parsed = parseYaml(first) as { models: Array<{ name: string; model?: string }> };
+    const expected = modelsLines.some(line => line.includes('Existing')) ? ['Existing', 'FreeLLMAPI'] : ['FreeLLMAPI'];
+    expect(parsed.models.map(model => model.name)).toEqual(expected);
+    expect(parsed.models.at(-1)?.model).toBe('coder');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
+  it.each([
+    ['on one line', ['models: [{name: Existing, provider: ollama}]']],
+    ['over several lines', ['models: [', '  {name: Existing, provider: ollama},', ']']],
+  ])('leaves a Continue config alone when its models are an inline list %s', (_label, modelsLines) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-inline-models-'));
+    const target = path.join(dir, 'config.yaml');
+    const existing = ['name: Personal', 'version: 2.0.0', 'schema: v1', ...modelsLines, ''].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    try {
+      fs.writeFileSync(target, existing);
+      expect(() => applyGeneratedFile({ path: target, format: 'yaml', content: generated }, false))
+        .toThrow(/models list is written inline/);
+      expect(fs.readFileSync(target, 'utf8')).toBe(existing);
+      expect(fs.readdirSync(dir)).toEqual(['config.yaml']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('updates an existing Continue entry in a flush list instead of adding a second one', () => {
+    const existing = [
+      'name: Personal',
+      'version: 2.0.0',
+      'schema: v1',
+      'models:',
+      '- name: FreeLLMAPI',
+      '  provider: openai',
+      '  model: old',
+      '- name: Existing',
+      '  provider: ollama',
+      '',
+    ].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: current',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const rendered = renderFile({ path: '/unused', format: 'yaml', content: generated }, existing);
+    const parsed = parseYaml(rendered) as { models: Array<{ name: string; model?: string }> };
+    expect(parsed.models).toEqual([
+      { name: 'FreeLLMAPI', provider: 'openai', model: 'current' },
+      { name: 'Existing', provider: 'ollama' },
+    ]);
   });
 
   it('upgrades a previously marked Continue block without leaving duplicate keys', () => {

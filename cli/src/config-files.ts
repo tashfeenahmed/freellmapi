@@ -192,25 +192,42 @@ function mergeContinueYaml(existing: string, generated: string): string {
     return `${prefix}${existing.trimEnd()}${separator}models:\n${modelLines.join('\n')}\n`;
   }
 
+  // An empty flow list cannot take block entries after it.
+  lines[modelsIndex] = lines[modelsIndex].replace(/^models:\s*\[\s*\]/, 'models:');
+  // A flow list with entries cannot either, and rewriting it would touch the user's own models.
+  if (/^models:\s*\[/.test(lines[modelsIndex])) {
+    throw new Error('Existing models list is written inline as [...]; put each model on its own "- name:" line and run setup again');
+  }
+
   let modelsEnd = modelsIndex + 1;
   while (modelsEnd < lines.length && !topLevelYamlKey(lines[modelsEnd])) modelsEnd += 1;
+  // Entries must sit where the user's own list items do: flush with the key,
+  // or indented by another width. The generated block is indented two spaces.
+  const itemIndent = lines
+    .slice(modelsIndex + 1, modelsEnd)
+    .map(line => /^(\s*)-\s/.exec(line)?.[1].length)
+    .find(indent => indent !== undefined) ?? 2;
+  const entryLines = modelLines.map(line => (
+    itemIndent < 2 ? line.slice(2 - itemIndent) : ' '.repeat(itemIndent - 2) + line
+  ));
   const entryStart = lines.findIndex(
     (line, index) => index > modelsIndex
       && index < modelsEnd
-      && /^\s{2}-\s+name:\s+["']?FreeLLMAPI["']?\s*$/.test(line),
+      && new RegExp(`^\\s{${itemIndent}}-\\s+name:\\s+["']?FreeLLMAPI["']?\\s*$`).test(line),
   );
   if (entryStart >= 0) {
+    const nextItem = new RegExp(`^\\s{${itemIndent}}-\\s+`);
     let entryEnd = entryStart + 1;
     while (
       entryEnd < modelsEnd
-      && !/^\s{2}-\s+/.test(lines[entryEnd])
+      && !nextItem.test(lines[entryEnd])
       && !topLevelYamlKey(lines[entryEnd])
     ) {
       entryEnd += 1;
     }
-    lines.splice(entryStart, entryEnd - entryStart, ...modelLines);
+    lines.splice(entryStart, entryEnd - entryStart, ...entryLines);
   } else {
-    lines.splice(modelsEnd, 0, ...modelLines);
+    lines.splice(modelsEnd, 0, ...entryLines);
   }
   if (missingHeader.length) lines = [...missingHeader, ...lines];
   return `${lines.join('\n').replace(/\n+$/, '')}\n`;
