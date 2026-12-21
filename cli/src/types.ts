@@ -44,6 +44,9 @@ export interface GenerateContext {
   /** An explicit `--model`. Overrides each generator's default-model
    *  heuristic; validated against the unfiltered catalog by the caller. */
   requestedModelId?: string;
+  /** That model's catalog entry when `models` leaves it out because it cannot
+   *  serve right now, so its real context window is still known. */
+  requestedModel?: CatalogModel;
   /** An explicit `--context-window` (Claude Code only). Absent: the model's
    *  advertised context_window, the window most of the pool can hold. */
   contextWindow?: ContextWindowChoice;

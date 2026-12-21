@@ -18,13 +18,13 @@ function v1Url(url: string): string {
   return `${rootUrl(url)}/v1`;
 }
 
-function primaryModel(models: CatalogModel[], requestedId?: string): CatalogModel {
+function primaryModel(models: CatalogModel[], requestedId?: string, requested?: CatalogModel): CatalogModel {
   // An explicit --model wins over every heuristic below. It is validated
   // against the UNFILTERED catalog before we get here, so an id absent from
   // `models` (the available-only roster) is a real, registered model that is
   // merely out of quota right now — pin it anyway rather than silently writing
   // a different model into the user's config.
-  if (requestedId) return models.find(model => model.id === requestedId) ?? { id: requestedId };
+  if (requestedId) return models.find(model => model.id === requestedId) ?? requested ?? { id: requestedId };
   // `auto` — the router picking the best model per request — is the whole
   // point of the gateway and the right default for a generated config. Never
   // fall back to `fusion` (multi-model fan-out) by accident.
@@ -54,7 +54,7 @@ function yamlString(value: string): string {
 }
 
 function claude(ctx: GenerateContext): Generation {
-  const model = primaryModel(ctx.models, ctx.requestedModelId);
+  const model = primaryModel(ctx.models, ctx.requestedModelId, ctx.requestedModel);
   const window = chosenContextWindow(model, ctx.contextWindow) ?? contextWindow(model);
   // #2122, #2087: `auto` advertises the window most of the pool holds, so a
   // pool with a few 1M models still compacts near 105k. Say so, and how to
@@ -106,7 +106,7 @@ function claude(ctx: GenerateContext): Generation {
 function codex(ctx: GenerateContext): Generation {
   const codexHome = ctx.codexHome ? path.resolve(ctx.codexHome) : path.join(ctx.homeDir, '.codex');
   const envPath = path.join(codexHome, '.env');
-  const model = primaryModel(ctx.models, ctx.requestedModelId);
+  const model = primaryModel(ctx.models, ctx.requestedModelId, ctx.requestedModel);
   const compact = Math.max(16_000, Math.floor(contextWindow(model) * 0.9));
   const providerTable = [
     '[model_providers.freellmapi]',
