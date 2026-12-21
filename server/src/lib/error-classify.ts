@@ -878,6 +878,30 @@ export function isModelAccessForbiddenError(err: any): boolean {
   return MODEL_ACCESS_DENIED_PHRASES.some(phrase => msg.includes(phrase));
 }
 
+/** True when a 403's text gives no reason at all: "Forbidden", "Access denied",
+ *  the bare status, or nothing (HTTP/2 has no status text). A request id, as
+ *  new-api relays append ("Forbidden. (request id: 2026...)"), is no reason. */
+export function isReasonlessForbiddenText(text: string): boolean {
+  const rest = text.toLowerCase()
+    .replace(/\(?\brequest[ _-]?id\s*[:=]\s*[\w-]+\)?/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+  return /^(?:(?:http|error|status|code|403|forbidden|access (?:denied|forbidden))(?: |$))*$/.test(rest);
+}
+
+/** A 403 with no stated reason ("API error 403: Forbidden"). It may be one
+ *  gated model or a banned key; only a streak across models can tell. Allowlist
+ *  on purpose: any other wording (a model or plan gate, a region, a wallet, an
+ *  edge block page) either has its own handling or is not about the key.
+ *  `forbiddenReason` is set by providerHttpError when the response explained
+ *  itself in a place the message does not show. A stated retry delay means a
+ *  temporary block, not a ban. */
+export function isBareForbiddenError(err: any): boolean {
+  if (err?.status !== 403 || err.forbiddenReason === true || err.retryAfterMs !== undefined) return false;
+  if (isKeyScopedFailure(err)) return false;
+  return isReasonlessForbiddenText(String(err.message ?? '').replace(/^.*?\bAPI error\b/i, ''));
+}
+
 const MODEL_ACCESS_DENIED_PHRASES = [
   'not allowed to access',
   'not allowed to use',
