@@ -266,11 +266,11 @@ function mergeYaml(existing: string, generated: string): string {
 }
 
 function tomlTableHeader(line: string): string | undefined {
-  return line.match(/^\[([^\]]+)\]$/)?.[1];
+  return line.match(/^\s*\[([^[\]]+)\]\s*(?:#.*)?$/)?.[1].trim();
 }
 
 function tomlArrayHeader(line: string): string | undefined {
-  return line.match(/^\[\[([^\]]+)\]\]$/)?.[1];
+  return line.match(/^\s*\[\[([^[\]]+)\]\]\s*(?:#.*)?$/)?.[1].trim();
 }
 
 function isTomlHeader(line: string): boolean {
@@ -288,19 +288,99 @@ function tomlEntryName(lines: string[]): string | undefined {
   return undefined;
 }
 
+interface TomlScan {
+  /** Brackets still open at the end of the line. */
+  depth: number;
+  /** The multi-line string delimiter still open at the end of the line. */
+  quote: string;
+  /** Where the trailing comment starts, or -1. */
+  comment: number;
+}
+
+function scanTomlLine(line: string, depth = 0, quote = ''): TomlScan {
+  for (let index = 0; index < line.length;) {
+    const char = line[index];
+    if (quote) {
+      if (char === '\\' && quote[0] === '"') index += 2;
+      else if (line.startsWith(quote, index)) {
+        index += quote.length;
+        // A multi-line string may end in one or two quotes of its own.
+        if (quote.length === 3) while (line[index] === quote[0]) index += 1;
+        quote = '';
+      } else index += 1;
+      continue;
+    }
+    if (char === '#') return { depth, quote, comment: index };
+    if (char === '"' || char === "'") {
+      quote = line.startsWith(char.repeat(3), index) ? char.repeat(3) : char;
+      index += quote.length;
+      continue;
+    }
+    if (char === '[' || char === '{') depth += 1;
+    if (char === ']' || char === '}') depth -= 1;
+    index += 1;
+  }
+  return { depth, quote: quote.length === 3 ? quote : '', comment: -1 };
+}
+
+// Groups lines into statements, so a value written over several lines (an
+// array, a """ string) stays with its key.
+function tomlStatements(lines: string[]): string[][] {
+  const statements: string[][] = [];
+  let depth = 0;
+  let quote = '';
+  for (const line of lines) {
+    if (depth > 0 || quote) statements[statements.length - 1].push(line);
+    else statements.push([line]);
+    ({ depth, quote } = scanTomlLine(line, depth, quote));
+  }
+  return statements;
+}
+
 // Splits a document into its root region and one block per header, each block
 // running up to the next header.
 function tomlBlocks(lines: string[]): string[][] {
   const blocks: string[][] = [[]];
-  for (const line of lines) {
-    if (isTomlHeader(line)) blocks.push([]);
-    blocks[blocks.length - 1].push(line);
+  for (const statement of tomlStatements(lines)) {
+    if (isTomlHeader(statement[0])) blocks.push([]);
+    blocks[blocks.length - 1].push(...statement);
   }
   return blocks;
 }
 
-function tomlRootKey(line: string): string | undefined {
-  return line.match(/^([A-Za-z0-9_.-]+)\s*=/)?.[1];
+function tomlKey(line: string): string | undefined {
+  return line.match(/^\s*(?:([A-Za-z0-9_-]+)|"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)')\s*=/)
+    ?.slice(1).find(Boolean);
+}
+
+// Updates the keys we generate where they stand in the user's table, and adds
+// the ones it lacks after its last key. Every other key and comment stays.
+function mergeTomlTable(existing: string[], generated: string[]): string[] {
+  const values = new Map(tomlStatements(generated.slice(1))
+    .map(statement => [tomlKey(statement[0]), statement] as const)
+    .filter((entry): entry is [string, string[]] => entry[0] !== undefined));
+  const merged = [existing[0]];
+  for (const statement of tomlStatements(existing.slice(1))) {
+    const key = tomlKey(statement[0]);
+    const next = key === undefined ? undefined : values.get(key);
+    if (!key || !next) {
+      merged.push(...statement);
+      continue;
+    }
+    values.delete(key);
+    const { comment } = statement.length === 1 ? scanTomlLine(statement[0]) : { comment: -1 };
+    if (comment < 0) merged.push(...next);
+    else merged.push(...next.slice(0, -1), `${next[next.length - 1]} ${statement[0].slice(comment)}`);
+  }
+  return [...merged, ...[...values.values()].flat()];
+}
+
+// Comments after a blank line at the end of a table introduce the next one.
+function splitTomlTableEnd(block: string[]): { table: string[]; rest: string[] } {
+  let end = block.length;
+  while (end > 1 && /^\s*(?:#|$)/.test(block[end - 1])) end -= 1;
+  const blank = block.findIndex((line, index) => index >= end && !line.trim());
+  return blank < 0 ? { table: block, rest: [] } : { table: block.slice(0, blank), rest: block.slice(blank) };
 }
 
 function isTomlMarkerLine(line: string): boolean {
@@ -337,18 +417,20 @@ function splitTomlSections(generated: string): TomlSections {
 // from the existing root region. An existing `[[array]]` entry is replaced only
 // when a generated entry of the same array carries the same `name` — together
 // with the `[array.sub]` tables that belong to it — so the user's other entries
-// in that array stay put.
+// in that array stay put. An existing `[table]` we also generate is merged key
+// by key, so keys the user added to it survive (#2386).
 function mergeToml(existing: string, generated: string): string {
   if (!existing.trim() || existing === generated) return generated;
   const { root: generatedRoot, tables: generatedTables } = splitTomlSections(generated);
   const rootKeys = new Set(generatedRoot
-    .map(tomlRootKey)
+    .map(tomlKey)
     .filter((key): key is string => Boolean(key)));
-  const tableNames = new Set(generatedTables
-    .map(tomlTableHeader)
-    .filter((name): name is string => Boolean(name)));
-  const arrayEntries = new Set(tomlBlocks(generatedTables)
-    .filter(block => block.length && tomlArrayHeader(block[0]))
+  const generatedBlocks = tomlBlocks(generatedTables).filter(block => block.length);
+  const tableIndexes = new Map(generatedBlocks
+    .map((block, index) => [tomlTableHeader(block[0]), index] as const)
+    .filter((entry): entry is [string, number] => Boolean(entry[0])));
+  const arrayEntries = new Set(generatedBlocks
+    .filter(block => tomlArrayHeader(block[0]))
     .map(block => `${tomlArrayHeader(block[0])}\0${tomlEntryName(block)}`));
 
   const kept: string[] = [];
@@ -356,14 +438,30 @@ function mergeToml(existing: string, generated: string): string {
   const [existingRoot, ...existingBlocks] = tomlBlocks(
     existing.split(/\r?\n/).filter(line => !isTomlMarkerLine(line)),
   );
-  kept.push(...existingRoot.filter(line => !rootKeys.has(tomlRootKey(line) ?? '')));
+  // Comments right above the first table describe it, so our root keys must
+  // not land between the two.
+  const lastBlank = existingRoot.map(line => line.trim()).lastIndexOf('');
+  const above = existingRoot.slice(lastBlank + 1);
+  if (existingBlocks.length && lastBlank >= 0 && above.every(line => /^\s*#/.test(line))) {
+    kept.push(...existingRoot.splice(lastBlank + 1));
+  }
+  const head = tomlStatements(existingRoot)
+    .filter(statement => !rootKeys.has(tomlKey(statement[0]) ?? ''))
+    .flat();
   for (const block of existingBlocks) {
     const table = tomlTableHeader(block[0]);
     const array = tomlArrayHeader(block[0]);
     const name = table ?? array ?? '';
     if (droppedArray && name.startsWith(`${droppedArray}.`)) continue;
     droppedArray = undefined;
-    if (table && tableNames.has(table)) continue;
+    const index = table === undefined ? undefined : tableIndexes.get(table);
+    if (index !== undefined) {
+      const { table: current, rest } = splitTomlTableEnd(block);
+      const next = generatedBlocks[index];
+      generatedBlocks[index] = [...mergeTomlTable(current, trimBlankEdges(next)), ''];
+      kept.push(...rest);
+      continue;
+    }
     if (array && arrayEntries.has(`${array}\0${tomlEntryName(block)}`)) {
       droppedArray = array;
       continue;
@@ -374,10 +472,7 @@ function mergeToml(existing: string, generated: string): string {
   const wrap = (lines: string[]): string[] => (lines.length
     ? ['# freellmapi:start', ...lines, '# freellmapi:end']
     : []);
-  const firstTable = kept.findIndex(isTomlHeader);
-  const head = firstTable < 0 ? kept : kept.slice(0, firstTable);
-  const tail = firstTable < 0 ? [] : kept.slice(firstTable);
-  const sections = [head, wrap(generatedRoot), tail, wrap(generatedTables)]
+  const sections = [head, wrap(generatedRoot), kept, wrap(trimBlankEdges(generatedBlocks.flat()))]
     .map(lines => trimBlankEdges(lines).join('\n').replace(/\n{3,}/g, '\n\n'))
     .filter(Boolean);
   return `${sections.join('\n\n')}\n`;

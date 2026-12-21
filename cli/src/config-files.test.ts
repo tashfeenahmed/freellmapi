@@ -614,6 +614,96 @@ describe('safe config writes', () => {
     expect(first).toContain('model = "coder"');
   });
 
+  describe('a generated TOML table the user has edited (#2386)', () => {
+    const generated = [
+      '# freellmapi:start',
+      'model = "coder"',
+      'model_provider = "freellmapi"',
+      '',
+      '[model_providers.freellmapi]',
+      'name = "FreeLLMAPI"',
+      'base_url = "http://localhost:3000/v1"',
+      'env_key = "FREELLMAPI_API_KEY"',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const render = (existing: string, content = generated) => (
+      renderFile({ path: '/unused', format: 'toml', content }, existing)
+    );
+
+    it('updates our keys and keeps the user\'s keys, comments and nested tables', () => {
+      const existing = [
+        '[model_providers.freellmapi] # gateway',
+        'name = "Old"',
+        '# my catalog',
+        'model_catalog_url = "http://localhost:3000/v1/codex/models"',
+        'base_url = "http://old.invalid/v1" # home server',
+        'query_params = { a = "#1", b = "]" }',
+        '',
+        '# headers for the proxy',
+        '[model_providers.freellmapi.http_headers]',
+        'X-Team = "mine"',
+        '',
+        '# other tools',
+        '[mcp_servers.personal]',
+        'command = "keep-me"',
+        '',
+      ].join('\n');
+      const first = render(existing);
+      expect(first).toBe([
+        '# freellmapi:start',
+        'model = "coder"',
+        'model_provider = "freellmapi"',
+        '# freellmapi:end',
+        '',
+        '# headers for the proxy',
+        '[model_providers.freellmapi.http_headers]',
+        'X-Team = "mine"',
+        '',
+        '# other tools',
+        '[mcp_servers.personal]',
+        'command = "keep-me"',
+        '',
+        '# freellmapi:start',
+        '[model_providers.freellmapi] # gateway',
+        'name = "FreeLLMAPI"',
+        '# my catalog',
+        'model_catalog_url = "http://localhost:3000/v1/codex/models"',
+        'base_url = "http://localhost:3000/v1" # home server',
+        'query_params = { a = "#1", b = "]" }',
+        'env_key = "FREELLMAPI_API_KEY"',
+        '# freellmapi:end',
+        '',
+      ].join('\n'));
+      expect(render(first)).toBe(first);
+    });
+
+    it('keeps values written over several lines whole', () => {
+      const userKeys = [
+        'args = [',
+        '  "a", # ]',
+        '  ["nested"]',
+        ']',
+        'note = """',
+        'base_url = "not a key"',
+        '[not.a.table]',
+        '"""',
+      ];
+      const first = render(['notify = [', '["x"]', ']', '', '[model_providers.freellmapi]', ...userKeys, 'name = "Old"', ''].join('\n'));
+      expect(first).toContain(userKeys.join('\n'));
+      expect(first).toContain('notify = [\n["x"]\n]');
+      expect(first.match(/^base_url = "http/gm)).toHaveLength(1);
+      expect(render(first)).toBe(first);
+    });
+
+    it('keeps keys added to a named profile table', () => {
+      const profile = '[profiles.work]\nmodel = "coder"\nmodel_provider = "freellmapi"\n';
+      const first = render('[profiles.work]\nmodel = "old"\nmodel_reasoning_effort = "high"\n', profile);
+      expect(first).toContain('[profiles.work]\nmodel = "coder"\nmodel_reasoning_effort = "high"\nmodel_provider = "freellmapi"');
+      expect(render(first, profile)).toBe(first);
+    });
+  });
+
   it('does not write any file when a later file in the batch fails to merge', () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-cli-'));
     temporary.push(directory);
