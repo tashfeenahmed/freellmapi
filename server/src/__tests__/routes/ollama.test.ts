@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import http from 'node:http';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { getDb, getUnifiedApiKey, initDb, setSetting } from '../../db/index.js';
@@ -68,6 +69,34 @@ describe('Ollama emulation', () => {
     // Plain semver — a prerelease suffix compares below the base version for
     // clients that gate features on a minimum Ollama version.
     expect((await request(app, 'GET', '/api/version')).body.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('answers /api/tags in full even when the client sends its cached ETag', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    // node:http, not fetch: fetch adds Cache-Control: no-cache to conditional
+    // requests, which hides the 304 that clients like browser extensions get.
+    const conditionalGet = async (path: string, ifNoneMatch: string) => {
+      const server = app.listen(0, '127.0.0.1');
+      if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+      const { port } = server.address() as { port: number };
+      try {
+        return await new Promise<{ status: number; body: string }>((resolve, reject) => {
+          http.get({ host: '127.0.0.1', port, path, headers: { 'If-None-Match': ifNoneMatch } }, res => {
+            let body = '';
+            res.on('data', chunk => { body += chunk; });
+            res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+          }).on('error', reject);
+        });
+      } finally {
+        server.close();
+      }
+    };
+    const etag = (await request(app, 'GET', '/api/tags')).headers.get('etag') ?? '';
+    expect(etag).not.toBe('');
+    const again = await conditionalGet('/api/tags', etag);
+    expect(again.status).toBe(200);
+    expect(JSON.parse(again.body).models.length).toBeGreaterThan(0);
+    expect((await conditionalGet('/api/version', '*')).status).toBe(200);
   });
 
   it('advertises auto plus only available models, and accepts :latest names', async () => {
