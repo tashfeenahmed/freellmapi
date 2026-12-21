@@ -31,6 +31,14 @@ describe('classifyModelId — media families that also read as VL', () => {
     expect(classifyModelId('gpt-5-image-mini')).toBe('image');
   });
 
+  it('lets a modality word beat a brand, and a video word beat an image word', () => {
+    // Real ids from live rosters.
+    expect(classifyModelId('minimax-h3-max-image-to-video')).toBe('video');
+    expect(classifyModelId('tomdacatto/kling-image-3')).toBe('image');
+    // Luma ships image (Photon) and video (Ray) models: the brand alone is no verdict.
+    expect(classifyModelId('vendouple/luma-photon-1')).toBeUndefined();
+  });
+
   it('leaves vision chat models unclassified so chat stays the default', () => {
     expect(classifyModelId('qwen-vl-max')).toBeUndefined();
     expect(classifyModelId('llava-v1.6-34b')).toBeUndefined();
@@ -45,6 +53,27 @@ describe('parseModelCatalog — vision no longer suppresses a family kind', () =
     const model = one('Qwen/Qwen3-VL-Embedding-8B');
     expect(model.kind).toBe('embedding');
     expect(model.vision).toBe(true);
+  });
+
+  it('a VL embedding id with no "embedding" word is embedding too', () => {
+    const model = one('nvidia/llama-nemotron-embed-vl-1b-v2');
+    expect(model.kind).toBe('embedding');
+    expect(model.vision).toBe(true);
+  });
+
+  it('a vision chat model that watches video stays chat', () => {
+    const model = one('llava-hf/LLaVA-NeXT-Video-7B-hf');
+    expect(model.kind).toBeUndefined();
+    expect(model.vision).toBe(true);
+  });
+
+  it('an image-output model with vision metadata stays chat (OpenRouter gemini-*-image)', () => {
+    const [model] = parseModelCatalog({ data: [{
+      id: 'google/gemini-2.5-flash-image',
+      architecture: { modality: 'text+image->text+image', input_modalities: ['image', 'text'], output_modalities: ['image', 'text'] },
+    }] });
+    expect(model.vision).toBe(true);
+    expect(model.kind).toBeUndefined();
   });
 
   it('qwen-vl-max stays a vision chat model', () => {
