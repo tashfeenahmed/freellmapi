@@ -63,7 +63,6 @@ function isAutoModel(modelId: string | undefined): boolean {
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
 }
 
-const MAX_RETRIES = 20;
 // Anthropic requires `max_tokens`; mirror the OpenAI route's routing-budget
 // default when a client somehow omits it.
 const DEFAULT_MAX_TOKENS = 1024;
@@ -940,7 +939,6 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,

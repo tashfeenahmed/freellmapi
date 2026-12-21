@@ -87,7 +87,6 @@ function isAutoModel(modelId: string | undefined): boolean {
 // over invisibly).
 // ─────────────────────────────────────────────────────────────────────────
 
-const MAX_RETRIES = 20;
 
 function newId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(18).toString('hex')}`;
@@ -1288,7 +1287,6 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,

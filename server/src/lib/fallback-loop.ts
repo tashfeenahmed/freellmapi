@@ -82,7 +82,7 @@ import { noteModelRetirementSignal } from '../services/model-retirement.js';
 import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
 import { customEndpointKeyIds } from '../services/custom-endpoint.js';
-import { newBreaker, recordBreakerFailure } from './guardrails.js';
+import { newBreaker, recordBreakerFailure, getFallbackMaxAttempts, DEFAULT_FALLBACK_MAX_ATTEMPTS } from './guardrails.js';
 import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
 import { logRequest, persistRequestAttempts } from './request-log.js';
 import { withKeyProxy, withModelEgress } from './proxy.js';
@@ -90,8 +90,11 @@ import { runWithUpstreamWatch, type UpstreamStreamWatch } from './upstream-watch
 import { getEndpointTimeBudgetMs } from './ttfb-budget.js';
 import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 
-// Every surface caps failover hops at the same number.
-export const FALLBACK_MAX_RETRIES = 20;
+// Every surface caps failover hops at the same number. The cap itself is
+// operator-tunable (#2494): the fallback_max_attempts setting (then the
+// FALLBACK_MAX_ATTEMPTS env var) overrides this default, validated to
+// [1, 100] in lib/guardrails.ts. This constant remains the default value.
+export const FALLBACK_MAX_RETRIES = DEFAULT_FALLBACK_MAX_ATTEMPTS;
 
 // ── Model-level failure benching ─────────────────────────────────────────────
 // A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
@@ -1803,7 +1806,8 @@ export interface FallbackHooks {
   // True when the request carries an image. Drives the vision-specific block
   // causes; the rule comes from this flag, never from diagnostic text.
   requireVision?: boolean;
-  // Defaults to FALLBACK_MAX_RETRIES.
+  // Defaults to getFallbackMaxAttempts() (fallback_max_attempts setting →
+  // FALLBACK_MAX_ATTEMPTS env → FALLBACK_MAX_RETRIES = 20).
   maxRetries?: number;
   // Base wall-clock retry budget override, mostly for tests. Defaults to
   // getFallbackTimeBudgetMs() (setting → env → 45s; 0 disables).
@@ -1937,7 +1941,7 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
 }
 
 async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace): Promise<void> {
-  const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
+  const maxRetries = hooks.maxRetries ?? getFallbackMaxAttempts();
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
   // #1960 silent-window cap: streaming surfaces that can abort an attempt.
   const attemptSilentMs = hooks.streaming && hooks.abortInFlight

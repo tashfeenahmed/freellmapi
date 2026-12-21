@@ -18,8 +18,12 @@ import { listUrlTokens, mintUrlToken, revokeUrlToken } from '../services/url-tok
 import {
   getRequestMaxTokensBudget,
   getMaxConsecutiveUpstreamFails,
+  getFallbackMaxAttempts,
   REQUEST_MAX_TOKENS_BUDGET_SETTING,
   MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_MIN,
+  FALLBACK_MAX_ATTEMPTS_MAX,
 } from '../lib/guardrails.js';
 import {
   compressionUpdateSchema,
@@ -408,17 +412,20 @@ settingsRouter.put('/min-context-window', (req: Request, res: Response) => {
 });
 
 // Get the request guardrails (per-request token budget + failover circuit
-// breaker). Both default to 0 = disabled; see lib/guardrails.ts.
+// breaker + failover hop cap). The first two default to 0 = disabled; the
+// hop cap defaults to 20 and is validated to [1, 100]; see lib/guardrails.ts.
 settingsRouter.get('/guardrails', (_req: Request, res: Response) => {
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 
 const guardrailsPutSchema = z.object({
   requestMaxTokensBudget: z.number().int().min(0).optional(),
   maxConsecutiveUpstreamFails: z.number().int().min(0).optional(),
+  fallbackMaxAttempts: z.number().int().min(FALLBACK_MAX_ATTEMPTS_MIN).max(FALLBACK_MAX_ATTEMPTS_MAX).optional(),
 });
 
 // Get the headroom guardrail thresholds (#899): the remaining-budget fraction
@@ -535,7 +542,8 @@ settingsRouter.put('/provider-moment-attribution', (req: Request, res: Response)
 });
 
 // Update the guardrails. Partial: send just the knob you want to change.
-// Takes effect on the next request — no restart needed. 0 disables a knob.
+// Takes effect on the next request — no restart needed. 0 disables the
+// token-budget/breaker knobs; the hop cap must stay within [1, 100].
 settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   const parsed = guardrailsPutSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -549,9 +557,13 @@ settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   if (parsed.data.maxConsecutiveUpstreamFails !== undefined) {
     setSetting(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, String(parsed.data.maxConsecutiveUpstreamFails));
   }
+  if (parsed.data.fallbackMaxAttempts !== undefined) {
+    setSetting(FALLBACK_MAX_ATTEMPTS_SETTING, String(parsed.data.fallbackMaxAttempts));
+  }
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 
