@@ -25,11 +25,18 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # The legacy `tools` package in the action's default list is no longer
+          # published; install the needed packages explicitly below.
+          packages: ""
+
       - name: Install Android SDK components
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager \
+          sdkmanager \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -46,14 +53,13 @@ jobs:
 
       - name: Build release APK
         working-directory: android
-        run: |
-          gradle wrapper --gradle-version 8.9
-          ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: FreeLLMAPI-${{ github.ref_name }}-android
+          # PR refs are like "3/merge"; slashes are invalid in artifact names.
+          name: FreeLLMAPI-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}-android
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
