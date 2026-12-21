@@ -15,7 +15,7 @@ describe('Puter image routing', () => {
     const db = getDb(), e = encrypt('puter-test-secret');
     db.prepare("INSERT INTO api_keys (platform,label,encrypted_key,iv,auth_tag,status,enabled) VALUES ('puter','test',?,?,?,'healthy',1)")
       .run(e.encrypted, e.iv, e.authTag);
-    for (const id of [schnell, klein, 'unverified']) {
+    for (const id of [schnell, klein, 'p-image', 'unverified']) {
       db.prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('puter',?,?,'image',1,1)").run(id, id);
     }
     const sharp = (await import('sharp')).default;
@@ -37,15 +37,17 @@ describe('Puter image routing', () => {
     });
   });
 
-  it('retrieves Klein output without authorization or redirects', async () => {
+  it.each([
+    [klein, { model: 'black-forest-labs/flux-2-klein-4b', output_megapixels: '0.25' }],
+    ['p-image', { model: 'prunaai/p-image' }],
+  ] as const)('retrieves %s output without authorization or redirects', async (id, args) => {
     const url = 'https://replicate.delivery/output.jpg';
     vi.spyOn(guard, 'assessProviderUrl').mockResolvedValue({ allowed: true });
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json({ result: url }))
       .mockResolvedValueOnce(new Response(new Uint8Array(image)));
-    expect(await runImageGeneration(klein, { prompt })).toMatchObject({ images: [{ b64_json: image.toString('base64') }] });
+    expect(await runImageGeneration(id, { prompt })).toMatchObject({ images: [{ b64_json: image.toString('base64') }] });
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).args).toEqual({
-      model: 'black-forest-labs/flux-2-klein-4b', provider: 'replicate-image-generation',
-      prompt, output_megapixels: '0.25', num_outputs: 1,
+      ...args, provider: 'replicate-image-generation', prompt, num_outputs: 1,
     });
     const [asset, init] = fetch.mock.calls[1];
     expect(asset).toBe(url);
@@ -72,6 +74,7 @@ describe('Puter image routing', () => {
     await expect(runImageGeneration('unverified', { prompt })).rejects.toMatchObject({ status: 400 });
     await expect(runImageGeneration(schnell, { prompt, n: 2 })).rejects.toMatchObject({ status: 400 });
     await expect(runImageGeneration(klein, { prompt, size: '1024x1024' })).rejects.toMatchObject({ status: 400 });
+    await expect(runImageGeneration('p-image', { prompt, size: '512x512' })).rejects.toMatchObject({ status: 400 });
     expect(fetch).not.toHaveBeenCalled();
   });
 });
