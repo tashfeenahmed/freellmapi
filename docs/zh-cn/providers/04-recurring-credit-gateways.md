@@ -37,3 +37,17 @@ Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出�
 ElectronHub 的嵌入使用 `/v1/embeddings`，编码为 float，与聊天共用同一个每周钱包。接受向量之前，会检查返回的模型 ID、维度、向量值是否有限以及批次索引。迁移中不附带任何嵌入模型行。
 
 来源：[Inferbase 定价](https://inferbase.ai/pricing)、[SimpleLLM API](https://simplellm.eu/docs/)、[SimpleLLM 限额](https://simplellm.eu/docs/reference/getRateLimit.html)、[ElectronHub 嵌入](https://docs.electronhub.ai/api-reference/embeddings)。
+
+## Synap402
+
+2026 年 12 月 21 日加入（issue #2488）。使用 Bearer 鉴权的 OpenAI 兼容 Chat Completions，基础 URL 为 `https://synap402.com/v1`。免费档持续提供且无需信用卡：首日 10 万词元 / 50 次请求，之后每个 UTC 日 3 万词元 / 25 次请求。每个密钥限制为每分钟 10 次请求、每次最多 4096 个输出词元。需要 Google 或邮箱登录；每个账户/邮箱和网络地址各获得一份额度，以先达到的限制为准，此外还有全平台免费容量上限。额度耗尽时网关返回限额错误，不会悄悄把请求路由到付费模型；免费路由只在 Linkrra 自营 GPU 上提供服务，不会回退到第三方。
+
+| 提供方 ID | 基础 URL | 密钥校验端点 | 免费额度 |
+| --- | --- | --- | --- |
+| `synap402` | `https://synap402.com/v1` | `GET /v1/usage` | 首日 10 万词元 / 50 次请求，之后每个 UTC 日 3 万词元 / 25 次请求；账户级共享 |
+
+`GET /v1/models` 是公开的（无密钥时返回 200），并且免费模型与付费模型列在同一份名单中，因此不能用来校验密钥。校验改用 `GET /v1/usage`；2026-12-21 核验时，缺少密钥或密钥无法识别均返回 401。专用适配器把聊天和流式请求固定到 `qwen3-coder-30b`（131,072 词元上下文），并拒绝其他请求的模型 ID 以及上游返回的替换模型。实时免费档设置公布在 `https://synap402.com/api/account/free-tier`；这里不会凭猜测为该端点定义额度探测字段。
+
+密钥导入接受 `SYNAP402_API_KEY`、`SYNAP_402_API_KEY`，auth.json 中接受 `synap402`、`synap-402` 和 `synap402.com`。额度是账户级共享池（`synap402::free`），由该账户/网络下的所有密钥共用。迁移中不附带模型行；可用性仍由经过签名的目录控制。由于没有账户密钥，无法做真实的鉴权聊天/流式冒烟测试，上述限制来自提供方 issue 与公开端点。
+
+来源：[Synap402 免费档](https://synap402.com/free)。
