@@ -175,7 +175,7 @@ function SortableProviderRow({
           </button>
         </div>
       )}
-      <Switch checked={p.enabled} onCheckedChange={onToggle} />
+      <Switch checked={p.enabled} onCheckedChange={onToggle} aria-label={`${p.platform}, ${p.modelId}`} />
       {p.isCustom && (
         <ConfirmButton
           className="text-muted-foreground hover:text-destructive"

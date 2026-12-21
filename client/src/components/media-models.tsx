@@ -112,6 +112,7 @@ function MediaGroupCard({
             <Switch
               checked={m.enabled}
               onCheckedChange={(c) => onToggle(m.id, c)}
+              aria-label={`${m.platform}, ${m.modelId}`}
             />
             {m.isCustom && (
               <ConfirmButton

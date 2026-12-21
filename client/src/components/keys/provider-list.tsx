@@ -529,6 +529,7 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                       togglePlatform.mutate({ platform: group.platform, enabled: checked, group: group.customGroup })
                     }
                     disabled={togglePlatform.isPending}
+                    aria-label={group.label}
                   />
                   <button
                     type="button"
