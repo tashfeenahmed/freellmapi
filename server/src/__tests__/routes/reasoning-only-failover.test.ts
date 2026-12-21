@@ -33,6 +33,7 @@ const { initDb, getDb, setSetting, getUnifiedApiKey } = await import('../../db/i
 const { encrypt } = await import('../../lib/crypto.js');
 const { setRoutingStrategy } = await import('../../services/router.js');
 const { TOOL_ARGUMENT_VALIDATION_SETTING } = await import('../../lib/tool-validate.js');
+const { GRACEFUL_MIDSTREAM_CLOSE_SETTING } = await import('../../lib/graceful-midstream.js');
 
 async function post(app: Express, body: Record<string, unknown>, path = '/api/chat', headers: Record<string, string> = {}) {
   const server = app.listen(0, '127.0.0.1');
@@ -236,6 +237,18 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     expect(streamChatCompletion).toHaveBeenCalledTimes(1);
     expect(raw).toContain('stream_error');
     expect(raw).toContain('data: [DONE]');
+  });
+
+  it('/v1/chat/completions: graceful close (#2370) never turns a reasoning-only stream into a blank "length" answer', async () => {
+    setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '1');
+    try {
+      streamChatCompletion.mockImplementation(() => longReasoning(null));
+      const { raw } = await post(app(), req, '/v1/chat/completions', auth());
+      expect(raw).toContain('stream_error');
+      expect(raw).not.toContain('"finish_reason":"length"');
+    } finally {
+      getDb().prepare('DELETE FROM settings WHERE key = ?').run(GRACEFUL_MIDSTREAM_CLOSE_SETTING);
+    }
   });
 
   describe('after an early commit', () => {

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, dialog, ipcMain, clipboard, nativeTheme, net, screen, shell, type Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, clipboard, Menu, nativeTheme, net, screen, shell, type Tray } from 'electron';
 import { startServer, ensureSessionToken, getUnifiedApiKey, isAutoUpdateCheckEnabled, backupBeforeUpdate, outboundProxyUrl, setCatalogFallbackFetch } from './server.mjs';
 import { loadConfig, saveConfig } from './config.js';
 import { installFileLogger } from './logger.js';
@@ -12,8 +12,11 @@ import { getDashboardWindow, openDashboard } from './window.js';
 import { todayStats, hourlyRequests, successRateToday } from './stats.js';
 import { normalizeLocale, nativeStrings, type NativeLocale } from './i18n.js';
 import { installGpuRecovery } from './gpu-recovery-host.js';
+import { checkDashboardFiles } from './dashboard-health-host.js';
 import { initUpdater, getUpdateState, checkForUpdates, downloadUpdate, installUpdate, checkFromTray } from './updater.js';
 import { gatewayBaseUrl, parseBaseUrlKind } from './base-urls.js';
+import { appMenuTemplate, contextMenuTemplate } from './edit-menu.js';
+import { devDockIconPath } from './dock-icon.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PORT = 31415;
@@ -66,6 +69,14 @@ if (!app.requestSingleInstanceLock()) {
     (process.env.FREEAPI_LOCALE as string | undefined) ?? loadConfig().locale,
   );
 
+  // macOS: our own menu, so the Edit roles (and with them Cmd+X/C/V/A/Z in
+  // every field) are there on purpose, in the dashboard's language (#2503).
+  // Windows and Linux keep Electron's hidden stock menu (#703).
+  const applyAppMenu = () => {
+    const template = appMenuTemplate(process.platform, locale);
+    if (template) Menu.setApplicationMenu(Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[]));
+  };
+
   app.on('second-instance', () => {
     if (sessionToken) openDashboard(resolvedPort, sessionToken);
   });
@@ -106,6 +117,14 @@ if (!app.requestSingleInstanceLock()) {
         event.preventDefault();
         shell.openExternal(url);
       }
+    });
+    // Electron shows no right-click menu unless the app builds one, so the
+    // key field had no Paste (#2503). Fields and selected text get one.
+    contents.on('context-menu', (_event, params) => {
+      const template = contextMenuTemplate(params, locale);
+      if (!template) return;
+      Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[])
+        .popup({ window: BrowserWindow.fromWebContents(contents) ?? undefined });
     });
   });
 
@@ -153,6 +172,7 @@ if (!app.requestSingleInstanceLock()) {
     locale = next;
     saveConfig({ ...loadConfig(), locale });
     refreshTrayLocale(locale);
+    applyAppMenu();
     // Re-label the popover if it's open (snapshot now carries the new strings).
     const { getPopoverWindow } = await import('./popover.js');
     getPopoverWindow()?.webContents.send('freeapi:refresh');
@@ -252,6 +272,9 @@ if (!app.requestSingleInstanceLock()) {
   // puts it back, no relaunch either way.
   function applyDockVisibility(show: boolean): void {
     if (process.platform !== 'darwin') return;
+    // Unpackaged runs would otherwise show Electron's own Dock icon.
+    const devIcon = devDockIconPath(app.isPackaged, __dirname);
+    if (show && devIcon) app.dock?.setIcon(devIcon);
     if (show) void app.dock?.show();
     else app.dock?.hide();
   }
@@ -264,6 +287,7 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   app.whenReady().then(async () => {
+    applyAppMenu();
     applyDockVisibility(loadConfig().showInDock ?? true);
 
     const cfg = loadConfig();
@@ -275,6 +299,9 @@ if (!app.requestSingleInstanceLock()) {
     const clientDist = app.isPackaged
       ? path.join(process.resourcesPath, 'client-dist')
       : path.join(repoRoot, 'client/dist');
+    // A dashboard file that is gone (a broken install, an antivirus
+    // quarantine) leaves the window black; say which one in the log (#2477).
+    checkDashboardFiles(clientDist);
 
     // LAN access binds the embedded server to 0.0.0.0 so Tailscale / VMs / other
     // devices can reach it (#442, #418). Off by default — 127.0.0.1 keeps the

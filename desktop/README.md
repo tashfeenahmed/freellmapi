@@ -14,7 +14,7 @@ installer and a ZIP containing the app.
 
 ## Prerequisites
 
-- Node.js 20.18 or later, below 25 (the root `package.json` `engines`)
+- Node.js 20.18 or later (the root `package.json` `engines`)
 - A native build toolchain for `better-sqlite3`:
   - **macOS** — Xcode Command Line Tools (`xcode-select --install`) and Python 3
   - **Windows** — Visual Studio Build Tools ("Desktop development with C++")

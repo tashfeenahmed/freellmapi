@@ -103,6 +103,7 @@
     "success": "Sukses",
     "failures": "Kegagalan",
     "dismiss": "Singkirkan",
+    "undo": "Urungkan",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Hanya tampilkan model yang bisa berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap.",
+    "keepPartialAnswers": "Simpan jawaban sebagian",
+    "keepPartialAnswersHelp": "Jika penyedia gagal saat balasan chat sedang di-stream, balasan berakhir dengan teks yang sudah diterima, bukan galat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Butuh waktu lebih lama dari biasanya. Halaman dimuat ulang setelah selesai."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Aktifkan atau nonaktifkan semua model yang tampil",
     "enableAll": "Aktifkan semua",
     "disableAll": "Nonaktifkan semua",
-    "enableAllHint": "Aktifkan semua model yang tampil, lalu simpan",
-    "disableAllHint": "Nonaktifkan semua model yang tampil, lalu simpan",
+    "enableAllHint": "Aktifkan semua model yang tampil",
+    "disableAllHint": "Nonaktifkan semua model yang tampil",
     "enabledOfShown": "{enabled} dari {shown} model yang tampil ada di rantai",
+    "bulkConfirmEnable": "Aktifkan {count} model yang tampil?",
+    "bulkConfirmDisable": "Nonaktifkan {count} model yang tampil?",
+    "bulkConfirmScope": "Hanya model yang tampil di daftar yang berubah. Model lain tetap sama.",
+    "bulkEnabledDone": "{count} model diaktifkan.",
+    "bulkDisabledDone": "{count} model dinonaktifkan.",
     "egressHeading": "Rute jaringan",
     "egressInherit": "Warisi",
     "egressDirect": "Koneksi langsung",

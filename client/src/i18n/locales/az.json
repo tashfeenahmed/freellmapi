@@ -103,6 +103,7 @@
     "success": "Uğur",
     "failures": "Uğursuzluqlar",
     "dismiss": "Rədd et",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnız indi işləyə bilən modelləri göstər",
     "readyOnlyModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, yalnız hazırda sorğu qəbul edə bilən modelləri görür. Model hazır olan kimi yenidən görünür. Tətbiq yenə də tam siyahını istəyə bilər.",
+    "keepPartialAnswers": "Yarımçıq cavabları saxla",
+    "keepPartialAnswersHelp": "Təchizatçı axınla gələn söhbət cavabı zamanı uğursuz olarsa, cavab xəta əvəzinə o ana qədərki mətnlə bitir. Yalnız /v1/chat/completions üçün.",
     "updateNowSlow": "Həmişəkindən uzun çəkir. Bitəndə səhifə yenidən yüklənəcək."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Şəbəkə marşrutu",
     "egressInherit": "Defolt",
     "egressDirect": "Birbaşa bağlantı",

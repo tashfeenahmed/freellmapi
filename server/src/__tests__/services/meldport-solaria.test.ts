@@ -16,13 +16,24 @@ describe('Meldport promo-only chat', () => {
     expect(new Headers(init?.headers).get('x-meldport-funding')).toBe('promo');
     expect(init?.redirect).toBe('error'); expect(JSON.parse(String(init?.body)).model).toBe(route);
   });
+  it.each(['deepseek-v4.1-flash-1017', 'gpt-5.6-luna', 'mistral-medium-3.5'])('checks the requested %s identity, not just membership of the free allowlist', async model => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(payload(model), { headers }))
+      .mockResolvedValueOnce(Response.json(payload(), { headers }));
+    expect((await meld.chatCompletion('test', messages, model + ':free')).model).toBe(model);
+    await expect(meld.chatCompletion('test', messages, model + ':free')).rejects.toThrow('unexpected model');
+  });
+  it('rejects the paid Mistral ID before sending a request', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    await expect(meld.chatCompletion('test', messages, 'mistral-medium-3.5')).rejects.toMatchObject({ status: 400 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it.each(['wallet', ''])('does not accept funding %j', async funding => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(payload(), { headers: { 'x-meldport-funding': funding } }));
     await expect(meld.chatCompletion('test', messages, route)).rejects.toThrow('funding');
   });
   it('never dispatches held or paid aliases and rejects substituted models', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(payload('other'), { headers }));
-    for (const id of ['glm-5.3-flash:free', 'gpt-6-luna']) await expect(meld.chatCompletion('test', messages, id)).rejects.toThrow('Unsupported');
+    for (const id of ['glm-5.3-flash:free', 'gpt-6-luna', 'gpt-5.6-luna']) await expect(meld.chatCompletion('test', messages, id)).rejects.toThrow('Unsupported');
     expect(f).not.toHaveBeenCalled(); await expect(meld.chatCompletion('test', messages, route)).rejects.toThrow('unexpected model');
   });
   it.each(['stop', null])('requires a completed streaming response: %s', async finish => {

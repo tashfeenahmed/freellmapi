@@ -103,6 +103,7 @@
     "success": "成功",
     "failures": "失敗",
     "dismiss": "解雇する",
+    "undo": "元に戻す",
     "status": "ステータス"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "常に",
     "readyOnlyModels": "今すぐ使えるモデルだけを表示",
     "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。",
+    "keepPartialAnswers": "途中までの回答を残す",
+    "keepPartialAnswersHelp": "ストリーミング中のチャット応答でプロバイダーが失敗した場合、エラーではなくそれまでのテキストで応答を終えます。/v1/chat/completions のみ。",
     "updateNowSlow": "通常より時間がかかっています。完了するとページが再読み込みされます。"
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "表示中のモデルをまとめて有効化・無効化",
     "enableAll": "すべて有効化",
     "disableAll": "すべて無効化",
-    "enableAllHint": "表示中のモデルをすべて有効にして保存します",
-    "disableAllHint": "表示中のモデルをすべて無効にして保存します",
+    "enableAllHint": "表示中のモデルをすべて有効にします",
+    "disableAllHint": "表示中のモデルをすべて無効にします",
     "enabledOfShown": "表示中の {shown} 件のうち {enabled} 件がチェーンに入っています",
+    "bulkConfirmEnable": "表示中の {count} 個のモデルを有効にしますか?",
+    "bulkConfirmDisable": "表示中の {count} 個のモデルを無効にしますか?",
+    "bulkConfirmScope": "一覧に表示されているモデルだけが変わります。ほかのモデルはそのままです。",
+    "bulkEnabledDone": "{count} 個のモデルを有効にしました。",
+    "bulkDisabledDone": "{count} 個のモデルを無効にしました。",
     "egressHeading": "ネットワーク経路",
     "egressInherit": "継承",
     "egressDirect": "直接接続",

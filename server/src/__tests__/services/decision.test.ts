@@ -64,9 +64,9 @@ describe('decision service', () => {
   });
 
   it('has adapters for the supported decision platforms', () => {
-    expect([...DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
+    expect([...DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
     // Custom endpoints are user-registered (#1777): the catalog never adds or prunes them.
-    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
+    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
   });
 
   function seed(platform: string, model: string) {
@@ -114,6 +114,25 @@ describe('decision service', () => {
     expect(calls(fn)[0][0]).toBe('https://aisenseapi.com/services/v1/decide');
     expect(bodyOf(calls(fn)[0])).toEqual({ model, state: { message: REQUEST.state }, questions: REQUEST.questions });
     expect(calls(fn)[0][1].headers).toEqual({ 'Content-Type': 'application/json' });
+  });
+
+  it.each(['gemini-decision-1', 'gemini-decision-2'])('routes %s only to the Google decision endpoint', async model => {
+    seed('google', model); addKey('google');
+    const fn = mockFetch(() => json({ answers: ANSWERS, usage: { total_input_tokens: 10, total_output_tokens: 0 } }));
+    expect((await runDecision(REQUEST, { model })).answers).toEqual(ANSWERS);
+    expect(calls(fn)[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/decisions');
+    expect(bodyOf(calls(fn)[0])).toEqual({ model, input: REQUEST.state, questions: REQUEST.questions });
+  });
+
+  it('checks the 60db Free plan before sending a decision and rejects substituted answers', async () => {
+    const model = '60db-judge-model-v1';
+    seed('60db', model); addKey('60db');
+    const fn = mockFetch(url => url.endsWith('/billing/current-plan')
+      ? json({ data: { plan: { slug: 'free' }, credits: { remaining_credits: 11 } } })
+      : json({ model: 'other', answers: ANSWERS }));
+    await expect(runDecision(REQUEST, { model })).rejects.toMatchObject({ status: 502 });
+    expect(calls(fn)[1][0]).toBe('https://api.60db.ai/v1/systemone');
+    expect(bodyOf(calls(fn)[1])).toEqual({ model, ...REQUEST });
   });
 
   it('uses anonymous classifier.dev with training disabled and checks the resolved Jev identity', async () => {

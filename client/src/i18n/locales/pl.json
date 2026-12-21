@@ -103,6 +103,7 @@
     "success": "Sukces",
     "failures": "Awarie",
     "dismiss": "Odrzuć",
+    "undo": "Cofnij",
     "status": "Stan"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
     "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę.",
+    "keepPartialAnswers": "Zachowuj częściowe odpowiedzi",
+    "keepPartialAnswersHelp": "Gdy dostawca zawiedzie w trakcie strumieniowanej odpowiedzi czatu, kończy się ona dotychczasowym tekstem zamiast błędu. Tylko dla /v1/chat/completions.",
     "updateNowSlow": "Trwa to dłużej niż zwykle. Strona przeładuje się po zakończeniu."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Włącz lub wyłącz wszystkie pokazane modele",
     "enableAll": "Włącz wszystkie",
     "disableAll": "Wyłącz wszystkie",
-    "enableAllHint": "Włącz wszystkie pokazane modele, potem zapisz",
-    "disableAllHint": "Wyłącz wszystkie pokazane modele, potem zapisz",
+    "enableAllHint": "Włącz wszystkie pokazane modele",
+    "disableAllHint": "Wyłącz wszystkie pokazane modele",
     "enabledOfShown": "{enabled} z {shown} pokazanych modeli jest w łańcuchu",
+    "bulkConfirmEnable": "Włączyć {count} pokazanych modeli?",
+    "bulkConfirmDisable": "Wyłączyć {count} pokazanych modeli?",
+    "bulkConfirmScope": "Zmienią się tylko modele z listy. Pozostałe modele zostaną bez zmian.",
+    "bulkEnabledDone": "Włączono modele: {count}.",
+    "bulkDisabledDone": "Wyłączono modele: {count}.",
     "egressHeading": "Trasa sieciowa",
     "egressInherit": "Dziedzicz",
     "egressDirect": "Połączenie bezpośrednie",

@@ -642,6 +642,24 @@ export function isContextTooLargeError(err: any): boolean {
     || msg.includes('api error 413');
 }
 
+// A size rejection of the HTTP BODY in bytes, not of the prompt in tokens
+// (#2489): a relay's "Request body exceeds 512KB", a gateway's "413 Request
+// Entity Too Large". The model behind it never read the body, so the rejection
+// says nothing about the model's context window; it is a cap of the ENTRANCE
+// (that provider or relay), which refuses the same bytes for every model behind
+// it. Any mention of tokens or a context window means the provider measured the
+// prompt, and the rejection keeps the context-too-large handling it had.
+const BYTE_SIZE_AMOUNT = /\b\d[\d,.]*\s*(?:bytes?|[kmg]i?b)\b/i;
+const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large/i;
+export function isBodySizeLimitMessage(message: unknown): boolean {
+  const msg = typeof message === 'string' ? message : '';
+  if (/token|context/i.test(msg)) return false;
+  return BYTE_SIZE_AMOUNT.test(msg) || BODY_SIZE_WORDING.test(msg);
+}
+export function isBodySizeLimitError(err: any): boolean {
+  return isContextTooLargeError(err) && isBodySizeLimitMessage(err?.message);
+}
+
 // A 402 Payment Required / out-of-credits error. Distinct from a transient 429:
 // it won't recover on the next window, so the caller benches the model+key with
 // PAYMENT_REQUIRED_COOLDOWN_MS (a full day) rather than the 90s transient cooldown.
@@ -786,7 +804,22 @@ export function isAccountSuspendedError(err: any): boolean {
 // model's books (the model-level failure window and the scorer penalties).
 // A 403 that forbids the MODEL for this tier is not here: it is model evidence.
 export function isKeyScopedFailure(err: any): boolean {
-  return isPaymentRequiredError(err) || isAccountSuspendedError(err) || isKeyAuthError(err);
+  return isPaymentRequiredError(err) || isAccountSuspendedError(err) || isKeyAuthError(err) ||
+    isAccountScopedModelNotFound(err);
+}
+
+// #2466: Google still serves gemini-2.5-flash-lite to projects that used
+// Gemini 2.5 before, and answers every other project with 404 "This model
+// models/gemini-2.5-flash-lite is no longer available to new users" (its docs:
+// access "requires prior Gemini 2.5 model usage"). The model is not gone: this
+// key's ACCOUNT cannot use it. So the miss is the key's, never a retirement of
+// the model for the whole install (modelRetirementSignal), never a reason to
+// skip the model on sibling keys, and never evidence against the model; the
+// per-key model_not_found streak (#2402) benches the key on that model.
+const ACCOUNT_SCOPED_MODEL_ACCESS = /\bavailable (?:to|for) new (?:users|projects|accounts|customers)\b|\brequires prior\b.{0,80}?\busage\b/;
+
+export function isAccountScopedModelNotFound(err: any): boolean {
+  return isModelNotFoundError(err) && ACCOUNT_SCOPED_MODEL_ACCESS.test(String(err?.message ?? '').toLowerCase());
 }
 
 // A 403 Forbidden returned for a specific model behind an otherwise-valid key.
@@ -896,7 +929,11 @@ export function modelRetirementSignal(err: any): ModelRetirementConfidence | nul
   // body happens to mention a retirement (an advisory notice, a status-page
   // quote, a message about a DIFFERENT model) disabled a live model on one
   // response. Unmatched here means it falls through and teaches nothing.
-  if (gone || (isModelNotFoundError(err) && END_OF_LIFE_PHRASES.some(phrase => msg.includes(phrase)))) return 'definitive';
+  if (gone) return 'definitive';
+  // "No longer available to new users" (#2466): the model lives on for other
+  // accounts, so it is this key's failure, not a retirement.
+  if (isAccountScopedModelNotFound(err)) return null;
+  if (isModelNotFoundError(err) && END_OF_LIFE_PHRASES.some(phrase => msg.includes(phrase))) return 'definitive';
   if (!isModelNotFoundError(err)) return null;
   return MODEL_GONE_PHRASES.some(phrase => msg.includes(phrase)) ? 'probable' : null;
 }

@@ -103,6 +103,7 @@
     "success": "成功",
     "failures": "失敗",
     "dismiss": "關閉",
+    "undo": "復原",
     "status": "狀態"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "始終",
     "readyOnlyModels": "只列出目前可用的模型",
     "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。",
+    "keepPartialAnswers": "保留部分回答",
+    "keepPartialAnswersHelp": "串流聊天回覆中途供應商出錯時，以已收到的文字結束回覆，而不是報錯。僅適用於 /v1/chat/completions。",
     "updateNowSlow": "耗時比平常久。完成後頁面會重新載入。"
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "啟用或停用所有顯示的模型",
     "enableAll": "全部啟用",
     "disableAll": "全部停用",
-    "enableAllHint": "啟用所有顯示的模型，然後儲存",
-    "disableAllHint": "停用所有顯示的模型，然後儲存",
+    "enableAllHint": "啟用所有顯示的模型",
+    "disableAllHint": "停用所有顯示的模型",
     "enabledOfShown": "顯示的 {shown} 個模型中有 {enabled} 個在鏈中",
+    "bulkConfirmEnable": "啟用顯示的 {count} 個模型？",
+    "bulkConfirmDisable": "停用顯示的 {count} 個模型？",
+    "bulkConfirmScope": "只有清單中顯示的模型會改變，其他模型保持不變。",
+    "bulkEnabledDone": "已啟用 {count} 個模型。",
+    "bulkDisabledDone": "已停用 {count} 個模型。",
     "egressHeading": "網路路由",
     "egressInherit": "繼承",
     "egressDirect": "直接連線",

@@ -103,6 +103,7 @@
     "success": "Mafanikio",
     "failures": "Kushindwa",
     "dismiss": "Ondoa",
+    "undo": "Undo",
     "status": "Hali"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Onyesha tu miundo inayoweza kufanya kazi sasa",
     "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili.",
+    "keepPartialAnswers": "Hifadhi majibu nusu",
+    "keepPartialAnswersHelp": "Mtoa huduma akishindwa wakati jibu la gumzo linatiririshwa, jibu linaishia kwa maandishi yaliyofika badala ya hitilafu. Kwa /v1/chat/completions pekee.",
     "updateNowSlow": "Inachukua muda zaidi kuliko kawaida. Ukurasa utapakia upya ikikamilika."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Njia ya mtandao",
     "egressInherit": "Rithi",
     "egressDirect": "Muunganisho wa moja kwa moja",

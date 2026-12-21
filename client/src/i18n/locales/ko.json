@@ -103,6 +103,7 @@
     "success": "성공",
     "failures": "실패",
     "dismiss": "닫기",
+    "undo": "실행 취소",
     "status": "상태"
   },
   "settings": {
@@ -189,6 +190,8 @@
     "injectSystemDateAlways": "항상",
     "readyOnlyModels": "지금 실행 가능한 모델만 표시",
     "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다.",
+    "keepPartialAnswers": "부분 답변 유지",
+    "keepPartialAnswersHelp": "스트리밍 중인 채팅 응답 도중 제공자가 실패하면 오류 대신 지금까지 받은 텍스트로 응답을 끝냅니다. /v1/chat/completions 전용입니다.",
     "updateNowSlow": "평소보다 오래 걸리고 있습니다. 완료되면 페이지가 새로 고쳐집니다."
   },
   "models": {
@@ -309,9 +312,14 @@
     "bulkToggle": "표시된 모델 전체 사용 또는 해제",
     "enableAll": "전체 사용",
     "disableAll": "전체 해제",
-    "enableAllHint": "표시된 모델을 모두 켠 뒤 저장하세요",
-    "disableAllHint": "표시된 모델을 모두 끈 뒤 저장하세요",
+    "enableAllHint": "표시된 모델을 모두 켭니다",
+    "disableAllHint": "표시된 모델을 모두 끕니다",
     "enabledOfShown": "표시된 {shown}개 중 {enabled}개가 체인에 있습니다",
+    "bulkConfirmEnable": "표시된 모델 {count}개를 켤까요?",
+    "bulkConfirmDisable": "표시된 모델 {count}개를 끌까요?",
+    "bulkConfirmScope": "목록에 표시된 모델만 바뀝니다. 다른 모델은 그대로입니다.",
+    "bulkEnabledDone": "모델 {count}개를 켰습니다.",
+    "bulkDisabledDone": "모델 {count}개를 껐습니다.",
     "egressHeading": "네트워크 경로",
     "egressInherit": "상속",
     "egressDirect": "직접 연결",

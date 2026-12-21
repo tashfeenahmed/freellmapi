@@ -57,9 +57,12 @@ describe('renewing BYOK gateways',()=>{
     await expect(api.streamChatCompletion('test', messages, model).next()).rejects.toThrow(/different/);
     expect(fetch.mock.calls.map(([,init]) => JSON.parse(String(init?.body)).model)).toEqual([model, model]);
   });
-  it('pins Munito to flex at the fixed endpoint and rejects unknown routes before dispatch', async () => {
+  it.each([
+    'deepseek-ai/deepseek-v4.1-flash-1017',
+    'deepseek-ai/deepseek-v4.1-flash-1214',
+    'qwen/qwen4-35b-a3b',
+  ])('pins Munito %s to flex and rejects unknown routes before dispatch', async model => {
     const api = new DailyGateway('munito');
-    const model = 'deepseek-ai/deepseek-v4.1-flash-1017';
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({
       model, choices: [{index: 0, message: {role: 'assistant', content: 'ok'}, finish_reason: 'stop'}],
     }));
@@ -70,6 +73,7 @@ describe('renewing BYOK gateways',()=>{
     await api.chatCompletion('test', [{role: 'user', content: 'hi'}], model);
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://api.munito.ai/inference/v1/chat/completions');
+    expect(JSON.parse(String(init?.body)).model).toBe(model);
     expect(init?.redirect).toBe('error');
     expect(new Headers(init?.headers).get('munito-service-tier')).toBe('flex');
     expect(inferPoolForPlatform('munito', model)).not.toBe(inferPoolForPlatform('munito', 'google/gemma-4-12b'));
