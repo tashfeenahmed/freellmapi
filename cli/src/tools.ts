@@ -211,7 +211,7 @@ function cline(ctx: GenerateContext): Generation {
     notes: [
       ctx.profile === 'default'
         ? 'Cline will use the generated OpenAI Compatible provider immediately.'
-        : `Added the ${provider} custom provider; pick it in Cline's provider picker — the previously configured provider stays the default.`,
+        : `Added the ${provider} custom provider. Pick it in Cline's provider picker. Your current provider stays the default.`,
     ],
   };
 }
@@ -292,7 +292,7 @@ function aider(ctx: GenerateContext): Generation {
     notes: [
       ctx.profile === 'default'
         ? `Environment-only alternative: OPENAI_API_BASE=${v1Url(ctx.url)} OPENAI_API_KEY=… aider --model openai/${model.id}`
-        : `Launch with: aider --config ${configFile} — the file replaces ~/.aider.conf.yml for that run, so the default setup stays untouched.`,
+        : `Start Aider with: aider --config ${configFile}. For that run it is read instead of ~/.aider.conf.yml, so the default setup does not change.`,
     ],
   };
 }
@@ -415,7 +415,7 @@ function opencode(ctx: GenerateContext): Generation {
       `If you start OpenCode inside a project folder that has its own opencode.json with a ${provider} entry, remove that entry: it overrides this setup.`,
       ctx.profile === 'default'
         ? `freellmapi/${model.id} is now the default model.`
-        : `Added ${provider}/${model.id} — switch with /models (or opencode run -m ${provider}/${model.id}); the default model is unchanged.`,
+        : `Added ${provider}/${model.id}. The default model is unchanged. Pick it with /models, or run: opencode run -m ${provider}/${model.id} "Say hello"`,
     ],
   };
 }
@@ -477,7 +477,7 @@ function goose(ctx: GenerateContext): Generation {
     notes: [
       ctx.profile === 'default'
         ? 'Export FREELLMAPI_API_KEY before starting Goose.'
-        : `Added the ${provider} provider; switch to it with goose configure (or GOOSE_PROVIDER=${provider}) — the default provider is unchanged. Export FREELLMAPI_API_KEY before starting Goose.`,
+        : `Added the ${provider} provider. The default provider is unchanged. Pick it with goose configure, or set GOOSE_PROVIDER=${provider}. Export FREELLMAPI_API_KEY before starting Goose.`,
     ],
   };
 }
@@ -532,7 +532,7 @@ function qwen(ctx: GenerateContext): Generation {
     notes: [
       ctx.profile === 'default'
         ? `Native Gemini mode is also available at ${rootUrl(ctx.url)}/v1beta with GEMINI_API_KEY.`
-        : `Added the ${provider} provider; pick its models with /model in Qwen Code — the default model is unchanged.`,
+        : `Added the ${provider} provider. The default model is unchanged. Pick its models with /model in Qwen Code.`,
     ],
   };
 }
@@ -570,9 +570,10 @@ function roo(ctx: GenerateContext): Generation {
         sensitive: true,
         value: {
           providerProfiles: {
-            // Only the default import file moves the current profile; a named
-            // file adds its entries as extra options in the profile picker.
-            ...(ctx.profile === 'default' ? { currentApiConfigName: provider } : {}),
+            // Roo's import schema requires currentApiConfigName, and an import
+            // always activates it. A named profile still never touches the
+            // default import files: it has its own pair beside them.
+            currentApiConfigName: provider,
             apiConfigs: {
               [provider]: {
                 apiProvider: 'openai',
@@ -675,7 +676,7 @@ function kilo(ctx: GenerateContext): Generation {
       'Export FREELLMAPI_API_KEY before starting Kilo; global config is trusted for {env:…} expansion.',
       ctx.profile === 'default'
         ? `One-shot check: kilo run "Say hello" — openai-compatible/${model.id} is the default model.`
-        : `Added ${provider}/${model.id}; try it with: kilo run -m ${provider}/${model.id} "Say hello" — the default model is unchanged.`,
+        : `Added ${provider}/${model.id}. The default model is unchanged. Try it with: kilo run -m ${provider}/${model.id} "Say hello"`,
     ],
   };
 }
@@ -735,7 +736,7 @@ function crush(ctx: GenerateContext): Generation {
       'Export FREELLMAPI_API_KEY before starting Crush.',
       ctx.profile === 'default'
         ? `freellmapi/${model.id} is now the large and small model.`
-        : `Added ${provider}/${model.id}; point the large and small slots at it with: crush model large ${provider}/${model.id} and crush model small ${provider}/${model.id} — the default selection is unchanged.`,
+        : `Added the ${provider} provider. The large and small models are unchanged. Pick ${provider}/${model.id} in Crush's Switch Model dialog.`,
     ],
   };
 }
@@ -886,7 +887,7 @@ function mimo(ctx: GenerateContext): Generation {
       'Export FREELLMAPI_API_KEY before starting MiMo Code.',
       ctx.profile === 'default'
         ? `Start it with \`mimo\` — ${provider}/${model.id} is the default model.`
-        : `Added ${provider}/${model.id}; switch with mimo run -m ${provider}/${model.id} (or /model) — the default model is unchanged.`,
+        : `Added ${provider}/${model.id}. The default model is unchanged. Pick it with /model, or run: mimo run -m ${provider}/${model.id} "Say hello"`,
       'One-shot check: mimo run "Say hello"',
     ],
   };
@@ -1390,7 +1391,7 @@ function atomcode(ctx: GenerateContext): Generation {
       'AtomCode reads ~/.atomcode/config.toml; unrelated accounts, models and legacy providers are kept.',
       ctx.profile === 'default'
         ? `default_model now points at [models.${provider}] with ${model.id} via [provider_accounts.${provider}].`
-        : `Added [models.${provider}] — select it with: atomcode model ${provider}; default_model is unchanged.`,
+        : `Added [models.${provider}] with ${model.id}. default_model is unchanged. To use it, set default_model = "${provider}".`,
       'Point base_url at the unified /v1 endpoint; api_key is the unified key shown on the Agents page.',
       'One-shot check: atomcode -p "Say hello" (telemetry is on by default: atomcode telemetry disable).',
     ],

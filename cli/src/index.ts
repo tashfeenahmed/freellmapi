@@ -382,7 +382,17 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     }
   }
   if (tool.id === 'opencode' && !options.dryRun) {
-    const note = credentialSyncNote(syncOpencodeCredential(opencodeDbPath(context.homeDir), apiKey, await nodeSqliteOpener()));
+    // A named profile is its own provider id; its run must not rewrite the
+    // default provider's stored key.
+    const providerId = options.profile === 'default'
+      ? 'freellmapi'
+      : `freellmapi-${options.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+    const note = credentialSyncNote(syncOpencodeCredential(
+      opencodeDbPath(context.homeDir),
+      apiKey,
+      await nodeSqliteOpener(),
+      providerId,
+    ));
     if (note) process.stdout.write(`${note}\n`);
   }
   for (const note of generation.notes) process.stdout.write(`\n${note}\n`);

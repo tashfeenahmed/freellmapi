@@ -356,13 +356,14 @@ describe('tool generators', () => {
     expect(config.globalSettings).toEqual({});
   });
 
-  it('adds a named Roo Code profile as its own import pair without moving the current profile', () => {
+  it('adds a named Roo Code profile as its own import pair beside the default files', () => {
     const generation = tools.find(tool => tool.id === 'roo')!.generate({ ...context, profile: 'Work' });
     const [config, cli] = generation.files;
     expect(asPosix(config.path)).toBe('/home/tester/.roo/freellmapi-work.json');
     expect(asPosix(cli.path)).toBe('/home/tester/.roo/freellmapi-work-cli.json');
     const profiles = (config.value as any).providerProfiles;
-    expect(profiles.currentApiConfigName).toBeUndefined();
+    // Roo rejects an import file without currentApiConfigName.
+    expect(profiles.currentApiConfigName).toBe('freellmapi-work');
     expect(Object.keys(profiles.apiConfigs)).toEqual(['freellmapi-work', 'freellmapi-work-cli']);
     expect((cli.value as any).providerProfiles.currentApiConfigName).toBe('freellmapi-work-cli');
     // The CLI defaults file keeps its model selection for the default setup.

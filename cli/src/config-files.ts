@@ -253,9 +253,9 @@ function mergeContinueYaml(existing: string, generated: string): string {
 }
 
 function mergeYaml(existing: string, generated: string): string {
-  // Only Continue emits a top-level `name:` in yaml content routed here, so
-  // the key alone identifies the per-entry merge.
-  if (/^name:/m.test(generated) && /^models:$/m.test(generated)) {
+  // Continue's block: the default entry is `name: FreeLLMAPI`, a named
+  // profile's is `name: "FreeLLMAPI (<profile>)"`.
+  if (/^name: (?:FreeLLMAPI|"FreeLLMAPI \(.+\)")$/m.test(generated) && /^models:$/m.test(generated)) {
     const withoutOldBlock = existing.replace(markerPattern(), '').trimEnd();
     return mergeContinueYaml(withoutOldBlock, generated);
   }

@@ -57,6 +57,18 @@ describe('syncOpencodeCredential', () => {
     expect(credentialSyncNote(result)).toContain('Updated the FreeLLMAPI key');
   });
 
+  it('updates only the named profile\'s provider row when given its id', () => {
+    seed([
+      ['c1', 'freellmapi', JSON.stringify({ type: 'key', key: 'default-key' })],
+      ['c2', 'freellmapi-work', JSON.stringify({ type: 'key', key: 'old-work-key' })],
+    ]);
+    const result = syncOpencodeCredential(dbPath, 'new-work-key', open, 'freellmapi-work');
+    expect(result).toMatchObject({ status: 'updated', rows: 1 });
+    const after = values();
+    expect(JSON.parse(after.c1)).toEqual({ type: 'key', key: 'default-key' });
+    expect(JSON.parse(after.c2)).toEqual({ type: 'key', key: 'new-work-key' });
+  });
+
   it('keeps extra fields OpenCode stored and reports unchanged on a re-run', () => {
     seed([['c1', 'freellmapi', JSON.stringify({ type: 'key', key: 'old', extra: 1 })]]);
     syncOpencodeCredential(dbPath, 'k', open);
