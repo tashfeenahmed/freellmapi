@@ -300,6 +300,9 @@ interface PanelAnswer {
   displayName: string;
   status: 'ok' | 'failed';
   content?: string;
+  // The model's own chain of thought, when its provider returns one. Absent
+  // (not empty) for models that gave none.
+  reasoning?: string;
   toolCalls?: ChatToolCall[];
   rawChoice?: ChatCompletionChoice;
   error?: string;
@@ -316,11 +319,19 @@ interface CallOutcome {
   ok: boolean;
   route?: RouteResult;
   text?: string;
+  reasoning?: string;
   toolCalls?: ChatToolCall[];
   rawChoice?: ChatCompletionChoice;
   usage?: TokenUsage;
   error?: string;
   failure?: CallFailure;
+}
+
+// A message's reasoning, under either field name providers use. Undefined when
+// there is none, so callers can spread it in without emitting empty fields.
+function messageReasoning(message: ChatMessage | undefined): string | undefined {
+  const r = message?.reasoning_content ?? (message as { reasoning?: unknown } | undefined)?.reasoning;
+  return typeof r === 'string' && r.length > 0 ? r : undefined;
 }
 
 function classifyCallFailure(err: any): CallFailure {
@@ -447,6 +458,7 @@ export async function runModelCall(
         ok: true,
         route,
         text,
+        reasoning: messageReasoning(choice?.message),
         toolCalls: hasToolCalls ? toolCalls : undefined,
         rawChoice: hasToolCalls ? choice : undefined,
         usage,
@@ -537,7 +549,7 @@ async function runJudgeStreaming(
   options: CompletionOptions,
   estimatedTokens: number,
   maxAttempts: number,
-  cb: { onStart?: (r: { platform: string; model: string }) => void; onDelta?: (t: string) => void },
+  cb: { onStart?: (r: { platform: string; model: string }) => void; onDelta?: (t: string) => void; onReasoningDelta?: (t: string) => void },
   limits: JudgeLimits,
 ): Promise<CallOutcome> {
   const skipKeys = new Set<string>();
@@ -562,6 +574,12 @@ async function runJudgeStreaming(
     const startedAt = Date.now();
     const guard = newJudgeAttemptGuard(options.signal);
     let text = '';
+    // Reasoning that arrives before the first answer token is held, and only
+    // released once the attempt starts answering (the same rule as the ordinary
+    // streaming path in lib/inbound-chat.ts). An attempt that never answers
+    // fails over to the next route, and its reasoning must not reach the client.
+    let reasoning = '';
+    let heldReasoning = '';
     let started = false;
     let iterator: AsyncIterator<unknown> | undefined;
     let finished = false;
@@ -584,9 +602,27 @@ async function runJudgeStreaming(
         if (step.done) { finished = true; break; }
         const delta = (step.value as any)?.choices?.[0]?.delta?.content;
         if (typeof delta === 'string' && delta.length > 0) {
-          if (!started) { started = true; cb.onStart?.({ platform: route.platform, model: route.modelId }); }
+          if (!started) {
+            started = true;
+            cb.onStart?.({ platform: route.platform, model: route.modelId });
+            // The attempt is now answering: release what it thought so far.
+            if (heldReasoning) {
+              reasoning = heldReasoning;
+              heldReasoning = '';
+              cb.onReasoningDelta?.(reasoning);
+            }
+          }
           text += delta;
           cb.onDelta?.(delta);
+        }
+        const deltaReasoning = (step.value as any)?.choices?.[0]?.delta?.reasoning_content ?? (step.value as any)?.choices?.[0]?.delta?.reasoning;
+        if (typeof deltaReasoning === 'string' && deltaReasoning.length > 0) {
+          if (started) {
+            reasoning += deltaReasoning;
+            cb.onReasoningDelta?.(deltaReasoning);
+          } else {
+            heldReasoning += deltaReasoning;
+          }
         }
         // Any chunk (reasoning included) shows the model is alive.
         armWatchdog();
@@ -606,7 +642,7 @@ async function runJudgeStreaming(
       recordSuccess(route.modelDbId);
       clearKeyStreaks(route.keyId);
       logRequest(route.platform, route.modelId, route.keyId, 'success', estimatedTokens, out, Date.now() - startedAt, null, null, FUSION_TAG, null, 'http');
-      return { ok: true, route, text, usage };
+      return { ok: true, route, text, ...(reasoning ? { reasoning } : {}), usage };
     } catch (caught: any) {
       // A fired watchdog is this route's timeout, whatever the provider threw.
       const err = guard.timedOut ?? caught;
@@ -620,7 +656,7 @@ async function runJudgeStreaming(
       if (started) {
         if (text) {
           const out = Math.ceil(text.length / 4);
-          return { ok: true, route, text, usage: { prompt_tokens: estimatedTokens, completion_tokens: out, total_tokens: estimatedTokens + out } };
+          return { ok: true, route, text, ...(reasoning ? { reasoning } : {}), usage: { prompt_tokens: estimatedTokens, completion_tokens: out, total_tokens: estimatedTokens + out } };
         }
         break;
       }
@@ -863,6 +899,9 @@ export interface FusionHooks {
   // shows the judge model) and onJudgeDelta fires for each token, so the final
   // answer is written live instead of appearing all at once after the wait.
   onJudgeDelta?: (text: string) => void;
+  // Fires with the judge's reasoning once the judge starts answering; never for
+  // an attempt that fails over without an answer.
+  onJudgeReasoningDelta?: (text: string) => void;
 }
 
 export async function runFusion(params: {
@@ -930,6 +969,7 @@ export async function runFusion(params: {
             displayName: cand.displayName,
             status: 'ok',
             content: outcome.text,
+            ...(outcome.reasoning ? { reasoning: outcome.reasoning } : {}),
             toolCalls: outcome.toolCalls,
             rawChoice: outcome.rawChoice,
             usage: outcome.usage,
@@ -1075,6 +1115,9 @@ export async function runFusion(params: {
 
   // Decide the final answer.
   let finalText: string;
+  // The judge's reasoning, only when a judge wrote the answer: best-of answers
+  // are a panel member's text, so no judge reasoning applies to them.
+  let finalReasoning: string | undefined;
   let judgeModelLabel: string | null = null;
   let judgeRoute: { platform: string; model: string } | null = null;
   let synthesized = false;
@@ -1124,6 +1167,7 @@ export async function runFusion(params: {
     // whatever goes wrong, the best-of answer below is the floor.
     const limits = judgeLimits();
     let streamedJudgeText = '';
+    let streamedJudgeReasoning = '';
     let judge: CallOutcome;
     try {
       judge = hooks?.onJudgeDelta
@@ -1132,17 +1176,19 @@ export async function runFusion(params: {
             // shows it while the answer is still streaming.
             onStart: (r) => { judgeRoute = r; judgeModelLabel = `${r.platform}/${r.model}`; hooks.onJudge?.(r); },
             onDelta: (delta) => { streamedJudgeText += delta; hooks.onJudgeDelta!(delta); },
+            onReasoningDelta: (delta) => { streamedJudgeReasoning += delta; hooks.onJudgeReasoningDelta?.(delta); },
           }, limits)
         : await runModelCall(getJudgeRoute, judgeMessages, judgeOptions, judgeEstimate, MAX_JUDGE_ATTEMPTS, undefined, limits);
     } catch (err: any) {
       // Text already on the wire stays the answer; otherwise best-of.
       judge = streamedJudgeText
-        ? { ok: true, text: streamedJudgeText }
+        ? { ok: true, text: streamedJudgeText, ...(streamedJudgeReasoning ? { reasoning: streamedJudgeReasoning } : {}) }
         : { ok: false, error: sanitizeProviderErrorMessage(err?.message) };
     }
 
     if (judge.ok && judge.text) {
       finalText = judge.text;
+      finalReasoning = judge.reasoning;
       synthesized = true;
       // For the streaming path judgeRoute was set in onStart; set it here for the
       // buffered path (and as a fallback).
@@ -1165,7 +1211,11 @@ export async function runFusion(params: {
     object: 'chat.completion',
     created: Math.floor(Date.now() / 1000),
     model: FUSION_MODEL_ID,
-    choices: [{ index: 0, message: { role: 'assistant', content: finalText }, finish_reason: 'stop' }],
+    choices: [{
+      index: 0,
+      message: { role: 'assistant', content: finalText, ...(finalReasoning ? { reasoning_content: finalReasoning } : {}) },
+      finish_reason: 'stop',
+    }],
     usage: totalUsage,
   };
 
@@ -1191,7 +1241,9 @@ export async function runFusion(params: {
         model: a.modelId,
         platform: a.platform,
         status: a.status,
-        ...(a.status === 'ok' ? { content: a.content } : { error: a.error }),
+        ...(a.status === 'ok'
+          ? { content: a.content, ...(a.reasoning ? { reasoning: a.reasoning } : {}) }
+          : { error: a.error }),
       })),
     };
   }
