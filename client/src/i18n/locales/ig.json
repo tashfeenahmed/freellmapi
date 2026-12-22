@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Kwụsịrị ruo {time}",
     "keyPaused": "Kwụsịrị n'ihi oke n'efu",
     "groupPaused": "{count} kwụsịrị"
+  },
+  "agentLink": {
+    "title": "Jikọọ ejenti",
+    "body": "{client} na kọmputa a chọrọ iji rawụta FreeLLMAPI gị.",
+    "code": "Lelee na ejenti gị na-egosi otu koodu ahụ:",
+    "access": "Ịkwado na-enye ya igodo API gị jikọrọ ọnụ ma na-agbanye sava MCP. Ọ gaghị ahụ igodo ndị na-eweta gị.",
+    "approve": "Kwado",
+    "deny": "Jụ",
+    "approved": "Ejikọrọ. Laghachi na ejenti gị ka ị gaa n'ihu.",
+    "denied": "A jụrụ arịrịọ ahụ. O nweghị ihe e kesara.",
+    "expired": "Arịrịọ a agwụla oge ma ọ bụ e jirila ya. Gwa ejenti gị ka ọ jikọọ ọzọ."
   }
 }

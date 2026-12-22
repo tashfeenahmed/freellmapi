@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Dúró títí {time}",
     "keyPaused": "Dúró nitori opin ọfẹ",
     "groupPaused": "{count} dúró"
+  },
+  "agentLink": {
+    "title": "So aṣojú kan pọ̀",
+    "body": "{client} lórí kọ̀ǹpútà yìí fẹ́ lo router FreeLLMAPI rẹ.",
+    "code": "Ṣàyẹ̀wò pé aṣojú rẹ ń fi kóòdù kan náà hàn:",
+    "access": "Ìfọwọ́sí yóò fún un ní kọ́kọ́rọ́ API ìṣọ̀kan rẹ, yóò sì tan olùpèsè MCP. Kò lè rí àwọn kọ́kọ́rọ́ olùpèsè rẹ.",
+    "approve": "Fọwọ́ sí i",
+    "deny": "Kọ̀",
+    "approved": "Ó ti sopọ̀. Padà sí ọ̀dọ̀ aṣojú rẹ láti tẹ̀síwájú.",
+    "denied": "A kọ ìbéèrè náà. A kò pín ohunkóhun.",
+    "expired": "Ìbéèrè yìí ti parí tàbí a ti lò ó tẹ́lẹ̀. Sọ fún aṣojú rẹ pé kó tún sopọ̀."
   }
 }

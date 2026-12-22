@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "{time} saatine kadar duraklatıldı",
     "keyPaused": "Ücretsiz limit nedeniyle duraklatıldı",
     "groupPaused": "{count} duraklatıldı"
+  },
+  "agentLink": {
+    "title": "Ajan bağla",
+    "body": "Bu bilgisayardaki {client}, FreeLLMAPI yönlendiricinizi kullanmak istiyor.",
+    "code": "Ajanınızın aynı kodu gösterdiğini kontrol edin:",
+    "access": "Onaylarsanız birleşik API anahtarınızı alır ve MCP sunucusu açılır. Sağlayıcı anahtarlarınızı göremez.",
+    "approve": "Onayla",
+    "deny": "Reddet",
+    "approved": "Bağlandı. Devam etmek için ajanınıza dönün.",
+    "denied": "İstek reddedildi. Hiçbir şey paylaşılmadı.",
+    "expired": "Bu isteğin süresi doldu veya istek zaten kullanıldı. Ajanınızdan yeniden bağlanmasını isteyin."
   }
 }

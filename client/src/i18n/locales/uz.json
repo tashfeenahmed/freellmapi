@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "{time} gacha pauzada",
     "keyPaused": "Bepul limit sababli pauzada",
     "groupPaused": "{count} ta pauzada"
+  },
+  "agentLink": {
+    "title": "Agentni ulash",
+    "body": "Ushbu kompyuterdagi {client} FreeLLMAPI routeringizdan foydalanmoqchi.",
+    "code": "Agentingiz aynan shu kodni ko'rsatayotganini tekshiring:",
+    "access": "Tasdiqlansa, u yagona API kalitingizni oladi va MCP serveri yoqiladi. U provayder kalitlaringizni ko'ra olmaydi.",
+    "approve": "Tasdiqlash",
+    "deny": "Rad etish",
+    "approved": "Ulandi. Davom etish uchun agentingizga qayting.",
+    "denied": "So'rov rad etildi. Hech narsa ulashilmadi.",
+    "expired": "Bu so'rovning muddati tugagan yoki u allaqachon ishlatilgan. Agentingizdan qayta ulanishni so'rang."
   }
 }

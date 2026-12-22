@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Pozastavené do {time}",
     "keyPaused": "Pozastavené pre limity",
     "groupPaused": "{count} pozastavené"
+  },
+  "agentLink": {
+    "title": "Pripojiť agenta",
+    "body": "{client} na tomto počítači chce používať váš router FreeLLMAPI.",
+    "code": "Skontrolujte, či váš agent zobrazuje rovnaký kód:",
+    "access": "Schválením získa váš jednotný kľúč API a zapne sa server MCP. Kľúče poskytovateľov neuvidí.",
+    "approve": "Schváliť",
+    "deny": "Zamietnuť",
+    "approved": "Pripojené. Pokračujte späť vo svojom agentovi.",
+    "denied": "Žiadosť bola zamietnutá. Nič nebolo zdieľané.",
+    "expired": "Táto žiadosť vypršala alebo už bola použitá. Požiadajte agenta, aby sa pripojil znova."
   }
 }

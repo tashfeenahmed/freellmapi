@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "暂停至 {time}",
     "keyPaused": "因免费额度暂停",
     "groupPaused": "{count} 个已暂停"
+  },
+  "agentLink": {
+    "title": "连接智能体",
+    "body": "这台电脑上的 {client} 想使用您的 FreeLLMAPI 路由器。",
+    "code": "请确认您的智能体显示相同的代码：",
+    "access": "批准后，它将获得您的统一 API 密钥，并开启 MCP 服务器。它无法查看您的提供方密钥。",
+    "approve": "批准",
+    "deny": "拒绝",
+    "approved": "已连接。请返回您的智能体继续操作。",
+    "denied": "已拒绝请求。未共享任何内容。",
+    "expired": "此请求已过期或已被使用。请让您的智能体重新连接。"
   }
 }

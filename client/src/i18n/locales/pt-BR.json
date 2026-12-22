@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Pausada até {time}",
     "keyPaused": "Pausada por limites gratuitos",
     "groupPaused": "{count} pausadas"
+  },
+  "agentLink": {
+    "title": "Conectar um agente",
+    "body": "{client}, neste computador, quer usar seu roteador FreeLLMAPI.",
+    "code": "Confira se o seu agente mostra o mesmo código:",
+    "access": "Ao aprovar, ele recebe sua chave de API unificada e o servidor MCP é ativado. Ele não pode ver suas chaves de provedores.",
+    "approve": "Aprovar",
+    "deny": "Recusar",
+    "approved": "Conectado. Volte ao seu agente para continuar.",
+    "denied": "Solicitação recusada. Nada foi compartilhado.",
+    "expired": "Esta solicitação expirou ou já foi usada. Peça ao seu agente para se conectar novamente."
   }
 }

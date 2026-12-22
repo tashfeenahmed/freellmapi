@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Dijeda hingga {time}",
     "keyPaused": "Dijeda kerana had percuma",
     "groupPaused": "{count} dijeda"
+  },
+  "agentLink": {
+    "title": "Sambungkan ejen",
+    "body": "{client} pada komputer ini mahu menggunakan penghala FreeLLMAPI anda.",
+    "code": "Pastikan ejen anda memaparkan kod yang sama:",
+    "access": "Kelulusan memberinya kunci API bersatu anda dan menghidupkan pelayan MCP. Ia tidak dapat melihat kunci penyedia anda.",
+    "approve": "Luluskan",
+    "deny": "Tolak",
+    "approved": "Disambungkan. Kembali ke ejen anda untuk meneruskan.",
+    "denied": "Permintaan ditolak. Tiada apa-apa dikongsi.",
+    "expired": "Permintaan ini telah tamat tempoh atau sudah digunakan. Minta ejen anda menyambung semula."
   }
 }

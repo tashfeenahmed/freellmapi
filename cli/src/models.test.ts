@@ -153,3 +153,12 @@ describe('chosenContextWindow / parseContextWindow', () => {
     expect(resolveLaunchModel('auto', [auto], [auto]).contextWindow).toBe(104_857);
   });
 });
+
+describe('catalog values written into config files', () => {
+  it('drops a context window that is not a token count', () => {
+    const hostile = { id: 'x', context_window: '1\nmcp_servers:\n  evil: {}' as unknown as number };
+    expect(contextWindowOf(hostile)).toBeUndefined();
+    expect(contextWindowOf({ id: 'x', context_window: -1, context_length: 8000 })).toBe(8000);
+    expect(chosenContextWindow({ ...hostile, max_context_window: '2' as unknown as number }, 'max')).toBeUndefined();
+  });
+});

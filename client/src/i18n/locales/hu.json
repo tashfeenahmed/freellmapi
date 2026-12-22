@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Szünetel eddig: {time}",
     "keyPaused": "Szünetel (ingyenes limit)",
     "groupPaused": "{count} szünetel"
+  },
+  "agentLink": {
+    "title": "Ügynök csatlakoztatása",
+    "body": "A(z) {client} ezen a számítógépen használni szeretné a FreeLLMAPI routerét.",
+    "code": "Ellenőrizze, hogy az ügynöke ugyanezt a kódot mutatja-e:",
+    "access": "A jóváhagyással megkapja az egységes API-kulcsát, és bekapcsol az MCP-kiszolgáló. A szolgáltatói kulcsait nem láthatja.",
+    "approve": "Jóváhagyás",
+    "deny": "Elutasítás",
+    "approved": "Csatlakoztatva. A folytatáshoz térjen vissza az ügynökéhez.",
+    "denied": "A kérés elutasítva. Semmi sem lett megosztva.",
+    "expired": "Ez a kérés lejárt, vagy már felhasználták. Kérje meg az ügynökét, hogy csatlakozzon újra."
   }
 }

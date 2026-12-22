@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Naka-pause hanggang {time}",
     "keyPaused": "Naka-pause dahil sa limitasyon",
     "groupPaused": "{count} naka-pause"
+  },
+  "agentLink": {
+    "title": "Ikonekta ang isang agent",
+    "body": "Gustong gamitin ng {client} sa computer na ito ang iyong FreeLLMAPI router.",
+    "code": "Tiyaking pareho ang code na ipinapakita ng iyong agent:",
+    "access": "Kapag inaprubahan, makukuha nito ang iyong unified API key at bubuksan ang MCP server. Hindi nito makikita ang iyong mga provider key.",
+    "approve": "Aprubahan",
+    "deny": "Tanggihan",
+    "approved": "Nakakonekta na. Bumalik sa iyong agent para magpatuloy.",
+    "denied": "Tinanggihan ang kahilingan. Walang ibinahagi.",
+    "expired": "Nag-expire na o nagamit na ang kahilingang ito. Hilingin sa iyong agent na kumonekta muli."
   }
 }

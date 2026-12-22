@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Pausad till {time}",
     "keyPaused": "Pausad av gratisgränser",
     "groupPaused": "{count} pausade"
+  },
+  "agentLink": {
+    "title": "Anslut en agent",
+    "body": "{client} på den här datorn vill använda din FreeLLMAPI-router.",
+    "code": "Kontrollera att din agent visar samma kod:",
+    "access": "Om du godkänner får den din enhetliga API-nyckel och MCP-servern slås på. Den kan inte se dina leverantörsnycklar.",
+    "approve": "Godkänn",
+    "deny": "Neka",
+    "approved": "Ansluten. Gå tillbaka till din agent för att fortsätta.",
+    "denied": "Begäran nekades. Inget delades.",
+    "expired": "Begäran har gått ut eller redan använts. Be din agent att ansluta igen."
   }
 }

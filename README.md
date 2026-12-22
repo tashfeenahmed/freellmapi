@@ -130,7 +130,7 @@ Most agents configure themselves with one command that reads your live catalog, 
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-**[All supported agents and their setup commands →](docs/en/clients/02-supported-agents.md)** · [Per-tool recipes, MCP server and URL tokens →](docs/en/clients/01-agent-clients.md)
+**[All supported agents and their setup commands →](docs/en/clients/02-supported-agents.md)** · [Let your agent set it up (MCP) →](docs/en/clients/03-setup-mcp.md) · [Per-tool recipes, MCP server and URL tokens →](docs/en/clients/01-agent-clients.md)
 
 ## How it compares
 
@@ -164,6 +164,15 @@ The scope is deliberately narrow — see [what's not supported yet](docs/en/arch
 
 ## Quick start
 
+**Let your agent do it.** Add the setup MCP server, then say "Set up FreeLLMAPI for me". The agent installs the router, opens the page where you add free provider keys, and tests it. You approve each step, and your keys never go into the chat.
+
+```bash
+claude mcp add --scope user freellmapi -- npx -y freellmapi mcp   # Claude Code
+codex mcp add freellmapi -- npx -y freellmapi mcp                 # Codex CLI
+```
+
+[Other agents and all tools →](docs/en/clients/03-setup-mcp.md) Or install it yourself:
+
 **One-liner** (Docker required — sets up `~/freellmapi`, generates an encryption key, pulls the image, and starts the container):
 
 ```bash
@@ -194,7 +203,7 @@ For macOS 12 Monterey or later, choose **arm64 (Apple Silicon)** or **x64 (Intel
 
 ## Works with OpenAI-compatible clients
 
-Anything that can target an OpenAI-compatible base URL works: set it to `http://localhost:3001/v1` with the unified key from the dashboard. Every generator supports `--dry-run`; `npx freellmapi launch` (Claude Code) and `launch-codex` (Codex) keep credentials out of config files entirely. The router also doubles as an MCP server your agents can introspect mid-session.
+Anything that can target an OpenAI-compatible base URL works: set it to `http://localhost:3001/v1` with the unified key from the dashboard. Every generator supports `--dry-run`; `npx freellmapi launch` (Claude Code) and `launch-codex` (Codex) keep credentials out of config files entirely. The router also has [its own MCP server](docs/en/clients/01-agent-clients.md#mcp-server) at `/mcp`.
 
 **ChatGPT** connects to the same local router through a private Secure MCP Tunnel. The
 `ask_freellmapi` MCP tool routes a ChatGPT-requested task through `/v1/chat/completions` and

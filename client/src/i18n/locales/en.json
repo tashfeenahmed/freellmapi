@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Paused until {time}",
     "keyPaused": "Paused by free limits",
     "groupPaused": "{count} paused"
+  },
+  "agentLink": {
+    "title": "Connect an agent",
+    "body": "{client} on this computer wants to use your FreeLLMAPI router.",
+    "code": "Check that your agent shows the same code:",
+    "access": "Approving gives it your unified API key and turns on the MCP server. It cannot see your provider keys.",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Connected. Go back to your agent to continue.",
+    "denied": "Request denied. Nothing was shared.",
+    "expired": "This request expired or was already used. Ask your agent to connect again."
   }
 }

@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Pauset til {time}",
     "keyPaused": "Pauset av gratisgrenser",
     "groupPaused": "{count} pauset"
+  },
+  "agentLink": {
+    "title": "Koble til en agent",
+    "body": "{client} på denne datamaskinen vil bruke FreeLLMAPI-ruteren din.",
+    "code": "Kontroller at agenten din viser den samme koden:",
+    "access": "Hvis du godkjenner, får den den samlede API-nøkkelen din, og MCP-serveren slås på. Den kan ikke se leverandørnøklene dine.",
+    "approve": "Godkjenn",
+    "deny": "Avslå",
+    "approved": "Tilkoblet. Gå tilbake til agenten din for å fortsette.",
+    "denied": "Forespørselen ble avslått. Ingenting ble delt.",
+    "expired": "Denne forespørselen er utløpt eller allerede brukt. Be agenten din om å koble til på nytt."
   }
 }

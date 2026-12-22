@@ -10,6 +10,10 @@ import type { RoutingStrategy } from '../services/scoring.js';
 import { getCacheStats, clearCache } from '../services/cache.js';
 import { getCompressionStats } from '../services/compression/stats.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
+import { getSyncState } from '../services/catalog-sync.js';
+import { getAppVersion } from '../lib/app-version.js';
+import { resolveProvider } from '../providers/index.js';
+import type { Platform } from '@freellmapi/shared/types.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { z } from 'zod';
 
@@ -119,10 +123,15 @@ function providerHealth(): unknown {
     GROUP BY m.platform
   `).all() as Array<{ platform: string; n: number }>;
 
-  const byPlatform = new Map<string, { keys: Record<string, number>; active_cooldowns: number; available_models: number }>();
+  const byPlatform = new Map<string, { keys: Record<string, number>; active_cooldowns: number; available_models: number; key_optional: boolean }>();
   const entry = (p: string) => {
     let e = byPlatform.get(p);
-    if (!e) { e = { keys: {}, active_cooldowns: 0, available_models: 0 }; byPlatform.set(p, e); }
+    if (!e) {
+      // key_optional: works without the user's own key, so a row here does not
+      // mean they added one (new installs enable several by themselves).
+      e = { keys: {}, active_cooldowns: 0, available_models: 0, key_optional: resolveProvider(p as Platform)?.keyless === true };
+      byPlatform.set(p, e);
+    }
     return e;
   };
   for (const k of keys) entry(k.platform).keys[k.status] = k.n;
@@ -389,6 +398,10 @@ function healthcheck(): unknown {
     // Separate from inference readiness: models can be ready while search
     // has nothing to run on. Local state only, so no search quota is spent.
     search: searchStatus(),
+    router_version: getAppVersion(),
+    // Which feed the model list comes from: 'monthly' (free) or 'live'
+    // (Premium). Null until the first sync.
+    catalog: { tier: getSyncState().appliedTier, version: getSyncState().appliedVersion },
     checked_at: new Date().toISOString(),
   };
 }
