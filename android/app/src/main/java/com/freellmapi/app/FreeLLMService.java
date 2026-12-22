@@ -560,7 +560,7 @@ public class FreeLLMService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
 
-        builder.setSmallIcon(android.R.drawable.stat_notify_sync)
+        builder.setSmallIcon(R.drawable.ic_logo)
             .setContentTitle("FreeLLMAPI")
             .setContentText(statusText)
             .setOngoing(true)

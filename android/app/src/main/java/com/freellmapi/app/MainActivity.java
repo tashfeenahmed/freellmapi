@@ -1,6 +1,10 @@
 package com.freellmapi.app;
 
 import android.Manifest;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -12,7 +16,11 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,6 +33,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -38,6 +49,7 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -57,12 +69,15 @@ import java.util.List;
 public class MainActivity extends Activity implements FreeLLMService.Listener {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int NOTIFICATION_PERM_REQUEST = 1002;
+    private static final long SPLASH_DURATION_MS = 4000L;
+
     private static final int BG_COLOR = Color.parseColor("#09090B");
     private static final int SURFACE_COLOR = Color.parseColor("#18181B");
     private static final int BORDER_COLOR = Color.parseColor("#27272A");
     private static final int TEXT_PRIMARY = Color.parseColor("#FAFAFA");
     private static final int TEXT_MUTED = Color.parseColor("#A1A1AA");
     private static final int GREEN_ACTIVE = Color.parseColor("#22C55E");
+    private static final int BRAND_CYAN = Color.parseColor("#38BDF8");
 
     private FrameLayout rootLayout;
     private WebView webView;
@@ -75,6 +90,14 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
     private View remoteStatusDot;
     private TextView remotePillLabel;
     private OnBackInvokedCallback backCallback;
+
+    // 4-Second Animated Splash Screen components
+    private LinearLayout splashOverlay;
+    private ImageView splashLogoView;
+    private TextView splashStatusText;
+    private ProgressBar splashProgressBar;
+    private ValueAnimator splashAnimator;
+    private boolean splashMinTimeReached = false;
 
     private FreeLLMService serverService;
     private boolean serviceBound = false;
@@ -150,6 +173,13 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
             FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
+        // Create 4-second Splash Overlay layout at highest Z-order
+        splashOverlay = buildSplashOverlay();
+        rootLayout.addView(splashOverlay, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
         setContentView(rootLayout);
         registerBackNavigation();
         requestNotificationPermissionIfNeeded();
@@ -174,11 +204,214 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
         }
     }
 
+    private LinearLayout buildSplashOverlay() {
+        LinearLayout splash = new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL);
+        splash.setGravity(Gravity.CENTER);
+        splash.setBackgroundColor(BG_COLOR);
+        splash.setClickable(true);
+        splash.setFocusable(true);
+
+        int pad = dp(24);
+        splash.setPadding(pad, pad, pad, pad);
+
+        // Logo Container with Outer Glow Aura
+        FrameLayout logoContainer = new FrameLayout(this);
+        FrameLayout.LayoutParams containerParams = new FrameLayout.LayoutParams(
+            dp(140),
+            dp(140)
+        );
+        containerParams.gravity = Gravity.CENTER_HORIZONTAL;
+
+        View auraView = new View(this);
+        GradientDrawable auraBg = new GradientDrawable();
+        auraBg.setShape(GradientDrawable.OVAL);
+        auraBg.setColor(Color.parseColor("#1E293B"));
+        auraView.setBackground(auraBg);
+        auraView.setAlpha(0.4f);
+        FrameLayout.LayoutParams auraParams = new FrameLayout.LayoutParams(dp(130), dp(130));
+        auraParams.gravity = Gravity.CENTER;
+        logoContainer.addView(auraView, auraParams);
+
+        splashLogoView = new ImageView(this);
+        splashLogoView.setImageResource(R.drawable.ic_splash_logo);
+        splashLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams logoParams = new FrameLayout.LayoutParams(dp(110), dp(110));
+        logoParams.gravity = Gravity.CENTER;
+        logoContainer.addView(splashLogoView, logoParams);
+
+        splash.addView(logoContainer, containerParams);
+
+        // Brand Title
+        TextView titleView = new TextView(this);
+        titleView.setText("FreeLLM API");
+        titleView.setTextColor(TEXT_PRIMARY);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        titleView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        titleParams.topMargin = dp(20);
+        splash.addView(titleView, titleParams);
+
+        // Subtitle
+        TextView subtitleView = new TextView(this);
+        subtitleView.setText("Local AI Router & Proxy");
+        subtitleView.setTextColor(BRAND_CYAN);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        subtitleView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        subParams.topMargin = dp(4);
+        splash.addView(subtitleView, subParams);
+
+        // Dynamic Status Text
+        splashStatusText = new TextView(this);
+        splashStatusText.setText("Initializing Local Router...");
+        splashStatusText.setTextColor(TEXT_MUTED);
+        splashStatusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        splashStatusText.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        statusParams.topMargin = dp(32);
+        splash.addView(splashStatusText, statusParams);
+
+        // 4-Second Animated Progress Bar
+        splashProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        splashProgressBar.setMax(1000);
+        splashProgressBar.setProgress(0);
+        splashProgressBar.setProgressDrawable(createCustomProgressDrawable());
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+            dp(200),
+            dp(4)
+        );
+        progressParams.topMargin = dp(14);
+        progressParams.gravity = Gravity.CENTER_HORIZONTAL;
+        splash.addView(splashProgressBar, progressParams);
+
+        start4SecondSplashAnimation(auraView, titleView, subtitleView);
+
+        return splash;
+    }
+
+    private void start4SecondSplashAnimation(View auraView, View titleView, View subtitleView) {
+        splashLogoView.setScaleX(0.7f);
+        splashLogoView.setScaleY(0.7f);
+        splashLogoView.setAlpha(0.0f);
+        titleView.setAlpha(0.0f);
+        subtitleView.setAlpha(0.0f);
+        splashStatusText.setAlpha(0.0f);
+        splashProgressBar.setAlpha(0.0f);
+
+        splashLogoView.animate()
+            .scaleX(1.0f)
+            .scaleY(1.0f)
+            .alpha(1.0f)
+            .setDuration(750)
+            .setInterpolator(new DecelerateInterpolator())
+            .start();
+
+        titleView.animate().alpha(1.0f).setDuration(600).setStartDelay(200).start();
+        subtitleView.animate().alpha(1.0f).setDuration(600).setStartDelay(350).start();
+        splashStatusText.animate().alpha(1.0f).setDuration(600).setStartDelay(450).start();
+        splashProgressBar.animate().alpha(1.0f).setDuration(600).setStartDelay(450).start();
+
+        ObjectAnimator auraPulse = ObjectAnimator.ofFloat(auraView, "scaleX", 0.9f, 1.25f, 0.9f);
+        auraPulse.setRepeatCount(ObjectAnimator.INFINITE);
+        auraPulse.setRepeatMode(ObjectAnimator.REVERSE);
+        auraPulse.setDuration(1600);
+        auraPulse.start();
+
+        ObjectAnimator logoRotation = ObjectAnimator.ofFloat(splashLogoView, "rotation", 0f, 360f);
+        logoRotation.setDuration(16000);
+        logoRotation.setRepeatCount(ObjectAnimator.INFINITE);
+        logoRotation.setInterpolator(new LinearInterpolator());
+        logoRotation.start();
+
+        splashAnimator = ValueAnimator.ofInt(0, 1000);
+        splashAnimator.setDuration(SPLASH_DURATION_MS);
+        splashAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+        splashAnimator.addUpdateListener(anim -> {
+            int progress = (int) anim.getAnimatedValue();
+            if (splashProgressBar != null) {
+                splashProgressBar.setProgress(progress);
+            }
+            if (progress > 300 && progress <= 700) {
+                if (splashStatusText != null && "Initializing Local Router...".equals(splashStatusText.getText().toString())) {
+                    splashStatusText.setText("Connecting Local AI Gateway...");
+                }
+            } else if (progress > 700) {
+                if (splashStatusText != null && !"Ready".equals(splashStatusText.getText().toString())) {
+                    splashStatusText.setText("Ready");
+                }
+            }
+        });
+
+        splashAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                splashMinTimeReached = true;
+                checkAndDismissSplash();
+            }
+        });
+
+        splashAnimator.start();
+    }
+
+    private void checkAndDismissSplash() {
+        if (splashOverlay == null || splashOverlay.getVisibility() == View.GONE) {
+            return;
+        }
+        if (splashMinTimeReached) {
+            splashOverlay.animate()
+                .alpha(0.0f)
+                .scaleX(1.04f)
+                .scaleY(1.04f)
+                .setDuration(450)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(() -> {
+                    if (splashOverlay != null) {
+                        splashOverlay.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+        }
+    }
+
+    private Drawable createCustomProgressDrawable() {
+        GradientDrawable bgDrawable = new GradientDrawable();
+        bgDrawable.setColor(Color.parseColor("#18181B"));
+        bgDrawable.setCornerRadius(dp(2));
+
+        GradientDrawable progressDrawable = new GradientDrawable();
+        progressDrawable.setColor(BRAND_CYAN);
+        progressDrawable.setCornerRadius(dp(2));
+
+        ClipDrawable clipProgress = new ClipDrawable(
+            progressDrawable,
+            Gravity.START,
+            ClipDrawable.HORIZONTAL
+        );
+
+        LayerDrawable layers = new LayerDrawable(
+            new Drawable[]{ bgDrawable, clipProgress }
+        );
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        return layers;
+    }
+
     private LinearLayout buildRemotePill() {
         LinearLayout pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(dp(10), 0, dp(10), 0);
+        pill.setPadding(dp(8), 0, dp(10), 0);
         pill.setClickable(true);
         pill.setFocusable(true);
         pill.setVisibility(View.GONE);
@@ -189,12 +422,18 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
         bg.setStroke(dp(1), BORDER_COLOR);
         pill.setBackground(bg);
 
+        ImageView logoIcon = new ImageView(this);
+        logoIcon.setImageResource(R.drawable.ic_logo);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(16), dp(16));
+        logoParams.rightMargin = dp(6);
+        pill.addView(logoIcon, logoParams);
+
         remoteStatusDot = new View(this);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(TEXT_MUTED);
         remoteStatusDot.setBackground(dotBg);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(6), dp(6));
         dotParams.rightMargin = dp(6);
         pill.addView(remoteStatusDot, dotParams);
 
@@ -417,6 +656,7 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
                 progressBar.setVisibility(View.GONE);
                 loadingView.setVisibility(View.GONE);
                 remotePill.setVisibility(View.VISIBLE);
+                checkAndDismissSplash();
             }
 
             @Override
@@ -533,6 +773,12 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
         int pad = dp(24);
         layout.setPadding(pad, pad, pad, pad);
 
+        ImageView logoView = new ImageView(this);
+        logoView.setImageResource(R.drawable.ic_logo);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        logoParams.bottomMargin = dp(20);
+        layout.addView(logoView, logoParams);
+
         ProgressBar spinner = new ProgressBar(this);
         spinner.setIndeterminate(true);
         layout.addView(spinner);
@@ -572,6 +818,12 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
         layout.setVisibility(View.GONE);
         int pad = dp(24);
         layout.setPadding(pad, pad, pad, pad);
+
+        ImageView logoView = new ImageView(this);
+        logoView.setImageResource(R.drawable.ic_logo);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        logoParams.bottomMargin = dp(20);
+        layout.addView(logoView, logoParams);
 
         errorText = new TextView(this);
         errorText.setText("Unable to start FreeLLMAPI.");
@@ -778,6 +1030,10 @@ public class MainActivity extends Activity implements FreeLLMService.Listener {
 
     @Override
     protected void onDestroy() {
+        if (splashAnimator != null) {
+            splashAnimator.cancel();
+            splashAnimator = null;
+        }
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         }
