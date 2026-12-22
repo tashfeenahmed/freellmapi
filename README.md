@@ -56,6 +56,10 @@ This fork builds on upstream [tashfeenahmed/freellmapi](https://github.com/tashf
   </a>
 </p>
 
+<p align="center">
+  <img src="assets/brag-launch.gif" alt="FreeLLMAPI v2.0.3 animated launch preview — free LLM API router on Android and Desktop" width="100%" />
+</p>
+
 > Watch [`assets/brag-launch.mp4`](assets/brag-launch.mp4) (poster: [`assets/brag-launch.jpg`](assets/brag-launch.jpg)) or view the looping fallback [`assets/brag-launch.gif`](assets/brag-launch.gif) on clients that do not autoplay `<video>`.
 
 ## Contents
