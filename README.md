@@ -36,8 +36,23 @@ Your router updates its own model catalog from a signed feed: new free models, q
 
 ---
 
+## This fork (Zcross091/freellmapi-free-api)
+
+This fork builds on upstream [tashfeenahmed/freellmapi](https://github.com/tashfeenahmed/freellmapi) and adds installable app builds for both **PC** and **mobile**:
+
+- **Android/mobile app (on-device router):** runs the local FreeLLMAPI router directly on your Android device (embedded Node.js runtime + local WebView dashboard), with optional remote `/v1` hosting, Android Keystore-backed local encryption key storage, and a foreground service.
+- **PC/desktop builds:** Tauri desktop installers for Windows, macOS, and Linux are available from this fork's workflows/releases.
+- **Mobile + PC builds available on this fork:** download from [GitHub Releases](https://github.com/Zcross091/freellmapi-free-api/releases) (tagged builds) or [GitHub Actions artifacts](https://github.com/Zcross091/freellmapi-free-api/actions) (`Android release` for the APK, `Desktop release` for desktop installers).
+
+### Demo video
+
+<video src="assets/brag-launch.mp4" autoplay loop muted playsinline controls width="100%"></video>
+
+> GitHub README may not autoplay on scroll; the looping MP4 is also available as `assets/brag-launch.gif`.
+
 ## Contents
 
+- [This fork (Zcross091/freellmapi-free-api)](#this-fork-zcross091freellmapi-free-api)
 - [Why this exists](#why-this-exists)
 - [Supported providers](#supported-providers)
 - [Compatible CLIs & coding agents](#compatible-clis--coding-agents)
