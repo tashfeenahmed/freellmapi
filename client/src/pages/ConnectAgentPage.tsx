@@ -90,12 +90,12 @@ function PremiumNote() {
   if (!data || data.hasKey) return null
   return (
     <p className="mt-8 text-xs text-muted-foreground">
-      {t('premium.upsellDescription')}{' '}
+      {t('premium.upsellDescription')}
       <a
         href={`${data.siteUrl}/pricing?utm_source=dashboard&utm_medium=connect_agent&utm_campaign=premium`}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-medium text-foreground underline underline-offset-4"
+        className="mx-auto mt-2 block w-fit font-medium text-foreground underline underline-offset-4"
       >
         {t('premium.goPremium')}
       </a>
