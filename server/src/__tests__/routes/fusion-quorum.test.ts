@@ -336,4 +336,63 @@ describe('fusion quorum synthesis (#2211)', () => {
     expect(body.x_fusion.panel.filter((p: any) => p.status === 'ok')).toHaveLength(1);
     expect(body.x_fusion.panel.filter((p: any) => p.status === 'aborted')).toHaveLength(2);
   });
+
+  it('releases a cancelled straggler lease on abort so the same concurrency-1 key can serve as judge', async () => {
+    const prevCap = process.env.MAX_CONCURRENT_REQUESTS_PER_KEY_OPENROUTER;
+    process.env.MAX_CONCURRENT_REQUESTS_PER_KEY_OPENROUTER = '1';
+
+    let rejectStraggler!: (reason?: unknown) => void;
+    let stragglerSettled = false;
+    let openrouterJudgeCalledWhileStragglerPending = false;
+    const origFetch = global.fetch;
+
+    try {
+      vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+        const u = typeof url === 'string' ? url : url.toString();
+        const body = typeof (init as any)?.body === 'string' ? JSON.parse((init as any).body) : null;
+        const isJudge = Array.isArray(body?.messages) && body.messages.some((m: any) => typeof m.content === 'string' && m.content.includes('independent answers'));
+        if (u.includes('api.groq.com')) return jsonResponse('groq fast answer');
+        if (u.includes('api.cerebras.ai')) return jsonResponse('cerebras fast answer');
+        if (u.includes('openrouter.ai')) {
+          if (isJudge) {
+            openrouterJudgeCalledWhileStragglerPending = !stragglerSettled;
+            return jsonResponse('OPENROUTER JUDGE SYNTHESIS');
+          }
+          // Simulate a provider that ignores AbortSignal and stays pending.
+          return new Promise((_resolve, reject) => {
+            rejectStraggler = (reason) => {
+              stragglerSettled = true;
+              reject(reason);
+            };
+          });
+        }
+        return origFetch(url as any, init as any);
+      });
+
+      const { status, body } = await request(app, 'POST', '/v1/chat/completions', {
+        model: 'fusion',
+        messages: [{ role: 'user', content: 'hi' }],
+        fusion: {
+          models: [groqModel, cerebrasModel, openrouterModel],
+          quorum: 2,
+          judge: openrouterModel,
+          expose_panel: true,
+        },
+      }, authHeaders());
+
+      expect(status).toBe(200);
+      expect(openrouterJudgeCalledWhileStragglerPending).toBe(true);
+      expect(body.choices[0].message.content).toBe('OPENROUTER JUDGE SYNTHESIS');
+      expect(body.x_fusion.synthesized).toBe(true);
+      expect(body.x_fusion.quorum).toBe(2);
+      const aborted = body.x_fusion.panel.filter((p: any) => p.status === 'aborted');
+      expect(aborted).toHaveLength(1);
+      expect(aborted[0].platform).toBe('openrouter');
+    } finally {
+      rejectStraggler?.(new DOMException('The operation was aborted', 'AbortError'));
+      await new Promise(resolve => setImmediate(resolve));
+      if (prevCap === undefined) delete process.env.MAX_CONCURRENT_REQUESTS_PER_KEY_OPENROUTER;
+      else process.env.MAX_CONCURRENT_REQUESTS_PER_KEY_OPENROUTER = prevCap;
+    }
+  });
 });

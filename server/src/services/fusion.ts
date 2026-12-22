@@ -434,6 +434,28 @@ export async function runModelCall(
       break;
     }
 
+    let routeReleased = false;
+    const releaseRoute = () => {
+      if (routeReleased) return;
+      routeReleased = true;
+      route.release?.();
+    };
+    const onQuorumAbort = () => {
+      if (isQuorumCancel(options.signal)) {
+        releaseRoute();
+      }
+    };
+    if (!judge && options.signal) {
+      if (options.signal.aborted) {
+        onQuorumAbort();
+        if (isQuorumCancel(options.signal)) {
+          return { ok: false, aborted: true, error: 'cancelled after quorum reached' };
+        }
+      } else {
+        options.signal.addEventListener('abort', onQuorumAbort, { once: true });
+      }
+    }
+
     const startedAt = Date.now();
     const guard = judge ? newJudgeAttemptGuard(options.signal) : null;
     try {
@@ -532,11 +554,14 @@ export async function runModelCall(
       }
       break;
     } finally {
+      if (!judge && options.signal) {
+        options.signal.removeEventListener('abort', onQuorumAbort);
+      }
       guard?.dispose();
       // Panel slots run concurrently, so a leaked lease here would starve the
       // rest of the panel of its own keys' concurrency budget. The route object
       // stays usable as a data carrier after release.
-      route.release?.();
+      releaseRoute();
     }
   }
 
