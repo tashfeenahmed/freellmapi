@@ -224,13 +224,22 @@ function tokenSourceForRow(row: GroupableRow, ov: UnifyOverrides): { token: stri
   }
 
   const base = normalizeGroupKey(row.display_name);
-  const merge = ov.merges.find(mg => mg.keys.some(k => names(k) || normalizeGroupKey(k) === base));
+  const curatedBase = CURATED_BY_KEY.get(base);
+  const canonicalBase = curatedBase ? normalizeGroupKey(curatedBase.groupLabel) : base;
+  const merge = ov.merges.find(mg =>
+    mg.keys.some(k => {
+      if (names(k)) return true;
+      const nk = normalizeGroupKey(k);
+      return nk === base || nk === canonicalBase;
+    }),
+  );
   if (merge) {
-    return { token: normalizeGroupKey(merge.into), userDefined: true };
+    const intoKey = normalizeGroupKey(merge.into);
+    const curatedInto = CURATED_BY_KEY.get(intoKey);
+    return { token: curatedInto ? normalizeGroupKey(curatedInto.groupLabel) : intoKey, userDefined: true };
   }
-  const curated = CURATED_BY_KEY.get(base);
-  if (curated) {
-    return { token: normalizeGroupKey(curated.groupLabel), userDefined: false };
+  if (curatedBase) {
+    return { token: canonicalBase, userDefined: false };
   }
   return { token: base, userDefined: false };
 }
@@ -275,12 +284,11 @@ export function groupRows(rows: GroupableRow[], ov: UnifyOverrides): ModelGroup[
   // previously published slugs as compatibility selectors (#2306).
   for (const g of map.values()) {
     const curated = CURATED_BY_CANONICAL_KEY.get(g.groupKey);
-    if (curated && !g.userDefined) {
+    if (curated) {
       g.groupLabel = curated.groupLabel;
       g.compatAliases = curated.compatAliases;
       continue;
     }
-    if (curated) g.compatAliases = curated.compatAliases;
     const rep = [...g.members].sort((a, b) =>
       (a.intelligence_rank ?? Number.MAX_SAFE_INTEGER) - (b.intelligence_rank ?? Number.MAX_SAFE_INTEGER)
       || stripProviderSuffix(a.display_name).length - stripProviderSuffix(b.display_name).length
@@ -371,9 +379,10 @@ export function resolveRequestedIdToTieredMembers(requested: string, groups: Mod
   const seen = new Set<number>();
   for (const g of groups) {
     const byMember = g.members.some(m => m.model_id === requested);
+    const byCanonical = g.canonicalId === requested;
     const byCompat = g.compatAliases?.includes(requested) ?? false;
-    if (!byMember && g.canonicalId !== requested && !byCompat) continue;
-    const bucket = byMember || g.userDefined ? literal : slugOnly;
+    if (!byMember && !byCanonical && !byCompat) continue;
+    const bucket = byMember || (byCanonical && g.userDefined) ? literal : slugOnly;
     const tier: MatchTier = bucket === literal ? 'literal' : 'slug';
     for (const m of g.members) {
       if (seen.has(m.model_db_id)) continue;

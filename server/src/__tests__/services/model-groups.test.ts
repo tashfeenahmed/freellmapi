@@ -300,4 +300,48 @@ describe('curated checkpoint aliases — Nemotron 3 Ultra 550B A55B (#2306)', ()
     const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
     expect(ultra.members.map(m => m.model_db_id).sort()).toEqual([1, 2, 4, 5]);
   });
+
+  it('resolves saved merge destinations targeting legacy Nemotron labels into the unified group', () => {
+    const rows = [
+      ...nemotronCatalog(),
+      row(9, 'custom', 'my-ultra', 'My Custom Ultra', 7),
+    ];
+    const ov: UnifyOverrides = {
+      merges: [{ into: 'Nemotron 3 Ultra 550B', keys: ['custom:my-ultra'] }],
+      splits: [],
+    };
+    const groups = groupRows(rows, ov);
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra).toBeDefined();
+    expect(ultra.groupLabel).toBe('Nemotron 3 Ultra 550B A55B');
+    expect(ultra.members.map(m => m.model_db_id).sort()).toEqual([1, 2, 3, 4, 5, 9]);
+    for (const selector of ['nemotron-3-ultra-550b-a55b', 'nemotron-3-ultra-550b', 'nemotron-3-ultra']) {
+      expect(resolveRequestedIdToMembers(selector, groups)).toContain(9);
+    }
+    expect(groups.some(g => g.canonicalId === 'nemotron-3-ultra-550b')).toBe(false);
+  });
+
+  it('keeps compatibility-only matches in the slug tier even when the curated group is userDefined', () => {
+    const rows = [
+      ...nemotronCatalog(),
+      row(9, 'custom', 'my-ultra', 'My Custom Ultra', 7),
+      row(10, 'other', 'nemotron-3-ultra', 'Other Literal Model', 10),
+    ];
+    const ov: UnifyOverrides = {
+      merges: [{ into: 'Nemotron 3 Ultra 550B', keys: ['custom:my-ultra'] }],
+      splits: [],
+    };
+    const groups = groupRows(rows, ov);
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra.userDefined).toBe(true);
+
+    const tiered = resolveRequestedIdToTieredMembers('nemotron-3-ultra', groups)!;
+    const demoted = demotedMemberIds(tiered);
+
+    expect(tiered[0]).toEqual({ modelDbId: 10, tier: 'literal' });
+    expect(demoted.has(10)).toBe(false);
+    for (const id of [1, 2, 3, 4, 5, 9]) {
+      expect(demoted.has(id)).toBe(true);
+    }
+  });
 });
