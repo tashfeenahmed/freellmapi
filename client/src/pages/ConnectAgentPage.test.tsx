@@ -43,7 +43,7 @@ it('shows the code and the client, and approves only on click', async () => {
   expect(api).toHaveBeenCalledTimes(1)
 
   await click('Approve')
-  expect(api).toHaveBeenLastCalledWith('/api/agent-link/r1/approve', { method: 'POST' })
+  expect(api).toHaveBeenCalledWith('/api/agent-link/r1/approve', { method: 'POST' })
   expect(container.textContent).toContain('Connected.')
 })
 
@@ -64,4 +64,13 @@ it('says so when the request expired or is missing', async () => {
   await mount('/connect')
   expect(container.textContent).toContain('expired')
   expect(api).not.toHaveBeenCalled()
+})
+
+it.each([[false, true], [true, false]])('after approval, with hasKey %s, shows the Premium line: %s', async (hasKey, shown) => {
+  api.mockImplementation(async (path: string) => (path === '/api/premium'
+    ? { hasKey, license: null, siteUrl: 'https://freellmapi.co' }
+    : { code: 'ABCD-2345', client: 'x', status: 'approved' }) as never)
+  await mount('/connect?request=r1')
+  expect(container.textContent).toContain('Connected.')
+  expect(container.querySelector('a[href^="https://freellmapi.co/pricing"]') !== null).toBe(shown)
 })

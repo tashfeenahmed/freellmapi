@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applySetup } from '../index.js';
@@ -132,7 +133,8 @@ describe('protocol', () => {
     const done = serve({ url: router.root, applySetup, system }, input, output);
     input.end('{"jsonrpc":"2.0","method":"notifications/initialized"}\nnot json\n{"jsonrpc":"2.0","id":7,"method":"ping"}\n{"jsonrpc":"2.0","id":8,"method":"nope"}\n');
     await done;
-    const lines = String(output.read()).trim().split('\n').map(line => JSON.parse(line));
+    output.end();
+    const lines = (await text(output)).trim().split('\n').map(line => JSON.parse(line));
     expect(lines.map(line => [line.id, line.error?.code])).toEqual([[null, -32700], [7, undefined], [8, -32601]]);
   });
 

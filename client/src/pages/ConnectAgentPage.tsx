@@ -5,6 +5,7 @@ import { Bot, CircleCheck, CircleX } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePremium } from '@/hooks/use-premium'
 import { useI18n } from '@/i18n'
 
 interface LinkView {
@@ -52,9 +53,12 @@ export default function ConnectAgentPage() {
               {done === 'approved' ? t('agentLink.approved') : done === 'denied' ? t('agentLink.denied') : t('agentLink.expired')}
             </h1>
             {done === 'approved' && (
-              <Link to="/keys" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-6' })}>
-                {t('keys.pageTitle')}
-              </Link>
+              <>
+                <Link to="/keys" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-6' })}>
+                  {t('keys.pageTitle')}
+                </Link>
+                <PremiumNote />
+              </>
             )}
           </>
         ) : isPending || !data ? (
@@ -75,5 +79,26 @@ export default function ConnectAgentPage() {
         )}
       </div>
     </div>
+  )
+}
+
+// One quiet line once the agent is connected. Only shown when the router is
+// known not to have Premium, so it never appears while that is still loading.
+function PremiumNote() {
+  const { t } = useI18n()
+  const { data } = usePremium()
+  if (!data || data.hasKey) return null
+  return (
+    <p className="mt-8 text-xs text-muted-foreground">
+      {t('premium.upsellDescription')}{' '}
+      <a
+        href={`${data.siteUrl}/pricing?utm_source=dashboard&utm_medium=connect_agent&utm_campaign=premium`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-foreground underline underline-offset-4"
+      >
+        {t('premium.goPremium')}
+      </a>
+    </p>
   )
 }
