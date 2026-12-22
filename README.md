@@ -1,8 +1,8 @@
 <div align="center">
 
-# FreeLLMAPI
+# FreeLLMAPI — Free LLM API Router
 
-**10.1 billion tokens per month.  87 free LLM providers. 1,313 free model endpoints. One OpenAI-compatible endpoint.**
+**Free AI API gateway: 10.1 billion free tokens per month. 87 free LLM providers. 1,313 free model endpoints. One OpenAI- & Anthropic-compatible `/v1` API.**
 
 Aggregate free tiers from dozens of providers, plus custom OpenAI-compatible chat, embedding, image, and audio endpoints, behind a single `/v1` API. Keys are stored encrypted. A router picks the best available model for each request, falls over to the next provider when one is rate-limited, and tracks per-key usage so you stay under every free-tier cap.
 
@@ -40,15 +40,23 @@ Your router updates its own model catalog from a signed feed: new free models, q
 
 This fork builds on upstream [tashfeenahmed/freellmapi](https://github.com/tashfeenahmed/freellmapi) and adds installable app builds for both **PC** and **mobile**:
 
-- **Android/mobile app (on-device router):** runs the local FreeLLMAPI router directly on your Android device (embedded Node.js runtime + local WebView dashboard), with optional remote `/v1` hosting, Android Keystore-backed local encryption key storage, and a foreground service.
-- **PC/desktop builds:** Tauri desktop installers for Windows, macOS, and Linux are available from this fork's workflows/releases.
+- **Android/mobile app (on-device router):** runs the local FreeLLMAPI router directly on your Android device (embedded Node.js runtime + SQLite + local WebView dashboard), with optional remote `/v1` hosting, Android Keystore-backed local encryption key storage, and a foreground service.
+- **PC/desktop builds:** Electron desktop installers for Windows (`.exe`), macOS (`.dmg`), and Linux (`AppImage`, `.deb`, `.rpm`) built cleanly on GitHub CI.
 - **Mobile + PC builds available on this fork:** download from [GitHub Releases](https://github.com/Zcross091/freellmapi-free-api/releases) (tagged builds) or [GitHub Actions artifacts](https://github.com/Zcross091/freellmapi-free-api/actions) (`Android release` for the APK, `Desktop release` for desktop installers).
 
-### Demo video
+### Launch Video — FreeLLMAPI v2.0.3 (Android + Desktop)
 
-<video src="assets/brag-launch.mp4" autoplay loop muted playsinline controls width="100%"></video>
+<p align="center">
+  <video src="assets/brag-launch.mp4" poster="assets/brag-launch.jpg" autoplay loop muted playsinline controls width="100%"></video>
+</p>
 
-> GitHub README may not autoplay on scroll; the looping MP4 is also available as `assets/brag-launch.gif`.
+<p align="center">
+  <a href="assets/brag-launch.mp4">
+    <img src="assets/brag-launch.jpg" alt="FreeLLMAPI v2.0.3 free LLM API router running on Android APK and Windows, macOS, Linux Desktop" width="100%" />
+  </a>
+</p>
+
+> Watch [`assets/brag-launch.mp4`](assets/brag-launch.mp4) (poster: [`assets/brag-launch.jpg`](assets/brag-launch.jpg)) or view the looping fallback [`assets/brag-launch.gif`](assets/brag-launch.gif) on clients that do not autoplay `<video>`.
 
 ## Contents
 
@@ -593,6 +601,20 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/mugursan"><img src="https://images.weserv.nl/?url=github.com/mugursan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mugursan" /></a>
 <a href="https://github.com/HazemKhaled"><img src="https://images.weserv.nl/?url=github.com/HazemKhaled.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@HazemKhaled" /></a>
 <a href="https://github.com/lesbekm"><img src="https://images.weserv.nl/?url=github.com/lesbekm.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@lesbekm" /></a>
+
+## FAQ — Free LLM API & Self-Hosting
+
+**What is FreeLLMAPI?**
+FreeLLMAPI is an open-source, self-hosted **free LLM API router** that combines free tiers from **87 AI providers** and **1,313 free model endpoints** (~10.1 billion free tokens/month) behind one OpenAI-compatible (`/v1/chat/completions`, `/v1/responses`, `/v1/embeddings`, `/v1/images/generations`) and Anthropic-compatible (`/v1/messages`) endpoint.
+
+**Is FreeLLMAPI a free OpenAI API alternative for coding agents?**
+Yes. You can point **Claude Code**, **Codex CLI**, **Gemini CLI**, **Continue**, and any OpenAI-compatible SDK to `http://localhost:3001/v1` (or run `npx freellmapi launch`). When one provider hits a rate limit (`429`), the router automatically fails over to another healthy free-tier provider.
+
+**Can I run FreeLLMAPI on Android or Windows/macOS/Linux without Docker?**
+Yes. This fork publishes both an **on-device Android APK** (embedded Node.js + SQLite + Keystore) and **Desktop installers** for Windows, macOS, and Linux directly from GitHub CI on the [Releases page](https://github.com/Zcross091/freellmapi-free-api/releases).
+
+**Are my upstream provider API keys safe?**
+Keys are stored encrypted locally (and backed by Android Keystore on mobile). Requests go directly from your device/self-hosted instance to the upstream providers you configure.
 
 ## Disclaimer
 
