@@ -10,8 +10,19 @@ android {
         applicationId "com.freellmapi.app"
         minSdk 24
         targetSdk 35
-        versionCode 20002
-        versionName "2.0.2"
+        versionCode 20003
+        versionName "2.0.3"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags "-std=c++17"
+                arguments "-DANDROID_STL=c++_shared"
+            }
+        }
     }
 
     buildTypes {
@@ -26,4 +37,43 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ["../.deps-cache/nodejs-mobile/bin"]
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
+
+def prepareAndroidRuntime = tasks.register("prepareAndroidRuntime") {
+    group = "build"
+    description = "Prepares native Android Node/SQLite deps and stages server + client runtime assets."
+    doLast {
+        def nodeExe = org.gradle.internal.os.OperatingSystem.current().isWindows() ? "node.exe" : "node"
+        def prepareScript = rootProject.file("scripts/prepare-deps.mjs").absolutePath
+        def stageScript = rootProject.file("scripts/stage-runtime.mjs").absolutePath
+        exec {
+            workingDir rootDir.parentFile
+            commandLine nodeExe, prepareScript
+        }
+        exec {
+            workingDir rootDir.parentFile
+            commandLine nodeExe, stageScript
+        }
+    }
+}
+
+preBuild.dependsOn(prepareAndroidRuntime)

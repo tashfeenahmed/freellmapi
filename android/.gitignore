@@ -1,4 +1,7 @@
 .gradle/
 build/
 app/build/
+app/.cxx/
 local.properties
+.deps-cache/
+app/src/main/assets/freellmapi/

@@ -375,9 +375,11 @@ function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuGroup>
-                  {navItems.map((item) => {
-                    const menu = navMenus[item.to]
-                    return menu ? (
+                  {navItems
+                    .filter((item) => !mobileNavItems.some((m) => m.to === item.to || m.to.startsWith(`${item.to}/`)))
+                    .map((item) => {
+                      const menu = navMenus[item.to]
+                      return menu ? (
                       <DropdownMenuSub key={item.to}>
                         <DropdownMenuSubTrigger
                           className={menu.isActive(location.pathname) ? 'bg-accent text-accent-foreground font-medium' : undefined}

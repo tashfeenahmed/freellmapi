@@ -32,6 +32,14 @@ jobs:
           # published; install the needed packages explicitly below.
           packages: ""
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: Install Android SDK components
         shell: bash
         run: |
@@ -39,7 +47,9 @@ jobs:
           sdkmanager \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0"
+            "build-tools;35.0.0" \
+            "cmake;3.22.1" \
+            "ndk;27.0.12077973"
 
       - name: Verify Android version matches tag
         if: startsWith(github.ref, 'refs/tags/')
