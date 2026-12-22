@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "暫停至 {time}",
     "keyPaused": "因免費額度暫停",
     "groupPaused": "{count} 個已暫停"
+  },
+  "agentLink": {
+    "title": "連接代理程式",
+    "body": "這台電腦上的 {client} 想使用您的 FreeLLMAPI 路由器。",
+    "code": "請確認您的代理程式顯示相同的代碼：",
+    "access": "核准後，它會取得您的統一 API 金鑰，並開啟 MCP 伺服器。它無法查看您的供應商金鑰。",
+    "approve": "核准",
+    "deny": "拒絕",
+    "approved": "已連接。請返回您的代理程式繼續操作。",
+    "denied": "已拒絕請求。未分享任何內容。",
+    "expired": "此請求已過期或已被使用。請讓您的代理程式重新連接。"
   }
 }

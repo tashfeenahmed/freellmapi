@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "În pauză până la {time}",
     "keyPaused": "În pauză (limite gratuite)",
     "groupPaused": "{count} în pauză"
+  },
+  "agentLink": {
+    "title": "Conectează un agent",
+    "body": "{client} de pe acest computer vrea să folosească routerul tău FreeLLMAPI.",
+    "code": "Verifică dacă agentul tău afișează același cod:",
+    "access": "Prin aprobare primește cheia ta API unificată, iar serverul MCP este pornit. Nu poate vedea cheile furnizorilor tăi.",
+    "approve": "Aprobă",
+    "deny": "Refuză",
+    "approved": "Conectat. Revino la agentul tău pentru a continua.",
+    "denied": "Cerere refuzată. Nu s-a partajat nimic.",
+    "expired": "Această cerere a expirat sau a fost deja folosită. Cere agentului să se conecteze din nou."
   }
 }

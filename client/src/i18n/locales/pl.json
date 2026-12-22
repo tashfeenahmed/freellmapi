@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Wstrzymany do {time}",
     "keyPaused": "Wstrzymany przez limity",
     "groupPaused": "{count} wstrzymane"
+  },
+  "agentLink": {
+    "title": "Połącz agenta",
+    "body": "{client} na tym komputerze chce korzystać z Twojego routera FreeLLMAPI.",
+    "code": "Sprawdź, czy Twój agent pokazuje ten sam kod:",
+    "access": "Po zatwierdzeniu otrzyma Twój ujednolicony klucz API, a serwer MCP zostanie włączony. Nie widzi Twoich kluczy dostawców.",
+    "approve": "Zatwierdź",
+    "deny": "Odrzuć",
+    "approved": "Połączono. Wróć do swojego agenta, aby kontynuować.",
+    "denied": "Prośba odrzucona. Nic nie zostało udostępnione.",
+    "expired": "Ta prośba wygasła lub została już użyta. Poproś agenta o ponowne połączenie."
   }
 }

@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Gepauzeerd tot {time}",
     "keyPaused": "Gepauzeerd door gratis limieten",
     "groupPaused": "{count} gepauzeerd"
+  },
+  "agentLink": {
+    "title": "Een agent verbinden",
+    "body": "{client} op deze computer wil je FreeLLMAPI-router gebruiken.",
+    "code": "Controleer of je agent dezelfde code toont:",
+    "access": "Na goedkeuring krijgt deze je uniforme API-sleutel en wordt de MCP-server ingeschakeld. Je providersleutels zijn niet zichtbaar.",
+    "approve": "Goedkeuren",
+    "deny": "Weigeren",
+    "approved": "Verbonden. Ga terug naar je agent om verder te gaan.",
+    "denied": "Verzoek geweigerd. Er is niets gedeeld.",
+    "expired": "Dit verzoek is verlopen of al gebruikt. Vraag je agent om opnieuw te verbinden."
   }
 }

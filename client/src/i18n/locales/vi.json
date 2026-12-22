@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Tạm dừng đến {time}",
     "keyPaused": "Tạm dừng do giới hạn miễn phí",
     "groupPaused": "{count} tạm dừng"
+  },
+  "agentLink": {
+    "title": "Kết nối tác nhân",
+    "body": "{client} trên máy tính này muốn dùng bộ định tuyến FreeLLMAPI của bạn.",
+    "code": "Kiểm tra xem tác nhân của bạn có hiển thị cùng mã này không:",
+    "access": "Khi chấp thuận, tác nhân nhận khóa API hợp nhất của bạn và máy chủ MCP được bật. Tác nhân không thể xem khóa nhà cung cấp của bạn.",
+    "approve": "Chấp thuận",
+    "deny": "Từ chối",
+    "approved": "Đã kết nối. Quay lại tác nhân của bạn để tiếp tục.",
+    "denied": "Đã từ chối yêu cầu. Không có gì được chia sẻ.",
+    "expired": "Yêu cầu này đã hết hạn hoặc đã được dùng. Hãy yêu cầu tác nhân kết nối lại."
   }
 }

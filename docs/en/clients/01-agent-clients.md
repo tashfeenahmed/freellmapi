@@ -573,6 +573,9 @@ telemetry.
 
 ## MCP server
 
+> To let an agent install and set up FreeLLMAPI for you, use the
+> [setup MCP server](03-setup-mcp.md). This section is about the router's own `/mcp` endpoint.
+
 On top of the OpenAI-compatible API, the router is an **MCP server**: agents can ask a
 FreeLLMAPI model to perform a text task and introspect the gateway mid-session (usable
 models and the params each one honors, provider health, usage and cache stats, routing

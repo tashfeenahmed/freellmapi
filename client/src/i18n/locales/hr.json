@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Pauzirano do {time}",
     "keyPaused": "Pauzirano zbog ograničenja",
     "groupPaused": "{count} pauzirano"
+  },
+  "agentLink": {
+    "title": "Povežite agenta",
+    "body": "{client} na ovom računalu želi koristiti vaš usmjerivač FreeLLMAPI.",
+    "code": "Provjerite prikazuje li vaš agent isti kod:",
+    "access": "Odobrenjem dobiva vaš jedinstveni API ključ i uključuje se MCP poslužitelj. Ne može vidjeti vaše ključeve pružatelja.",
+    "approve": "Odobri",
+    "deny": "Odbij",
+    "approved": "Povezano. Vratite se svom agentu za nastavak.",
+    "denied": "Zahtjev je odbijen. Ništa nije podijeljeno.",
+    "expired": "Ovaj je zahtjev istekao ili je već iskorišten. Zamolite agenta da se ponovno poveže."
   }
 }

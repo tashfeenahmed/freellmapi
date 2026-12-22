@@ -21,8 +21,15 @@ export interface ResolvedModel {
 
 export class UnknownModelError extends Error {}
 
+/** A token count from the catalog, or undefined when it is not one. The values
+ *  are written into YAML and TOML files unquoted, so a gateway that sent text
+ *  here could otherwise add its own lines to them. */
+export function tokenCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
 export function contextWindowOf(model: CatalogModel): number | undefined {
-  return model.context_window ?? model.context_length ?? undefined;
+  return tokenCount(model.context_window) ?? tokenCount(model.context_length);
 }
 
 /**
@@ -35,7 +42,7 @@ export function contextWindowOf(model: CatalogModel): number | undefined {
  */
 export function chosenContextWindow(model: CatalogModel, choice?: ContextWindowChoice): number | undefined {
   if (typeof choice === 'number') return choice;
-  if (choice === 'max') return model.max_context_window ?? contextWindowOf(model);
+  if (choice === 'max') return tokenCount(model.max_context_window) ?? contextWindowOf(model);
   return contextWindowOf(model);
 }
 

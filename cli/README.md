@@ -11,6 +11,20 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <your-key>
 No install step, no account. The unified API key comes from your FreeLLMAPI
 dashboard (or the tray popover in the desktop app).
 
+## Let your agent set it up (MCP)
+
+`npx -y freellmapi mcp` is an MCP server that installs FreeLLMAPI, links your agent to it, helps
+you add free provider keys, tests them, and then sends tasks to free models. It works before the
+router is installed.
+
+```bash
+claude mcp add --scope user freellmapi -- npx -y freellmapi mcp
+codex mcp add freellmapi -- npx -y freellmapi mcp
+```
+
+Then say "Set up FreeLLMAPI for me". Your keys never go into the chat.
+[Other agents, all tools and security →](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/03-setup-mcp.md)
+
 ## Commands
 
 | Command | Tool |
@@ -40,6 +54,8 @@ dashboard (or the tray popover in the desktop app).
 | `setup-generic` | Any OpenAI-compatible client |
 | `launch` | Run Claude Code with credentials injected into the child process |
 | `launch-codex` | Run Codex the same way |
+| `mcp` | The setup MCP server, started by your agent |
+| `mcp-login` | Save the unified key for the MCP server (remote or older routers) |
 | `list` | Print the supported tools and their base URLs |
 | `keys` | Add, list, remove, or test provider keys (`keys --help`) |
 

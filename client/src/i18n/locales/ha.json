@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Dakatarwa har {time}",
     "keyPaused": "An dakatar da iyakar kyauta",
     "groupPaused": "{count} an dakatar"
+  },
+  "agentLink": {
+    "title": "Haɗa wakili",
+    "body": "{client} a wannan kwamfuta yana son amfani da na'urar FreeLLMAPI ɗinka.",
+    "code": "Tabbatar wakilinka yana nuna lamba iri ɗaya:",
+    "access": "Amincewa tana ba shi maɓallin API ɗinka na bai ɗaya kuma tana kunna sabar MCP. Ba zai iya ganin maɓallan masu samarwa ba.",
+    "approve": "Amince",
+    "deny": "Ƙi",
+    "approved": "An haɗa. Koma wurin wakilinka don ci gaba.",
+    "denied": "An ƙi buƙatar. Ba a raba komai ba.",
+    "expired": "Wannan buƙata ta ƙare ko an riga an yi amfani da ita. Ka ce wa wakilinka ya sake haɗawa."
   }
 }

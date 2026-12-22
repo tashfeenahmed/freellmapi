@@ -6,14 +6,15 @@ import process from 'node:process';
 import spawn from 'cross-spawn';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { applyGeneratedFiles, printDryRunDiff } from './config-files.js';
+import { applyGeneratedFiles, printDryRunDiff, type ApplyResult } from './config-files.js';
 import { detectChatGptClient } from './detect.js';
 import { getTool, tools } from './tools.js';
 import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from './opencode-credential.js';
 import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
-import { keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
-import type { CatalogModel, ContextWindowChoice, GenerateContext } from './types.js';
+import { gatewayRoot, keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
+import { saveGatewayKey } from './mcp/state.js';
+import type { CatalogModel, ContextWindowChoice, GenerateContext, ToolDefinition } from './types.js';
 
 interface CliOptions extends KeyCommandOptions {
   apiKey?: string;
@@ -335,6 +336,8 @@ function help(): string {
     '                    (both launch commands pass other arguments to the agent;',
     '                    put them after -- to pass a flag this CLI also uses, e.g. --model)',
     '  list              List supported coding agents',
+    '  mcp               Run the setup MCP server: your agent installs, links and tests FreeLLMAPI',
+    '  mcp-login         Save the unified API key for the MCP server (remote or older routers)',
     '  keys              Add, list, remove, or test provider keys (keys --help)',
     '',
     'Environment:',
@@ -342,16 +345,28 @@ function help(): string {
   ].join('\n');
 }
 
-async function setup(command: string, options: CliOptions): Promise<void> {
+export interface SetupResult {
+  tool: ToolDefinition;
+  files: ApplyResult[];
+  notes: string[];
+}
+
+/** Everything `setup-*` does except printing, so the MCP server (whose stdout
+ *  is the protocol) can run it too. */
+export async function applySetup(
+  command: string,
+  options: Pick<CliOptions, 'url' | 'profile' | 'model' | 'dryRun' | 'contextWindow'>,
+  apiKey: string,
+  warn?: (message: string) => void,
+): Promise<SetupResult> {
   const tool = getTool(command.replace(/^setup-/, ''));
   if (!tool) throw new Error(`Unknown setup command '${command}'`);
-  const apiKey = options.apiKey ?? await promptForKey();
   const rosters = await catalogs(options.url, apiKey);
   // --model was parsed but never reached the generators, so `setup-x --model y`
   // silently wrote whatever primaryModel() preferred. Validate it against the
   // unfiltered catalog (so an out-of-quota model is not reported as a typo)
   // and thread it through.
-  const requestedModelId = resolvePinnedModel(options.model, rosters)?.id;
+  const requestedModelId = resolvePinnedModel(options.model, rosters, warn)?.id;
   const context: GenerateContext = {
     url: rootUrl(options.url),
     apiKey,
@@ -365,23 +380,10 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     codexHome: process.env.CODEX_HOME || undefined,
   };
   const generation = tool.generate(context);
+  if (generation.files.length === 0) return { tool, files: [], notes: generation.notes };
 
-  if (generation.files.length === 0) {
-    for (const note of generation.notes) process.stdout.write(`${note}\n`);
-    return;
-  }
-
-  const results = applyGeneratedFiles(generation.files, options.dryRun);
-  for (const result of results) {
-    if (options.dryRun && result.changed) {
-      process.stdout.write(`${printDryRunDiff(result)}\n`);
-    } else if (result.changed) {
-      process.stdout.write(`Updated ${result.path}\n`);
-      if (result.backupPath) process.stdout.write(`Backup: ${result.backupPath}\n`);
-    } else {
-      process.stdout.write(`Unchanged ${result.path}\n`);
-    }
-  }
+  const files = applyGeneratedFiles(generation.files, options.dryRun);
+  const notes = [...generation.notes];
   if (tool.id === 'opencode' && !options.dryRun) {
     // A named profile is its own provider id; its run must not rewrite the
     // default provider's stored key.
@@ -394,9 +396,41 @@ async function setup(command: string, options: CliOptions): Promise<void> {
       await nodeSqliteOpener(),
       providerId,
     ));
-    if (note) process.stdout.write(`${note}\n`);
+    if (note) notes.unshift(note);
   }
-  for (const note of generation.notes) process.stdout.write(`\n${note}\n`);
+  return { tool, files, notes };
+}
+
+async function setup(command: string, options: CliOptions): Promise<void> {
+  if (!getTool(command.replace(/^setup-/, ''))) throw new Error(`Unknown setup command '${command}'`);
+  const apiKey = options.apiKey ?? await promptForKey();
+  const { files, notes } = await applySetup(command, options, apiKey);
+  if (files.length === 0) {
+    for (const note of notes) process.stdout.write(`${note}\n`);
+    return;
+  }
+  for (const result of files) {
+    if (options.dryRun && result.changed) {
+      process.stdout.write(`${printDryRunDiff(result)}\n`);
+    } else if (result.changed) {
+      process.stdout.write(`Updated ${result.path}\n`);
+      if (result.backupPath) process.stdout.write(`Backup: ${result.backupPath}\n`);
+    } else {
+      process.stdout.write(`Unchanged ${result.path}\n`);
+    }
+  }
+  for (const note of notes) process.stdout.write(`\n${note}\n`);
+}
+
+/** Save the unified key for the MCP server, typed in the user's own terminal.
+ *  The way in for routers on another computer or too old to approve a link. */
+async function mcpLogin(options: CliOptions): Promise<number> {
+  const root = gatewayRoot(options.url);
+  const apiKey = options.apiKey ?? await promptForKey();
+  await catalog(root, apiKey, false);
+  const file = saveGatewayKey(root, apiKey);
+  process.stdout.write(`Linked to ${root}. The key is saved in ${file}, readable only by you.\n`);
+  return 0;
 }
 
 // Runs an interactive child with inherited stdio. SIGINT is ignored in the
@@ -591,6 +625,19 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     return 0;
   }
   if (command === 'doctor') return runDoctor(options);
+  if (command === 'mcp-login') return mcpLogin(options);
+  if (command === 'mcp') {
+    // Loaded only here: no other command needs it.
+    const { runMcpServer } = await import('./mcp/server.js');
+    await runMcpServer({
+      // Only a URL the user gave; the default is a guess the server makes itself.
+      url: own.some(arg => arg.split('=', 1)[0] === '--url') || process.env.FREELLMAPI_URL ? options.url : undefined,
+      apiKey: options.apiKey,
+      applySetup,
+    });
+    // A tool may still hold a request open; the client has already left.
+    process.exit(0);
+  }
   if (command === 'launch') return launchClaude(options);
   if (command === 'launch-codex') return launchCodex(options);
   throw new Error(`Unknown command '${command}'\n\n${help()}`);

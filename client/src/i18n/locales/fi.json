@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Tauolla klo {time} asti",
     "keyPaused": "Tauolla kiintiön vuoksi",
     "groupPaused": "{count} tauolla"
+  },
+  "agentLink": {
+    "title": "Yhdistä agentti",
+    "body": "{client} tällä tietokoneella haluaa käyttää FreeLLMAPI-reititintäsi.",
+    "code": "Tarkista, että agenttisi näyttää saman koodin:",
+    "access": "Hyväksyminen antaa sille yhtenäisen API-avaimesi ja kytkee MCP-palvelimen päälle. Se ei näe palveluntarjoajien avaimiasi.",
+    "approve": "Hyväksy",
+    "deny": "Hylkää",
+    "approved": "Yhdistetty. Palaa agenttiisi jatkaaksesi.",
+    "denied": "Pyyntö hylättiin. Mitään ei jaettu.",
+    "expired": "Tämä pyyntö on vanhentunut tai jo käytetty. Pyydä agenttiasi yhdistämään uudelleen."
   }
 }

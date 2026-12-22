@@ -1523,5 +1523,16 @@
     "keyPausedUntil": "Dijeda hingga {time}",
     "keyPaused": "Dijeda karena batas gratis",
     "groupPaused": "{count} dijeda"
+  },
+  "agentLink": {
+    "title": "Hubungkan agen",
+    "body": "{client} di komputer ini ingin menggunakan router FreeLLMAPI Anda.",
+    "code": "Pastikan agen Anda menampilkan kode yang sama:",
+    "access": "Jika disetujui, agen menerima kunci API terpadu Anda dan server MCP diaktifkan. Agen tidak dapat melihat kunci penyedia Anda.",
+    "approve": "Setujui",
+    "deny": "Tolak",
+    "approved": "Terhubung. Kembali ke agen Anda untuk melanjutkan.",
+    "denied": "Permintaan ditolak. Tidak ada yang dibagikan.",
+    "expired": "Permintaan ini kedaluwarsa atau sudah digunakan. Minta agen Anda untuk menghubungkan lagi."
   }
 }
