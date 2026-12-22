@@ -182,13 +182,16 @@ const updateKeySchema = z.object({
   // Monthly budget caps (#1158): 0 clears the cap (unlimited).
   monthlyRequestCap: z.number().int().min(0).max(1_000_000_000).optional(),
   monthlyTokenCap: z.number().int().min(0).max(1_000_000_000_000).optional(),
+  // Provider-wide daily caps (#2307): optional per-key override (0 = use env/default).
+  dailyRequestCap: z.number().int().min(0).max(1_000_000_000).optional(),
+  dailyTokenCap: z.number().int().min(0).max(1_000_000_000_000).optional(),
   // Custom-endpoint group label (#1176): '' clears it back to the single
   // "Custom" group; absent leaves it unchanged. Applies to the whole endpoint.
   groupLabel: z.string().trim().max(80).optional(),
   // An absent credential leaves the encrypted key untouched.
   key: z.string().trim().min(1).optional(),
-}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.groupLabel !== undefined, {
-  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap or groupLabel must be provided',
+}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.groupLabel !== undefined, {
+  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap or groupLabel must be provided',
 });
 
 const importKeySchema = z.object({
@@ -541,6 +544,8 @@ keysRouter.get('/', (_req: Request, res: Response) => {
         tokens: monthlyUsage.tokens,
         resetsAt: nextMonthResetAt(),
       },
+      dailyRequestCap: Number(row.daily_request_cap ?? 0),
+      dailyTokenCap: Number(row.daily_token_cap ?? 0),
       status: row.status,
       enabled: row.enabled === 1,
       // `keyOptional`: the platform works with or without a key (Kilo, OVH,
@@ -1997,7 +2002,7 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, groupLabel } = parsed.data;
+  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel } = parsed.data;
 
   // A per-key proxy sees every request this key makes. Pointing a STORED key
   // at a new proxy needs the password, like reading the key does: a stolen
@@ -2098,6 +2103,15 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
   if (monthlyTokenCap !== undefined) {
     updates.push('monthly_token_cap = ?');
     values.push(monthlyTokenCap);
+  }
+  // Provider-wide daily caps (#2307): 0 = no per-key override (use env/default).
+  if (dailyRequestCap !== undefined) {
+    updates.push('daily_request_cap = ?');
+    values.push(dailyRequestCap);
+  }
+  if (dailyTokenCap !== undefined) {
+    updates.push('daily_token_cap = ?');
+    values.push(dailyTokenCap);
   }
   // Custom-endpoint group label (#1176) is written below, across the
   // endpoint's whole key pool rather than this one row.
