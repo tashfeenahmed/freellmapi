@@ -453,6 +453,7 @@ export const platformColors: Record<string, string> = {
   speechflow:  '#2563eb',
   cloudinary:  '#3448c5',
   nyckel:      '#047857',
+  apiverve:    '#5657ce',
   sttai:       '#2563eb',
   meldport:    '#256381',
   rime:        '#e96847',

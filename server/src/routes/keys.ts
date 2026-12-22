@@ -85,6 +85,7 @@ const PLATFORMS = [
   'speechflow',
   'cloudinary',
   'nyckel',
+  'apiverve',
   'sttai',
   'meldport',
   '60db',

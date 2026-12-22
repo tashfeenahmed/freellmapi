@@ -61,7 +61,7 @@ decisionsRouter.post('/models/:id/test', async (req: Request, res: Response) => 
   }
   const started = Date.now();
   try {
-    const probe = target.platform === 'nyckel' ? {
+    const probe = target.platform === 'nyckel' || target.platform === 'apiverve' ? {
       state: 'This camera is excellent!',
       questions: { answer: { type: 'choice' as const, instructions: 'Classify sentiment', criteria: { positive: null, negative: null, neutral: null } } },
     } : TEST_DECISION;
