@@ -30,7 +30,7 @@ import {
   observedSpeedRank, TIMEOUT_LATENCY_CAP_MS,
   type HeadroomThresholds,
 } from './scoring.js';
-import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure } from '../lib/error-classify.js';
+import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure, isContextTooLargeError } from '../lib/error-classify.js';
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
 import { applyModelWeightOverride, getModelWeightOverrides } from './model-weight-overrides.js';
@@ -595,10 +595,17 @@ export function setProviderMomentAttribution(enabled: boolean): void {
 //                       failure window unconditionally (#2271), and the stats
 //                       cache keeps them out of the MODEL's reliability while
 //                       still counting them against the key.
+//   'request_size'    — the request was too big for the model
+//                       (context_too_large, a byte cap; #2520). The model
+//                       never read the prompt, so the stats cache keeps
+//                       these out of the model's AND the key's reliability.
+//                       The context gate already routes later requests of
+//                       that size elsewhere.
 //   'provider_moment' — only with the #1347 switch on.
 //   null              — everything else.
 export function failureAttributionFor(err: any): string | null {
   if (isKeyScopedFailure(err)) return 'key_scoped';
+  if (isContextTooLargeError(err)) return 'request_size';
   if (!isProviderMomentAttributionEnabled()) return null;
   return isProviderMomentFailure(err) ? 'provider_moment' : null;
 }
@@ -1006,6 +1013,7 @@ export function refreshStatsCache(db: Db, force = false): void {
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
       SUM(CASE WHEN status <> 'success' AND failure_attribution = 'key_scoped' THEN 1 ELSE 0 END) AS key_scoped,
+      SUM(CASE WHEN status <> 'success' AND failure_attribution = 'request_size' THEN 1 ELSE 0 END) AS request_size,
       SUM(CASE WHEN status = 'success' THEN output_tokens ELSE 0 END) AS succ_out,
       SUM(CASE WHEN status = 'success' THEN latency_ms ELSE 0 END) AS succ_lat,
       SUM(CASE WHEN status = 'success' AND ttfb_ms IS NOT NULL THEN ttfb_ms ELSE 0 END) AS succ_ttfb_sum,
@@ -1017,7 +1025,7 @@ export function refreshStatsCache(db: Db, force = false): void {
     GROUP BY platform, model_id, key_id, age_days
   `).all(since) as Array<{
     platform: string; model_id: string; key_id: number | null; age_days: number; total: number; successes: number;
-    key_scoped: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
+    key_scoped: number; request_size: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
     timeouts: number; timeout_lat: number;
   }>;
 
@@ -1033,10 +1041,12 @@ export function refreshStatsCache(db: Db, force = false): void {
   interface Acc { wSucc: number; wFail: number; wOut: number; wLat: number; wTtfbSum: number; wTtfbCnt: number; wTimeouts: number }
   const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
   // keyLevel: the per-key aggregate also counts key-scoped failures; the
-  // per-model one does not (they say nothing about the model).
+  // per-model one does not (they say nothing about the model). Size
+  // rejections (#2520) count in neither: they say nothing about the model or
+  // the key, only that the request was too big.
   const addBucket = (a: Acc, w: number, b: (typeof buckets)[number], keyLevel: boolean): void => {
     a.wSucc += w * b.successes;
-    a.wFail += w * (b.total - b.successes - (keyLevel ? 0 : b.key_scoped));
+    a.wFail += w * (b.total - b.successes - b.request_size - (keyLevel ? 0 : b.key_scoped));
     a.wOut += w * b.succ_out;
     a.wLat += w * (b.succ_lat + b.timeout_lat);
     a.wTtfbSum += w * (b.succ_ttfb_sum + b.timeout_lat);

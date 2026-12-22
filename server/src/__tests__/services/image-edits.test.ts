@@ -44,6 +44,8 @@ describe('image editing (source image inputs)', () => {
     expect(String(run?.[0])).toBe(CF_URL);
     const form = run?.[1]?.body as FormData;
     expect(form.get('prompt')).toBe('restyle this');
+    // Billed per step: the count the neuron meter charges for is sent.
+    expect(form.get('steps')).toBe('25');
     const in0 = form.get('input_image_0') as Blob, in1 = form.get('input_image_1') as Blob;
     expect(in0).toBeInstanceOf(Blob); expect(in1).toBeInstanceOf(Blob);
     expect(Buffer.from(await in0.arrayBuffer()).toString('base64')).toBe(image);

@@ -10,6 +10,7 @@ import type {
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import type { ExtendedSamplingOptions } from '../lib/sampling-params.js';
 import { proxyFetch } from '../lib/proxy.js';
+import { isReasonlessForbiddenText } from '../lib/error-classify.js';
 import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout.js';
 import { currentUpstreamWatch } from '../lib/upstream-watch.js';
 import { extractThinkTagsFromStream } from '../lib/think-tags.js';
@@ -24,6 +25,9 @@ export interface ProviderHttpError extends Error {
   providerRejection?: 'upstream' | 'request' | 'model';
   /** Explicit daily-window violation from structured upstream quota details. */
   dailyQuotaExhausted?: boolean;
+  /** A 403 whose response gave (or may have given) a reason that the message
+   *  does not show, so it is not a bare "Forbidden". See isBareForbiddenError. */
+  forbiddenReason?: boolean;
 }
 
 /** Upper bound on a provider-supplied back-off. A malformed or hostile
@@ -144,6 +148,32 @@ function safeStringify(value: unknown): string {
   }
 }
 
+/** Read an upstream error body as JSON. A 403 that is not JSON keeps its text
+ *  as `rawText`: a plain-text reason or an edge block page (WAF, bot challenge)
+ *  would otherwise collapse to the status text and pass for a bare 403. */
+export async function readErrorBody(res: Response): Promise<any> {
+  const type = res.headers?.get('content-type');
+  if (res.status !== 403 || !type || type.includes('json')) return res.json().catch(() => ({}));
+  const rawText = await res.text().catch(() => null);
+  if (rawText === null) return {};
+  try { return JSON.parse(rawText); } catch { return { rawText }; }
+}
+
+const FORBIDDEN_REASON_CODE = /model|plan|tier|subscription|region|country|location|quota|limit|content|policy|moderation|waf|captcha|challenge/i;
+
+/** Whether a 403 response explains itself, or could not be read well enough to
+ *  say that it does not. */
+function statesForbiddenReason(res: Response, body: any): boolean {
+  if (res.headers?.get('cf-mitigated')) return true;
+  if (body === null || typeof body !== 'object') return true;
+  const type = res.headers?.get('content-type');
+  if (type && !type.includes('json') && Object.keys(body).length === 0) return true;
+  const e = body.error;
+  const texts = [body.rawText, e, e?.message, e?.detail, body.message, body.msg, body.detail, body.title, body.errors?.[0]?.message];
+  if (texts.some(t => typeof t === 'string' && !isReasonlessForbiddenText(t))) return true;
+  return [e?.code, e?.type, body.code, body.type].some(c => typeof c === 'string' && FORBIDDEN_REASON_CODE.test(c));
+}
+
 /** Build an error for a non-OK upstream response, capturing the status and any
  *  stated back-off. Used by every provider adapter so the proxy can honor a
  *  provider's explicit hint when it sets the cooldown.
@@ -160,6 +190,7 @@ export function providerHttpError(res: Response, message: string, body?: unknown
   err.providerRejection = 'upstream';
   const retryAfterMs = parseRetryAfterMs(res.headers?.get('retry-after')) ?? parseStatedRetryMs(body);
   if (retryAfterMs !== undefined) err.retryAfterMs = retryAfterMs;
+  if (res.status === 403 && statesForbiddenReason(res, body)) err.forbiddenReason = true;
   return err;
 }
 

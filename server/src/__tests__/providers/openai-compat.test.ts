@@ -487,6 +487,43 @@ describe('OpenAICompatProvider', () => {
     expect(result.choices[0].message.content).toBe('the actual answer');
   });
 
+  // #2519: finish_reason 'length' means the budget ran out mid-thought. The
+  // reasoning is a cut-off thinking trace, not an answer: leave content empty
+  // so the route fails over to another model, as streams do.
+  it('does NOT fold reasoning_content when finish_reason is length (cut-off thinking, #2519)', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({
+        id: 'id', object: 'chat.completion', created: 1, model: 'm',
+        choices: [{
+          index: 0,
+          message: { role: 'assistant', content: '', reasoning_content: 'thinking step 1. thinking step 2.' },
+          finish_reason: 'length',
+        }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }),
+    } as any);
+
+    const result = await provider.chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm');
+    const msg = result.choices[0].message as any;
+    expect(msg.content).toBe('');
+    expect(msg.reasoning_content).toBe('thinking step 1. thinking step 2.');
+  });
+
+  it('does NOT fold a bare `reasoning` field when finish_reason is length (#2519)', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({
+        id: 'id', object: 'chat.completion', created: 1, model: 'm',
+        choices: [{ index: 0, message: { role: 'assistant', content: null, reasoning: 'half a thought' }, finish_reason: 'length' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }),
+    } as any);
+
+    const result = await provider.chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm');
+    expect(result.choices[0].message.content ?? '').toBe('');
+  });
+
   it('flattens array content into a string (Mistral magistral style)', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
@@ -1113,6 +1150,22 @@ describe('reasoning: request knob + <think> extraction (P2 #16)', () => {
     const msg = res.choices[0].message as any;
     expect(msg.content).toBe('all reasoning, no answer');
     expect(msg.reasoning_content).toBe('all reasoning, no answer');
+  });
+
+  it('non-streaming: a think-only message cut off by length stays empty (#2519)', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async () => ({
+      ok: true,
+      json: () => Promise.resolve({
+        id: 'x', object: 'chat.completion', created: 1, model: 'm',
+        choices: [{ index: 0, message: { role: 'assistant', content: '<think>cut off mid-thought</think>' }, finish_reason: 'length' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }),
+    }) as any);
+    const p = new OpenAICompatProvider({ platform: 'groq', name: 'T', baseUrl: 'https://x/v1' });
+    const res = await p.chatCompletion('k', [{ role: 'user', content: 'q' }], 'm');
+    const msg = res.choices[0].message as any;
+    expect(msg.content).toBe('');
+    expect(msg.reasoning_content).toBe('cut off mid-thought');
   });
 
   it('non-streaming: tag-free content is untouched', async () => {

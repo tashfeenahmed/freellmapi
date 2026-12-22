@@ -86,7 +86,7 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 | 规则 | 行为 |
 |------|---------|
 | 元数据（名、秩、限额、上下文、能力） | 跟目录走，**除非**用户有显式本地覆盖 |
-| `enabled: false` | **强制禁用**（模型上游已死） |
+| `enabled: false` | 仅当这是新变化时才**禁用**：上一次应用的目录将其列为启用，或未列出该模型。如果上一次目录已将其列为禁用，则保留用户自己的开关选择，重启后也是如此 (#2518) |
 | `enabled: true` | **永不重启用**用户关掉的模型 |
 | 用户建行（`source = 'user'`） | **永不更新、永不删除、永不收养** —— `platform:model_id` 撞车时用户行胜、目录条目跳过 |
 | 用户删过的目录模型 | 经**墓碑**（`catalog_model_tombstones` 表）保持删除 |
@@ -211,7 +211,7 @@ startCatalogSync(scheduler: Scheduler)
 | **版本** | `MIN_CATALOG_VERSION`（日期） | `catalog.version`（日期） |
 | **新模型** | 迁移 PR 加 | 下次目录发布出现 |
 | **限额修正** | 迁移 PR | 从提供方错误学 + 目录更新 |
-| **退役** | 迁移（禁用 + 墓碑） | 目录 `enabled: false` → 强制禁用 |
+| **退役** | 迁移（禁用 + 墓碑） | 目录中新出现的 `enabled: false` → 禁用 |
 | **中继模型** | 不在目录 | 仅自定义端点（用户行） |
 | **回滚保护** | N/A | `version < MIN_CATALOG_VERSION` → 跳过 |
 

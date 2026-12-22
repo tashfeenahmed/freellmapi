@@ -68,7 +68,7 @@ Proves a client's requests reach this gateway: for `claude` and `codex` it resol
 | --- | --- |
 | `--dry-run` | Preview changes without writing; shows diff |
 | `--model <id>` | Pin to a model (resolved against unfiltered catalog) |
-| `--profile <name>` | Named profile (Codex `codex --profile NAME`, Claude `CLAUDE_CONFIG_DIR`) |
+| `--profile <name>` | Named profile. Adds a second FreeLLMAPI entry and leaves your default entry as it is (Codex `codex --profile NAME`, Claude `CLAUDE_CONFIG_DIR`, other tools a `freellmapi-<name>` entry or a separate file) |
 | `--context-window max\|<tokens>` | `setup-claude` and `launch` only. Sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Default: the `context_window` of `auto` (the window most of your models hold). `max`: the `max_context_window` of `auto` (your largest tool-capable model). See [Claude Code compacts near 105k](../troubleshooting/01-common-issues.md#claude-code-compacts-near-105k-tokens) |
 
 ## Related

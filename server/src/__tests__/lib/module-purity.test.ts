@@ -35,6 +35,8 @@ const PURE_MODULES = [
   'budget.ts',
   // Shared by the provider, media and embeddings request paths (#1331).
   'credential.ts',
+  // One empty-turn rule for every chat surface (#2519).
+  'empty-turn.ts',
   'error-classify.ts',
   // Signal handling for the container's PID 1; the server, DB and process are injected.
   'graceful-shutdown.ts',

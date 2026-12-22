@@ -27,11 +27,13 @@ export interface GeneratedFile {
   /** json only: arrays merged item by item instead of replaced whole, keyed by
    *  the array's dotted path. `ownedBy` drops the existing items whose fields
    *  all match it, then appends the patch's items; `union` keeps the existing
-   *  values and appends the patch's missing ones. */
+   *  values and appends the patch's missing ones. `oldKey` reads the existing
+   *  items from under that key when an older format wrapped the array in an
+   *  object. */
   arrays?: Record<string, JsonArrayMerge>;
 }
 
-export type JsonArrayMerge = { ownedBy: Record<string, string> } | { union: true };
+export type JsonArrayMerge = { ownedBy: Record<string, string>; oldKey?: string } | { union: true };
 
 export interface GenerateContext {
   url: string;
@@ -42,6 +44,9 @@ export interface GenerateContext {
   /** An explicit `--model`. Overrides each generator's default-model
    *  heuristic; validated against the unfiltered catalog by the caller. */
   requestedModelId?: string;
+  /** That model's catalog entry when `models` leaves it out because it cannot
+   *  serve right now, so its real context window is still known. */
+  requestedModel?: CatalogModel;
   /** An explicit `--context-window` (Claude Code only). Absent: the model's
    *  advertised context_window, the window most of the pool can hold. */
   contextWindow?: ContextWindowChoice;

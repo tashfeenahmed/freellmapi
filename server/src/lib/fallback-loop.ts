@@ -59,6 +59,7 @@ import {
   isPaymentRequiredError,
   isModelNotFoundError,
   isModelAccessForbiddenError,
+  isBareForbiddenError,
   isAccountSuspendedError,
   isProviderBadRequestError,
   isProviderDegradedError,
@@ -82,7 +83,7 @@ import { noteModelRetirementSignal } from '../services/model-retirement.js';
 import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
 import { customEndpointKeyIds } from '../services/custom-endpoint.js';
-import { newBreaker, recordBreakerFailure } from './guardrails.js';
+import { newBreaker, recordBreakerFailure, getFallbackMaxAttempts, DEFAULT_FALLBACK_MAX_ATTEMPTS } from './guardrails.js';
 import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
 import { logRequest, persistRequestAttempts } from './request-log.js';
 import { withKeyProxy, withModelEgress } from './proxy.js';
@@ -90,8 +91,11 @@ import { runWithUpstreamWatch, type UpstreamStreamWatch } from './upstream-watch
 import { getEndpointTimeBudgetMs } from './ttfb-budget.js';
 import { learnOutputCapFromError, learnedOutputCap } from './output-cap.js';
 
-// Every surface caps failover hops at the same number.
-export const FALLBACK_MAX_RETRIES = 20;
+// Every surface caps failover hops at the same number. The cap itself is
+// operator-tunable (#2494): the fallback_max_attempts setting (then the
+// FALLBACK_MAX_ATTEMPTS env var) overrides this default, validated to
+// [1, 100] in lib/guardrails.ts. This constant remains the default value.
+export const FALLBACK_MAX_RETRIES = DEFAULT_FALLBACK_MAX_ATTEMPTS;
 
 // ── Model-level failure benching ─────────────────────────────────────────────
 // A model that keeps failing upstream (429/5xx/empty-stream/timeout, a 403 for
@@ -198,59 +202,68 @@ function shouldBenchPaymentRequiredAcrossPlatform(route: RouteResult, err: any):
   return isApinexCheckinRequired(route.platform, err) || isSharedWallet402Platform(route.platform);
 }
 
-// ── Empty-wallet streak (#2490) ──────────────────────────────────────────────
+// ── Dead-key streaks: 402 (#2490) and bare 403 (#2429) ───────────────────────
 // A generic 402 benches only the route that failed (#2309): a wallet that is
 // merely low still serves a smaller prompt or a cheaper sibling model. But a
 // wallet that is EMPTY 402s on every model, and per-route benching then walks
 // the key's whole catalog one dead hop at a time (one custom key: 491 x 402 on
-// 380 models in 16.5 h, 0 successes). So count each key's 402s: once one key
-// has KEY_CREDIT_STREAK_MIN_ERRORS of them on at least
-// KEY_CREDIT_STREAK_MIN_MODELS distinct models within KEY_CREDIT_STREAK_WINDOW_MS,
-// with no success on that key in between, bench the key on every model of its
-// platform like an account-level 402. Any success on the key resets the
-// streak, so a key that still serves anything keeps the per-route default.
-// The streak must also span KEY_CREDIT_STREAK_MIN_SPAN_MS: one large request
-// can hop across five expensive models of a low wallet in a second (or a wave
-// of parallel requests can) before a cheap model would have served it, and
-// that burst alone must not bench a working key for a day.
-export const KEY_CREDIT_STREAK_WINDOW_MS = 60 * 60 * 1000;  // sliding window: 1 h
-export const KEY_CREDIT_STREAK_MIN_ERRORS = 5;               // 402s within window
-export const KEY_CREDIT_STREAK_MIN_MODELS = 3;               // distinct models among them
-export const KEY_CREDIT_STREAK_MIN_SPAN_MS = 10 * 60 * 1000; // first to last 402: 10 min
-const keyCreditStreaks = new Map<number, { at: number; modelId: string }[]>(); // key id → 402s
+// 380 models in 16.5 h, 0 successes). A 403 with no reason is the same puzzle:
+// one gated model, or a banned key that answers "Forbidden" on all of them. So
+// count each key's failures of each kind: once one key has
+// KEY_STREAK_MIN_ERRORS of them on at least KEY_STREAK_MIN_MODELS distinct
+// models within KEY_STREAK_WINDOW_MS, with no success on that key in between,
+// bench the key on every model of its platform like an account-level verdict.
+// Any success on the key resets both streaks, so a key that still serves
+// anything keeps the per-route default.
+// The streak must also span KEY_STREAK_MIN_SPAN_MS: one large request can hop
+// across five expensive (or tier-gated) models in a second (or a wave of
+// parallel requests can) before a working model would have served it, and that
+// burst alone must not bench a working key for a day.
+// The two kinds never add up: a low wallet plus a few gated models is a normal
+// working key, and neither half is proof on its own.
+export const KEY_STREAK_WINDOW_MS = 60 * 60 * 1000;  // sliding window: 1 h
+export const KEY_STREAK_MIN_ERRORS = 5;               // failures within window
+export const KEY_STREAK_MIN_MODELS = 3;               // distinct models among them
+export const KEY_STREAK_MIN_SPAN_MS = 10 * 60 * 1000; // first to last failure: 10 min
+type KeyStreaks = Map<number, { at: number; modelId: string }[]>; // key id → failures
+const keyCreditStreaks: KeyStreaks = new Map();
+const keyForbiddenStreaks: KeyStreaks = new Map();
 
-/** Record one per-route 402 for a key and escalate to a key-wide bench once
- *  the streak is convincing (see above). Returns true when it escalated. */
-function noteKeyCreditFailure(
+/** Record one per-route failure for a key and escalate to a key-wide bench once
+ *  the streak is convincing (see above). */
+function noteKeyStreakFailure(
+  streaks: KeyStreaks,
   route: RouteResult,
   decision: CooldownDecision,
   skipKeys: Set<string>,
   now: number,
-): boolean {
-  const streak = (keyCreditStreaks.get(route.keyId) ?? [])
-    .filter(e => now - e.at < KEY_CREDIT_STREAK_WINDOW_MS);
+): void {
+  const streak = (streaks.get(route.keyId) ?? [])
+    .filter(e => now - e.at < KEY_STREAK_WINDOW_MS);
   streak.push({ at: now, modelId: route.modelId });
-  keyCreditStreaks.set(route.keyId, streak);
-  if (streak.length < KEY_CREDIT_STREAK_MIN_ERRORS) return false;
+  streaks.set(route.keyId, streak);
+  if (streak.length < KEY_STREAK_MIN_ERRORS) return;
   const models = new Set(streak.map(e => e.modelId)).size;
-  if (models < KEY_CREDIT_STREAK_MIN_MODELS) return false;
-  if (now - streak[0]!.at < KEY_CREDIT_STREAK_MIN_SPAN_MS) return false;
-  keyCreditStreaks.delete(route.keyId);
+  if (models < KEY_STREAK_MIN_MODELS) return;
+  if (now - streak[0]!.at < KEY_STREAK_MIN_SPAN_MS) return;
+  streaks.delete(route.keyId);
+  const [verdict, status] = streaks === keyCreditStreaks ? ['is out of credits', '402'] : ['looks banned', 'bare 403'];
   benchKeyAcrossPlatform(route, decision.durationMs, decision.source, skipKeys,
-    `is out of credits (${streak.length} x 402 on ${models} models, no success)`);
-  return true;
+    `${verdict} (${streak.length} x ${status} on ${models} models, no success)`);
 }
 
-/** A served request on a key proves its wallet pays for something: the
- *  empty-wallet streak (#2490) starts over. Called by every success path that
- *  books 402s through applyCooldownForError (the fallback loop and fusion). */
-export function clearKeyCreditStreak(keyId: number): void {
+/** A served request on a key proves it is neither broke nor banned: its 402 and
+ *  bare-403 streaks start over. Called by every success path that books
+ *  failures through applyCooldownForError (the fallback loop and fusion). */
+export function clearKeyStreaks(keyId: number): void {
   keyCreditStreaks.delete(keyId);
+  keyForbiddenStreaks.delete(keyId);
 }
 
-/** Drop every key's empty-wallet streak. Module state outlives a test case. */
-export function resetKeyCreditStreaks(): void {
+/** Drop every key's streaks. Module state outlives a test case. */
+export function resetKeyStreaks(): void {
   keyCreditStreaks.clear();
+  keyForbiddenStreaks.clear();
 }
 
 /**
@@ -285,7 +298,11 @@ export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Se
   } else if (isPaymentRequiredError(err) && decision.source === 'credit') {
     // A per-route 402 still counts toward the key's empty-wallet streak
     // (#2490): many models, no success, and the whole key is benched.
-    noteKeyCreditFailure(route, decision, skipKeys, now);
+    noteKeyStreakFailure(keyCreditStreaks, route, decision, skipKeys, now);
+  } else if (isBareForbiddenError(err)) {
+    // Same for a 403 that gives no reason (#2429): the model bench above, plus
+    // a count toward the key's own streak.
+    noteKeyStreakFailure(keyForbiddenStreaks, route, decision, skipKeys, now);
   }
   return decision;
 }
@@ -676,9 +693,9 @@ export function resetModelFailureWindows(): void {
 export function clearModelFailureWindows(): number {
   const count = modelFailureTimestamps.size;
   modelFailureTimestamps.clear();
-  // The per-key empty-wallet streaks (#2490) are router pressure too, and so
-  // are the model_not_found streaks (#2402).
-  keyCreditStreaks.clear();
+  // The per-key 402 (#2490) and bare-403 (#2429) streaks are router pressure
+  // too, and so are the model_not_found streaks (#2402).
+  resetKeyStreaks();
   modelNotFoundStreaks.clear();
   return count;
 }
@@ -695,7 +712,9 @@ function consumeSkipBenchExemption(route: RouteResult, err: any): boolean {
     emptyCompletionStreaks.delete(key);
     return false;
   }
-  if (err?.skipModelForRequest === true) return true;
+  // A reasoning-only empty turn (#2519) skips its model too, but it is the
+  // very failure this streak exists for, so it still accrues.
+  if (err?.skipModelForRequest === true && err?.reasoningOnly !== true) return true;
   const streak = (emptyCompletionStreaks.get(key) ?? 0) + 1;
   emptyCompletionStreaks.set(key, streak);
   return streak < EMPTY_COMPLETION_STREAK_LIMIT;
@@ -1066,9 +1085,9 @@ export function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: numbe
   // A served request is the strongest possible evidence the model works, so
   // clear any model-level failure streak that could bench it later.
   clearModelFailure(route);
-  // ...and that the key's wallet still pays: the empty-wallet streak (#2490)
-  // starts over.
-  clearKeyCreditStreak(route.keyId);
+  // ...and that the key is neither broke nor banned: its 402 (#2490) and
+  // bare-403 (#2429) streaks start over.
+  clearKeyStreaks(route.keyId);
   // A served request is the strongest possible evidence the key works, so clear
   // any stale 'error' status left by an earlier transport blip instead of waiting
   // for the next health pass to make the key routable again.
@@ -1803,7 +1822,8 @@ export interface FallbackHooks {
   // True when the request carries an image. Drives the vision-specific block
   // causes; the rule comes from this flag, never from diagnostic text.
   requireVision?: boolean;
-  // Defaults to FALLBACK_MAX_RETRIES.
+  // Defaults to getFallbackMaxAttempts() (fallback_max_attempts setting →
+  // FALLBACK_MAX_ATTEMPTS env → FALLBACK_MAX_RETRIES = 20).
   maxRetries?: number;
   // Base wall-clock retry budget override, mostly for tests. Defaults to
   // getFallbackTimeBudgetMs() (setting → env → 45s; 0 disables).
@@ -1937,7 +1957,7 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
 }
 
 async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace): Promise<void> {
-  const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
+  const maxRetries = hooks.maxRetries ?? getFallbackMaxAttempts();
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
   // #1960 silent-window cap: streaming surfaces that can abort an attempt.
   const attemptSilentMs = hooks.streaming && hooks.abortInFlight

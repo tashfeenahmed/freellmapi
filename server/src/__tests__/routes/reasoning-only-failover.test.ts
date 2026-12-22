@@ -211,11 +211,14 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     expect(raw).toContain('event: message_stop');
   });
 
+  // #2519: a committed reasoning-only turn fails over to another model on the
+  // same stream; with every model only reasoning it still ends in an error.
   it('/v1/messages: a committed reasoning-only stream ends with an error event, not a blank success', async () => {
     streamChatCompletion.mockImplementation(() => longReasoning(null));
     const { status, raw } = await post(app(), req, '/v1/messages', auth());
     expect(status).toBe(200);
-    expect(streamChatCompletion).toHaveBeenCalledTimes(1);
+    expect(streamChatCompletion.mock.calls.length).toBeGreaterThan(1);
+    expect(raw.match(/event: message_start/g)).toHaveLength(1);
     expect(raw).toContain('event: error');
     expect(raw).not.toContain('event: message_stop');
   });
@@ -230,12 +233,13 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     expect(thought).toBeLessThan(raw.indexOf('the answer'));
   });
 
-  it('/v1/chat/completions: a committed reasoning-only stream ends with stream_error', async () => {
+  it('/v1/chat/completions: a committed reasoning-only stream ends with an error frame', async () => {
     streamChatCompletion.mockImplementation(() => longReasoning(null));
     const { status, raw } = await post(app(), req, '/v1/chat/completions', auth());
     expect(status).toBe(200);
-    expect(streamChatCompletion).toHaveBeenCalledTimes(1);
-    expect(raw).toContain('stream_error');
+    expect(streamChatCompletion.mock.calls.length).toBeGreaterThan(1);
+    expect(raw).toContain('data: {"error":');
+    expect(raw).not.toContain('"finish_reason":"stop"');
     expect(raw).toContain('data: [DONE]');
   });
 
@@ -244,7 +248,7 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     try {
       streamChatCompletion.mockImplementation(() => longReasoning(null));
       const { raw } = await post(app(), req, '/v1/chat/completions', auth());
-      expect(raw).toContain('stream_error');
+      expect(raw).toContain('data: {"error":');
       expect(raw).not.toContain('"finish_reason":"length"');
     } finally {
       getDb().prepare('DELETE FROM settings WHERE key = ?').run(GRACEFUL_MIDSTREAM_CLOSE_SETTING);

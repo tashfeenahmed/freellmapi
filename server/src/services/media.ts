@@ -42,7 +42,7 @@ import { solariaTranscription } from './media-solaria.js';
 import { FreeTtsMediaError, freeTtsSpeech, isMp3 } from './media-freetts.js';
 import { validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
 import { cpuCanRunSharp } from '../lib/image-normalize.js';
-import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
+import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
@@ -708,6 +708,9 @@ async function callImageProvider(
         form.append('prompt', p.prompt);
         form.append('width', String(w));
         form.append('height', String(h));
+        // Billed per step and the default is undocumented: send the count the
+        // neuron meter charges for.
+        if (row.model_id === '@cf/black-forest-labs/flux-2-dev') form.append('steps', String(FLUX_2_DEV_STEPS));
         // FLUX.2 takes up to 4 reference images (each ≤512x512) as
         // input_image_0..3 for editing; the chain gate keeps this to the
         // multipart deployments that accept them.
@@ -729,7 +732,7 @@ async function callImageProvider(
           body: JSON.stringify(body),
         };
       }
-      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512) };
+      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512), inputImages: Math.min(p.inputImages?.length ?? 0, 4) };
       const r = await meterCloudflare(`${accountId}:${token}`, row.model_id, imageUsage,
         () => mediaFetch(url, 'cloudflare', 'image', init), () => imageUsage, capAsMediaError);
       // FLUX returns JSON { result: { image: <b64> } }; SDXL returns raw PNG bytes.

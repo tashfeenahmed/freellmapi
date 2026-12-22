@@ -6,7 +6,7 @@ import type {
   ChatToolCall,
   Platform,
 } from '@freellmapi/shared/types.js';
-import { BaseProvider, providerHttpError, type CompletionOptions, type KeyValidationResult } from './base.js';
+import { BaseProvider, providerHttpError, readErrorBody, type CompletionOptions, type KeyValidationResult } from './base.js';
 import { extendedBodyParams, resolveMaxTokens } from '../lib/sampling-params.js';
 import { rescueInlineToolCalls } from '../lib/tool-call-rescue.js';
 import { extractThinkFromMessage } from '../lib/think-tags.js';
@@ -558,7 +558,7 @@ export class OpenAICompatProvider extends BaseProvider {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await readErrorBody(res);
       const rescued = this.rescueFailedGeneration(err, options);
       if (rescued) {
         console.log(`[${this.name}] Rescued ${rescued.length} inline tool call(s) from a ${res.status} tool_use_failed (#264)`);
@@ -728,7 +728,7 @@ export class OpenAICompatProvider extends BaseProvider {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await readErrorBody(res);
       const rescued = this.rescueFailedGeneration(err, options);
       if (rescued) {
         console.log(`[${this.name}] Rescued ${rescued.length} inline tool call(s) from a ${res.status} tool_use_failed (stream, #264)`);
@@ -983,15 +983,18 @@ function normalizeChoices(data: ChatCompletionResponse): void {
     // below: a leading think block moves out of content into
     // reasoning_content. Runs before the fold so a think-only message (no
     // answer after the block) still folds back into content and is never
-    // returned as an empty assistant message.
+    // returned as an empty assistant message (except when cut off by length).
     extractThinkFromMessage(msg);
     // Fold reasoning into content if content is empty AND there are no
     // tool_calls. With tool_calls present, content=null is the correct OpenAI
     // shape; folding reasoning would confuse clients that branch on content.
     // Field naming varies by provider: Z.ai uses `reasoning_content`, Ollama
     // uses `reasoning`. Prefer `reasoning_content` when both are set.
+    // Not on finish_reason 'length': the budget ran out mid-thought, so the
+    // reasoning is a cut-off thinking trace, not an answer. Content stays
+    // empty and the route fails the turn over to another model (#2519).
     const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
-    if (!hasToolCalls && (msg.content === '' || msg.content == null)) {
+    if (!hasToolCalls && choice.finish_reason !== 'length' && (msg.content === '' || msg.content == null)) {
       const fold = (typeof msg.reasoning_content === 'string' && msg.reasoning_content.length > 0)
         ? msg.reasoning_content
         : (typeof msg.reasoning === 'string' && msg.reasoning.length > 0 ? msg.reasoning : null);

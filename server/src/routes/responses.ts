@@ -57,6 +57,7 @@ import {
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
 import { resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { ToolCallAccumulator, type ToolCallAcc } from '../lib/tool-call-accumulator.js';
+import { emptyCompletionError } from '../lib/empty-turn.js';
 
 export const responsesRouter = Router();
 
@@ -87,7 +88,6 @@ function isAutoModel(modelId: string | undefined): boolean {
 // over invisibly).
 // ─────────────────────────────────────────────────────────────────────────
 
-const MAX_RETRIES = 20;
 
 function newId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(18).toString('hex')}`;
@@ -1288,7 +1288,6 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,
@@ -1340,6 +1339,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         // object can report `output_tokens_details.reasoning_tokens` truthfully
         // instead of a hardcoded 0.
         let totalReasoningTokens = 0;
+        // Thinking seen before any answer: decides a reasoning-only empty turn (#2519).
+        let reasoningBeforeAnswer = '';
         // #764: ttfb = first token of ANY kind (content or reasoning), recorded
         // in the pump loop; commit() only backfills streams that never produced
         // one. This path previously logged no ttfb at all, so Analytics showed
@@ -1452,6 +1453,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             // reflects the real head-of-stream, and count thinking tokens as
             // real output consumption.
             const reasoning = streamReasoningText(chunk);
+            if (msgText.length === 0 && reasoning.length > 0) reasoningBeforeAnswer += reasoning;
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
             }
@@ -1579,10 +1581,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             // finish_reason 'length' = the model spent the whole output budget
             // on hidden reasoning before any visible text: fail over, but skip
             // the cooldown/penalty (not a provider-health signal).
-            throw Object.assign(
-              new Error(`empty completion from ${route.displayName}`),
-              upstreamFinish === 'length' ? { skipBench: true } : {},
-            );
+            // Reasoning-only skips the model for this request (#2519).
+            throw emptyCompletionError(route.displayName, { reasoning: reasoningBeforeAnswer, finishReason: upstreamFinish });
           }
 
           // A truncated or filtered turn ends as `incomplete`, not `completed`,
@@ -1729,10 +1729,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // Empty completion → fail over via the shared loop (see the streaming
       // path); finish_reason 'length' skips the cooldown/penalty.
       if (!text && toolCalls.length === 0) {
-        throw Object.assign(
-          new Error(`empty completion from ${route.displayName}`),
-          result.choices[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-        );
+        throw emptyCompletionError(route.displayName, { reasoning: completionReasoningText(result), finishReason: result.choices[0]?.finish_reason });
       }
       // #809 / quota notices: an upstream classification word or a relay
       // quota notice in place of the reply is a dead turn — fail over.

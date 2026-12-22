@@ -188,6 +188,7 @@ export function AgentCompatibilitySection() {
               checked={compatibility?.exposeClaudeDiscoveryAliases ?? false}
               onCheckedChange={checked =>
                 saveCompatibility.mutate({ exposeClaudeDiscoveryAliases: checked })}
+              aria-label={t('keys.claudeAliases')}
             />
           </div>
           <div className="flex items-center justify-between gap-4">
@@ -198,6 +199,7 @@ export function AgentCompatibilitySection() {
             <Switch
               checked={mcp?.enabled ?? false}
               onCheckedChange={checked => saveMcp.mutate(checked)}
+              aria-label={t('keys.mcpServer')}
             />
           </div>
         </div>

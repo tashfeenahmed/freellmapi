@@ -11,8 +11,8 @@
 Every `Xxx()` generator in `cli/src/tools.ts` returns a `Generation { files: { path, format, sensitive, value }[], notes }`. `config-files.ts` applies each file via:
 
 - **JSON** (`settings.json`, `config.json`) — deep-merge, preserve unrelated keys. A file that holds the API key is written `0600` (`0o600`); other files keep their mode (`0644` when new).
-- **TOML** (`config.toml` for Codex, AtomCode) — structural merge preserves other `[providers.*]` tables; Codex's single-file `~/.codex/config.toml` uses `[profiles.NAME]` tables, not per-profile files.
-- **YAML** (`config.yaml` for Goose) — similar merge.
+- **TOML** (`config.toml` for Codex, AtomCode) — structural merge preserves other `[providers.*]` tables, and inside a FreeLLMAPI table it updates only the keys that setup writes, so keys you added stay; Codex's single-file `~/.codex/config.toml` uses `[profiles.NAME]` tables, not per-profile files.
+- **YAML** (`config.yaml` for Goose and Continue) — similar merge. If the `models` list in a Continue config is on one line (`[...]`) and has entries, setup stops and does not change the file.
 
 ### Backup
 

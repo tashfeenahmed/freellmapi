@@ -93,6 +93,15 @@ function ollamaModel(model: ReturnType<typeof buildModelListing>['models'][numbe
   };
 }
 
+// Real Ollama answers these GETs with the full body every time. Express would
+// answer a matching If-None-Match with an empty 304, which leaves clients such
+// as browser extensions with no model list.
+ollamaRouter.get(['/api/tags', '/api/version'], (req, _res, next) => {
+  delete req.headers['if-none-match'];
+  delete req.headers['if-modified-since'];
+  next();
+});
+
 ollamaRouter.get('/api/tags', (req, res) => {
   if (!authorize(req, res)) return;
   const { models } = buildModelListing();

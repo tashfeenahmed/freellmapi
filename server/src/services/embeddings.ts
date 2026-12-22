@@ -210,6 +210,7 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
 export const EMBEDDING_PLATFORMS = new Set([
+  'apiverve',
   'apify',
   'roboflow',
   'tanod',
@@ -539,6 +540,34 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
 async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
+    case 'apiverve': {
+      if (row.model_id !== 'all-MiniLM-L6-v2' || row.dimensions !== 384 || (dimensions !== undefined && dimensions !== 384))
+        throw new EmbeddingsError('APIVerve requires MiniLM with 384 dimensions', 400);
+      if (!key || key === 'no-key') throw new EmbeddingsError('APIVerve API key required', 401);
+      // Do not turn a single request into multiple debits of the shared free allowance.
+      if (inputs.length < 1 || inputs.length > 4)
+        throw new EmbeddingsError('APIVerve Free accepts one to four texts per request', 400);
+      const res = await proxyFetch('https://api.apiverve.com/v1/textembeddings', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
+        body: JSON.stringify({ texts: inputs }),
+      }, 'apiverve', 'embedding', FETCH_TIMEOUT_MS);
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw new EmbeddingsError('APIVerve embeddings failed (HTTP ' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
+      }
+      const result = await res.json().catch(() => null) as {
+        status?: string; error?: unknown;
+        data?: { model?: string; dimensions?: number; count?: number; embeddings?: Array<{ index: number; embedding: number[] }> };
+      } | null;
+      const data = result?.data;
+      if (result?.status !== 'ok' || result.error || data?.model !== row.model_id || data.dimensions !== 384 ||
+          data.count !== inputs.length || !Array.isArray(data.embeddings) || data.embeddings.length !== inputs.length ||
+          data.embeddings.some((item, i) => item?.index !== i || !Array.isArray(item.embedding) ||
+            item.embedding.length !== 384 || !item.embedding.every(Number.isFinite) || !item.embedding.some(v => v !== 0)))
+        throw new EmbeddingsError('Invalid APIVerve embedding response', 502);
+      return { vectors: data.embeddings.map(item => item.embedding), inputTokens: null };
+    }
     case 'apify':
       if (row.dimensions !== 768) throw new EmbeddingsError('Invalid Apify catalog dimensions', 400);
       try { return await apifyEmbed(row.model_id, key, inputs, dimensions ?? row.dimensions, (inputType ?? row.input_type) === 'query'); }
