@@ -29,16 +29,9 @@ import {
 export const conversationsRouter = Router();
 
 const MAX_TITLE_LEN = 200;
-// A stored transcript is text only: images are references (see above). 20 MB of
-// serialised JSON is far more than any readable chat, reasoning traces and
-// pasted files included. Over that we refuse the write rather than silently
-// truncating someone's history.
-export const MAX_MESSAGES_BYTES = 20 * 1024 * 1024;
-
-// The request body of a save may still carry new images inline (each up to
-// MAX_ATTACHMENT_BYTES, base64-encoded) next to the transcript, so this route
-// parses JSON with a larger ceiling than the 10 MB admin default (app.ts).
-export const CONVERSATION_BODY_LIMIT = '50mb';
+// No size limit: this is the user's own disk, and a refused save loses the chat.
+// The body is parsed only after requireAuth (app.ts).
+export const CONVERSATION_BODY_LIMIT = Infinity;
 
 // Mirrors the client's ChatMessage. Kept permissive on `content` (an empty
 // assistant bubble is legitimate mid-fusion) and strict on `role`, which is the
@@ -59,9 +52,9 @@ const metaSchema = z.object({
   // Playground "Search the web" (#1174): the engine that ran and the sources
   // shown under the answer, so a reloaded chat keeps its citations.
   webSearch: z.object({
-    engine: z.string().max(200).optional(),
+    engine: z.string().optional(),
     latency: z.number().optional(),
-    sources: z.array(z.object({ title: z.string().max(1000), url: z.string().max(4000) })).max(50).optional(),
+    sources: z.array(z.object({ title: z.string(), url: z.string() })).optional(),
   }).optional(),
 });
 
@@ -71,7 +64,8 @@ const messageSchema = z.object({
   images: z.array(z.string()).optional(),
   isError: z.boolean().optional(),
   reasoning: z.string().optional(),
-  meta: metaSchema.optional(),
+  // Routing details are extra: an odd one must not cost the user the chat.
+  meta: metaSchema.optional().catch(undefined),
 });
 // `streaming: true` is deliberately absent above (and so stripped): a stored
 // message is finished by definition, and persisting the flag would restore a
@@ -83,7 +77,7 @@ const messagesSchema = z.array(messageSchema);
 // enumerated: the catalog changes under us, and a conversation pinned to a
 // model that has since gone away should still load.
 const modelSchema = z.string().max(200).nullable();
-const systemPromptSchema = z.string().max(32_000).nullable();
+const systemPromptSchema = z.string().nullable();
 
 const createSchema = z.object({
   title: z.string().max(MAX_TITLE_LEN).optional(),
@@ -179,8 +173,7 @@ function notFound(res: Response): void {
 
 /**
  * Move inline images into playground_attachments, then serialise the
- * transcript, refusing anything past the storage cap. Returns null after
- * answering with a 400/413 so callers can `return` on it. Run inside the
+ * transcript. Returns null after answering with a 400/413 so callers can `return` on it. Run inside the
  * transaction that writes the row, so a refused save stores no images.
  */
 function serialiseMessages(messages: { images?: string[] }[], res: Response): string | null {
@@ -192,20 +185,7 @@ function serialiseMessages(messages: { images?: string[] }[], res: Response): st
     res.status(err.status).json({ error: { message: err.message, type: 'invalid_attachment' } });
     return null;
   }
-  const json = JSON.stringify(stored);
-  const bytes = Buffer.byteLength(json, 'utf8');
-  if (bytes > MAX_MESSAGES_BYTES) {
-    res.status(413).json({
-      error: {
-        message:
-          `Conversation is too large to save (${Math.round(bytes / 1024)} KB; the limit is ` +
-          `${Math.round(MAX_MESSAGES_BYTES / 1024)} KB). Start a new conversation to keep going.`,
-        type: 'conversation_too_large',
-      },
-    });
-    return null;
-  }
-  return json;
+  return JSON.stringify(stored);
 }
 
 // Summaries for the sidebar: no message bodies cross the wire, so the list stays
