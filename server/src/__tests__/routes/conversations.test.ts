@@ -395,4 +395,76 @@ describe('playground conversations', () => {
       expect(status).toBe(401);
     });
   });
+
+  // The Playground used to drop a refused save into console.error, so a
+  // conversation the server would not store simply vanished on the next
+  // reload with nothing said. The page now renders a banner keyed off the
+  // machine-readable code below, which makes these the contract for it.
+  describe('refused saves are reported, not silent', () => {
+    // Mirrors client/src/lib/attachments.ts. Images are persisted as base64
+    // data URIs, so these are the bytes a transcript actually costs.
+    const MAX_IMAGE_BYTES = 1_200_000;
+    const MAX_TOTAL_IMAGE_BYTES = 3_000_000;
+    const base64Chars = (decodedBytes: number) => Math.ceil(decodedBytes / 3) * 4;
+    const dataUri = (decodedBytes: number) => `data:image/png;base64,${'A'.repeat(base64Chars(decodedBytes))}`;
+
+    it('the 413 carries the code and the real numbers the page shows', async () => {
+      const created = await create({ messages: [USER_TURN] });
+      const oversized = [{ role: 'user', content: 'x'.repeat(MAX_MESSAGES_BYTES + 1024) }];
+
+      const put = await request(app, 'PUT', `/api/conversations/${created.id}`, {
+        token: dashToken, body: { messages: oversized },
+      });
+      expect(put.status).toBe(413);
+      // The client branches on `type`, and renders `message` verbatim — so the
+      // message has to name the size and the cap on its own.
+      expect(put.body.error.type).toBe('conversation_too_large');
+      expect(put.body.error.message).toMatch(/\d+ KB/);
+      expect(put.body.error.message).toContain(`${Math.round(MAX_MESSAGES_BYTES / 1024)} KB`);
+    });
+
+    it('a refused save never leaves a partially written row', async () => {
+      const created = await create({ messages: [USER_TURN], title: 'keep me' });
+      const oversized = [{ role: 'user', content: 'x'.repeat(MAX_MESSAGES_BYTES + 1024) }];
+
+      // A full upsert: title, model and system prompt ride along with the
+      // transcript, and none of them may land when the transcript is refused.
+      const put = await request(app, 'PUT', `/api/conversations/${created.id}`, {
+        token: dashToken,
+        body: { messages: oversized, title: 'overwritten', model: 'other', systemPrompt: 'new' },
+      });
+      expect(put.status).toBe(413);
+
+      const fetched = await request(app, 'GET', `/api/conversations/${created.id}`, { token: dashToken });
+      expect(fetched.body.messages).toEqual([USER_TURN]);
+      expect(fetched.body.title).toBe('keep me');
+    });
+
+    it('the per-image cap the composer enforces is the one storage enforces', async () => {
+      // These two ceilings are declared apart — client/src/lib/attachments.ts
+      // and services/playground-attachments.ts — and the pair around them had
+      // crossed once already: the composer accepted a message the save then
+      // refused, with nothing on screen to say so. #2383 took images out of the
+      // transcript, so totals no longer meet the save cap at all, but the
+      // per-image ceilings still have to agree, or the composer goes on
+      // promising a save that cannot happen.
+      expect(MAX_IMAGE_BYTES).toBe(MAX_ATTACHMENT_BYTES);
+
+      // A full composer-load — the total the page allows, in images each at or
+      // under the per-image cap — now saves, because the stored transcript
+      // keeps references rather than base64 and costs bytes in the hundreds.
+      const images = [dataUri(MAX_IMAGE_BYTES), dataUri(MAX_IMAGE_BYTES - 1), dataUri(600_000)];
+      expect(images.reduce((sum, u) => sum + u.length, 0)).toBeGreaterThan(base64Chars(MAX_TOTAL_IMAGE_BYTES) - 1);
+
+      const { status, body } = await request(app, 'POST', '/api/conversations', {
+        token: dashToken,
+        body: { messages: [{ role: 'user', content: 'what is this?', images }] },
+      });
+      expect(status).toBe(201);
+      for (const stored of body.messages[0].images) {
+        expect(stored).toMatch(/^attachment:[0-9a-f]{64}$/);
+      }
+      expect(JSON.stringify(body.messages).length).toBeLessThan(MAX_MESSAGES_BYTES / 100);
+    });
+  });
 });
