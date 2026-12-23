@@ -784,6 +784,8 @@
     "testThrottled": "이 모델을 다시 테스트하기 전에 {seconds}초 동안 기다려 주세요.",
     "noModelsForProvider": "이 제공자에 구성된 모델이 없습니다.",
     "testModels": "모델 테스트",
+    "dailyRequestCapLabel": "일일 요청 한도",
+    "dailyTokenCapLabel": "일일 토큰 한도",
     "monthlyRequestCapLabel": "월 요청 한도",
     "monthlyTokenCapLabel": "월 토큰 한도",
     "capUnlimitedPlaceholder": "무제한",

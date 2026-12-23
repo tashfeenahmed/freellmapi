@@ -784,6 +784,8 @@
     "testThrottled": "Mangyaring maghintay ng {seconds}s bago subukang muli ang modelong ito.",
     "noModelsForProvider": "Walang naka-configure na modelo para sa provider na ito.",
     "testModels": "Subukan ang mga modelo",
+    "dailyRequestCapLabel": "Araw-araw na limit ng kahilingan",
+    "dailyTokenCapLabel": "Araw-araw na limit ng token",
     "monthlyRequestCapLabel": "Buwanang limit ng kahilingan",
     "monthlyTokenCapLabel": "Buwanang limit ng token",
     "capUnlimitedPlaceholder": "Walang limit",

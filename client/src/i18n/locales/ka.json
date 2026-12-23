@@ -784,6 +784,8 @@
     "testThrottled": "გთხოვთ მოიცადოთ {seconds}წმ ამ მოდელის ხელახლა შემოწმებამდე.",
     "noModelsForProvider": "ამ პროვაიდერისთვის მოდელები არ არის კონფიგურირებული.",
     "testModels": "მოდელების ტესტირება",
+    "dailyRequestCapLabel": "დღიური მოთხოვნების ლიმიტი",
+    "dailyTokenCapLabel": "დღიური ტოკენების ლიმიტი",
     "monthlyRequestCapLabel": "თვიური მოთხოვნების ლიმიტი",
     "monthlyTokenCapLabel": "თვიური ტოკენების ლიმიტი",
     "capUnlimitedPlaceholder": "შეუზღუდავი",

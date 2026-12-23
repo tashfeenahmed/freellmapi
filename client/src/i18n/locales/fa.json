@@ -784,6 +784,8 @@
     "testThrottled": "لطفاً قبل از آزمایش مجدد این مدل {seconds} ثانیه صبر کنید.",
     "noModelsForProvider": "هیچ مدلی برای این ارائه‌دهنده تنظیم نشده است.",
     "testModels": "آزمایش مدل‌ها",
+    "dailyRequestCapLabel": "سقف روزانه درخواست‌ها",
+    "dailyTokenCapLabel": "سقف روزانه توکن‌ها",
     "monthlyRequestCapLabel": "سقف ماهانه درخواست‌ها",
     "monthlyTokenCapLabel": "سقف ماهانه توکن‌ها",
     "capUnlimitedPlaceholder": "نامحدود",

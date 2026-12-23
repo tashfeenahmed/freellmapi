@@ -784,6 +784,8 @@
     "testThrottled": "Bu modeli yenidən sınaqdan keçirməzdən əvvəl {seconds} san gözləyin.",
     "noModelsForProvider": "Bu təminatçı üçün heç bir model tənzimlənməyib.",
     "testModels": "Modelləri test et",
+    "dailyRequestCapLabel": "Gündəlik sorğu limiti",
+    "dailyTokenCapLabel": "Gündəlik token limiti",
     "monthlyRequestCapLabel": "Aylıq sorğu limiti",
     "monthlyTokenCapLabel": "Aylıq token limiti",
     "capUnlimitedPlaceholder": "Limitsiz",

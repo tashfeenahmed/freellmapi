@@ -784,6 +784,8 @@
     "testThrottled": "Bu modeli yeniden test etmeden önce lütfen {seconds} saniye bekleyin.",
     "noModelsForProvider": "Bu sağlayıcı için yapılandırılmış model yok.",
     "testModels": "Modelleri test et",
+    "dailyRequestCapLabel": "Günlük istek sınırı",
+    "dailyTokenCapLabel": "Günlük token sınırı",
     "monthlyRequestCapLabel": "Aylık istek sınırı",
     "monthlyTokenCapLabel": "Aylık token sınırı",
     "capUnlimitedPlaceholder": "Sınırsız",

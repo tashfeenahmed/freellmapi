@@ -784,6 +784,8 @@
     "testThrottled": "โปรดรอ {seconds} วินาทีก่อนที่จะทดสอบโมเดลนี้อีกครั้ง",
     "noModelsForProvider": "ไม่มีการกำหนดค่าโมเดลสำหรับผู้ให้บริการนี้",
     "testModels": "ทดสอบโมเดล",
+    "dailyRequestCapLabel": "ขีดจำกัดคำขอรายวัน",
+    "dailyTokenCapLabel": "ขีดจำกัดโทเคนรายวัน",
     "monthlyRequestCapLabel": "ขีดจำกัดคำขอรายเดือน",
     "monthlyTokenCapLabel": "ขีดจำกัดโทเคนรายเดือน",
     "capUnlimitedPlaceholder": "ไม่จำกัด",

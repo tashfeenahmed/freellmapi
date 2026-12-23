@@ -784,6 +784,8 @@
     "testThrottled": "ഈ മോഡൽ വീണ്ടും പരിശോധിക്കുന്നതിന് മുമ്പ് ദയവായി {seconds} സെക്കൻഡ് കാത്തിരിക്കുക.",
     "noModelsForProvider": "ഈ ദാതാവിനായി മോഡലുകളൊന്നും കോൺഫിഗർ ചെയ്തിട്ടില്ല.",
     "testModels": "മോഡലുകൾ പരീക്ഷിക്കുക",
+    "dailyRequestCapLabel": "പ്രതിദിന അഭ്യർത്ഥന പരിധി",
+    "dailyTokenCapLabel": "പ്രതിദിന ടോക്കൺ പരിധി",
     "monthlyRequestCapLabel": "മാസിക അഭ്യർത്ഥന പരിധി",
     "monthlyTokenCapLabel": "മാസിക ടോക്കൺ പരിധി",
     "capUnlimitedPlaceholder": "പരിധിയില്ല",

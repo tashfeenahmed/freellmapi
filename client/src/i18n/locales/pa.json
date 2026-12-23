@@ -784,6 +784,8 @@
     "testThrottled": "ਇਸ ਮਾਡਲ ਦੀ ਦੁਬਾਰਾ ਜਾਂਚ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕਿਰਪਾ ਕਰਕੇ {seconds} ਸਕਿੰਟ ਉਡੀਕ ਕਰੋ।",
     "noModelsForProvider": "ਇਸ ਪ੍ਰਦਾਤਾ ਲਈ ਕੋਈ ਮਾਡਲ ਕੌਂਫਿਗਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ।",
     "testModels": "ਮਾਡਲ ਟੈਸਟ ਕਰੋ",
+    "dailyRequestCapLabel": "ਰੋਜ਼ਾਨਾ ਬੇਨਤੀ ਸੀਮਾ",
+    "dailyTokenCapLabel": "ਰੋਜ਼ਾਨਾ ਟੋਕਨ ਸੀਮਾ",
     "monthlyRequestCapLabel": "ਮਹੀਨਾਵਾਰੀ ਬੇਨਤੀ ਸੀਮਾ",
     "monthlyTokenCapLabel": "ਮਹੀਨਾਵਾਰੀ ਟੋਕਨ ਸੀਮਾ",
     "capUnlimitedPlaceholder": "ਅਸੀਮਤ",

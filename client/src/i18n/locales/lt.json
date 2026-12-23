@@ -784,6 +784,8 @@
     "testThrottled": "Palaukite {seconds}s prieš pakartotinai tikrindami šį modelį.",
     "noModelsForProvider": "Šiam teikėjui nėra sukonfigūruotų modelių.",
     "testModels": "Testuoti modelius",
+    "dailyRequestCapLabel": "Dienos užklausų limitas",
+    "dailyTokenCapLabel": "Dienos žetonų limitas",
     "monthlyRequestCapLabel": "Mėnesinis užklausų limitas",
     "monthlyTokenCapLabel": "Mėnesinis žetonų limitas",
     "capUnlimitedPlaceholder": "Neribota",

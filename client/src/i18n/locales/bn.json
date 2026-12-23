@@ -784,6 +784,8 @@
     "testThrottled": "এই মডেলটি আবার পরীক্ষা করার আগে অনুগ্রহ করে {seconds} সেকেন্ড অপেক্ষা করুন।",
     "noModelsForProvider": "এই প্রদানকারীর জন্য কোনো মডেল কনফিগার করা হয়নি।",
     "testModels": "মডেল পরীক্ষা করুন",
+    "dailyRequestCapLabel": "দৈনিক অনুরোধ সীমা",
+    "dailyTokenCapLabel": "দৈনিক টোকেন সীমা",
     "monthlyRequestCapLabel": "মাসিক অনুরোধ সীমা",
     "monthlyTokenCapLabel": "মাসিক টোকেন সীমা",
     "capUnlimitedPlaceholder": "সীমাহীন",

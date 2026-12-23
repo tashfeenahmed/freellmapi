@@ -784,6 +784,8 @@
     "testThrottled": "يرجى الانتظار {seconds} ثانية قبل اختبار هذا النموذج مرة أخرى.",
     "noModelsForProvider": "لا توجد نماذج مهيأة لهذا المزود.",
     "testModels": "اختبار النماذج",
+    "dailyRequestCapLabel": "الحد اليومي للطلبات",
+    "dailyTokenCapLabel": "الحد اليومي للرموز",
     "monthlyRequestCapLabel": "الحد الشهري للطلبات",
     "monthlyTokenCapLabel": "الحد الشهري للرموز",
     "capUnlimitedPlaceholder": "غير محدود",

@@ -784,6 +784,8 @@
     "testThrottled": "ದಯವಿಟ್ಟು ಈ ಮಾದರಿಯನ್ನು ಮತ್ತೆ ಪರೀಕ್ಷಿಸುವ ಮೊದಲು {seconds} ಸೆಕೆಂಡುಗಳು ಕಾಯಿರಿ.",
     "noModelsForProvider": "ಈ ಒದಗಿಸುವವರಿಗಾಗಿ ಯಾವುದೇ ಮಾದರಿಗಳನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿಲ್ಲ.",
     "testModels": "ಮಾದರಿಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ",
+    "dailyRequestCapLabel": "ದೈನಂದಿನ ವಿನಂತಿ ಮಿತಿ",
+    "dailyTokenCapLabel": "ದೈನಂದಿನ ಟೋಕನ್ ಮಿತಿ",
     "monthlyRequestCapLabel": "ಮಾಸಿಕ ವಿನಂತಿ ಮಿತಿ",
     "monthlyTokenCapLabel": "ಮಾಸಿಕ ಟೋಕನ್ ಮಿತಿ",
     "capUnlimitedPlaceholder": "ಅಪರಿಮಿತ",
