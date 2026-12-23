@@ -787,6 +787,8 @@
     "testThrottled": "Περιμένετε {seconds}δ πριν δοκιμάσετε ξανά αυτό το μοντέλο.",
     "noModelsForProvider": "Δεν έχουν διαμορφωθεί μοντέλα για αυτόν τον πάροχο.",
     "testModels": "Δοκιμή μοντέλων",
+    "dailyRequestCapLabel": "Ημερήσιο όριο αιτημάτων",
+    "dailyTokenCapLabel": "Ημερήσιο όριο tokens",
     "monthlyRequestCapLabel": "Μηνιαίο όριο αιτημάτων",
     "monthlyTokenCapLabel": "Μηνιαίο όριο tokens",
     "capUnlimitedPlaceholder": "Απεριόριστο",

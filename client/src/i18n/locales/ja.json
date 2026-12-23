@@ -787,6 +787,8 @@
     "testThrottled": "再テストまで {seconds} 秒お待ちください。",
     "noModelsForProvider": "このプロバイダーにはモデルが設定されていません。",
     "testModels": "モデルをテスト",
+    "dailyRequestCapLabel": "1日のリクエスト上限",
+    "dailyTokenCapLabel": "1日のトークン上限",
     "monthlyRequestCapLabel": "月間リクエスト上限",
     "monthlyTokenCapLabel": "月間トークン上限",
     "capUnlimitedPlaceholder": "無制限",

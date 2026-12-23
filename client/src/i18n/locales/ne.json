@@ -787,6 +787,8 @@
     "testThrottled": "कृपया यो मोडेल पुन: परीक्षण गर्नु अघि {seconds} सेकेन्ड पर्खनुहोस्।",
     "noModelsForProvider": "यस प्रदायकको लागि कुनै मोडेल कन्फिगर गरिएको छैन।",
     "testModels": "मोडेलहरू परीक्षण गर्नुहोस्",
+    "dailyRequestCapLabel": "दैनिक अनुरोध सीमा",
+    "dailyTokenCapLabel": "दैनिक टोकन सीमा",
     "monthlyRequestCapLabel": "मासिक अनुरोध सीमा",
     "monthlyTokenCapLabel": "मासिक टोकन सीमा",
     "capUnlimitedPlaceholder": "असीमित",

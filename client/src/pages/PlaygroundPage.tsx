@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, type ApiError } from '@/lib/api'
 import { buildModelOptions } from '@/lib/model-groups'
 import type { Chain } from '@/components/chain-manager'
 import { Markdown } from '@/components/markdown'
@@ -31,7 +31,7 @@ import {
   type Attachment,
 } from '@/lib/attachments'
 import { readChatStream } from '@/lib/playground-stream'
-import { rememberStoredImages, resolveImagesForRequest } from '@/lib/playground-attachments'
+import { rememberStoredImages, resolveImages, toImageRefs } from '@/lib/playground-attachments'
 import { ChatImage } from '@/components/playground/chat-image'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
@@ -548,13 +548,13 @@ export default function PlaygroundPage() {
     if (conversationIdRef.current !== null) return Promise.resolve(conversationIdRef.current)
     if (!createRef.current) {
       const pending: Promise<number | null> = createConversation({
-        title: autoTitle(msgs),
+        title: titleRef.current || autoTitle(msgs),
         messages: toStoredMessages(msgs),
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
         .then(created => {
-          rememberStoredImages(msgs, created.messages)
+          rememberStoredImages(created.id, msgs, created.messages)
           // Adopt only if the page is still on the chat this create was for.
           // "New chat" or opening another conversation clears createRef, and a
           // late answer must not pull the user back to the one they left. The
@@ -590,15 +590,27 @@ export default function PlaygroundPage() {
         // Auto-title once, from the opening question; a rename makes the title
         // non-empty for good, so it is never recomputed over.
         title: titleRef.current || autoTitle(msgs),
-        messages: toStoredMessages(msgs),
+        messages: toStoredMessages(msgs, id),
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
       // The server now stores this turn's images; later saves send references.
-      rememberStoredImages(msgs, saved.messages)
+      rememberStoredImages(id, msgs, saved.messages)
       if (conversationIdRef.current === id) titleRef.current = saved.title
       refreshConversations()
     } catch (err) {
+      if (target && (err as ApiError).status === 404) {
+        // Deleted in another tab while this chat went on: keep it as a new
+        // chat, with its images, because the server deleted those too.
+        const full = await Promise.all(msgs.map(async m => (
+          m.images ? { ...m, images: await resolveImages(m.images) } : m
+        )))
+        if (conversationIdRef.current !== id) return
+        conversationIdRef.current = null
+        createRef.current = null
+        await conversationIdFor(full)
+        return
+      }
       reportSaveFailure(err)
     }
   }
@@ -961,13 +973,12 @@ export default function PlaygroundPage() {
 
       const isFusion = selectedModel === 'fusion'
       const sysPrompt = systemPrompt.trim()
-      // A reopened chat holds stored image references; the model gets the
-      // same data URIs it always did.
-      const history = await Promise.all(requestHistory(newMessages).map(async m => ({
+      // An image this chat already has on the server goes as its reference; the
+      // server puts the image back.
+      const history = requestHistory(newMessages).map(m => ({
         role: m.role,
-        content: toMessageContent(m.content, await resolveImagesForRequest(m.images)),
-      })))
-      if (controller.signal.aborted) return
+        content: toMessageContent(m.content, toImageRefs(conversationIdRef.current, m.images)),
+      }))
       const body: any = {
         messages: [
           ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),

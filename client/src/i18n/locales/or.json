@@ -787,6 +787,8 @@
     "testThrottled": "ଦୟାକରି ଏହି ମଡେଲ୍ ପୁନର୍ବାର ପରୀକ୍ଷା କରିବା ପୂର୍ବରୁ {seconds}s ଅପେକ୍ଷା କରନ୍ତୁ।",
     "noModelsForProvider": "ଏହି ପ୍ରଦାନକାରୀ ପାଇଁ କୌଣସି ମଡେଲ୍ କନଫିଗର୍ ହୋଇନାହିଁ।",
     "testModels": "ମଡେଲ ପରୀକ୍ଷା କରନ୍ତୁ",
+    "dailyRequestCapLabel": "ଦୈନିକ ଅନୁରୋଧ ସୀମା",
+    "dailyTokenCapLabel": "ଦୈନିକ ଟୋକେନ୍ ସୀମା",
     "monthlyRequestCapLabel": "ମାସିକ ଅନୁରୋଧ ସୀମା",
     "monthlyTokenCapLabel": "ମାସିକ ଟୋକେନ୍ ସୀମା",
     "capUnlimitedPlaceholder": "ଅସୀମିତ",

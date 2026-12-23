@@ -787,6 +787,8 @@
     "testThrottled": "Odota {seconds}s ennen kuin testaat tätä mallia uudelleen.",
     "noModelsForProvider": "Tälle palveluntarjoajalle ei ole määritetty malleja.",
     "testModels": "Testaa malleja",
+    "dailyRequestCapLabel": "Päivittäinen pyyntöraja",
+    "dailyTokenCapLabel": "Päivittäinen tokenraja",
     "monthlyRequestCapLabel": "Kuukausittainen pyyntöraja",
     "monthlyTokenCapLabel": "Kuukausittainen tokenraja",
     "capUnlimitedPlaceholder": "Rajoittamaton",

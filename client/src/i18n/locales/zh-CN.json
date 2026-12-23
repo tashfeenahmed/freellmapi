@@ -787,6 +787,8 @@
     "testThrottled": "请等待 {seconds} 秒后再测试此模型。",
     "noModelsForProvider": "此提供方尚未配置任何模型。",
     "testModels": "测试模型",
+    "dailyRequestCapLabel": "每日请求上限",
+    "dailyTokenCapLabel": "每日词元上限",
     "monthlyRequestCapLabel": "每月请求上限",
     "monthlyTokenCapLabel": "每月词元上限",
     "capUnlimitedPlaceholder": "无限制",

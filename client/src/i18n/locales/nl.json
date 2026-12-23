@@ -787,6 +787,8 @@
     "testThrottled": "Wacht {seconds}s voordat u dit model opnieuw test.",
     "noModelsForProvider": "Geen modellen geconfigureerd voor deze provider.",
     "testModels": "Modellen testen",
+    "dailyRequestCapLabel": "Dagelijkse limiet verzoeken",
+    "dailyTokenCapLabel": "Dagelijkse limiet tokens",
     "monthlyRequestCapLabel": "Maandelijke limiet verzoeken",
     "monthlyTokenCapLabel": "Maandelijke limiet tokens",
     "capUnlimitedPlaceholder": "Onbeperkt",

@@ -787,6 +787,8 @@
     "testThrottled": "Kérjük, várjon {seconds} másodpercet a modell újratesztelése előtt.",
     "noModelsForProvider": "Nincsenek konfigurált modellek ennél a szolgáltatónál.",
     "testModels": "Modellek tesztelése",
+    "dailyRequestCapLabel": "Napi kérési keret",
+    "dailyTokenCapLabel": "Napi token keret",
     "monthlyRequestCapLabel": "Havi kérési keret",
     "monthlyTokenCapLabel": "Havi token keret",
     "capUnlimitedPlaceholder": "Korlátlan",

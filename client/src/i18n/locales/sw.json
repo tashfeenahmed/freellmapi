@@ -787,6 +787,8 @@
     "testThrottled": "Tafadhali subiri sekunde {seconds} kabla ya kujaribu muundo huu tena.",
     "noModelsForProvider": "Hakuna miundo iliyowekwa kwa mtoa huduma huyu.",
     "testModels": "Jaribu miundo",
+    "dailyRequestCapLabel": "Kikomo cha kila siku cha maombi",
+    "dailyTokenCapLabel": "Kikomo cha kila siku cha tokeni",
     "monthlyRequestCapLabel": "Kikomo cha kila mwezi cha maombi",
     "monthlyTokenCapLabel": "Kikomo cha kila mwezi cha tokeni",
     "capUnlimitedPlaceholder": "Bila kikomo",

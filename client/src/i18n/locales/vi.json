@@ -787,6 +787,8 @@
     "testThrottled": "Vui lòng đợi {seconds}s trước khi kiểm tra lại mô hình này.",
     "noModelsForProvider": "Chưa có mô hình nào được cấu hình cho nhà cung cấp này.",
     "testModels": "Kiểm tra mô hình",
+    "dailyRequestCapLabel": "Giới hạn yêu cầu hàng ngày",
+    "dailyTokenCapLabel": "Giới hạn token hàng ngày",
     "monthlyRequestCapLabel": "Giới hạn yêu cầu hàng tháng",
     "monthlyTokenCapLabel": "Giới hạn token hàng tháng",
     "capUnlimitedPlaceholder": "Không giới hạn",

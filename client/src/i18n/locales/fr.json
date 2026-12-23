@@ -787,6 +787,8 @@
     "testThrottled": "Veuillez attendre {seconds}s avant de tester à nouveau ce modèle.",
     "noModelsForProvider": "Aucun modèle configuré pour ce fournisseur.",
     "testModels": "Tester les modèles",
+    "dailyRequestCapLabel": "Plafond quotidien de requêtes",
+    "dailyTokenCapLabel": "Plafond quotidien de jetons",
     "monthlyRequestCapLabel": "Plafond mensuel de requêtes",
     "monthlyTokenCapLabel": "Plafond mensuel de jetons",
     "capUnlimitedPlaceholder": "Illimité",

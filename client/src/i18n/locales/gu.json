@@ -787,6 +787,8 @@
     "testThrottled": "કૃપા કરીને આ મોડેલનું ફરીથી પરીક્ષણ કરતા પહેલા {seconds} સેકન્ડ રાહ જુઓ.",
     "noModelsForProvider": "આ પ્રદાતા માટે કોઈ મોડેલો રૂપરેખાંકિત નથી.",
     "testModels": "મોડેલ્સનું પરીક્ષણ કરો",
+    "dailyRequestCapLabel": "દૈનિક વિનંતી મર્યાદા",
+    "dailyTokenCapLabel": "દૈનિક ટોકન મર્યાદા",
     "monthlyRequestCapLabel": "માસિક વિનંતી મર્યાદા",
     "monthlyTokenCapLabel": "માસિક ટોકન મર્યાદા",
     "capUnlimitedPlaceholder": "અમર્યાદિત",

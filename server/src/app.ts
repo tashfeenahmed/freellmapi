@@ -253,7 +253,7 @@ export function createApp(config?: Config) {
   // Playground saves can carry new screenshots inline next to the transcript;
   // the router moves them into their own table (routes/conversations.ts). Their
   // larger body limit is parsed only after requireAuth (see the mount below),
-  // so an unauthenticated caller can never make the server buffer 50 MB.
+  // so an unauthenticated caller can never make the server buffer it.
   const defaultJson = express.json({ limit: '10mb' });
   app.use((req, res, next) => (req.path.startsWith('/api/conversations') ? next() : defaultJson(req, res, next)));
 

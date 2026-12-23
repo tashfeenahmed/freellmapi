@@ -787,6 +787,8 @@
     "testThrottled": "אנא המתן {seconds} שניות לפני בדיקת דגם זה שוב.",
     "noModelsForProvider": "לא הוגדרו דגמים עבור ספק זה.",
     "testModels": "בדיקת מודלים",
+    "dailyRequestCapLabel": "מכסת בקשות יומית",
+    "dailyTokenCapLabel": "מכסת טוקנים יומית",
     "monthlyRequestCapLabel": "מכסת בקשות חודשית",
     "monthlyTokenCapLabel": "מכסת טוקנים חודשית",
     "capUnlimitedPlaceholder": "ללא הגבלה",

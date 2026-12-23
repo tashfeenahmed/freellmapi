@@ -787,6 +787,8 @@
     "testThrottled": "សូមរង់ចាំ {seconds}វិនាទី មុនពេលសាកល្បងម៉ូដែលនេះម្តងទៀត។",
     "noModelsForProvider": "មិនមានម៉ូដែលត្រូវបានកំណត់រចនាសម្ព័ន្ធសម្រាប់អ្នកផ្តល់សេវានេះទេ។",
     "testModels": "សាកល្បងម៉ូដែល",
+    "dailyRequestCapLabel": "ដែនកំណត់ស្នើសុំប្រចាំថ្ងៃ",
+    "dailyTokenCapLabel": "ដែនកំណត់តូខិនប្រចាំថ្ងៃ",
     "monthlyRequestCapLabel": "ដែនកំណត់ស្នើសុំប្រចាំខែ",
     "monthlyTokenCapLabel": "ដែនកំណត់តូខិនប្រចាំខែ",
     "capUnlimitedPlaceholder": "គ្មានដែនកំណត់",

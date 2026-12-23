@@ -787,6 +787,8 @@
     "testThrottled": "Ushbu modelni qayta sinashdan oldin {seconds} soniya kuting.",
     "noModelsForProvider": "Ushbu taʼminotchi uchun modellar sozlanmagan.",
     "testModels": "Modellarni sinab ko‘rish",
+    "dailyRequestCapLabel": "Kunlik so‘rov chegarasi",
+    "dailyTokenCapLabel": "Kunlik token chegarasi",
     "monthlyRequestCapLabel": "Oylik so‘rov chegarasi",
     "monthlyTokenCapLabel": "Oylik token chegarasi",
     "capUnlimitedPlaceholder": "Cheksiz",

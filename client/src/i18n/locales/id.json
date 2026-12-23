@@ -787,6 +787,8 @@
     "testThrottled": "Harap tunggu {seconds} detik sebelum menguji model ini lagi.",
     "noModelsForProvider": "Tidak ada model yang dikonfigurasi untuk penyedia ini.",
     "testModels": "Uji model",
+    "dailyRequestCapLabel": "Batas permintaan harian",
+    "dailyTokenCapLabel": "Batas token harian",
     "monthlyRequestCapLabel": "Batas permintaan bulanan",
     "monthlyTokenCapLabel": "Batas token bulanan",
     "capUnlimitedPlaceholder": "Tanpa batas",

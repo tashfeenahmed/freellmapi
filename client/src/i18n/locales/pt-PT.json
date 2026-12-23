@@ -787,6 +787,8 @@
     "testThrottled": "Aguarde {seconds}s antes de testar este modelo novamente.",
     "noModelsForProvider": "Nenhum modelo configurado para este fornecedor.",
     "testModels": "Testar modelos",
+    "dailyRequestCapLabel": "Limite diário de pedidos",
+    "dailyTokenCapLabel": "Limite diário de tokens",
     "monthlyRequestCapLabel": "Limite mensal de pedidos",
     "monthlyTokenCapLabel": "Limite mensal de tokens",
     "capUnlimitedPlaceholder": "Ilimitado",

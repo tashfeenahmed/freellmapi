@@ -787,6 +787,8 @@
     "testThrottled": "دوبارہ ٹیسٹ کرنے سے پہلے براہ کرم {seconds} سیکنڈ انتظار کریں۔",
     "noModelsForProvider": "اس فراہم کنندہ کے لیے کوئی ماڈل ترتیب نہیں دیا گیا ہے۔",
     "testModels": "ماڈلز کی جانچ کریں",
+    "dailyRequestCapLabel": "روزانہ درخواستوں کی حد",
+    "dailyTokenCapLabel": "روزانہ ٹوکن کی حد",
     "monthlyRequestCapLabel": "ماہانہ درخواستوں کی حد",
     "monthlyTokenCapLabel": "ماہانہ ٹوکن کی حد",
     "capUnlimitedPlaceholder": "لامحدود",

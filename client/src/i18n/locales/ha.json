@@ -787,6 +787,8 @@
     "testThrottled": "Da fatan za a jira {seconds}s kafin sake gwada wannan samfurin.",
     "noModelsForProvider": "Babu samfuran da aka saita don wannan mai ba da sabis.",
     "testModels": "Gwada samfura",
+    "dailyRequestCapLabel": "Iyakar buƙatota ta yini",
+    "dailyTokenCapLabel": "Iyakar token ta yini",
     "monthlyRequestCapLabel": "Iyakar buƙatota ta wata",
     "monthlyTokenCapLabel": "Iyakar token ta wata",
     "capUnlimitedPlaceholder": "Ba iyaka ba",

@@ -787,6 +787,8 @@
     "testThrottled": "Vänta {seconds}s innan du testar denna modell igen.",
     "noModelsForProvider": "Inga modeller konfigurerade för denna leverantör.",
     "testModels": "Testa modeller",
+    "dailyRequestCapLabel": "Dagslimit för förfrågningar",
+    "dailyTokenCapLabel": "Dagslimit för tokens",
     "monthlyRequestCapLabel": "Månadslimit för förfrågningar",
     "monthlyTokenCapLabel": "Månadslimit för tokens",
     "capUnlimitedPlaceholder": "Obegränsat",

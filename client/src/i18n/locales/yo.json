@@ -787,6 +787,8 @@
     "testThrottled": "Jọwọ duro fun iṣẹju-aaya {seconds} ki o to tun awoṣe yii ṣe idanwo.",
     "noModelsForProvider": "Ko si awọn awoṣe ti a tunto fun olupese yii.",
     "testModels": "Ṣàdánwò àwọn àwòṣe",
+    "dailyRequestCapLabel": "Òpín ìbéèrè ojoojúmọ́",
+    "dailyTokenCapLabel": "Òpín token ojoojúmọ́",
     "monthlyRequestCapLabel": "Òpín ìbéèrè oṣooṣù",
     "monthlyTokenCapLabel": "Òpín token oṣooṣù",
     "capUnlimitedPlaceholder": "Kò ní òpín",

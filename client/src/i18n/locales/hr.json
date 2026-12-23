@@ -787,6 +787,8 @@
     "testThrottled": "Pričekajte {seconds}s prije ponovnog testiranja ovog modela.",
     "noModelsForProvider": "Nema konfiguriranih modela za ovog pružatelja.",
     "testModels": "Testiraj modele",
+    "dailyRequestCapLabel": "Dnevno ograničenje zahtjeva",
+    "dailyTokenCapLabel": "Dnevno ograničenje tokena",
     "monthlyRequestCapLabel": "Mjesečno ograničenje zahtjeva",
     "monthlyTokenCapLabel": "Mjesečno ograničenje tokena",
     "capUnlimitedPlaceholder": "Neograničeno",
