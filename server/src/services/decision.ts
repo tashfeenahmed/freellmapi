@@ -7,6 +7,7 @@ import { isToolcallDecision } from '../lib/specialist-ids.js';
 import { BEATAPI_BASE_URL } from '../providers/beatapi.js';
 import { APINEX_BASE_URL } from '../providers/apinex.js';
 import { BLOCKRUN_BASE_URL } from '../providers/blockrun.js';
+import { ELECTRONHUB_BASE_URL } from '../providers/electronhub.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodLabels, tanodStatus } from '../providers/tanod.js';
 import { parseRetryAfterMs, parseStatedRetryMs } from '../providers/base.js';
@@ -235,9 +236,9 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
     FETCH_TIMEOUT_MS,
   );
   if (!res.ok) {
-    if (platform === '60db') {
+    if (platform === '60db' || platform === 'electronhub') {
       await res.body?.cancel();
-      throw new DecisionError('60db decision failed (' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
+      throw new DecisionError(platform + ' decision failed (' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
     }
     if (platform === 'nyckel' || platform === 'apiverve') {
       await res.body?.cancel();
@@ -328,6 +329,15 @@ function sentimentQuestion(body: DecisionRequest, name: string) {
 }
 
 const ADAPTERS: Record<string, Adapter> = {
+  electronhub: async (cred, model, body, signal) => {
+    if (model !== 'jev') throw new DecisionError('Unsupported ElectronHub decision model', 400);
+    const json = await upstream(`${ELECTRONHUB_BASE_URL}/decisions`, 'electronhub', {
+      method: 'POST', redirect: 'error',
+      headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, state: body.state, questions: body.questions }),
+    }, signal);
+    return checkedDecisionResult(json, 'electronhub', model, body);
+  },
   '60db': async (cred, modelId, body, signal) => {
     if (modelId !== '60db-judge-model-v1') throw new DecisionError('Unsupported 60db decision model', 400);
     try { await checkSixtyDbPlan(cred.key, signal); }
