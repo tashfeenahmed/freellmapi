@@ -74,6 +74,7 @@
     "reauthProxyTitle": "प्रोक्सी बदल्न आफ्नो पासवर्ड हाल्नुहोस्"
   },
   "common": {
+    "add": "Add",
     "save": "बचत गर्नुहोस्",
     "saving": "बचत गर्दैछ...",
     "cancel": "रद्द गर्नुहोस्",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API कुञ्जी आवश्यक",
     "claudeAliases": "Claude Code खोज उपनामहरू",
     "claudeAliasesHint": "गेटवे मोडेल चयनकर्ताले क्याटलग सूचीबद्ध गर्न सकोस् भनेर claude/<model> उपनामहरू उपलब्ध गराउनुहोस्।",
+    "allowedWebsitesTitle": "अनुमति दिइएका वेबसाइट",
+    "allowedWebsitesDesc": "यी वेबसाइटले ब्राउजरबाट यो सर्भरलाई कल गर्न सक्छन्। तिनलाई अझै तपाईंको API कुञ्जी चाहिन्छ।",
     "mcpServer": "MCP सर्भर",
     "mcpServerHint": "एजेन्ट क्लाइन्टका लागि /mcp एन्डपोइन्ट खोल्छ। नयाँ इन्स्टलमा यो बन्द हुन्छ।",
     "urlTokensTitle": "रद्द गर्न सकिने URL टोकनहरू",

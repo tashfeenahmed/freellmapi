@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Skriv inn passordet ditt for å endre proxyen"
   },
   "common": {
+    "add": "Add",
     "save": "Lagre",
     "saving": "Redde...",
     "cancel": "Avbryt",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-nøkkel kreves",
     "claudeAliases": "Oppdagingsaliaser for Claude Code",
     "claudeAliasesHint": "Eksponer claude/<model>-aliaser slik at gatewayens modellvelger kan liste opp katalogen.",
+    "allowedWebsitesTitle": "Tillatte nettsteder",
+    "allowedWebsitesDesc": "Disse nettstedene kan kalle denne serveren fra en nettleser. De trenger fortsatt API-nøkkelen din.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Eksponerer /mcp-endepunktet for agentklienter. Nye installasjoner starter avslått.",
     "urlTokensTitle": "Tilbakekallbare URL-tokener",

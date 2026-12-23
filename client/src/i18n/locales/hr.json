@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Unesite lozinku za promjenu proxyja"
   },
   "common": {
+    "add": "Add",
     "save": "Spasi",
     "saving": "Spašavanje...",
     "cancel": "Otkaži",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Potreban API ključ",
     "claudeAliases": "Aliasi za otkrivanje Claude Codea",
     "claudeAliasesHint": "Izložite claude/<model> aliase kako bi birač modela gatewaya mogao izlistati katalog.",
+    "allowedWebsitesTitle": "Dopuštene web-stranice",
+    "allowedWebsitesDesc": "Ove web-stranice mogu pozivati ovaj poslužitelj iz preglednika. I dalje trebaju vaš API ključ.",
     "mcpServer": "MCP poslužitelj",
     "mcpServerHint": "Izlaže krajnju točku /mcp agentskim klijentima. Nove instalacije počinju isključene.",
     "urlTokensTitle": "Opozivi URL tokeni",

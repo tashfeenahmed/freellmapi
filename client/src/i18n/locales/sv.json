@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Ange ditt lösenord för att ändra proxyn"
   },
   "common": {
+    "add": "Add",
     "save": "Spara",
     "saving": "Rädda...",
     "cancel": "Avbryt",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-nyckel krävs",
     "claudeAliases": "Upptäcktsalias för Claude Code",
     "claudeAliasesHint": "Exponera claude/<model>-alias så att gatewayens modellväljare kan lista katalogen.",
+    "allowedWebsitesTitle": "Tillåtna webbplatser",
+    "allowedWebsitesDesc": "De här webbplatserna kan anropa servern från en webbläsare. De behöver fortfarande din API-nyckel.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Exponerar /mcp-slutpunkten för agentklienter. Nya installationer startar avstängda.",
     "urlTokensTitle": "Återkallbara URL-token",

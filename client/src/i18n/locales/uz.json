@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Proksini o‘zgartirish uchun parolingizni kiriting"
   },
   "common": {
+    "add": "Add",
     "save": "Saqlash",
     "saving": "Saqlanmoqda…",
     "cancel": "Bekor qilish",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API kaliti talab qilinadi",
     "claudeAliases": "Claude Code aniqlash taxalluslari",
     "claudeAliasesHint": "Shlyuz model tanlagichi katalogni ro'yxatlashi uchun claude/<model> taxalluslarini oching.",
+    "allowedWebsitesTitle": "Ruxsat berilgan saytlar",
+    "allowedWebsitesDesc": "Bu saytlar serverga brauzerdan murojaat qila oladi. Ularga baribir API kalitingiz kerak.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "Agent mijozlari uchun /mcp yakuniy nuqtasini ochadi. Yangi o‘rnatishlarda u o‘chiq bo‘ladi.",
     "urlTokensTitle": "Bekor qilinadigan URL tokenlari",

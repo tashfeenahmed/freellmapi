@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Ilagay ang iyong password para palitan ang proxy"
   },
   "common": {
+    "add": "Add",
     "save": "I-save",
     "saving": "Pag-iipon...",
     "cancel": "Kanselahin",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Kailangan ng API key",
     "claudeAliases": "Mga discovery alias ng Claude Code",
     "claudeAliasesHint": "Ilantad ang mga claude/<model> na alias para mailista ng model picker ng gateway ang catalog.",
+    "allowedWebsitesTitle": "Mga pinapayagang website",
+    "allowedWebsitesDesc": "Puwedeng tawagin ng mga website na ito ang server na ito mula sa browser. Kailangan pa rin nila ang iyong API key.",
     "mcpServer": "MCP server",
     "mcpServerHint": "Ilalantad ang /mcp endpoint para sa mga agent client. Naka-off ito sa mga bagong install.",
     "urlTokensTitle": "Mga nare-revoke na URL token",

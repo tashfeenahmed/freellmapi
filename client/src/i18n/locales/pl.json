@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Wpisz hasło, aby zmienić serwer proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Zapisz",
     "saving": "Zapisuję…",
     "cancel": "Anuluj",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Wymagany klucz API",
     "claudeAliases": "Aliasy wykrywania Claude Code",
     "claudeAliasesHint": "Udostępnij aliasy claude/<model>, aby selektor modeli bramy mógł wyświetlić katalog.",
+    "allowedWebsitesTitle": "Dozwolone witryny",
+    "allowedWebsitesDesc": "Te witryny mogą wywoływać ten serwer z przeglądarki. Nadal potrzebują Twojego klucza API.",
     "mcpServer": "Serwer MCP",
     "mcpServerHint": "Udostępnia punkt końcowy /mcp klientom agentowym. Nowe instalacje startują z wyłączonym.",
     "urlTokensTitle": "Odwoływalne tokeny URL",

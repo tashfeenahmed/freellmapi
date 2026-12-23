@@ -74,6 +74,7 @@
     "reauthProxyTitle": "輸入密碼以變更代理伺服器"
   },
   "common": {
+    "add": "Add",
     "save": "儲存",
     "saving": "儲存中...",
     "cancel": "取消",
@@ -673,6 +674,8 @@
     "ollamaKeyRequired": "需要 API 金鑰",
     "claudeAliases": "Claude Code 探索別名",
     "claudeAliasesHint": "公開 claude/<model> 別名，讓閘道的模型選擇器能列出目錄。",
+    "allowedWebsitesTitle": "允許的網站",
+    "allowedWebsitesDesc": "這些網站可以從瀏覽器呼叫此伺服器。它們仍然需要您的 API 金鑰。",
     "mcpServer": "MCP 伺服器",
     "mcpServerHint": "向代理客戶端開放 /mcp 端點。新安裝預設關閉。",
     "urlTokensTitle": "可撤銷的 URL Token",

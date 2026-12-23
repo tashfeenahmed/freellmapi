@@ -74,6 +74,7 @@
     "reauthProxyTitle": "프록시를 변경하려면 비밀번호를 입력하세요"
   },
   "common": {
+    "add": "Add",
     "save": "저장",
     "saving": "저장 중…",
     "cancel": "취소",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API 키 필요",
     "claudeAliases": "Claude Code 검색 별칭",
     "claudeAliasesHint": "claude/<model> 별칭을 노출하여 게이트웨이 모델 선택기가 카탈로그를 나열할 수 있게 합니다.",
+    "allowedWebsitesTitle": "허용된 웹사이트",
+    "allowedWebsitesDesc": "이 웹사이트는 브라우저에서 이 서버를 호출할 수 있습니다. 그래도 API 키가 필요합니다.",
     "mcpServer": "MCP 서버",
     "mcpServerHint": "에이전트 클라이언트에 /mcp 엔드포인트를 노출합니다. 새로 설치하면 기본값은 꺼짐입니다.",
     "urlTokensTitle": "취소 가능한 URL 토큰",

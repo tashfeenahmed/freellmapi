@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Masukkan kata sandi untuk mengubah proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Simpan",
     "saving": "Menyimpan…",
     "cancel": "Batalkan",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Perlu kunci API",
     "claudeAliases": "Alias penemuan Claude Code",
     "claudeAliasesHint": "Ekspos alias claude/<model> agar pemilih model gateway dapat menampilkan daftar katalog.",
+    "allowedWebsitesTitle": "Situs web yang diizinkan",
+    "allowedWebsitesDesc": "Situs web ini dapat memanggil server ini dari browser. Situs tersebut tetap memerlukan kunci API Anda.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Membuka endpoint /mcp untuk klien agen. Instalasi baru dimulai dalam keadaan nonaktif.",
     "urlTokensTitle": "Token URL yang dapat dicabut",

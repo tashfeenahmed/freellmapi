@@ -74,6 +74,7 @@
     "reauthProxyTitle": "برای تغییر پروکسی، رمز عبور خود را وارد کنید"
   },
   "common": {
+    "add": "Add",
     "save": "ذخیره کنید",
     "saving": "در حال ذخیره…",
     "cancel": "لغو کنید",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "کلید API لازم است",
     "claudeAliases": "نام های مستعار کشف Claude Code",
     "claudeAliasesHint": "نام های مستعار claude/<model> را در دسترس قرار دهید تا انتخابگر مدل دروازه بتواند کاتالوگ را فهرست کند.",
+    "allowedWebsitesTitle": "وب‌سایت‌های مجاز",
+    "allowedWebsitesDesc": "این وب‌سایت‌ها می‌توانند از مرورگر این سرور را فراخوانی کنند. همچنان به کلید API شما نیاز دارند.",
     "mcpServer": "سرور MCP",
     "mcpServerHint": "نقطهٔ پایانی /mcp را برای کلاینت‌های عامل باز می‌کند. نصب‌های جدید خاموش شروع می‌شوند.",
     "urlTokensTitle": "توکن های URL قابل لغو",

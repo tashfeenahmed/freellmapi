@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Indtast din adgangskode for at ændre proxyen"
   },
   "common": {
+    "add": "Add",
     "save": "Gem",
     "saving": "At redde...",
     "cancel": "Annuller",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-nøgle påkrævet",
     "claudeAliases": "Claude Code-opdagelsesaliasser",
     "claudeAliasesHint": "Eksponér claude/<model>-aliasser, så gatewayens modelvælger kan vise kataloget.",
+    "allowedWebsitesTitle": "Tilladte websteder",
+    "allowedWebsitesDesc": "Disse websteder kan kalde serveren fra en browser. De skal stadig bruge din API-nøgle.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Eksponerer /mcp-endpointet for agentklienter. Nye installationer starter slået fra.",
     "urlTokensTitle": "Tilbagekaldelige URL-tokens",

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក ដើម្បីប្តូរប្រូកស៊ី"
   },
   "common": {
+    "add": "Add",
     "save": "រក្សាទុក",
     "saving": "កំពុងសន្សំ...",
     "cancel": "លប់ចោល",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "ត្រូវការកូនសោ API",
     "claudeAliases": "ឈ្មោះក្លែងសម្រាប់ការរកឃើញ Claude Code",
     "claudeAliasesHint": "បង្ហាញឈ្មោះក្លែង claude/<model> ដើម្បីឱ្យឧបករណ៍ជ្រើសរើសម៉ូដែលរបស់ gateway អាចរាយកាតាឡុកបាន។",
+    "allowedWebsitesTitle": "គេហទំព័រដែលអនុញ្ញាត",
+    "allowedWebsitesDesc": "គេហទំព័រទាំងនេះអាចហៅម៉ាស៊ីនមេនេះពីកម្មវិធីរុករក។ ពួកវានៅតែត្រូវការសោ API របស់អ្នក។",
     "mcpServer": "ម៉ាស៊ីនមេ MCP",
     "mcpServerHint": "បើកចំណុចបញ្ចប់ /mcp សម្រាប់កម្មវិធីភ្នាក់ងារ។ ការដំឡើងថ្មីចាប់ផ្ដើមដោយបិទ។",
     "urlTokensTitle": "Token URL ដែលអាចដកហូតបាន",

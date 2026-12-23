@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Proxy'yi değiştirmek için şifrenizi girin"
   },
   "common": {
+    "add": "Ekle",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "cancel": "İptal",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API anahtarı gerekli",
     "claudeAliases": "Claude Code keşif takma adları",
     "claudeAliasesHint": "Ağ geçidi model seçicisinin kataloğu listeleyebilmesi için claude/<model> takma adlarını açığa çıkarın.",
+    "allowedWebsitesTitle": "İzin verilen web siteleri",
+    "allowedWebsitesDesc": "Bu web siteleri bu sunucuyu tarayıcıdan çağırabilir. Yine de API anahtarınıza ihtiyaçları vardır.",
     "mcpServer": "MCP sunucusu",
     "mcpServerHint": "/mcp uç noktasını aracı istemcilere açar. Yeni kurulumlarda kapalı başlar.",
     "urlTokensTitle": "İptal edilebilir URL tokenları",

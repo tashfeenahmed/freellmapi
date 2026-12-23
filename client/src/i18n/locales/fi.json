@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Anna salasanasi vaihtaaksesi välityspalvelimen"
   },
   "common": {
+    "add": "Add",
     "save": "Tallenna",
     "saving": "Säästäminen...",
     "cancel": "Peruuta",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-avain vaaditaan",
     "claudeAliases": "Claude Coden löytämisaliakset",
     "claudeAliasesHint": "Julkaise claude/<model>-aliakset, jotta yhdyskäytävän mallivalitsin voi listata katalogin.",
+    "allowedWebsitesTitle": "Sallitut sivustot",
+    "allowedWebsitesDesc": "Nämä sivustot voivat kutsua tätä palvelinta selaimesta. Ne tarvitsevat silti API-avaimesi.",
     "mcpServer": "MCP-palvelin",
     "mcpServerHint": "Julkaisee /mcp-päätepisteen agenttiasiakkaille. Uusissa asennuksissa se on aluksi pois päältä.",
     "urlTokensTitle": "Peruutettavat URL-tokenit",

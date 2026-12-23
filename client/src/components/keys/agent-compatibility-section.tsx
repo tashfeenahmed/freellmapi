@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { CopyButton } from '@/components/copy-button'
+import { AllowedWebsitesSection } from '@/components/keys/allowed-websites-section'
 
 type GeminiFamily = 'default' | 'pro' | 'flash' | 'flashLite'
 type GeminiMap = Record<GeminiFamily, string>
@@ -251,6 +252,8 @@ export function AgentCompatibilitySection() {
           ))}
         </div>
       </section>
+
+      <AllowedWebsitesSection />
     </div>
   )
 }

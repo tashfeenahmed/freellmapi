@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Shigar da kalmar sirrinka don canza proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Ajiye",
     "saving": "Ana ajiyewa…",
     "cancel": "Soke",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Ana buƙatar maɓallin API",
     "claudeAliases": "Sunayen gano na Claude Code",
     "claudeAliasesHint": "Fitar da sunayen claude/<model> domin mazaɓin samfura na gateway ya iya lissafa kundin.",
+    "allowedWebsitesTitle": "Shafukan da aka yarda",
+    "allowedWebsitesDesc": "Waɗannan shafuka za su iya kiran wannan sabar daga burauza. Har yanzu suna buƙatar maɓallin API ɗinka.",
     "mcpServer": "Sabar MCP",
     "mcpServerHint": "Yana buɗe ƙarshen /mcp ga abokan huldar wakilai. Sabbin shigarwa suna farawa a kashe.",
     "urlTokensTitle": "Alamomin URL masu sokewa",

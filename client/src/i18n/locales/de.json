@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Gib dein Passwort ein, um den Proxy zu ändern"
   },
   "common": {
+    "add": "Add",
     "save": "Speichern",
     "saving": "Sparen…",
     "cancel": "Abbrechen",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-Schlüssel erforderlich",
     "claudeAliases": "Claude-Code-Erkennungsaliase",
     "claudeAliasesHint": "Stellen Sie claude/<model>-Aliase bereit, damit die Modellauswahl des Gateways den Katalog auflisten kann.",
+    "allowedWebsitesTitle": "Erlaubte Websites",
+    "allowedWebsitesDesc": "Diese Websites können diesen Server aus einem Browser aufrufen. Sie brauchen trotzdem deinen API-Schlüssel.",
     "mcpServer": "MCP-Server",
     "mcpServerHint": "Stellt den /mcp-Endpunkt für Agent-Clients bereit. Neue Installationen starten deaktiviert.",
     "urlTokensTitle": "Widerrufbare URL-Tokens",

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "ਪ੍ਰੌਕਸੀ ਬਦਲਣ ਲਈ ਆਪਣਾ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ"
   },
   "common": {
+    "add": "Add",
     "save": "ਸੇਵ ਕਰੋ",
     "saving": "ਰੱਖਿਅਤ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "cancel": "ਰੱਦ ਕਰੋ",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ",
     "claudeAliases": "Claude Code ਖੋਜ ਉਪਨਾਮ",
     "claudeAliasesHint": "claude/<model> ਉਪਨਾਮ ਉਪਲਬਧ ਕਰਾਓ ਤਾਂ ਜੋ ਗੇਟਵੇ ਮਾਡਲ ਚੋਣਕਾਰ ਕੈਟਾਲਾਗ ਦੀ ਸੂਚੀ ਦਿਖਾ ਸਕੇ।",
+    "allowedWebsitesTitle": "ਮਨਜ਼ੂਰ ਵੈੱਬਸਾਈਟਾਂ",
+    "allowedWebsitesDesc": "ਇਹ ਵੈੱਬਸਾਈਟਾਂ ਬ੍ਰਾਊਜ਼ਰ ਤੋਂ ਇਸ ਸਰਵਰ ਨੂੰ ਕਾਲ ਕਰ ਸਕਦੀਆਂ ਹਨ। ਉਹਨਾਂ ਨੂੰ ਫਿਰ ਵੀ ਤੁਹਾਡੀ API ਕੁੰਜੀ ਚਾਹੀਦੀ ਹੈ।",
     "mcpServer": "MCP ਸਰਵਰ",
     "mcpServerHint": "ਏਜੰਟ ਕਲਾਇੰਟਾਂ ਲਈ /mcp ਐਂਡਪੌਇੰਟ ਖੋਲ੍ਹਦਾ ਹੈ। ਨਵੀਆਂ ਇੰਸਟਾਲੇਸ਼ਨਾਂ ਵਿੱਚ ਇਹ ਬੰਦ ਰਹਿੰਦਾ ਹੈ।",
     "urlTokensTitle": "ਰੱਦ ਕਰਨ ਯੋਗ URL ਟੋਕਨ",

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Įveskite slaptažodį, kad pakeistumėte tarpinį serverį"
   },
   "common": {
+    "add": "Add",
     "save": "Išsaugoti",
     "saving": "Gelbėti...",
     "cancel": "Atšaukti",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Reikalingas API raktas",
     "claudeAliases": "Claude Code aptikimo aliasai",
     "claudeAliasesHint": "Atskleiskite claude/<model> aliasus, kad šliuzo modelių parinkiklis galėtų pateikti katalogą.",
+    "allowedWebsitesTitle": "Leidžiamos svetainės",
+    "allowedWebsitesDesc": "Šios svetainės gali kreiptis į šį serverį iš naršyklės. Joms vis tiek reikia jūsų API rakto.",
     "mcpServer": "MCP serveris",
     "mcpServerHint": "Atveria /mcp galinį tašką agentų klientams. Naujuose diegimuose iš pradžių išjungta.",
     "urlTokensTitle": "Atšaukiami URL žetonai",

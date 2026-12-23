@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Proksini dəyişmək üçün şifrənizi daxil edin"
   },
   "common": {
+    "add": "Add",
     "save": "Xilas et",
     "saving": "Qurtarmaq...",
     "cancel": "Ləğv etmək",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API açarı tələb olunur",
     "claudeAliases": "Claude Code aşkarlama aliasları",
     "claudeAliasesHint": "Şlüzün model seçicisi kataloqu göstərə bilsin deyə claude/<model> aliaslarını açın.",
+    "allowedWebsitesTitle": "İcazə verilən saytlar",
+    "allowedWebsitesDesc": "Bu saytlar serverə brauzerdən müraciət edə bilər. Onlara yenə də API açarınız lazımdır.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "/mcp son nöqtəsini agent klientlərinə açır. Yeni quraşdırmalar sönülü başlayır.",
     "urlTokensTitle": "Ləğv edilə bilən URL tokenləri",

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "ป้อนรหัสผ่านเพื่อเปลี่ยนพร็อกซี"
   },
   "common": {
+    "add": "Add",
     "save": "บันทึก",
     "saving": "กำลังบันทึก...",
     "cancel": "ยกเลิก",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "ต้องใช้กุญแจ API",
     "claudeAliases": "นามแฝงการค้นหาของ Claude Code",
     "claudeAliasesHint": "เปิดเผยนามแฝง claude/<model> เพื่อให้ตัวเลือกโมเดลของเกตเวย์แสดงรายการแค็ตตาล็อกได้",
+    "allowedWebsitesTitle": "เว็บไซต์ที่อนุญาต",
+    "allowedWebsitesDesc": "เว็บไซต์เหล่านี้เรียกใช้เซิร์ฟเวอร์นี้จากเบราว์เซอร์ได้ แต่ยังต้องใช้คีย์ API ของคุณ",
     "mcpServer": "เซิร์ฟเวอร์ MCP",
     "mcpServerHint": "เปิดปลายทาง /mcp ให้ไคลเอนต์เอเจนต์ใช้งาน การติดตั้งใหม่จะเริ่มต้นโดยปิดไว้",
     "urlTokensTitle": "โทเค็น URL ที่เพิกถอนได้",

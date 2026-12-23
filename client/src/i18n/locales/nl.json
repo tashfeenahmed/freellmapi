@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Voer je wachtwoord in om de proxy te wijzigen"
   },
   "common": {
+    "add": "Add",
     "save": "Sla op",
     "saving": "Redden...",
     "cancel": "Annuleren",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API-sleutel vereist",
     "claudeAliases": "Claude Code-detectiealiassen",
     "claudeAliasesHint": "Stel claude/<model>-aliassen beschikbaar zodat de modelkiezer van de gateway de catalogus kan tonen.",
+    "allowedWebsitesTitle": "Toegestane websites",
+    "allowedWebsitesDesc": "Deze websites kunnen deze server vanuit een browser aanroepen. Ze hebben nog steeds je API-sleutel nodig.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Stelt het /mcp-eindpunt beschikbaar voor agentclients. Nieuwe installaties beginnen uitgeschakeld.",
     "urlTokensTitle": "Intrekbare URL-tokens",
