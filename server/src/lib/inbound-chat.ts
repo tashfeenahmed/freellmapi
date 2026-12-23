@@ -22,6 +22,7 @@ import {
 import {
   fallbackRoutingTokens,
   newFallbackState,
+  noProviderKeyError,
   recordUpstreamSuccess,
   runFallbackLoop,
   setExhaustionHeaders,
@@ -126,8 +127,9 @@ function resolvePin(model: string | undefined, messages: ChatMessage[], sessionI
     const strictChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
     if (strictChain.length === 0) {
       const err = new Error(`Model '${requested}' has no enabled provider with a usable key`) as Error & { status?: number; code?: string };
-      err.status = 503;
-      err.code = 'no_providers_configured';
+      const { status, code } = noProviderKeyError();
+      err.status = status;
+      err.code = code;
       throw err;
     }
     const sticky = getStickyModel(messages, sessionId, requested);

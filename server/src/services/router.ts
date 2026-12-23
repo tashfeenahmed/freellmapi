@@ -2624,7 +2624,7 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   const keylessSkipped = sortedChain.length - routableChain.length;
   // One aggregate line, not one per model: the platforms stay visible to anyone
   // reading RouteError.diagnostics (and keep routingExhaustionBody classifying a
-  // fully-unconfigured pool as 503 config, not a 429 rate limit), without N
+  // fully-unconfigured pool as config, not a 429 rate limit), without N
   // near-identical rows drowning the request's real reasons.
   const keylessLine = keylessSkipped > 0
     ? `${keylessSkipped} model(s) skipped: no enabled+healthy key for platform (${

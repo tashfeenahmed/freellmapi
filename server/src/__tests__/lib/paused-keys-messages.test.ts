@@ -197,9 +197,9 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
     expect(oai.body.error.message).toContain('2 keys are paused by provider free limits and come back in about 6 minutes.');
   });
 
-  it('case (b): distinguishes no key configured (503 no_providers_configured) without listing skipped models', () => {
+  it('case (b): distinguishes no key configured (400 no_providers_configured) without listing skipped models', () => {
     const empty = routingExhaustionBody({ message: 'All models exhausted.', status: 429, diagnostics: [] });
-    expect(empty.status).toBe(503);
+    expect(empty.status).toBe(400);
     expect(empty.code).toBe('no_providers_configured');
     expect(empty.message).toContain('Add keys from more providers in Keys.');
     expect(empty.message).not.toContain('models skipped');
@@ -212,7 +212,7 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
         '240 model(s) skipped: no enabled+healthy key for platform (google, mistral)',
       ],
     });
-    expect(noKey.status).toBe(503);
+    expect(noKey.status).toBe(400);
     expect(noKey.code).toBe('no_providers_configured');
     expect(noKey.message).toBe('No provider key is set up for any provider that has this model. Add keys from more providers in Keys.');
     expect(noKey.message).not.toContain('240 models skipped');

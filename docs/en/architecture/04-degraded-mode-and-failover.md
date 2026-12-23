@@ -245,7 +245,7 @@ interface FallbackHooks {
 9. **Mixed/other** → 502 `provider_error` (`upstream_failed`) — never 500 (our bugs). The message carries a per-class tally (`provider_bad_request ×5, out_of_credits ×3`) and only says "not a problem with your request" when no hop was a provider-side request rejection.
 
 **Synchronous exhaustion (zero attempts):** `routingExhaustionBody(routeErr)` maps diagnostics to same taxonomy:
-- All config (no key, no provider) → 503 `no_providers_configured`
+- All config (no key, no provider) → 400 `no_providers_configured`, because agents resend a 503 many times before they show it; 503 while an enabled key is only failing its health check
 - All too_large (+ config) → 413 `context_length_exceeded`
 - Some time_bound, rest config/too_large → 429 with `retryAtMs`
 - Else → 429 `routing_exhausted`
