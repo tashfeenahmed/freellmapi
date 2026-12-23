@@ -644,3 +644,7 @@ does the gateway's `429` carry one: the soonest of them, in whole seconds
 (clamped to 24h). A chain that also hit a non-rate-limit failure gets no
 `Retry-After`, since waiting would not be a promise. Its status is `502`, or
 `429` when the last failure was a rate limit.
+
+`dailyRequestCap` and `dailyTokenCap` set one daily limit for all models on the
+key, for providers that count usage per account. They replace the built-in or
+`PROVIDER_DAILY_*_CAP_<PLATFORM>` limit for that key; `0` goes back to it.
