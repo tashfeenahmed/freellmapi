@@ -291,6 +291,13 @@ describe('curated checkpoint aliases — Nemotron 3 Ultra 550B A55B (#2306)', ()
     expect(groups.some(g => g.members.length === 1 && g.members[0].model_db_id === 8)).toBe(true);
   });
 
+  it('includes the BlockRun row, whose display name is a raw id', () => {
+    const rows = [...nemotronCatalog(), row(11, 'blockrun', 'nvidia/nemotron-3-ultra-550b', 'nvidia/nemotron-3-ultra-550b (BlockRun)', 7)];
+    const groups = groupRows(rows, NO_OVERRIDES);
+    expect(groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!.members.map(m => m.model_db_id)).toContain(11);
+    expect(groups.some(g => g.canonicalId.startsWith('nvidianemotron'))).toBe(false);
+  });
+
   it('respects operator splits without leaking compatAliases to the split singleton', () => {
     const ov: UnifyOverrides = { merges: [], splits: [{ member: 'electronhub:nemotron-3-ultra-550b-a55b' }] };
     const groups = groupRows(nemotronCatalog(), ov);

@@ -68,6 +68,19 @@ describe('desktop file sink', () => {
     expect(fs.readdirSync(dir).sort()).toEqual(['freeapi.log', 'freeapi.log.1']);
   });
 
+  it('still rotates when the folder refuses a rename (Microsoft Store build, #2560)', () => {
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+    });
+    try {
+      const sink = createFileSink(dir, 40);
+      for (const letter of ['a', 'b', 'c']) sink.write(letter.repeat(30));
+      sink.close();
+    } finally { rename.mockRestore(); }
+    expect(fs.readFileSync(path.join(dir, 'freeapi.log'), 'utf8')).toBe(`${'c'.repeat(30)}\n`);
+    expect(fs.readFileSync(path.join(dir, 'freeapi.log.1'), 'utf8')).toBe(`${'b'.repeat(30)}\n`);
+  });
+
   it('swallows filesystem errors instead of throwing at the caller', () => {
     const file = path.join(dir, 'blocked');
     fs.writeFileSync(file, '');

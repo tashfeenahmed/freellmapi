@@ -31,8 +31,7 @@ import {
 } from '../services/oidc.js';
 import { setupCodeMatches, clearSetupCode } from '../lib/setup-code.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { isLocalDockerSetupRequest } from '../lib/docker-local.js';
-import { LOCAL_HOSTNAMES, hostnameOf, isCrossSite } from '../lib/local-request.js';
+import { LOCAL_HOSTNAMES, hostnameOf, isCrossSite, isSameMachineRequest } from '../lib/local-request.js';
 import { generateResetCode, resetCodeMatches, clearResetCode } from '../lib/reset-code.js';
 
 export const authRouter = Router();
@@ -328,8 +327,10 @@ authRouter.post('/setup', (req: Request, res: Response) => {
   // one-time setup code logged at boot, so an exposed fresh install can't be
   // claimed by a stranger who finds it first. A local-only Docker install (the
   // default compose file publishes on the host's 127.0.0.1) counts as this
-  // machine for this one check; see lib/docker-local.ts.
-  const localSetup = isLoopbackRemote(req) || isLocalDockerSetupRequest(req);
+  // machine for this one check; see lib/docker-local.ts. The request must also
+  // name this machine: a website can point its own name at 127.0.0.1 and would
+  // otherwise claim a fresh install through the visitor's browser.
+  const localSetup = isSameMachineRequest(req);
   if (!localSetup && !setupCodeMatches((req.body ?? {}).setupCode)) {
     res.status(403).json({
       error: {

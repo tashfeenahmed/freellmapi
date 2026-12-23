@@ -54,6 +54,8 @@
     "dist/tools.d.ts",
     "dist/types.js",
     "dist/types.d.ts",
+    "dist/undo-codex.js",
+    "dist/undo-codex.d.ts",
     "tools.json"
   ],
   "scripts": {

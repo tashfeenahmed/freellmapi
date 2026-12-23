@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "මිනිත්තු 10",
     "cooldownCeiling1h": "පැය 1",
     "cooldownCeiling6h": "පැය 6",
+    "maxConcurrencyPerKey": "යතුරකට එකවර උපරිම ඉල්ලීම්",
+    "maxConcurrencyPerKeyHint": "එක් යතුරකට එකවර ක්‍රියාත්මක කළ හැකි ඉල්ලීම් ගණන. යතුර කාර්යබහුල නම් නිදහස් වෙනත් ආකෘතියක් පිළිතුරු දෙයි. කිසිවක් නිදහස් නැත්නම් ඉල්ලීම තත්පර 30ක් දක්වා රැඳී සිටී.",
+    "maxConcurrencyPerKeyDefault": "පෙරනිමි",
+    "maxConcurrencyPerKeyUnlimited": "සීමා රහිත",
+    "maxConcurrencyPerKeyAdd": "එක් සැපයුම්කරුවෙකු සීමා කරන්න",
     "moreOptions": "තවත් විකල්ප",
     "peakActive": "(කාර්යබහුල වේලාව)",
     "peakActiveHint": "කාර්යබහුල වේලා සීරුමාරුව දැන් සක්‍රියයි, එබැවින් මේවා පෙරසැකසුමේම බර නොවේ: වේගයේ බරින් 60%ක් විශ්වසනීයත්වයට මාරු වී ඇත.",
@@ -474,6 +479,8 @@
     "anthropicSave": "සිතියම්ගත කිරීම සුරකින්න",
     "anthropicSaved": "සුරකින ලදී",
     "anthropicNote": "Anthropic සේවාලාභීන් ඔවුන්ගේ ඉදිකළ Claude මාදිලි නාමයන් තබා ගනී; ඉහත සිතියම්ගත කිරීම එක් එක් ඔබගේ සංචිතයට ගමන් කරන ආකාරය තීරණය කරයි.",
+    "anthropicRefuse": "ආකෘතියක් නැති Claude නම් ප්‍රතික්ෂේප කරන්න",
+    "anthropicRefuseHint": "ඉහත පවුලක් ස්වයංක්‍රීය ලෙස ඇති විට, වෙනත් ආකෘතියක පිළිතුරක් වෙනුවට දෝෂයක් ලබා දෙන්න.",
     "familyDefault": "පෙරනිමිය",
     "familyOpus": "ඔපස්",
     "familySonnet": "සොනට්",
@@ -1324,7 +1331,9 @@
       "intro": "ජනනය කළ, උපස්ථ-ආරක්ෂිත වින්‍යාසයක් සමඟ කේතන මෙවලම් එක් නොමිලේ-ආකෘති ද්වාරයකට සම්බන්ධ කරන්න.",
       "all": "නියෝජිතයන්",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ඩෙස්ක්ටොප් යෙදුමද මෙම සැකසුම්ම භාවිත කරයි, එබැවින් එයද FreeLLMAPI වෙත මාරු වේ. ඔබට මෙය ඕනෑම වේලාවක මෙතැනින් අහෝසි කළ හැක.",
+      "undone": "ඔබේ පෙර සැකසුම් නැවත පැමිණ ඇත. {name} සහ ChatGPT ඩෙස්ක්ටොප් යෙදුම විවෘතව ඇත්නම් නැවත අරඹන්න."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",

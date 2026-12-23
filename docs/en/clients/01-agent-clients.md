@@ -227,6 +227,12 @@ set). The key goes into `~/.codex/.env` (mode 0600) as `FREELLMAPI_API_KEY`,
 which Codex loads at startup, so nothing needs exporting; `config.toml` only
 names it with `env_key`.
 
+The ChatGPT desktop app reads the same file, so it switches to FreeLLMAPI too.
+To go back, press **Undo** on the Codex card in the desktop app, or run
+`npx freellmapi setup-codex --undo`. Both restore your earlier model settings and
+keep everything else in the file. Uninstalling FreeLLMAPI does not change Codex,
+so undo it first, or run the command afterwards.
+
 Codex prints "Model metadata for `auto` not found" on every run because it
 does not know the gateway's model ids. To give it real metadata (context
 window, image support), point the provider's `model_catalog_url` at

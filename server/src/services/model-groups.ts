@@ -166,6 +166,8 @@ const CURATED_CHECKPOINT_ALIASES: readonly CuratedCheckpointAlias[] = [
       'nemotron 3 ultra',
       'nemotron 3 ultra 550b',
       'nemotron 3 ultra 550b a55b',
+      // BlockRun writes the raw id as the display name.
+      'nvidia/nemotron 3 ultra 550b',
     ],
     groupLabel: 'Nemotron 3 Ultra 550B A55B',
     compatAliases: ['nemotron-3-ultra', 'nemotron-3-ultra-550b'],

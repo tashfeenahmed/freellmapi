@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { ChatMessage, ChatCompletionChoice, ChatCompletionResponse, ChatToolCall, TokenUsage } from '@freellmapi/shared/types.js';
 import {
   routePinnedModel, routeRequest, getOrderedFusionChain, resolveFusionCandidate,
-  pinnedModelFitsRequestSize,
+  pinnedModelFitsRequestSize, NO_KEY_QUEUE,
   recordRateLimitHit, recordSuccess, failureAttributionFor, type RouteResult, type FusionCandidate,
 } from './router.js';
 import {
@@ -380,7 +380,8 @@ export async function runModelCall(
   // instead of ending the call (the judge must never sink the request).
   judge?: JudgeLimits,
 ): Promise<CallOutcome> {
-  const skipKeys = new Set<string>();
+  // A panel slot whose key is busy is dropped, not queued: the others answer.
+  const skipKeys = new Set<string>([NO_KEY_QUEUE]);
   const skipModels = new Set<number>();
   let lastError: string | undefined;
   let failure: CallFailure | undefined;
@@ -540,7 +541,7 @@ async function runJudgeStreaming(
   cb: { onStart?: (r: { platform: string; model: string }) => void; onDelta?: (t: string) => void },
   limits: JudgeLimits,
 ): Promise<CallOutcome> {
-  const skipKeys = new Set<string>();
+  const skipKeys = new Set<string>([NO_KEY_QUEUE]);
   const skipModels = new Set<number>();
   let lastError: string | undefined;
 

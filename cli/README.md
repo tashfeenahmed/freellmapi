@@ -68,6 +68,7 @@ Then say "Set up FreeLLMAPI for me". Your keys never go into the chat.
 | `--profile NAME` | Name the generated profile/provider entry |
 | `--model ID` | Pin a specific model instead of the catalog default |
 | `--dry-run` | Print the diff and write nothing |
+| `--undo` | `setup-codex` only: take FreeLLMAPI back out of Codex and restore your earlier model settings |
 
 `FREELLMAPI_URL` and `FREELLMAPI_API_KEY` work in place of `--url` / `--api-key`.
 
@@ -129,6 +130,11 @@ listed, tested, and removed here. Requests accept `--url` / `FREELLMAPI_URL` and
 Every generator is non-destructive: it merges into your existing configuration
 rather than replacing it, and takes a timestamped backup before touching a file
 that already exists. `--dry-run` shows the exact diff first.
+
+Codex and the ChatGPT desktop app read the same settings file, so `setup-codex`
+switches both. `npx freellmapi setup-codex --undo` puts your earlier settings
+back and keeps everything Codex added since. It needs no running gateway, so it
+also works after you uninstall FreeLLMAPI.
 
 The two `launch` commands never write credentials to disk at all — they inject
 them into the child process environment for that run only.

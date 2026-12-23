@@ -6,6 +6,7 @@ import type {
   ChatToolDefinition,
 } from '@freellmapi/shared/types.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
+import { hasPrivateHostHeader } from '../lib/local-request.js';
 import { getSetting, getUnifiedApiKey } from '../db/index.js';
 import { buildModelListing } from '../services/model-listing.js';
 import { extractApiToken, timingSafeStringEqual } from './proxy.js';
@@ -46,7 +47,8 @@ function authorize(req: Request, res: Response): boolean {
     return false;
   }
   if (mode === 'open-loopback') {
-    if (isLoopback(req)) return true;
+    // The Host check stops a website whose name was re-pointed at this machine.
+    if (isLoopback(req) && hasPrivateHostHeader(req)) return true;
     res.status(403).json({
       error: 'Ollama open-loopback mode only accepts connections from this machine',
     });

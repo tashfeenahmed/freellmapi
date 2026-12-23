@@ -268,7 +268,7 @@ function mergeYaml(existing: string, generated: string): string {
   return mergeMarked(withoutConflicts, generated);
 }
 
-function tomlTableHeader(line: string): string | undefined {
+export function tomlTableHeader(line: string): string | undefined {
   return line.match(/^\s*\[([^[\]]+)\]\s*(?:#.*)?$/)?.[1].trim();
 }
 
@@ -328,7 +328,7 @@ function scanTomlLine(line: string, depth = 0, quote = ''): TomlScan {
 
 // Groups lines into statements, so a value written over several lines (an
 // array, a """ string) stays with its key.
-function tomlStatements(lines: string[]): string[][] {
+export function tomlStatements(lines: string[]): string[][] {
   const statements: string[][] = [];
   let depth = 0;
   let quote = '';
@@ -342,7 +342,7 @@ function tomlStatements(lines: string[]): string[][] {
 
 // Splits a document into its root region and one block per header, each block
 // running up to the next header.
-function tomlBlocks(lines: string[]): string[][] {
+export function tomlBlocks(lines: string[]): string[][] {
   const blocks: string[][] = [[]];
   for (const statement of tomlStatements(lines)) {
     if (isTomlHeader(statement[0])) blocks.push([]);
@@ -351,7 +351,7 @@ function tomlBlocks(lines: string[]): string[][] {
   return blocks;
 }
 
-function tomlKey(line: string): string | undefined {
+export function tomlKey(line: string): string | undefined {
   return line.match(/^\s*(?:([A-Za-z0-9_-]+)|"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)')\s*=/)
     ?.slice(1).find(Boolean);
 }
@@ -508,6 +508,7 @@ function mergeEnv(existing: string, generated: string): string {
 }
 
 export function renderFile(file: GeneratedFile, existing = ''): string {
+  if (file.format === 'text') return file.content ?? '';
   if (file.format === 'json') return mergeJson(existing, file.value ?? {}, file.arrays);
   if (file.format === 'env') return mergeEnv(existing, file.content ?? '');
   if (file.format === 'yaml-entries') return mergeYamlDocument(existing, file.value ?? {}, true);
@@ -574,7 +575,7 @@ export function applyGeneratedFiles(files: GeneratedFile[], dryRun: boolean): Ap
       const write: StagedWrite = { plan, destination, temporary };
       staged.push(write);
       fs.writeFileSync(temporary, plan.rendered, { flag: 'wx', mode });
-      if (plan.exists) {
+      if (plan.exists && plan.file.backup !== false) {
         const backup = plan.path + '.backup-' + timestamp() + '-' + randomUUID().slice(0, 8);
         fs.copyFileSync(destination, backup, fs.constants.COPYFILE_EXCL);
         write.backup = backup;
@@ -598,6 +599,8 @@ export function applyGeneratedFiles(files: GeneratedFile[], dryRun: boolean): Ap
       if (backup) {
         fs.copyFileSync(backup, temporary);
         fs.renameSync(temporary, destination);
+      } else if (plan.exists) {
+        fs.writeFileSync(destination, plan.previous);
       } else {
         fs.unlinkSync(destination);
       }
