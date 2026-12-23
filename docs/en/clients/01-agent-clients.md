@@ -550,8 +550,8 @@ Ollama emulation is off by default. Enable one of these modes on
   published port — use `key-required` for Docker deployments.
 - `key-required`: clients must send `Authorization: Bearer <unified-key>`.
 
-The exact endpoints are `/api/tags`, `/api/chat`, `/api/generate`, `/api/show`,
-`/api/version`, `/api/embed`, and legacy `/api/embeddings`. Streaming uses
+The exact endpoints are `/api/tags`, `/api/ps`, `/api/chat`, `/api/generate`,
+`/api/show`, `/api/version`, `/api/embed`, and legacy `/api/embeddings`. Streaming uses
 newline-delimited JSON, not SSE. Point Zed, JetBrains AI Assistant, or another
 Ollama-capable client at `http://localhost:3001`.
 
