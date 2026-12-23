@@ -23,8 +23,8 @@ describe('allowed websites (#2502)', () => {
     server.close();
     return { status: res.status, allow: res.headers.get('access-control-allow-origin'), json };
   }
-  const preflight = (path: string, origin = SITE) =>
-    call('OPTIONS', path, { Origin: origin, 'Access-Control-Request-Method': 'POST' });
+  const preflight = (path: string, origin = SITE, method = 'POST') =>
+    call('OPTIONS', path, { Origin: origin, 'Access-Control-Request-Method': method });
   const save = (origins: string[]) =>
     call('PUT', '/api/settings/allowed-origins', { Authorization: `Bearer ${token}` }, { origins });
 
@@ -45,6 +45,16 @@ describe('allowed websites (#2502)', () => {
     expect((await preflight('/v1/chat/completions')).allow).toBeNull();
   });
 
+  it('also answers a website that left /v1 out of the address', async () => {
+    await save([SITE]);
+    expect((await preflight('/chat/completions')).allow).toBe(SITE);
+    expect((await preflight('/models', SITE, 'GET')).allow).toBe(SITE);
+    expect((await preflight('/models')).allow).toBeNull();
+    expect((await preflight('/chat/completions', 'https://other.example.com')).allow).toBeNull();
+    const refused = await call('POST', '/chat/completions', { Origin: SITE }, { messages: [] });
+    expect(refused).toMatchObject({ status: 401, allow: SITE });
+  });
+
   it('never opens the dashboard API', async () => {
     await save([SITE]);
     for (const path of ['/api/keys', '/api/settings/api-key', '/api/auth/login', '/v1x']) {
@@ -53,7 +63,7 @@ describe('allowed websites (#2502)', () => {
   });
 
   it('refuses anything that is not one website, and needs a dashboard session', async () => {
-    for (const bad of ['*', 'app.example.com', 'javascript:alert(1)', 'null', '']) {
+    for (const bad of ['*', 'app.example.com', 'javascript:alert(1)', 'null', '', 'https://*.example.com', 'https://a.com,https://b.com']) {
       expect((await save([bad])).status, bad).toBe(400);
     }
     expect((await call('GET', '/api/settings/allowed-origins')).status).toBe(401);

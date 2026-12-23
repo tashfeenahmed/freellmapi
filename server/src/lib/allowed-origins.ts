@@ -11,7 +11,8 @@ const ALLOWED_ORIGINS_SETTING = 'allowed_origins';
 const originSchema = z.string().transform((value, ctx) => {
   try {
     const url = new URL(value.trim());
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin;
+    // URL accepts these in a host name; as an origin they never match a site.
+    if (/^https?:$/.test(url.protocol) && !/[*,]/.test(url.hostname)) return url.origin;
   } catch { /* reported below */ }
   ctx.addIssue({ code: 'custom', message: 'Enter a full website address, like https://app.example.com' });
   return z.NEVER;

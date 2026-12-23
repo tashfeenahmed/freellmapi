@@ -68,7 +68,7 @@ it('adds only full website addresses, as their origin, and removes them', async 
   })
   await mount()
 
-  for (const bad of ['*', 'app.example.com', 'ftp://example.com']) {
+  for (const bad of ['*', 'app.example.com', 'ftp://example.com', 'https://*.example.com', 'https://a.com,https://b.com']) {
     await type(bad)
     expect(findButton('Add')!.disabled, bad).toBe(true)
   }
@@ -81,4 +81,11 @@ it('adds only full website addresses, as their origin, and removes them', async 
   await click(findButton('Remove')!)
   expect(origins).toEqual(['https://two.example.com'])
   expect(container.textContent).not.toContain('one.example.com')
+
+  // Removed in another tab: adding here must not bring it back.
+  origins = []
+  await type('https://three.example.com')
+  await act(async () => { container.querySelector('form')!.requestSubmit() })
+  await flush()
+  expect(origins).toEqual(['https://three.example.com'])
 })

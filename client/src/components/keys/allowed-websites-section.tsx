@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 function originOf(value: string): string | null {
   try {
     const url = new URL(value.trim())
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : null
+    // URL accepts * and , in a host name; as an origin they never match a site.
+    return /^https?:$/.test(url.protocol) && !/[*,]/.test(url.hostname) ? url.origin : null
   } catch {
     return null
   }
@@ -25,10 +26,14 @@ export function AllowedWebsitesSection() {
     queryFn: () => apiFetch('/api/settings/allowed-origins'),
   })
   const save = useMutation({
-    mutationFn: (origins: string[]) => apiFetch<{ origins: string[] }>('/api/settings/allowed-origins', {
-      method: 'PUT',
-      body: JSON.stringify({ origins }),
-    }),
+    // From the list as it is now: another tab may have removed a website.
+    mutationFn: async (change: (origins: string[]) => string[]) => {
+      const now = await apiFetch<{ origins: string[] }>('/api/settings/allowed-origins')
+      return apiFetch<{ origins: string[] }>('/api/settings/allowed-origins', {
+        method: 'PUT',
+        body: JSON.stringify({ origins: change(now.origins) }),
+      })
+    },
     onSuccess: saved => queryClient.setQueryData(['allowed-origins'], saved),
   })
   const origins = data?.origins ?? []
@@ -42,7 +47,7 @@ export function AllowedWebsitesSection() {
         className="mt-4 flex gap-2"
         onSubmit={event => {
           event.preventDefault()
-          if (origin) save.mutate([...origins, origin], { onSuccess: () => setAddress('') })
+          if (origin) save.mutate(now => [...now, origin], { onSuccess: () => setAddress('') })
         }}
       >
         <Input
@@ -64,7 +69,7 @@ export function AllowedWebsitesSection() {
                 variant="outline"
                 size="sm"
                 disabled={save.isPending}
-                onClick={() => save.mutate(origins.filter(other => other !== item))}
+                onClick={() => save.mutate(now => now.filter(other => other !== item))}
               >
                 {t('common.remove')}
               </Button>

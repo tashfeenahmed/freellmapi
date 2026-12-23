@@ -24,7 +24,13 @@ function hasApiCredential(req: Request): boolean {
  * request gets the same body limits, rate limiting and auth as `/v1/...`.
  */
 export function addMissingV1Prefix(req: Request, _res: Response, next: NextFunction): void {
-  if (req.method === 'POST' && ROOT_POST_PATHS.test(req.url)) {
+  // A browser asks first, without the credential, whether the website may make
+  // the call; it must get the answer of the path the call will go to.
+  const preflightFor = req.method === 'OPTIONS' ? req.headers['access-control-request-method'] : undefined;
+  if ((preflightFor === 'POST' && ROOT_POST_PATHS.test(req.url))
+      || (preflightFor === 'GET' && ROOT_MODELS_PATH.test(req.url))) {
+    req.url = `/v1${req.url}`;
+  } else if (req.method === 'POST' && ROOT_POST_PATHS.test(req.url)) {
     req.url = `/v1${req.url}`;
   } else if (
     (req.method === 'GET' || req.method === 'HEAD')
