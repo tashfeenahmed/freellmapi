@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/input'
 function originOf(value: string): string | null {
   try {
     const url = new URL(value.trim())
-    // URL accepts * and , in a host name; as an origin they never match a site.
-    return /^https?:$/.test(url.protocol) && !/[*,]/.test(url.hostname) ? url.origin : null
+    // URL accepts * and , in a host name (Chrome as %2A); as an origin they never match a site.
+    return /^https?:$/.test(url.protocol) && !/[*,%]/.test(url.hostname) ? url.origin : null
   } catch {
     return null
   }
