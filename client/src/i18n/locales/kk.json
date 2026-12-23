@@ -791,6 +791,8 @@
     "testThrottled": "Бұл модельді қайта тексермес бұрын {seconds} с күтіңіз.",
     "noModelsForProvider": "Бұл провайдер үшін бапталған модельдер жоқ.",
     "testModels": "Модельдерді тексеру",
+    "dailyRequestCapLabel": "Күндік сұраныс шегі",
+    "dailyTokenCapLabel": "Күндік токен шегі",
     "monthlyRequestCapLabel": "Айлық сұраныс шегі",
     "monthlyTokenCapLabel": "Айлық токен шегі",
     "capUnlimitedPlaceholder": "Шектеусіз",

@@ -784,6 +784,8 @@
     "testThrottled": "இந்த மாதிரியை மீண்டும் சோதிக்கும் முன் {seconds} வினாடிகள் காத்திருக்கவும்.",
     "noModelsForProvider": "இந்த வழங்குநருக்கு மாதிரிகள் எதுவும் கட்டமைக்கப்படவில்லை.",
     "testModels": "மாதிரிகளைச் சோதிக்கவும்",
+    "dailyRequestCapLabel": "தினசரி கோரிக்கை வரம்பு",
+    "dailyTokenCapLabel": "தினசரி டோக்கன் வரம்பு",
     "monthlyRequestCapLabel": "மாத கோரிக்கை வரம்பு",
     "monthlyTokenCapLabel": "மாத டோக்கன் வரம்பு",
     "capUnlimitedPlaceholder": "வரம்பற்றது",

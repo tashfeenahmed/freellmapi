@@ -784,6 +784,8 @@
     "testThrottled": "ఈ మోడల్‌ని మళ్లీ పరీక్షించే ముందు దయచేసి {seconds}సె వేచి ఉండండి.",
     "noModelsForProvider": "ఈ ప్రొవైడర్ కోసం మోడల్స్ ఏవీ కాన్ఫిగర్ చేయబడలేదు.",
     "testModels": "మోడల్‌లను పరీక్షించండి",
+    "dailyRequestCapLabel": "రోజువారీ అభ్యర్థన పరిమితి",
+    "dailyTokenCapLabel": "రోజువారీ టోకెన్ పరిమితి",
     "monthlyRequestCapLabel": "నెలవారీ అభ్యర్థన పరిమితి",
     "monthlyTokenCapLabel": "నెలవారీ టోకెన్ పరిమితి",
     "capUnlimitedPlaceholder": "అపరిమితం",

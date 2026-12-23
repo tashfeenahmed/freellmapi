@@ -784,6 +784,8 @@
     "testThrottled": "Biko chere {seconds}s tupu ị nwalee ụdị a ọzọ.",
     "noModelsForProvider": "Enweghị ụdị ahaziri maka onye na-enye ọrụ a.",
     "testModels": "Nwalee ụdị",
+    "dailyRequestCapLabel": "Oke arịrịọ ụbọchị",
+    "dailyTokenCapLabel": "Oke token ụbọchị",
     "monthlyRequestCapLabel": "Oke arịrịọ ọnwa",
     "monthlyTokenCapLabel": "Oke token ọnwa",
     "capUnlimitedPlaceholder": "Enweghị oke",

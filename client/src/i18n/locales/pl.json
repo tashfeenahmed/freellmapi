@@ -784,6 +784,8 @@
     "testThrottled": "Odczekaj {seconds}s przed ponownym testem tego modelu.",
     "noModelsForProvider": "Brak skonfigurowanych modeli dla tego dostawcy.",
     "testModels": "Testuj modele",
+    "dailyRequestCapLabel": "Dzienny limit żądań",
+    "dailyTokenCapLabel": "Dzienny limit tokenów",
     "monthlyRequestCapLabel": "Miesięczny limit żądań",
     "monthlyTokenCapLabel": "Miesięczny limit tokenów",
     "capUnlimitedPlaceholder": "Bez limitu",

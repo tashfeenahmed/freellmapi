@@ -784,6 +784,8 @@
     "testThrottled": "ဤမော်ဒယ်ကို ထပ်မံမစမ်းသပ်မီ {seconds} စက္ကန့် စောင့်ပါ။",
     "noModelsForProvider": "ဤဝန်ဆောင်မှုပေးသူအတွက် မော်ဒယ်များ သတ်မှတ်ထားခြင်း မရှိပါ။",
     "testModels": "မော်ဒယ်များ စမ်းသပ်ရန်",
+    "dailyRequestCapLabel": "နေ့စဉ်တောင်းဆိုမှုအကန့်အသတ်",
+    "dailyTokenCapLabel": "နေ့စဉ်တိုကင်အကန့်အသတ်",
     "monthlyRequestCapLabel": "လစဉ်တောင်းဆိုမှုအကန့်အသတ်",
     "monthlyTokenCapLabel": "လစဉ်တိုကင်အကန့်အသတ်",
     "capUnlimitedPlaceholder": "အကန့်အသတ်မရှိ",

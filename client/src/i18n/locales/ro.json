@@ -784,6 +784,8 @@
     "testThrottled": "Așteptați {seconds}s înainte de a retesta acest model.",
     "noModelsForProvider": "Niciun model configurat pentru acest furnizor.",
     "testModels": "Testează modelele",
+    "dailyRequestCapLabel": "Limită zilnică de cereri",
+    "dailyTokenCapLabel": "Limită zilnică de tokeni",
     "monthlyRequestCapLabel": "Limită lunară de cereri",
     "monthlyTokenCapLabel": "Limită lunară de tokeni",
     "capUnlimitedPlaceholder": "Nelimitat",

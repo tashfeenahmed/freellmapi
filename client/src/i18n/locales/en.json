@@ -791,6 +791,8 @@
     "testThrottled": "Please wait {seconds}s before testing this model again.",
     "noModelsForProvider": "No models configured for this provider.",
     "testModels": "Test models",
+    "dailyRequestCapLabel": "Daily request cap",
+    "dailyTokenCapLabel": "Daily token cap",
     "monthlyRequestCapLabel": "Monthly request cap",
     "monthlyTokenCapLabel": "Monthly token cap",
     "capUnlimitedPlaceholder": "Unlimited",

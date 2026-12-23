@@ -784,6 +784,8 @@
     "testThrottled": "ይህን ሞዴል እንደገና ከመሞከርዎ በፊት እባክዎ {seconds} ሰከንድ ይጠብቁ።",
     "noModelsForProvider": "ለዚህ አቅራቢ የተዋቀረ ሞዴል የለም።",
     "testModels": "ሞዴሎችን ይሞክሩ",
+    "dailyRequestCapLabel": "ዕለታዊ የጥያቄ ገደብ",
+    "dailyTokenCapLabel": "ዕለታዊ የቶከን ገደብ",
     "monthlyRequestCapLabel": "ወርሃዊ የጥያቄ ገደብ",
     "monthlyTokenCapLabel": "ወርሃዊ የቶከን ገደብ",
     "capUnlimitedPlaceholder": "ወሰን የለሽ",

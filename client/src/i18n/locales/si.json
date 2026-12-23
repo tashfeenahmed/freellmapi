@@ -784,6 +784,8 @@
     "testThrottled": "මෙම ආකෘතිය නැවත පරීක්ෂා කිරීමට පෙර කරුණාකර තත්පර {seconds} ක් රැඳී සිටින්න.",
     "noModelsForProvider": "මෙම සපයන්නා සඳහා ආකෘති වින්‍යාස කර නොමැත.",
     "testModels": "මාදිලි පරීක්ෂා කරන්න",
+    "dailyRequestCapLabel": "දෛනික ඉල්ලීම් සීමාව",
+    "dailyTokenCapLabel": "දෛනික ටෝකන් සීමාව",
     "monthlyRequestCapLabel": "මාසික ඉල්ලීම් සීමාව",
     "monthlyTokenCapLabel": "මාසික ටෝකන් සීමාව",
     "capUnlimitedPlaceholder": "සීමා රහිත",

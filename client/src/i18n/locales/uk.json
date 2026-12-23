@@ -784,6 +784,8 @@
     "testThrottled": "Зачекайте {seconds}с перед повторним тестуванням цієї моделі.",
     "noModelsForProvider": "Для цього постачальника немає налаштованих моделей.",
     "testModels": "Перевірити моделі",
+    "dailyRequestCapLabel": "Денний ліміт запитів",
+    "dailyTokenCapLabel": "Денний ліміт токенів",
     "monthlyRequestCapLabel": "Місячний ліміт запитів",
     "monthlyTokenCapLabel": "Місячний ліміт токенів",
     "capUnlimitedPlaceholder": "Без обмежень",

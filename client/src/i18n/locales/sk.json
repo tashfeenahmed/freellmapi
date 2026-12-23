@@ -784,6 +784,8 @@
     "testThrottled": "Pred ďalším testom tohto modelu počkajte {seconds}s.",
     "noModelsForProvider": "Pre tohto poskytovateľa nie sú nakonfigurované žiadne modely.",
     "testModels": "Otestovať modely",
+    "dailyRequestCapLabel": "Denný limit požiadaviek",
+    "dailyTokenCapLabel": "Denný limit tokenov",
     "monthlyRequestCapLabel": "Mesačný limit požiadaviek",
     "monthlyTokenCapLabel": "Mesačný limit tokenov",
     "capUnlimitedPlaceholder": "Neobmedzene",
