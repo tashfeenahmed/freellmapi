@@ -25,7 +25,7 @@ import { checkVisionCapacity } from '../lib/vision-gate.js';
 import { routeOutputBudget } from '../lib/output-cap.js';
 import { resolveTaskType } from '../lib/task-type.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
-import { expandStoredImages } from '../services/playground-attachments.js';
+import { expandStoredImages, missingImages } from '../services/playground-attachments.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { isGracefulMidstreamCloseEnabled } from '../lib/graceful-midstream.js';
@@ -2220,6 +2220,18 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // the unified key and for profiles without a prompt.
   messages = prependSystemPrompt(messages, auth.systemPrompt);
 
+  // The Playground asks to hear about an image that is gone (its chat was
+  // deleted in another tab): it often still has it, and sends it again.
+  if (req.headers['x-stored-images'] === 'required') {
+    const missing = missingImages(getDb(), messages.flatMap(m => Array.isArray(m.content)
+      ? m.content.map(b => (b as { image_url?: { url?: unknown } })?.image_url?.url) : []));
+    if (missing.length > 0) {
+      res.status(409).json({
+        error: { message: 'Some images are no longer stored on the server', type: 'invalid_request_error', code: 'stored_images_missing', missing },
+      });
+      return;
+    }
+  }
   expandStoredImages(getDb(), messages);
 
   // Downscale over-threshold inline images before estimation/routing so the

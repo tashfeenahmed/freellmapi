@@ -11,6 +11,7 @@ import {
   LOAD_DEADLINE_MS,
   PAGE_PROBE_SCRIPT,
   PROBE_TIMEOUT_MS,
+  RELOAD_DEADLINE_MS,
   findProblem,
   isBlankPicture,
   isMainFrameLoadFailure,
@@ -73,7 +74,7 @@ export function watchDashboardHealth(win: BrowserWindow): void {
   let attempts = 0;
   let consoleErrors = 0;
   let probe: ReturnType<typeof setTimeout> | null = null;
-  let asking = false;
+  let asking: AbortController | null = null;
   // One recovery per page load: a failed load can also report a blank page or
   // a lost renderer, and that is still one failure, not two.
   let loadSeq = 0;
@@ -109,10 +110,11 @@ export function watchDashboardHealth(win: BrowserWindow): void {
 
   async function tellUser(noPicture: boolean): Promise<void> {
     if (asking || !alive()) return;
-    asking = true;
+    asking = new AbortController();
     const locale = normalizeLocale(loadConfig().locale);
     const offerNoGpu = noPicture && process.platform === 'win32' && app.isHardwareAccelerationEnabled();
     const { response } = await dialog.showMessageBox(win, {
+      signal: asking.signal,
       type: 'warning',
       title: 'FreeLLMAPI',
       message: dt(locale, noPicture ? 'dashboardNoPicture' : 'dashboardNotLoaded'),
@@ -123,7 +125,7 @@ export function watchDashboardHealth(win: BrowserWindow): void {
       cancelId: 2,
       noLink: true,
     });
-    asking = false;
+    asking = null;
     if (response === 0) openLogsFolder();
     if (response === 1) {
       attempts = 0;
@@ -168,8 +170,15 @@ export function watchDashboardHealth(win: BrowserWindow): void {
     if (!alive()) return;
     // Not wc.executeJavaScript: that one waits for the load to end first.
     const page = await orNull(() => wc.mainFrame.executeJavaScript(PAGE_PROBE_SCRIPT) as Promise<PageProbe>);
-    const blank = alive() && page?.visible && page.rootChildren > 0 ? await pictureIsBlank() : null;
+    const wantsPicture = page ? page.visible && page.rootChildren > 0 : loadFinished;
+    const blank = alive() && wantsPicture ? await pictureIsBlank() : null;
     if (!alive() || seq !== loadSeq) return;
+    // A loaded page that shows its picture is only busy, for example with an
+    // open confirm() question. A reload would lose what the user typed.
+    if (!page && loadFinished && (blank === false || !win.isVisible() || win.isMinimized())) {
+      checkIn(BOOT_PROBE_DELAY_MS);
+      return;
+    }
     const problem = findProblem(page, loadFinished, blank);
     if (problem?.kind !== 'not-loaded') {
       console.log(
@@ -178,7 +187,11 @@ export function watchDashboardHealth(win: BrowserWindow): void {
       );
     }
     if (problem) recover(problem.why, problem.kind);
-    else attempts = 0;
+    else {
+      attempts = 0;
+      // It loaded after all: take the "did not load" question away.
+      asking?.abort();
+    }
   }
 
   function checkIn(ms: number): void {
@@ -194,7 +207,7 @@ export function watchDashboardHealth(win: BrowserWindow): void {
     consoleErrors = 0;
     committed = false;
     loadFinished = false;
-    checkIn(LOAD_DEADLINE_MS);
+    checkIn(attempts === 0 ? LOAD_DEADLINE_MS : RELOAD_DEADLINE_MS);
   });
 
   wc.on('did-navigate', () => {

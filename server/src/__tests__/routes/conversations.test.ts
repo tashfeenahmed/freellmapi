@@ -296,6 +296,34 @@ describe('playground conversations', () => {
       expect(created.messages[0].images).toEqual([gone]);
     });
 
+    it('names the lost images, and stores them when they come again', async () => {
+      const created = await create({ messages: [USER_TURN] });
+      const put = (image: string) => request(app, 'PUT', `/api/conversations/${created.id}`, {
+        token: dashToken, body: { messages: [{ ...USER_TURN, images: [image] }] },
+      });
+      expect((await put(PNG_REF)).body.missingImages).toEqual([PNG_REF]);
+      expect((await put(PNG_URI)).body.missingImages).toEqual([]);
+      expect(attachmentCount()).toBe(1);
+    });
+
+    it('a chat request can ask to hear about a lost image instead of going without it', async () => {
+      const server = app.listen(0, '127.0.0.1');
+      if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+      const ask = async (headers: Record<string, string>) => {
+        const res = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/v1/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${unifiedKey}`, ...headers },
+          body: JSON.stringify({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: PNG_REF } }] }] }),
+        });
+        return { status: res.status, body: await res.json() };
+      };
+      const refused = await ask({ 'X-Stored-Images': 'required' });
+      expect(refused.status).toBe(409);
+      expect(refused.body.error).toMatchObject({ code: 'stored_images_missing', missing: [PNG_REF] });
+      expect((await ask({})).status).not.toBe(409);
+      server.close();
+    });
+
     it('400s anything that is neither an image data URI nor a reference', async () => {
       for (const image of ['https://example.com/a.png', 'data:text/html;base64,PGI+', 'attachment:xyz', 'data:image/png,raw']) {
         const res = await request(app, 'POST', '/api/conversations', {
