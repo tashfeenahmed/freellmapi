@@ -51,7 +51,7 @@ const metaSchema = z.object({
   fusionPanel: z.array(z.object({
     platform: z.string(),
     model: z.string(),
-    status: z.enum(['ok', 'failed']).optional(),
+    status: z.enum(['ok', 'failed', 'aborted']).optional(),
     content: z.string().optional(),
     error: z.string().optional(),
   })).optional(),

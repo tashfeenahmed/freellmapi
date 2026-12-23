@@ -166,9 +166,11 @@ function FusionTrace({ panel, judge, streaming, answerStarted }: {
               <span className="font-mono font-medium">{fusionRouteLabel(p)}</span>
               {p.status === 'failed'
                 ? <span className="ml-1.5 text-amber-600 dark:text-amber-400">{t('playground.fusionFailed')}{p.error ? `: ${p.error}` : ''}</span>
-                : p.content
-                  ? <div className="whitespace-pre-wrap opacity-80">{p.content}</div>
-                  : <span className="ml-1.5 opacity-60">…</span>}
+                : p.status === 'aborted'
+                  ? <span className="ml-1.5 opacity-60">{p.error ?? 'aborted'}</span>
+                  : p.content
+                    ? <div className="whitespace-pre-wrap opacity-80">{p.content}</div>
+                    : <span className="ml-1.5 opacity-60">…</span>}
             </div>
           ))}
           {judge && (
@@ -1178,7 +1180,7 @@ export default function PlaygroundPage() {
             <>
               {messages.map((msg, i) => {
                 const fusionPanel = msg.meta?.fusionPanel
-                const okPanel = fusionPanel?.filter(p => p.status !== 'failed') ?? []
+                const okPanel = fusionPanel?.filter(p => p.status !== 'failed' && p.status !== 'aborted') ?? []
                 // Skip an empty assistant bubble while the fusion trace is still
                 // streaming in (no final answer yet) — the trace shows below.
                 // Reasoning that arrives before the first answer token counts:

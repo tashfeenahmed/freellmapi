@@ -14,7 +14,7 @@ import { toImageRefs } from './playground-attachments'
 export interface FusionPanelEntry {
   platform: string
   model: string
-  status?: 'ok' | 'failed'
+  status?: 'ok' | 'failed' | 'aborted'
   content?: string
   error?: string
 }
