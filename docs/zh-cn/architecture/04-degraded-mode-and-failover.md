@@ -244,7 +244,7 @@ interface FallbackHooks {
 9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。消息带有按类别的计数（`provider_bad_request ×5, out_of_credits ×3`），并且只有在没有任何一跳是提供方侧的请求拒绝时，才会说“not a problem with your request”。
 
 **同步耗尽（零尝试）：** `routingExhaustionBody(routeErr)` 把 diagnostics 映射到同一分类：
-- 全配置（无密钥、无提供方） → 503 `no_providers_configured`
+- 全配置（无密钥、无提供方） → 400 `no_providers_configured`，因为编程代理会多次重发 503 才显示错误；若有已启用的密钥只是健康检查失败，则仍为 503
 - 全 too_large (+ 配置) → 413 `context_length_exceeded`
 - 部分 time_bound、其余配置/too_large → 429 带 `retryAtMs`
 - 否则 → 429 `routing_exhausted`

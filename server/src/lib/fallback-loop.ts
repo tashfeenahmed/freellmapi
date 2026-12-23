@@ -1588,8 +1588,7 @@ function formatClassBreakdown(attempts: readonly AttemptRecord[]): string {
 // is its per-candidate diagnostics. Map them onto the same honest-terminal-
 // status taxonomy the attempt ladder uses:
 //   - nothing configured at all (empty chain, or every candidate lacks a
-//     provider/usable key) → 503: no amount of waiting or request-shrinking
-//     helps; the operator must add keys.
+//     provider/usable key) → see noProviderKeyError.
 //   - every candidate rejected the request as too big for its context/TPM
 //     window → 413.
 //   - at least one candidate is merely rate-limited/on cooldown (and the rest
@@ -1647,6 +1646,19 @@ export function failoverDeadEndNote(routeErr: any, strictPinnedModel?: string): 
   return ` Failover stopped because no other route could take the request${reason}${pin}`;
 }
 
+/**
+ * How to report that no provider key can serve a request. A missing key is not
+ * fixed by waiting, and coding agents resend a 503 (Codex up to 30 times) before
+ * they show its message, so it is a 400 (#2569). A key that is only failing its
+ * health check can come back by itself: that stays a retryable 503.
+ */
+export function noProviderKeyError(): Pick<ExhaustionBody, 'kind' | 'status' | 'type' | 'code'> {
+  const mayRecover = getDb().prepare("SELECT 1 FROM api_keys WHERE enabled = 1 AND status = 'error' LIMIT 1").get() !== undefined;
+  return mayRecover
+    ? { kind: 'unavailable', status: 503, type: 'service_unavailable', code: 'no_providers_configured' }
+    : { kind: 'bad_request', status: 400, type: 'invalid_request_error', code: 'no_providers_configured' };
+}
+
 export function routingExhaustionBody(routeErr: any): ExhaustionBody {
   const diag: string[] = Array.isArray(routeErr?.diagnostics) ? routeErr.diagnostics : [];
   const message: string = routeErr?.message ?? 'No model available to route this request';
@@ -1666,10 +1678,7 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
 
   if (diag.length === 0 || classes.every(c => c === 'config')) {
     return {
-      kind: 'unavailable',
-      status: 503,
-      type: 'service_unavailable',
-      code: 'no_providers_configured',
+      ...noProviderKeyError(),
       message: diag.length === 0
         ? 'No provider key or enabled model is set up for this request yet. Add keys from more providers in Keys.'
         : 'No provider key is set up for any provider that has this model. Add keys from more providers in Keys.',
