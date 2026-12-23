@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "Ìṣẹ́jú 10",
     "cooldownCeiling1h": "Wákàtí 1",
     "cooldownCeiling6h": "Wákàtí 6",
+    "maxConcurrencyPerKey": "Ìbéèrè tó pọ̀ jù lẹ́ẹ̀kan náà fún kọ́kọ́rọ́ kọ̀ọ̀kan",
+    "maxConcurrencyPerKeyHint": "Iye ìbéèrè tí kọ́kọ́rọ́ kan lè ṣiṣẹ́ lé lórí lẹ́ẹ̀kan náà. Bí ọwọ́ kọ́kọ́rọ́ bá dí, àwòṣe mìíràn tó wà lófìfo yóò dáhùn. Bí kò bá sí èyí tó ṣófo, ìbéèrè yóò dúró fún ìṣẹ́jú àáyá 30 ó pọ̀ jù.",
+    "maxConcurrencyPerKeyDefault": "Àìyípadà",
+    "maxConcurrencyPerKeyUnlimited": "Kò ní òpín",
+    "maxConcurrencyPerKeyAdd": "Fi ààlà sí olùpèsè kan",
     "moreOptions": "Àwọn àṣàyàn síi",
     "peakActive": "(àkókò ìdààmú)",
     "peakActiveHint": "Àtúnṣe àkókò ìdààmú ń ṣiṣẹ́ nísinsìnyí, nítorí náà àwọn ìwọ̀n wọ̀nyí kìí ṣe ti ìṣàkóso fúnra rẹ̀: 60% ìwọ̀n ìyára ti kọjá sí ìgbẹ́kẹ̀lé.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Fi maapu pamọ",
     "anthropicSaved": "Ti fipamọ",
     "anthropicNote": "Awọn onibara Anthropic tọju awọn orukọ awoṣe Claude ti a ṣe sinu wọn; aworan agbaye ti o wa loke pinnu bi ọkọọkan ṣe n lọ sinu adagun-odo rẹ.",
+    "anthropicRefuse": "Kọ àwọn orúkọ Claude tí kò ní àwòṣe",
+    "anthropicRefuseHint": "Nígbà tí ẹbí kan lókè bá wà ní Aládàáṣe, dá àṣìṣe padà dípò ìdáhùn láti ọ̀dọ̀ àwòṣe mìíràn.",
     "familyDefault": "Aiyipada",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "So awọn irinṣẹ kikọ koodu pọ mọ ẹnu-ọna awoṣe ọfẹ kan pẹlu iṣeto ti a ṣẹda, ti o ni aabo afẹyinti.",
       "all": "Awọn aṣoju",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ohun èlò ChatGPT orí kọ̀ǹpútà ń lo àwọn ètò kan náà, nítorí náà yóò yí sí FreeLLMAPI pẹ̀lú. O lè yí èyí padà níbí nígbàkígbà.",
+      "undone": "Àwọn ètò rẹ àtẹ̀yìnwá ti padà. Tún {name} àti ohun èlò ChatGPT orí kọ̀ǹpútà bẹ̀rẹ̀ bí wọ́n bá ṣí sílẹ̀."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Dúró títí {time}",
     "keyPaused": "Dúró nitori opin ọfẹ",
     "groupPaused": "{count} dúró"
+  },
+  "agentLink": {
+    "title": "So aṣojú kan pọ̀",
+    "body": "{client} lórí kọ̀ǹpútà yìí fẹ́ lo router FreeLLMAPI rẹ.",
+    "code": "Ṣàyẹ̀wò pé aṣojú rẹ ń fi kóòdù kan náà hàn:",
+    "access": "Ìfọwọ́sí yóò fún un ní kọ́kọ́rọ́ API ìṣọ̀kan rẹ, yóò sì tan olùpèsè MCP. Kò lè rí àwọn kọ́kọ́rọ́ olùpèsè rẹ.",
+    "approve": "Fọwọ́ sí i",
+    "deny": "Kọ̀",
+    "approved": "Ó ti sopọ̀. Padà sí ọ̀dọ̀ aṣojú rẹ láti tẹ̀síwájú.",
+    "denied": "A kọ ìbéèrè náà. A kò pín ohunkóhun.",
+    "expired": "Ìbéèrè yìí ti parí tàbí a ti lò ó tẹ́lẹ̀. Sọ fún aṣojú rẹ pé kó tún sopọ̀."
   }
 }

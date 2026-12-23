@@ -474,4 +474,44 @@ describe('Model unification (group the same model across providers)', () => {
     // The raw per-provider ids are never advertised anymore.
     expect(body.data.some((m: any) => m.id === 'tum-groq' || m.id === 'tum-cerebras')).toBe(false);
   });
+
+  it('unifies Nemotron 3 Ultra 550B A55B aliases on /v1/models and routes compat selectors (#2306)', async () => {
+    addedModels.push(
+      addModel('nvidia', 'nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron-3 Ultra 550B (NV)', 10),
+      addModel('electronhub', 'nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra (ElectronHub)', 11),
+    );
+    addKey('nvidia');
+
+    const listing = await request(app, 'GET', '/v1/models', undefined, authHeaders());
+    expect(listing.status).toBe(200);
+    expect(listing.body.data.some((m: any) => m.id === 'nemotron-3-ultra-550b-a55b')).toBe(true);
+    expect(listing.body.data.some((m: any) => m.id === 'nemotron-3-ultra')).toBe(false);
+    expect(listing.body.data.some((m: any) => m.id === 'nemotron-3-ultra-550b')).toBe(false);
+
+    const orig = global.fetch;
+    const seenModels: string[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
+      const u = String(url);
+      if (u.includes('nvidia.com')) {
+        const payload = JSON.parse(String(init?.body ?? '{}'));
+        seenModels.push(payload.model);
+        return completion(payload.model, 'from nvidia');
+      }
+      return orig(url, init);
+    });
+
+    for (const selector of ['nemotron-3-ultra-550b-a55b', 'nemotron-3-ultra-550b', 'nemotron-3-ultra']) {
+      const res = await request(app, 'POST', '/v1/chat/completions', {
+        model: selector,
+        messages: [{ role: 'user', content: 'hi' }],
+      }, authHeaders());
+      expect(res.status).toBe(200);
+      expect(res.body.choices[0].message.content).toBe('from nvidia');
+    }
+    expect(seenModels).toEqual([
+      'nvidia/nemotron-3-ultra-550b-a55b',
+      'nvidia/nemotron-3-ultra-550b-a55b',
+      'nvidia/nemotron-3-ultra-550b-a55b',
+    ]);
+  });
 });

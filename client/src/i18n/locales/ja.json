@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 分",
     "cooldownCeiling1h": "1 時間",
     "cooldownCeiling6h": "6 時間",
+    "maxConcurrencyPerKey": "キーごとの同時リクエスト数の上限",
+    "maxConcurrencyPerKeyHint": "1 つのキーが同時に処理できるリクエスト数です。キーが使用中のときは、空いている別のモデルが応答します。空きがなければ、最大 30 秒待ちます。",
+    "maxConcurrencyPerKeyDefault": "デフォルト",
+    "maxConcurrencyPerKeyUnlimited": "無制限",
+    "maxConcurrencyPerKeyAdd": "プロバイダーを個別に制限",
     "moreOptions": "その他のオプション",
     "peakActive": "（ピーク時間帯）",
     "peakActiveHint": "ピーク時間帯の調整が現在有効なため、これはプリセット本来の重みではありません。スピードの重みの60%が信頼性へ移っています。",
@@ -474,6 +479,8 @@
     "anthropicSave": "マッピングの保存",
     "anthropicSaved": "保存されました",
     "anthropicNote": "Anthropic クライアントは、組み込みの Claude モデル名を保持します。上記のマッピングにより、それぞれがプールにどのようにルーティングされるかが決まります。",
+    "anthropicRefuse": "モデル未指定の Claude 名を拒否",
+    "anthropicRefuseHint": "上のファミリーが自動のとき、別のモデルの回答ではなくエラーを返します。",
     "familyDefault": "デフォルト",
     "familyOpus": "オーパス",
     "familySonnet": "ソネット",
@@ -1324,7 +1331,9 @@
       "intro": "コーディングツールを 1 つの無料モデルゲートウェイに接続します。設定は自動生成され、バックアップも安全です。",
       "all": "エージェント",
       "find": "Search",
-      "cursor": "AI 前提のエディター。Cursor のクラウド経由なので公開 URL が必要です。"
+      "cursor": "AI 前提のエディター。Cursor のクラウド経由なので公開 URL が必要です。",
+      "shared": "ChatGPT デスクトップアプリも同じ設定を使うため、あわせて FreeLLMAPI に切り替わります。ここからいつでも元に戻せます。",
+      "undone": "以前の設定に戻しました。{name} と ChatGPT デスクトップアプリを開いている場合は再起動してください。"
     },
     "descriptions": {
       "claude": "Anthropic のターミナルエージェント。計画を立て、ファイルを編集し、リポジトリでコマンドを実行します。",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} まで一時停止",
     "keyPaused": "無料枠で一時停止中",
     "groupPaused": "{count} 件一時停止"
+  },
+  "agentLink": {
+    "title": "エージェントを接続",
+    "body": "このコンピューターの {client} が FreeLLMAPI ルーターの使用を求めています。",
+    "code": "エージェントに同じコードが表示されていることを確認してください:",
+    "access": "承認すると統合 API キーが渡され、MCP サーバーがオンになります。プロバイダーキーは見えません。",
+    "approve": "承認",
+    "deny": "拒否",
+    "approved": "接続しました。エージェントに戻って続けてください。",
+    "denied": "リクエストを拒否しました。何も共有されていません。",
+    "expired": "このリクエストは期限切れか、すでに使用されています。エージェントにもう一度接続するよう依頼してください。"
   }
 }

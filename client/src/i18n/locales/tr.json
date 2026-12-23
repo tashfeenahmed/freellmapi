@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 dakika",
     "cooldownCeiling1h": "1 saat",
     "cooldownCeiling6h": "6 saat",
+    "maxConcurrencyPerKey": "Anahtar başına en fazla eşzamanlı istek",
+    "maxConcurrencyPerKeyHint": "Bir anahtarın aynı anda çalıştırabileceği istek sayısı. Anahtar doluysa boştaki başka bir model yanıt verir. Boşta model yoksa istek en fazla 30 saniye bekler.",
+    "maxConcurrencyPerKeyDefault": "Varsayılan",
+    "maxConcurrencyPerKeyUnlimited": "Sınırsız",
+    "maxConcurrencyPerKeyAdd": "Bir sağlayıcıyı sınırla",
     "moreOptions": "Diğer seçenekler",
     "peakActive": "(yoğun saatler)",
     "peakActiveHint": "Yoğun saat ayarı şu anda etkin, dolayısıyla bunlar hazır ayarın kendi ağırlıkları değil: hız ağırlığının %60'ı güvenilirliğe aktarıldı.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Eşlemeyi kaydet",
     "anthropicSaved": "Kaydedildi",
     "anthropicNote": "Anthropic istemcileri yerleşik Claude model adlarını korur; yukarıdaki haritalama her birinin havuzunuza nasıl yönlendirileceğini belirler.",
+    "anthropicRefuse": "Modeli olmayan Claude adlarını reddet",
+    "anthropicRefuseHint": "Yukarıdaki bir aile Otomatik olduğunda, başka bir modelin yanıtı yerine hata döndürür.",
     "familyDefault": "Varsayılan",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Kodlama araçlarını, otomatik oluşturulan ve yedeklemeye uygun bir yapılandırmayla tek bir ücretsiz model ağ geçidine bağlayın.",
       "all": "Ajanlar",
       "find": "Search",
-      "cursor": "Yapay zekâ odaklı düzenleyici; Cursor bulutundan geçtiği için herkese açık bir URL ister."
+      "cursor": "Yapay zekâ odaklı düzenleyici; Cursor bulutundan geçtiği için herkese açık bir URL ister.",
+      "shared": "ChatGPT masaüstü uygulaması da aynı ayarları kullanır, bu yüzden o da FreeLLMAPI'ye geçer. Bunu buradan istediğiniz zaman geri alabilirsiniz.",
+      "undone": "Önceki ayarlarınız geri geldi. Açıksa {name} ve ChatGPT masaüstü uygulamasını yeniden başlatın."
     },
     "descriptions": {
       "claude": "Anthropic'in terminal ajanı: planlar, dosyaları düzenler ve deponuzda komut çalıştırır.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} saatine kadar duraklatıldı",
     "keyPaused": "Ücretsiz limit nedeniyle duraklatıldı",
     "groupPaused": "{count} duraklatıldı"
+  },
+  "agentLink": {
+    "title": "Ajan bağla",
+    "body": "Bu bilgisayardaki {client}, FreeLLMAPI yönlendiricinizi kullanmak istiyor.",
+    "code": "Ajanınızın aynı kodu gösterdiğini kontrol edin:",
+    "access": "Onaylarsanız birleşik API anahtarınızı alır ve MCP sunucusu açılır. Sağlayıcı anahtarlarınızı göremez.",
+    "approve": "Onayla",
+    "deny": "Reddet",
+    "approved": "Bağlandı. Devam etmek için ajanınıza dönün.",
+    "denied": "İstek reddedildi. Hiçbir şey paylaşılmadı.",
+    "expired": "Bu isteğin süresi doldu veya istek zaten kullanıldı. Ajanınızdan yeniden bağlanmasını isteyin."
   }
 }

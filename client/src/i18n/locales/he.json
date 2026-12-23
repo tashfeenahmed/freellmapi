@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 דקות",
     "cooldownCeiling1h": "שעה אחת",
     "cooldownCeiling6h": "6 שעות",
+    "maxConcurrencyPerKey": "מספר הבקשות המרבי בו-זמנית לכל מפתח",
+    "maxConcurrencyPerKeyHint": "כמה בקשות מפתח אחד יכול להריץ בו-זמנית. כשהמפתח עסוק, מודל פנוי אחר עונה. אם אף מודל אינו פנוי, הבקשה ממתינה עד 30 שניות.",
+    "maxConcurrencyPerKeyDefault": "ברירת מחדל",
+    "maxConcurrencyPerKeyUnlimited": "ללא הגבלה",
+    "maxConcurrencyPerKeyAdd": "הגבלת ספק אחד",
     "moreOptions": "אפשרויות נוספות",
     "peakActive": "(שעות שיא)",
     "peakActiveHint": "התאמת שעות השיא פעילה כרגע, ולכן אלו אינם המשקלים של הפריסט עצמו: 60% ממשקל המהירות הועברו לאמינות.",
@@ -474,6 +479,8 @@
     "anthropicSave": "שמיפוי שמירות",
     "anthropicSaved": "ניצל",
     "anthropicNote": "לקוחות Anthropic שומרים על שמות הדגם Claude המובנים שלהם; המיפוי למעלה מחליט איך כל מערכת נכנסת לבריכה שלך.",
+    "anthropicRefuse": "דחיית שמות Claude ללא מודל",
+    "anthropicRefuseHint": "כשמשפחה למעלה מוגדרת כאוטומטית, תוחזר שגיאה במקום תשובה ממודל אחר.",
     "familyDefault": "ברירת מחדל",
     "familyOpus": "אופוס",
     "familySonnet": "סונטה",
@@ -1324,7 +1331,9 @@
       "intro": "חבר כלי תכנות לשער אחד של מודלים חינמיים עם תצורה שנוצרת אוטומטית ובטוחה לגיבוי.",
       "all": "סוכנים",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "אפליקציית ChatGPT למחשב משתמשת באותן הגדרות, ולכן גם היא תעבור ל-FreeLLMAPI. אפשר לבטל זאת כאן בכל עת.",
+      "undone": "ההגדרות הקודמות שלך חזרו. הפעילו מחדש את {name} ואת אפליקציית ChatGPT למחשב אם הן פתוחות."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "מושהה עד {time}",
     "keyPaused": "מושהה בגלל מגבלות חינמיות",
     "groupPaused": "{count} מושהים"
+  },
+  "agentLink": {
+    "title": "חיבור סוכן",
+    "body": "{client} במחשב זה מבקש להשתמש בנתב FreeLLMAPI שלך.",
+    "code": "ודאו שהסוכן שלכם מציג את אותו הקוד:",
+    "access": "אישור נותן לו את מפתח ה-API המאוחד שלך ומפעיל את שרת ה-MCP. הוא לא יכול לראות את מפתחות הספקים שלך.",
+    "approve": "אישור",
+    "deny": "דחייה",
+    "approved": "מחובר. חזרו לסוכן שלכם כדי להמשיך.",
+    "denied": "הבקשה נדחתה. שום דבר לא שותף.",
+    "expired": "תוקף הבקשה פג או שכבר נעשה בה שימוש. בקשו מהסוכן להתחבר שוב."
   }
 }

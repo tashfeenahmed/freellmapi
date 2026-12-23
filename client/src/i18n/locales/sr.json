@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 минута",
     "cooldownCeiling1h": "1 сат",
     "cooldownCeiling6h": "6 сати",
+    "maxConcurrencyPerKey": "Највише истовремених захтева по кључу",
+    "maxConcurrencyPerKeyHint": "Колико захтева један кључ може да обрађује истовремено. Ако је кључ заузет, одговара други слободан модел. Ако ниједан није слободан, захтев чека до 30 секунди.",
+    "maxConcurrencyPerKeyDefault": "Подразумевано",
+    "maxConcurrencyPerKeyUnlimited": "Неограничено",
+    "maxConcurrencyPerKeyAdd": "Ограничи једног провајдера",
     "moreOptions": "Више опција",
     "peakActive": "(вршни сати)",
     "peakActiveHint": "Прилагођавање за вршне сате тренутно је активно, па ово нису тежине саме поставке: 60% тежине брзине пребачено је на поузданост.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Сачувај мапирање",
     "anthropicSaved": "Сачувано",
     "anthropicNote": "Anthropic клијенти задржавају своје уграђене називе модела Claude; мапирање изнад одлучује како се свако од њих усмерава у ваш базен.",
+    "anthropicRefuse": "Одбиј Claude називе без модела",
+    "anthropicRefuseHint": "Када је породица изнад постављена на Ауто, враћа грешку уместо одговора другог модела.",
     "familyDefault": "Подразумевано",
     "familyOpus": "Опус",
     "familySonnet": "Сонет",
@@ -1324,7 +1331,9 @@
       "intro": "Повежите алате за кодирање са једним мрежним пролазом бесплатних модела уз генерисану конфигурацију безбедну за резервне копије.",
       "all": "Агенти",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT апликација за рачунар користи иста подешавања, па и она прелази на FreeLLMAPI. Ово можете опозвати овде у било ком тренутку.",
+      "undone": "Ваша ранија подешавања су враћена. Поново покрените {name} и ChatGPT апликацију за рачунар ако су отворени."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Паузирано до {time}",
     "keyPaused": "Паузирано због ограничења",
     "groupPaused": "{count} паузирано"
+  },
+  "agentLink": {
+    "title": "Повежите агента",
+    "body": "{client} на овом рачунару жели да користи ваш FreeLLMAPI рутер.",
+    "code": "Проверите да ли ваш агент приказује исти код:",
+    "access": "Одобрењем добија ваш јединствени API кључ и укључује се MCP сервер. Не може да види ваше кључеве провајдера.",
+    "approve": "Одобри",
+    "deny": "Одбиј",
+    "approved": "Повезано. Вратите се свом агенту да наставите.",
+    "denied": "Захтев је одбијен. Ништа није подељено.",
+    "expired": "Овај захтев је истекао или је већ искоришћен. Замолите агента да се поново повеже."
   }
 }

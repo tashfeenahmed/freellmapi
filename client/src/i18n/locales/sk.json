@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minút",
     "cooldownCeiling1h": "1 hodina",
     "cooldownCeiling6h": "6 hodín",
+    "maxConcurrencyPerKey": "Max. súbežných požiadaviek na kľúč",
+    "maxConcurrencyPerKeyHint": "Koľko požiadaviek môže jeden kľúč spracúvať súčasne. Keď je kľúč obsadený, odpovie iný voľný model. Ak žiadny nie je voľný, požiadavka čaká až 30 sekúnd.",
+    "maxConcurrencyPerKeyDefault": "Predvolené",
+    "maxConcurrencyPerKeyUnlimited": "Neobmedzene",
+    "maxConcurrencyPerKeyAdd": "Obmedziť jedného poskytovateľa",
     "moreOptions": "Ďalšie možnosti",
     "peakActive": "(špička)",
     "peakActiveHint": "Úprava pre špičku je práve aktívna, takže toto nie sú váhy samotnej predvoľby: 60 % váhy rýchlosti sa presunulo na spoľahlivosť.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Mapovanie ukladania",
     "anthropicSaved": "Zachránené",
     "anthropicNote": "Anthropic klienti si ponechajú zabudované Claude názvy modelov; Vyššie uvedené mapovanie rozhoduje, ako každý z nich smeruje do vášho poolu.",
+    "anthropicRefuse": "Odmietať názvy Claude bez modelu",
+    "anthropicRefuseHint": "Keď je rodina vyššie nastavená na Auto, vráti chybu namiesto odpovede iného modelu.",
     "familyDefault": "Predvolený stav",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -1324,7 +1331,9 @@
       "intro": "Pripojte kódovacie nástroje k jednej bráne bezplatných modelov s generovanou konfiguráciou bezpečnou pre zálohy.",
       "all": "Agenti",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Desktopová aplikácia ChatGPT používa rovnaké nastavenia, takže tiež prejde na FreeLLMAPI. Tu to môžete kedykoľvek vrátiť späť.",
+      "undone": "Vaše predchádzajúce nastavenia sú späť. Ak sú {name} a desktopová aplikácia ChatGPT otvorené, reštartujte ich."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Pozastavené do {time}",
     "keyPaused": "Pozastavené pre limity",
     "groupPaused": "{count} pozastavené"
+  },
+  "agentLink": {
+    "title": "Pripojiť agenta",
+    "body": "{client} na tomto počítači chce používať váš router FreeLLMAPI.",
+    "code": "Skontrolujte, či váš agent zobrazuje rovnaký kód:",
+    "access": "Schválením získa váš jednotný kľúč API a zapne sa server MCP. Kľúče poskytovateľov neuvidí.",
+    "approve": "Schváliť",
+    "deny": "Zamietnuť",
+    "approved": "Pripojené. Pokračujte späť vo svojom agentovi.",
+    "denied": "Žiadosť bola zamietnutá. Nič nebolo zdieľané.",
+    "expired": "Táto žiadosť vypršala alebo už bola použitá. Požiadajte agenta, aby sa pripojil znova."
   }
 }

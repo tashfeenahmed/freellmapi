@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 минути",
     "cooldownCeiling1h": "1 час",
     "cooldownCeiling6h": "6 часа",
+    "maxConcurrencyPerKey": "Максимум одновременни заявки на ключ",
+    "maxConcurrencyPerKeyHint": "Колко заявки може да изпълнява един ключ едновременно. Ако ключът е зает, отговаря друг свободен модел. Ако няма свободен, заявката чака до 30 секунди.",
+    "maxConcurrencyPerKeyDefault": "По подразбиране",
+    "maxConcurrencyPerKeyUnlimited": "Неограничен",
+    "maxConcurrencyPerKeyAdd": "Ограничаване на един доставчик",
     "moreOptions": "Още опции",
     "peakActive": "(пикови часове)",
     "peakActiveHint": "Корекцията за пиковите часове е активна в момента, така че това не са собствените тегла на предварителната настройка: 60% от теглото на скоростта е прехвърлено към надеждността.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Запазване на картографирането",
     "anthropicSaved": "Спасено",
     "anthropicNote": "Anthropic клиенти запазват вградените си имена Claude модели; Горното картографиране определя как всеки от тях се насочва към басейна ти.",
+    "anthropicRefuse": "Отказ на имена Claude без модел",
+    "anthropicRefuseHint": "Когато семейство по-горе е на Авто, се връща грешка вместо отговор от друг модел.",
     "familyDefault": "По подразбиране",
     "familyOpus": "Опус",
     "familySonnet": "Сонет",
@@ -1324,7 +1331,9 @@
       "intro": "Свържете инструменти за програмиране към един шлюз за безплатни модели с генерирана конфигурация и безопасно архивиране.",
       "all": "Агенти",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Настолното приложение ChatGPT използва същите настройки, затова и то преминава към FreeLLMAPI. Можете да отмените това тук по всяко време.",
+      "undone": "Предишните ви настройки са върнати. Рестартирайте {name} и настолното приложение ChatGPT, ако са отворени."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "На пауза до {time}",
     "keyPaused": "На пауза (лимити)",
     "groupPaused": "{count} на пауза"
+  },
+  "agentLink": {
+    "title": "Свързване на агент",
+    "body": "{client} на този компютър иска да използва вашия рутер FreeLLMAPI.",
+    "code": "Проверете дали агентът ви показва същия код:",
+    "access": "Одобрението му дава вашия единен API ключ и включва MCP сървъра. Той не може да вижда ключовете ви за доставчици.",
+    "approve": "Одобряване",
+    "deny": "Отказ",
+    "approved": "Свързано. Върнете се към агента си, за да продължите.",
+    "denied": "Заявката е отказана. Нищо не беше споделено.",
+    "expired": "Тази заявка е изтекла или вече е използвана. Помолете агента си да се свърже отново."
   }
 }

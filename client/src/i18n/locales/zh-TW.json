@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 分鐘",
     "cooldownCeiling1h": "1 小時",
     "cooldownCeiling6h": "6 小時",
+    "maxConcurrencyPerKey": "每個金鑰的最大處理中請求數",
+    "maxConcurrencyPerKeyHint": "一個金鑰可同時處理的請求數。金鑰已滿時，由其他閒置模型回答；如果都不閒置，請求最多等待 30 秒。",
+    "maxConcurrencyPerKeyDefault": "預設",
+    "maxConcurrencyPerKeyUnlimited": "無限制",
+    "maxConcurrencyPerKeyAdd": "限制某個供應商",
     "moreOptions": "更多選項",
     "peakActive": "（尖峰時段）",
     "peakActiveHint": "尖峰時段調整目前已生效，因此這些不是預設本身的權重：60% 的速度權重已轉移到可靠性上。",
@@ -474,6 +479,8 @@
     "anthropicSave": "儲存對應",
     "anthropicSaved": "已儲存",
     "anthropicNote": "Anthropic 用戶端會保留其內建的 Claude 模型名稱；上方的對應決定每個名稱如何路由到您的資源池。",
+    "anthropicRefuse": "拒絕未指定模型的 Claude 名稱",
+    "anthropicRefuseHint": "當上方的某個系列設為「自動」時，傳回錯誤，而不是由其他模型回答。",
     "familyDefault": "預設",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "透過產生的、可安全備份的設定，將程式開發工具連接到一個免費模型閘道。",
       "all": "代理程式",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT 桌面應用程式使用同一份設定，因此也會切換到 FreeLLMAPI。你可以隨時在這裡復原。",
+      "undone": "先前的設定已還原。如果 {name} 和 ChatGPT 桌面應用程式正在執行，請重新啟動。"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "暫停至 {time}",
     "keyPaused": "因免費額度暫停",
     "groupPaused": "{count} 個已暫停"
+  },
+  "agentLink": {
+    "title": "連接代理程式",
+    "body": "這台電腦上的 {client} 想使用您的 FreeLLMAPI 路由器。",
+    "code": "請確認您的代理程式顯示相同的代碼：",
+    "access": "核准後，它會取得您的統一 API 金鑰，並開啟 MCP 伺服器。它無法查看您的供應商金鑰。",
+    "approve": "核准",
+    "deny": "拒絕",
+    "approved": "已連接。請返回您的代理程式繼續操作。",
+    "denied": "已拒絕請求。未分享任何內容。",
+    "expired": "此請求已過期或已被使用。請讓您的代理程式重新連接。"
   }
 }

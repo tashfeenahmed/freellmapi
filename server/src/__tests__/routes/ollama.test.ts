@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { getDb, getUnifiedApiKey, initDb, setSetting } from '../../db/index.js';
@@ -71,6 +72,21 @@ describe('Ollama emulation', () => {
     expect((await request(app, 'GET', '/api/version')).body.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('answers /api/ps with no running models, behind the same gate as /api/tags', async () => {
+    expect((await request(app, 'GET', '/api/ps')).status).toBe(404);
+    setSetting('ollama_emulation', 'open-loopback');
+    const ps = await request(app, 'GET', '/api/ps');
+    expect(ps.status).toBe(200);
+    expect(ps.headers.get('content-type')).toContain('application/json');
+    // Nothing is loaded locally, so the list is always empty (real Ollama's idle answer).
+    expect(ps.body).toEqual({ models: [] });
+    setSetting('ollama_emulation', 'key-required');
+    expect((await request(app, 'GET', '/api/ps')).status).toBe(401);
+    expect((await request(app, 'GET', '/api/ps', undefined, {
+      Authorization: `Bearer ${getUnifiedApiKey()}`,
+    })).status).toBe(200);
+  });
+
   it('answers /api/tags in full even when the client sends its cached ETag', async () => {
     setSetting('ollama_emulation', 'open-loopback');
     // node:http, not fetch: fetch adds Cache-Control: no-cache to conditional
@@ -97,6 +113,7 @@ describe('Ollama emulation', () => {
     expect(again.status).toBe(200);
     expect(JSON.parse(again.body).models.length).toBeGreaterThan(0);
     expect((await conditionalGet('/api/version', '*')).status).toBe(200);
+    expect((await conditionalGet('/api/ps', '*')).status).toBe(200);
   });
 
   it('advertises auto plus only available models, and accepts :latest names', async () => {
@@ -107,6 +124,28 @@ describe('Ollama emulation', () => {
     const shown = await request(app, 'POST', '/api/show', { model: `${tags.body.models[1].name}:latest` });
     expect(shown.status).toBe(200);
     expect(shown.body.modified_at).toBeTruthy();
+  });
+
+  it('open-loopback refuses a website name that points at this machine', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    // node:http, not fetch: fetch does not let a caller choose the Host header.
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const { port } = server.address() as AddressInfo;
+    const statusFor = (host: string) => new Promise<number>((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port, path: '/api/tags', headers: { Host: host } }, res => {
+        res.resume();
+        res.on('end', () => resolve(res.statusCode!));
+      }).on('error', reject);
+    });
+    try {
+      for (const host of ['evil.example', 'evil.example:3001', 'localhost.evil.example', '127.0.0.1.evil.example', 'notlocal']) {
+        expect(await statusFor(host), host).toBe(403);
+      }
+      for (const host of [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`, 'host.docker.internal:3001', 'my-mac.local', '192.168.1.20:3001']) {
+        expect(await statusFor(host), host).toBe(200);
+      }
+    } finally { server.close(); }
   });
 
   it('answers load/unload probes without calling any provider', async () => {

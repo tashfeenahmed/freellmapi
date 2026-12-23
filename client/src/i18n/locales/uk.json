@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 хвилин",
     "cooldownCeiling1h": "1 година",
     "cooldownCeiling6h": "6 годин",
+    "maxConcurrencyPerKey": "Максимум одночасових запитів на ключ",
+    "maxConcurrencyPerKeyHint": "Скільки запитів один ключ може виконувати одночасно. Якщо ключ зайнятий, відповідає інша вільна модель. Якщо вільних немає, запит чекає до 30 секунд.",
+    "maxConcurrencyPerKeyDefault": "За замовчуванням",
+    "maxConcurrencyPerKeyUnlimited": "Без обмежень",
+    "maxConcurrencyPerKeyAdd": "Обмежити провайдера",
     "moreOptions": "Додаткові параметри",
     "peakActive": "(години пік)",
     "peakActiveHint": "Коригування для годин пік зараз активне, тож це не власні ваги пресету: 60 % ваги швидкості перенесено на надійність.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Зберегти відображення",
     "anthropicSaved": "Збережено",
     "anthropicNote": "Клієнти Anthropic зберігають свої вбудовані назви моделей Claude; наведене вище відображення вирішує, як кожен з них направляє у ваш пул.",
+    "anthropicRefuse": "Відхиляти імена Claude без моделі",
+    "anthropicRefuseHint": "Якщо для сімейства вище вибрано «Авто», повертати помилку замість відповіді іншої моделі.",
     "familyDefault": "За замовчуванням",
     "familyOpus": "Опус",
     "familySonnet": "Сонет",
@@ -1324,7 +1331,9 @@
       "intro": "Підключіть інструменти кодування до єдиного шлюзу безкоштовних моделей зі згенерованою конфігурацією, безпечною для резервного копіювання.",
       "all": "Агенти",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Програма ChatGPT для комп'ютера використовує ці самі налаштування, тому вона теж перейде на FreeLLMAPI. Скасувати це можна тут будь-коли.",
+      "undone": "Попередні налаштування відновлено. Перезапустіть {name} і програму ChatGPT, якщо вони відкриті."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Пауза до {time}",
     "keyPaused": "Пауза через ліміти",
     "groupPaused": "{count} на паузі"
+  },
+  "agentLink": {
+    "title": "Підключити агента",
+    "body": "{client} на цьому комп'ютері хоче використовувати ваш роутер FreeLLMAPI.",
+    "code": "Перевірте, що агент показує той самий код:",
+    "access": "Після схвалення він отримає ваш єдиний API-ключ, а MCP-сервер буде ввімкнено. Ключів провайдерів він не бачить.",
+    "approve": "Схвалити",
+    "deny": "Відхилити",
+    "approved": "Підключено. Поверніться до агента, щоб продовжити.",
+    "denied": "Запит відхилено. Нічого не передано.",
+    "expired": "Термін дії запиту минув, або його вже використано. Попросіть агента підключитися знову."
   }
 }

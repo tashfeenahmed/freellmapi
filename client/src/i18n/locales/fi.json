@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minuuttia",
     "cooldownCeiling1h": "1 tunti",
     "cooldownCeiling6h": "6 tuntia",
+    "maxConcurrencyPerKey": "Samanaikaisten pyyntöjen enimmäismäärä avaimella",
+    "maxConcurrencyPerKeyHint": "Kuinka monta pyyntöä yksi avain saa suorittaa samaan aikaan. Jos avain on varattu, toinen vapaa malli vastaa. Jos mikään ei ole vapaana, pyyntö odottaa enintään 30 sekuntia.",
+    "maxConcurrencyPerKeyDefault": "Oletus",
+    "maxConcurrencyPerKeyUnlimited": "Rajoittamaton",
+    "maxConcurrencyPerKeyAdd": "Rajoita yhtä palveluntarjoajaa",
     "moreOptions": "Lisäasetukset",
     "peakActive": "(ruuhka-aika)",
     "peakActiveHint": "Ruuhka-ajan säätö on nyt käytössä, joten nämä eivät ole esiasetuksen omat painot: 60 % nopeuden painosta on siirretty luotettavuudelle.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Tallenna kartoitus",
     "anthropicSaved": "Pelastettu",
     "anthropicNote": "Anthropic asiakkaat säilyttävät sisäänrakennetut Claude mallinimensä; Yllä oleva kartta määrittää, miten kukin reitittää altaaseen.",
+    "anthropicRefuse": "Hylkää Claude-nimet ilman mallia",
+    "anthropicRefuseHint": "Kun yllä oleva perhe on Automaattinen, palautetaan virhe toisen mallin vastauksen sijaan.",
     "familyDefault": "Oletus",
     "familyOpus": "Opus",
     "familySonnet": "Sonetti",
@@ -1324,7 +1331,9 @@
       "intro": "Yhdistä koodaustyökalut yhteen ilmaisten mallien yhdyskäytävään generoidulla, varmuuskopiot turvaavalla kokoonpanolla.",
       "all": "Agentit",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT-työpöytäsovellus käyttää samoja asetuksia, joten sekin siirtyy FreeLLMAPIin. Voit kumota tämän täällä milloin tahansa.",
+      "undone": "Aiemmat asetuksesi on palautettu. Käynnistä {name} ja ChatGPT-työpöytäsovellus uudelleen, jos ne ovat auki."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Tauolla klo {time} asti",
     "keyPaused": "Tauolla kiintiön vuoksi",
     "groupPaused": "{count} tauolla"
+  },
+  "agentLink": {
+    "title": "Yhdistä agentti",
+    "body": "{client} tällä tietokoneella haluaa käyttää FreeLLMAPI-reititintäsi.",
+    "code": "Tarkista, että agenttisi näyttää saman koodin:",
+    "access": "Hyväksyminen antaa sille yhtenäisen API-avaimesi ja kytkee MCP-palvelimen päälle. Se ei näe palveluntarjoajien avaimiasi.",
+    "approve": "Hyväksy",
+    "deny": "Hylkää",
+    "approved": "Yhdistetty. Palaa agenttiisi jatkaaksesi.",
+    "denied": "Pyyntö hylättiin. Mitään ei jaettu.",
+    "expired": "Tämä pyyntö on vanhentunut tai jo käytetty. Pyydä agenttiasi yhdistämään uudelleen."
   }
 }

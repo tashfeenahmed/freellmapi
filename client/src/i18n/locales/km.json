@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 នាទី",
     "cooldownCeiling1h": "1 ម៉ោង",
     "cooldownCeiling6h": "6 ម៉ោង",
+    "maxConcurrencyPerKey": "សំណើអតិបរមាក្នុងពេលតែមួយក្នុងមួយសោ",
+    "maxConcurrencyPerKeyHint": "ចំនួនសំណើដែលសោមួយអាចដំណើរការក្នុងពេលតែមួយ។ ពេលសោកំពុងរវល់ ម៉ូដែលទំនេរផ្សេងទៀតនឹងឆ្លើយ។ បើគ្មានម៉ូដែលទំនេរទេ សំណើនឹងរង់ចាំរហូតដល់ 30 វិនាទី។",
+    "maxConcurrencyPerKeyDefault": "លំនាំដើម",
+    "maxConcurrencyPerKeyUnlimited": "គ្មានដែនកំណត់",
+    "maxConcurrencyPerKeyAdd": "កំណត់អ្នកផ្តល់សេវាមួយ",
     "moreOptions": "ជម្រើសបន្ថែម",
     "peakActive": "(ម៉ោងមមាញឹក)",
     "peakActiveHint": "ការកែតម្រូវម៉ោងមមាញឹកកំពុងដំណើរការ ដូច្នេះទាំងនេះមិនមែនជាទម្ងន់របស់ការកំណត់ជាមុនផ្ទាល់ទេ៖ ៦០% នៃទម្ងន់ល្បឿនត្រូវបានផ្លាស់ទៅភាពជឿជាក់។",
@@ -474,6 +479,8 @@
     "anthropicSave": "រក្សាទុកផែនទី",
     "anthropicSaved": "បានរក្សាទុក",
     "anthropicNote": "Anthropic client រក្សាទុកឈ្មោះម៉ូដែល Claude ដែលមានស្រាប់; ការផ្គូផ្គងខាងលើកំណត់របៀបដែលមួយៗនាំចូលទៅក្នុងអាងរបស់អ្នក។",
+    "anthropicRefuse": "បដិសេធឈ្មោះ Claude ដែលគ្មានម៉ូដែល",
+    "anthropicRefuseHint": "នៅពេលគ្រួសារខាងលើកំណត់ជាស្វ័យប្រវត្តិ ត្រឡប់កំហុសជំនួសឱ្យចម្លើយពីម៉ូដែលផ្សេង។",
     "familyDefault": "លំនាំដើម",
     "familyOpus": "Opus",
     "familySonnet": "សូនេត",
@@ -1324,7 +1331,9 @@
       "intro": "ភ្ជាប់ឧបករណ៍សរសេរកូដទៅ gateway ម៉ូដែលឥតគិតថ្លៃតែមួយ ជាមួយការកំណត់រចនាសម្ព័ន្ធដែលបង្កើតដោយស្វ័យប្រវត្តិ និងមានសុវត្ថិភាពសម្រាប់ការបម្រុងទុក។",
       "all": "ភ្នាក់ងារ",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "កម្មវិធី ChatGPT លើកុំព្យូទ័រប្រើការកំណត់ដដែលនេះ ដូច្នេះវាក៏ប្តូរទៅ FreeLLMAPI ដែរ។ អ្នកអាចត្រឡប់វិញនៅទីនេះបានគ្រប់ពេល។",
+      "undone": "ការកំណត់ពីមុនរបស់អ្នកបានត្រឡប់មកវិញ។ សូមចាប់ផ្តើម {name} និងកម្មវិធី ChatGPT លើកុំព្យូទ័រឡើងវិញ ប្រសិនបើវាកំពុងបើក។"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "ផ្អាកដល់ម៉ោង {time}",
     "keyPaused": "ផ្អាកដោយកម្រិតឥតគិតថ្លៃ",
     "groupPaused": "ផ្អាក {count}"
+  },
+  "agentLink": {
+    "title": "ភ្ជាប់ភ្នាក់ងារ",
+    "body": "{client} នៅលើកុំព្យូទ័រនេះចង់ប្រើរ៉ោតទ័រ FreeLLMAPI របស់អ្នក។",
+    "code": "ពិនិត្យថាភ្នាក់ងាររបស់អ្នកបង្ហាញកូដដូចគ្នា៖",
+    "access": "ការអនុម័តផ្តល់ឱ្យវានូវសោ API រួមរបស់អ្នក និងបើកម៉ាស៊ីនមេ MCP។ វាមិនអាចមើលឃើញសោអ្នកផ្តល់សេវារបស់អ្នកទេ។",
+    "approve": "អនុម័ត",
+    "deny": "បដិសេធ",
+    "approved": "បានភ្ជាប់។ ត្រឡប់ទៅភ្នាក់ងាររបស់អ្នកដើម្បីបន្ត។",
+    "denied": "សំណើត្រូវបានបដិសេធ។ គ្មានអ្វីត្រូវបានចែករំលែកទេ។",
+    "expired": "សំណើនេះផុតកំណត់ ឬត្រូវបានប្រើរួចហើយ។ សូមឱ្យភ្នាក់ងាររបស់អ្នកភ្ជាប់ម្តងទៀត។"
   }
 }

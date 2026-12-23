@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 dəqiqə",
     "cooldownCeiling1h": "1 saat",
     "cooldownCeiling6h": "6 saat",
+    "maxConcurrencyPerKey": "Açar başına eyni anda maksimum sorğu",
+    "maxConcurrencyPerKeyHint": "Bir açarın eyni anda icra edə biləcəyi sorğuların sayı. Açar məşğuldursa, başqa boş model cavab verir. Boş model yoxdursa, sorğu 30 saniyəyə qədər gözləyir.",
+    "maxConcurrencyPerKeyDefault": "Standart",
+    "maxConcurrencyPerKeyUnlimited": "Limitsiz",
+    "maxConcurrencyPerKeyAdd": "Bir provayderi məhdudlaşdır",
     "moreOptions": "Daha çox seçim",
     "peakActive": "(pik saatlar)",
     "peakActiveHint": "Pik saat tənzimləməsi hazırda aktivdir, ona görə bunlar hazır dəstin öz çəkiləri deyil: sürət çəkisinin 60%-i etibarlılığa keçirilib.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Xəritələşdirməni saxla",
     "anthropicSaved": "Xilas edildi",
     "anthropicNote": "Anthropic müştərilər daxili Claude model adlarını saxlayırlar; Yuxarıdakı xəritə hər birinin hovuzunuza necə daxil olacağını müəyyən edir.",
+    "anthropicRefuse": "Modeli olmayan Claude adlarını rədd et",
+    "anthropicRefuseHint": "Yuxarıdakı ailə Avto olduqda başqa modelin cavabı əvəzinə xəta qaytarır.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -1324,7 +1331,9 @@
       "intro": "Kodlaşdırma alətlərini generasiya olunmuş, ehtiyat nüsxə üçün təhlükəsiz konfiqurasiya ilə vahid pulsuz model şlüzünə qoşun.",
       "all": "Agentlər",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT masaüstü tətbiqi də eyni ayarlardan istifadə edir, ona görə o da FreeLLMAPI-yə keçir. Bunu istədiyiniz vaxt burada geri ala bilərsiniz.",
+      "undone": "Əvvəlki ayarlarınız qayıtdı. Açıqdırsa, {name} və ChatGPT masaüstü tətbiqini yenidən başladın."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} tarixinədək fasilədə",
     "keyPaused": "Pulsuz limitə görə fasilədə",
     "groupPaused": "{count} fasilədə"
+  },
+  "agentLink": {
+    "title": "Agent qoşun",
+    "body": "Bu kompüterdəki {client} FreeLLMAPI routerinizdən istifadə etmək istəyir.",
+    "code": "Agentinizin eyni kodu göstərdiyini yoxlayın:",
+    "access": "Təsdiq ona vahid API açarınızı verir və MCP serverini yandırır. O, provayder açarlarınızı görə bilmir.",
+    "approve": "Təsdiqlə",
+    "deny": "Rədd et",
+    "approved": "Qoşuldu. Davam etmək üçün agentinizə qayıdın.",
+    "denied": "Sorğu rədd edildi. Heç nə paylaşılmadı.",
+    "expired": "Bu sorğunun vaxtı bitib və ya artıq istifadə olunub. Agentinizdən yenidən qoşulmasını istəyin."
   }
 }

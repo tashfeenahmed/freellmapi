@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 phút",
     "cooldownCeiling1h": "1 giờ",
     "cooldownCeiling6h": "6 giờ",
+    "maxConcurrencyPerKey": "Số yêu cầu tối đa đang xử lý mỗi khóa",
+    "maxConcurrencyPerKeyHint": "Số yêu cầu một khóa có thể chạy cùng lúc. Khi khóa đang bận, một mô hình rảnh khác sẽ trả lời. Nếu không có mô hình nào rảnh, yêu cầu chờ tối đa 30 giây.",
+    "maxConcurrencyPerKeyDefault": "Mặc định",
+    "maxConcurrencyPerKeyUnlimited": "Không giới hạn",
+    "maxConcurrencyPerKeyAdd": "Giới hạn một nhà cung cấp",
     "moreOptions": "Tùy chọn khác",
     "peakActive": "(giờ cao điểm)",
     "peakActiveHint": "Điều chỉnh giờ cao điểm đang hoạt động, nên đây không phải là trọng số của chính preset: 60% trọng số tốc độ đã chuyển sang độ tin cậy.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Lưu bản đồ",
     "anthropicSaved": "Đã lưu",
     "anthropicNote": "Máy khách Anthropic giữ nguyên tên mẫu Claude tích hợp của chúng; ánh xạ ở trên quyết định cách mỗi tuyến đường vào nhóm của bạn.",
+    "anthropicRefuse": "Từ chối tên Claude chưa có mô hình",
+    "anthropicRefuseHint": "Khi một họ ở trên đặt là Tự động, trả về lỗi thay vì câu trả lời từ mô hình khác.",
     "familyDefault": "Mặc định",
     "familyOpus": "tác phẩm",
     "familySonnet": "bài sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Kết nối các công cụ lập trình với một cổng mô hình miễn phí duy nhất bằng cấu hình được tạo sẵn, an toàn khi sao lưu.",
       "all": "Tác nhân",
       "find": "Search",
-      "cursor": "Trình soạn thảo lấy AI làm gốc; đi qua đám mây của Cursor nên cần URL công khai."
+      "cursor": "Trình soạn thảo lấy AI làm gốc; đi qua đám mây của Cursor nên cần URL công khai.",
+      "shared": "Ứng dụng ChatGPT trên máy tính dùng chung các cài đặt này, nên cũng chuyển sang FreeLLMAPI. Bạn có thể hoàn tác tại đây bất cứ lúc nào.",
+      "undone": "Cài đặt trước đây của bạn đã được khôi phục. Hãy khởi động lại {name} và ứng dụng ChatGPT trên máy tính nếu đang mở."
     },
     "descriptions": {
       "claude": "Tác nhân dòng lệnh của Anthropic: lên kế hoạch, sửa tệp và chạy lệnh trong kho mã của bạn.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Tạm dừng đến {time}",
     "keyPaused": "Tạm dừng do giới hạn miễn phí",
     "groupPaused": "{count} tạm dừng"
+  },
+  "agentLink": {
+    "title": "Kết nối tác nhân",
+    "body": "{client} trên máy tính này muốn dùng bộ định tuyến FreeLLMAPI của bạn.",
+    "code": "Kiểm tra xem tác nhân của bạn có hiển thị cùng mã này không:",
+    "access": "Khi chấp thuận, tác nhân nhận khóa API hợp nhất của bạn và máy chủ MCP được bật. Tác nhân không thể xem khóa nhà cung cấp của bạn.",
+    "approve": "Chấp thuận",
+    "deny": "Từ chối",
+    "approved": "Đã kết nối. Quay lại tác nhân của bạn để tiếp tục.",
+    "denied": "Đã từ chối yêu cầu. Không có gì được chia sẻ.",
+    "expired": "Yêu cầu này đã hết hạn hoặc đã được dùng. Hãy yêu cầu tác nhân kết nối lại."
   }
 }

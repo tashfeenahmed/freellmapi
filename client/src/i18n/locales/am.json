@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 ደቂቃ",
     "cooldownCeiling1h": "1 ሰዓት",
     "cooldownCeiling6h": "6 ሰዓት",
+    "maxConcurrencyPerKey": "በአንድ ቁልፍ በአንድ ጊዜ ከፍተኛ ጥያቄዎች",
+    "maxConcurrencyPerKeyHint": "አንድ ቁልፍ በአንድ ጊዜ ሊያስኬዳቸው የሚችላቸው ጥያቄዎች ብዛት። ቁልፉ ሥራ ላይ ከሆነ ሌላ ነፃ ሞዴል ይመልሳል። ነፃ ሞዴል ከሌለ ጥያቄው እስከ 30 ሰከንድ ይጠብቃል።",
+    "maxConcurrencyPerKeyDefault": "ነባሪ",
+    "maxConcurrencyPerKeyUnlimited": "ወሰን የለሽ",
+    "maxConcurrencyPerKeyAdd": "አንድ አቅራቢ ገድብ",
     "moreOptions": "ተጨማሪ አማራጮች",
     "peakActive": "(የጫና ሰዓት)",
     "peakActiveHint": "የጫና ሰዓት ማስተካከያ አሁን እየሠራ ነው፣ ስለዚህ እነዚህ የቅድመ-ቅንብሩ ራሱ ክብደቶች አይደሉም፦ ከፍጥነት ክብደት 60% ወደ አስተማማኝነት ተዛውሯል።",
@@ -474,6 +479,8 @@
     "anthropicSave": "ካርታ ማስቀመጫ",
     "anthropicSaved": "ተቀምጧል",
     "anthropicNote": "Anthropic ደንበኞች አብሮገነብ Claude ሞዴል ስሞቻቸውን ይይዛሉ; ከላይ ያለው ካርታ እያንዳንዳቸው ወደ ገንዳዎ እንዴት እንደሚገቡ ይወስናል።",
+    "anthropicRefuse": "ሞዴል የሌላቸውን የClaude ስሞች ውድቅ አድርግ",
+    "anthropicRefuseHint": "ከላይ ያለ ቤተሰብ በራስ-ሰር ላይ ሲሆን ከሌላ ሞዴል መልስ ይልቅ ስህተት ይመልሳል።",
     "familyDefault": "ነባር",
     "familyOpus": "Opus",
     "familySonnet": "ሶኔት",
@@ -1324,7 +1331,9 @@
       "intro": "የኮድ አጻጻፍ መሣሪያዎችን በተፈጠረ እና ምትኬን በሚጠብቅ ውቅር ወደ አንድ የነፃ ሞዴል ጌትዌይ ያገናኙ።",
       "all": "ወኪሎች",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "የChatGPT ዴስክቶፕ መተግበሪያም እነዚሁን ቅንብሮች ይጠቀማል፣ ስለዚህ እሱም ወደ FreeLLMAPI ይቀየራል። ይህን እዚህ በማንኛውም ጊዜ መቀልበስ ይችላሉ።",
+      "undone": "የቀድሞ ቅንብሮችዎ ተመልሰዋል። {name} እና የChatGPT ዴስክቶፕ መተግበሪያ ክፍት ከሆኑ እንደገና ያስጀምሩ።"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "እስከ {time} ቆሟል",
     "keyPaused": "በነጻ ገደብ ቆሟል",
     "groupPaused": "{count} ቆመዋል"
+  },
+  "agentLink": {
+    "title": "ወኪል ያገናኙ",
+    "body": "በዚህ ኮምፒውተር ላይ ያለው {client} የFreeLLMAPI ራውተርዎን መጠቀም ይፈልጋል።",
+    "code": "ወኪልዎ ተመሳሳይ ኮድ እንደሚያሳይ ያረጋግጡ፦",
+    "access": "ማጽደቅ የተዋሃደ የAPI ቁልፍዎን ይሰጠዋል እና የMCP አገልጋዩን ያበራል። የአቅራቢ ቁልፎችዎን ማየት አይችልም።",
+    "approve": "አጽድቅ",
+    "deny": "ከልክል",
+    "approved": "ተገናኝቷል። ለመቀጠል ወደ ወኪልዎ ይመለሱ።",
+    "denied": "ጥያቄው ተከልክሏል። ምንም አልተጋራም።",
+    "expired": "ይህ ጥያቄ ጊዜው አልፎበታል ወይም አስቀድሞ ጥቅም ላይ ውሏል። ወኪልዎን እንደገና እንዲያገናኝ ይጠይቁ።"
   }
 }

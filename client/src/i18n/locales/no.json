@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minutter",
     "cooldownCeiling1h": "1 time",
     "cooldownCeiling6h": "6 timer",
+    "maxConcurrencyPerKey": "Maks. samtidige forespørsler per nøkkel",
+    "maxConcurrencyPerKeyHint": "Hvor mange forespørsler én nøkkel kan kjøre samtidig. Er nøkkelen opptatt, svarer en annen ledig modell. Er ingen ledig, venter forespørselen i opptil 30 sekunder.",
+    "maxConcurrencyPerKeyDefault": "Standard",
+    "maxConcurrencyPerKeyUnlimited": "Ubegrenset",
+    "maxConcurrencyPerKeyAdd": "Begrens én leverandør",
     "moreOptions": "Flere alternativer",
     "peakActive": "(rushtid)",
     "peakActiveHint": "Justeringen for rushtid er aktiv akkurat nå, så dette er ikke forhåndsinnstillingens egne vekter: 60 % av hastighetsvekten er flyttet til pålitelighet.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Lagre mapping",
     "anthropicSaved": "Reddet",
     "anthropicNote": "Anthropic klienter beholder sine innebygde Claude modellnavn; Kartleggingen ovenfor avgjør hvordan hver av dem går inn i poolen din.",
+    "anthropicRefuse": "Avvis Claude-navn uten modell",
+    "anthropicRefuseHint": "Når en familie over står på Auto, returneres en feil i stedet for et svar fra en annen modell.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonett",
@@ -1324,7 +1331,9 @@
       "intro": "Koble kodeverktøy til én gateway for gratis modeller med generert, sikkerhetskopivennlig konfigurasjon.",
       "all": "Agenter",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT-skrivebordsappen bruker de samme innstillingene, så den bytter også til FreeLLMAPI. Du kan angre dette her når som helst.",
+      "undone": "De tidligere innstillingene dine er tilbake. Start {name} og ChatGPT-skrivebordsappen på nytt hvis de er åpne."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Pauset til {time}",
     "keyPaused": "Pauset av gratisgrenser",
     "groupPaused": "{count} pauset"
+  },
+  "agentLink": {
+    "title": "Koble til en agent",
+    "body": "{client} på denne datamaskinen vil bruke FreeLLMAPI-ruteren din.",
+    "code": "Kontroller at agenten din viser den samme koden:",
+    "access": "Hvis du godkjenner, får den den samlede API-nøkkelen din, og MCP-serveren slås på. Den kan ikke se leverandørnøklene dine.",
+    "approve": "Godkjenn",
+    "deny": "Avslå",
+    "approved": "Tilkoblet. Gå tilbake til agenten din for å fortsette.",
+    "denied": "Forespørselen ble avslått. Ingenting ble delt.",
+    "expired": "Denne forespørselen er utløpt eller allerede brukt. Be agenten din om å koble til på nytt."
   }
 }

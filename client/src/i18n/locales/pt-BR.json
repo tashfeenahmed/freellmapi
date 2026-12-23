@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
     "cooldownCeiling6h": "6 horas",
+    "maxConcurrencyPerKey": "Máximo de requisições em andamento por chave",
+    "maxConcurrencyPerKeyHint": "Quantas solicitações uma chave pode atender ao mesmo tempo. Se a chave estiver ocupada, outro modelo livre responde. Se nenhum estiver livre, a solicitação espera até 30 segundos.",
+    "maxConcurrencyPerKeyDefault": "Padrão",
+    "maxConcurrencyPerKeyUnlimited": "Ilimitado",
+    "maxConcurrencyPerKeyAdd": "Limitar um provedor",
     "moreOptions": "Mais opções",
     "peakActive": "(horário de pico)",
     "peakActiveHint": "O ajuste de horário de pico está ativo agora, então estes não são os pesos do próprio preset: 60% do peso de velocidade foi transferido para confiabilidade.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Salvar mapeamento",
     "anthropicSaved": "Salvo",
     "anthropicNote": "Os clientes da Anthropic mantêm seus nomes de modelos Claude integrados; o mapeamento acima decide como cada um é roteado para o seu pool.",
+    "anthropicRefuse": "Recusar nomes Claude sem modelo",
+    "anthropicRefuseHint": "Quando uma família acima está em Auto, retorna um erro em vez da resposta de outro modelo.",
     "familyDefault": "Padrão",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Conecte ferramentas de codificação a um único gateway de modelos gratuitos com configuração gerada e segura para backup.",
       "all": "Agentes",
       "find": "Search",
-      "cursor": "O editor centrado em IA; ele passa pela nuvem da Cursor, então precisa de uma URL pública."
+      "cursor": "O editor centrado em IA; ele passa pela nuvem da Cursor, então precisa de uma URL pública.",
+      "shared": "O aplicativo de desktop do ChatGPT usa estas mesmas configurações, então ele também muda para o FreeLLMAPI. Você pode desfazer isso aqui quando quiser.",
+      "undone": "Suas configurações anteriores voltaram. Reinicie o {name} e o aplicativo de desktop do ChatGPT se estiverem abertos."
     },
     "descriptions": {
       "claude": "O agente de terminal da Anthropic: planeja, edita arquivos e roda comandos no seu repositório.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Pausada até {time}",
     "keyPaused": "Pausada por limites gratuitos",
     "groupPaused": "{count} pausadas"
+  },
+  "agentLink": {
+    "title": "Conectar um agente",
+    "body": "{client}, neste computador, quer usar seu roteador FreeLLMAPI.",
+    "code": "Confira se o seu agente mostra o mesmo código:",
+    "access": "Ao aprovar, ele recebe sua chave de API unificada e o servidor MCP é ativado. Ele não pode ver suas chaves de provedores.",
+    "approve": "Aprovar",
+    "deny": "Recusar",
+    "approved": "Conectado. Volte ao seu agente para continuar.",
+    "denied": "Solicitação recusada. Nada foi compartilhado.",
+    "expired": "Esta solicitação expirou ou já foi usada. Peça ao seu agente para se conectar novamente."
   }
 }

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { moveIntoPlace } from './replace-file.js';
 import { restrictToOwner } from './file-permissions.js';
 import type { Db } from '../db/types.js';
 
@@ -75,9 +76,15 @@ function keyFilePathFor(db: Db): string | null {
 function writeKeyFileAtomic(keyFile: string, hex: string): void {
   const dir = path.dirname(keyFile);
   const tmp = path.join(dir, `${KEY_FILE_NAME}.tmp-${crypto.randomBytes(6).toString('hex')}`);
-  fs.writeFileSync(tmp, hex, { mode: 0o600 });
-  restrictToOwner(tmp);
-  fs.renameSync(tmp, keyFile);
+  try {
+    fs.writeFileSync(tmp, hex, { mode: 0o600 });
+    restrictToOwner(tmp);
+    moveIntoPlace(tmp, keyFile, { keepExisting: true });
+  } catch (err) {
+    // A failed start must not leave a stray copy of a key behind.
+    try { fs.rmSync(tmp, { force: true }); } catch { /* best effort */ }
+    throw err;
+  }
   if (!restrictToOwner(keyFile)) {
     console.warn(`[crypto] could not restrict permissions on ${KEY_FILE_NAME} — it may be readable by other local accounts`);
   }

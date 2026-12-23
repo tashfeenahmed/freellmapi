@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 منٹ",
     "cooldownCeiling1h": "1 گھنٹہ",
     "cooldownCeiling6h": "6 گھنٹے",
+    "maxConcurrencyPerKey": "فی کلید ایک ساتھ زیادہ سے زیادہ درخواستیں",
+    "maxConcurrencyPerKeyHint": "ایک کلید ایک ساتھ کتنی درخواستیں چلا سکتی ہے۔ کلید مصروف ہو تو کوئی دوسرا فارغ ماڈل جواب دیتا ہے۔ کوئی فارغ نہ ہو تو درخواست 30 سیکنڈ تک انتظار کرتی ہے۔",
+    "maxConcurrencyPerKeyDefault": "ڈیفالٹ",
+    "maxConcurrencyPerKeyUnlimited": "لامحدود",
+    "maxConcurrencyPerKeyAdd": "ایک فراہم کنندہ کی حد مقرر کریں",
     "moreOptions": "مزید اختیارات",
     "peakActive": "(مصروف اوقات)",
     "peakActiveHint": "مصروف اوقات کی ایڈجسٹمنٹ ابھی فعال ہے، اس لیے یہ پری سیٹ کے اپنے وزن نہیں ہیں: رفتار کے وزن کا 60% اعتماد پر منتقل ہو چکا ہے۔",
@@ -474,6 +479,8 @@
     "anthropicSave": "نقشہ سازی کو محفوظ کریں۔",
     "anthropicSaved": "محفوظ کیا گیا۔",
     "anthropicNote": "Anthropic کلائنٹ اپنے بلٹ ان Claude ماڈل کے نام رکھتے ہیں۔ اوپر کی نقشہ سازی یہ فیصلہ کرتی ہے کہ ہر ایک آپ کے تالاب میں کیسے جاتا ہے۔",
+    "anthropicRefuse": "بغیر ماڈل والے Claude نام مسترد کریں",
+    "anthropicRefuseHint": "جب اوپر کوئی فیملی آٹو پر ہو تو کسی دوسرے ماڈل کے جواب کے بجائے خرابی واپس کریں۔",
     "familyDefault": "طے شدہ",
     "familyOpus": "اوپس",
     "familySonnet": "سانیٹ",
@@ -1324,7 +1331,9 @@
       "intro": "کوڈنگ ٹولز کو ایک ہی مفت ماڈل گیٹ وے سے جوڑیں، تیار کردہ اور بیک اپ محفوظ کنفیگریشن کے ساتھ۔",
       "all": "ایجنٹس",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ڈیسک ٹاپ ایپ بھی یہی ترتیبات استعمال کرتی ہے، اس لیے وہ بھی FreeLLMAPI پر چلی جائے گی۔ آپ اسے یہاں کسی بھی وقت واپس کر سکتے ہیں۔",
+      "undone": "آپ کی پچھلی ترتیبات واپس آ گئی ہیں۔ اگر {name} اور ChatGPT ڈیسک ٹاپ ایپ کھلی ہیں تو انہیں دوبارہ شروع کریں۔"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} تک رکا ہوا",
     "keyPaused": "مفت حدود کی وجہ سے رکا ہوا",
     "groupPaused": "{count} رکی ہوئی"
+  },
+  "agentLink": {
+    "title": "ایجنٹ منسلک کریں",
+    "body": "اس کمپیوٹر پر {client} آپ کا FreeLLMAPI راؤٹر استعمال کرنا چاہتا ہے۔",
+    "code": "دیکھ لیں کہ آپ کا ایجنٹ یہی کوڈ دکھا رہا ہے:",
+    "access": "منظوری دینے پر اسے آپ کی متحد API کلید ملے گی اور MCP سرور آن ہو جائے گا۔ یہ آپ کی فراہم کنندہ کلیدیں نہیں دیکھ سکتا۔",
+    "approve": "منظور کریں",
+    "deny": "مسترد کریں",
+    "approved": "منسلک ہو گیا۔ جاری رکھنے کے لیے اپنے ایجنٹ پر واپس جائیں۔",
+    "denied": "درخواست مسترد کر دی گئی۔ کچھ بھی شیئر نہیں ہوا۔",
+    "expired": "اس درخواست کی مدت ختم ہو چکی ہے یا یہ پہلے ہی استعمال ہو چکی ہے۔ اپنے ایجنٹ سے دوبارہ منسلک ہونے کو کہیں۔"
   }
 }

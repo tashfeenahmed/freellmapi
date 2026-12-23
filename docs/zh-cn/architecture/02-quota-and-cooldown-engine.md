@@ -37,7 +37,7 @@ releaseLease(leaseId)  // finally 块里，幂等
 
 - 租约同时计入**分钟和天窗口**（一个在途请求属于本分钟也属于今天）。
 - 最大租约寿命（泄漏租约的兜底）：max(30 分钟, 2 × 平台聊天超时 + 2 分钟)。设置 `PROVIDER_TIMEOUT_<PLATFORM>=0` 的平台永不过期。
-- 按密钥并发上限（经 `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]` 可选开启）。
+- 按密钥并发上限（经控制台或 `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]` 可选开启）。最后检查；当剩余候选都只是忙碌时，请求会排队等待空位（最多 30 秒，或以请求自身的时限为准）。
 
 ### 提供方级池
 

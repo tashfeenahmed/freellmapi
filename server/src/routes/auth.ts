@@ -31,7 +31,7 @@ import {
 } from '../services/oidc.js';
 import { setupCodeMatches, clearSetupCode } from '../lib/setup-code.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { isLocalDockerSetupRequest } from '../lib/docker-local.js';
+import { LOCAL_HOSTNAMES, hostnameOf, isCrossSite, isSameMachineRequest } from '../lib/local-request.js';
 import { generateResetCode, resetCodeMatches, clearResetCode } from '../lib/reset-code.js';
 
 export const authRouter = Router();
@@ -146,33 +146,6 @@ const isLoopbackRemote = (req: Request): boolean => isLoopbackRequest(req);
 //    127.0.0.1) is same-origin to the browser but still sends its own name.
 //  - Not cross-site: another site's page can fire a request at 127.0.0.1, and
 //    Sec-Fetch-Site / Origin say so.
-const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
-
-function hostnameOf(hostHeader: string | undefined): string | null {
-  if (!hostHeader) return null;
-  try {
-    return new URL(`http://${hostHeader}`).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
-function isCrossSite(req: Request): boolean {
-  const site = req.headers['sec-fetch-site'];
-  if (typeof site === 'string' && site !== 'same-origin' && site !== 'none') return true;
-  const origin = req.headers.origin;
-  if (typeof origin === 'string' && origin !== 'null') {
-    let originHost: string;
-    try {
-      originHost = new URL(origin).hostname.toLowerCase();
-    } catch {
-      return true;
-    }
-    if (!LOCAL_HOSTNAMES.has(originHost)) return true;
-  }
-  return false;
-}
-
 export function desktopSignInAllowed(req: Request): boolean {
   if (process.env.FREEAPI_DESKTOP !== '1') return false;
   if (!isLoopbackRemote(req)) return false;
@@ -354,8 +327,10 @@ authRouter.post('/setup', (req: Request, res: Response) => {
   // one-time setup code logged at boot, so an exposed fresh install can't be
   // claimed by a stranger who finds it first. A local-only Docker install (the
   // default compose file publishes on the host's 127.0.0.1) counts as this
-  // machine for this one check; see lib/docker-local.ts.
-  const localSetup = isLoopbackRemote(req) || isLocalDockerSetupRequest(req);
+  // machine for this one check; see lib/docker-local.ts. The request must also
+  // name this machine: a website can point its own name at 127.0.0.1 and would
+  // otherwise claim a fresh install through the visitor's browser.
+  const localSetup = isSameMachineRequest(req);
   if (!localSetup && !setupCodeMatches((req.body ?? {}).setupCode)) {
     res.status(403).json({
       error: {

@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 నిమిషాలు",
     "cooldownCeiling1h": "1 గంట",
     "cooldownCeiling6h": "6 గంటలు",
+    "maxConcurrencyPerKey": "ఒక్కో కీకి ఒకేసారి గరిష్ఠ అభ్యర్థనలు",
+    "maxConcurrencyPerKeyHint": "ఒక కీ ఒకేసారి ఎన్ని అభ్యర్థనలను నడపగలదు. కీ బిజీగా ఉంటే ఖాళీగా ఉన్న మరో మోడల్ సమాధానం ఇస్తుంది. ఏదీ ఖాళీగా లేకపోతే అభ్యర్థన 30 సెకన్ల వరకు వేచి ఉంటుంది.",
+    "maxConcurrencyPerKeyDefault": "డిఫాల్ట్",
+    "maxConcurrencyPerKeyUnlimited": "అపరిమితం",
+    "maxConcurrencyPerKeyAdd": "ఒక ప్రొవైడర్‌ను పరిమితం చేయండి",
     "moreOptions": "మరిన్ని ఎంపికలు",
     "peakActive": "(రద్దీ సమయం)",
     "peakActiveHint": "రద్దీ-సమయ సర్దుబాటు ప్రస్తుతం చురుకుగా ఉంది, కాబట్టి ఇవి ప్రీసెట్ సొంత బరువులు కాదు: వేగ బరువులో 60% విశ్వసనీయతకు మారింది.",
@@ -474,6 +479,8 @@
     "anthropicSave": "మ్యాపింగ్‌ను సేవ్ చేయండి",
     "anthropicSaved": "సేవ్ చేయబడింది",
     "anthropicNote": "Anthropic క్లయింట్లు వారి అంతర్నిర్మిత Claude మోడల్ పేర్లను ఉంచుతాయి; పైన ఉన్న మ్యాపింగ్ ప్రతి ఒక్కటి మీ పూల్‌లోకి ఎలా వెళ్లాలో నిర్ణయిస్తుంది.",
+    "anthropicRefuse": "మోడల్ లేని Claude పేర్లను తిరస్కరించు",
+    "anthropicRefuseHint": "పై కుటుంబం ఆటోలో ఉన్నప్పుడు, మరో మోడల్ సమాధానానికి బదులు లోపాన్ని ఇవ్వండి.",
     "familyDefault": "డిఫాల్ట్",
     "familyOpus": "ఓపస్",
     "familySonnet": "సొనెట్",
@@ -1324,7 +1331,9 @@
       "intro": "జనరేట్ చేయబడిన, బ్యాకప్-సురక్షిత కాన్ఫిగరేషన్‌తో కోడింగ్ సాధనాలను ఒకే ఉచిత-మోడల్ గేట్‌వేకు కనెక్ట్ చేయండి.",
       "all": "ఏజెంట్లు",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT డెస్క్‌టాప్ యాప్ కూడా ఇవే సెట్టింగ్‌లను వాడుతుంది, కాబట్టి అది కూడా FreeLLMAPIకి మారుతుంది. మీరు ఇక్కడ ఎప్పుడైనా దీన్ని రద్దు చేయవచ్చు.",
+      "undone": "మీ మునుపటి సెట్టింగ్‌లు తిరిగి వచ్చాయి. {name}, ChatGPT డెస్క్‌టాప్ యాప్ తెరిచి ఉంటే మళ్లీ ప్రారంభించండి."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} వరకు ఆగింది",
     "keyPaused": "ఉచిత పరిమితి వల్ల ఆగింది",
     "groupPaused": "{count} ఆగాయి"
+  },
+  "agentLink": {
+    "title": "ఏజెంట్‌ను కనెక్ట్ చేయండి",
+    "body": "ఈ కంప్యూటర్‌లోని {client} మీ FreeLLMAPI రౌటర్‌ను ఉపయోగించాలనుకుంటోంది.",
+    "code": "మీ ఏజెంట్ ఇదే కోడ్ చూపిస్తోందో లేదో చూడండి:",
+    "access": "ఆమోదిస్తే దానికి మీ ఏకీకృత API కీ అందుతుంది, MCP సర్వర్ ఆన్ అవుతుంది. అది మీ ప్రొవైడర్ కీలను చూడలేదు.",
+    "approve": "ఆమోదించు",
+    "deny": "తిరస్కరించు",
+    "approved": "కనెక్ట్ అయింది. కొనసాగించడానికి మీ ఏజెంట్‌కు తిరిగి వెళ్లండి.",
+    "denied": "అభ్యర్థన తిరస్కరించబడింది. ఏదీ షేర్ కాలేదు.",
+    "expired": "ఈ అభ్యర్థన గడువు ముగిసింది లేదా ఇప్పటికే ఉపయోగించబడింది. మళ్లీ కనెక్ట్ చేయమని మీ ఏజెంట్‌ను అడగండి."
   }
 }

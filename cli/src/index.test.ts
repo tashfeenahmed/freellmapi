@@ -35,6 +35,12 @@ describe('CLI arguments and launchers', () => {
     });
   });
 
+  it('takes --undo for setup-codex only; launch-codex still forwards it', async () => {
+    expect(parseArgs(['setup-codex', '--undo']).options.undo).toBe(true);
+    expect(parseArgs(['launch-codex', '--undo']).options).toMatchObject({ args: ['--undo'] });
+    await expect(main(['setup-claude', '--undo'])).rejects.toThrow('Unknown option: --undo');
+  });
+
   it('rejects profile names that can escape the intended config directory', () => {
     expect(() => parseArgs(['setup-codex', '--profile', '../../outside']))
       .toThrow('--profile must use only');

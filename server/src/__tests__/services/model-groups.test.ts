@@ -246,3 +246,109 @@ describe('slug / model_id collisions resolve as an ordered union', () => {
     expect(reversed).toEqual(forward);
   });
 });
+
+describe('curated checkpoint aliases — Nemotron 3 Ultra 550B A55B (#2306)', () => {
+  function nemotronCatalog(): GroupableRow[] {
+    return [
+      row(1, 'nvidia', 'nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron-3 Ultra 550B (NV)', 7),
+      row(2, 'requesty', 'nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra 550B (Requesty)', 7),
+      row(3, 'electronhub', 'nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra (ElectronHub)', 7),
+      row(4, 'kenari', 'nemotron-3-ultra-550b-a55b:free', 'Nemotron 3 Ultra 550B A55B (Kenari Free)', 7),
+      row(5, 'opencode', 'nemotron-3-ultra-free', 'Nemotron 3 Ultra Free (OpenCode Zen)', 7),
+      // Distinct checkpoints/variants must stay separate.
+      row(6, 'nvidia', 'nvidia/nemotron-3-super-120b-a12b', 'Nemotron 3 Super 120B (NV)', 12),
+      row(7, 'cloudflare', '@cf/nvidia/nemotron-3-ultra-550b-fp8', 'Nemotron 3 Ultra 550B FP8 (CF)', 8),
+      row(8, 'nvidia', 'nvidia/nemotron-3-nano', 'Nemotron 3 Nano (NV)', 20),
+    ];
+  }
+
+  it('unifies verified Nemotron 3 Ultra aliases under one canonical id without changing upstream model_ids', () => {
+    const groups = groupRows(nemotronCatalog(), NO_OVERRIDES);
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra).toBeDefined();
+    expect(ultra.groupLabel).toBe('Nemotron 3 Ultra 550B A55B');
+    expect(ultra.members.map(m => m.model_db_id).sort()).toEqual([1, 2, 3, 4, 5]);
+    // Upstream model_ids (including :free suffixes) are preserved verbatim.
+    expect(ultra.members.find(m => m.model_db_id === 4)!.model_id).toBe('nemotron-3-ultra-550b-a55b:free');
+    expect(ultra.members.find(m => m.model_db_id === 5)!.model_id).toBe('nemotron-3-ultra-free');
+    // Compatibility selectors are not advertised as separate groups.
+    expect(groups.some(g => g.canonicalId === 'nemotron-3-ultra')).toBe(false);
+    expect(groups.some(g => g.canonicalId === 'nemotron-3-ultra-550b')).toBe(false);
+  });
+
+  it('resolves canonical id and compatibility aliases to all unified members', () => {
+    const groups = groupRows(nemotronCatalog(), NO_OVERRIDES);
+    for (const selector of ['nemotron-3-ultra-550b-a55b', 'nemotron-3-ultra-550b', 'nemotron-3-ultra']) {
+      expect(resolveRequestedIdToMembers(selector, groups)!.sort()).toEqual([1, 2, 3, 4, 5]);
+    }
+  });
+
+  it('keeps distinct checkpoints and capability variants separate', () => {
+    const groups = groupRows(nemotronCatalog(), NO_OVERRIDES);
+    expect(groups).toHaveLength(4);
+    expect(groups.some(g => g.members.length === 1 && g.members[0].model_db_id === 6)).toBe(true);
+    expect(groups.some(g => g.members.length === 1 && g.members[0].model_db_id === 7)).toBe(true);
+    expect(groups.some(g => g.members.length === 1 && g.members[0].model_db_id === 8)).toBe(true);
+  });
+
+  it('includes the BlockRun row, whose display name is a raw id', () => {
+    const rows = [...nemotronCatalog(), row(11, 'blockrun', 'nvidia/nemotron-3-ultra-550b', 'nvidia/nemotron-3-ultra-550b (BlockRun)', 7)];
+    const groups = groupRows(rows, NO_OVERRIDES);
+    expect(groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!.members.map(m => m.model_db_id)).toContain(11);
+    expect(groups.some(g => g.canonicalId.startsWith('nvidianemotron'))).toBe(false);
+  });
+
+  it('respects operator splits without leaking compatAliases to the split singleton', () => {
+    const ov: UnifyOverrides = { merges: [], splits: [{ member: 'electronhub:nemotron-3-ultra-550b-a55b' }] };
+    const groups = groupRows(nemotronCatalog(), ov);
+    const splitGroup = groups.find(g => g.members.length === 1 && g.members[0].model_db_id === 3)!;
+    expect(splitGroup).toBeDefined();
+    expect(splitGroup.compatAliases).toBeUndefined();
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra.members.map(m => m.model_db_id).sort()).toEqual([1, 2, 4, 5]);
+  });
+
+  it('resolves saved merge destinations targeting legacy Nemotron labels into the unified group', () => {
+    const rows = [
+      ...nemotronCatalog(),
+      row(9, 'custom', 'my-ultra', 'My Custom Ultra', 7),
+    ];
+    const ov: UnifyOverrides = {
+      merges: [{ into: 'Nemotron 3 Ultra 550B', keys: ['custom:my-ultra'] }],
+      splits: [],
+    };
+    const groups = groupRows(rows, ov);
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra).toBeDefined();
+    expect(ultra.groupLabel).toBe('Nemotron 3 Ultra 550B A55B');
+    expect(ultra.members.map(m => m.model_db_id).sort()).toEqual([1, 2, 3, 4, 5, 9]);
+    for (const selector of ['nemotron-3-ultra-550b-a55b', 'nemotron-3-ultra-550b', 'nemotron-3-ultra']) {
+      expect(resolveRequestedIdToMembers(selector, groups)).toContain(9);
+    }
+    expect(groups.some(g => g.canonicalId === 'nemotron-3-ultra-550b')).toBe(false);
+  });
+
+  it('keeps compatibility-only matches in the slug tier even when the curated group is userDefined', () => {
+    const rows = [
+      ...nemotronCatalog(),
+      row(9, 'custom', 'my-ultra', 'My Custom Ultra', 7),
+      row(10, 'other', 'nemotron-3-ultra', 'Other Literal Model', 10),
+    ];
+    const ov: UnifyOverrides = {
+      merges: [{ into: 'Nemotron 3 Ultra 550B', keys: ['custom:my-ultra'] }],
+      splits: [],
+    };
+    const groups = groupRows(rows, ov);
+    const ultra = groups.find(g => g.canonicalId === 'nemotron-3-ultra-550b-a55b')!;
+    expect(ultra.userDefined).toBe(true);
+
+    const tiered = resolveRequestedIdToTieredMembers('nemotron-3-ultra', groups)!;
+    const demoted = demotedMemberIds(tiered);
+
+    expect(tiered[0]).toEqual({ modelDbId: 10, tier: 'literal' });
+    expect(demoted.has(10)).toBe(false);
+    for (const id of [1, 2, 3, 4, 5, 9]) {
+      expect(demoted.has(id)).toBe(true);
+    }
+  });
+});

@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "Nkeji 10",
     "cooldownCeiling1h": "Awa 1",
     "cooldownCeiling6h": "Awa 6",
+    "maxConcurrencyPerKey": "Arịrịọ kacha n'otu oge maka igodo ọ bụla",
+    "maxConcurrencyPerKeyHint": "Ole arịrịọ otu igodo nwere ike ịrụ n'otu oge. Ọ bụrụ na igodo ahụ na-arụ ọrụ, ụdị ọzọ nweere onwe ya ga-aza. Ọ bụrụ na ọ dịghị nke nweere onwe ya, arịrịọ ahụ ga-eche ruo sekọnd 30.",
+    "maxConcurrencyPerKeyDefault": "Ndabara",
+    "maxConcurrencyPerKeyUnlimited": "Enweghị oke",
+    "maxConcurrencyPerKeyAdd": "Machie otu onye na-eweta ọrụ",
     "moreOptions": "Nhọrọ ndị ọzọ",
     "peakActive": "(oge ọrụ kachasị)",
     "peakActiveHint": "Ndozi oge ọrụ kachasị na-arụ ọrụ ugbu a, ya mere ndị a abụghị ibu nke preset n'onwe ya: 60% nke ibu ọsọ agafeela na ntụkwasị obi.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Chekwaa maapụ",
     "anthropicSaved": "Echekwara",
     "anthropicNote": "Ndị ahịa Anthropic na-edobe aha ụdị Claude wuru n'ime ha; eserese dị n'elu na-ekpebi ka onye ọ bụla ga-esi banye ọdọ mmiri gị.",
+    "anthropicRefuse": "Jụ aha Claude na-enweghị ụdị",
+    "anthropicRefuseHint": "Mgbe ezinụlọ dị n'elu nọ na Akpaaka, weghachi njehie kama azịza sitere n'ụdị ọzọ.",
     "familyDefault": "Ọdabara",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Jikọọ ngwaọrụ koodu na otu ọnụ ụzọ ụdị n'efu nwere nhazi emepụtara nke dị mma maka ndabere.",
       "all": "Ndị ejenti",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ngwa ChatGPT nke kọmputa na-eji otu ntọala a, ya mere ọ ga-agbanwekwa gaa na FreeLLMAPI. Ị nwere ike ịmegharị nke a ebe a mgbe ọ bụla.",
+      "undone": "Ntọala gị nke mbụ alọghachila. Malitegharịa {name} na ngwa ChatGPT nke kọmputa ma ọ bụrụ na ha meghere."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Kwụsịrị ruo {time}",
     "keyPaused": "Kwụsịrị n'ihi oke n'efu",
     "groupPaused": "{count} kwụsịrị"
+  },
+  "agentLink": {
+    "title": "Jikọọ ejenti",
+    "body": "{client} na kọmputa a chọrọ iji rawụta FreeLLMAPI gị.",
+    "code": "Lelee na ejenti gị na-egosi otu koodu ahụ:",
+    "access": "Ịkwado na-enye ya igodo API gị jikọrọ ọnụ ma na-agbanye sava MCP. Ọ gaghị ahụ igodo ndị na-eweta gị.",
+    "approve": "Kwado",
+    "deny": "Jụ",
+    "approved": "Ejikọrọ. Laghachi na ejenti gị ka ị gaa n'ihu.",
+    "denied": "A jụrụ arịrịọ ahụ. O nweghị ihe e kesara.",
+    "expired": "Arịrịọ a agwụla oge ma ọ bụ e jirila ya. Gwa ejenti gị ka ọ jikọọ ọzọ."
   }
 }

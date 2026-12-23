@@ -2,7 +2,7 @@ import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse as parseJsonc } from 'jsonc-parser';
 import { clientNotes, detectChatGptClient } from './detect.js';
-import { chosenContextWindow } from './models.js';
+import { chosenContextWindow, contextWindowOf, tokenCount } from './models.js';
 import type {
   CatalogModel,
   GenerateContext,
@@ -42,7 +42,7 @@ function catalogModels(models: CatalogModel[]): CatalogModel[] {
 }
 
 function contextWindow(model: CatalogModel): number {
-  return model.context_window ?? model.context_length ?? 128_000;
+  return contextWindowOf(model) ?? 128_000;
 }
 
 function outputLimit(model: CatalogModel): number {
@@ -59,9 +59,8 @@ function claude(ctx: GenerateContext): Generation {
   // #2122, #2087: `auto` advertises the window most of the pool holds, so a
   // pool with a few 1M models still compacts near 105k. Say so, and how to
   // opt into the larger window, instead of leaving the number unexplained.
-  const larger = model.max_context_window != null && model.max_context_window > window
-    ? model.max_context_window
-    : undefined;
+  const max = tokenCount(model.max_context_window);
+  const larger = max !== undefined && max > window ? max : undefined;
   const directory = ctx.profile === 'default'
     ? path.join(ctx.homeDir, '.claude')
     : path.join(ctx.homeDir, '.claude', 'profiles', ctx.profile);
@@ -166,6 +165,7 @@ function codex(ctx: GenerateContext): Generation {
         ? []
         : [`Activate this profile with: codex --profile ${ctx.profile}`]),
       `Selected ${model.id} with a ${contextWindow(model)} token context window.`,
+      'To go back to your earlier Codex settings: npx freellmapi setup-codex --undo',
     ],
   };
 }

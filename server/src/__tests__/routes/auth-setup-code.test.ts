@@ -11,11 +11,13 @@ import { setContainerGatewayForTests } from '../../lib/docker-local.js';
 // the address under test (the route reads req.socket.remoteAddress, never req.ip
 // or X-Forwarded-For).
 
-function appWithRemote(remoteAddr: string): Express {
+function appWithRemote(remoteAddr: string, host?: string): Express {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
     Object.defineProperty(req, 'socket', { value: { remoteAddress: remoteAddr }, configurable: true });
+    // fetch() does not let a test choose the Host header, so set it here.
+    if (host) req.headers.host = host;
     next();
   });
   app.use('/api/auth', authRouter);
@@ -66,6 +68,25 @@ describe('First-run setup code gate (FIX 1)', () => {
   it('allows setup from an IPv4-mapped IPv6 loopback without a code', async () => {
     const { status } = await postSetup(appWithRemote('::ffff:127.0.0.1'), CREDS);
     expect(status).toBe(201);
+  });
+
+  it('asks for the code when a website name points at this machine', async () => {
+    const app = appWithRemote('127.0.0.1', 'evil.example:3001');
+    const refused = await postSetup(app, CREDS);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.type).toBe('setup_code_required');
+    expect((getDb().prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c).toBe(0);
+    // The person who can read the log still gets in under that name.
+    expect((await postSetup(app, { ...CREDS, setupCode: getSetupCode() })).status).toBe(201);
+  });
+
+  it('asks for the code when another site sends the request', async () => {
+    const { status } = await postSetup(appWithRemote('127.0.0.1'), CREDS, { Origin: 'https://evil.example' });
+    expect(status).toBe(403);
+  });
+
+  it.each(['localhost:3001', '[::1]:3001', '127.0.0.1'])('allows local setup under %s without a code', async host => {
+    expect((await postSetup(appWithRemote('127.0.0.1', host), CREDS)).status).toBe(201);
   });
 
   it('rejects remote setup with no code (403 setup_code_required)', async () => {

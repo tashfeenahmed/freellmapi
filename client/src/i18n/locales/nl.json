@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minuten",
     "cooldownCeiling1h": "1 uur",
     "cooldownCeiling6h": "6 uur",
+    "maxConcurrencyPerKey": "Max aantal gelijktijdige verzoeken per sleutel",
+    "maxConcurrencyPerKeyHint": "Hoeveel verzoeken één sleutel tegelijk mag uitvoeren. Is de sleutel bezet, dan antwoordt een ander vrij model. Is er geen vrij, dan wacht het verzoek maximaal 30 seconden.",
+    "maxConcurrencyPerKeyDefault": "Standaard",
+    "maxConcurrencyPerKeyUnlimited": "Onbeperkt",
+    "maxConcurrencyPerKeyAdd": "Eén provider beperken",
     "moreOptions": "Meer opties",
     "peakActive": "(piekuren)",
     "peakActiveHint": "De piekuren-aanpassing is nu actief, dus dit zijn niet de gewichten van de preset zelf: 60% van het snelheidsgewicht is verschoven naar betrouwbaarheid.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Map opslaan",
     "anthropicSaved": "Gered,",
     "anthropicNote": "Anthropic klanten behouden hun ingebouwde Claude modelnamen; De bovenstaande mapping bepaalt hoe elk van hen in je pool terechtkomt.",
+    "anthropicRefuse": "Claude-namen zonder model weigeren",
+    "anthropicRefuseHint": "Staat een familie hierboven op Auto, geef dan een fout in plaats van een antwoord van een ander model.",
     "familyDefault": "Standaard",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Verbind codeertools met één gateway voor gratis modellen, met gegenereerde, back-upveilige configuratie.",
       "all": "Agenten",
       "find": "Search",
-      "cursor": "De AI-gerichte editor; hij loopt via de cloud van Cursor en heeft dus een publieke URL nodig."
+      "cursor": "De AI-gerichte editor; hij loopt via de cloud van Cursor en heeft dus een publieke URL nodig.",
+      "shared": "De ChatGPT-desktopapp gebruikt dezelfde instellingen en schakelt dus ook over naar FreeLLMAPI. Je kunt dit hier altijd ongedaan maken.",
+      "undone": "Je eerdere instellingen zijn terug. Start {name} en de ChatGPT-desktopapp opnieuw als ze open zijn."
     },
     "descriptions": {
       "claude": "Anthropics terminalagent: plant, bewerkt bestanden en voert commando's uit in je repository.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Gepauzeerd tot {time}",
     "keyPaused": "Gepauzeerd door gratis limieten",
     "groupPaused": "{count} gepauzeerd"
+  },
+  "agentLink": {
+    "title": "Een agent verbinden",
+    "body": "{client} op deze computer wil je FreeLLMAPI-router gebruiken.",
+    "code": "Controleer of je agent dezelfde code toont:",
+    "access": "Na goedkeuring krijgt deze je uniforme API-sleutel en wordt de MCP-server ingeschakeld. Je providersleutels zijn niet zichtbaar.",
+    "approve": "Goedkeuren",
+    "deny": "Weigeren",
+    "approved": "Verbonden. Ga terug naar je agent om verder te gaan.",
+    "denied": "Verzoek geweigerd. Er is niets gedeeld.",
+    "expired": "Dit verzoek is verlopen of al gebruikt. Vraag je agent om opnieuw te verbinden."
   }
 }

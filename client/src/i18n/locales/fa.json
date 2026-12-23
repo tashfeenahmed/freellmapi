@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "۱۰ دقیقه",
     "cooldownCeiling1h": "۱ ساعت",
     "cooldownCeiling6h": "۶ ساعت",
+    "maxConcurrencyPerKey": "حداکثر درخواست هم‌زمان برای هر کلید",
+    "maxConcurrencyPerKeyHint": "تعداد درخواست‌هایی که یک کلید می‌تواند هم‌زمان اجرا کند. اگر کلید مشغول باشد، مدل آزاد دیگری پاسخ می‌دهد. اگر هیچ مدلی آزاد نباشد، درخواست تا ۳۰ ثانیه منتظر می‌ماند.",
+    "maxConcurrencyPerKeyDefault": "پیش‌فرض",
+    "maxConcurrencyPerKeyUnlimited": "نامحدود",
+    "maxConcurrencyPerKeyAdd": "محدود کردن یک ارائه‌دهنده",
     "moreOptions": "گزینه‌های بیشتر",
     "peakActive": "(ساعات اوج)",
     "peakActiveHint": "تنظیم ساعات اوج هم‌اکنون فعال است، بنابراین این‌ها وزن‌های خود پیش‌تنظیم نیستند: ۶۰٪ از وزن سرعت به قابلیت اطمینان منتقل شده است.",
@@ -474,6 +479,8 @@
     "anthropicSave": "ذخیره نقشه",
     "anthropicSaved": "ذخیره شد",
     "anthropicNote": "مشتریان Anthropic نام مدل Claude داخلی خود را حفظ می کنند. نقشه برداری بالا تعیین می کند که هر کدام چگونه به استخر شما راه می یابند.",
+    "anthropicRefuse": "رد نام‌های Claude بدون مدل",
+    "anthropicRefuseHint": "وقتی خانواده‌ای در بالا روی خودکار است، به‌جای پاسخ مدلی دیگر خطا برگردان.",
     "familyDefault": "پیش فرض",
     "familyOpus": "اپوس",
     "familySonnet": "غزل",
@@ -1324,7 +1331,9 @@
       "intro": "ابزارهای کدنویسی را با پیکربندی تولیدشده و دارای پشتیبان گیری امن به یک دروازه مدل های رایگان متصل کنید.",
       "all": "عامل ها",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "برنامهٔ دسکتاپ ChatGPT از همین تنظیمات استفاده می‌کند، پس آن هم به FreeLLMAPI می‌رود. هر زمان بخواهید می‌توانید اینجا آن را واگرد کنید.",
+      "undone": "تنظیمات قبلی شما برگشت. اگر {name} و برنامهٔ دسکتاپ ChatGPT باز هستند، دوباره اجرایشان کنید."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "متوقف تا {time}",
     "keyPaused": "متوقف به دلیل محدودیت رایگان",
     "groupPaused": "{count} متوقف"
+  },
+  "agentLink": {
+    "title": "اتصال یک عامل",
+    "body": "{client} روی این رایانه می‌خواهد از مسیریاب FreeLLMAPI شما استفاده کند.",
+    "code": "بررسی کنید که عامل شما همین کد را نشان می‌دهد:",
+    "access": "با تأیید، کلید API یکپارچهٔ شما را دریافت می‌کند و سرور MCP روشن می‌شود. نمی‌تواند کلیدهای ارائه‌دهندگان شما را ببیند.",
+    "approve": "تأیید",
+    "deny": "رد",
+    "approved": "متصل شد. برای ادامه به عامل خود برگردید.",
+    "denied": "درخواست رد شد. چیزی به اشتراک گذاشته نشد.",
+    "expired": "این درخواست منقضی شده یا قبلاً استفاده شده است. از عامل خود بخواهید دوباره متصل شود."
   }
 }

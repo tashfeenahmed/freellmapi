@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "Dakika 10",
     "cooldownCeiling1h": "Saa 1",
     "cooldownCeiling6h": "Saa 6",
+    "maxConcurrencyPerKey": "Maombi ya juu kwa wakati mmoja kwa kila ufunguo",
+    "maxConcurrencyPerKeyHint": "Idadi ya maombi ambayo ufunguo mmoja unaweza kuendesha kwa wakati mmoja. Ufunguo ukiwa na shughuli, modeli nyingine iliyo huru hujibu. Ikiwa hakuna iliyo huru, ombi husubiri hadi sekunde 30.",
+    "maxConcurrencyPerKeyDefault": "Chaguo-msingi",
+    "maxConcurrencyPerKeyUnlimited": "Bila kikomo",
+    "maxConcurrencyPerKeyAdd": "Wekea mtoa huduma mmoja kikomo",
     "moreOptions": "Chaguo zaidi",
     "peakActive": "(saa za msongamano)",
     "peakActiveHint": "Marekebisho ya saa za msongamano yanatumika sasa hivi, hivyo hizi si uzito wa kiolezo chenyewe: asilimia 60 ya uzito wa kasi umehamishiwa kwenye uaminifu.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Hifadhi ramani",
     "anthropicSaved": "Imehifadhiwa",
     "anthropicNote": "Wateja wa Anthropic huweka majina yao ya mifano ya Claude yaliyojengewa ndani; uchoraji wa ramani hapo juu huamua jinsi kila moja itakavyoingia kwenye bwawa lako.",
+    "anthropicRefuse": "Kataa majina ya Claude yasiyo na modeli",
+    "anthropicRefuseHint": "Familia iliyo hapo juu ikiwa kwenye Otomatiki, rudisha hitilafu badala ya jibu la modeli nyingine.",
     "familyDefault": "Chaguomsingi",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Unganisha zana za usimbaji na lango moja la miundo ya bure kwa usanidi ulioundwa na ulio salama kwa hifadhi rudufu.",
       "all": "Mawakala",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Programu ya ChatGPT ya kompyuta hutumia mipangilio hii hii, kwa hiyo nayo itahamia FreeLLMAPI. Unaweza kutendua hapa wakati wowote.",
+      "undone": "Mipangilio yako ya awali imerudi. Washa upya {name} na programu ya ChatGPT ya kompyuta kama zimefunguliwa."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Imesimama hadi {time}",
     "keyPaused": "Imesimama kwa kikomo cha bure",
     "groupPaused": "{count} zimesimama"
+  },
+  "agentLink": {
+    "title": "Unganisha wakala",
+    "body": "{client} kwenye kompyuta hii inataka kutumia ruta yako ya FreeLLMAPI.",
+    "code": "Hakikisha wakala wako anaonyesha msimbo uleule:",
+    "access": "Ukiidhinisha, itapata ufunguo wako wa API uliounganishwa na seva ya MCP itawashwa. Haiwezi kuona funguo za watoa huduma wako.",
+    "approve": "Idhinisha",
+    "deny": "Kataa",
+    "approved": "Imeunganishwa. Rudi kwa wakala wako ili kuendelea.",
+    "denied": "Ombi limekataliwa. Hakuna kilichoshirikiwa.",
+    "expired": "Ombi hili limeisha muda au tayari limetumika. Mwambie wakala wako aunganishe tena."
   }
 }

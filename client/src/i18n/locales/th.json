@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 นาที",
     "cooldownCeiling1h": "1 ชั่วโมง",
     "cooldownCeiling6h": "6 ชั่วโมง",
+    "maxConcurrencyPerKey": "จำนวนคำขอพร้อมกันสูงสุดต่อคีย์",
+    "maxConcurrencyPerKeyHint": "จำนวนคำขอที่คีย์หนึ่งทำงานได้พร้อมกัน เมื่อคีย์ไม่ว่าง โมเดลอื่นที่ว่างจะตอบแทน หากไม่มีโมเดลใดว่าง คำขอจะรอสูงสุด 30 วินาที",
+    "maxConcurrencyPerKeyDefault": "ค่าเริ่มต้น",
+    "maxConcurrencyPerKeyUnlimited": "ไม่จำกัด",
+    "maxConcurrencyPerKeyAdd": "จำกัดผู้ให้บริการหนึ่งราย",
     "moreOptions": "ตัวเลือกเพิ่มเติม",
     "peakActive": "(ช่วงเวลาเร่งด่วน)",
     "peakActiveHint": "การปรับช่วงเวลาเร่งด่วนกำลังทำงานอยู่ ค่าน้ำหนักเหล่านี้จึงไม่ใช่ของพรีเซ็ตเอง: 60% ของน้ำหนักความเร็วถูกย้ายไปที่ความน่าเชื่อถือ",
@@ -474,6 +479,8 @@
     "anthropicSave": "บันทึกการทำแผนที่",
     "anthropicSaved": "บันทึกแล้ว",
     "anthropicNote": "ไคลเอ็นต์ Anthropic เก็บชื่อรุ่น Claude ไว้ภายใน แผนที่ด้านบนจะตัดสินใจว่าแต่ละเส้นทางเข้าสู่สระของคุณอย่างไร",
+    "anthropicRefuse": "ปฏิเสธชื่อ Claude ที่ไม่มีโมเดล",
+    "anthropicRefuseHint": "เมื่อตระกูลด้านบนตั้งเป็นอัตโนมัติ ให้ส่งข้อผิดพลาดแทนคำตอบจากโมเดลอื่น",
     "familyDefault": "ค่าเริ่มต้น",
     "familyOpus": "บทประพันธ์",
     "familySonnet": "โคลง",
@@ -1324,7 +1331,9 @@
       "intro": "เชื่อมต่อเครื่องมือเขียนโค้ดกับเกตเวย์โมเดลฟรีเดียวด้วยการกำหนดค่าที่สร้างให้และปลอดภัยต่อการสำรองข้อมูล",
       "all": "เอเจนต์",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "แอป ChatGPT บนเดสก์ท็อปใช้การตั้งค่าเดียวกันนี้ จึงเปลี่ยนมาใช้ FreeLLMAPI ด้วย คุณเลิกทำได้ที่นี่ทุกเมื่อ",
+      "undone": "การตั้งค่าเดิมของคุณกลับมาแล้ว หากเปิด {name} และแอป ChatGPT บนเดสก์ท็อปอยู่ ให้เริ่มใหม่"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "หยุดชั่วคราวถึง {time}",
     "keyPaused": "หยุดชั่วคราวตามขีดจำกัดฟรี",
     "groupPaused": "หยุดชั่วคราว {count}"
+  },
+  "agentLink": {
+    "title": "เชื่อมต่อเอเจนต์",
+    "body": "{client} บนคอมพิวเตอร์เครื่องนี้ต้องการใช้เราเตอร์ FreeLLMAPI ของคุณ",
+    "code": "ตรวจสอบว่าเอเจนต์ของคุณแสดงรหัสเดียวกัน:",
+    "access": "เมื่ออนุมัติ เอเจนต์จะได้รับคีย์ API แบบรวมของคุณและเซิร์ฟเวอร์ MCP จะเปิดใช้งาน เอเจนต์ไม่สามารถเห็นคีย์ผู้ให้บริการของคุณ",
+    "approve": "อนุมัติ",
+    "deny": "ปฏิเสธ",
+    "approved": "เชื่อมต่อแล้ว กลับไปที่เอเจนต์ของคุณเพื่อดำเนินการต่อ",
+    "denied": "ปฏิเสธคำขอแล้ว ไม่มีการแชร์ข้อมูลใด",
+    "expired": "คำขอนี้หมดอายุหรือถูกใช้ไปแล้ว ขอให้เอเจนต์ของคุณเชื่อมต่ออีกครั้ง"
   }
 }

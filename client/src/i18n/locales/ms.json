@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minit",
     "cooldownCeiling1h": "1 jam",
     "cooldownCeiling6h": "6 jam",
+    "maxConcurrencyPerKey": "Permintaan serentak maksimum setiap kunci",
+    "maxConcurrencyPerKeyHint": "Bilangan permintaan yang boleh dijalankan oleh satu kunci serentak. Jika kunci sibuk, model lain yang lapang akan menjawab. Jika tiada yang lapang, permintaan menunggu hingga 30 saat.",
+    "maxConcurrencyPerKeyDefault": "Lalai",
+    "maxConcurrencyPerKeyUnlimited": "Tanpa had",
+    "maxConcurrencyPerKeyAdd": "Hadkan satu penyedia",
     "moreOptions": "Pilihan lain",
     "peakActive": "(waktu puncak)",
     "peakActiveHint": "Pelarasan waktu puncak sedang aktif, jadi ini bukan pemberat praset itu sendiri: 60% pemberat kelajuan telah dipindahkan ke kebolehpercayaan.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Simpan pemetaan",
     "anthropicSaved": "Disimpan",
     "anthropicNote": "Anthropic pelanggan mengekalkan nama model Claude terbina dalam mereka; Pemetaan di atas menentukan bagaimana setiap satu menghala ke dalam kolam anda.",
+    "anthropicRefuse": "Tolak nama Claude tanpa model",
+    "anthropicRefuseHint": "Apabila keluarga di atas ditetapkan kepada Auto, pulangkan ralat dan bukannya jawapan daripada model lain.",
     "familyDefault": "Lalai",
     "familyOpus": "Opus",
     "familySonnet": "Soneta",
@@ -1324,7 +1331,9 @@
       "intro": "Sambungkan alat pengekodan kepada satu gateway model percuma dengan konfigurasi terjana yang selamat untuk sandaran.",
       "all": "Ejen",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Aplikasi desktop ChatGPT menggunakan tetapan yang sama, jadi ia juga beralih ke FreeLLMAPI. Anda boleh buat asal di sini pada bila-bila masa.",
+      "undone": "Tetapan terdahulu anda telah kembali. Mulakan semula {name} dan aplikasi desktop ChatGPT jika terbuka."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Dijeda hingga {time}",
     "keyPaused": "Dijeda kerana had percuma",
     "groupPaused": "{count} dijeda"
+  },
+  "agentLink": {
+    "title": "Sambungkan ejen",
+    "body": "{client} pada komputer ini mahu menggunakan penghala FreeLLMAPI anda.",
+    "code": "Pastikan ejen anda memaparkan kod yang sama:",
+    "access": "Kelulusan memberinya kunci API bersatu anda dan menghidupkan pelayan MCP. Ia tidak dapat melihat kunci penyedia anda.",
+    "approve": "Luluskan",
+    "deny": "Tolak",
+    "approved": "Disambungkan. Kembali ke ejen anda untuk meneruskan.",
+    "denied": "Permintaan ditolak. Tiada apa-apa dikongsi.",
+    "expired": "Permintaan ini telah tamat tempoh atau sudah digunakan. Minta ejen anda menyambung semula."
   }
 }

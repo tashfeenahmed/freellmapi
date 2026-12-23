@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minučių",
     "cooldownCeiling1h": "1 valanda",
     "cooldownCeiling6h": "6 valandos",
+    "maxConcurrencyPerKey": "Daugiausia vienalaikių užklausų vienam raktui",
+    "maxConcurrencyPerKeyHint": "Kiek užklausų vienas raktas gali vykdyti vienu metu. Jei raktas užimtas, atsako kitas laisvas modelis. Jei laisvų nėra, užklausa laukia iki 30 sekundžių.",
+    "maxConcurrencyPerKeyDefault": "Numatytasis",
+    "maxConcurrencyPerKeyUnlimited": "Neribota",
+    "maxConcurrencyPerKeyAdd": "Apriboti vieną teikėją",
     "moreOptions": "Daugiau parinkčių",
     "peakActive": "(piko valandos)",
     "peakActiveHint": "Piko valandų korekcija dabar veikia, todėl tai nėra paties nustatymo svoriai: 60 % greičio svorio perkelta patikimumui.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Išsaugoti žemėlapius",
     "anthropicSaved": "Išgelbėta",
     "anthropicNote": "Anthropic klientai išlaiko savo įmontuotus Claude modelių pavadinimus; Aukščiau pateiktas žemėlapis nusprendžia, kaip kiekvienas maršrutas patenka į jūsų baseiną.",
+    "anthropicRefuse": "Atmesti Claude vardus be modelio",
+    "anthropicRefuseHint": "Kai aukščiau esanti šeima nustatyta kaip Automatinė, grąžinama klaida vietoj kito modelio atsakymo.",
     "familyDefault": "Numatytasis",
     "familyOpus": "Opus",
     "familySonnet": "Sonetas",
@@ -1324,7 +1331,9 @@
       "intro": "Prijunkite kodavimo įrankius prie vieno nemokamų modelių šliuzo su sugeneruota, atsarginėms kopijoms saugia konfigūracija.",
       "all": "Agentai",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "„ChatGPT“ kompiuterio programa naudoja tuos pačius nustatymus, todėl ji taip pat pereis prie FreeLLMAPI. Tai čia galite bet kada anuliuoti.",
+      "undone": "Ankstesni nustatymai grąžinti. Jei {name} ir „ChatGPT“ kompiuterio programa atidarytos, paleiskite jas iš naujo."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Pristabdyta iki {time}",
     "keyPaused": "Pristabdyta dėl limitų",
     "groupPaused": "{count} pristabdyta"
+  },
+  "agentLink": {
+    "title": "Prijungti agentą",
+    "body": "{client} šiame kompiuteryje nori naudoti jūsų FreeLLMAPI maršrutizatorių.",
+    "code": "Patikrinkite, ar agentas rodo tą patį kodą:",
+    "access": "Patvirtinus jis gaus jūsų vieningą API raktą ir bus įjungtas MCP serveris. Teikėjų raktų jis nemato.",
+    "approve": "Patvirtinti",
+    "deny": "Atmesti",
+    "approved": "Prijungta. Grįžkite pas savo agentą ir tęskite.",
+    "denied": "Užklausa atmesta. Niekas nebuvo pasidalyta.",
+    "expired": "Ši užklausa nebegalioja arba jau panaudota. Paprašykite agento prisijungti iš naujo."
   }
 }

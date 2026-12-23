@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "१० मिनेट",
     "cooldownCeiling1h": "१ घण्टा",
     "cooldownCeiling6h": "६ घण्टा",
+    "maxConcurrencyPerKey": "प्रति की एकै पटक अधिकतम अनुरोध",
+    "maxConcurrencyPerKeyHint": "एउटा कीले एकै पटक कति अनुरोध चलाउन सक्छ। की व्यस्त हुँदा अर्को खाली मोडेलले जवाफ दिन्छ। कुनै खाली नभए अनुरोध 30 सेकेन्डसम्म पर्खन्छ।",
+    "maxConcurrencyPerKeyDefault": "पूर्वनिर्धारित",
+    "maxConcurrencyPerKeyUnlimited": "असीमित",
+    "maxConcurrencyPerKeyAdd": "एउटा प्रदायकलाई सीमित गर्नुहोस्",
     "moreOptions": "थप विकल्पहरू",
     "peakActive": "(व्यस्त समय)",
     "peakActiveHint": "व्यस्त-समय समायोजन अहिले सक्रिय छ, त्यसैले यी प्रिसेटका आफ्नै तौल होइनन्: गतिको तौलको ६०% विश्वसनीयतामा सारिएको छ।",
@@ -474,6 +479,8 @@
     "anthropicSave": "मानचित्राङ्कन बचत गर्नुहोस्",
     "anthropicSaved": "बचत गरियो",
     "anthropicNote": "Anthropic ग्राहकहरूले उनीहरूको बिल्ट-इन Claude मोडेल नामहरू राख्छन्; माथिको नक्साले निर्णय गर्दछ कि प्रत्येक तपाईंको पूलमा कसरी प्रवेश गर्दछ।",
+    "anthropicRefuse": "मोडेल नभएका Claude नाम अस्वीकार गर्नुहोस्",
+    "anthropicRefuseHint": "माथिको कुनै परिवार अटोमा हुँदा अर्को मोडेलको जवाफको सट्टा त्रुटि फर्काउनुहोस्।",
     "familyDefault": "पूर्वनिर्धारित",
     "familyOpus": "ओपस",
     "familySonnet": "सोनेट",
@@ -1324,7 +1331,9 @@
       "intro": "कोडिङ उपकरणहरूलाई स्वतः सिर्जना गरिएको, ब्याकअप-सुरक्षित कन्फिगरेसनसहित एउटै नि:शुल्क-मोडेल गेटवेमा जोड्नुहोस्।",
       "all": "एजेन्टहरू",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT डेस्कटप एपले पनि यही सेटिङ प्रयोग गर्छ, त्यसैले त्यो पनि FreeLLMAPI मा सर्छ। तपाईं यसलाई यहाँ जुनसुकै बेला पूर्ववत गर्न सक्नुहुन्छ।",
+      "undone": "तपाईंका अघिल्ला सेटिङ फर्किए। {name} र ChatGPT डेस्कटप एप खुला छन् भने पुनः सुरु गर्नुहोस्।"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} सम्म रोकिएको",
     "keyPaused": "निःशुल्क सीमाका कारण रोकिएको",
     "groupPaused": "{count} रोकिएका"
+  },
+  "agentLink": {
+    "title": "एजेन्ट जडान गर्नुहोस्",
+    "body": "यो कम्प्युटरमा रहेको {client} ले तपाईंको FreeLLMAPI राउटर प्रयोग गर्न चाहन्छ।",
+    "code": "तपाईंको एजेन्टले यही कोड देखाइरहेको छ कि जाँच गर्नुहोस्:",
+    "access": "स्वीकृत गर्दा यसले तपाईंको एकीकृत API कुञ्जी पाउँछ र MCP सर्भर खुल्छ। यसले तपाईंका प्रदायक कुञ्जीहरू देख्न सक्दैन।",
+    "approve": "स्वीकृत गर्नुहोस्",
+    "deny": "अस्वीकार गर्नुहोस्",
+    "approved": "जडान भयो। जारी राख्न आफ्नो एजेन्टमा फर्कनुहोस्।",
+    "denied": "अनुरोध अस्वीकार गरियो। केही पनि साझा गरिएन।",
+    "expired": "यो अनुरोधको म्याद सकियो वा पहिले नै प्रयोग भइसक्यो। आफ्नो एजेन्टलाई फेरि जडान गर्न भन्नुहोस्।"
   }
 }

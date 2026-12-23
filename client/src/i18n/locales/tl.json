@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minuto",
     "cooldownCeiling1h": "1 oras",
     "cooldownCeiling6h": "6 oras",
+    "maxConcurrencyPerKey": "Pinakamaraming sabay na request bawat key",
+    "maxConcurrencyPerKeyHint": "Ilang request ang kayang patakbuhin ng isang key nang sabay. Kapag abala ang key, sasagot ang ibang libreng modelo. Kung walang libre, maghihintay ang request nang hanggang 30 segundo.",
+    "maxConcurrencyPerKeyDefault": "Default",
+    "maxConcurrencyPerKeyUnlimited": "Walang limit",
+    "maxConcurrencyPerKeyAdd": "Limitahan ang isang provider",
     "moreOptions": "Higit pang mga opsyon",
     "peakActive": "(oras ng rurok)",
     "peakActiveHint": "Aktibo ngayon ang pag-aayos para sa oras ng rurok, kaya hindi ito ang mismong timbang ng preset: 60% ng timbang ng bilis ay inilipat sa pagiging maaasahan.",
@@ -474,6 +479,8 @@
     "anthropicSave": "I-save ang mapping",
     "anthropicSaved": "Naka-save",
     "anthropicNote": "Anthropic mga kliyente ay pinananatili ang kanilang mga built-in na pangalan ng Claude model; Ang mapping sa itaas ang nagdedesisyon kung paano bawat isa ay papasok sa iyong pool.",
+    "anthropicRefuse": "Tanggihan ang mga pangalang Claude na walang modelo",
+    "anthropicRefuseHint": "Kapag naka-Auto ang isang pamilya sa itaas, magbalik ng error sa halip na sagot mula sa ibang modelo.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Soneto",
@@ -1324,7 +1331,9 @@
       "intro": "Ikonekta ang mga coding tool sa iisang free-model gateway gamit ang nabuong, backup-safe na configuration.",
       "all": "Mga Agent",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ginagamit din ng ChatGPT desktop app ang mga setting na ito, kaya lilipat din ito sa FreeLLMAPI. Maaari mo itong i-undo rito anumang oras.",
+      "undone": "Naibalik na ang mga dati mong setting. I-restart ang {name} at ang ChatGPT desktop app kung bukas ang mga ito."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Naka-pause hanggang {time}",
     "keyPaused": "Naka-pause dahil sa limitasyon",
     "groupPaused": "{count} naka-pause"
+  },
+  "agentLink": {
+    "title": "Ikonekta ang isang agent",
+    "body": "Gustong gamitin ng {client} sa computer na ito ang iyong FreeLLMAPI router.",
+    "code": "Tiyaking pareho ang code na ipinapakita ng iyong agent:",
+    "access": "Kapag inaprubahan, makukuha nito ang iyong unified API key at bubuksan ang MCP server. Hindi nito makikita ang iyong mga provider key.",
+    "approve": "Aprubahan",
+    "deny": "Tanggihan",
+    "approved": "Nakakonekta na. Bumalik sa iyong agent para magpatuloy.",
+    "denied": "Tinanggihan ang kahilingan. Walang ibinahagi.",
+    "expired": "Nag-expire na o nagamit na ang kahilingang ito. Hilingin sa iyong agent na kumonekta muli."
   }
 }

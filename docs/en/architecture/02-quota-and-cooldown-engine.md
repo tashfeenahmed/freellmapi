@@ -37,7 +37,7 @@ releaseLease(leaseId)  // in finally block, idempotent
 
 - Leases count against **both minute and day windows** (a request in flight belongs to this minute and today).
 - Max lease age (backstop for leaked leases): max(30 min, 2 × the platform's chat timeout + 2 min). A platform with `PROVIDER_TIMEOUT_<PLATFORM>=0` is never aged out.
-- Per-key concurrency cap (opt-in via `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]`).
+- Per-key concurrency cap (opt-in via the dashboard or `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]`). Checked last; when every remaining candidate is only busy, the request queues for a slot (up to 30 s, or the request's own time limit).
 
 ### Provider-Wide Pools
 

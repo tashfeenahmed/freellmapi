@@ -227,6 +227,12 @@ set). The key goes into `~/.codex/.env` (mode 0600) as `FREELLMAPI_API_KEY`,
 which Codex loads at startup, so nothing needs exporting; `config.toml` only
 names it with `env_key`.
 
+The ChatGPT desktop app reads the same file, so it switches to FreeLLMAPI too.
+To go back, press **Undo** on the Codex card in the desktop app, or run
+`npx freellmapi setup-codex --undo`. Both restore your earlier model settings and
+keep everything else in the file. Uninstalling FreeLLMAPI does not change Codex,
+so undo it first, or run the command afterwards.
+
 Codex prints "Model metadata for `auto` not found" on every run because it
 does not know the gateway's model ids. To give it real metadata (context
 window, image support), point the provider's `model_catalog_url` at
@@ -550,8 +556,8 @@ Ollama emulation is off by default. Enable one of these modes on
   published port — use `key-required` for Docker deployments.
 - `key-required`: clients must send `Authorization: Bearer <unified-key>`.
 
-The exact endpoints are `/api/tags`, `/api/chat`, `/api/generate`, `/api/show`,
-`/api/version`, `/api/embed`, and legacy `/api/embeddings`. Streaming uses
+The exact endpoints are `/api/tags`, `/api/ps`, `/api/chat`, `/api/generate`,
+`/api/show`, `/api/version`, `/api/embed`, and legacy `/api/embeddings`. Streaming uses
 newline-delimited JSON, not SSE. Point Zed, JetBrains AI Assistant, or another
 Ollama-capable client at `http://localhost:3001`.
 
@@ -572,6 +578,9 @@ because URLs routinely leak into shell history, reverse-proxy logs, and
 telemetry.
 
 ## MCP server
+
+> To let an agent install and set up FreeLLMAPI for you, use the
+> [setup MCP server](03-setup-mcp.md). This section is about the router's own `/mcp` endpoint.
 
 On top of the OpenAI-compatible API, the router is an **MCP server**: agents can ask a
 FreeLLMAPI model to perform a text task and introspect the gateway mid-session (usable

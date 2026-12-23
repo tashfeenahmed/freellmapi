@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 Minuten",
     "cooldownCeiling1h": "1 Stunde",
     "cooldownCeiling6h": "6 Stunden",
+    "maxConcurrencyPerKey": "Max. gleichzeitige Anfragen pro Schlüssel",
+    "maxConcurrencyPerKeyHint": "Wie viele Anfragen ein Schlüssel gleichzeitig ausführen darf. Ist der Schlüssel belegt, antwortet ein anderes freies Modell. Ist keines frei, wartet die Anfrage bis zu 30 Sekunden.",
+    "maxConcurrencyPerKeyDefault": "Standard",
+    "maxConcurrencyPerKeyUnlimited": "Unbegrenzt",
+    "maxConcurrencyPerKeyAdd": "Einen Anbieter begrenzen",
     "moreOptions": "Weitere Optionen",
     "peakActive": "(Stoßzeiten)",
     "peakActiveHint": "Die Stoßzeiten-Anpassung ist gerade aktiv, das sind also nicht die Gewichte des Presets selbst: 60 % des Geschwindigkeitsgewichts sind auf Zuverlässigkeit verschoben.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Zuordnung speichern",
     "anthropicSaved": "Gespeichert",
     "anthropicNote": "Anthropic-Clients behalten ihre integrierten Claude-Modellnamen; Die obige Zuordnung bestimmt, wie jeder einzelne in Ihren Pool geleitet wird.",
+    "anthropicRefuse": "Claude-Namen ohne Modell ablehnen",
+    "anthropicRefuseHint": "Steht eine Familie oben auf Auto, wird ein Fehler statt der Antwort eines anderen Modells zurückgegeben.",
     "familyDefault": "Standard",
     "familyOpus": "Opus",
     "familySonnet": "Sonett",
@@ -1324,7 +1331,9 @@
       "intro": "Verbinden Sie Coding-Tools mit einem einzigen Gateway für kostenlose Modelle – mit generierter, backupsicherer Konfiguration.",
       "all": "Agenten",
       "find": "Search",
-      "cursor": "Der KI-zentrierte Editor; er läuft über Cursors Cloud und braucht daher eine öffentliche URL."
+      "cursor": "Der KI-zentrierte Editor; er läuft über Cursors Cloud und braucht daher eine öffentliche URL.",
+      "shared": "Die ChatGPT-Desktop-App nutzt dieselben Einstellungen und wechselt daher ebenfalls zu FreeLLMAPI. Du kannst das hier jederzeit rückgängig machen.",
+      "undone": "Deine früheren Einstellungen sind wiederhergestellt. Starte {name} und die ChatGPT-Desktop-App neu, falls sie geöffnet sind."
     },
     "descriptions": {
       "claude": "Anthropics Terminal-Agent: plant, bearbeitet Dateien und führt Befehle in deinem Repository aus.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Pausiert bis {time}",
     "keyPaused": "Wegen kostenloser Limits pausiert",
     "groupPaused": "{count} pausiert"
+  },
+  "agentLink": {
+    "title": "Agent verbinden",
+    "body": "{client} auf diesem Computer möchte Ihren FreeLLMAPI-Router verwenden.",
+    "code": "Prüfen Sie, ob Ihr Agent denselben Code anzeigt:",
+    "access": "Mit der Genehmigung erhält er Ihren einheitlichen API-Schlüssel und der MCP-Server wird eingeschaltet. Ihre Anbieterschlüssel kann er nicht sehen.",
+    "approve": "Genehmigen",
+    "deny": "Ablehnen",
+    "approved": "Verbunden. Kehren Sie zu Ihrem Agenten zurück, um fortzufahren.",
+    "denied": "Anfrage abgelehnt. Es wurde nichts geteilt.",
+    "expired": "Diese Anfrage ist abgelaufen oder wurde bereits verwendet. Bitten Sie Ihren Agenten, sich erneut zu verbinden."
   }
 }

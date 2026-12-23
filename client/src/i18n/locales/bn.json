@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "১০ মিনিট",
     "cooldownCeiling1h": "১ ঘণ্টা",
     "cooldownCeiling6h": "৬ ঘণ্টা",
+    "maxConcurrencyPerKey": "প্রতি কী-তে একসঙ্গে সর্বোচ্চ অনুরোধ",
+    "maxConcurrencyPerKeyHint": "একটি কী একসঙ্গে কতগুলি অনুরোধ চালাতে পারে। কী ব্যস্ত থাকলে অন্য একটি ফাঁকা মডেল উত্তর দেয়। কোনোটি ফাঁকা না থাকলে অনুরোধ ৩০ সেকেন্ড পর্যন্ত অপেক্ষা করে।",
+    "maxConcurrencyPerKeyDefault": "ডিফল্ট",
+    "maxConcurrencyPerKeyUnlimited": "সীমাহীন",
+    "maxConcurrencyPerKeyAdd": "একটি প্রদানকারী সীমিত করুন",
     "moreOptions": "আরও বিকল্প",
     "peakActive": "(ব্যস্ত সময়)",
     "peakActiveHint": "ব্যস্ত-সময় সমন্বয় এখন সক্রিয়, তাই এগুলো প্রিসেটের নিজস্ব ওজন নয়: গতির ওজনের ৬০% নির্ভরযোগ্যতায় সরানো হয়েছে।",
@@ -474,6 +479,8 @@
     "anthropicSave": "ম্যাপিং সংরক্ষণ করুন",
     "anthropicSaved": "সংরক্ষিত",
     "anthropicNote": "Anthropic ক্লায়েন্টরা তাদের অন্তর্নির্মিত Claude মডেলের নাম রাখে; উপরের ম্যাপিং নির্ধারণ করে যে প্রত্যেকে কীভাবে আপনার পুলে যাবে।",
+    "anthropicRefuse": "মডেল ছাড়া Claude নাম প্রত্যাখ্যান করুন",
+    "anthropicRefuseHint": "উপরের কোনো পরিবার অটোতে থাকলে অন্য মডেলের উত্তরের বদলে ত্রুটি ফেরত দিন।",
     "familyDefault": "ডিফল্ট",
     "familyOpus": "ওপাস",
     "familySonnet": "সনেট",
@@ -1324,7 +1331,9 @@
       "intro": "জেনারেট করা, ব্যাকআপ-নিরাপদ কনফিগারেশন সহ কোডিং টুলগুলিকে একটি ফ্রি-মডেল গেটওয়েতে সংযুক্ত করুন।",
       "all": "এজেন্ট",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ডেস্কটপ অ্যাপ একই সেটিংস ব্যবহার করে, তাই সেটিও FreeLLMAPI-তে চলে যাবে। আপনি যেকোনো সময় এখানে এটি পূর্বাবস্থায় ফেরাতে পারেন।",
+      "undone": "আপনার আগের সেটিংস ফিরে এসেছে। {name} ও ChatGPT ডেস্কটপ অ্যাপ খোলা থাকলে আবার চালু করুন।"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} পর্যন্ত বিরতিতে",
     "keyPaused": "ফ্রি সীমার কারণে বিরতিতে",
     "groupPaused": "{count}টি বিরতিতে"
+  },
+  "agentLink": {
+    "title": "একটি এজেন্ট সংযুক্ত করুন",
+    "body": "এই কম্পিউটারের {client} আপনার FreeLLMAPI রাউটার ব্যবহার করতে চায়।",
+    "code": "আপনার এজেন্ট একই কোড দেখাচ্ছে কি না দেখে নিন:",
+    "access": "অনুমোদন দিলে এটি আপনার একীভূত API কী পাবে এবং MCP সার্ভার চালু হবে। এটি আপনার প্রোভাইডার কী দেখতে পারে না।",
+    "approve": "অনুমোদন করুন",
+    "deny": "প্রত্যাখ্যান করুন",
+    "approved": "সংযুক্ত হয়েছে। চালিয়ে যেতে আপনার এজেন্টে ফিরে যান।",
+    "denied": "অনুরোধ প্রত্যাখ্যান করা হয়েছে। কিছুই শেয়ার করা হয়নি।",
+    "expired": "এই অনুরোধের মেয়াদ শেষ হয়েছে বা এটি আগেই ব্যবহার করা হয়েছে। আপনার এজেন্টকে আবার সংযোগ করতে বলুন।"
   }
 }

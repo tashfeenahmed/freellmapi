@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
     "cooldownCeiling6h": "6 horas",
+    "maxConcurrencyPerKey": "Máximo de pedidos em curso por chave",
+    "maxConcurrencyPerKeyHint": "Quantos pedidos uma chave pode tratar ao mesmo tempo. Se a chave estiver ocupada, responde outro modelo livre. Se nenhum estiver livre, o pedido espera até 30 segundos.",
+    "maxConcurrencyPerKeyDefault": "Predefinida",
+    "maxConcurrencyPerKeyUnlimited": "Ilimitado",
+    "maxConcurrencyPerKeyAdd": "Limitar um fornecedor",
     "moreOptions": "Mais opções",
     "peakActive": "(horas de ponta)",
     "peakActiveHint": "O ajuste de horas de ponta está ativo neste momento, por isso estes não são os pesos do próprio preset: 60% do peso da velocidade passou para a fiabilidade.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Guardar mapeamento",
     "anthropicSaved": "Salvo",
     "anthropicNote": "Anthropic clientes mantêm os seus nomes Claude modelos incorporados; O mapeamento acima decide como cada um entra na sua piscina.",
+    "anthropicRefuse": "Recusar nomes Claude sem modelo",
+    "anthropicRefuseHint": "Quando uma família acima está em Auto, devolve um erro em vez da resposta de outro modelo.",
     "familyDefault": "Padrão",
     "familyOpus": "Opus",
     "familySonnet": "Soneto",
@@ -1324,7 +1331,9 @@
       "intro": "Ligue ferramentas de programação a um único gateway de modelos gratuitos com configuração gerada e segura para cópias de segurança.",
       "all": "Agentes",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "A aplicação de secretária do ChatGPT usa estas mesmas definições, por isso também muda para o FreeLLMAPI. Pode anular aqui a qualquer momento.",
+      "undone": "As suas definições anteriores foram repostas. Reinicie o {name} e a aplicação de secretária do ChatGPT se estiverem abertos."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Em pausa até às {time}",
     "keyPaused": "Em pausa por limites gratuitos",
     "groupPaused": "{count} em pausa"
+  },
+  "agentLink": {
+    "title": "Ligar um agente",
+    "body": "{client}, neste computador, quer usar o seu router FreeLLMAPI.",
+    "code": "Confirme que o seu agente mostra o mesmo código:",
+    "access": "Ao aprovar, recebe a sua chave de API unificada e o servidor MCP é ativado. Não consegue ver as suas chaves de fornecedores.",
+    "approve": "Aprovar",
+    "deny": "Recusar",
+    "approved": "Ligado. Volte ao seu agente para continuar.",
+    "denied": "Pedido recusado. Nada foi partilhado.",
+    "expired": "Este pedido expirou ou já foi usado. Peça ao seu agente para se ligar novamente."
   }
 }

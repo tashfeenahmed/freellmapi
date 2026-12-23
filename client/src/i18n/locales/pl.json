@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minut",
     "cooldownCeiling1h": "1 godzina",
     "cooldownCeiling6h": "6 godzin",
+    "maxConcurrencyPerKey": "Maksymalnie żądań w toku na klucz",
+    "maxConcurrencyPerKeyHint": "Ile żądań jeden klucz może obsługiwać jednocześnie. Gdy klucz jest zajęty, odpowiada inny wolny model. Jeśli żaden nie jest wolny, żądanie czeka do 30 sekund.",
+    "maxConcurrencyPerKeyDefault": "Domyślny",
+    "maxConcurrencyPerKeyUnlimited": "Bez limitu",
+    "maxConcurrencyPerKeyAdd": "Ogranicz jednego dostawcę",
     "moreOptions": "Więcej opcji",
     "peakActive": "(godziny szczytu)",
     "peakActiveHint": "Korekta na godziny szczytu jest teraz aktywna, więc to nie są wagi samego presetu: 60% wagi szybkości przeniesiono na niezawodność.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Zapisz mapowanie",
     "anthropicSaved": "Zapisano",
     "anthropicNote": "Klienci Anthropic zachowują wbudowane nazwy modeli Claude; powyższe mapowanie decyduje o tym, w jaki sposób każdy z nich trafi do Twojej puli.",
+    "anthropicRefuse": "Odrzucaj nazwy Claude bez modelu",
+    "anthropicRefuseHint": "Gdy rodzina powyżej jest ustawiona na Auto, zwróć błąd zamiast odpowiedzi innego modelu.",
     "familyDefault": "Domyślne",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -1324,7 +1331,9 @@
       "intro": "Połącz narzędzia programistyczne z jedną bramą darmowych modeli dzięki generowanej konfiguracji bezpiecznej dla kopii zapasowych.",
       "all": "Agenci",
       "find": "Search",
-      "cursor": "Edytor pisany pod AI; działa przez chmurę Cursora, więc potrzebuje publicznego adresu URL."
+      "cursor": "Edytor pisany pod AI; działa przez chmurę Cursora, więc potrzebuje publicznego adresu URL.",
+      "shared": "Aplikacja ChatGPT na komputer używa tych samych ustawień, więc też przełączy się na FreeLLMAPI. Możesz to tutaj cofnąć w każdej chwili.",
+      "undone": "Przywrócono poprzednie ustawienia. Uruchom ponownie {name} i aplikację ChatGPT na komputer, jeśli są otwarte."
     },
     "descriptions": {
       "claude": "Agent terminalowy Anthropic: planuje, edytuje pliki i uruchamia polecenia w twoim repozytorium.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Wstrzymany do {time}",
     "keyPaused": "Wstrzymany przez limity",
     "groupPaused": "{count} wstrzymane"
+  },
+  "agentLink": {
+    "title": "Połącz agenta",
+    "body": "{client} na tym komputerze chce korzystać z Twojego routera FreeLLMAPI.",
+    "code": "Sprawdź, czy Twój agent pokazuje ten sam kod:",
+    "access": "Po zatwierdzeniu otrzyma Twój ujednolicony klucz API, a serwer MCP zostanie włączony. Nie widzi Twoich kluczy dostawców.",
+    "approve": "Zatwierdź",
+    "deny": "Odrzuć",
+    "approved": "Połączono. Wróć do swojego agenta, aby kontynuować.",
+    "denied": "Prośba odrzucona. Nic nie zostało udostępnione.",
+    "expired": "Ta prośba wygasła lub została już użyta. Poproś agenta o ponowne połączenie."
   }
 }

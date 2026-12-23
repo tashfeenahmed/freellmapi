@@ -6,6 +6,7 @@ import type {
   ChatToolDefinition,
 } from '@freellmapi/shared/types.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
+import { hasPrivateHostHeader } from '../lib/local-request.js';
 import { getSetting, getUnifiedApiKey } from '../db/index.js';
 import { buildModelListing } from '../services/model-listing.js';
 import { extractApiToken, timingSafeStringEqual } from './proxy.js';
@@ -46,7 +47,8 @@ function authorize(req: Request, res: Response): boolean {
     return false;
   }
   if (mode === 'open-loopback') {
-    if (isLoopback(req)) return true;
+    // The Host check stops a website whose name was re-pointed at this machine.
+    if (isLoopback(req) && hasPrivateHostHeader(req)) return true;
     res.status(403).json({
       error: 'Ollama open-loopback mode only accepts connections from this machine',
     });
@@ -96,7 +98,7 @@ function ollamaModel(model: ReturnType<typeof buildModelListing>['models'][numbe
 // Real Ollama answers these GETs with the full body every time. Express would
 // answer a matching If-None-Match with an empty 304, which leaves clients such
 // as browser extensions with no model list.
-ollamaRouter.get(['/api/tags', '/api/version'], (req, _res, next) => {
+ollamaRouter.get(['/api/tags', '/api/version', '/api/ps'], (req, _res, next) => {
   delete req.headers['if-none-match'];
   delete req.headers['if-modified-since'];
   next();
@@ -123,6 +125,14 @@ ollamaRouter.get('/api/tags', (req, res) => {
     },
   };
   res.json({ models: [auto, ...models.filter(model => model.available === 1).map(ollamaModel)] });
+});
+
+// Clients such as NativeMind call /api/ps next to /api/tags and drop the model
+// list when it fails. Nothing is ever loaded locally, so the answer is always
+// the one real Ollama gives when idle.
+ollamaRouter.get('/api/ps', (req, res) => {
+  if (!authorize(req, res)) return;
+  res.json({ models: [] });
 });
 
 ollamaRouter.get('/api/version', (req, res) => {

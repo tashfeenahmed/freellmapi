@@ -5,6 +5,7 @@ import { gzipSync, gunzipSync } from 'zlib';
 import type { Db } from '../db/types.js';
 import type { Scheduler } from './scheduler.js';
 import { getDefaultDbPath } from '../db/index.js';
+import { moveIntoPlace } from './replace-file.js';
 import { restrictToOwner } from './file-permissions.js';
 
 const MAGIC = Buffer.from('FAPIBK1\0');
@@ -314,7 +315,7 @@ export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Prom
   // database and never restore over again.
   const tmpPath = `${dbPath}.restoring`;
   fs.writeFileSync(tmpPath, restored, { mode: 0o600 });
-  fs.renameSync(tmpPath, dbPath);
+  moveIntoPlace(tmpPath, dbPath);
   if (!restrictToOwner(dbPath)) {
     console.warn(`[db-backup] could not restrict permissions on the restored database at ${dbPath}`);
   }

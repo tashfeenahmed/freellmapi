@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 daqiqa",
     "cooldownCeiling1h": "1 soat",
     "cooldownCeiling6h": "6 soat",
+    "maxConcurrencyPerKey": "Har bir kalit uchun bir vaqtdagi eng ko‘p so‘rov",
+    "maxConcurrencyPerKeyHint": "Bitta kalit bir vaqtda nechta so‘rovni bajarishi mumkin. Kalit band bo‘lsa, boshqa bo‘sh model javob beradi. Bo‘sh model bo‘lmasa, so‘rov 30 soniyagacha kutadi.",
+    "maxConcurrencyPerKeyDefault": "Standart",
+    "maxConcurrencyPerKeyUnlimited": "Cheksiz",
+    "maxConcurrencyPerKeyAdd": "Bitta provayderni cheklash",
     "moreOptions": "Qo'shimcha sozlamalar",
     "peakActive": "(eng band soatlar)",
     "peakActiveHint": "Eng band soatlar moslashuvi hozir yoqilgan, shuning uchun bular andozaning oʻz vaznlari emas: tezlik vaznining 60% ishonchlilikka koʻchirilgan.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Xaritani saqlash",
     "anthropicSaved": "Saqlangan",
     "anthropicNote": "Anthropic mijozlari o'zlarining o'rnatilgan Claude model nomlarini saqlaydilar; Yuqoridagi xaritalash ularning har biri sizning hovuzingizga qanday kirishini hal qiladi.",
+    "anthropicRefuse": "Modeli yo'q Claude nomlarini rad etish",
+    "anthropicRefuseHint": "Yuqoridagi oila Avto holatida bo'lsa, boshqa model javobi o'rniga xato qaytaradi.",
     "familyDefault": "Standart",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Kodlash vositalarini yaratilgan, zaxira nusxa uchun xavfsiz konfiguratsiya bilan yagona bepul model shlyuziga ulang.",
       "all": "Agentlar",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT kompyuter ilovasi ham shu sozlamalardan foydalanadi, shuning uchun u ham FreeLLMAPI'ga o'tadi. Buni shu yerda istalgan vaqtda bekor qilishingiz mumkin.",
+      "undone": "Avvalgi sozlamalaringiz tiklandi. {name} va ChatGPT kompyuter ilovasi ochiq bo'lsa, qayta ishga tushiring."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} gacha pauzada",
     "keyPaused": "Bepul limit sababli pauzada",
     "groupPaused": "{count} ta pauzada"
+  },
+  "agentLink": {
+    "title": "Agentni ulash",
+    "body": "Ushbu kompyuterdagi {client} FreeLLMAPI routeringizdan foydalanmoqchi.",
+    "code": "Agentingiz aynan shu kodni ko'rsatayotganini tekshiring:",
+    "access": "Tasdiqlansa, u yagona API kalitingizni oladi va MCP serveri yoqiladi. U provayder kalitlaringizni ko'ra olmaydi.",
+    "approve": "Tasdiqlash",
+    "deny": "Rad etish",
+    "approved": "Ulandi. Davom etish uchun agentingizga qayting.",
+    "denied": "So'rov rad etildi. Hech narsa ulashilmadi.",
+    "expired": "Bu so'rovning muddati tugagan yoki u allaqachon ishlatilgan. Agentingizdan qayta ulanishni so'rang."
   }
 }

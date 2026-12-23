@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "Minti 10",
     "cooldownCeiling1h": "Awa 1",
     "cooldownCeiling6h": "Awa 6",
+    "maxConcurrencyPerKey": "Mafi yawan buƙatu a lokaci guda ga kowane maɓalli",
+    "maxConcurrencyPerKeyHint": "Adadin buƙatun da maɓalli ɗaya zai iya gudanarwa a lokaci guda. Idan maɓallin yana aiki, wani samfuri mai sarari zai amsa. Idan babu mai sarari, buƙatar za ta jira har daƙiƙa 30.",
+    "maxConcurrencyPerKeyDefault": "Tsoho",
+    "maxConcurrencyPerKeyUnlimited": "Ba iyaka ba",
+    "maxConcurrencyPerKeyAdd": "Iyakance mai bayarwa ɗaya",
     "moreOptions": "Ƙarin zaɓuɓɓuka",
     "peakActive": "(lokutan cunkoso)",
     "peakActiveHint": "Gyaran lokutan cunkoso yana aiki yanzu, don haka waɗannan ba nauyin saitin kansa ba ne: kashi 60 na nauyin gudu an mayar da shi ga aminci.",
@@ -474,6 +479,8 @@
     "anthropicSave": "Ajiye taswira",
     "anthropicSaved": "Ajiye",
     "anthropicNote": "Abokan ciniki na Anthropic suna kiyaye ginanniyar sunaye na ƙirar Claude; Taswirar da ke sama ta yanke shawarar yadda kowannensu zai shiga tafkin ku.",
+    "anthropicRefuse": "Ƙi sunayen Claude marasa samfuri",
+    "anthropicRefuseHint": "Idan iyali na sama yana kan Atomatik, mayar da kuskure maimakon amsa daga wani samfuri.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -1324,7 +1331,9 @@
       "intro": "Haɗa kayan aikin rubuta kod zuwa gateway ɗaya na samfura kyauta tare da saitin da aka ƙirƙira, mai kiyaye madadin.",
       "all": "Wakilai",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Manhajar ChatGPT ta kwamfuta tana amfani da waɗannan saitunan, don haka ita ma za ta koma FreeLLMAPI. Kuna iya soke wannan a nan a kowane lokaci.",
+      "undone": "Saitunanku na baya sun dawo. Sake buɗe {name} da manhajar ChatGPT ta kwamfuta idan suna buɗe."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Dakatarwa har {time}",
     "keyPaused": "An dakatar da iyakar kyauta",
     "groupPaused": "{count} an dakatar"
+  },
+  "agentLink": {
+    "title": "Haɗa wakili",
+    "body": "{client} a wannan kwamfuta yana son amfani da na'urar FreeLLMAPI ɗinka.",
+    "code": "Tabbatar wakilinka yana nuna lamba iri ɗaya:",
+    "access": "Amincewa tana ba shi maɓallin API ɗinka na bai ɗaya kuma tana kunna sabar MCP. Ba zai iya ganin maɓallan masu samarwa ba.",
+    "approve": "Amince",
+    "deny": "Ƙi",
+    "approved": "An haɗa. Koma wurin wakilinka don ci gaba.",
+    "denied": "An ƙi buƙatar. Ba a raba komai ba.",
+    "expired": "Wannan buƙata ta ƙare ko an riga an yi amfani da ita. Ka ce wa wakilinka ya sake haɗawa."
   }
 }

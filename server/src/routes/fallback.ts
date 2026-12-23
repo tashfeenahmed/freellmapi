@@ -13,7 +13,7 @@ import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../servic
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
-import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS, dailyWindowSql } from '../services/ratelimit.js';
+import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS, dailyWindowSql, getMaxConcurrencyPerKey, listMaxConcurrencyPerKeyOverrides, setMaxConcurrencyPerKey, MAX_CONCURRENCY_PER_KEY_LIMIT } from '../services/ratelimit.js';
 import { getActiveProfileId } from '../services/profile-models.js';
 import { endpointScopeForBaseUrl, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { overriddenFieldNames } from '../services/model-state.js';
@@ -42,6 +42,10 @@ fallbackRouter.get('/routing', (_req: Request, res: Response) => {
     peakEndHour: peakHours.endHour,
     peakTimezone: peakHours.timezone,
     cooldownCeilingMs: getCooldownCeilingMs(),
+    maxConcurrencyPerKey: getMaxConcurrencyPerKey(),
+    // #2401: which providers override that cap. Read from the same table the router
+    // reads, so the UI and the routing decision agree.
+    maxConcurrencyPerKeyOverrides: listMaxConcurrencyPerKeyOverrides(),
     // Decision routing (#1354): its settings, whether a decision model is
     // usable, and since-boot picks. Present whatever the active strategy is.
     decision: getDecisionRoutingStatus(),
@@ -58,6 +62,13 @@ fallbackRouter.get('/penalty-inspector', (_req: Request, res: Response) => {
 fallbackRouter.delete('/penalty-inspector', (_req: Request, res: Response) => {
   res.json(clearRouterPressure());
 });
+
+/**
+ * Allowed shape of a provider id inside an override map. Platform ids are lowercase
+ * slugs here, and the constraint is load-bearing rather than cosmetic: the setting key
+ * for an override is built from the name, so an unchecked name could write any setting.
+ */
+const CONCURRENCY_OVERRIDE_PLATFORM = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 const routingSchema = z.object({
   // Optional (#2400): a PUT changes only the fields it carries, so a body with
@@ -95,6 +106,17 @@ const routingSchema = z.object({
   // Balanced. Saved whatever the strategy, so they can be set before switching.
   decisionModel: z.string().trim().min(1).max(200).optional(),
   decisionMinProbability: z.number().min(0).max(1).optional(),
+  // #2401: max concurrent in-flight requests per key. When set (>0), requests
+  // over the limit queue instead of failing with "rate limit" errors. 0 = unlimited.
+  // The ceiling mirrors getKeyConcurrencyPerKey's own validation so an out-of-range
+  // value is a 400 here rather than a throw further down.
+  // null forgets the stored value, so the environment variables decide again.
+  maxConcurrencyPerKey: z.number().int().min(0).max(MAX_CONCURRENCY_PER_KEY_LIMIT).nullable().optional(),
+  // Per-provider overrides of that cap: `{ groq: 1, openrouter: 5 }`. Only the named
+  // providers change; a null deletes that provider's override and a zero stores an
+  // explicit opt-out of the global cap. Platform names are validated because the
+  // setting key is built from them — an unvalidated name would write arbitrary settings.
+  maxConcurrencyPerKeyOverrides: z.record(z.string().regex(CONCURRENCY_OVERRIDE_PLATFORM), z.number().int().min(0).max(MAX_CONCURRENCY_PER_KEY_LIMIT).nullable()).optional(),
 });
 
 // PUT /routing → switch strategy. Presets are just weight vectors over the three
@@ -128,6 +150,19 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
   if (parsed.data.cooldownCeilingMs !== undefined) {
     setCooldownCeilingMs(parsed.data.cooldownCeilingMs);
   }
+  if (parsed.data.maxConcurrencyPerKey !== undefined) {
+    setMaxConcurrencyPerKey(parsed.data.maxConcurrencyPerKey);
+  }
+  if (parsed.data.maxConcurrencyPerKeyOverrides) {
+    try {
+      for (const [platform, cap] of Object.entries(parsed.data.maxConcurrencyPerKeyOverrides)) {
+        setMaxConcurrencyPerKey(cap, platform);
+      }
+    } catch (err: any) {
+      res.status(400).json({ error: { message: err?.message ?? 'Invalid per-provider concurrency cap' } });
+      return;
+    }
+  }
   setDecisionRoutingSettings({ model: parsed.data.decisionModel, minProbability: parsed.data.decisionMinProbability });
   try {
     setPeakHoursConfig({
@@ -159,6 +194,8 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
     peakEndHour: peak.endHour,
     peakTimezone: peak.timezone,
     cooldownCeilingMs: getCooldownCeilingMs(),
+    maxConcurrencyPerKey: getMaxConcurrencyPerKey(),
+    maxConcurrencyPerKeyOverrides: listMaxConcurrencyPerKeyOverrides(),
   });
 });
 

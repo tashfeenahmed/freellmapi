@@ -212,6 +212,27 @@ describe('MCP server (/mcp, stateless Streamable HTTP)', () => {
     expect(health.search).toEqual({ status: 'needs_configuration', engines: [], missing_from_catalog: [] });
   });
 
+  it('healthcheck names the router version and catalog tier', async () => {
+    const { body } = await rpc({ jsonrpc: '2.0', id: 72, method: 'tools/call', params: { name: 'healthcheck' } });
+    const health = toolResultJson(body);
+    expect(health).toHaveProperty('router_version');
+    expect(health.catalog).toHaveProperty('tier');
+  });
+
+  it('provider_health tells shared providers from ones that need a key', async () => {
+    const { encrypted, iv, authTag } = encrypt('test-key');
+    const add = getDb().prepare('INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)');
+    const ids = ['groq', 'kilo'].map(platform => add.run(platform, 'key-optional', encrypted, iv, authTag, 'healthy').lastInsertRowid);
+    try {
+      const { body } = await rpc({ jsonrpc: '2.0', id: 73, method: 'tools/call', params: { name: 'provider_health' } });
+      const rows = toolResultJson(body);
+      expect(rows.groq.key_optional).toBe(false);
+      expect(rows.kilo.key_optional).toBe(true);
+    } finally {
+      for (const id of ids) getDb().prepare('DELETE FROM api_keys WHERE id = ?').run(id);
+    }
+  });
+
   it('validates ask_freellmapi arguments as a tool-level error', async () => {
     const { body } = await rpc({
       jsonrpc: '2.0', id: 70, method: 'tools/call',

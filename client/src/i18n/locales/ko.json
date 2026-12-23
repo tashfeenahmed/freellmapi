@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10분",
     "cooldownCeiling1h": "1시간",
     "cooldownCeiling6h": "6시간",
+    "maxConcurrencyPerKey": "키당 최대 동시 요청 수",
+    "maxConcurrencyPerKeyHint": "키 하나가 동시에 처리할 수 있는 요청 수입니다. 키가 사용 중이면 비어 있는 다른 모델이 응답합니다. 비어 있는 모델이 없으면 요청은 최대 30초 동안 기다립니다.",
+    "maxConcurrencyPerKeyDefault": "기본",
+    "maxConcurrencyPerKeyUnlimited": "무제한",
+    "maxConcurrencyPerKeyAdd": "공급자 하나 제한",
     "moreOptions": "추가 옵션",
     "peakActive": "(피크 시간대)",
     "peakActiveHint": "피크 시간대 조정이 현재 적용 중이므로 이 값은 프리셋 자체의 가중치가 아닙니다. 속도 가중치의 60%가 신뢰성으로 옮겨졌습니다.",
@@ -474,6 +479,8 @@
     "anthropicSave": "매핑 저장",
     "anthropicSaved": "저장됨",
     "anthropicNote": "Anthropic 클라이언트는 내장된 Claude 모델 이름을 유지합니다. 위의 매핑은 각각이 풀로 라우팅되는 방식을 결정합니다.",
+    "anthropicRefuse": "모델이 없는 Claude 이름 거부",
+    "anthropicRefuseHint": "위 계열이 자동으로 설정된 경우 다른 모델의 답변 대신 오류를 반환합니다.",
     "familyDefault": "기본값",
     "familyOpus": "오푸스",
     "familySonnet": "소네트",
@@ -1324,7 +1331,9 @@
       "intro": "자동 생성되고 백업에 안전한 구성으로 코딩 도구를 하나의 무료 모델 게이트웨이에 연결하세요.",
       "all": "에이전트",
       "find": "Search",
-      "cursor": "AI 중심 편집기. Cursor 클라우드를 거치므로 공개 URL이 필요합니다."
+      "cursor": "AI 중심 편집기. Cursor 클라우드를 거치므로 공개 URL이 필요합니다.",
+      "shared": "ChatGPT 데스크톱 앱도 같은 설정을 사용하므로 함께 FreeLLMAPI로 바뀝니다. 언제든지 여기에서 되돌릴 수 있습니다.",
+      "undone": "이전 설정으로 돌아왔습니다. {name} 및 ChatGPT 데스크톱 앱이 열려 있으면 다시 시작하세요."
     },
     "descriptions": {
       "claude": "Anthropic의 터미널 에이전트. 저장소에서 계획을 세우고 파일을 고치고 명령을 실행합니다.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time}까지 일시 중지",
     "keyPaused": "무료 한도로 일시 중지됨",
     "groupPaused": "{count}개 일시 중지"
+  },
+  "agentLink": {
+    "title": "에이전트 연결",
+    "body": "이 컴퓨터의 {client}이(가) FreeLLMAPI 라우터를 사용하려고 합니다.",
+    "code": "에이전트에 같은 코드가 표시되는지 확인하세요:",
+    "access": "승인하면 통합 API 키가 전달되고 MCP 서버가 켜집니다. 제공자 키는 볼 수 없습니다.",
+    "approve": "승인",
+    "deny": "거부",
+    "approved": "연결되었습니다. 에이전트로 돌아가 계속하세요.",
+    "denied": "요청을 거부했습니다. 공유된 내용이 없습니다.",
+    "expired": "이 요청은 만료되었거나 이미 사용되었습니다. 에이전트에 다시 연결하도록 요청하세요."
   }
 }

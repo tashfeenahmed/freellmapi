@@ -111,6 +111,24 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
   -H "Authorization: Bearer freellmapi-your-unified-key"
 ```
 
+### Filtering by capability
+
+These filters combine with each other and with the ones above:
+
+| Parameter | Keeps catalog rows |
+|---|---|
+| `min_context=<tokens>` | whose `context_window` is at least this large; a row with an unknown window is left out |
+| `supports_tools=true\|false` | that do or do not support tool calls |
+| `supports_vision=true\|false` | that do or do not accept images |
+| `platform=<slug>` | that this provider serves, for example `groq` |
+
+Each catalog entry carries the values they match on: `context_window`, `supports_tools`, `supports_vision` and `platforms`. A malformed value, such as `min_context=200k`, returns a `400` that names the parameter. The router entries are listed as described above.
+
+```bash
+curl "http://localhost:3001/v1/models?execution_status=ready&supports_tools=true&min_context=200000" \
+  -H "Authorization: Bearer freellmapi-your-unified-key"
+```
+
 ### Listing only ready models by default
 
 Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, so they cannot ask for `ready` themselves. Turn on **Settings > General > Only list models that can run now** to make that the default for every listing request that names no filter (`execution_status`, `available`, `connected` or `ready`). It is off on new installations. With it on:
@@ -121,7 +139,7 @@ Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, s
 - When no model has a key at all, the list is empty.
 - The Anthropic-shaped list (requests with an `anthropic-version` header) follows the same rules. `GET /v1/models/{id}`, `/v1/codex/models`, the Ollama and Gemini lists and the dashboard are not affected.
 
-A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on.
+A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on. The capability filters do not count as such a filter: with the setting on, `?supports_tools=true` lists the ready models that support tools.
 
 ## Streaming
 

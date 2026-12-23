@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 મિનિટ",
     "cooldownCeiling1h": "1 કલાક",
     "cooldownCeiling6h": "6 કલાક",
+    "maxConcurrencyPerKey": "કી દીઠ એકસાથે મહત્તમ વિનંતીઓ",
+    "maxConcurrencyPerKeyHint": "એક કી એકસાથે કેટલી વિનંતીઓ ચલાવી શકે. કી વ્યસ્ત હોય તો બીજું ખાલી મોડેલ જવાબ આપે છે. કોઈ ખાલી ન હોય તો વિનંતી 30 સેકન્ડ સુધી રાહ જુએ છે.",
+    "maxConcurrencyPerKeyDefault": "ડિફોલ્ટ",
+    "maxConcurrencyPerKeyUnlimited": "અમર્યાદિત",
+    "maxConcurrencyPerKeyAdd": "એક પ્રદાતાને મર્યાદિત કરો",
     "moreOptions": "વધુ વિકલ્પો",
     "peakActive": "(વ્યસ્ત સમય)",
     "peakActiveHint": "વ્યસ્ત-સમય સમાયોજન અત્યારે સક્રિય છે, તેથી આ પ્રીસેટના પોતાના વજન નથી: ઝડપના વજનનો 60% વિશ્વસનીયતા પર ખસેડાયો છે.",
@@ -474,6 +479,8 @@
     "anthropicSave": "મેપિંગ સાચવો",
     "anthropicSaved": "સાચવેલ",
     "anthropicNote": "Anthropic ક્લાયન્ટ્સ તેમના બિલ્ટ-ઇન Claude મોડેલ નામો રાખે છે; ઉપરોક્ત મેપિંગ નક્કી કરે છે કે દરેક તમારા પૂલમાં કેવી રીતે જાય છે.",
+    "anthropicRefuse": "મૉડલ વિનાના Claude નામ નકારો",
+    "anthropicRefuseHint": "ઉપરનું કોઈ કુટુંબ ઑટો પર હોય ત્યારે બીજા મૉડલના જવાબને બદલે ભૂલ પરત કરો.",
     "familyDefault": "ડિફૉલ્ટ",
     "familyOpus": "ઓપસ",
     "familySonnet": "સૉનેટ",
@@ -1324,7 +1331,9 @@
       "intro": "જનરેટ કરેલી, બેકઅપ-સુરક્ષિત ગોઠવણી સાથે કોડિંગ ટૂલ્સને એક ફ્રી-મોડેલ ગેટવે સાથે જોડો.",
       "all": "એજન્ટ્સ",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ડેસ્કટૉપ ઍપ પણ આ જ સેટિંગ્સ વાપરે છે, તેથી તે પણ FreeLLMAPI પર જશે. તમે આને અહીં ગમે ત્યારે પૂર્વવત્ કરી શકો છો.",
+      "undone": "તમારી અગાઉની સેટિંગ્સ પાછી આવી ગઈ છે. {name} અને ChatGPT ડેસ્કટૉપ ઍપ ખુલ્લી હોય તો ફરી શરૂ કરો."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "{time} સુધી થોભેલું",
     "keyPaused": "મફત મર્યાદાથી થોભેલું",
     "groupPaused": "{count} થોભેલી"
+  },
+  "agentLink": {
+    "title": "એજન્ટ કનેક્ટ કરો",
+    "body": "આ કમ્પ્યુટર પરનું {client} તમારું FreeLLMAPI રાઉટર વાપરવા માંગે છે.",
+    "code": "તમારો એજન્ટ એ જ કોડ બતાવે છે તે તપાસો:",
+    "access": "મંજૂરી આપવાથી તેને તમારી એકીકૃત API કી મળે છે અને MCP સર્વર ચાલુ થાય છે. તે તમારી પ્રોવાઇડર કી જોઈ શકતું નથી.",
+    "approve": "મંજૂર કરો",
+    "deny": "નકારો",
+    "approved": "કનેક્ટ થયું. આગળ વધવા તમારા એજન્ટ પર પાછા જાઓ.",
+    "denied": "વિનંતી નકારી. કંઈ શેર થયું નથી.",
+    "expired": "આ વિનંતીની મુદત પૂરી થઈ છે અથવા તે પહેલેથી વપરાઈ ગઈ છે. તમારા એજન્ટને ફરી કનેક્ટ થવા કહો."
   }
 }

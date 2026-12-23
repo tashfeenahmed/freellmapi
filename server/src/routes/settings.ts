@@ -9,7 +9,7 @@ import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
 import { getSavedFusionConfig, setSavedFusionConfig, savedFusionConfigSchema, getFusionMaxK } from '../services/fusion.js';
 import { isUnifyEnabled, setUnifyEnabled, getUnifyOverrides, setUnifyOverrides, unifyOverridesSchema } from '../services/model-groups.js';
-import { getClaudeModelMap, setClaudeModelMap } from '../services/anthropic-map.js';
+import { getClaudeModelMap, refusesUnmappedClaudeNames, setClaudeModelMap, setRefusesUnmappedClaudeNames } from '../services/anthropic-map.js';
 import { getGeminiModelMap, setGeminiModelMap } from '../services/gemini-map.js';
 import { getOllamaEmulationMode } from './ollama.js';
 import { MIN_CONTEXT_WINDOW_SETTING, MIN_CONTEXT_WINDOW_PRESETS } from '../lib/min-context-window.js';
@@ -244,7 +244,7 @@ settingsRouter.put('/enable-mcp', (req: Request, res: Response) => {
 // Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
 // model names against the free pool.
 settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
-  res.json({ map: getClaudeModelMap() });
+  res.json({ map: getClaudeModelMap(), refuseUnmapped: refusesUnmappedClaudeNames() });
 });
 
 // Update the Claude Code model map. Partial: send just the families you want to
@@ -253,7 +253,10 @@ settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
 // capability tier instead of one model.
 settingsRouter.put('/anthropic-map', (req: Request, res: Response) => {
   try {
-    res.json({ map: setClaudeModelMap(req.body) });
+    const { refuseUnmapped, ...families } = z.object({ refuseUnmapped: z.boolean().optional() }).loose().parse(req.body);
+    const map = setClaudeModelMap(families);
+    if (refuseUnmapped !== undefined) setRefusesUnmappedClaudeNames(refuseUnmapped);
+    res.json({ map, refuseUnmapped: refusesUnmappedClaudeNames() });
   } catch (err: any) {
     const detail = err?.issues
       ? err.issues.map((e: any) => (e.path?.length ? `${e.path.join('.')}: ${e.message}` : e.message)).slice(0, 5).join(', ')

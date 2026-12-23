@@ -352,6 +352,11 @@
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 hour",
     "cooldownCeiling6h": "6 hours",
+    "maxConcurrencyPerKey": "Max requests at once per key",
+    "maxConcurrencyPerKeyHint": "How many requests one key may run at the same time. When a key is full, another free model answers. If none is free, the request waits up to 30 seconds.",
+    "maxConcurrencyPerKeyDefault": "Default",
+    "maxConcurrencyPerKeyUnlimited": "Unlimited",
+    "maxConcurrencyPerKeyAdd": "Limit one provider",
     "moreOptions": "More options",
     "peakActive": "(peak hours)",
     "peakActiveHint": "The peak-hours adjustment is active right now, so these are not the preset's own weights: 60% of the speed weight has moved onto reliability.",
@@ -475,6 +480,8 @@
     "anthropicSave": "Save mapping",
     "anthropicSaved": "Saved",
     "anthropicNote": "These family names are routing aliases, not a promise that Anthropic-hosted Claude models are available. Auto selects from your enabled pool; pinning selects the catalog model above. The response model field shows the actual model that answered, and X-Routed-Via shows its provider/model when the response header is available.",
+    "anthropicRefuse": "Refuse Claude names with no model",
+    "anthropicRefuseHint": "When a family above is set to Auto, return an error instead of an answer from another model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -878,7 +885,9 @@
       "intro": "Connect your coding tools to your FreeLLMAPI gateway.",
       "all": "All agents",
       "find": "Find an agent…",
-      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint."
+      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint.",
+      "shared": "The ChatGPT desktop app uses these same settings, so it switches to FreeLLMAPI too. You can undo this here at any time.",
+      "undone": "Your earlier settings are back. Restart {name} and the ChatGPT desktop app if they are open."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1523,5 +1532,16 @@
     "keyPausedUntil": "Paused until {time}",
     "keyPaused": "Paused by free limits",
     "groupPaused": "{count} paused"
+  },
+  "agentLink": {
+    "title": "Connect an agent",
+    "body": "{client} on this computer wants to use your FreeLLMAPI router.",
+    "code": "Check that your agent shows the same code:",
+    "access": "Approving gives it your unified API key and turns on the MCP server. It cannot see your provider keys.",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Connected. Go back to your agent to continue.",
+    "denied": "Request denied. Nothing was shared.",
+    "expired": "This request expired or was already used. Ask your agent to connect again."
   }
 }

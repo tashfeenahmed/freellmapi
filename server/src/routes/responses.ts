@@ -851,6 +851,10 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // GET /v1/models routes through the Claude family map instead (a pinned
   // model, auto, or a tier pool), the same as on /v1/messages.
   const claudeAlias = resolveListedClaudeAlias(reqData.model);
+  if (claudeAlias?.kind === 'refused') {
+    res.status(400).json({ error: { message: claudeAlias.message, type: 'invalid_request_error', code: 'model_not_found', param: 'model' } });
+    return;
+  }
   const routedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : requestedModelLabel;
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
 
