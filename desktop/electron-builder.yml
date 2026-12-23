@@ -125,6 +125,11 @@ linux:
     - target: rpm
       arch:
         - x64
+# The stock postinst resets chrome-sandbox to 0755 (#1229). See the script.
+deb:
+  afterInstall: scripts/linux-after-install.sh
+rpm:
+  afterInstall: scripts/linux-after-install.sh
 nsis:
   # electron-builder's default NSIS name has spaces ("FreeLLMAPI Setup x.y.z.exe")
   # and latest.yml records it with dashes, while GitHub stores the upload with
