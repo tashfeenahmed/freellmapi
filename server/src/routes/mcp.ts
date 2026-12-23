@@ -4,7 +4,7 @@ import { getDb, getUnifiedApiKey, getSetting } from '../db/index.js';
 import { extractApiToken, timingSafeStringEqual } from './proxy.js';
 import { runSearch, searchStatus } from '../services/search.js';
 import { buildModelListing } from '../services/model-listing.js';
-import { supportedParametersForPlatforms } from '../lib/sampling-params.js';
+import { REASONING_EFFORTS, samplingParamSchemaFields, supportedParametersForPlatforms } from '../lib/sampling-params.js';
 import { getRoutingScores, getRoutingStrategy, setRoutingStrategy } from '../services/router.js';
 import type { RoutingStrategy } from '../services/scoring.js';
 import { getCacheStats, clearCache } from '../services/cache.js';
@@ -246,6 +246,8 @@ const askFreeLlmApiSchema = z.object({
   model: z.string().min(1).max(256).optional(),
   temperature: z.number().min(0).max(2).optional(),
   max_tokens: z.number().int().min(1).max(32_768).optional(),
+  // Same lenient rule as the chat route, which normalizes the value.
+  reasoning_effort: samplingParamSchemaFields.reasoning_effort,
   timeout_ms: z.number().int().min(1_000).max(MAX_MCP_INFERENCE_TIMEOUT_MS).optional(),
 }).strict();
 
@@ -326,6 +328,7 @@ async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: R
         stream: false,
         ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
         ...(input.max_tokens === undefined ? {} : { max_tokens: input.max_tokens }),
+        ...(input.reasoning_effort === undefined ? {} : { reasoning_effort: input.reasoning_effort }),
       }),
       signal: controller.signal,
     });
@@ -453,6 +456,7 @@ const TOOLS: Record<string, McpTool> = {
         model: { type: 'string', minLength: 1, maxLength: 256, description: 'Model id, named chain, or auto. Omit to use MCP_INFERENCE_DEFAULT_MODEL.' },
         temperature: { type: 'number', minimum: 0, maximum: 2 },
         max_tokens: { type: 'integer', minimum: 1, maximum: 32_768 },
+        reasoning_effort: { type: 'string', enum: [...REASONING_EFFORTS], description: 'Reasoning effort, for models that support it. Omit for the provider default.' },
         timeout_ms: { type: 'integer', minimum: 1_000, maximum: MAX_MCP_INFERENCE_TIMEOUT_MS, description: 'Optional request timeout. Defaults to MCP_INFERENCE_TIMEOUT_MS or 120000.' },
       },
       required: ['prompt'],
