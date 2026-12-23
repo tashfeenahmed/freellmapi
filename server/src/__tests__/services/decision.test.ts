@@ -64,9 +64,9 @@ describe('decision service', () => {
   });
 
   it('has adapters for the supported decision platforms', () => {
-    expect([...DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
+    expect([...DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
     // Custom endpoints are user-registered (#1777): the catalog never adds or prunes them.
-    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
+    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'silvr', 'tanod']);
   });
 
   function seed(platform: string, model: string) {
@@ -133,6 +133,39 @@ describe('decision service', () => {
     await expect(runDecision(REQUEST, { model })).rejects.toMatchObject({ status: 502 });
     expect(calls(fn)[1][0]).toBe('https://api.60db.ai/v1/systemone');
     expect(bodyOf(calls(fn)[1])).toEqual({ model, ...REQUEST });
+  });
+
+  it('sends ElectronHub Jev to decisions with the existing key and preserves typed answers', async () => {
+    seed('electronhub', 'jev'); addKey('electronhub');
+    const answers = { ...ANSWERS, relevant: { type: 'noul', noul: 0.95 }, rating: { type: 'score', score: 0.75 } };
+    const request = {
+      state: { text: REQUEST.state },
+      questions: {
+        ...REQUEST.questions,
+        relevant: { type: 'noul' as const, instructions: 'Is this relevant?' },
+        rating: { type: 'score' as const, instructions: 'Difficulty?', criteria: ['easy', 'hard'] },
+      },
+    };
+    const fn = mockFetch(() => json({ model: 'jev', answers, usage: { input_tokens: 32 } }));
+    const result = await runDecision(request, { model: 'jev' });
+    expect(result).toMatchObject({ provider: 'electronhub', model: 'jev', answers, usage: { input_tokens: 32, output_tokens: 0 } });
+    expect(fn).toHaveBeenCalledOnce();
+    const [url, init] = calls(fn)[0];
+    expect(url).toBe('https://api.electronhub.ai/v1/decisions');
+    expect(init.redirect).toBe('error');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer electronhub-test-key');
+    expect(bodyOf(calls(fn)[0])).toEqual({ model: 'jev', ...request });
+  });
+
+  it.each([
+    { model: 'other', answers: ANSWERS },
+    { model: 'jev', error: 'failed', answers: ANSWERS },
+    { model: 'jev', answers: {} },
+    { model: 'jev', answers: { tier: { type: 'choice', choice: 'unknown' } } },
+  ])('rejects invalid or substituted ElectronHub decisions', async response => {
+    seed('electronhub', 'jev'); addKey('electronhub');
+    mockFetch(() => json(response));
+    await expect(runDecision(REQUEST, { model: 'jev' })).rejects.toMatchObject({ status: 502 });
   });
 
   it('uses anonymous classifier.dev with training disabled and checks the resolved Jev identity', async () => {
