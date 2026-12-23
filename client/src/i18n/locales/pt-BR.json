@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Digite sua senha para alterar o proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Salvar",
     "saving": "Salvando…",
     "cancel": "Cancelar",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Chave de API obrigatória",
     "claudeAliases": "Aliases de descoberta do Claude Code",
     "claudeAliasesHint": "Exponha aliases claude/<model> para que o seletor de modelos do gateway possa listar o catálogo.",
+    "allowedWebsitesTitle": "Sites permitidos",
+    "allowedWebsitesDesc": "Estes sites podem chamar este servidor pelo navegador. Eles ainda precisam da sua chave de API.",
     "mcpServer": "Servidor MCP",
     "mcpServerHint": "Expõe o endpoint /mcp para clientes de agente. Instalações novas começam desligadas.",
     "urlTokensTitle": "Tokens de URL revogáveis",

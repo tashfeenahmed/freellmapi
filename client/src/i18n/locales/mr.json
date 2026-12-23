@@ -74,6 +74,7 @@
     "reauthProxyTitle": "प्रॉक्सी बदलण्यासाठी तुमचा पासवर्ड टाका"
   },
   "common": {
+    "add": "Add",
     "save": "जतन करा",
     "saving": "सेव्ह करत आहे...",
     "cancel": "रद्द करा",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API की आवश्यक",
     "claudeAliases": "Claude Code शोध उपनावे",
     "claudeAliasesHint": "गेटवे मॉडेल निवडकर्ता कॅटलॉग सूचीबद्ध करू शकेल यासाठी claude/<model> उपनावे उघड करा.",
+    "allowedWebsitesTitle": "परवानगी असलेल्या वेबसाइट",
+    "allowedWebsitesDesc": "या वेबसाइट ब्राउझरवरून या सर्व्हरला कॉल करू शकतात. त्यांना तरीही तुमची API की लागते.",
     "mcpServer": "MCP सर्व्हर",
     "mcpServerHint": "एजंट क्लायंटसाठी /mcp एंडपॉइंट उघडते. नवीन इंस्टॉलेशनमध्ये ते बंद असते.",
     "urlTokensTitle": "रद्द करण्यायोग्य URL टोकन",

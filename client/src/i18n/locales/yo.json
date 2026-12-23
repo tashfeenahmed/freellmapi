@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Tẹ ọ̀rọ̀ aṣínà rẹ láti yí proxy padà"
   },
   "common": {
+    "add": "Add",
     "save": "Fipamọ",
     "saving": "Nfipamọ…",
     "cancel": "Fagilee",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "A nilo bọtini API",
     "claudeAliases": "Awọn inagijẹ wiwa Claude Code",
     "claudeAliasesHint": "Fi awọn inagijẹ claude/<model> han ki oluyan awoṣe ẹnu-ọna le ṣe atokọ katalogu naa.",
+    "allowedWebsitesTitle": "Àwọn ojúlé wẹ́ẹ̀bù tí a gbà láàyè",
+    "allowedWebsitesDesc": "Àwọn ojúlé wẹ́ẹ̀bù yìí lè pe sáfà yìí láti aṣàwákiri. Wọ́n ṣì nílò kọ́kọ́rọ́ API rẹ.",
     "mcpServer": "Olupin MCP",
     "mcpServerHint": "Ó ń ṣí ojú-òpin /mcp fún àwọn oníbàárà aṣojú. Àwọn fifi-sori tuntun máa ń bẹ̀rẹ̀ ní pípa.",
     "urlTokensTitle": "Awọn tokini URL ti a le fagile",

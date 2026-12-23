@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Въведете паролата си, за да промените проксито"
   },
   "common": {
+    "add": "Add",
     "save": "Запази",
     "saving": "Спасявам...",
     "cancel": "Отмени",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Изисква се API ключ",
     "claudeAliases": "Псевдоними за откриване на Claude Code",
     "claudeAliasesHint": "Изложете псевдоними claude/<model>, за да може селекторът на модели на шлюза да покаже каталога.",
+    "allowedWebsitesTitle": "Разрешени уебсайтове",
+    "allowedWebsitesDesc": "Тези уебсайтове могат да извикват сървъра от браузър. Пак им трябва вашият API ключ.",
     "mcpServer": "MCP сървър",
     "mcpServerHint": "Отваря крайната точка /mcp за агентни клиенти. Новите инсталации започват изключени.",
     "urlTokensTitle": "Отменяеми URL токени",

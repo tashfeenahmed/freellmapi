@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Introdu parola pentru a schimba proxy-ul"
   },
   "common": {
+    "add": "Add",
     "save": "Salvează",
     "saving": "Salvând...",
     "cancel": "Anulează",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Cheie API necesară",
     "claudeAliases": "Aliasuri de descoperire Claude Code",
     "claudeAliasesHint": "Expune aliasurile claude/<model> pentru ca selectorul de modele al gateway-ului să poată lista catalogul.",
+    "allowedWebsitesTitle": "Site-uri permise",
+    "allowedWebsitesDesc": "Aceste site-uri pot apela acest server din browser. Au nevoie în continuare de cheia ta API.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Expune endpointul /mcp către clienții agent. Instalările noi pornesc dezactivate.",
     "urlTokensTitle": "Tokenuri URL revocabile",

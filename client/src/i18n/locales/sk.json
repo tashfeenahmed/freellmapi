@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Na zmenu proxy zadajte svoje heslo"
   },
   "common": {
+    "add": "Add",
     "save": "Uložiť",
     "saving": "Ukladanie...",
     "cancel": "Zrušiť",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Vyžaduje sa API kľúč",
     "claudeAliases": "Aliasy zisťovania Claude Code",
     "claudeAliasesHint": "Sprístupnite aliasy claude/<model>, aby výber modelov brány mohol zobraziť katalóg.",
+    "allowedWebsitesTitle": "Povolené weby",
+    "allowedWebsitesDesc": "Tieto weby môžu volať tento server z prehliadača. Stále potrebujú váš kľúč API.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Sprístupní endpoint /mcp agentným klientom. Nové inštalácie začínajú vypnuté.",
     "urlTokensTitle": "Odvolateľné URL tokeny",

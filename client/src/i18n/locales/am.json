@@ -74,6 +74,7 @@
     "reauthProxyTitle": "ፕሮክሲውን ለመቀየር የይለፍ ቃልዎን ያስገቡ"
   },
   "common": {
+    "add": "Add",
     "save": "አስቀምጥ",
     "saving": "በማስቀመጥ ላይ...",
     "cancel": "ተወው",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "የAPI ቁልፍ ያስፈልጋል",
     "claudeAliases": "የClaude Code ፍለጋ ተለዋጭ ስሞች",
     "claudeAliasesHint": "የጌትዌዩ ሞዴል መራጭ ካታሎጉን መዘርዘር እንዲችል የclaude/<model> ተለዋጭ ስሞችን ይክፈቱ።",
+    "allowedWebsitesTitle": "የተፈቀዱ ድረ-ገጾች",
+    "allowedWebsitesDesc": "እነዚህ ድረ-ገጾች ይህን አገልጋይ ከአሳሽ መጥራት ይችላሉ። አሁንም የእርስዎ API ቁልፍ ያስፈልጋቸዋል።",
     "mcpServer": "MCP አገልጋይ",
     "mcpServerHint": "ለወኪል ደንበኞች የ/mcp መዳረሻን ይክፈቱ። አዲስ ተከላዎች ጠፍቶ ይጀምራሉ።",
     "urlTokensTitle": "ሊሻሩ የሚችሉ የURL ቶከኖች",

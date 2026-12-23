@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Weka nenosiri lako ili kubadilisha proksi"
   },
   "common": {
+    "add": "Add",
     "save": "Hifadhi",
     "saving": "Inahifadhi...",
     "cancel": "Ghairi",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Ufunguo wa API unahitajika",
     "claudeAliases": "Lakabu za ugunduzi za Claude Code",
     "claudeAliasesHint": "Onyesha lakabu za claude/<model> ili kichaguzi cha miundo cha lango kiweze kuorodhesha katalogi.",
+    "allowedWebsitesTitle": "Tovuti zinazoruhusiwa",
+    "allowedWebsitesDesc": "Tovuti hizi zinaweza kuita seva hii kutoka kwenye kivinjari. Bado zinahitaji ufunguo wako wa API.",
     "mcpServer": "Seva ya MCP",
     "mcpServerHint": "Hufungua kiungo /mcp kwa wateja wa mawakala. Usakinishaji mpya huanza ukiwa umezimwa.",
     "urlTokensTitle": "Tokeni za URL zinazoweza kubatilishwa",

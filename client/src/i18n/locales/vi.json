@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Nhập mật khẩu để thay đổi proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "cancel": "Hủy bỏ",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Yêu cầu khóa API",
     "claudeAliases": "Bí danh khám phá Claude Code",
     "claudeAliasesHint": "Hiển thị bí danh claude/<model> để bộ chọn mô hình của cổng có thể liệt kê danh mục.",
+    "allowedWebsitesTitle": "Trang web được phép",
+    "allowedWebsitesDesc": "Các trang web này có thể gọi máy chủ này từ trình duyệt. Chúng vẫn cần khóa API của bạn.",
     "mcpServer": "Máy chủ MCP",
     "mcpServerHint": "Mở endpoint /mcp cho các client tác nhân. Bản cài mới mặc định tắt.",
     "urlTokensTitle": "Mã thông báo URL có thể thu hồi",

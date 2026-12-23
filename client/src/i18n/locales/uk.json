@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Введіть пароль, щоб змінити проксі"
   },
   "common": {
+    "add": "Add",
     "save": "зберегти",
     "saving": "Збереження…",
     "cancel": "Скасувати",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Потрібен ключ API",
     "claudeAliases": "Псевдоніми виявлення Claude Code",
     "claudeAliasesHint": "Відкрийте псевдоніми claude/<model>, щоб вибирач моделей шлюзу міг показати каталог.",
+    "allowedWebsitesTitle": "Дозволені сайти",
+    "allowedWebsitesDesc": "Ці сайти можуть звертатися до сервера з браузера. Їм усе одно потрібен ваш ключ API.",
     "mcpServer": "Сервер MCP",
     "mcpServerHint": "Відкриває кінцеву точку /mcp для агентних клієнтів. У нових встановленнях вимкнено.",
     "urlTokensTitle": "Відкличні URL-токени",

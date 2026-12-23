@@ -74,6 +74,7 @@
     "reauthProxyTitle": "プロキシを変更するにはパスワードを入力してください"
   },
   "common": {
+    "add": "Add",
     "save": "保存",
     "saving": "保存中…",
     "cancel": "キャンセル",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API キーが必要",
     "claudeAliases": "Claude Code 検出エイリアス",
     "claudeAliasesHint": "claude/<model> エイリアスを公開して、ゲートウェイのモデルピッカーがカタログを一覧表示できるようにします。",
+    "allowedWebsitesTitle": "許可するウェブサイト",
+    "allowedWebsitesDesc": "これらのウェブサイトは、ブラウザからこのサーバーを呼び出せます。その場合も API キーは必要です。",
     "mcpServer": "MCP サーバー",
     "mcpServerHint": "エージェントクライアント向けに /mcp エンドポイントを公開します。新規インストールでは既定でオフです。",
     "urlTokensTitle": "取り消し可能な URL トークン",

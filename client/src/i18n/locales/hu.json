@@ -74,6 +74,7 @@
     "reauthProxyTitle": "A proxy módosításához add meg a jelszavad"
   },
   "common": {
+    "add": "Add",
     "save": "Mentés",
     "saving": "Megmentem...",
     "cancel": "Törlés",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "API kulcs szükséges",
     "claudeAliases": "Claude Code felderítési aliasok",
     "claudeAliasesHint": "Tedd elérhetővé a claude/<model> aliasokat, hogy az átjáró modellválasztója listázhassa a katalógust.",
+    "allowedWebsitesTitle": "Engedélyezett webhelyek",
+    "allowedWebsitesDesc": "Ezek a webhelyek böngészőből hívhatják ezt a szervert. Az API-kulcsodra továbbra is szükségük van.",
     "mcpServer": "MCP-kiszolgáló",
     "mcpServerHint": "Elérhetővé teszi a /mcp végpontot az ügynökklienseknek. Új telepítéseknél alapból ki van kapcsolva.",
     "urlTokensTitle": "Visszavonható URL tokenek",

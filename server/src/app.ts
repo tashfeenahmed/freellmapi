@@ -54,6 +54,7 @@ import { addMissingV1Prefix } from './middleware/missing-v1.js';
 import { clientContextMiddleware } from './lib/client-context.js';
 import type { Config } from './lib/config.js';
 import { loadConfig } from './lib/config.js';
+import { isAllowedWebsite } from './lib/allowed-origins.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -218,10 +219,9 @@ export function createApp(config?: Config) {
   // The opposite slip (#1913): an OpenAI client given the bare origin as its
   // base URL calls `/models` and `/chat/completions` with no `/v1`.
   app.use(addMissingV1Prefix);
-  app.use(cors({
-    origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
-      callback(null, !origin || allowedCorsOrigins.has(origin));
-    },
+  app.use(cors((req, callback) => {
+    const origin = req.headers.origin;
+    callback(null, { origin: !origin || allowedCorsOrigins.has(origin) || isAllowedWebsite(origin, (req as express.Request).path) });
   }));
   // Two-tier JSON body limits. The LLM wire surfaces carry vision payloads —
   // base64 images inline in the body (~33% inflation; google.ts forwards

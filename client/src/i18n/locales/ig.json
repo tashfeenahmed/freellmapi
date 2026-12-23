@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Tinye okwuntughe gị iji gbanwee proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Chekwa",
     "saving": "Na-echekwa…",
     "cancel": "Kagbuo",
@@ -669,6 +670,8 @@
     "ollamaKeyRequired": "Achọrọ igodo API",
     "claudeAliases": "Aha ọzọ nchọpụta Claude Code",
     "claudeAliasesHint": "Gosipụta aha ọzọ claude/<model> ka onye nhọrọ ụdị nke ọnụ ụzọ nwee ike depụta katalọgụ.",
+    "allowedWebsitesTitle": "Weebụsaịtị ekwere",
+    "allowedWebsitesDesc": "Weebụsaịtị ndị a nwere ike ịkpọ sava a site na ihe nchọgharị. Ha ka chọrọ igodo API gị.",
     "mcpServer": "Sava MCP",
     "mcpServerHint": "Na-emeghe ọnụ ụzọ /mcp maka ndị ahịa onyeisi ọrụ. Nwụnye ọhụrụ na-amalite na-agbanyụ.",
     "urlTokensTitle": "Akara URL enwere ike ịkagbu",
