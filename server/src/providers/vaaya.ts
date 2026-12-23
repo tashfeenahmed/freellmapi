@@ -6,7 +6,7 @@ export const VAAYA_BASE_URL = 'https://vaaya.ai/api/llm/v1';
 // Vaaya (vaaya.ai): OpenAI-compatible. The free models are the ids ending in
 // `:free`: openai/gpt-oss-120b:free, deepseek/deepseek-v4.1-flash:free,
 // google/gemma-4-26b-a4b-it:free and openai/gpt-oss-20b:free. `vaaya/free` is
-// an alias for GPT-OSS 120B with DeepSeek V4.1 Flash as its fallback.
+// an alias for DeepSeek V4.1 Flash with GPT-OSS 120B as its fallback.
 //
 // GET /v1/models answers 200 with no key and with a bad key, and lists paid
 // ids next to the free ones, so it proves nothing about a key (provider guide
