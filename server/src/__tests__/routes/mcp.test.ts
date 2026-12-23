@@ -159,6 +159,7 @@ describe('MCP server (/mcp, stateless Streamable HTTP)', () => {
     }
     const ask = body.result.tools.find((tool: any) => tool.name === 'ask_freellmapi');
     expect(ask.inputSchema.required).toEqual(['prompt']);
+    expect(ask.inputSchema.properties.reasoning_effort.enum).toEqual(['none', 'minimal', 'low', 'medium', 'high']);
     expect(ask.outputSchema.required).toContain('usage');
     expect(ask.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
   });
@@ -308,6 +309,54 @@ describe('MCP server (/mcp, stateless Streamable HTTP)', () => {
       expect(data.model).toBeTruthy();
       expect(data.routed_via).toContain('groq');
       expect(data.execution_id).toBeTruthy();
+    } finally {
+      vi.restoreAllMocks();
+      db.prepare('DELETE FROM api_keys WHERE id = ?').run(inserted.lastInsertRowid);
+    }
+  });
+
+  it.each([
+    ['high', 'high'],
+    ['xhigh', 'high'],
+    [undefined, undefined],
+  ])('sends ask_freellmapi reasoning_effort %s to the provider as %s', async (requested, sent) => {
+    const db = getDb();
+    const encrypted = encrypt('test-provider-key');
+    const inserted = db.prepare(`
+      INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
+      VALUES ('groq', 'mcp-effort-test', ?, ?, ?, 'healthy', 1)
+    `).run(encrypted.encrypted, encrypted.iv, encrypted.authTag);
+
+    const originalFetch = global.fetch;
+    const providerBodies: any[] = [];
+    vi.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('api.groq.com/openai/v1/chat/completions')) {
+        providerBodies.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({
+          id: 'chatcmpl-mcp-effort',
+          object: 'chat.completion',
+          created: 123,
+          model: 'openai/gpt-oss-120b',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'Done.' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 9, completion_tokens: 6, total_tokens: 15 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return originalFetch(input, init);
+    });
+
+    try {
+      const { body } = await rpc({
+        jsonrpc: '2.0', id: 73, method: 'tools/call',
+        params: {
+          name: 'ask_freellmapi',
+          arguments: { prompt: 'Think about this.', ...(requested ? { reasoning_effort: requested } : {}) },
+        },
+      });
+
+      expect(body.result.isError).toBeUndefined();
+      expect(providerBodies).toHaveLength(1);
+      expect(providerBodies[0].reasoning_effort).toBe(sent);
     } finally {
       vi.restoreAllMocks();
       db.prepare('DELETE FROM api_keys WHERE id = ?').run(inserted.lastInsertRowid);

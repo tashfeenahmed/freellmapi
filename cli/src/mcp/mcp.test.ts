@@ -340,6 +340,19 @@ describe('Premium', () => {
   });
 });
 
+describe('ask_freellmapi', () => {
+  it('offers reasoning_effort and passes it on to the router', async () => {
+    const { handle, call } = connect({ apiKey: KEY });
+    const { result }: any = await handle({ id: 2, method: 'tools/list' });
+    const ask = result.tools.find((tool: any) => tool.name === 'ask_freellmapi');
+    expect(ask.inputSchema.properties.reasoning_effort.enum).toEqual(['none', 'minimal', 'low', 'medium', 'high']);
+
+    await call('ask_freellmapi', { prompt: 'x', reasoning_effort: 'low' });
+    const sent = router.requests.filter(request => request.body?.params?.name === 'ask_freellmapi');
+    expect(sent.map(request => request.body.params.arguments)).toEqual([{ prompt: 'x', reasoning_effort: 'low' }]);
+  });
+});
+
 describe('connect_agent', () => {
   it('previews without writing or showing file contents, then writes with a backup', async () => {
     vi.stubEnv('HOME', home);

@@ -525,6 +525,7 @@ export function createTools(deps: Deps, clientName: () => string): Record<string
           model: { type: 'string', minLength: 1, maxLength: 256, description: 'Model id from list_models. Omit to let the router choose.' },
           temperature: { type: 'number', minimum: 0, maximum: 2 },
           max_tokens: { type: 'integer', minimum: 1, maximum: 32_768 },
+          reasoning_effort: { type: 'string', enum: ['none', 'minimal', 'low', 'medium', 'high'], description: 'Reasoning effort, for models that support it. Omit for the provider default.' },
           timeout_ms: { type: 'integer', minimum: 1_000, maximum: 300_000 },
         },
       },
