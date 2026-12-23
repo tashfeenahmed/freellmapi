@@ -924,7 +924,25 @@ const DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS: Record<string, number> = {
   apinex: 5,
 };
 
-export function getProviderDailyRequestCap(platform: string): number | null {
+function readKeyDailyCap(keyId: number, column: 'daily_request_cap' | 'daily_token_cap'): number | null | undefined {
+  return withDb(db => {
+    try {
+      const row = db.prepare(`SELECT ${column} AS cap FROM api_keys WHERE id = ?`).get(keyId) as { cap: number } | undefined;
+      if (!row) return undefined;
+      // 0 = no per-key override; fall back to platform env/default.
+      if (!Number.isFinite(row.cap) || row.cap <= 0) return undefined;
+      return row.cap;
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+export function getProviderDailyRequestCap(platform: string, keyId?: number): number | null {
+  if (keyId != null) {
+    const override = readKeyDailyCap(keyId, 'daily_request_cap');
+    if (override !== undefined) return override;
+  }
   const raw = process.env[`PROVIDER_DAILY_REQUEST_CAP_${platform.toUpperCase()}`];
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -944,7 +962,11 @@ export function getProviderMinuteRequestCap(platform: string): number | null {
   return DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS[platform] ?? null;
 }
 
-export function getProviderDailyTokenCap(platform: string): number | null {
+export function getProviderDailyTokenCap(platform: string, keyId?: number): number | null {
+  if (keyId != null) {
+    const override = readKeyDailyCap(keyId, 'daily_token_cap');
+    if (override !== undefined) return override;
+  }
   const raw = process.env[`PROVIDER_DAILY_TOKEN_CAP_${platform.toUpperCase()}`];
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -995,7 +1017,7 @@ export function providerDailyRequestCount(platform: string, keyId: number, now =
 // False when this provider account+key has hit its shared daily request cap, so
 // the router skips every model on that provider for this key until UTC-ish reset.
 export function canUseProvider(platform: string, keyId: number, now = Date.now()): boolean {
-  const cap = getProviderDailyRequestCap(platform);
+  const cap = getProviderDailyRequestCap(platform, keyId);
   if (cap === null) return true;
   const used = providerDailyRequestCount(platform, keyId, now) + provisionalProviderRequests(platform, keyId, now);
   return used < cap;
@@ -1054,11 +1076,11 @@ function getProviderTokenMultiplier(platform: string, modelId: string, dailyCap:
   }) ?? 1;
 }
 
-function providerBilledTokens(platform: string, modelId: string, rawTokens: number): number {
+function providerBilledTokens(platform: string, modelId: string, rawTokens: number, dailyCap?: number | null): number {
   if (rawTokens <= 0) return 0;
-  const dailyCap = getProviderDailyTokenCap(platform);
-  if (dailyCap === null) return rawTokens;
-  const multiplier = getProviderTokenMultiplier(platform, modelId, dailyCap);
+  const cap = dailyCap === undefined ? getProviderDailyTokenCap(platform) : dailyCap;
+  if (cap === null) return rawTokens;
+  const multiplier = getProviderTokenMultiplier(platform, modelId, cap);
   return Math.ceil(rawTokens * multiplier);
 }
 
@@ -1068,7 +1090,7 @@ function sumPersistedProviderTokens(
   windowMs: number,
   now: number,
 ): number | undefined {
-  const dailyCap = getProviderDailyTokenCap(platform);
+  const dailyCap = getProviderDailyTokenCap(platform, keyId);
   if (dailyCap === null) return 0;
 
   return withDb(db => {
@@ -1097,6 +1119,7 @@ export function providerDailyTokenCount(platform: string, keyId: number, now = D
   const persisted = sumPersistedProviderTokens(platform, keyId, windowMs, now);
   if (persisted !== undefined) return persisted;
 
+  const cap = getProviderDailyTokenCap(platform, keyId);
   let total = 0;
   const suffix = `:${keyId}:tpd`;
   for (const [key, w] of windows) {
@@ -1107,7 +1130,7 @@ export function providerDailyTokenCount(platform: string, keyId: number, now = D
     const raw = w.tokenTimestamps
       .filter(t => t.ts > now - windowMs)
       .reduce((sum, t) => sum + t.tokens, 0);
-    total += providerBilledTokens(platform, modelId, raw);
+    total += providerBilledTokens(platform, modelId, raw, cap);
   }
   return total;
 }
@@ -1119,11 +1142,11 @@ export function canUseProviderTokens(
   estimatedTokens: number,
   now = Date.now(),
 ): boolean {
-  const cap = getProviderDailyTokenCap(platform);
+  const cap = getProviderDailyTokenCap(platform, keyId);
   if (cap === null) return true;
   const used = providerDailyTokenCount(platform, keyId, now)
-    + providerBilledTokens(platform, modelId, provisionalProviderTokens(platform, keyId, now));
-  return used + providerBilledTokens(platform, modelId, estimatedTokens) <= cap;
+    + providerBilledTokens(platform, modelId, provisionalProviderTokens(platform, keyId, now), cap);
+  return used + providerBilledTokens(platform, modelId, estimatedTokens, cap) <= cap;
 }
 
 // ── Degraded-mode memory windows ─────────────────────────────────────────────

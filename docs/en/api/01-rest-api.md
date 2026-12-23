@@ -613,6 +613,10 @@ history is backfilled during upgrade; usage already pruned before the upgrade
 cannot be reconstructed. In-flight requests reserve capacity until completion,
 including long-running streams. Failed attempts release their reservation.
 
+`dailyRequestCap` and `dailyTokenCap` set one daily limit for all models on the
+key, for providers that count usage per account. They replace the built-in or
+`PROVIDER_DAILY_*_CAP_<PLATFORM>` limit for that key; `0` goes back to it.
+
 Token reservations use routing estimates. Actual provider token usage can differ,
 so the final response can take recorded usage above the configured token cap;
 further requests are then rejected. This is a usage guard, not an exact billing
