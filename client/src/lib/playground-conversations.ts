@@ -230,7 +230,10 @@ export function createConversation(patch: ConversationPatch): Promise<Conversati
   })
 }
 
-export function updateConversation(id: number, patch: ConversationPatch): Promise<Conversation> {
+export function updateConversation(
+  id: number,
+  patch: ConversationPatch,
+): Promise<Conversation & { missingImages?: string[] }> {
   return apiFetch<Conversation>(`/api/conversations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(patch),

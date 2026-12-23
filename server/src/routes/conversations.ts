@@ -8,6 +8,7 @@ import {
   externaliseImages,
   getAttachment,
   isSha256,
+  missingImages,
 } from '../services/playground-attachments.js';
 
 // Playground conversation storage, mounted under /api/conversations behind the
@@ -308,7 +309,9 @@ conversationsRouter.put('/:id', (req: Request, res: Response) => {
     return true;
   }));
   if (written === null) return;
-  res.json(toJson(getConversation(id)!));
+  // A client that still has one of these images saves it again.
+  const images = (messages ?? []).flatMap(message => message.images ?? []);
+  res.json({ ...toJson(getConversation(id)!), missingImages: missingImages(db, images) });
 });
 
 conversationsRouter.delete('/:id', (req: Request, res: Response) => {

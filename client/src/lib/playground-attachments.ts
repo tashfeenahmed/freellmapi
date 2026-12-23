@@ -114,6 +114,20 @@ export function toImageRefs(chatId: number | null, images: string[] = []): strin
   return images.map(src => refs?.get(src) ?? src)
 }
 
+/**
+ * Images of a chat after the server said that it lost some of them: each lost
+ * one comes back as a data URI if this page still has it, so it is stored again.
+ */
+export function restoreImages(chatId: number | null, images: string[], missing: string[]): Promise<string[]> {
+  const refs = chatId === null ? undefined : refsByChat.get(chatId)
+  refs?.forEach((ref, src) => {
+    if (missing.includes(ref)) refs.delete(src)
+  })
+  return Promise.all(images.map(src => (
+    missing.includes(src) ? resolveImage(src).catch(() => src) : src
+  )))
+}
+
 /** Test hook: forget everything cached. */
 export function resetAttachmentCaches(): void {
   blobs.clear()

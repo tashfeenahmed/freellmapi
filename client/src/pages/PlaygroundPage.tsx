@@ -31,7 +31,7 @@ import {
   type Attachment,
 } from '@/lib/attachments'
 import { readChatStream } from '@/lib/playground-stream'
-import { rememberStoredImages, resolveImages, toImageRefs } from '@/lib/playground-attachments'
+import { rememberStoredImages, resolveImages, restoreImages, toImageRefs } from '@/lib/playground-attachments'
 import { ChatImage } from '@/components/playground/chat-image'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
@@ -586,16 +586,28 @@ export default function PlaygroundPage() {
     const id = await (target ?? conversationIdFor(msgs))
     if (id === null) return
     try {
-      const saved = await updateConversation(id, {
+      const write = (transcript: ChatMessage[]) => updateConversation(id, {
         // Auto-title once, from the opening question; a rename makes the title
         // non-empty for good, so it is never recomputed over.
         title: titleRef.current || autoTitle(msgs),
-        messages: toStoredMessages(msgs, id),
+        messages: toStoredMessages(transcript, id),
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
+      let saved = await write(msgs)
       // The server now stores this turn's images; later saves send references.
       rememberStoredImages(id, msgs, saved.messages)
+      const missing = saved.missingImages ?? []
+      if (missing.length > 0) {
+        // Another tab saved this chat without an image, and it was cleaned up.
+        const restored = await Promise.all(msgs.map(async m => (
+          m.images ? { ...m, images: await restoreImages(id, m.images, missing) } : m
+        )))
+        if (toStoredMessages(restored, id).some(m => m.images?.some(src => src.startsWith('data:')))) {
+          saved = await write(restored)
+          rememberStoredImages(id, restored, saved.messages)
+        }
+      }
       if (conversationIdRef.current === id) titleRef.current = saved.title
       refreshConversations()
     } catch (err) {
@@ -975,16 +987,17 @@ export default function PlaygroundPage() {
       const sysPrompt = systemPrompt.trim()
       // An image this chat already has on the server goes as its reference; the
       // server puts the image back.
-      const history = requestHistory(newMessages).map(m => ({
-        role: m.role,
-        content: toMessageContent(m.content, toImageRefs(conversationIdRef.current, m.images)),
-      }))
+      const chatId = conversationIdRef.current
+      const requestMessages = (transcript: ChatMessage[]) => [
+        ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
+        ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
+        ...requestHistory(transcript).map(m => ({
+          role: m.role,
+          content: toMessageContent(m.content, toImageRefs(chatId, m.images)),
+        })),
+      ]
       const body: any = {
-        messages: [
-          ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
-          ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
-          ...history,
-        ],
+        messages: requestMessages(newMessages),
         // Only the knobs switched on in the settings rail: temperature, top_p
         // and max_tokens, spelled as /v1/chat/completions parses them. An
         // untouched rail adds nothing at all, leaving provider defaults alone.
@@ -1000,12 +1013,23 @@ export default function PlaygroundPage() {
       body.stream = true
 
       const start = Date.now()
-      const res = await fetch(`${base}/v1/chat/completions`, {
+      const ask = (extra: Record<string, string> = {}) => fetch(`${base}/v1/chat/completions`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, ...extra },
         body: JSON.stringify(body),
         signal: controller.signal,
       })
+      let res = await ask({ 'X-Stored-Images': 'required' })
+      const refused = res.status === 409 ? (await res.clone().json().catch(() => null))?.error : null
+      if (refused?.code === 'stored_images_missing') {
+        // The chat was deleted in another tab, and its images with it: send
+        // the ones this page still has.
+        const missing: string[] = refused.missing
+        body.messages = requestMessages(await Promise.all(newMessages.map(async m => (
+          m.images ? { ...m, images: await restoreImages(chatId, m.images, missing) } : m
+        ))))
+        res = await ask()
+      }
 
       const latency = Date.now() - start
       const routedVia = res.headers.get('X-Routed-Via')

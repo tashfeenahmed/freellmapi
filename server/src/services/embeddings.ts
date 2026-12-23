@@ -17,7 +17,7 @@ import { RetryHintTracker, retryAfterSeconds } from '../lib/retry-hint.js';
 import { getClientContext } from '../lib/client-context.js';
 import { reserveProviderCredential } from './provider-credential.js';
 import {
-  setCooldown, canMakeRequest, canUseTokens, getProviderMinuteRequestCap,
+  setCooldown, canMakeRequest, canUseTokens, canUseProvider, canUseProviderTokens, getProviderMinuteRequestCap,
   recordRequest, recordTokens, acquireLease, releaseLease,
 } from './ratelimit.js';
 import { meterCloudflare, roughTokens } from './cloudflare-neurons.js';
@@ -861,6 +861,16 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         break;
       }
       tried.add(credential.id);
+
+      // The daily limit of the key (#2307), shared with chat: embeddings count
+      // toward it, so they must stop at it too.
+      if (!canUseProvider(row.platform, credential.id)
+          || !canUseProviderTokens(row.platform, credential.id, ledgerModelId, estimatedTokens)) {
+        credential.release();
+        noteLimitBlock('daily limit of the key reached', row.platform);
+        retryKey = true;
+        continue;
+      }
 
       // Per-model windows, the same two gates the chat router runs before it
       // dispatches (services/router.ts: canMakeRequest then canUseTokens). A

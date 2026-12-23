@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb, initDb } from '../../db/index.js';
-import { MAX_EXPANDED_IMAGE_BYTES, expandStoredImages, storeAttachment, toRef } from '../../services/playground-attachments.js';
+import { MAX_EXPANDED_IMAGE_BYTES, expandStoredImages, missingImages, storeAttachment, toRef } from '../../services/playground-attachments.js';
 
 const NOTE = { type: 'text', text: '[An earlier image is not included.]' };
 const image = (url: string) => ({ type: 'image_url', image_url: { url } });
@@ -27,6 +27,12 @@ describe('expandStoredImages', () => {
       other,
       NOTE,
     ]);
+  });
+
+  it('names the images that are gone, once each', () => {
+    const ref = toRef(storeAttachment(getDb(), 'image/png', Buffer.from('picture')));
+    const gone = `attachment:${'a'.repeat(64)}`;
+    expect(missingImages(getDb(), [ref, gone, 'data:image/png;base64,AA==', undefined, gone])).toEqual([gone]);
   });
 
   it('keeps the newest images when a chat holds more than one request can carry', () => {

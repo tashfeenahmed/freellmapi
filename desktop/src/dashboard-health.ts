@@ -24,8 +24,14 @@
 /** How long after 'did-finish-load' the app must have mounted. */
 export const BOOT_PROBE_DELAY_MS = 5_000;
 
-/** How long a load may take before it counts as stuck. A healthy one takes well under a second. */
-export const LOAD_DEADLINE_MS = 15_000;
+/**
+ * How long a load may take before it counts as stuck. A healthy one takes well
+ * under a second, but a slow disk or a virus scan can hold it up. After the
+ * automatic reload it gets longer, because the next step tells the user that
+ * the dashboard does not load.
+ */
+export const LOAD_DEADLINE_MS = 30_000;
+export const RELOAD_DEADLINE_MS = 60_000;
 
 /** How long the page or its screenshot may take to answer the check. */
 export const PROBE_TIMEOUT_MS = 5_000;
@@ -84,7 +90,7 @@ export function findProblem(
   if (page.rootChildren <= 0) {
     if (loadFinished) return { kind: 'not-loaded', why: 'the dashboard page loaded but the app did not start' };
     const files = page.pending.length > 0 ? `; still waiting for ${page.pending.join(', ')}` : '';
-    return { kind: 'not-loaded', why: `the dashboard did not finish loading in ${LOAD_DEADLINE_MS / 1000} s${files}` };
+    return { kind: 'not-loaded', why: `the dashboard did not finish loading in time${files}` };
   }
   // A hidden page is not drawn, so it can say nothing about the picture.
   if (page.visible && (blankPicture ?? !page.painted)) {

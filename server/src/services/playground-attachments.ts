@@ -123,6 +123,15 @@ export function deleteOrphanAttachments(db: Db): number {
   return info.changes;
 }
 
+/** The references in these images that the server no longer has an image for. */
+export function missingImages(db: Db, images: unknown[]): string[] {
+  const stored = db.prepare('SELECT 1 FROM playground_attachments WHERE sha256 = ?');
+  return [...new Set(images)].filter((image): image is string => {
+    const sha = typeof image === 'string' ? refSha(image) : null;
+    return sha !== null && !stored.get(sha);
+  });
+}
+
 /** Stored images put into one model request: about 20 MB as base64, the most a provider accepts. */
 export const MAX_EXPANDED_IMAGE_BYTES = 15 * 1024 * 1024;
 
