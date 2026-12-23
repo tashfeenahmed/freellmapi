@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { UnknownModelError, chosenContextWindow, contextWindowOf, defaultModelId, parseContextWindow, resolveLaunchModel } from './models.js';
 import type { CatalogModel } from './types.js';
@@ -61,6 +62,14 @@ describe('resolveLaunchModel', () => {
         .toEqual({ id: alias, contextWindow: undefined, unavailable: false });
     },
   );
+
+  it('knows every strategy name the router knows', () => {
+    const router = readFileSync(new URL('../../server/src/services/router.ts', import.meta.url), 'utf8');
+    const table = router.match(/GLOBAL_SORT_ALIASES[^=]*= \{([^}]*)\}/)![1]!;
+    const names = [...table.matchAll(/(\w+):/g)].map(match => match[1]!);
+    expect(names).toContain('fast');
+    for (const name of names) expect(resolveLaunchModel(`auto:${name}`, AVAILABLE, FULL).id).toBe(`auto:${name}`);
+  });
 
   it('sizes a routing alias like auto, which has the only window the gateway publishes for a pool', () => {
     const roster = [{ id: 'auto', available: false, context_window: 104_857, max_context_window: 838_860 }];
