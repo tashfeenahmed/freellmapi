@@ -111,7 +111,9 @@ appx:
   artifactName: "${productName}-Store-${version}.msix"
 linux:
   category: Development;Utility;
-  icon: assets/appicon_1024.png # electron-builder can automatically scale PNGs
+  # Not appicon_1024.png: a single PNG is installed as is, in hicolor/1024x1024,
+  # which icon lookups ignore (#1229). An .icns is split into 16 to 512 px.
+  icon: assets/icon.icns
   target:
     - target: AppImage
       arch:
