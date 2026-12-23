@@ -56,7 +56,7 @@ Your router updates its own model catalog from a signed feed: new free models, q
 - [Contributing](#contributing)
 - [Disclaimer](#disclaimer)
 
-**Guides:** [Install & deploy](docs/en/install/01-install.md) · [API reference](docs/en/api/01-rest-api.md) · [Clients & coding agents](docs/en/clients/01-agent-clients.md) · [Prompt compression](docs/en/compression/01-compression-pipeline.md) · [Architecture & internals](docs/en/architecture/00-high-level-index.md) · [Documentation index](docs/en/README.md) · [Contributor guide](CONTRIBUTING.md)
+**Guides:** [Install & deploy](docs/en/install/01-install.md) · [API reference](docs/en/api/01-rest-api.md) · [Clients & coding agents](docs/en/clients/01-agent-clients.md) · [Claude Code plugins & skills](docs/en/clients/04-claude-code-plugins.md) · [Prompt compression](docs/en/compression/01-compression-pipeline.md) · [Architecture & internals](docs/en/architecture/00-high-level-index.md) · [Documentation index](docs/en/README.md) · [Contributor guide](CONTRIBUTING.md)
 
 ## Why this exists
 
@@ -130,7 +130,7 @@ Most agents configure themselves with one command that reads your live catalog, 
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-**[All supported agents and their setup commands →](docs/en/clients/02-supported-agents.md)** · [Let your agent set it up (MCP) →](docs/en/clients/03-setup-mcp.md) · [Per-tool recipes, MCP server and URL tokens →](docs/en/clients/01-agent-clients.md)
+**[All supported agents and their setup commands →](docs/en/clients/02-supported-agents.md)** · [Let your agent set it up (MCP) →](docs/en/clients/03-setup-mcp.md) · [Per-tool recipes, MCP server and URL tokens →](docs/en/clients/01-agent-clients.md) · [Claude Code plugins & skills →](docs/en/clients/04-claude-code-plugins.md)
 
 ## How it compares
 
