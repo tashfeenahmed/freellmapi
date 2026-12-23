@@ -66,7 +66,7 @@ Then say "Set up FreeLLMAPI for me". Your keys never go into the chat.
 | `--url URL` | Gateway base URL (default `http://localhost:3001`) |
 | `--api-key KEY` | Unified API key |
 | `--profile NAME` | Name the generated profile/provider entry |
-| `--model ID` | Pin a specific model instead of the catalog default |
+| `--model ID` | Pin a specific model, a routing strategy such as `auto:fast`, or a named chain (`auto:<profile>`) instead of the catalog default |
 | `--dry-run` | Print the diff and write nothing |
 | `--undo` | `setup-codex` only: take FreeLLMAPI back out of Codex and restore your earlier model settings |
 
