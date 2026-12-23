@@ -111,7 +111,9 @@ appx:
   artifactName: "${productName}-Store-${version}.msix"
 linux:
   category: Development;Utility;
-  icon: assets/appicon_1024.png # electron-builder can automatically scale PNGs
+  # Not appicon_1024.png: a single PNG is installed as is, in hicolor/1024x1024,
+  # which icon lookups ignore (#1229). An .icns is split into 16 to 512 px.
+  icon: assets/icon.icns
   target:
     - target: AppImage
       arch:
@@ -125,6 +127,11 @@ linux:
     - target: rpm
       arch:
         - x64
+# The stock postinst resets chrome-sandbox to 0755 (#1229). See the script.
+deb:
+  afterInstall: scripts/linux-after-install.sh
+rpm:
+  afterInstall: scripts/linux-after-install.sh
 nsis:
   # electron-builder's default NSIS name has spaces ("FreeLLMAPI Setup x.y.z.exe")
   # and latest.yml records it with dashes, while GitHub stores the upload with
