@@ -70,7 +70,8 @@ export function RoutingTiersEditor() {
   })
 
   const loadedTiers = useMemo(
-    () => (tiersQuery.data ?? []).map(tier => tierToDraft(tier, `tier-${tier.id}`)),
+    () => (Array.isArray(tiersQuery.data) ? tiersQuery.data : [])
+      .map(tier => tierToDraft(tier, `tier-${tier.id}`)),
     [tiersQuery.data],
   )
   // Unsaved edits live alongside the loaded list until saved or discarded; a
@@ -81,7 +82,7 @@ export function RoutingTiersEditor() {
   const saveError = errorState && errorState.profileId === activeProfileId ? errorState.message : ''
 
   const chainModels = useMemo(
-    () => entries
+    () => (Array.isArray(entries) ? entries : [])
       .filter(entry => entry.enabled)
       .slice()
       .sort((a, b) => a.priority - b.priority || a.modelDbId - b.modelDbId),
@@ -104,7 +105,7 @@ export function RoutingTiersEditor() {
       setDraft({
         profileId: variables.profileId,
         dirty: false,
-        tiers: saved.map(tier => tierToDraft(
+        tiers: (Array.isArray(saved) ? saved : []).map(tier => tierToDraft(
           { ...tier, modelDbIds: idsByRank.get(tier.rank) ?? [] },
           `tier-${tier.id}`,
         )),
