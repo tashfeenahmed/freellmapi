@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronDown, CircleArrowRight, Ellipsis, Plug, Search, Terminal } from 'lucide-react'
+import { Check, ChevronDown, CircleArrowRight, Ellipsis, Plug, Search, Terminal, Undo2 } from 'lucide-react'
 import { AgentIcon } from '@/components/agent-icons'
 import { CopyButton } from '@/components/copy-button'
 import { useI18n } from '@/i18n'
@@ -11,7 +11,7 @@ import { useRecentAgents } from './useRecentAgents'
 import './desktop-agents.css'
 
 type Tool = typeof catalog[number]
-type Panel = 'details' | 'guide' | 'quit' | 'saved' | null
+type Panel = 'details' | 'guide' | 'quit' | 'saved' | 'undone' | null
 const featured = ['claude', 'cline', 'opencode', 'codex', 'continue', 'aider']
 const tools = [...featured.map(id => catalog.find(tool => tool.id === id)!), ...catalog.filter(tool => !featured.includes(tool.id))]
 const surfaces: Record<string, string> = {
@@ -51,7 +51,15 @@ function Files({ files }: { files: SetupFile[] }) {
   </li>)}</ul>
 }
 
-interface CardState { panel: Panel; saved?: SetupFile[]; paths?: SetupFile[]; error?: SetupError; launched?: boolean }
+function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return <div className="disclosure" data-open={open}>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronDown />{title}</button>
+    <div className="fold" inert={!open}><div>{children}</div></div>
+  </div>
+}
+
+interface CardState { panel: Panel; saved?: SetupFile[]; paths?: SetupFile[]; connected?: boolean; error?: SetupError; launched?: boolean }
 function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
   active: boolean; activate: () => void; seen: boolean
   tool: Tool; bridge: AgentSetupBridge; state: CardState; update: (values: Partial<CardState>) => void
@@ -65,6 +73,8 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
   const terminal = isTerminalAgent(id)
   const restart = id === 'openclaw' || id === 'hermes'
   const follow = restart || id === 'roo'
+  // Codex shares its settings file with the ChatGPT desktop app (#2554).
+  const shared = id === 'codex'
   const docs = <a href={tool.docsUrl} target="_blank" rel="noopener noreferrer">{name} · {t('agents.documentation')} ↗</a>
   const origin = window.location.origin
   async function perform(action: keyof AgentSetupBridge) {
@@ -72,7 +82,8 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
     try {
       const result = await bridge[action](id)
       if (!result.ok) { update({ error: result.error }); return }
-      if (action === 'details') update({ panel: 'details', paths: result.files, error: undefined })
+      if (action === 'details') update({ panel: 'details', paths: result.files, connected: result.connected, error: undefined })
+      else if (action === 'undo') update({ panel: 'undone', saved: undefined, connected: false, launched: false, error: undefined })
       else if (action === 'connect') update({ panel: tool.configType === 'guide' ? 'guide' : 'saved', saved: tool.configType === 'guide' ? undefined : result.files, error: undefined })
       else update({ launched: true, error: undefined })
     } catch { update({ error: action === 'launch' ? 'terminal' : 'config' }) }
@@ -91,6 +102,7 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
   const label = panel === 'quit' ? t('common.saveChanges') : saved
     ? t(terminal ? 'agents.connect.launch' : follow ? 'agents.connect.finish' : 'agents.connect.saved')
     : t('agents.connect.button')
+  const undo = shared && (saved || state.connected) && <button className="subbutton" disabled={busy} onClick={() => void perform('undo')}><Undo2 /> {t('common.undo')}</button>
   const Icon = saved ? follow || terminal ? CircleArrowRight : Check : Plug
   const errors: Record<SetupError, string> = {
     gateway: 'keys.outlookUnavailable', catalog: 'models.noModelsBefore', config: 'agents.connect.writeError',
@@ -115,9 +127,10 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
         {(id === 'claude' || id === 'codex') && <p>{t(id === 'claude' ? 'search.agentsBadgeClaude' : 'search.agentsBadgeCodex')}</p>}
         <Files files={paths ?? []} />
         <code className="value">npx freellmapi {tool.command} --url {origin}</code>
-        {saved && <button className="subbutton" disabled={busy} onClick={connect}>{t('common.apply')}</button>} {docs}
+        {saved && <button className="subbutton" disabled={busy} onClick={connect}>{t('common.apply')}</button>} {undo} {docs}
       </>}
       {panel === 'quit' && <p>{t('agents.connect.quit')}</p>}
+      {panel === 'undone' && <p>{t('agents.connect.undone', { name })}</p>}
       {panel === 'guide' && <>
         <h4>{t('agents.manualLabel')}</h4><p>{id === 'cursor' ? t('agents.connect.cursor') : t('agents.manualHint')}</p>
         {id === 'cursor' && <code>Cursor Settings → Models → Override OpenAI Base URL</code>}
@@ -128,13 +141,14 @@ function AgentCard({ tool, bridge, state, update, active, activate, seen }: {
       </>}
       {panel === 'saved' && saved && <>
         <h4>{t('agents.connect.saved')}</h4>
+        {shared && <p>{t('agents.connect.shared')}</p>}
         {terminal ? <>
-          <button className="subbutton mt-2" disabled={busy} onClick={() => void perform('launch')}><Terminal /> {t('agents.connect.launch')}</button>
+          <button className="subbutton mt-2" disabled={busy} onClick={() => void perform('launch')}><Terminal /> {t('agents.connect.launch')}</button> {undo}
           {state.launched && !error && <span className="minor">{t('common.success')}</span>}
-          <details><summary>{t('agents.manualLabel')}</summary><GatewayKey command={id} /></details>
+          <Disclosure title={t('agents.manualLabel')}><GatewayKey command={id} /></Disclosure>
         </> : id === 'roo' ? <><p>Roo Settings → Import</p><code className="value">{saved[0]?.path}</code></>
           : <p>{t(restart ? 'agents.connect.restart' : 'agents.connect.send', { name })}</p>}
-        <details><summary>{t('agents.connect.files')}</summary><Files files={saved} /></details>
+        <Disclosure title={t('agents.connect.files')}><Files files={saved} /></Disclosure>
       </>}
     </section>}
   </article>

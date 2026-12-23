@@ -93,6 +93,33 @@ export function classifyClaudeFamily(model?: string): ClaudeFamily | null {
   return null;
 }
 
+// #2313: off by default. On, a Claude name that no model was chosen for is
+// refused instead of being answered by whatever model auto picks, for people
+// who would otherwise take the answer for a real Claude one.
+const REFUSE_UNMAPPED_KEY = 'reject_unmapped_claude_models';
+
+export function refusesUnmappedClaudeNames(): boolean {
+  return getSetting(REFUSE_UNMAPPED_KEY) === '1';
+}
+
+export function setRefusesUnmappedClaudeNames(on: boolean): void {
+  setSetting(REFUSE_UNMAPPED_KEY, on ? '1' : '0');
+}
+
+/** The error text when `model` is a Claude name that must be refused, else null.
+ *  A family pinned to a model that is gone or disabled counts as unmapped: it
+ *  would fall back to auto too. */
+export function unmappedClaudeNameError(model?: string): string | null {
+  const name = (model ?? '').trim();
+  if (!name || /^(?:auto|default|freellmapi-auto)$/i.test(name)) return null;
+  const family = classifyClaudeFamily(name);
+  if (!family || !refusesUnmappedClaudeNames()) return null;
+  const resolved = resolveAnthropicModel(name);
+  if (resolved.modelId || resolved.tierDbIds?.length) return null;
+  return `No model is chosen for '${name.slice(0, 80)}', and this gateway is set to refuse Claude names that have none. `
+    + `In the dashboard, choose a model for the "${family}" family under Claude (Anthropic) model mapping, or turn that setting off.`;
+}
+
 export interface ResolvedAnthropicModel {
   // The catalog model db id to pin, or undefined to auto-route.
   preferredModelDbId?: number;
@@ -197,7 +224,8 @@ export const CLAUDE_FAMILY_ALIASES: { id: string; family: ClaudeFamily; label: s
 export type ClaudeAliasDispatch =
   | { kind: 'model'; modelId: string }
   | { kind: 'auto' }
-  | { kind: 'tier'; dbIds: number[] };
+  | { kind: 'tier'; dbIds: number[] }
+  | { kind: 'refused'; message: string };
 
 // GET /v1/models lists CLAUDE_FAMILY_ALIASES on the OpenAI-shaped listing too
 // (#880), so OpenAI-wire clients (agents seeded from that listing, ZCode,
@@ -210,6 +238,8 @@ export function resolveListedClaudeAlias(model?: string): ClaudeAliasDispatch | 
   const id = (model ?? '').trim().toLowerCase();
   if (!CLAUDE_FAMILY_ALIASES.some(alias => alias.id === id)) return null;
   if (getDb().prepare('SELECT 1 FROM models WHERE model_id = ? LIMIT 1').get(model!.trim())) return null;
+  const refused = unmappedClaudeNameError(id);
+  if (refused) return { kind: 'refused', message: refused };
   const resolved = resolveAnthropicModel(id);
   if (resolved.modelId) return { kind: 'model', modelId: resolved.modelId };
   if (resolved.tierDbIds?.length) return { kind: 'tier', dbIds: resolved.tierDbIds };
@@ -220,7 +250,8 @@ export function resolveListedClaudeAlias(model?: string): ClaudeAliasDispatch | 
 // the pinned catalog model when the operator pinned one, otherwise the router.
 export function claudeFamilyDiscoveryEntries(): { id: string; displayName: string }[] {
   const map = getClaudeModelMap();
-  return CLAUDE_FAMILY_ALIASES.map(({ id, family, label }) => {
+  // An id the gateway would refuse is not offered.
+  return CLAUDE_FAMILY_ALIASES.filter(({ id }) => !unmappedClaudeNameError(id)).map(({ id, family, label }) => {
     const target = map[family];
     return {
       id,

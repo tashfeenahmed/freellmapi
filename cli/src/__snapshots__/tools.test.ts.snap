@@ -153,6 +153,7 @@ requires_openai_auth = false
     "Install the CLI with: npm install -g @openai/codex",
     "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Selected fast-coder with a 131072 token context window.",
+    "To go back to your earlier Codex settings: npx freellmapi setup-codex --undo",
   ],
 }
 `;
@@ -191,6 +192,7 @@ model_provider = "freellmapi"
     "The key is stored in /home/tester/.codex/.env (file mode 0600). Codex loads it at startup; config.toml only names it via env_key.",
     "Activate this profile with: codex --profile work",
     "Selected fast-coder with a 131072 token context window.",
+    "To go back to your earlier Codex settings: npx freellmapi setup-codex --undo",
   ],
 }
 `;

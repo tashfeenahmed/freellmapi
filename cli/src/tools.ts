@@ -165,6 +165,7 @@ function codex(ctx: GenerateContext): Generation {
         ? []
         : [`Activate this profile with: codex --profile ${ctx.profile}`]),
       `Selected ${model.id} with a ${contextWindow(model)} token context window.`,
+      'To go back to your earlier Codex settings: npx freellmapi setup-codex --undo',
     ],
   };
 }

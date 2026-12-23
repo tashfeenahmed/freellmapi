@@ -106,7 +106,28 @@ interface Lease {
   keyId: number;
   tokens: number;
   createdAt: number;
+  /** Whether this lease occupies one of the key's concurrency slots. A request
+   *  parked in the key's queue holds a lease but NOT a slot — counting it against
+   *  the cap would make the queue wait on itself. */
+  heldSlot: boolean;
+  /** Set while the request waits for a slot; cleared when it is granted, times out,
+   *  or the route is released before the wait settles. */
+  waiting?: SlotWaiter;
 }
+
+interface SlotWaiter {
+  /** Queue this waiter is parked in (`platform:keyId`). */
+  queue: string;
+  resolve: (granted: boolean) => void;
+  /** The wait itself, so awaiting a parked route twice reads the same outcome instead
+   *  of queueing the same request a second time. */
+  promise: Promise<boolean>;
+  timer?: NodeJS.Timeout;
+}
+
+/** What routing hands a route when its key is at the cap: await this to take the
+ *  request's turn in the key's queue, bounded by `timeoutMs`. */
+export type KeySlotWait = (timeoutMs: number) => Promise<boolean>;
 
 const leases = new Map<number, Lease>();
 let nextLeaseId = 1;
@@ -138,33 +159,43 @@ function leaseMaxAgeMs(platform: string): number {
 
 function pruneLeases(now: number): void {
   if (leases.size === 0) return;
+  let freed: string[] | undefined;
   for (const [id, lease] of leases) {
-    if (now - lease.createdAt > leaseMaxAgeMs(lease.platform)) leases.delete(id);
+    if (now - lease.createdAt <= leaseMaxAgeMs(lease.platform)) continue;
+    const waiter = lease.waiting;
+    if (waiter) {
+      // The request this lease stands for is gone: end its wait instead of leaving a
+      // promise parked in a queue nothing will ever hand a slot to again.
+      dequeueWaiter(id, waiter.queue);
+      waiter.resolve(false);
+    }
+    if (lease.heldSlot) (freed ??= []).push(`${lease.platform}\u0000${lease.keyId}`);
+    leases.delete(id);
+  }
+  // Slots the aged-out leases held are free now; hand each to the key's longest-waiting
+  // request. Without this a queued request would sit until its own timer ran out while
+  // the key sat below its cap.
+  if (freed) {
+    for (const pair of new Set(freed)) {
+      const [platform, keyId] = pair.split('\u0000');
+      handSlotToNextWaiter(platform, Number(keyId));
+    }
   }
 }
 
 /**
- * Concurrent in-flight requests allowed per key, or null for unlimited.
- *
- * Some free tiers meter concurrency per credential rather than per minute, so
- * parallel streams on one key mostly 429 each other. But most do not, and
- * capping by default would serialise every provider and cost real throughput —
- * so this is opt-in. There is deliberately no built-in per-platform table: the
- * providers that behave this way are not documented well enough to assert a
- * number for them here, and a wrong default is worse than none.
- *
- * `MAX_CONCURRENT_REQUESTS_PER_KEY_<PLATFORM>` sets it for one platform;
- * `MAX_CONCURRENT_REQUESTS_PER_KEY` sets a fallback for all of them.
+ * Ceiling on the per-key concurrency cap the dashboard can store (#2401). The UI
+ * offers a handful of steps; the cap is generous so a hand-written setting is not
+ * silently clamped to it.
  */
-export function getKeyConcurrencyLimit(platform: string): number | null {
-  const raw = process.env[`MAX_CONCURRENT_REQUESTS_PER_KEY_${platform.toUpperCase()}`]
-    ?? process.env.MAX_CONCURRENT_REQUESTS_PER_KEY;
-  if (raw !== undefined && raw.trim() !== '') {
-    const n = Number(raw);
-    if (Number.isInteger(n) && n > 0) return n;
-  }
-  return null;
-}
+export const MAX_CONCURRENCY_PER_KEY_LIMIT = 1000;
+
+/**
+ * Ceiling on how long a request may queue for a slot (#2401). The caller's remaining
+ * time budget usually binds first; this keeps a queue from holding a request for
+ * minutes when a surface declares a very generous timeout.
+ */
+export const MAX_KEY_CONCURRENCY_WAIT_MS = 30_000;
 
 /** Requests this process currently has in flight against one platform+key. */
 export function inFlightForKey(platform: string, keyId: number, now = Date.now()): number {
@@ -176,15 +207,230 @@ export function inFlightForKey(platform: string, keyId: number, now = Date.now()
   return count;
 }
 
-/** False when this key already has its allowed number of requests in the air.
- *  Always true when no cap is configured, which is the default. */
-export function canUseKeyConcurrency(platform: string, keyId: number, now = Date.now()): boolean {
-  const limit = getKeyConcurrencyLimit(platform);
-  if (limit === null) return true;
-  return inFlightForKey(platform, keyId, now) < limit;
+// ── Per-key concurrency cap and queue ────────────────────────────────────────
+// Many relays allow one (or a few) concurrent requests per credential, so parallel
+// streams on one key mostly 429 each other. `maxConcurrencyPerKey` caps how many
+// requests a key may have in the air at once; requests over the cap queue for a slot
+// instead of failing.
+//
+// The queue is per key ("platform:keyId") and hands each freed slot to the
+// longest-waiting request for THAT key, re-checking the cap at the moment of the
+// hand-off. A queued request keeps its lease — so the quota it reserved stays visible
+// to the usage gates — but not a slot: that is what keeps a queue from waiting on a
+// slot the waiter itself is holding.
+
+/** Setting key for the global cap; absent or 0 = unlimited (today's behaviour). */
+export const MAX_CONCURRENCY_KEY = 'routing_max_concurrency_per_key';
+
+/** Setting key for one provider's cap, which wins over the global one. */
+export function platformConcurrencyKey(platform: string): string {
+  return `routing_max_concurrency_per_key_${platform.toLowerCase()}`;
 }
 
-/** Take a lease for an attempt about to be dispatched. Returns the id to release. */
+/** A stored cap: 0 means "explicitly unlimited", a positive integer is the cap, and
+ *  undefined means the setting is absent or unusable, so the next level decides. */
+function readStoredConcurrencyLimit(key: string): number | undefined {
+  let raw: string | undefined;
+  try {
+    raw = getSetting(key);
+  } catch {
+    return undefined; // DB not ready — nothing stored
+  }
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > MAX_CONCURRENCY_PER_KEY_LIMIT) return undefined;
+  return n;
+}
+
+function readEnvConcurrencyLimit(name: string): number | null {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_CONCURRENCY_PER_KEY_LIMIT ? n : null;
+}
+
+/** Requests a key may have in the air at once, or null for unlimited. A provider's own
+ *  stored value wins, then the global stored value, then the env vars; a stored 0 stops
+ *  the cascade and means unlimited, which is how one provider opts out of a global cap.
+ *
+ *  Read on every check rather than cached: the cap is read from the same table the
+ *  dashboard writes, so a saved setting takes effect on the next route instead of after
+ *  a cache expires, and there is one code path that answers it. */
+export function getKeyConcurrencyPerKey(platform: string): number | null {
+  const forProvider = readStoredConcurrencyLimit(platformConcurrencyKey(platform));
+  if (forProvider !== undefined) return forProvider === 0 ? null : forProvider;
+
+  const global = readStoredConcurrencyLimit(MAX_CONCURRENCY_KEY);
+  if (global !== undefined) return global === 0 ? null : global;
+
+  return readEnvConcurrencyLimit(`MAX_CONCURRENT_REQUESTS_PER_KEY_${platform.toUpperCase()}`)
+    ?? readEnvConcurrencyLimit('MAX_CONCURRENT_REQUESTS_PER_KEY');
+}
+
+/** Leases in the air that OCCUPY one of the key's slots. Queued requests are excluded:
+ *  they hold a lease without a slot, so a queue never waits on a slot its own waiter is
+ *  holding. */
+function heldSlotsForKey(platform: string, keyId: number, now: number): number {
+  pruneLeases(now);
+  let count = 0;
+  for (const lease of leases.values()) {
+    if (lease.heldSlot && lease.platform === platform && lease.keyId === keyId) count++;
+  }
+  return count;
+}
+
+/** FIFO queues of lease ids parked for a slot, keyed "platform:keyId". */
+const slotQueues = new Map<string, number[]>();
+
+const slotQueueKey = (platform: string, keyId: number) => `${platform}:${keyId}`;
+
+/**
+ * True when the key is allowed another request in the air. Always true when no cap is
+ * configured (the default). Non-blocking by design: routing walks the key list with it,
+ * so an at-cap key loses its slot in the walk and a sibling key takes the request,
+ * instead of every stream piling onto the key that happens to be free first.
+ */
+export function canUseKeyConcurrency(platform: string, keyId: number, now = Date.now()): boolean {
+  const limit = getKeyConcurrencyPerKey(platform);
+  if (limit === null) return true;
+  return heldSlotsForKey(platform, keyId, now) < limit;
+}
+
+/**
+ * Decide what routing does with a lease whose key is at the cap: return the function that
+ * takes this request's turn in the key's queue, or undefined when the key has room (or no
+ * cap applies) and the attempt dispatches immediately.
+ *
+ * Called while the key walk is still synchronous, so the lease exists but holds no slot:
+ * queueing is decided, not started. The loop starts the wait with the time the request has
+ * left, and only then dispatches. A queued request still holds its lease, so the quota it
+ * reserved stays visible to the usage gates while it waits.
+ */
+export function queueForKeyConcurrency(
+  leaseId: number,
+  platform: string,
+  keyId: number,
+): KeySlotWait | undefined {
+  const limit = getKeyConcurrencyPerKey(platform);
+  if (limit === null) return undefined;
+  if (heldSlotsForKey(platform, keyId, Date.now()) < limit) {
+    const lease = leases.get(leaseId);
+    if (lease) lease.heldSlot = true;
+    return undefined;
+  }
+  return timeoutMs => waitForKeyConcurrency(leaseId, platform, keyId, timeoutMs);
+}
+
+/**
+ * Take this route's turn in its key's queue. Resolves true when a slot was granted — the
+ * lease holds it from then on — and false when the wait ran out.
+ *
+ * `timeoutMs` is the caller's remaining time budget, decided where the deadline lives
+ * (the fallback loop): queuing must not keep a request alive past the deadline every
+ * surface already enforces, so there is no independent queue timeout. A budget of zero
+ * or less means the caller is already out of time and queues nobody.
+ */
+export function waitForKeyConcurrency(
+  leaseId: number,
+  platform: string,
+  keyId: number,
+  timeoutMs: number,
+): Promise<boolean> {
+  const lease = leases.get(leaseId);
+  if (lease === undefined) return Promise.resolve(false);
+  if (lease.waiting) return lease.waiting.promise; // already queued: same outcome
+  const limit = getKeyConcurrencyPerKey(platform);
+  if (limit === null) {
+    // No cap after all: dispatch at once, holding no slot to count against anything.
+    return Promise.resolve(true);
+  }
+  if (timeoutMs <= 0) return Promise.resolve(false);
+  const budget = Math.min(timeoutMs, MAX_KEY_CONCURRENCY_WAIT_MS);
+
+  // Claim the slot here rather than at selection: selection is synchronous and holds
+  // nothing, so a request that is only a candidate must not consume the capacity of a
+  // key it may never dispatch to.
+  if (heldSlotsForKey(platform, keyId, Date.now()) < limit) {
+    lease.heldSlot = true;
+    return Promise.resolve(true);
+  }
+
+  const queueId = slotQueueKey(platform, keyId);
+  let queue = slotQueues.get(queueId);
+  if (!queue) {
+    queue = [];
+    slotQueues.set(queueId, queue);
+  }
+
+  let resolveWait: (granted: boolean) => void = () => {};
+  const promise = new Promise<boolean>(resolve => { resolveWait = resolve; });
+  let settled = false;
+  const waiter: SlotWaiter = { queue: queueId, resolve: settle, promise };
+  const queuedLease = lease;
+
+  function settle(granted: boolean): void {
+    if (settled) return;
+    settled = true;
+    if (waiter.timer) clearTimeout(waiter.timer);
+    queuedLease.waiting = undefined;
+    if (granted) queuedLease.heldSlot = true;
+    resolveWait(granted);
+  }
+
+  lease.waiting = waiter;
+  queue.push(leaseId);
+  waiter.timer = setTimeout(() => {
+    dequeueWaiter(leaseId, queueId);
+    settle(false);
+  }, budget);
+  if (typeof waiter.timer.unref === 'function') waiter.timer.unref();
+  return promise;
+}
+
+/** Removes a parked waiter from its queue. Safe to call twice. */
+function dequeueWaiter(leaseId: number, queueId: string): void {
+  const queue = slotQueues.get(queueId);
+  if (!queue) return;
+  const idx = queue.indexOf(leaseId);
+  if (idx >= 0) queue.splice(idx, 1);
+  if (queue.length === 0) slotQueues.delete(queueId);
+}
+
+/**
+ * A slot just freed: give it to the longest-waiting request for this key, verifying the
+ * cap again first. A request that needed no waiting can have taken the slot in the
+ * meantime, and one release must not hand the same slot to two waiters.
+ */
+function handSlotToNextWaiter(platform: string, keyId: number): void {
+  const queueId = slotQueueKey(platform, keyId);
+  const queue = slotQueues.get(queueId);
+  if (!queue || queue.length === 0) return;
+  const limit = getKeyConcurrencyPerKey(platform);
+  if (limit === null) return;
+  if (heldSlotsForKey(platform, keyId, Date.now()) >= limit) return;
+  const leaseId = queue[0];
+  const lease = leases.get(leaseId);
+  dequeueWaiter(leaseId, queueId);
+  if (lease === undefined) {
+    // The route was released while queued (client gone / attempt abandoned): the queue
+    // must not stay headed by a waiter that no longer exists.
+    handSlotToNextWaiter(platform, keyId);
+    return;
+  }
+  const waiter = lease.waiting;
+  if (waiter) {
+    lease.waiting = undefined;
+    waiter.resolve(true);
+  } else {
+    lease.heldSlot = true;
+  }
+}
+
+/** Take a lease for an attempt about to be dispatched. Returns the id to release.
+ *  The lease counts against the provisional usage gates immediately; it occupies one of
+ *  the key's concurrency slots only once `queueForKeyConcurrency` (or the wait it returns)
+ *  grants one, so a candidate that never dispatches — or one parked in the queue — cannot
+ *  short the key. */
 export function acquireLease(
   platform: string,
   modelId: string,
@@ -194,19 +440,41 @@ export function acquireLease(
 ): number {
   pruneLeases(now);
   const id = nextLeaseId++;
-  leases.set(id, { platform, modelId, keyId, tokens, createdAt: now });
+  leases.set(id, { platform, modelId, keyId, tokens, createdAt: now, heldSlot: false });
   return id;
 }
 
-/** Release a lease. Idempotent, so a double release from overlapping cleanup
- *  paths is harmless. */
+/** Release a lease: free the slot it held and hand that slot to the key's longest-waiting
+ *  request. Idempotent, so overlapping cleanup paths cannot double-free. */
 export function releaseLease(leaseId: number): void {
+  const lease = leases.get(leaseId);
+  if (lease === undefined) return;
+  const waiter = lease.waiting;
+  lease.waiting = undefined;
+  if (waiter) {
+    // Released while parked: the route is gone, so its wait ends now rather than running
+    // out at the end of its budget, and the queue drops it instead of handing the slot
+    // to a waiter nobody is waiting for.
+    dequeueWaiter(leaseId, waiter.queue);
+    waiter.resolve(false);
+  }
+  const heldSlot = lease.heldSlot;
   leases.delete(leaseId);
+  if (heldSlot) handSlotToNextWaiter(lease.platform, lease.keyId);
 }
 
-/** Test seam: drop all leases. */
+/** Test seam: drop all leases, queued waiters and slot timers. */
 export function resetLeases(): void {
+  for (const lease of leases.values()) {
+    const waiter = lease.waiting;
+    if (waiter) {
+      waiter.resolve(false);
+      if (waiter.timer) clearTimeout(waiter.timer);
+    }
+  }
   leases.clear();
+  slotQueues.clear();
+  nextLeaseId = 1;
 }
 
 // ── Provisional usage ─────────────────────────────────────────────────────────
@@ -949,7 +1217,64 @@ const COOLDOWN_DURATIONS = [
   DAY,          // 4th and beyond
 ];
 
-// ── Operator ceiling on automatic cooldowns (#952, #1049) ────────────────────
+/** The stored cap: the global one, or one provider's when `platform` is given. Reports
+ *  only what was saved — unlike `getKeyConcurrencyPerKey` it never resolves the cascade
+ *  or falls back to the env vars — so `null` means "no override stored". A stored 0
+ *  (unlimited for that provider) reads back as 0. */
+export function getMaxConcurrencyPerKey(platform?: string): number | null {
+  const key = platform ? platformConcurrencyKey(platform) : MAX_CONCURRENCY_KEY;
+  let raw: string | undefined;
+  try {
+    raw = getSetting(key);
+  } catch {
+    return null; // DB not ready — nothing to show
+  }
+  if (raw === undefined || raw.trim() === '') return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > MAX_CONCURRENCY_PER_KEY_LIMIT) return null;
+  return n;
+}
+
+/** Every provider that overrides the global cap, as `platform -> cap`. Read straight
+ *  from the settings table so the dashboard list and the routing decision cannot drift
+ *  apart into two different pictures of the same config. */
+export function listMaxConcurrencyPerKeyOverrides(): Record<string, number> {
+  const prefix = `${MAX_CONCURRENCY_KEY}_`;
+  // LIKE treats `_` as a single-character wildcard, so the setting name is escaped to
+  // match itself: without it the global key would also be reported as an override.
+  const pattern = `${prefix.replace(/_/g, '\\_')}%`;
+  let rows: { key: string; value: string }[];
+  try {
+    rows = getDb().prepare("SELECT key, value FROM settings WHERE key LIKE ? ESCAPE '\\'")
+      .all(pattern) as { key: string; value: string }[];
+  } catch {
+    return {};
+  }
+  const overrides: Record<string, number> = {};
+  for (const row of rows) {
+    const platform = row.key.slice(prefix.length);
+    if (!platform) continue;
+    const n = Number(row.value);
+    if (Number.isInteger(n) && n >= 0 && n <= MAX_CONCURRENCY_PER_KEY_LIMIT) overrides[platform] = n;
+  }
+  return overrides;
+}
+
+/** Stores the cap — globally, or for one provider. `null` removes the stored value so
+ *  the next level (global setting, then env) decides; `0` is stored as an explicit
+ *  "unlimited", which is how one provider opts out of a global cap. */
+export function setMaxConcurrencyPerKey(value: number | null, platform?: string): void {
+  const db = getDb();
+  const key = platform ? platformConcurrencyKey(platform) : MAX_CONCURRENCY_KEY;
+  if (value === null) {
+    db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+    return;
+  }
+  if (!Number.isInteger(value) || value < 0 || value > MAX_CONCURRENCY_PER_KEY_LIMIT) {
+    throw new Error(`max concurrency per key must be an integer between 0 and ${MAX_CONCURRENCY_PER_KEY_LIMIT}`);
+  }
+  setSetting(key, String(value));
+}
 // The ladder above assumes a provider whose 429s mean what they say. Relay
 // endpoints often don't: a "busy" blip clears in minutes, yet a handful of them
 // per key walked every key+model pair of a pool onto a 24h bench with no way

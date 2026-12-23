@@ -337,6 +337,27 @@ describe('OIDC dashboard authentication (#2008)', () => {
     expect((await runBrowserOidcFlow()).location).toMatch(/^\/#oidc_code=/);
   });
 
+  it.each([
+    ['/%5Cevil.example/', '/'],
+    ['/%5C%5Cevil.example', '/'],
+    ['//evil.example', '/'],
+    ['/%09/evil.example', '/'],
+    ['/%0A/evil.example', '/'],
+    ['https://evil.example/', '/'],
+    ['/keys?tab=a%2Fb%23x', '/keys?tab=a/b'],
+    ['/analytics', '/analytics'],
+  ])('keeps the login code on this site for returnTo=%s', async (returnTo, expected) => {
+    process.env.OIDC_ISSUER_URL = idpIssuer;
+    process.env.OIDC_CLIENT_ID = 'freellmapi-test';
+    process.env.OIDC_ALLOWED_EMAILS = 'admin@example.com';
+
+    const { location } = await runBrowserOidcFlow(`/api/auth/oidc/login?returnTo=${returnTo}`);
+    const [path, fragment] = location.split('#');
+    expect(path).toBe(expected);
+    expect(fragment).toMatch(/^oidc_code=/);
+    expect(new URL(location, appOrigin).origin).toBe(appOrigin);
+  });
+
   it('rejects callback with missing or mismatched CSRF state cookie', async () => {
     process.env.OIDC_ISSUER_URL = idpIssuer;
     process.env.OIDC_CLIENT_ID = 'freellmapi-test';

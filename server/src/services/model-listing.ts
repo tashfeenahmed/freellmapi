@@ -216,6 +216,21 @@ export function servableContextWindow(windows: readonly (number | null | undefin
 }
 
 /**
+ * servableContextWindow for a pool the router picks from (`auto`, a named
+ * chain), counting only the models that take tools. Coding agents are the
+ * clients that size themselves to this number, and they always send tools, so
+ * the router never gives them the others. A pool with many small chat-only
+ * models used to pull the number down to 26k, which left Codex compacting its
+ * history on every turn (#2554). Falls back to every model when none takes tools.
+ */
+export function agentContextWindow(
+  models: readonly { contextWindow: number | null; supportsTools: boolean }[],
+): number | null {
+  return servableContextWindow(models.filter(m => m.supportsTools).map(m => m.contextWindow))
+    ?? servableContextWindow(models.map(m => m.contextWindow));
+}
+
+/**
  * The largest prompt `auto` can serve for a tool-calling request (#2122,
  * #2087): the biggest advertised window among the active chain's enabled,
  * tool-capable models that have a routable key and pass the operator's
@@ -351,9 +366,7 @@ export function buildModelListing(): ModelListing {
 
   // Already-advertised windows: the median of the divided values is the
   // divided median, so no second division here.
-  const autoContextWindow = servableContextWindow(
-    allListed.filter(m => m.available === 1).map(m => m.contextWindow),
-  );
+  const autoContextWindow = agentContextWindow(allListed.filter(m => m.available === 1));
 
   return { models: allListed, autoContextWindow };
 }

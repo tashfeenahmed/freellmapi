@@ -13,6 +13,8 @@ import {
   canUseProviderMinute,
   canUseProviderTokens,
   canUseKeyConcurrency,
+  queueForKeyConcurrency,
+  type KeySlotWait,
   acquireLease,
   releaseLease,
   getSoonestCooldownExpiry,
@@ -308,6 +310,18 @@ export interface RouteResult {
    * rather than destroy the error being propagated.
    */
   release?: () => void;
+  /**
+   * Present only when `maxConcurrencyPerKey` is set and this key was already at that cap
+   * when the route was selected: call it to take this request's turn in the key's queue,
+   * passing the time the request has left. Resolves true once a slot is the route's (the
+   * dispatch may proceed) and false when the wait ran out, in which case the attempt must
+   * not dispatch — treat it as a retryable failure and try the next candidate.
+   *
+   * Deferred rather than started at selection because routing is synchronous: a candidate
+   * that loses the key walk must be able to disappear without a promise left hanging, and
+   * the deadline that bounds the wait belongs to the fallback loop, not to the router.
+   */
+  waitForSlot?: KeySlotWait;
 }
 
 // ── Routing token estimate: cap the reserved OUTPUT, not the full max_tokens ──
@@ -1735,7 +1749,19 @@ function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): 
   return plain;
 }
 
-function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[]): RouteResult | null {
+/**
+ * In a request's skipKeys: this request may not queue for a busy key (again).
+ * Set once its wait has run out, and by callers that dispatch a route without
+ * running its `waitForSlot`.
+ */
+export const NO_KEY_QUEUE = 'no-key-queue';
+
+/** `atCap` collects this model when a key is free in every way except its
+ *  concurrency cap; `queue` takes such a key anyway, with a wait attached. */
+function selectKeyForModel(
+  entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[],
+  { atCap, queue = false }: { atCap?: Set<ChainRow>; queue?: boolean } = {},
+): RouteResult | null {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
 
@@ -1819,6 +1845,60 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     ? customEndpointKeyIds(db, entry.key_id)
     : null;
 
+  /**
+   * Builds the route for a key that has cleared every gate. The concurrency decision is
+   * made here, once: the lease takes a slot when the key has room, and otherwise the route
+   * comes back carrying a queue wait the fallback loop runs with its remaining time.
+   */
+  const claimKey = (key: KeyRow): RouteResult | null => {
+    let decryptedKey: string;
+    try {
+      decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
+    } catch {
+      db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
+        .run(key.id);
+      note('decrypt-error');
+      return null;
+    }
+    // Workers AI's free neurons are per ACCOUNT, and on Workers Paid nothing
+    // upstream says when they are gone: Cloudflare bills instead. Skip a key
+    // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
+    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); return null; }
+
+    const resolvedProvider = entry.platform === 'custom'
+      ? resolveProvider('custom', key.base_url)
+      : provider;
+    if (!resolvedProvider) { note('no-resolved-provider'); return null; }
+
+    roundRobinIndex.set(rrKey, idx);
+    // Taken only once the key has cleared every gate and is definitely being
+    // returned, so a rejected candidate never consumes concurrency budget.
+    const proxyUrl = decryptProxyUrl(key);
+    const budget = reserveMonthlyBudget(key.id, estimatedTokens);
+    if (!budget.allowed) { note('monthly-budget-cap'); return null; }
+    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
+
+    return {
+      provider: resolvedProvider,
+      modelId: entry.model_id,
+      modelDbId: entry.model_db_id,
+      apiKey: decryptedKey,
+      keyId: key.id,
+      keyLabel: key.label || null,
+      // Decrypted once here, at the point the row is already in hand (#590).
+      proxyUrl,
+      egress: getModelEgress(db, entry.model_db_id),
+      platform: entry.platform,
+      displayName: entry.display_name,
+      contextWindow: entry.context_window,
+      endpointScope: entry.endpoint_scope ?? '',
+      rpdLimit: limits.rpd,
+      tpdLimit: limits.tpd,
+      release: () => { releaseLease(leaseId); budget.release(); },
+      waitForSlot: queueForKeyConcurrency(leaseId, entry.platform, key.id),
+    };
+  };
+
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const key = ranked ? ranked[attempt] : keys[idx % keys.length];
     idx++;
@@ -1841,10 +1921,6 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     // with a NULL rpm_limit would otherwise sail past them and spend a budget its
     // siblings share.
     if (!canUseProviderMinute(entry.platform, key.id)) { note('provider-minute-cap'); continue; }
-    // Skip a key that already has its allowed requests in the air. Without this,
-    // parallel streams all pick the same key and 429 each other on providers that
-    // meter concurrency per credential.
-    if (!canUseKeyConcurrency(entry.platform, key.id)) { note('key-concurrency'); continue; }
     if (!canMakeRequest(entry.platform, entry.model_id, key.id, limits)) { note('rpm/rpd-limit'); continue; }
     if (!canUseTokens(entry.platform, entry.model_id, key.id, estimatedTokens, limits)) { note('tpm/tpd-limit'); continue; }
     if (!canUseProviderTokens(entry.platform, key.id, entry.model_id, estimatedTokens)) { note('provider-daily-token-cap'); continue; }
@@ -1853,51 +1929,18 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     // gates above. The Retry-After (next-month boundary) surfaces through the
     // fallback exhaustion path rather than blocking here.
     if (!checkMonthlyBudget(key.id, estimatedTokens).allowed) { note('monthly-budget-cap'); continue; }
-
-    let decryptedKey: string;
-    try {
-      decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
-    } catch {
-      db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
-        .run(key.id);
-      note('decrypt-error');
+    // Skip a key that already has its allowed requests in the air. Without this,
+    // parallel streams all pick the same key and 429 each other on providers that meter
+    // concurrency per credential. Checked last, so a key reported at its cap has passed
+    // every other gate and is worth waiting for when nothing in the pool is free (#2401).
+    if (!queue && !canUseKeyConcurrency(entry.platform, key.id)) {
+      note('key-concurrency');
+      atCap?.add(entry);
       continue;
     }
-    // Workers AI's free neurons are per ACCOUNT, and on Workers Paid nothing
-    // upstream says when they are gone: Cloudflare bills instead. Skip a key
-    // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
-    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); continue; }
 
-    const resolvedProvider = entry.platform === 'custom'
-      ? resolveProvider('custom', key.base_url)
-      : provider;
-    if (!resolvedProvider) { note('no-resolved-provider'); continue; }
-
-    roundRobinIndex.set(rrKey, idx);
-    // Taken only once the key has cleared every gate and is definitely being
-    // returned, so a rejected candidate never consumes concurrency budget.
-    const proxyUrl = decryptProxyUrl(key);
-    const budget = reserveMonthlyBudget(key.id, estimatedTokens);
-    if (!budget.allowed) { note('monthly-budget-cap'); continue; }
-    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
-    return {
-      provider: resolvedProvider,
-      modelId: entry.model_id,
-      modelDbId: entry.model_db_id,
-      apiKey: decryptedKey,
-      keyId: key.id,
-      keyLabel: key.label || null,
-      // Decrypted once here, at the point the row is already in hand (#590).
-      proxyUrl,
-      egress: getModelEgress(db, entry.model_db_id),
-      platform: entry.platform,
-      displayName: entry.display_name,
-      contextWindow: entry.context_window,
-      endpointScope: entry.endpoint_scope ?? '',
-      rpdLimit: limits.rpd,
-      tpdLimit: limits.tpd,
-      release: () => { releaseLease(leaseId); budget.release(); },
-    };
+    const route = claimKey(key);
+    if (route) return route;
   }
 
   // No usable key for this model. Advance the round-robin index anyway so we
@@ -2620,6 +2663,7 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   }
   servingChain.push(...marginDeferred, ...toolDeferred);
 
+  const atCap = new Set<ChainRow>();
   for (const entry of servingChain) {
     const label = `${entry.platform}/${entry.model_id}`;
     // Models the caller has ruled out for this request — e.g. a 404
@@ -2686,8 +2730,18 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
     // first usable key's RouteResult, or null when the model has no key that
     // can serve right now — in which case we fall through to the next model in
     // the sorted chain for THIS request (no explicit penalty needed).
-    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag);
+    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap });
     if (route) return route;
+  }
+
+  // Nothing is free, but some keys are only busy (#2401): wait for one instead of
+  // failing. Only now, after the whole chain: a request must never wait for a busy
+  // key while another model could answer it at once.
+  if (!skipKeys?.has(NO_KEY_QUEUE)) {
+    for (const entry of atCap) {
+      const route = selectKeyForModel(entry, estimatedTokens, skipKeys, undefined, { queue: true });
+      if (route) return route;
+    }
   }
 
   // The aggregate keyless line rides in diagnostics but NOT in the summary's

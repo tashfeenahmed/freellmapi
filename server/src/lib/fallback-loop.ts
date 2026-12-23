@@ -27,6 +27,7 @@ import {
   formatResetEta,
   formatPausedKeysMessage,
   isProviderMomentAttributionEnabled,
+  NO_KEY_QUEUE,
 } from '../services/router.js';
 import { safeHeaderValue } from './header-value.js';
 import { logVisionBlocked } from './vision-gate.js';
@@ -46,6 +47,7 @@ import {
   learnLimitFromError,
   learnContextWindowFromError,
   pacificMidnight,
+  MAX_KEY_CONCURRENCY_WAIT_MS,
   type CooldownDecision,
   type CooldownSource,
 } from '../services/ratelimit.js';
@@ -2087,6 +2089,31 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     // this attempt; it arms at most once, on the first opened upstream stream.
     let silentSettled = false;
     try {
+    // Every free candidate is gone and this key is at its concurrency cap (#2401): take
+    // the request's turn in the key's queue before dispatching. Inside the try/finally on
+    // purpose, so every way out of the wait frees the lease.
+    if (route.waitForSlot) {
+      // One allowance for the whole request, however many keys it queues for, and never
+      // past the deadline the calling surface declared.
+      const budgetLeft = baseBudgetMs > 0 ? baseBudgetMs - (Date.now() - startedAt) : Infinity;
+      const queuedAt = Date.now();
+      const granted = await route.waitForSlot(Math.min(budgetLeft, MAX_KEY_CONCURRENCY_WAIT_MS));
+      // Nobody is waiting for the answer anymore: don't spend quota on it.
+      if (hooks.clientGone?.()) {
+        console.log(`[FallbackLoop] client disconnected while queued for a concurrency slot — stopping without dispatching (${attempts.length} failed attempt(s))`);
+        return;
+      }
+      if (!granted) {
+        // Our own cap kept this request waiting. That says nothing about the provider or
+        // the key, so no cooldown, penalty or failed attempt: route once more without
+        // queueing, which answers with whatever is free by now or a plain "busy" 429.
+        console.log(`[FallbackLoop] ${route.platform} key ${route.keyId}: no concurrency slot after ${Date.now() - queuedAt}ms`);
+        // Nothing was tried, so the first time this does not use up an attempt.
+        if (!hooks.state.skipKeys.has(NO_KEY_QUEUE)) attempt--;
+        hooks.state.skipKeys.add(NO_KEY_QUEUE);
+        continue;
+      }
+    }
     // Select the endpoint before checking the budget: a slow endpoint may
     // still have time even after the base budget has expired. Recompute from
     // the base for every candidate so its allowance cannot leak to a faster

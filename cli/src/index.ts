@@ -10,6 +10,7 @@ import { applyGeneratedFiles, printDryRunDiff, type ApplyResult } from './config
 import { detectChatGptClient } from './detect.js';
 import { getTool, tools } from './tools.js';
 import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from './opencode-credential.js';
+import { codexHomeDir, undoCodexSetup } from './undo-codex.js';
 import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
 import { gatewayRoot, keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
@@ -17,6 +18,8 @@ import { saveGatewayKey } from './mcp/state.js';
 import type { CatalogModel, ContextWindowChoice, GenerateContext, ToolDefinition } from './types.js';
 
 interface CliOptions extends KeyCommandOptions {
+  /** `setup-codex --undo`. */
+  undo?: boolean;
   apiKey?: string;
   profile: string;
   model?: string;
@@ -95,6 +98,12 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
     }
     if (arg === '--dry-run') {
       options.dryRun = true;
+      continue;
+    }
+    // Only setup-codex has one; elsewhere it stays an unknown option, which the
+    // launch commands forward to the agent.
+    if (arg === '--undo' && command === 'setup-codex') {
+      options.undo = true;
       continue;
     }
     const equals = arg.indexOf('=');
@@ -422,6 +431,27 @@ async function setup(command: string, options: CliOptions): Promise<void> {
   for (const note of notes) process.stdout.write(`\n${note}\n`);
 }
 
+/** `setup-codex --undo`. Needs no gateway and no key: it must still work after
+ *  FreeLLMAPI itself has been uninstalled. */
+function undoCodex(options: CliOptions): number {
+  const files = undoCodexSetup(codexHomeDir(os.homedir(), process.env.CODEX_HOME || undefined), options.dryRun);
+  if (!files.some(file => file.changed)) {
+    process.stdout.write('Codex does not use FreeLLMAPI. Nothing to undo.\n');
+    return 0;
+  }
+  for (const result of files) {
+    if (options.dryRun) {
+      // The key file is not shown: its lines are the key.
+      process.stdout.write(path.basename(result.path) === '.env' ? `Would update ${result.path}\n` : `${printDryRunDiff(result)}\n`);
+      continue;
+    }
+    process.stdout.write(`Updated ${result.path}\n`);
+    if (result.backupPath) process.stdout.write(`Backup: ${result.backupPath}\n`);
+  }
+  if (!options.dryRun) process.stdout.write('\nCodex no longer uses FreeLLMAPI. Restart Codex and the ChatGPT desktop app if they are open.\n');
+  return 0;
+}
+
 /** Save the unified key for the MCP server, typed in the user's own terminal.
  *  The way in for routers on another computer or too old to approve a link. */
 async function mcpLogin(options: CliOptions): Promise<number> {
@@ -619,6 +649,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
     return 0;
   }
+  if (options.undo) return undoCodex(options);
   if (command.startsWith('setup-')) {
     await setup(command, options);
     if (command === 'setup-claude') process.stderr.write(CLAUDE_ROUTING_NOTE);

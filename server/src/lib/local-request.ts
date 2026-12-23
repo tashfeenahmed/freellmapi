@@ -16,6 +16,20 @@ export function hostnameOf(hostHeader: string | undefined): string | null {
   }
 }
 
+// The names a client on this machine or its private network uses to reach the
+// router. A DNS-rebinding page has to use a public name it controls, and that
+// is the name it sends, so anything else is refused. The rule is the one real
+// Ollama applies: IP literals, localhost, and the localhost/local/internal
+// suffixes (host.docker.internal is how a container reaches this machine). No
+// Host header at all is an old HTTP client, never a browser.
+export function hasPrivateHostHeader(req: { headers: { host?: string } }): boolean {
+  if (!req.headers.host) return true;
+  const host = hostnameOf(req.headers.host);
+  if (!host) return false;
+  if (host.startsWith('[') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true;
+  return /(?:^|\.)(?:localhost|local|internal)$/.test(host.replace(/\.$/, ''));
+}
+
 export function isCrossSite(req: Request): boolean {
   const site = req.headers['sec-fetch-site'];
   if (typeof site === 'string' && site !== 'same-origin' && site !== 'none') return true;

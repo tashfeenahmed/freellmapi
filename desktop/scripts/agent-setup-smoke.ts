@@ -18,6 +18,8 @@ const key = process.env.AGENT_TEST_KEY!;
 assert.ok(home && path.isAbsolute(home));
 app.setPath('userData', path.join(home, 'electron'));
 app.disableHardwareAcceleration();
+// No Dock icon and no focus change while this runs on a developer's Mac.
+if (process.platform === 'darwin') app.setActivationPolicy('accessory');
 async function smoke() {
   await app.whenReady();
   const window = new BrowserWindow({ show: false, width: 1200, height: 800, webPreferences: {
@@ -96,6 +98,7 @@ async function smoke() {
       else assert.ok(!isTerminalAgent(tool.id) || keyFiles.length === 0, tool.id + ' key written to a config file');
       if (tool.id === 'hermes' && process.platform === 'win32') assert.equal(files[0], path.join(process.env.LOCALAPPDATA!, 'hermes', 'config.yaml'));
       if (tool.id === 'goose' && process.platform === 'win32') assert.ok(files[0].includes(path.join('Block', 'goose', 'config')));
+      if (tool.id === 'codex') assert.ok((await textAt(card + ' .detail')).includes('ChatGPT desktop app'), 'Codex shared settings notice');
       if (tool.id === 'roo') assert.ok((await textAt(card + ' .detail')).includes('Import'));
       if (tool.id === 'openclaw' || tool.id === 'hermes') assert.ok((await textAt(card + ' .detail')).includes('Restart'));
       if (isTerminalAgent(tool.id)) {
@@ -107,6 +110,14 @@ async function smoke() {
       // Re-running the real IPC action must be a no-op on every file.
       const again = await js('window.__FREEAPI_AGENT_SETUP__.connect(' + JSON.stringify(tool.id) + ')');
       assert.ok(again.ok && again.files.every((file: { changed: boolean }) => !file.changed), tool.id + ' was not idempotent');
+      if (tool.id === 'codex') {
+        // Undo takes both files back, and Codex can be connected again after it.
+        await js('Array.from(document.querySelectorAll(' + JSON.stringify(card + ' .detail button.subbutton') + ')).find(el => el.textContent.includes("Undo")).click()');
+        await wait(async () => (await textAt(card + ' .detail'))?.includes('earlier settings are back'), 'Codex undo did not finish');
+        assert.ok(files.every(file => !/freellmapi/i.test(fs.readFileSync(file, 'utf8'))), 'Codex undo left settings behind');
+        const details = await js("window.__FREEAPI_AGENT_SETUP__.details('codex')");
+        assert.equal(details.connected, false);
+      }
     }
     if (tool.id === 'opencode') {
       const stored = new DatabaseSync(opencodeDb);
