@@ -111,6 +111,24 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
   -H "Authorization: Bearer freellmapi-your-unified-key"
 ```
 
+### 按能力过滤
+
+下面这些过滤条件可以互相组合，也可以和上面的过滤条件一起使用：
+
+| 参数 | 保留的目录行 |
+|---|---|
+| `min_context=<tokens>` | `context_window` 不小于该值；窗口未知的模型会被排除 |
+| `supports_tools=true\|false` | 支持或不支持工具调用 |
+| `supports_vision=true\|false` | 支持或不支持图片输入 |
+| `platform=<slug>` | 由该提供方提供，例如 `groq` |
+
+每个目录条目都带有这些过滤条件所比较的值：`context_window`、`supports_tools`、`supports_vision` 和 `platforms`。格式错误的值（例如 `min_context=200k`）会返回 `400`，并指明是哪个参数。路由入口仍按上文所述列出。
+
+```bash
+curl "http://localhost:3001/v1/models?execution_status=ready&supports_tools=true&min_context=200000" \
+  -H "Authorization: Bearer freellmapi-your-unified-key"
+```
+
 ### 默认只列出可用的模型
 
 有些客户端（比如 Open WebUI）请求 `/v1/models` 时不带任何查询参数，自己没法要求只看 `ready`。打开 **设置 > 常规 > 仅列出当前可用的模型**，就能让所有没有指定过滤条件（`execution_status`、`available`、`connected` 或 `ready`）的列表请求默认这样做。新安装上它是关闭的。开启后：
@@ -121,7 +139,7 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
 - 没有任何模型有密钥时，列表为空。
 - Anthropic 形态的列表（带 `anthropic-version` 头的请求）遵循同样的规则。`GET /v1/models/{id}`、`/v1/codex/models`、Ollama 和 Gemini 的列表以及仪表盘都不受影响。
 
-单个请求仍然可以自己选择过滤条件。设置开启时，`?execution_status=all`（或任何不是状态名的值）会返回完整目录。
+单个请求仍然可以自己选择过滤条件。设置开启时，`?execution_status=all`（或任何不是状态名的值）会返回完整目录。按能力过滤不算这类条件：设置开启时，`?supports_tools=true` 列出的是支持工具调用的 ready 模型。
 
 ## 流式输出
 

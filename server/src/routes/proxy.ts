@@ -46,7 +46,7 @@ import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
-import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, readyNowFilter, servableContextWindow, wantsReadyOnlyListing, type NormalizedModel } from '../services/model-listing.js';
+import { advertisedContextWindow, autoMaxContextWindow, buildModelListing, matchesCapabilityFilters, parseCapabilityFilters, readyNowFilter, servableContextWindow, wantsReadyOnlyListing, type CapabilityFilters, type NormalizedModel } from '../services/model-listing.js';
 import { buildCodexCatalog } from '../services/codex-catalog.js';
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -373,13 +373,25 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
     ready: 'ready', needskey: 'needsKey', exhausted: 'exhausted',
   };
   const es = esValues[String(req.query.execution_status ?? '').toLowerCase()];
+  const capabilities = parseCapabilityFilters(req.query);
+  if ('message' in capabilities) {
+    res.status(400).json({
+      error: { message: capabilities.message, type: 'invalid_request_error', code: 'invalid_value', param: capabilities.param },
+    });
+    return;
+  }
 
   res.json({
     object: 'list',
     // #2051: with the dashboard switch on, a request that names no filter of
     // its own lists only what can take a request right now. Any filter in the
     // query (including `?execution_status=all`) keeps the behaviour above.
-    data: buildCatalogEntries({ onlyAvailable, executionStatus: es, readyOnly: wantsReadyOnlyListing(req.query) }),
+    data: buildCatalogEntries({
+      onlyAvailable,
+      executionStatus: es,
+      readyOnly: wantsReadyOnlyListing(req.query),
+      capabilities: capabilities.filters,
+    }),
   });
 });
 
@@ -433,8 +445,8 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
 // is OpenAI's `models.retrieve`, which LiteLLM-style gateways and eval
 // harnesses (lm-evaluation-harness, OpenAI SDK `.models.retrieve()`) call
 // before routing; a 404 there breaks those clients even when chat works.
-// The `?available=` / `?execution_status=` filters narrow only the catalog
-// rows — `auto`, `fusion` and the named chains are router entries, not models
+// The `?available=` / `?execution_status=` and capability filters narrow only
+// the catalog rows — `auto`, `fusion` and the named chains are router entries, not models
 // with keys of their own.
 //
 // `readyOnly` is the stored ready-only default (#2051), never a request
@@ -447,6 +459,7 @@ function buildCatalogEntries(filters: {
   onlyAvailable?: boolean;
   executionStatus?: NormalizedModel['executionStatus'];
   readyOnly?: boolean;
+  capabilities?: CapabilityFilters;
 } = {}): Array<Record<string, unknown>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
   const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
@@ -523,6 +536,10 @@ function buildCatalogEntries(filters: {
     : filters.executionStatus
       ? listed.filter(m => m.executionStatus === filters.executionStatus)
       : listed;
+  const { capabilities } = filters;
+  const catalogRows = capabilities
+    ? esFiltered.filter(m => matchesCapabilityFilters(m, capabilities))
+    : esFiltered;
 
   const chainReady = (model: string): boolean => {
     if (!readyNow) return true;
@@ -582,7 +599,7 @@ function buildCatalogEntries(filters: {
         unavailable_reason: p.usable === 1 ? null : 'no_models',
       };
     }),
-    ...esFiltered.map(m => ({
+    ...catalogRows.map(m => ({
       id: m.id,
       object: 'model',
       created: 0,
@@ -602,6 +619,10 @@ function buildCatalogEntries(filters: {
       // param is only advertised when every platform the router might pick
       // honors it.
       supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools }),
+      // The values the capability filters above match on (#2555).
+      platforms: m.platforms,
+      supports_tools: m.supportsTools,
+      supports_vision: m.supportsVision,
     })),
   ];
 }
