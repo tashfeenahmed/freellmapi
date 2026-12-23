@@ -1550,5 +1550,26 @@
     "approved": "Connecté. Revenez à votre agent pour continuer.",
     "denied": "Demande refusée. Rien n'a été partagé.",
     "expired": "Cette demande a expiré ou a déjà été utilisée. Demandez à votre agent de se reconnecter."
+  },
+  "tiers": {
+    "title": "Niveaux de priorité",
+    "description": "Ordre strict facultatif pour des groupes de modèles de cette chaîne. Sans niveaux, le routage se comporte comme aujourd’hui.",
+    "count": "{count} niveaux",
+    "none": "Aucun niveau configuré ; le routage se comporte comme aujourd’hui.",
+    "add": "Ajouter un niveau",
+    "defaultName": "Niveau {n}",
+    "namePlaceholder": "Nom du niveau",
+    "nameRequired": "Chaque niveau doit avoir un nom.",
+    "modelsLabel": "Modèles dans ce niveau ({count})",
+    "noModels": "Aucun modèle activé dans cette chaîne.",
+    "untieredTitle": "Niveau de repli implicite",
+    "untieredHint": "Les modèles sans niveau sont utilisés en dernier, dans l’ordre de la chaîne.",
+    "untieredNone": "Tous les modèles activés sont assignés à un niveau.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "delete": "Supprimer le niveau",
+    "deleteHint": "Supprimer ce niveau",
+    "saveFailed": "Impossible d’enregistrer les niveaux.",
+    "loadFailed": "Impossible de charger les niveaux."
   }
 }

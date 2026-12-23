@@ -1550,5 +1550,26 @@
     "approved": "ସଂଯୁକ୍ତ ହୋଇଛି। ଜାରି ରଖିବାକୁ ଆପଣଙ୍କ ଏଜେଣ୍ଟକୁ ଫେରନ୍ତୁ।",
     "denied": "ଅନୁରୋଧ ପ୍ରତ୍ୟାଖ୍ୟାନ ହେଲା। କିଛି ସେୟାର ହୋଇନାହିଁ।",
     "expired": "ଏହି ଅନୁରୋଧର ସମୟ ସମାପ୍ତ ହୋଇଛି କିମ୍ବା ପୂର୍ବରୁ ବ୍ୟବହୃତ ହୋଇଛି। ଆପଣଙ୍କ ଏଜେଣ୍ଟକୁ ପୁଣି ସଂଯୋଗ କରିବାକୁ କୁହନ୍ତୁ।"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "none": "No tiers configured; routing behaves as today.",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "modelsLabel": "Models in this tier ({count})",
+    "noModels": "No enabled models in this chain.",
+    "untieredTitle": "Implicit fallback tier",
+    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
+    "untieredNone": "Every enabled model is assigned to a tier.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete tier",
+    "deleteHint": "Delete this tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

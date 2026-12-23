@@ -1550,5 +1550,26 @@
     "approved": "Conectado. Volte ao seu agente para continuar.",
     "denied": "Solicitação recusada. Nada foi compartilhado.",
     "expired": "Esta solicitação expirou ou já foi usada. Peça ao seu agente para se conectar novamente."
+  },
+  "tiers": {
+    "title": "Camadas de prioridade",
+    "description": "Ordem estrita opcional para grupos de modelos nesta cadeia. Sem camadas, o roteamento funciona como hoje.",
+    "count": "{count} camadas",
+    "none": "Nenhuma camada configurada; o roteamento funciona como hoje.",
+    "add": "Adicionar camada",
+    "defaultName": "Camada {n}",
+    "namePlaceholder": "Nome da camada",
+    "nameRequired": "Cada camada precisa de um nome.",
+    "modelsLabel": "Modelos nesta camada ({count})",
+    "noModels": "Nenhum modelo habilitado nesta cadeia.",
+    "untieredTitle": "Camada de fallback implícita",
+    "untieredHint": "Modelos não atribuídos a nenhuma camada são usados por último, na ordem da cadeia.",
+    "untieredNone": "Todos os modelos habilitados estão atribuídos a uma camada.",
+    "moveUp": "Subir",
+    "moveDown": "Descer",
+    "delete": "Excluir camada",
+    "deleteHint": "Excluir esta camada",
+    "saveFailed": "Não foi possível salvar as camadas.",
+    "loadFailed": "Não foi possível carregar as camadas."
   }
 }

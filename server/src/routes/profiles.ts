@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { monthlyBudgetScore } from '../lib/budget.js';
 import { applyKeywordRule, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, normalizeKeywords, parseKeywords } from '../services/profile-models.js';
+import { getProfileTiers, saveProfileTiers } from '../services/routing-tiers.js';
 
 export const profilesRouter = Router();
 
@@ -380,6 +381,52 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
 
   const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
+});
+
+// GET /api/profiles/:id/routing-tiers — list tiers
+profilesRouter.get('/:id/routing-tiers', (req: Request, res: Response) => {
+  const db = getDb();
+  const profileId = getId(req);
+  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  if (!profile) { res.status(404).json({ error: { message: 'Profile not found' } }); return; }
+  res.json(getProfileTiers(db, profileId));
+});
+
+// PUT /api/profiles/:id/routing-tiers — replace tiers + membership
+profilesRouter.put('/:id/routing-tiers', (req: Request, res: Response) => {
+  const db = getDb();
+  const profileId = getId(req);
+  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  if (!profile) { res.status(404).json({ error: { message: 'Profile not found' } }); return; }
+  const parsed = z.array(z.object({
+    name: z.string().trim().min(1, 'Tier name cannot be empty'),
+    rank: z.number().int().min(0),
+    modelDbIds: z.array(z.number().int()).optional().default([]),
+  }).strict()).safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } }); return; }
+  if (new Set(parsed.data.map(t => t.rank)).size !== parsed.data.length) {
+    res.status(400).json({ error: { message: 'Tier ranks must be unique within a profile' } });
+    return;
+  }
+  const allModelIds = parsed.data.flatMap(t => t.modelDbIds);
+  if (new Set(allModelIds).size !== allModelIds.length) {
+    res.status(400).json({ error: { message: 'A model may only belong to one tier' } });
+    return;
+  }
+  const chainIds = new Set(
+    (db.prepare('SELECT model_db_id FROM profile_models WHERE profile_id = ?').all(profileId) as Array<{ model_db_id: number }>)
+      .map(r => r.model_db_id),
+  );
+  if (allModelIds.some(id => !chainIds.has(id))) {
+    res.status(400).json({ error: { message: 'Unknown model id for this profile' } });
+    return;
+  }
+  const tiers = saveProfileTiers(db, profileId, parsed.data.map(t => ({
+    name: t.name,
+    rank: t.rank,
+    modelDbIds: t.modelDbIds,
+  })));
+  res.json(tiers);
 });
 
 // DELETE /api/profiles/:id — delete a profile

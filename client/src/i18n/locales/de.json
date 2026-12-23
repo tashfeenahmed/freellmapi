@@ -1550,5 +1550,26 @@
     "approved": "Verbunden. Kehren Sie zu Ihrem Agenten zurück, um fortzufahren.",
     "denied": "Anfrage abgelehnt. Es wurde nichts geteilt.",
     "expired": "Diese Anfrage ist abgelaufen oder wurde bereits verwendet. Bitten Sie Ihren Agenten, sich erneut zu verbinden."
+  },
+  "tiers": {
+    "title": "Prioritätsstufen",
+    "description": "Optionale feste Reihenfolge für Modellgruppen in dieser Kette. Ohne Stufen verhält sich das Routing wie bisher.",
+    "count": "{count} Stufen",
+    "none": "Keine Stufen konfiguriert; das Routing verhält sich wie bisher.",
+    "add": "Stufe hinzufügen",
+    "defaultName": "Stufe {n}",
+    "namePlaceholder": "Stufenname",
+    "nameRequired": "Jede Stufe braucht einen Namen.",
+    "modelsLabel": "Modelle in dieser Stufe ({count})",
+    "noModels": "Keine aktivierten Modelle in dieser Kette.",
+    "untieredTitle": "Implizite Rückfallstufe",
+    "untieredHint": "Modelle ohne Stufe werden zuletzt in Kettenreihenfolge verwendet.",
+    "untieredNone": "Alle aktivierten Modelle sind einer Stufe zugewiesen.",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "delete": "Stufe löschen",
+    "deleteHint": "Diese Stufe löschen",
+    "saveFailed": "Die Stufen konnten nicht gespeichert werden.",
+    "loadFailed": "Die Stufen konnten nicht geladen werden."
   }
 }

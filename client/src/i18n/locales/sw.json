@@ -1550,5 +1550,26 @@
     "approved": "Imeunganishwa. Rudi kwa wakala wako ili kuendelea.",
     "denied": "Ombi limekataliwa. Hakuna kilichoshirikiwa.",
     "expired": "Ombi hili limeisha muda au tayari limetumika. Mwambie wakala wako aunganishe tena."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "none": "No tiers configured; routing behaves as today.",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "modelsLabel": "Models in this tier ({count})",
+    "noModels": "No enabled models in this chain.",
+    "untieredTitle": "Implicit fallback tier",
+    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
+    "untieredNone": "Every enabled model is assigned to a tier.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete tier",
+    "deleteHint": "Delete this tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }
