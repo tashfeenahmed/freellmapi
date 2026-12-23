@@ -54,6 +54,32 @@ describe('resolveLaunchModel', () => {
     expect(resolveLaunchModel('auto', [], [])).toMatchObject({ id: 'auto', unavailable: false });
   });
 
+  it.each(['auto:fast', 'auto:smart', 'auto:cheap', 'auto:reliable', 'auto:balanced', 'auto:fastest', 'AUTO:Fast'])(
+    'serves the routing alias %s even though /v1/models never lists it',
+    alias => {
+      expect(resolveLaunchModel(alias, AVAILABLE, FULL))
+        .toEqual({ id: alias, contextWindow: undefined, unavailable: false });
+    },
+  );
+
+  it('sizes a routing alias like auto, which has the only window the gateway publishes for a pool', () => {
+    const roster = [{ id: 'auto', available: false, context_window: 104_857, max_context_window: 838_860 }];
+    expect(resolveLaunchModel('auto:fast', roster))
+      .toEqual({ id: 'auto:fast', contextWindow: 104_857, unavailable: false });
+    expect(resolveLaunchModel('auto:fast', roster, roster, 'max').contextWindow).toBe(838_860);
+    expect(resolveLaunchModel('auto:fast', roster, roster, 200_000).contextWindow).toBe(200_000);
+  });
+
+  it('still rejects an auto: suffix that is neither a routing alias nor a listed chain', () => {
+    expect(() => resolveLaunchModel('auto:notreal', AVAILABLE, FULL)).toThrow(UnknownModelError);
+    expect(() => resolveLaunchModel('auto:constructor', AVAILABLE, FULL)).toThrow(UnknownModelError);
+  });
+
+  it('points an unknown id at the model list, not at a command that does not exist', () => {
+    expect(() => resolveLaunchModel('no-such-model', AVAILABLE, FULL)).toThrow(/GET \/v1\/models/);
+    expect(() => resolveLaunchModel('no-such-model', AVAILABLE, FULL)).not.toThrow(/list-models/);
+  });
+
   it('falls back to the filtered roster when the unfiltered one is unavailable', () => {
     // Degraded mode: an older gateway ignoring ?available=true, or a failed
     // second fetch. A known-good id must still resolve.
