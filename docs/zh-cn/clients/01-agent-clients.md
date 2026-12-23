@@ -304,7 +304,7 @@ Ollama 模拟默认关闭。在 **密钥 → 智能体** 里启用下列模式�
   **Docker 注意事项：** 容器内套接字对端是 Docker 网桥 IP，不是环回，所以此模式甚至拒绝通过发布端口的宿主机本地流量——Docker 部署请用 `key-required`。
 - `key-required`：客户端必须发送 `Authorization: Bearer <统一密钥>`。
 
-确切端点是 `/api/tags`、`/api/chat`、`/api/generate`、`/api/show`、
+确切端点是 `/api/tags`、`/api/ps`、`/api/chat`、`/api/generate`、`/api/show`、
 `/api/version`、`/api/embed` 和旧版 `/api/embeddings`。流式用
 换行分隔 JSON，而非 SSE。把 Zed、JetBrains AI Assistant 或其他
 支持 Ollama 的客户端指向 `http://localhost:3001`。

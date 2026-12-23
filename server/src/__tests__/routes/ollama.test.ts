@@ -71,6 +71,21 @@ describe('Ollama emulation', () => {
     expect((await request(app, 'GET', '/api/version')).body.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('answers /api/ps with no running models, behind the same gate as /api/tags', async () => {
+    expect((await request(app, 'GET', '/api/ps')).status).toBe(404);
+    setSetting('ollama_emulation', 'open-loopback');
+    const ps = await request(app, 'GET', '/api/ps');
+    expect(ps.status).toBe(200);
+    expect(ps.headers.get('content-type')).toContain('application/json');
+    // Nothing is loaded locally, so the list is always empty (real Ollama's idle answer).
+    expect(ps.body).toEqual({ models: [] });
+    setSetting('ollama_emulation', 'key-required');
+    expect((await request(app, 'GET', '/api/ps')).status).toBe(401);
+    expect((await request(app, 'GET', '/api/ps', undefined, {
+      Authorization: `Bearer ${getUnifiedApiKey()}`,
+    })).status).toBe(200);
+  });
+
   it('answers /api/tags in full even when the client sends its cached ETag', async () => {
     setSetting('ollama_emulation', 'open-loopback');
     // node:http, not fetch: fetch adds Cache-Control: no-cache to conditional
@@ -97,6 +112,7 @@ describe('Ollama emulation', () => {
     expect(again.status).toBe(200);
     expect(JSON.parse(again.body).models.length).toBeGreaterThan(0);
     expect((await conditionalGet('/api/version', '*')).status).toBe(200);
+    expect((await conditionalGet('/api/ps', '*')).status).toBe(200);
   });
 
   it('advertises auto plus only available models, and accepts :latest names', async () => {

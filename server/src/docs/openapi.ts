@@ -785,6 +785,15 @@ export const openapiSpec = {
         responses: { '200': { description: 'Ollama model list.' }, '404': { description: 'Emulation disabled.' } },
       },
     },
+    '/api/ps': {
+      get: {
+        tags: ['Ollama'],
+        operationId: 'listRunningOllamaModels',
+        summary: 'List running models in Ollama format (always empty)',
+        'x-optional-surface': true,
+        responses: { '200': { description: 'Empty running-model list.' }, '404': { description: 'Emulation disabled.' } },
+      },
+    },
     '/api/chat': {
       post: {
         tags: ['Ollama'],
