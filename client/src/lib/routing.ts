@@ -488,7 +488,6 @@ export const platformColors: Record<string, string> = {
   airforce:     '#0ea5e9',
   dreamprompting: '#db2777',
   waterfall:    '#0d9488',
-  logfare:      '#ca8a04',
   bai:         '#111827',
   radeon:      '#ed1c24',
   nvidia:      '#76b900',
