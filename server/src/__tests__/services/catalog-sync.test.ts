@@ -261,6 +261,14 @@ describe('applyCatalog', () => {
     expect(getDb().prepare("SELECT id FROM models WHERE platform = 'auray'").get()).toBeUndefined();
   });
 
+  it('skips Logfare rows a catalog still carries after Logfare shut down (17 Dec 2026)', () => {
+    const models = existingAsCatalogModels();
+    models.push(baseModel({ platform: 'logfare', modelId: 'gemma-4-26b' }));
+    const counts = applyCatalog(getDb(), catalogOf(models));
+    expect(counts.skippedUnknownPlatform).toBeGreaterThanOrEqual(1);
+    expect(getDb().prepare("SELECT id FROM models WHERE platform = 'logfare'").get()).toBeUndefined();
+  });
+
   it('imports the new chat providers and keeps Speechify exclusively in audio', () => {
     const models = existingAsCatalogModels();
     models.push(baseModel({ platform: 'clod', modelId: 'test-clod' }));
