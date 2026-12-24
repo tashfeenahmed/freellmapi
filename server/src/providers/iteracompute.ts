@@ -15,8 +15,8 @@ export const ITERACOMPUTE_BASE_URL = 'https://api.iteracompute.com/v1';
  */
 export class IteraComputeProvider extends OpenAICompatProvider {
   constructor() {
-    // Free capacity is shared and queues at peak times (429 + Retry-After when
-    // full), so the first byte can be slower than the 60s compat default.
+    // Keep the extended timeout for previously configured accounts that may
+    // still have an active entitlement; no new free offer is advertised.
     super({ platform: 'iteracompute', name: 'IteraCompute', baseUrl: ITERACOMPUTE_BASE_URL, timeoutMs: 120_000 });
   }
 
