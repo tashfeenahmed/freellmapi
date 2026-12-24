@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Julkaise claude/<model>-aliakset, jotta yhdyskäytävän mallivalitsin voi listata katalogin.",
     "allowedWebsitesTitle": "Sallitut sivustot",
     "allowedWebsitesDesc": "Nämä sivustot voivat kutsua tätä palvelinta selaimesta. Ne tarvitsevat silti API-avaimesi.",
+    "requestLimitTitle": "Pyyntöraja",
+    "requestLimitDesc": "Pyyntöjä minuutissa yhdestä IP-osoitteesta. 0 tarkoittaa, ettei rajaa ole.",
     "mcpServer": "MCP-palvelin",
     "mcpServerHint": "Julkaisee /mcp-päätepisteen agenttiasiakkaille. Uusissa asennuksissa se on aluksi pois päältä.",
     "urlTokensTitle": "Peruutettavat URL-tokenit",

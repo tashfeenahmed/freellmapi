@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Zpřístupněte aliasy claude/<model>, aby výběr modelů brány mohl vypsat katalog.",
     "allowedWebsitesTitle": "Povolené weby",
     "allowedWebsitesDesc": "Tyto weby mohou volat tento server z prohlížeče. Stále potřebují váš klíč API.",
+    "requestLimitTitle": "Limit požadavků",
+    "requestLimitDesc": "Počet požadavků za minutu z jedné IP adresy. 0 znamená bez limitu.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Zpřístupní endpoint /mcp agentním klientům. Nové instalace začínají vypnuté.",
     "urlTokensTitle": "Odvolatelné URL tokeny",

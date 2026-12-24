@@ -672,6 +672,8 @@
     "claudeAliasesHint": "claude/<model> उपनाम उजागर करें ताकि गेटवे मॉडल चयनकर्ता कैटलॉग सूचीबद्ध कर सके।",
     "allowedWebsitesTitle": "अनुमत वेबसाइटें",
     "allowedWebsitesDesc": "ये वेबसाइटें ब्राउज़र से इस सर्वर को कॉल कर सकती हैं। उन्हें फिर भी आपकी API कुंजी चाहिए।",
+    "requestLimitTitle": "अनुरोध सीमा",
+    "requestLimitDesc": "एक IP पते से प्रति मिनट अनुरोध। 0 का मतलब कोई सीमा नहीं।",
     "mcpServer": "MCP सर्वर",
     "mcpServerHint": "एजेंट क्लाइंट के लिए /mcp एंडपॉइंट खोलता है। नई इंस्टॉलेशन में यह बंद रहता है।",
     "urlTokensTitle": "रद्द करने योग्य URL टोकन",

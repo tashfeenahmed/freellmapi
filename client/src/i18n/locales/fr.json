@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Exposez des alias claude/<model> pour que le sélecteur de modèles de la passerelle puisse lister le catalogue.",
     "allowedWebsitesTitle": "Sites web autorisés",
     "allowedWebsitesDesc": "Ces sites web peuvent appeler ce serveur depuis un navigateur. Ils ont toujours besoin de votre clé API.",
+    "requestLimitTitle": "Limite de requêtes",
+    "requestLimitDesc": "Requêtes par minute depuis une adresse IP. 0 signifie sans limite.",
     "mcpServer": "Serveur MCP",
     "mcpServerHint": "Expose le point de terminaison /mcp aux clients agents. Désactivé au départ sur les nouvelles installations.",
     "urlTokensTitle": "Tokens d'URL révocables",

@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Izložite claude/<model> aliase kako bi birač modela gatewaya mogao izlistati katalog.",
     "allowedWebsitesTitle": "Dopuštene web-stranice",
     "allowedWebsitesDesc": "Ove web-stranice mogu pozivati ovaj poslužitelj iz preglednika. I dalje trebaju vaš API ključ.",
+    "requestLimitTitle": "Ograničenje zahtjeva",
+    "requestLimitDesc": "Broj zahtjeva u minuti s jedne IP adrese. 0 znači bez ograničenja.",
     "mcpServer": "MCP poslužitelj",
     "mcpServerHint": "Izlaže krajnju točku /mcp agentskim klijentima. Nove instalacije počinju isključene.",
     "urlTokensTitle": "Opozivi URL tokeni",

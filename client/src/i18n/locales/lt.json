@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Atskleiskite claude/<model> aliasus, kad šliuzo modelių parinkiklis galėtų pateikti katalogą.",
     "allowedWebsitesTitle": "Leidžiamos svetainės",
     "allowedWebsitesDesc": "Šios svetainės gali kreiptis į šį serverį iš naršyklės. Joms vis tiek reikia jūsų API rakto.",
+    "requestLimitTitle": "Užklausų limitas",
+    "requestLimitDesc": "Užklausos per minutę iš vieno IP adreso. 0 reiškia, kad limito nėra.",
     "mcpServer": "MCP serveris",
     "mcpServerHint": "Atveria /mcp galinį tašką agentų klientams. Naujuose diegimuose iš pradžių išjungta.",
     "urlTokensTitle": "Atšaukiami URL žetonai",

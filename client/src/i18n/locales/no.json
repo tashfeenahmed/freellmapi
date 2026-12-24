@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Eksponer claude/<model>-aliaser slik at gatewayens modellvelger kan liste opp katalogen.",
     "allowedWebsitesTitle": "Tillatte nettsteder",
     "allowedWebsitesDesc": "Disse nettstedene kan kalle denne serveren fra en nettleser. De trenger fortsatt API-nøkkelen din.",
+    "requestLimitTitle": "Grense for forespørsler",
+    "requestLimitDesc": "Forespørsler per minutt fra én IP-adresse. 0 betyr ingen grense.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Eksponerer /mcp-endepunktet for agentklienter. Nye installasjoner starter avslått.",
     "urlTokensTitle": "Tilbakekallbare URL-tokener",

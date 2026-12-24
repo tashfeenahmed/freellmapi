@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Udostępnij aliasy claude/<model>, aby selektor modeli bramy mógł wyświetlić katalog.",
     "allowedWebsitesTitle": "Dozwolone witryny",
     "allowedWebsitesDesc": "Te witryny mogą wywoływać ten serwer z przeglądarki. Nadal potrzebują Twojego klucza API.",
+    "requestLimitTitle": "Limit żądań",
+    "requestLimitDesc": "Żądania na minutę z jednego adresu IP. 0 oznacza brak limitu.",
     "mcpServer": "Serwer MCP",
     "mcpServerHint": "Udostępnia punkt końcowy /mcp klientom agentowym. Nowe instalacje startują z wyłączonym.",
     "urlTokensTitle": "Odwoływalne tokeny URL",

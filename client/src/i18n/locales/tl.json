@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Ilantad ang mga claude/<model> na alias para mailista ng model picker ng gateway ang catalog.",
     "allowedWebsitesTitle": "Mga pinapayagang website",
     "allowedWebsitesDesc": "Puwedeng tawagin ng mga website na ito ang server na ito mula sa browser. Kailangan pa rin nila ang iyong API key.",
+    "requestLimitTitle": "Limitasyon ng request",
+    "requestLimitDesc": "Mga request kada minuto mula sa isang IP address. Ang 0 ay walang limitasyon.",
     "mcpServer": "MCP server",
     "mcpServerHint": "Ilalantad ang /mcp endpoint para sa mga agent client. Naka-off ito sa mga bagong install.",
     "urlTokensTitle": "Mga nare-revoke na URL token",

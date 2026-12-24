@@ -672,6 +672,8 @@
     "claudeAliasesHint": "חשוף כינויי claude/<model> כדי שבורר המודלים של השער יוכל להציג את הקטלוג.",
     "allowedWebsitesTitle": "אתרים מורשים",
     "allowedWebsitesDesc": "האתרים האלה יכולים לקרוא לשרת הזה מהדפדפן. הם עדיין צריכים את מפתח ה-API שלך.",
+    "requestLimitTitle": "מגבלת בקשות",
+    "requestLimitDesc": "בקשות לדקה מכתובת IP אחת. 0 פירושו ללא מגבלה.",
     "mcpServer": "שרת MCP",
     "mcpServerHint": "חושף את נקודת הקצה /mcp ללקוחות סוכנים. התקנות חדשות מתחילות כשהוא כבוי.",
     "urlTokensTitle": "טוקני URL ניתנים לביטול",

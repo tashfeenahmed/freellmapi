@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Fi awọn inagijẹ claude/<model> han ki oluyan awoṣe ẹnu-ọna le ṣe atokọ katalogu naa.",
     "allowedWebsitesTitle": "Àwọn ojúlé wẹ́ẹ̀bù tí a gbà láàyè",
     "allowedWebsitesDesc": "Àwọn ojúlé wẹ́ẹ̀bù yìí lè pe sáfà yìí láti aṣàwákiri. Wọ́n ṣì nílò kọ́kọ́rọ́ API rẹ.",
+    "requestLimitTitle": "Ààlà ìbéèrè",
+    "requestLimitDesc": "Iye ìbéèrè ní ìṣẹ́jú kan láti àdírẹ́sì IP kan. 0 túmọ̀ sí pé kò sí ààlà.",
     "mcpServer": "Olupin MCP",
     "mcpServerHint": "Ó ń ṣí ojú-òpin /mcp fún àwọn oníbàárà aṣojú. Àwọn fifi-sori tuntun máa ń bẹ̀rẹ̀ ní pípa.",
     "urlTokensTitle": "Awọn tokini URL ti a le fagile",

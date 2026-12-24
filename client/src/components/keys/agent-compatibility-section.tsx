@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { CopyButton } from '@/components/copy-button'
 import { AllowedWebsitesSection } from '@/components/keys/allowed-websites-section'
+import { RequestLimitSection } from '@/components/keys/request-limit-section'
 
 type GeminiFamily = 'default' | 'pro' | 'flash' | 'flashLite'
 type GeminiMap = Record<GeminiFamily, string>
@@ -254,6 +255,7 @@ export function AgentCompatibilitySection() {
       </section>
 
       <AllowedWebsitesSection />
+      <RequestLimitSection />
     </div>
   )
 }

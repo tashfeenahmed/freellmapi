@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Stel claude/<model>-aliassen beschikbaar zodat de modelkiezer van de gateway de catalogus kan tonen.",
     "allowedWebsitesTitle": "Toegestane websites",
     "allowedWebsitesDesc": "Deze websites kunnen deze server vanuit een browser aanroepen. Ze hebben nog steeds je API-sleutel nodig.",
+    "requestLimitTitle": "Verzoeklimiet",
+    "requestLimitDesc": "Verzoeken per minuut vanaf één IP-adres. 0 betekent geen limiet.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Stelt het /mcp-eindpunt beschikbaar voor agentclients. Nieuwe installaties beginnen uitgeschakeld.",
     "urlTokensTitle": "Intrekbare URL-tokens",

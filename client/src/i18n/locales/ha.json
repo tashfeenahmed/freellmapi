@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Fitar da sunayen claude/<model> domin mazaɓin samfura na gateway ya iya lissafa kundin.",
     "allowedWebsitesTitle": "Shafukan da aka yarda",
     "allowedWebsitesDesc": "Waɗannan shafuka za su iya kiran wannan sabar daga burauza. Har yanzu suna buƙatar maɓallin API ɗinka.",
+    "requestLimitTitle": "Iyakar buƙatu",
+    "requestLimitDesc": "Buƙatu a minti ɗaya daga adireshin IP guda. 0 na nufin babu iyaka.",
     "mcpServer": "Sabar MCP",
     "mcpServerHint": "Yana buɗe ƙarshen /mcp ga abokan huldar wakilai. Sabbin shigarwa suna farawa a kashe.",
     "urlTokensTitle": "Alamomin URL masu sokewa",
