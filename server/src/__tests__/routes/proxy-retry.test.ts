@@ -82,6 +82,11 @@ describe('isModelNotFoundError (drives whole-model skip within a request)', () =
     expect(isModelNotFoundError(new Error('No endpoints found for openrouter/minimax/minimax-m2.5:free'))).toBe(true);
   });
 
+  it('flags a ModelScope model that no provider serves as MODEL-level (#2595)', () => {
+    const err = Object.assign(new Error('ModelScope API error 400: Model id : ZhipuAI/GLM-5.2 , has no provider supported'), { status: 400 });
+    expect(isModelNotFoundError(err)).toBe(true);
+  });
+
   it('flags a stale/removed model reported as a 400 "No model found" (Routeway) — MODEL-level, not request shape', () => {
     // "No model found" does NOT contain the substring "not found" (words are
     // no/model/found), so before the phrase list it slipped through to
