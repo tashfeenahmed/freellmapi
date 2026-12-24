@@ -4,6 +4,8 @@ import { getUnifiedApiKey, regenerateUnifiedKey, getSetting, setSetting, getDb }
 import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyUrlSource, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
 import { getProvider } from '../providers/index.js';
 import { allowedOriginsSchema, getAllowedOrigins, setAllowedOrigins } from '../lib/allowed-origins.js';
+import { getSavedProxyRateLimit, proxyRateLimitSchema, saveProxyRateLimit } from '../middleware/rateLimit.js';
+import { loadConfig } from '../lib/config.js';
 import { passesReauth } from '../lib/reauth.js';
 import { assessProxyUrl } from '../lib/url-guard.js';
 import type { Platform } from '@freellmapi/shared/types.js';
@@ -253,6 +255,22 @@ settingsRouter.put('/allowed-origins', (req: Request, res: Response) => {
     return;
   }
   res.json({ origins: setAllowedOrigins(parsed.data.origins) });
+});
+
+// Requests per minute that one IP address may send to the model API (#2575).
+// `rpm: null` means the default: PROXY_RATE_LIMIT_RPM, or 120.
+settingsRouter.get('/rate-limit', (_req: Request, res: Response) => {
+  res.json({ rpm: getSavedProxyRateLimit(), defaultRpm: loadConfig().proxyRateLimitRpm });
+});
+
+settingsRouter.put('/rate-limit', (req: Request, res: Response) => {
+  const parsed = proxyRateLimitSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: 'Enter a whole number, or 0 for no limit.', type: 'invalid_request_error' } });
+    return;
+  }
+  saveProxyRateLimit(parsed.data.rpm);
+  res.json({ rpm: parsed.data.rpm, defaultRpm: loadConfig().proxyRateLimitRpm });
 });
 
 // Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).

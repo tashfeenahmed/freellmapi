@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Ağ geçidi model seçicisinin kataloğu listeleyebilmesi için claude/<model> takma adlarını açığa çıkarın.",
     "allowedWebsitesTitle": "İzin verilen web siteleri",
     "allowedWebsitesDesc": "Bu web siteleri bu sunucuyu tarayıcıdan çağırabilir. Yine de API anahtarınıza ihtiyaçları vardır.",
+    "requestLimitTitle": "İstek sınırı",
+    "requestLimitDesc": "Bir IP adresinden dakikada gelen istek sayısı. 0, sınır yok demektir.",
     "mcpServer": "MCP sunucusu",
     "mcpServerHint": "/mcp uç noktasını aracı istemcilere açar. Yeni kurulumlarda kapalı başlar.",
     "urlTokensTitle": "İptal edilebilir URL tokenları",

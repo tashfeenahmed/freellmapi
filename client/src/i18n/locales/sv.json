@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Exponera claude/<model>-alias så att gatewayens modellväljare kan lista katalogen.",
     "allowedWebsitesTitle": "Tillåtna webbplatser",
     "allowedWebsitesDesc": "De här webbplatserna kan anropa servern från en webbläsare. De behöver fortfarande din API-nyckel.",
+    "requestLimitTitle": "Gräns för förfrågningar",
+    "requestLimitDesc": "Förfrågningar per minut från en IP-adress. 0 betyder ingen gräns.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Exponerar /mcp-slutpunkten för agentklienter. Nya installationer startar avstängda.",
     "urlTokensTitle": "Återkallbara URL-token",

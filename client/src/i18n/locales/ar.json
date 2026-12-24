@@ -672,6 +672,8 @@
     "claudeAliasesHint": "اعرض أسماء بديلة بصيغة claude/<model> ليتمكن منتقي النماذج في البوابة من عرض الكتالوج.",
     "allowedWebsitesTitle": "المواقع المسموح بها",
     "allowedWebsitesDesc": "يمكن لهذه المواقع استدعاء هذا الخادم من المتصفح. وما زالت تحتاج إلى مفتاح API الخاص بك.",
+    "requestLimitTitle": "حد الطلبات",
+    "requestLimitDesc": "عدد الطلبات في الدقيقة من عنوان IP واحد. 0 يعني بلا حد.",
     "mcpServer": "خادم MCP",
     "mcpServerHint": "يتيح نقطة النهاية /mcp لعملاء الوكلاء. التثبيتات الجديدة تبدأ وهو معطَّل.",
     "urlTokensTitle": "رموز URL قابلة للإلغاء",

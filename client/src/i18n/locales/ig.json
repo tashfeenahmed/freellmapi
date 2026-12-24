@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Gosipụta aha ọzọ claude/<model> ka onye nhọrọ ụdị nke ọnụ ụzọ nwee ike depụta katalọgụ.",
     "allowedWebsitesTitle": "Weebụsaịtị ekwere",
     "allowedWebsitesDesc": "Weebụsaịtị ndị a nwere ike ịkpọ sava a site na ihe nchọgharị. Ha ka chọrọ igodo API gị.",
+    "requestLimitTitle": "Oke arịrịọ",
+    "requestLimitDesc": "Arịrịọ kwa nkeji site n'otu adreesị IP. 0 pụtara enweghị oke.",
     "mcpServer": "Sava MCP",
     "mcpServerHint": "Na-emeghe ọnụ ụzọ /mcp maka ndị ahịa onyeisi ọrụ. Nwụnye ọhụrụ na-amalite na-agbanyụ.",
     "urlTokensTitle": "Akara URL enwere ike ịkagbu",

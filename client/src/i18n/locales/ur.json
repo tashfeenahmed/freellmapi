@@ -672,6 +672,8 @@
     "claudeAliasesHint": "claude/<model> عرفی نام ظاہر کریں تاکہ گیٹ وے ماڈل منتخب کنندہ کیٹلاگ کی فہرست دکھا سکے۔",
     "allowedWebsitesTitle": "اجازت یافتہ ویب سائٹس",
     "allowedWebsitesDesc": "یہ ویب سائٹس براؤزر سے اس سرور کو کال کر سکتی ہیں۔ انہیں پھر بھی آپ کی API کلید چاہیے۔",
+    "requestLimitTitle": "درخواست کی حد",
+    "requestLimitDesc": "ایک IP پتے سے فی منٹ درخواستیں۔ 0 کا مطلب کوئی حد نہیں۔",
     "mcpServer": "MCP سرور",
     "mcpServerHint": "ایجنٹ کلائنٹس کے لیے /mcp اینڈ پوائنٹ کھولتا ہے۔ نئی تنصیبات میں یہ بند رہتا ہے۔",
     "urlTokensTitle": "قابلِ منسوخ URL ٹوکنز",

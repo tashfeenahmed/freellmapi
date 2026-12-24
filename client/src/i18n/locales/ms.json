@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Dedahkan alias claude/<model> supaya pemilih model gateway dapat menyenaraikan katalog.",
     "allowedWebsitesTitle": "Laman web yang dibenarkan",
     "allowedWebsitesDesc": "Laman web ini boleh memanggil pelayan ini daripada pelayar. Laman itu masih memerlukan kunci API anda.",
+    "requestLimitTitle": "Had permintaan",
+    "requestLimitDesc": "Permintaan seminit daripada satu alamat IP. 0 bermaksud tiada had.",
     "mcpServer": "Pelayan MCP",
     "mcpServerHint": "Mendedahkan titik akhir /mcp kepada klien ejen. Pemasangan baharu bermula dalam keadaan dimatikan.",
     "urlTokensTitle": "Token URL boleh dibatalkan",

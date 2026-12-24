@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Shlyuz model tanlagichi katalogni ro'yxatlashi uchun claude/<model> taxalluslarini oching.",
     "allowedWebsitesTitle": "Ruxsat berilgan saytlar",
     "allowedWebsitesDesc": "Bu saytlar serverga brauzerdan murojaat qila oladi. Ularga baribir API kalitingiz kerak.",
+    "requestLimitTitle": "Soʻrovlar chegarasi",
+    "requestLimitDesc": "Bitta IP manzildan daqiqasiga soʻrovlar. 0 chegara yoʻqligini bildiradi.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "Agent mijozlari uchun /mcp yakuniy nuqtasini ochadi. Yangi o‘rnatishlarda u o‘chiq bo‘ladi.",
     "urlTokensTitle": "Bekor qilinadigan URL tokenlari",

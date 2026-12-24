@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Exponha aliases claude/<model> para que o seletor de modelos do gateway possa listar o catálogo.",
     "allowedWebsitesTitle": "Sites permitidos",
     "allowedWebsitesDesc": "Estes sites podem chamar este servidor a partir do navegador. Continuam a precisar da sua chave de API.",
+    "requestLimitTitle": "Limite de pedidos",
+    "requestLimitDesc": "Pedidos por minuto de um endereço IP. 0 significa sem limite.",
     "mcpServer": "Servidor MCP",
     "mcpServerHint": "Expõe o ponto final /mcp aos clientes de agente. As instalações novas começam desligadas.",
     "urlTokensTitle": "Tokens de URL revogáveis",

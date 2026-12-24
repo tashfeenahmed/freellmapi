@@ -672,6 +672,8 @@
     "claudeAliasesHint": "Şlüzün model seçicisi kataloqu göstərə bilsin deyə claude/<model> aliaslarını açın.",
     "allowedWebsitesTitle": "İcazə verilən saytlar",
     "allowedWebsitesDesc": "Bu saytlar serverə brauzerdən müraciət edə bilər. Onlara yenə də API açarınız lazımdır.",
+    "requestLimitTitle": "Sorğu limiti",
+    "requestLimitDesc": "Bir IP ünvanından dəqiqədə sorğu sayı. 0 limit yoxdur deməkdir.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "/mcp son nöqtəsini agent klientlərinə açır. Yeni quraşdırmalar sönülü başlayır.",
     "urlTokensTitle": "Ləğv edilə bilən URL tokenləri",
