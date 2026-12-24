@@ -136,6 +136,8 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'ainative', label: 'AINative Studio (paid credits)', url: 'https://ainative.studio', hidden: true },
   { value: 'aion', label: 'Aion Labs (free key)', url: 'https://www.aionlabs.ai' },
   { value: 'requesty', label: 'Requesty (free key)', url: 'https://www.requesty.ai' },
+  // Only qwen3-coder-30b is free; the public model list mixes in paid routes.
+  { value: 'synap402', label: 'Synap402 (free: qwen3-coder-30b)', url: 'https://synap402.com/free' },
   { value: 'navy', label: 'NavyAI (free key)', url: 'https://api.navy' },
   { value: 'nara', label: 'NaraRouter (free key)', url: 'https://router.bynara.id' },
   { value: 'sealion', label: 'SEA-LION (free key)', url: 'https://sea-lion.ai' },

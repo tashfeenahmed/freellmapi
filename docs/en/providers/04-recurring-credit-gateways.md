@@ -75,3 +75,38 @@ Sources: [Inferbase pricing](https://inferbase.ai/pricing),
 [SimpleLLM API](https://simplellm.eu/docs/),
 [SimpleLLM limits](https://simplellm.eu/docs/reference/getRateLimit.html),
 [ElectronHub embeddings](https://docs.electronhub.ai/api-reference/embeddings).
+
+## Synap402
+
+Added December 21, 2026 (issue #2488). Bearer-authenticated, OpenAI-compatible
+Chat Completions at `https://synap402.com/v1`. The free tier is ongoing and
+requires no card: 100,000 tokens and 50 requests on the first day, then
+30,000 tokens and 25 requests per UTC day. Each key is capped at 10 requests
+per minute and 4,096 output tokens per request. Google or email sign-in is
+required; one allowance is granted per account/mailbox and network address,
+whichever limit is reached first, and a fleet-wide free-capacity ceiling can
+also return the limit. The gateway does not silently reroute exhausted free
+requests to a paid model, and the free route is served only on Linkrra-operated
+GPUs rather than a third-party fallback.
+
+| Provider ID | Base URL | Key-validation endpoint | Free-plan funding |
+| --- | --- | --- | --- |
+| `synap402` | `https://synap402.com/v1` | `GET /v1/usage` | 100K tokens / 50 requests on day one, then 30K tokens / 25 requests per UTC day; account-wide |
+
+`GET /v1/models` is public (HTTP 200 without a key) and lists paid models beside
+the free one, so it cannot validate a credential. Validation uses `GET /v1/usage`,
+which answered 401 for a missing or unrecognised key when checked on 2026-12-21.
+The dedicated adapter pins chat and streaming to `qwen3-coder-30b` (131,072-token
+context) and rejects both other requested ids and an upstream model substitution.
+Live free-tier settings are published at
+`https://synap402.com/api/account/free-tier`; no quota-probe fields are guessed
+from that endpoint here.
+
+Key imports accept `SYNAP402_API_KEY` and `SYNAP_402_API_KEY`, or `synap402`,
+`synap-402`, and `synap402.com` in auth.json. The allowance is one account-wide
+pool (`synap402::free`) shared by every key for the account/network. No model
+rows are bundled into migrations; availability stays in the signed catalog.
+No live authenticated chat/stream smoke test was possible without an account
+key, so the limits above come from the provider's issue and public endpoints.
+
+Source: [Synap402 free tier](https://synap402.com/free).

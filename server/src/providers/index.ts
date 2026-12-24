@@ -12,6 +12,7 @@ import { KeenableProvider } from './keenable.js';
 import { OutcrawlProvider } from './outcrawl.js';
 import { TinyFishProvider } from './tinyfish.js';
 import { LlmKiwiProvider } from './llmkiwi.js';
+import { Synap402Provider } from './synap402.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
 import { AIHordeProvider } from './aihorde.js';
@@ -576,6 +577,18 @@ register(new OpenAICompatProvider({
   name: 'Requesty',
   baseUrl: 'https://router.requesty.ai/v1',
 }));
+
+// Synap402 — OpenAI-compatible gateway at https://synap402.com/v1 (Bearer).
+// Ongoing no-card free tier (checked 2026-12-21): 100,000 tokens / 50 requests
+// on day one, then 30,000 tokens / 25 requests per UTC day; 10 requests/minute
+// per key, up to 4,096 output tokens per request. Google or email sign-in,
+// one allowance per account and network address, and a fleet-wide free
+// capacity ceiling. GET /v1/models is public (200 without a key), so key
+// validation probes GET /v1/usage, which 401s for missing/invalid keys. The
+// public roster also lists paid models; Synap402Provider pins the sole free
+// id `qwen3-coder-30b` (131,072-token context). No migration seed; the signed
+// catalog controls visibility. Source: https://synap402.com/free (#2488).
+register(new Synap402Provider());
 
 // NavyAI — OpenAI-compatible unified API (api.navy/v1). Free key from the
 // Discord-backed dashboard; the free plan is 150K tokens/day and 20 RPM.

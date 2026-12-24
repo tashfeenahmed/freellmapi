@@ -250,6 +250,14 @@ export type Platform =
   // Requesty — OpenAI-compatible router with no-card free models/credits.
   // Catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'requesty'
+  // Synap402 — OpenAI-compatible gateway (synap402.com/v1). Ongoing no-card
+  // free tier: 100K tokens / 50 requests on day one, then 30K tokens / 25
+  // requests per UTC day; 10 RPM per key and 4,096 output tokens per request.
+  // Only `qwen3-coder-30b` is free; the public /v1/models also lists paid
+  // models, so the adapter pins the free id. Google/email sign-in with one
+  // allowance per account and network address. /v1/models is public, so key
+  // validation probes /v1/usage. Hosted-catalog row only.
+  | 'synap402'
   // NavyAI — OpenAI-compatible unified API. Free plan is 150K tokens/day and
   // 20 RPM; catalog rows live in the Oracle catalog (premium now, free after 30 days).
   | 'navy'

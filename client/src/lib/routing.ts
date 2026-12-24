@@ -508,6 +508,7 @@ export const platformColors: Record<string, string> = {
   ainative:    '#22c55e',
   aion:         '#6366f1',
   requesty:    '#10b981',
+  synap402:    '#0f766e',
   navy:         '#1d4ed8',
   nara:         '#2563eb',
   sealion:     '#0ea5e9',
