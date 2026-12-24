@@ -115,8 +115,13 @@ describe('scoring: intelligence_rank is visible on the axis (#673)', () => {
     }
   });
 
-  it('an unrecognized size label still scores below every real tier', () => {
-    expect(intelligenceComposite('', 1)).toBeLessThan(intelligenceComposite('Small', 1000));
+  it('an unrecognized size label is no opinion, so it scores as Medium (#2593)', () => {
+    for (const label of ['', 'Gateway', 'Community', '120B MoE', '27B']) {
+      expect(intelligenceComposite(label, 5), label).toBe(intelligenceComposite('Medium', 5));
+    }
+    for (const label of ['8B', '1.7B', '70M']) {
+      expect(intelligenceComposite(label, 5), label).toBe(intelligenceComposite('Small', 5));
+    }
   });
 });
 
