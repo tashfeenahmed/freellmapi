@@ -158,6 +158,76 @@ describe('OpenAICompatProvider', () => {
       expect(captured.messages[0].partial).toBe(true);
     });
   });
+  describe('Nous `tags` request identity (#2598)', () => {
+    /** The request body the adapter sent, parsed. */
+    function captureBody(): { body: () => Record<string, unknown> } {
+      let captured: Record<string, unknown> | null = null;
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        captured = JSON.parse((init as RequestInit).body as string) as Record<string, unknown>;
+        return {
+          ok: true,
+          json: () => Promise.resolve({
+            id: 'test-id',
+            object: 'chat.completion',
+            created: 123,
+            model: 'test-model',
+            choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }],
+            usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+          }),
+        } as unknown as Response;
+      });
+      return { body: () => captured ?? {} };
+    }
+    const custom = (baseUrl: string) => new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl });
+    const nous = 'https://inference-api.nousresearch.com/v1';
+    const model = 'upstage/solar-mini-4-5:free';
+
+    it('sends one `user=<tag>` entry in `tags` to a Nous endpoint', async () => {
+      const captured = captureBody();
+      await custom(nous).chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body().tags).toEqual(['user=freellmapi']);
+    });
+
+    it('takes the tag from NOUS_USER_TAG when set', async () => {
+      vi.stubEnv('NOUS_USER_TAG', 'someone');
+      try {
+        const captured = captureBody();
+        await custom(nous).chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+        expect(captured.body().tags).toEqual(['user=someone']);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('also tags the streaming path, which builds its own body', async () => {
+      const bodies: Record<string, unknown>[] = [];
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        bodies.push(JSON.parse((init as RequestInit).body as string) as Record<string, unknown>);
+        return sseResponse(['data: [DONE]\n\n']);
+      });
+      await collect(custom(nous).streamChatCompletion('k', [{ role: 'user', content: 'hi' }], model));
+      expect(bodies[0].tags).toEqual(['user=freellmapi']);
+    });
+
+    it('sends no `tags` to any other host, including a look-alike', async () => {
+      const captured = captureBody();
+      await custom('http://127.0.0.1:11434/v1').chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body()).not.toHaveProperty('tags');
+
+      await custom('https://nousresearch.com.example.com/v1')
+        .chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body()).not.toHaveProperty('tags');
+    });
+
+    it('tags by host, not by platform name', async () => {
+      const captured = captureBody();
+      const groq = new OpenAICompatProvider({ platform: 'groq', name: 'Groq', baseUrl: nous });
+      await groq.chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      // There is no `nous` platform, so the host is the only discriminator.
+      expect(captured.body().tags).toEqual(['user=freellmapi']);
+    });
+  });
+
 
   it('uses a 60s chat timeout by default for OpenAI-compatible providers (#530)', async () => {
     const delays: number[] = [];
@@ -1724,5 +1794,48 @@ describe('max_completion_tokens remapping for reasoning models (#2056)', () => {
     expect(bodies[1].max_completion_tokens).toBe(500);
     expect(bodies[1]).not.toHaveProperty('max_tokens');
     expect(bodies[1].tool_choice).toBe('required');
+  });
+});
+
+// #2598: Nous puts its reason at the body's top level, not under `error`. The
+// adapter read only error.message/detail/title, so every Nous request-shape
+// rejection surfaced as "Bad Request" and the string naming the fix
+// ("additional info: missing tags") never reached the operator or the logs.
+describe('upstream error text for a top-level message body (#2598)', () => {
+  const provider = () => new OpenAICompatProvider({ platform: 'custom', name: 'Nous', baseUrl: 'https://inference-api.nousresearch.com/v1' });
+  const messages = [{ role: 'user' as const, content: 'hi' }];
+
+  it('non-stream: keeps a top-level message instead of collapsing to the status text', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({
+        status: 400,
+        message: 'This request is not valid. Check the request parameters. Additional info: missing tags',
+      }),
+    } as unknown as Response);
+
+    await expect(provider().chatCompletion('key', messages, 'upstage/solar-mini-4-5:free'))
+      .rejects.toThrow('Additional info: missing tags');
+  });
+
+  it('stream: keeps a top-level message on the streaming path too', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({ status: 400, message: 'Additional info: missing tags' }),
+    } as unknown as Response);
+
+    const drain = async () => {
+      for await (const _ of provider().streamChatCompletion('key', messages, 'upstage/solar-mini-4-5:free')) { /* drain */ }
+    };
+    await expect(drain()).rejects.toThrow('Additional info: missing tags');
+  });
+
+  it('still prefers error.message when a body has both shapes', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({ message: 'outer', error: { message: 'inner is the OpenAI field' } }),
+    } as unknown as Response);
+
+    await expect(provider().chatCompletion('key', messages, 'm')).rejects.toThrow('inner is the OpenAI field');
   });
 });
