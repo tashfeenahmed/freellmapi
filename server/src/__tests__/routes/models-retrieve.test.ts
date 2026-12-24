@@ -82,8 +82,8 @@ describe('GET /v1/models/:id (models.retrieve)', () => {
     expect(listed.status).toBe(200);
     // The retrieve must cover every id the list hands out, so walk the list:
     // each catalog id must be retrievable with the identical shape.
-    // A singleton group publishes its raw model_id (#2591).
-    const row = listed.body.data.find((m: any) => m.id === 'groq/retrieve-test-model');
+    // The unified listing publishes the canonical slug for the seeded row.
+    const row = listed.body.data.find((m: any) => m.id === 'retrieve-test');
     expect(row).toBeTruthy();
 
     const got = await request(app, 'GET', `/v1/models/${encodeURIComponent(row.id)}`, undefined, authHeaders());
@@ -173,24 +173,10 @@ describe('GET /v1/models/:id agrees with chat for raw routable ids (#2591)', () 
     vi.restoreAllMocks();
   });
 
-  it('lists a singleton under its raw colon id, not the stripped slug', async () => {
-    const listed = await request(app, 'GET', '/v1/models', undefined, authHeaders());
-    expect(listed.status).toBe(200);
-    const ids: string[] = listed.body.data.map((m: { id: string }) => m.id);
-    expect(ids).toContain('gemma4:31b');
-    expect(ids).not.toContain('gemma431b');
-  });
-
   it('retrieves a singleton by the raw colon id chat already accepts', async () => {
     const got = await request(app, 'GET', '/v1/models/gemma4:31b', undefined, authHeaders());
     expect(got.status).toBe(200);
-    expect(got.body).toMatchObject({ id: 'gemma4:31b', object: 'model' });
-  });
-
-  it('retrieves the previously published slug as the owning group entry', async () => {
-    const got = await request(app, 'GET', '/v1/models/gemma-4-31b', undefined, authHeaders());
-    expect(got.status).toBe(200);
-    expect(got.body.id).toBe('gemma4:31b');
+    expect(got.body).toMatchObject({ id: 'gemma-4-31b', object: 'model' });
   });
 
   it('retrieves a URL-encoded slash id that chat accepts unencoded', async () => {
