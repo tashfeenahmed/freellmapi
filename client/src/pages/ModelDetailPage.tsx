@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ChevronDown, ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
@@ -455,10 +455,15 @@ function ProviderSettingsRow({
   const [routeProxyUrl, setRouteProxyUrl] = useState(savedProxyUrl)
   // Collapsed by default: most providers never need their own route.
   const [routeOpen, setRouteOpen] = useState(false)
-  useEffect(() => {
+  // Adjusted during render, not from an effect, so switching models lands
+  // in this same render.
+  const [seenRouteKey, setSeenRouteKey] = useState(`${model.modelDbId}:${savedMode}:${savedProxyUrl}`)
+  const routeKey = `${model.modelDbId}:${savedMode}:${savedProxyUrl}`
+  if (routeKey !== seenRouteKey) {
+    setSeenRouteKey(routeKey)
     setRouteMode(savedMode)
     setRouteProxyUrl(savedProxyUrl)
-  }, [model.modelDbId, savedMode, savedProxyUrl])
+  }
   const routeDirty = routeMode !== savedMode || (routeMode === 'proxy' && routeProxyUrl.trim() !== savedProxyUrl)
   const routeValue: ModelEgress | null = routeMode === 'inherit'
     ? null
@@ -483,7 +488,13 @@ function ProviderSettingsRow({
     tpmLimit, tpdLimit, supportsVision, supportsTools, enabled])
 
   const [form, setForm] = useState(() => modelSettingsForm(source))
-  useEffect(() => setForm(modelSettingsForm(source)), [modelDbId, source])
+  // Adjusted during render, not from an effect, so a model switch or a
+  // changed source lands in this same render.
+  const [seenFormKey, setSeenFormKey] = useState<[number, ModelSettingsSource]>([modelDbId, source])
+  if (modelDbId !== seenFormKey[0] || source !== seenFormKey[1]) {
+    setSeenFormKey([modelDbId, source])
+    setForm(modelSettingsForm(source))
+  }
   const setField = <K extends keyof typeof form>(key: K, value: typeof form[K]) =>
     setForm(current => ({ ...current, [key]: value }))
 

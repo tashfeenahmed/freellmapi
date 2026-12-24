@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label'
 import { X } from 'lucide-react'
 import type { ApiKey } from '../../../../shared/types'
 import { useI18n } from '@/i18n'
-import { PLATFORMS, SpecialistKeyHelp } from './shared'
+import { SpecialistKeyHelp } from './shared'
+import { PLATFORMS } from './shared-data'
 import { GroupLabelField } from './group-label-field'
 import { capUsage } from './cap-usage'
-import { ReauthDialog, needsReauth, reauthHeaders } from './reauth-dialog'
+import { ReauthDialog } from './reauth-dialog'
+import { needsReauth, reauthHeaders } from '@/lib/reauth'
 
 type UpdateBody = {
   label?: string

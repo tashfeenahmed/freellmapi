@@ -20,10 +20,6 @@ const surfaces: Record<string, string> = {
   reasonix: 'CLI / Desktop', openclaw: 'Agent', hermes: 'Agent', dyad: 'Desktop',
 }
 
-export function desktopAgentBridge() {
-  return (window as Window & { __FREEAPI_AGENT_SETUP__?: AgentSetupBridge }).__FREEAPI_AGENT_SETUP__
-}
-
 function GatewayKey({ command }: { command?: string }) {
   const { t } = useI18n()
   const [show, setShow] = useState(false)

@@ -155,10 +155,14 @@ export default function FallbackPage() {
   // Staged edits are DISCARDED when the active chain changes, not just hidden
   // (#1047): merely masking them meant switching A→B→A resurrected A's stale
   // unsaved rows over freshly fetched data, with only a refresh clearing them.
-  useEffect(() => {
+  // Adjusted during render, not from an effect, so the switch takes effect
+  // in this same render.
+  const [seenActiveProfileId, setSeenActiveProfileId] = useState(activeProfileId)
+  if (activeProfileId !== seenActiveProfileId) {
+    setSeenActiveProfileId(activeProfileId)
     setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
     setBulkUndo(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
-  }, [activeProfileId])
+  }
 
   const localEntries = staged && staged.profileId === activeProfileId ? staged.entries : null
   const setLocalEntries = (entries: FallbackEntry[] | null) =>

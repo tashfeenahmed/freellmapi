@@ -5,11 +5,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 // duration of the exit animation).
 export function FloatingBar({ show, children }: { show: boolean; children: ReactNode }) {
   const [render, setRender] = useState(show)
+  // Adjust state during render (react.dev/learn/you-might-not-need-an-effect)
+  // instead of setting it synchronously from an effect: `show` becoming true
+  // must take effect in this same render, not one render later.
+  if (show && !render) setRender(true)
   useEffect(() => {
-    if (show) {
-      setRender(true)
-      return
-    }
+    if (show) return
     const t = setTimeout(() => setRender(false), 300) // match animation duration
     return () => clearTimeout(t)
   }, [show])

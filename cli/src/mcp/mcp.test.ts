@@ -277,7 +277,7 @@ describe('providers and tests', () => {
     router.providers = { google: provider() };
     const { data } = await connect({ apiKey: KEY }).call('suggest_providers');
     expect(data.providers.filter((entry: any) => entry.has_key).map((entry: any) => entry.platform)).toEqual(['google']);
-    const dashboard = fs.readFileSync(fileURLToPath(new URL('../../../client/src/components/keys/shared.tsx', import.meta.url)), 'utf8');
+    const dashboard = fs.readFileSync(fileURLToPath(new URL('../../../client/src/components/keys/shared-data.ts', import.meta.url)), 'utf8');
     for (const { platform, url } of SUGGESTED_PROVIDERS) {
       expect(dashboard).toMatch(new RegExp(`value: '${platform}', label: '[^']+', url: '${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
     }
