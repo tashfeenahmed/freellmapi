@@ -35,6 +35,7 @@
 
 import { inspect } from 'node:util';
 import { getDb } from '../db/index.js';
+import { getClientContext } from './client-context.js';
 import { redactSecrets } from './log-redaction.js';
 import type { Db } from '../db/types.js';
 
@@ -227,7 +228,7 @@ export function recordLogEntry(options: RecordLogOptions): ServerLogEntry | null
   if (model) entry.model = model;
   const event = trimField(options.event);
   if (event) entry.event = event;
-  const requestId = trimField(options.requestId);
+  const requestId = trimField(options.requestId ?? getClientContext().requestId);
   if (requestId) entry.requestId = requestId;
 
   push(entry);
