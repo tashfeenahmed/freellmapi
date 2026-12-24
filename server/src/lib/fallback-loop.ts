@@ -1609,13 +1609,13 @@ function classifyRoutingDiagLine(line: string): RoutingDiagClass {
   if (l.includes('< estimated')) return 'too_large';
   const monthlyReasons = l.match(/key\(s\) — (.*)$/)?.[1];
   if (monthlyReasons?.split(', ').every(reason => /^monthly-budget-cap:\d+$/.test(reason))) return 'monthly_budget';
-  // A model with one key that cannot serve it (scope, other endpoint) and one
+  // A model with one key that cannot serve it (for example, no provider for its address) and one
   // that is only cooling down still has capacity that recovers by itself:
-  // time-bound, not config. Without this, "custom-key-mismatch:1, cooldown:1"
+  // time-bound, not config. Without this, "no-resolved-provider:1, cooldown:1"
   // read as config, and an image request whose only vision model was
   // rate-limited came back as no_vision_model (#2061).
   if (monthlyReasons?.split(', ').some(reason => TIME_BOUND_REASON.test(reason) && !reason.startsWith('monthly-budget-cap'))) return 'time_bound';
-  if (/no provider registered|no enabled\+healthy key|no usable key|decrypt-error|no-resolved-provider|custom-key-mismatch/.test(l)) return 'config';
+  if (/no provider registered|no enabled\+healthy key|no usable key|decrypt-error|no-resolved-provider/.test(l)) return 'config';
   if (TIME_BOUND_REASON.test(l)) return 'time_bound';
   return 'other';
 }

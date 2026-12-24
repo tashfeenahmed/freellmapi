@@ -392,7 +392,7 @@ describe('routingExhaustionBody (router gave up before any upstream was tried)',
       message: 'All vision-capable models are rate-limited or unavailable for this image request.',
       status: 429,
       diagnostics: [
-        'custom/fake-vision: 2 key(s) — custom-key-mismatch:1, cooldown:1',
+        'custom/fake-vision: 2 key(s) — no-resolved-provider:1, cooldown:1',
         'custom/fake-text: no vision support',
       ],
     });
@@ -407,7 +407,7 @@ describe('routingExhaustionBody (router gave up before any upstream was tried)',
       diagnostics: [
         'custom/fake-text: no vision support',
         'groq/llama-3.3-70b: no vision support',
-        'custom/fake-vision: 1 key(s) — custom-key-mismatch:1',
+        'custom/fake-vision: 1 key(s) — no-resolved-provider:1',
         '40 model(s) skipped: no enabled+healthy key for platform (google, zhipu)',
       ],
     });
