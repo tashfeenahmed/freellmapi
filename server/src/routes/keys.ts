@@ -47,7 +47,7 @@ export const keysRouter = Router();
 // Providers whose free signup/key creation is unavailable keep their adapter
 // and catalog models so existing keys continue working. The setup
 // checklist stops suggesting them to anyone who has no key yet; the dashboard
-// pickers hide them through `hidden` in client/src/components/keys/shared.tsx.
+// pickers hide them through `hidden` in client/src/components/keys/shared-data.ts.
 // ACLIDE: its dashboard has returned 500 since mid-October, so new users
 // cannot create a key (#1565, #1768). The API still serves existing keys.
 // Waterfall: users report being unable to create new keys (#1768). A working

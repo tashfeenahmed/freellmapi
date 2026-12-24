@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 
@@ -38,10 +39,15 @@ export function useRecentAgents() {
     queryFn: () => apiFetch('/api/analytics/by-client?range=30d'),
   })
   // "Seen recently" means traffic within the last 7 days, not merely any row
-  // in the fetched 30-day window.
-  const seenCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-  const seen = new Map(byClient
-    .filter(row => row.lastSeenAt && Date.parse(row.lastSeenAt) >= seenCutoff)
-    .map(row => [row.clientAgent, row]))
+  // in the fetched 30-day window. The render-timing-dependent boundary here
+  // is harmless (a soft "recently seen" badge), so it's not worth threading
+  // `now` through props just to satisfy the purity rule.
+  const seen = useMemo(() => {
+    // eslint-disable-next-line react-hooks/purity
+    const seenCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
+    return new Map(byClient
+      .filter(row => row.lastSeenAt && Date.parse(row.lastSeenAt) >= seenCutoff)
+      .map(row => [row.clientAgent, row]))
+  }, [byClient])
   return (id: string) => seen.get(analyticsIds[id] ?? id)
 }

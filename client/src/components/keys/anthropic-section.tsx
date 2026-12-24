@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -42,7 +42,13 @@ export function AnthropicSection() {
 
   const [draft, setDraft] = useState<AnthropicMap | null>(null)
   const savedMap = mapData?.map
-  useEffect(() => { if (savedMap) setDraft(savedMap) }, [savedMap])
+  // Adjust state during render instead of from an effect, so a freshly
+  // loaded/changed savedMap reaches draft in this render, not one later.
+  const [seenSavedMap, setSeenSavedMap] = useState(savedMap)
+  if (savedMap !== seenSavedMap) {
+    setSeenSavedMap(savedMap)
+    if (savedMap) setDraft(savedMap)
+  }
 
   const save = useMutation({
     mutationFn: (map: AnthropicMap) => apiFetch('/api/settings/anthropic-map', { method: 'PUT', body: JSON.stringify(map) }),

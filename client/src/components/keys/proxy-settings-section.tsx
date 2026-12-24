@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -9,12 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Globe } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '@/i18n'
-import { PLATFORMS, CUSTOM_GROUP } from './shared'
+import { PLATFORMS, CUSTOM_GROUP } from './shared-data'
 import type { ApiKey } from '../../../../shared/types'
 import type { ProxyMode } from '../../../../shared/types'
 import { proxyHost } from '@/lib/model-egress'
 import { providerLabel, type FallbackEntry } from '@/lib/routing'
-import { ReauthDialog, needsReauth, reauthHeaders } from './reauth-dialog'
+import { ReauthDialog } from './reauth-dialog'
+import { needsReauth, reauthHeaders } from '@/lib/reauth'
 
 interface ProxySettings {
   /** The proxy in effect, which may come from the environment or the OS. */
@@ -82,13 +83,17 @@ export function ProxySettingsSection() {
   })
 
   // Sync from server when the query refetches; keep the user's typed value
-  // in between (controlled input).
-  useEffect(() => {
+  // in between (controlled input). Adjusted during render, not from an
+  // effect, so a refetch reaches the inputs in this same render.
+  const proxyDataKey = data ? `${data.proxyUrl}\u0000${data.storedProxyUrl}\u0000${data.proxyMode}` : undefined
+  const [seenProxyDataKey, setSeenProxyDataKey] = useState(proxyDataKey)
+  if (proxyDataKey !== seenProxyDataKey) {
+    setSeenProxyDataKey(proxyDataKey)
     if (data) {
       setProxyUrl(storedUrl(data))
       setProxyMode(data.proxyMode)
     }
-  }, [data?.proxyUrl, data?.storedProxyUrl, data?.proxyMode])
+  }
 
   // A new proxy URL or mode needs the password again (the server answers 403):
   // the change is held here while the password dialog is open.

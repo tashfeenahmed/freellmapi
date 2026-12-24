@@ -741,6 +741,18 @@ export default function PlaygroundPage() {
   // Read a fusion SSE stream, updating the assistant message in place as panel
   // answers + the judge arrive (additive `_fusion` frames) and the final answer
   // streams as content deltas.
+  type FusionStreamChunk = {
+    _fusion?: {
+      event: 'panel' | 'judge'
+      platform: string
+      model: string
+      status?: FusionPanelEntry['status']
+      content?: string
+      error?: string
+    }
+    error?: { message?: string }
+    choices?: { delta?: { content?: string } }[]
+  }
   const streamFusion = async (
     stream: ReadableStream<Uint8Array>,
     baseMessages: ChatMessage[],
@@ -779,7 +791,7 @@ export default function PlaygroundPage() {
         if (!tl.startsWith('data:')) continue
         const d = tl.slice(5).trim()
         if (d === '[DONE]') continue
-        let obj: any
+        let obj: FusionStreamChunk
         try { obj = JSON.parse(d) } catch { continue }
         if (obj._fusion) {
           if (obj._fusion.event === 'panel') {
@@ -996,7 +1008,7 @@ export default function PlaygroundPage() {
           content: toMessageContent(m.content, toImageRefs(chatId, m.images)),
         })),
       ]
-      const body: any = {
+      const body: Record<string, unknown> = {
         messages: requestMessages(newMessages),
         // Only the knobs switched on in the settings rail: temperature, top_p
         // and max_tokens, spelled as /v1/chat/completions parses them. An
@@ -1104,15 +1116,15 @@ export default function PlaygroundPage() {
       }]
       setMessages(answered)
       await save(answered)
-    } catch (err: any) {
+    } catch (err) {
       // Clearing the chat (or leaving the page) aborts the stream on purpose —
       // that is not a failure to report, and the transcript it belonged to is
       // already gone.
-      if (err?.name === 'AbortError' || controller.signal.aborted) return
+      if ((err instanceof Error && err.name === 'AbortError') || controller.signal.aborted) return
       const failed: ChatMessage[] = [...newMessages, {
         role: 'assistant',
         isError: true,
-        content: err.message,
+        content: err instanceof Error ? err.message : String(err),
       }]
       setMessages(failed)
       await save(failed)

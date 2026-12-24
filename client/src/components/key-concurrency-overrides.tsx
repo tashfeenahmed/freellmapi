@@ -1,5 +1,5 @@
 import { useI18n } from '@/i18n'
-import { PLATFORMS } from '@/components/keys/shared'
+import { PLATFORMS } from '@/components/keys/shared-data'
 import { keyCapChoices, type RoutingData } from '@/lib/routing'
 
 const nameOf = (platform: string) => PLATFORMS.find(p => p.value === platform)?.label ?? platform

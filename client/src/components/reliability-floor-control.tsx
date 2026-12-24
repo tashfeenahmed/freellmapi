@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
@@ -27,9 +27,14 @@ export function ReliabilityFloorControl() {
   // The person is typing: a poll or another tab must not overwrite the draft.
   const [editing, setEditing] = useState(false)
   // Re-sync when the server value changes under us (poll, or another tab).
-  useEffect(() => {
+  // Adjusted during render, not from an effect, so the new value lands in
+  // this same render.
+  const [seenFloorKey, setSeenFloorKey] = useState(`${floor}:${editing}`)
+  const floorKey = `${floor}:${editing}`
+  if (floorKey !== seenFloorKey) {
+    setSeenFloorKey(floorKey)
     if (!editing) setText(floor == null ? '' : String(floor))
-  }, [floor, editing])
+  }
 
   const mutation = useMutation({
     mutationFn: (value: number | null) =>
