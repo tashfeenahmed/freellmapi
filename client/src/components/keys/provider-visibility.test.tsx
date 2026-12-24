@@ -84,4 +84,5 @@ it('omits Waterfall, ACLIDE and AINative from the add-model provider picker', as
   expect(options).not.toContain('waterfall')
   expect(options).not.toContain('aclide')
   expect(options).not.toContain('ainative')
+  expect(options).not.toContain('iteracompute')
 })
