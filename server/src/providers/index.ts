@@ -143,8 +143,8 @@ register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());
 register(new OnomeoProvider());
-// IteraCompute (#1649): free OpenAI-compatible gateway, one account-wide
-// monthly token allowance; no free credential probe (see adapter docs).
+// IteraCompute (#1649): keep the adapter registered for existing keys;
+// its former monthly free promotion is retired (#2619; see adapter docs).
 register(new IteraComputeProvider());
 register(new SerpSearchProvider());
 register(new BraveProvider());
