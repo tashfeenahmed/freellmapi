@@ -122,10 +122,58 @@ describe('groupRows', () => {
   });
 
   it('assigns deterministic, unique canonical ids (collisions get -2)', () => {
-    const rows = [row(1, 'a', 'm1', 'Model X'), row(2, 'b', 'm2', 'Model X!')];
+    // Two groups whose labels slug to the same token, each with mixed model_ids
+    // so neither can advertise a single raw id. The slug is then disambiguated.
+    const rows = [
+      row(1, 'a', 'm1a', 'Model X'), row(2, 'b', 'm1b', 'Model X'),
+      row(3, 'c', 'm2a', 'Model X!'), row(4, 'd', 'm2b', 'Model X!'),
+    ];
     const groups = groupRows(rows, NO_OVERRIDES);
     const ids = groups.map(g => g.canonicalId).sort();
     expect(ids).toEqual(['model-x', 'model-x-2']);
+  });
+});
+
+describe('single-distinct-id groups advertise the raw model_id (#2591)', () => {
+  it('preserves colon tags the router already accepts (Ollama-style ids)', () => {
+    const groups = groupRows([row(1, 'ollama', 'gemma4:31b', 'Gemma 4 31B (Ollama)', 22)], NO_OVERRIDES);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].canonicalId).toBe('gemma4:31b');
+    expect(groups[0].compatAliases).toContain('gemma-4-31b');
+    expect(resolveRequestedIdToMembers('gemma-4-31b', groups)).toEqual([1]);
+  });
+
+  it('preserves vendor/model ids the router already accepts', () => {
+    const groups = groupRows(
+      [row(1, 'openrouter', 'openai/gpt-oss-120b', 'GPT-OSS 120B', 6)],
+      NO_OVERRIDES,
+    );
+    expect(groups[0].canonicalId).toBe('openai/gpt-oss-120b');
+  });
+
+  it('uses the shared model_id when every member carries the same one', () => {
+    const groups = groupRows([
+      row(1, 'cerebras', 'gpt-oss-120b', 'GPT-OSS 120B', 3),
+      row(2, 'sambanova', 'gpt-oss-120b', 'GPT-OSS 120B (SambaNova)', 6),
+    ], NO_OVERRIDES);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].canonicalId).toBe('gpt-oss-120b');
+  });
+
+  it('still slugs a group that mixes distinct model_ids', () => {
+    const gptoss = groupRows(catalog(), NO_OVERRIDES).find(g => g.groupKey === 'gpt oss 120b')!;
+    expect(gptoss.members.map(m => m.model_id).sort()).toEqual([
+      '@cf/openai/gpt-oss-120b', 'gpt-oss-120b', 'gpt-oss-120b', 'gpt-oss:120b', 'openai/gpt-oss-120b',
+    ].sort());
+    expect(gptoss.canonicalId).toBe('gpt-oss-120b');
+  });
+
+  it('gives two slug-colliding singletons their own raw ids instead of -2 suffixes', () => {
+    const groups = groupRows(
+      [row(1, 'a', 'm1', 'Model X'), row(2, 'b', 'm2', 'Model X!')],
+      NO_OVERRIDES,
+    );
+    expect(groups.map(g => g.canonicalId).sort()).toEqual(['m1', 'm2']);
   });
 });
 
@@ -179,16 +227,19 @@ describe('slug / model_id collisions resolve as an ordered union', () => {
     ];
   }
 
-  it('puts the literally-requested model first and the slug sibling after', () => {
+  it('advertises each singleton under its raw model_id and keeps the old slug as a fallback selector', () => {
     const groups = groupRows(gemmaCatalog(), NO_OVERRIDES);
     const cf = groups.find(g => g.members.some(m => m.model_db_id === 121))!;
-    expect(cf.canonicalId).toBe('gemma-4-26b-a4b-it');
-    expect(groups.find(g => g.members.some(m => m.model_db_id === 139))!.groupKey)
-      .not.toBe(cf.groupKey);
+    const google = groups.find(g => g.members.some(m => m.model_db_id === 139))!;
+    expect(cf.canonicalId).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(google.canonicalId).toBe('gemma-4-26b-a4b-it');
+    expect(google.groupKey).not.toBe(cf.groupKey);
+    expect(cf.compatAliases).toContain('gemma-4-26b-a4b-it');
 
-    // Literal match (139) first; the slug-only match (121) stays reachable but
-    // can only serve once the literal one is exhausted.
+    // Literal match (139) first; Cloudflare stays reachable through the
+    // previously published slug, as a fallback (#651).
     expect(resolveRequestedIdToMembers('gemma-4-26b-a4b-it', groups)).toEqual([139, 121]);
+    expect(resolveRequestedIdToMembers('@cf/google/gemma-4-26b-a4b-it', groups)).toEqual([121]);
   });
 
   it('reports which members were reached only through a slug', () => {
@@ -199,6 +250,28 @@ describe('slug / model_id collisions resolve as an ordered union', () => {
       { modelDbId: 121, tier: 'slug' },
     ]);
     expect([...demotedMemberIds(tiered)]).toEqual([121]);
+  });
+
+  it('still unions a mixed-group slug with a coincidental literal model_id', () => {
+    // Two providers sharing a display name keep a slug; that slug is also
+    // Google's literal model_id in another group — the #651 ordered union.
+    const rows = [
+      row(121, 'cloudflare', '@cf/google/gemma-4-26b-a4b-it', 'Gemma 4 26B-A4B it (CF)', 22),
+      row(122, 'other', 'gemma-4-26b-a4b-it-alt', 'Gemma 4 26B-A4B it (Other)', 22),
+      row(139, 'google', 'gemma-4-26b-a4b-it', 'Gemma 4 26B IT', 20),
+    ];
+    const groups = groupRows(rows, NO_OVERRIDES);
+    const mixed = groups.find(g => g.members.some(m => m.model_db_id === 121))!;
+    expect(mixed.canonicalId).toBe('gemma-4-26b-a4b-it');
+    expect(mixed.members.map(m => m.model_db_id).sort()).toEqual([121, 122]);
+
+    const tiered = resolveRequestedIdToTieredMembers('gemma-4-26b-a4b-it', groups)!;
+    expect(tiered).toEqual([
+      { modelDbId: 139, tier: 'literal' },
+      { modelDbId: 121, tier: 'slug' },
+      { modelDbId: 122, tier: 'slug' },
+    ]);
+    expect([...demotedMemberIds(tiered)].sort()).toEqual([121, 122]);
   });
 
   it('still resolves the Cloudflare row by its own literal id, alone', () => {
@@ -228,15 +301,16 @@ describe('slug / model_id collisions resolve as an ordered union', () => {
   });
 
   it('treats a user-merged group as a first-class match, not a fallback', () => {
-    // The user asserted this name themselves, so a slug match on it ranks with
-    // the literal ones rather than behind them.
+    // The user asserted this grouping themselves, so a match on a member id
+    // ranks as literal for every member of the group they built.
     const rows = gemmaCatalog();
     const merged: UnifyOverrides = {
-      merges: [{ into: 'Gemma 4 26B-A4B it', keys: ['cloudflare:@cf/google/gemma-4-26b-a4b-it'] }],
+      merges: [{ into: 'Gemma 4 26B IT', keys: ['cloudflare:@cf/google/gemma-4-26b-a4b-it'] }],
       splits: [],
     };
     const groups = groupRows(rows, merged);
     const tiered = resolveRequestedIdToTieredMembers('gemma-4-26b-a4b-it', groups)!;
+    expect(tiered.map(t => t.modelDbId).sort()).toEqual([121, 139]);
     expect(tiered.every(t => t.tier === 'literal')).toBe(true);
   });
 

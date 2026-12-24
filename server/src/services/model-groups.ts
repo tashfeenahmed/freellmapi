@@ -246,17 +246,56 @@ function tokenSourceForRow(row: GroupableRow, ov: UnifyOverrides): { token: stri
   return { token: base, userDefined: false };
 }
 
+function distinctMemberModelIds(g: ModelGroup): string[] {
+  return [...new Set(g.members.map(m => m.model_id).filter(id => id.length > 0))];
+}
+
+function nextUniqueSlug(base: string, used: Set<string>): string {
+  let cand = base;
+  let n = 2;
+  while (used.has(cand)) cand = `${base}-${n++}`;
+  used.add(cand);
+  return cand;
+}
+
 // Assign a unique canonicalId to each group. Deterministic: groups sorted by
 // groupKey, slug collisions disambiguated with "-2", "-3", …
+//
+// A group that has a single distinct `model_id` (the usual singleton, or
+// several providers serving the exact same id) advertises that raw id rather
+// than a slug of the display name. Slugification strips `:` and `/`, which
+// hid the ids `/v1/chat/completions` already dispatches on (Ollama `name:tag`,
+// OpenRouter `vendor/model`) and made models.retrieve 404 for them (#2591).
+// Mixed-id groups still slug, so one listed entry keeps representing the set.
 function assignCanonicalIds(groups: ModelGroup[]): void {
   const used = new Set<string>();
-  for (const g of [...groups].sort((a, b) => a.groupKey.localeCompare(b.groupKey))) {
-    const base = slugifyGroupLabel(g.groupLabel);
-    let cand = base;
-    let n = 2;
-    while (used.has(cand)) cand = `${base}-${n++}`;
-    used.add(cand);
-    g.canonicalId = cand;
+  const ordered = [...groups].sort((a, b) => a.groupKey.localeCompare(b.groupKey));
+  const singleId: ModelGroup[] = [];
+  const mixed: ModelGroup[] = [];
+  for (const g of ordered) {
+    (distinctMemberModelIds(g).length === 1 ? singleId : mixed).push(g);
+  }
+
+  // Mixed-id groups keep a stable slug so a split-out singleton whose raw
+  // model_id happens to equal that slug cannot steal the published group id.
+  for (const g of mixed) {
+    g.canonicalId = nextUniqueSlug(slugifyGroupLabel(g.groupLabel), used);
+  }
+
+  for (const g of singleId) {
+    const raw = distinctMemberModelIds(g)[0];
+    const slug = slugifyGroupLabel(g.groupLabel);
+    if (raw && !used.has(raw)) {
+      used.add(raw);
+      g.canonicalId = raw;
+      // Keep the previously published slug as a selector so saved fusion
+      // configs, pickers, and chat requests that still send it keep resolving.
+      if (slug && slug !== raw) {
+        g.compatAliases = [...new Set([...(g.compatAliases ?? []), slug])];
+      }
+      continue;
+    }
+    g.canonicalId = nextUniqueSlug(slug, used);
   }
 }
 

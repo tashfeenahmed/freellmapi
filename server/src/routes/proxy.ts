@@ -409,11 +409,13 @@ proxyRouter.get('/codex/models', (req, res) => {
 // Without it, `client.models.retrieve(id)` and every gateway that validates a
 // model id before routing (LiteLLM proxy config checks, OpenAI Agents SDK
 // model caps, eval harnesses) answers 404 even though chat completions for
-// the same id work fine. Served from the SAME builder as the list, so what a
-// client lists is byte-for-byte what it retrieves; unknown ids get OpenAI's
-// error shape (type: invalid_request_error). The id may itself contain
-// slashes (openrouter-style ids): the wildcard capture rejoins them, and a
-// URL-encoded %2F arrives decoded through Express's plain :id capture.
+// the same id work fine. Listed ids return the listed entry byte-for-byte;
+// a routable member id / platform pin / compat alias falls back to the
+// owning group's listed entry so retrieve agrees with chat (#2591). Unknown
+// ids get OpenAI's error shape (type: invalid_request_error). The id may
+// itself contain slashes (openrouter-style ids): the wildcard capture
+// rejoins them, and a URL-encoded %2F arrives decoded through Express's
+// plain :id capture.
 const MODEL_RETRIEVE_MAX_ID_LEN = 300;
 proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
@@ -428,7 +430,7 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
     });
     return;
   }
-  const entry = buildCatalogEntries().find(m => m.id === id);
+  const entry = findCatalogEntryForRetrieve(id);
   if (!entry) {
     res.status(404).json({
       error: { message: `Model not found: ${id}`, type: 'invalid_request_error', code: 'model_not_found', param: 'id' },
@@ -437,6 +439,45 @@ proxyRouter.get(['/models/:id', '/models/*rest'], (req: Request, res: Response) 
   }
   res.json({ ...entry, object: 'model' });
 });
+
+function maybeDecodeModelId(id: string): string | null {
+  if (!/%[0-9A-Fa-f]{2}/.test(id)) return null;
+  try {
+    const decoded = decodeURIComponent(id);
+    return decoded !== id ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * models.retrieve: the listed id first (byte-for-byte with GET /v1/models),
+ * then the same selectors chat completions already dispatch on — a member's
+ * raw `model_id`, `platform:model_id`, a qualified member id, or a group's
+ * compatibility alias. A match returns the owning group's listed entry so
+ * retrieve and chat agree on every routable id (#2591).
+ */
+function findCatalogEntryForRetrieve(id: string): Record<string, unknown> | undefined {
+  const entries = buildCatalogEntries();
+  const decoded = maybeDecodeModelId(id);
+  return lookupCatalogEntry(entries, id)
+    ?? (decoded ? lookupCatalogEntry(entries, decoded) : undefined);
+}
+
+function lookupCatalogEntry(
+  entries: Array<Record<string, unknown>>,
+  id: string,
+): Record<string, unknown> | undefined {
+  const exact = entries.find(m => m.id === id);
+  if (exact) return exact;
+
+  const groups = getModelGroups();
+  const resolved = resolveRequestedIdForDispatch(id, groups);
+  if (!resolved) return undefined;
+  const owner = groups.find(g => g.members.some(m => m.model_db_id === resolved.memberDbIds[0]));
+  if (!owner) return undefined;
+  return entries.find(m => m.id === owner.canonicalId);
+}
 
 // The whole OpenAI-shaped /v1/models body, as one array of entries: the two
 // router entries (`auto`, `fusion`), the Claude-family discovery aliases (#880),

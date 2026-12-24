@@ -82,8 +82,8 @@ describe('GET /v1/models/:id (models.retrieve)', () => {
     expect(listed.status).toBe(200);
     // The retrieve must cover every id the list hands out, so walk the list:
     // each catalog id must be retrievable with the identical shape.
-    // The unified listing publishes the canonical slug for the seeded row.
-    const row = listed.body.data.find((m: any) => m.id === 'retrieve-test');
+    // A singleton group publishes its raw model_id (#2591).
+    const row = listed.body.data.find((m: any) => m.id === 'groq/retrieve-test-model');
     expect(row).toBeTruthy();
 
     const got = await request(app, 'GET', `/v1/models/${encodeURIComponent(row.id)}`, undefined, authHeaders());
@@ -126,5 +126,113 @@ describe('GET /v1/models/:id (models.retrieve)', () => {
     const res = await request(app, 'GET', '/v1/models', undefined, authHeaders());
     expect(res.status).toBe(200);
     expect(res.body.object).toBe('list');
+  });
+});
+
+function insertModel(platform: string, modelId: string, displayName: string) {
+  getDb().prepare(`
+    INSERT INTO models (
+      platform, model_id, display_name, intelligence_rank, speed_rank, size_label,
+      rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget,
+      context_window, enabled, supports_vision, supports_tools
+    )
+    VALUES (?, ?, ?, 5, 5, 'Medium', NULL, NULL, NULL, NULL, '', 8192, 1, 0, 1)
+  `).run(platform, modelId, displayName);
+}
+
+describe('GET /v1/models/:id agrees with chat for raw routable ids (#2591)', () => {
+  let app: Express;
+
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = '0'.repeat(64);
+  });
+
+  beforeEach(async () => {
+    initDb(':memory:');
+    app = createApp();
+    dashToken = mintDashboardToken();
+    const db = getDb();
+    db.prepare('DELETE FROM api_keys').run();
+    db.prepare('DELETE FROM profile_models').run();
+    db.prepare('DELETE FROM fallback_config').run();
+    db.prepare('DELETE FROM models').run();
+    const addKey = await request(app, 'POST', '/api/keys', {
+      platform: 'groq',
+      key: 'gsk_retrieve_raw_ids',
+      label: 'retrieve-raw',
+    });
+    expect(addKey.status).toBe(201);
+    insertModel('ollama', 'gemma4:31b', 'Gemma 4 31B (Ollama)');
+    insertModel('ollama', 'gpt-oss:120b', 'GPT-OSS 120B (Ollama)');
+    insertModel('groq', 'openai/gpt-oss-120b', 'GPT-OSS 120B (Groq)');
+    insertModel('nvidia', 'nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron-3 Ultra 550B (NV)');
+    insertModel('electronhub', 'nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra (ElectronHub)');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('lists a singleton under its raw colon id, not the stripped slug', async () => {
+    const listed = await request(app, 'GET', '/v1/models', undefined, authHeaders());
+    expect(listed.status).toBe(200);
+    const ids: string[] = listed.body.data.map((m: { id: string }) => m.id);
+    expect(ids).toContain('gemma4:31b');
+    expect(ids).not.toContain('gemma431b');
+  });
+
+  it('retrieves a singleton by the raw colon id chat already accepts', async () => {
+    const got = await request(app, 'GET', '/v1/models/gemma4:31b', undefined, authHeaders());
+    expect(got.status).toBe(200);
+    expect(got.body).toMatchObject({ id: 'gemma4:31b', object: 'model' });
+  });
+
+  it('retrieves the previously published slug as the owning group entry', async () => {
+    const got = await request(app, 'GET', '/v1/models/gemma-4-31b', undefined, authHeaders());
+    expect(got.status).toBe(200);
+    expect(got.body.id).toBe('gemma4:31b');
+  });
+
+  it('retrieves a URL-encoded slash id that chat accepts unencoded', async () => {
+    const encoded = await request(
+      app, 'GET', '/v1/models/openai%2Fgpt-oss-120b', undefined, authHeaders(),
+    );
+    expect(encoded.status).toBe(200);
+    expect(encoded.body.object).toBe('model');
+    expect(encoded.body.id).toBe('gpt-oss-120b');
+  });
+
+  it('retrieves an unencoded slash path via the wildcard capture', async () => {
+    const raw = await request(
+      app, 'GET', '/v1/models/openai/gpt-oss-120b', undefined, authHeaders(),
+    );
+    expect(raw.status).toBe(200);
+    expect(raw.body.id).toBe('gpt-oss-120b');
+  });
+
+  it('retrieves a member of a multi-platform group as the owning group entry', async () => {
+    const listed = await request(app, 'GET', '/v1/models', undefined, authHeaders());
+    const group = listed.body.data.find((m: { id: string }) => m.id === 'gpt-oss-120b');
+    expect(group).toBeTruthy();
+
+    const byColon = await request(app, 'GET', '/v1/models/gpt-oss:120b', undefined, authHeaders());
+    expect(byColon.status).toBe(200);
+    expect(byColon.body.id).toBe('gpt-oss-120b');
+    expect(byColon.body.name).toBe(group.name);
+    expect(byColon.body.owned_by).toBe(group.owned_by);
+  });
+
+  it('retrieves a platform:model_id pin as the owning group entry', async () => {
+    const got = await request(
+      app, 'GET', '/v1/models/groq:openai/gpt-oss-120b', undefined, authHeaders(),
+    );
+    expect(got.status).toBe(200);
+    expect(got.body.id).toBe('gpt-oss-120b');
+  });
+
+  it('retrieves a curated compat alias as the owning group entry', async () => {
+    const got = await request(app, 'GET', '/v1/models/nemotron-3-ultra', undefined, authHeaders());
+    expect(got.status).toBe(200);
+    expect(got.body.id).toBe('nemotron-3-ultra-550b-a55b');
   });
 });
