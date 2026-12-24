@@ -116,6 +116,7 @@ export type Platform =
   | 'sttai'
   | 'meldport'
   | '60db'
+  | 'genmagic'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
   | 'typecast'
