@@ -1796,3 +1796,46 @@ describe('max_completion_tokens remapping for reasoning models (#2056)', () => {
     expect(bodies[1].tool_choice).toBe('required');
   });
 });
+
+// #2598: Nous puts its reason at the body's top level, not under `error`. The
+// adapter read only error.message/detail/title, so every Nous request-shape
+// rejection surfaced as "Bad Request" and the string naming the fix
+// ("additional info: missing tags") never reached the operator or the logs.
+describe('upstream error text for a top-level message body (#2598)', () => {
+  const provider = () => new OpenAICompatProvider({ platform: 'custom', name: 'Nous', baseUrl: 'https://inference-api.nousresearch.com/v1' });
+  const messages = [{ role: 'user' as const, content: 'hi' }];
+
+  it('non-stream: keeps a top-level message instead of collapsing to the status text', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({
+        status: 400,
+        message: 'This request is not valid. Check the request parameters. Additional info: missing tags',
+      }),
+    } as unknown as Response);
+
+    await expect(provider().chatCompletion('key', messages, 'upstage/solar-mini-4-5:free'))
+      .rejects.toThrow('Additional info: missing tags');
+  });
+
+  it('stream: keeps a top-level message on the streaming path too', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({ status: 400, message: 'Additional info: missing tags' }),
+    } as unknown as Response);
+
+    const drain = async () => {
+      for await (const _ of provider().streamChatCompletion('key', messages, 'upstage/solar-mini-4-5:free')) { /* drain */ }
+    };
+    await expect(drain()).rejects.toThrow('Additional info: missing tags');
+  });
+
+  it('still prefers error.message when a body has both shapes', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 400, statusText: 'Bad Request',
+      json: () => Promise.resolve({ message: 'outer', error: { message: 'inner is the OpenAI field' } }),
+    } as unknown as Response);
+
+    await expect(provider().chatCompletion('key', messages, 'm')).rejects.toThrow('inner is the OpenAI field');
+  });
+});

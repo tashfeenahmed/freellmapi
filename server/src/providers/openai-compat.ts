@@ -387,12 +387,21 @@ export class OpenAICompatProvider extends BaseProvider {
    * at error.message, but NVIDIA NIM answers RFC7807-style ({"title": ...,
    * "detail": "Function id '...': DEGRADED function cannot be invoked"}) — the
    * old error.message-only read collapsed that to "Bad Request", so neither the
-   * logs nor the error classifier could ever see the DEGRADED marker (#522). */
+   * logs nor the error classifier could ever see the DEGRADED marker (#522).
+   *
+   * Nous answers at neither place: it puts the reason at the body's top level
+   * ({"status":400,"message":"... Additional info: missing tags"}), so a body
+   * that is not OpenAI-shaped still has to be read. Without it the whole class
+   * of Nous request-shape rejections reached the operator as
+   * "Nous API error 400: Bad Request" — the one string that says what to fix
+   * was the one dropped (#2598). */
   private upstreamErrorText(errBody: unknown, res: Response): string {
-    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown };
+    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown; message?: unknown; msg?: unknown };
     if (typeof e?.error?.message === 'string' && e.error.message) return e.error.message;
     if (typeof e?.detail === 'string' && e.detail) return e.detail;
     if (typeof e?.title === 'string' && e.title) return e.title;
+    if (typeof e?.message === 'string' && e.message) return e.message;
+    if (typeof e?.msg === 'string' && e.msg) return e.msg;
     return res.statusText;
   }
 
