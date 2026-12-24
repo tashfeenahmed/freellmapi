@@ -4,7 +4,7 @@
     "playground": "Ibi isereile",
     "keys": "Awọn bọtini",
     "analytics": "Atupale",
-    "premium": "Ere",
+    "premium": "Premium",
     "upgrade": "Igbesoke",
     "settings": "Eto",
     "signOut": "Wọlé jade",
@@ -1163,7 +1163,7 @@
     "removeMember": "Yọ kúrò"
   },
   "premium": {
-    "title": "Ere",
+    "title": "Premium",
     "description": "Awọn ifiwe awoṣe katalogi, lori gbogbo ẹrọ.",
     "loading": "Nkojọpọ…",
     "checkForUpdates": "Ṣayẹwo fun awọn imudojuiwọn",
@@ -1176,8 +1176,8 @@
     "snapshotDescription": "Ipele ọfẹ: katalogi naa ntu lati aworan oṣooṣu kan, ṣayẹwo laifọwọyi lẹmeji lojumọ. Ere yipada eyi si kikọ sii laaye, imudojuiwọn ni gbogbo ọjọ 2-3.",
     "lastSyncProblem": "Isoro imuṣiṣẹpọ kẹhin: {error}",
     "license": "Iwe-aṣẹ",
-    "planAnnual": "Ere Lododun",
-    "planLifetime": "Igbesi aye Ere",
+    "planAnnual": "Premium ọdọọdún",
+    "planLifetime": "Premium títí ayé",
     "expired": "Ti pari",
     "inactive": "Aiṣiṣẹ",
     "lifetimeNote": "Iwe-aṣẹ igbesi aye: ko pari.",
@@ -1194,11 +1194,13 @@
     "activating": "Muu ṣiṣẹ…",
     "keyHint": "Bọtini rẹ wa ninu imeeli rira rẹ ati lori oju-iwe isanwo-lẹhin. O padanu rẹ?",
     "recoverKey": "Bọsipọ o lori aaye ayelujara",
-    "upsellTitle": "Lọ laaye fun $19 fun ọdun kan",
+    "upsellTitle": "FreeLLMAPI Premium: $19 lọ́dún",
     "upsellDescription": "Awọn awoṣe ọfẹ tuntun ni akoko ti wọn wa, dipo awọn ọjọ 30 nigbamii. Bọtini kan, gbogbo ẹrọ. Fagilee nigbakugba; olulana duro free lailai.",
-    "goPremium": "Lọ Ere",
+    "aheadLabel": "Àwọn àwòṣe tuntun nínú kíkọ sórí ìlà tí kò tíì sí nínú àkójọ ọ̀fẹ́",
+    "ownKeys": "Àwọn ìbéèrè ṣì ń lo àwọn kọ́kọ́rọ́ olùpèsè tìrẹ àti ààlà ọ̀fẹ́ àwọn olùpèsè.",
+    "goPremium": "Gba Premium",
     "bundled": "dipọ",
-    "planGeneric": "Ere"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",

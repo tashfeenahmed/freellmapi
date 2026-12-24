@@ -4,7 +4,7 @@
     "playground": "Hřiště",
     "keys": "Klíče",
     "analytics": "Analytika",
-    "premium": "Prémiové",
+    "premium": "Premium",
     "upgrade": "Upgrade",
     "settings": "Nastavení",
     "signOut": "Odhlásit se",
@@ -1163,7 +1163,7 @@
     "removeMember": "Odebrat"
   },
   "premium": {
-    "title": "Prémiové",
+    "title": "Premium",
     "description": "Katalog živých modelů, na každém zařízení.",
     "loading": "Načítám...",
     "checkForUpdates": "Sledujte aktualizace",
@@ -1176,8 +1176,8 @@
     "snapshotDescription": "Bezplatná úroveň: katalog se obnovuje z měsíčního snapshotu, který se automaticky kontroluje dvakrát denně. Premium to přepíná na živý přenos, který se aktualizuje každé 2-3 dny.",
     "lastSyncProblem": "Problém s poslední synchronizací: {error}",
     "license": "Licence",
-    "planAnnual": "Prémiový ročenec",
-    "planLifetime": "Životnost pojistného",
+    "planAnnual": "Premium, roční",
+    "planLifetime": "Premium, doživotní",
     "expired": "Expirace",
     "inactive": "Neaktivní",
     "lifetimeNote": "Doživotní licence: nikdy nevyprší.",
@@ -1194,11 +1194,13 @@
     "activating": "Aktivuji...",
     "keyHint": "Klíč je v e-mailu k nákupu a na stránce po dokončení objednávky. Ztratil jsi to?",
     "recoverKey": "Obnovte ho na webu",
-    "upsellTitle": "Jděte živě za 19 dolarů ročně",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ ročně",
     "upsellDescription": "Nové bezplatné modely hned, jak vzniknou, místo 30 dní poté. Jeden klíč, každé zařízení. Zrušit kdykoliv; Router zůstává navždy volný.",
+    "aheadLabel": "Nové modely v živém kanálu, které ještě nejsou v bezplatném katalogu",
+    "ownKeys": "Požadavky stále používají vaše vlastní klíče poskytovatelů a jejich bezplatné limity.",
     "goPremium": "Go Premium",
     "bundled": "Svazek",
-    "planGeneric": "Prémiové"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",

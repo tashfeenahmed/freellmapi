@@ -1194,8 +1194,10 @@
     "activating": "激活中…",
     "keyHint": "您的密钥可在购买邮件与结账后页面找到。丢失了？",
     "recoverKey": "在官网找回",
-    "upsellTitle": "每年 19 美元，升级到实时版",
+    "upsellTitle": "FreeLLMAPI Premium: 每年 $19",
     "upsellDescription": "新免费模型上线即用，无需等待 30 天。一个密钥，所有设备。随时取消，路由器永久免费。",
+    "aheadLabel": "实时源中已有、免费目录中尚无的新模型",
+    "ownKeys": "请求仍使用您自己的提供方密钥和提供方的免费额度。",
     "goPremium": "升级到高级版",
     "bundled": "内置",
     "planGeneric": "高级版"

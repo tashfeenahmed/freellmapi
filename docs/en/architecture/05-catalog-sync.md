@@ -155,6 +155,7 @@ interface LicenseStatus {
 - Cached in settings (`premium_license_status`), refreshed on every sync.
 - Entitlement enforced **server-side** at `/v1/latest` — local cache is informational UI state.
 - Offline / service down → keep cached status.
+- `GET /api/premium/lead` → `{ newModels }`: how many models the live feed has that the free catalog does not have yet. Read from the service's public `/v1/meta` when an install without a valid license opens the Premium page, cached for an hour, `null` when unknown or when `CATALOG_SYNC_DISABLED=1`. The request carries no install data.
 
 ---
 

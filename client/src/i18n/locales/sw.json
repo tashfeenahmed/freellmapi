@@ -1194,8 +1194,10 @@
     "activating": "Inawasha...",
     "keyHint": "Ufunguo wako upo kwenye barua pepe yako ya ununuzi na kwenye ukurasa wa baada ya kulipa. Umeipoteza?",
     "recoverKey": "Rejesha kwenye tovuti",
-    "upsellTitle": "Nenda moja kwa moja kwa $19 kwa mwaka",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kwa mwaka",
     "upsellDescription": "Aina mpya zisizolipishwa zinapokuwepo, badala ya siku 30 baadaye. Kitufe kimoja, kila kifaa. Ghairi wakati wowote; router inakaa bure milele.",
+    "aheadLabel": "Modeli mpya kwenye mlisho wa moja kwa moja ambazo bado hazipo kwenye katalogi ya bure",
+    "ownKeys": "Maombi bado yanatumia funguo zako mwenyewe za watoa huduma na vikomo vyao vya bure.",
     "goPremium": "Nenda kwenye Premium",
     "bundled": "vifurushi",
     "planGeneric": "Premium"

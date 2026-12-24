@@ -1194,8 +1194,10 @@
     "activating": "Etkinleştiriliyor…",
     "keyHint": "Anahtarınız satın alma e-postanızda ve ödeme sonrası sayfasındadır. Kaybettiniz mi?",
     "recoverKey": "Web sitesinde kurtarın",
-    "upsellTitle": "Yılda 19 $ ile canlı kataloğa geçin",
+    "upsellTitle": "FreeLLMAPI Premium: yılda 19 $",
     "upsellDescription": "Yeni ücretsiz modeller, 30 gün sonra değil, ortaya çıktıkları anda. Her cihazda tek anahtar. İstediğiniz zaman iptal edin; yönlendirici sonsuza kadar ücretsiz kalır.",
+    "aheadLabel": "Canlı katalogda olan, ücretsiz katalogda henüz olmayan yeni modeller",
+    "ownKeys": "İstekler yine kendi sağlayıcı anahtarlarınızı ve sağlayıcıların ücretsiz limitlerini kullanır.",
     "goPremium": "Premium'a Geçin",
     "bundled": "paketle birlikte",
     "planGeneric": "Premium"
