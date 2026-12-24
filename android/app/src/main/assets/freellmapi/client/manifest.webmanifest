@@ -1,0 +1,20 @@
+{
+  "name": "FreeLLMAPI · Unified LLM Router",
+  "short_name": "FreeLLMAPI",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["developer tools", "productivity"],
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

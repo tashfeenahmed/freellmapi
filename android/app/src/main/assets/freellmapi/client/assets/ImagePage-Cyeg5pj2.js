@@ -1,0 +1,1 @@
+import{c as e}from"./i18n-CI-0_xwc.js";import{t}from"./media-models-CFzdp_NE.js";var n=e();function r(){return(0,n.jsx)(t,{modality:`image`})}export{r as default};

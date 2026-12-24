@@ -1,0 +1,7 @@
+.gradle/
+.deps-cache/
+build/
+app/build/
+app/.cxx/
+*.hprof
+build-log.txt

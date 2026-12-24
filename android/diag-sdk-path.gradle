@@ -1,0 +1,7 @@
+gradle.projectsEvaluated { grad ->
+    def rp = grad.rootProject
+    rp.allprojects { p ->
+        def agpJars = p.buildscript.configurations.find { it.name.contains("classpath") }?.resolve()?.findAll { it.name.contains("gradle-8") || it.name.contains("sdk-locator") }
+        p.buildscript.classLoader.findLoadedClasses("com.android.tools").each { println("AGP-CLASS: " + it.name) }
+    }
+}

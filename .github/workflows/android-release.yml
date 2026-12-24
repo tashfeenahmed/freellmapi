@@ -1,0 +1,141 @@
+name: Android Universal Release
+
+# Compiles and publishes the Universal Android APK (supporting arm64-v8a, armeabi-v7a, x86_64, x86).
+#
+# Triggers:
+#   - Tag push matching `v*` (e.g. `v1.0.0`)
+#   - Manual dispatch via GitHub Actions (`workflow_dispatch`)
+#   - Push to `main` modifying Android source or workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release Tag (e.g. v1.0.0)'
+        required: false
+        default: ''
+      is_prerelease:
+        description: 'Mark as prerelease'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'android-v*'
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-android-universal:
+    name: Build Universal Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Build Web Client Assets
+        run: npm run build
+
+      - name: Sync Client & Runtime Assets to Android
+        run: |
+          mkdir -p android/app/src/main/assets/freellmapi/client
+          cp -r client/dist/* android/app/src/main/assets/freellmapi/client/ || true
+
+      - name: Make Gradle Wrapper Executable
+        run: chmod +x android/gradlew || true
+
+      - name: Build Universal Android Release APK
+        working-directory: ./android
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleRelease --stacktrace
+          else
+            gradle assembleRelease --stacktrace
+          fi
+
+      - name: Locate & Rename Universal Release APK
+        id: package_apk
+        run: |
+          set -euo pipefail
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "Release APK not found, checking debug build fallback..."
+            APK_PATH=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          fi
+
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: Could not locate built APK."
+            exit 1
+          fi
+
+          mkdir -p dist-android
+          TARGET_APK="dist-android/freellmapi-android-universal.apk"
+          cp "$APK_PATH" "$TARGET_APK"
+          
+          # Generate SHA-256 checksum
+          cd dist-android
+          sha256sum freellmapi-android-universal.apk > freellmapi-android-universal.apk.sha256
+          cd ..
+          
+          echo "apk_path=$TARGET_APK" >> "$GITHUB_OUTPUT"
+          echo "checksum_path=dist-android/freellmapi-android-universal.apk.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK Artifact to Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: freellmapi-android-universal
+          path: |
+            dist-android/freellmapi-android-universal.apk
+            dist-android/freellmapi-android-universal.apk.sha256
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag_name != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: FreeLLM API Android Universal (${{ github.event.inputs.tag_name || github.ref_name }})
+          prerelease: ${{ github.event.inputs.is_prerelease || false }}
+          files: |
+            dist-android/freellmapi-android-universal.apk
+            dist-android/freellmapi-android-universal.apk.sha256
+          body: |
+            ## FreeLLM API Universal Android Release
+            
+            This release includes the **Universal Android APK**, compiled to run on all Android device architectures:
+            - **ARM64** (`arm64-v8a`) — Modern 64-bit Android smartphones & tablets
+            - **ARM32** (`armeabi-v7a`) — 32-bit Android phones, TVs & IoT devices
+            - **x86_64** (`x86_64`) — Intel/AMD 64-bit Android emulators & Chromebooks
+            - **x86** (`x86`) — 32-bit x86 emulators
+            
+            ### Included Assets
+            - `freellmapi-android-universal.apk` (Full universal package)
+            - `freellmapi-android-universal.apk.sha256` (SHA-256 verification hash)
+            
+            ### Installation
+            1. Download `freellmapi-android-universal.apk`.
+            2. Open the file on your Android device and allow "Install from unknown sources" if prompted.
+            3. Enjoy the local LLM router with automatic 4-second splash screen and unified proxy support!
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

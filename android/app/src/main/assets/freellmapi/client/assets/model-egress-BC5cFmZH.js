@@ -1,0 +1,1 @@
+function e(e){return e?.mode??`inherit`}function t(e){if(!e)return``;try{return new URL(e).host}catch{return e}}export{t as n,e as t};
