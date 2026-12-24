@@ -35,7 +35,7 @@ async function mount(component: ReactNode) {
   </QueryClientProvider></MemoryRouter>))
 }
 
-it.each(['aclide', 'waterfall', 'ainative'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
+it.each(['aclide', 'waterfall', 'ainative', 'iteracompute'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
   expect(PLATFORMS.find(p => p.value === platform)).toMatchObject({ hidden: true, label: expect.any(String), url: expect.any(String) })
   expect(LISTED_PLATFORMS.some(p => p.value === platform)).toBe(false)
   expect(LISTED_PLATFORMS.some(p => p.value === 'clod')).toBe(true)
@@ -66,6 +66,7 @@ it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', asyn
   expect(options).not.toContain('waterfall')
   expect(options).not.toContain('aclide')
   expect(options).not.toContain('ainative')
+  expect(options).not.toContain('iteracompute')
 })
 
 it('offers Varosity without promising a recurring daily credit', async () => {
