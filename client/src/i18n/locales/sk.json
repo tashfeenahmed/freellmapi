@@ -4,7 +4,7 @@
     "playground": "Ihrisko",
     "keys": "Kľúče",
     "analytics": "Analytika",
-    "premium": "Prémiové",
+    "premium": "Premium",
     "upgrade": "Modernizácia",
     "settings": "Nastavenia",
     "signOut": "Odhlásiť sa",
@@ -1163,7 +1163,7 @@
     "removeMember": "Odstrániť"
   },
   "premium": {
-    "title": "Prémiové",
+    "title": "Premium",
     "description": "Živý katalóg modelov, na každom zariadení.",
     "loading": "Načítavam...",
     "checkForUpdates": "Sledujte aktualizácie",
@@ -1176,8 +1176,8 @@
     "snapshotDescription": "Bezplatná úroveň: katalóg sa obnovuje z mesačného snapshotu, ktorý sa automaticky kontroluje dvakrát denne. Premium to prepne na živý prenos, aktualizovaný každé 2-3 dni.",
     "lastSyncProblem": "Problém s poslednou synchronizáciou: {error}",
     "license": "Licencia",
-    "planAnnual": "Prémiový ročenec",
-    "planLifetime": "Životnosť poistného",
+    "planAnnual": "Premium, ročné",
+    "planLifetime": "Premium, doživotné",
     "expired": "Expirácia",
     "inactive": "Neaktívny",
     "lifetimeNote": "Doživotný vodičský preukaz: nikdy nevyprší.",
@@ -1194,11 +1194,13 @@
     "activating": "Aktivujem...",
     "keyHint": "Váš kľúč je v nákupnom e-maile a na stránke po odbavení. Stratil si to?",
     "recoverKey": "Obnovte ho na webovej stránke",
-    "upsellTitle": "Choď naživo za 19 dolárov ročne",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ ročne",
     "upsellDescription": "Nové bezplatné modely hneď, ako vzniknú, namiesto 30 dní neskôr. Jeden kľúč, každé zariadenie. Zrušiť kedykoľvek; Router zostáva voľný navždy.",
+    "aheadLabel": "Nové modely v živom kanáli, ktoré ešte nie sú v bezplatnom katalógu",
+    "ownKeys": "Požiadavky stále používajú vaše vlastné kľúče poskytovateľov a ich bezplatné limity.",
     "goPremium": "Go Premium",
     "bundled": "Zviazané",
-    "planGeneric": "Prémiové"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",

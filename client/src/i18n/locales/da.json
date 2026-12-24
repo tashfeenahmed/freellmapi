@@ -1194,8 +1194,10 @@
     "activating": "Aktiverer...",
     "keyHint": "Din nøgle er i din købsmail og på post-checkout-siden. Mistet den?",
     "recoverKey": "Genopret den på hjemmesiden",
-    "upsellTitle": "Gå live for 19 dollars om året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ om året",
     "upsellDescription": "Nye gratis modeller i det øjeblik, de eksisterer, i stedet for 30 dage senere. Én nøgle, hver enhed. Annuller når som helst; Routeren forbliver fri for evigt.",
+    "aheadLabel": "Nye modeller i live-feedet, som endnu ikke er i det gratis katalog",
+    "ownKeys": "Forespørgsler bruger stadig dine egne udbydernøgler og udbydernes gratis grænser.",
     "goPremium": "Vælg Premium",
     "bundled": "bundtet",
     "planGeneric": "Premium"

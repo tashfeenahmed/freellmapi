@@ -1194,8 +1194,10 @@
     "activating": "Attivazione…",
     "keyHint": "La tua chiave è nell'email di acquisto e nella pagina post-checkout. L'hai persa?",
     "recoverKey": "Recuperala sul sito web",
-    "upsellTitle": "Passa al feed live per $19 all'anno",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ all'anno",
     "upsellDescription": "Nuovi modelli gratuiti nel momento in cui esistono, invece che 30 giorni dopo. Una chiave, ogni dispositivo. Annulla quando vuoi; il router rimane gratuito per sempre.",
+    "aheadLabel": "Nuovi modelli nel feed live, non ancora nel catalogo gratuito",
+    "ownKeys": "Le richieste usano sempre le tue chiavi dei provider e i limiti gratuiti dei provider.",
     "goPremium": "Vai a Premium",
     "bundled": "incluso",
     "planGeneric": "Premium"

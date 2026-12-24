@@ -1194,8 +1194,10 @@
     "activating": "Faollashtirilmoqda…",
     "keyHint": "Sizning kalitingiz xaridingiz elektron pochtasida va to'lovdan keyingi sahifada. Yo'qotdingizmi?",
     "recoverKey": "Uni veb-saytda tiklang",
-    "upsellTitle": "Yiliga 19 dollarga jonli efirga chiqing",
+    "upsellTitle": "FreeLLMAPI Premium: yiliga $19",
     "upsellDescription": "Yangi bepul modellar 30 kundan keyin emas, balki mavjud bo'lgan paytda paydo bo'ladi. Bitta kalit, har bir qurilma. Istalgan vaqtda bekor qilish; router abadiy bepul qoladi.",
+    "aheadLabel": "Jonli tasmadagi, bepul katalogda hali yo'q yangi modellar",
+    "ownKeys": "So'rovlar avvalgidek o'zingizning provayder kalitlaringiz va provayderlarning bepul limitlaridan foydalanadi.",
     "goPremium": "Premiumga o'ting",
     "bundled": "to'plangan",
     "planGeneric": "Premium"

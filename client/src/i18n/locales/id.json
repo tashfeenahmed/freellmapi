@@ -4,7 +4,7 @@
     "playground": "Taman bermain",
     "keys": "Kunci",
     "analytics": "Analisis",
-    "premium": "Premi",
+    "premium": "Premium",
     "upgrade": "Tingkatkan",
     "settings": "Pengaturan",
     "signOut": "Keluar",
@@ -1163,7 +1163,7 @@
     "removeMember": "Hapus"
   },
   "premium": {
-    "title": "Premi",
+    "title": "Premium",
     "description": "Katalog model langsung, di setiap perangkat.",
     "loading": "Memuat…",
     "checkForUpdates": "Periksa pembaruan",
@@ -1177,7 +1177,7 @@
     "lastSyncProblem": "Masalah sinkronisasi terakhir: {error}",
     "license": "Lisensi",
     "planAnnual": "Premium Tahunan",
-    "planLifetime": "Seumur Hidup Premium",
+    "planLifetime": "Premium Seumur Hidup",
     "expired": "Kedaluwarsa",
     "inactive": "Tidak aktif",
     "lifetimeNote": "Lisensi seumur hidup: tidak pernah kedaluwarsa.",
@@ -1194,11 +1194,13 @@
     "activating": "Mengaktifkan…",
     "keyHint": "Kunci Anda ada di email pembelian dan di halaman pasca-checkout. Kehilangannya?",
     "recoverKey": "Pulihkan di situs web",
-    "upsellTitle": "Tayangkan seharga $19 setahun",
+    "upsellTitle": "FreeLLMAPI Premium: $19 per tahun",
     "upsellDescription": "Model gratis baru saat tersedia, bukan 30 hari kemudian. Satu kunci, setiap perangkat. Batalkan kapan saja; router tetap gratis selamanya.",
+    "aheadLabel": "Model baru di umpan langsung yang belum ada di katalog gratis",
+    "ownKeys": "Permintaan tetap memakai kunci penyedia Anda sendiri dan batas gratis dari penyedia.",
     "goPremium": "Gunakan Premium",
     "bundled": "dibundel",
-    "planGeneric": "Premi"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
