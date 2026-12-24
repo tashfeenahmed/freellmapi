@@ -158,6 +158,76 @@ describe('OpenAICompatProvider', () => {
       expect(captured.messages[0].partial).toBe(true);
     });
   });
+  describe('Nous `tags` request identity (#2598)', () => {
+    /** The request body the adapter sent, parsed. */
+    function captureBody(): { body: () => Record<string, unknown> } {
+      let captured: Record<string, unknown> | null = null;
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        captured = JSON.parse((init as RequestInit).body as string) as Record<string, unknown>;
+        return {
+          ok: true,
+          json: () => Promise.resolve({
+            id: 'test-id',
+            object: 'chat.completion',
+            created: 123,
+            model: 'test-model',
+            choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }],
+            usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+          }),
+        } as unknown as Response;
+      });
+      return { body: () => captured ?? {} };
+    }
+    const custom = (baseUrl: string) => new OpenAICompatProvider({ platform: 'custom', name: 'Custom', baseUrl });
+    const nous = 'https://inference-api.nousresearch.com/v1';
+    const model = 'upstage/solar-mini-4-5:free';
+
+    it('sends one `user=<tag>` entry in `tags` to a Nous endpoint', async () => {
+      const captured = captureBody();
+      await custom(nous).chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body().tags).toEqual(['user=freellmapi']);
+    });
+
+    it('takes the tag from NOUS_USER_TAG when set', async () => {
+      vi.stubEnv('NOUS_USER_TAG', 'someone');
+      try {
+        const captured = captureBody();
+        await custom(nous).chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+        expect(captured.body().tags).toEqual(['user=someone']);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('also tags the streaming path, which builds its own body', async () => {
+      const bodies: Record<string, unknown>[] = [];
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        bodies.push(JSON.parse((init as RequestInit).body as string) as Record<string, unknown>);
+        return sseResponse(['data: [DONE]\n\n']);
+      });
+      await collect(custom(nous).streamChatCompletion('k', [{ role: 'user', content: 'hi' }], model));
+      expect(bodies[0].tags).toEqual(['user=freellmapi']);
+    });
+
+    it('sends no `tags` to any other host, including a look-alike', async () => {
+      const captured = captureBody();
+      await custom('http://127.0.0.1:11434/v1').chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body()).not.toHaveProperty('tags');
+
+      await custom('https://nousresearch.com.example.com/v1')
+        .chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      expect(captured.body()).not.toHaveProperty('tags');
+    });
+
+    it('tags by host, not by platform name', async () => {
+      const captured = captureBody();
+      const groq = new OpenAICompatProvider({ platform: 'groq', name: 'Groq', baseUrl: nous });
+      await groq.chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+      // There is no `nous` platform, so the host is the only discriminator.
+      expect(captured.body().tags).toEqual(['user=freellmapi']);
+    });
+  });
+
 
   it('uses a 60s chat timeout by default for OpenAI-compatible providers (#530)', async () => {
     const delays: number[] = [];

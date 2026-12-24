@@ -67,6 +67,29 @@ export function isOpencodeEndpoint(baseUrl: string): boolean {
   return OPENCODE_HOST_SUFFIXES.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
+/** Hosts that ARE Nous Research's inference API (inference-api.nousresearch.com). */
+const NOUS_HOST_SUFFIXES = ['nousresearch.com'];
+
+/**
+ * Whether a base URL points at Nous Research's inference API. Nous rejects every
+ * chat completion that does not carry a `tags` array holding one `user=<tag>`
+ * entry — no `tags` answers 400 "Additional info: missing tags", `[]` and
+ * `["free"]` answer 400 "missing user tag", and an object answers 500 — and the
+ * requirement is absent from its published OpenAPI spec. There is no `nous`
+ * platform (it is reached as a `custom` endpoint, like every other
+ * OpenAI-compatible host), so the field is gated on the endpoint host, the same
+ * way isMoonshotEndpoint gates the `partial` flag. (#2598)
+ */
+export function isNousEndpoint(baseUrl: string): boolean {
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return NOUS_HOST_SUFFIXES.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
 /** Hosts that ARE Anthropic's own API. */
 const ANTHROPIC_HOSTS = ['api.anthropic.com'];
 
@@ -385,11 +408,21 @@ export class OpenAICompatProvider extends BaseProvider {
     return bearerAuthHeader(apiKey);
   }
 
+  /** Body fields the endpoint requires for request attribution. Nous rejects any
+   * chat completion without a `user=<tag>` entry in `tags` (#2598), so its free
+   * models were a guaranteed 400 through this adapter. The tag is harmless where
+   * the upstream ignores it. Empty for every other endpoint.
+   *
+   * Typed `unknown` rather than `string`: `tags` is an array, and `stop`/`tools`
+   * in the same body are arrays too. */
+  protected requestIdentity(_options?: CompletionOptions): Record<string, unknown> {
+    if (!isNousEndpoint(this.baseUrl)) return {};
+    return { tags: [`user=${process.env.NOUS_USER_TAG ?? 'freellmapi'}`] };
+  }
+
   /** Requesty's Leanstral route rejects greedy sampling when temperature=0.
    * Omitting that value and supplying a neutral top_p keeps the caller's intent
    * deterministic enough while using the provider's supported sampling path. */
-  protected requestIdentity(_options?: CompletionOptions): Record<string, string> { return {}; }
-
   protected samplingForModel(modelId: string, options?: CompletionOptions): {
     temperature: number | undefined;
     topP: number | undefined;

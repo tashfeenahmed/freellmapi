@@ -121,7 +121,7 @@ export class DailyGateway extends OpenAICompatProvider {
     if (!this.supportsKeyValidation) throw new Error(this.name+' model discovery is public; validate with a real request');
     return super.validateKey(key, ctx);
   }
-  protected override requestIdentity(options?: CompletionOptions): Record<string, string> {
+  protected override requestIdentity(options?: CompletionOptions): Record<string, unknown> {
     if (this.gateway !== 'kado') return {};
     if (!options?.kadoSubject || !/^[a-f0-9]{64}$/.test(options.kadoSubject)) {
       throw providerRequestError('Kado requires explicitly selected, authenticated interactive chat', 'model');
