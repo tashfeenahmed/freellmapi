@@ -9,7 +9,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { getAllPenalties, getRoutingScores, getRoutingStrategy, setRoutingStrategy, setCustomWeights, getExploreEnabled, setExploreEnabled, getPeakHoursConfig, setPeakHoursConfig, getActiveRoutingWeights, getKeySelectionStrategy, setKeySelectionStrategy } from '../services/router.js';
-import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
+import { BANDIT_PRESETS, intelligenceComposite, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
@@ -478,18 +478,9 @@ fallbackRouter.put('/', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-// `intelligence_rank` is scoped to each provider's own catalog — a provider's
-// #1 model is not globally #1 (see issue #135: MiniMax's top model outranking
-// Gemini Pro because both read "Intel #1"). `size_label` IS a cross-provider
-// capability tier, so normalize on it first and use intelligence_rank only as
-// an in-tier tiebreaker. Unknown labels sort last.
-const INTELLIGENCE_TIER =
-  "CASE m.size_label WHEN 'Frontier' THEN 1 WHEN 'Large' THEN 2 WHEN 'Medium' THEN 3 WHEN 'Small' THEN 4 ELSE 5 END";
-
 // Sort presets — `orderBy` is selected from a fixed whitelist, never from
 // user input directly, so the interpolation below is safe.
 const SORT_PRESETS: Record<string, string> = {
-  intelligence: `${INTELLIGENCE_TIER} ASC, m.intelligence_rank ASC`,
   speed: 'm.speed_rank ASC',
 };
 
@@ -503,6 +494,15 @@ fallbackRouter.post('/sort/:preset', (req: Request, res: Response) => {
     const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
     allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
     models = allModels.map(m => ({ id: m.id }));
+  } else if (preset === 'intelligence') {
+    // `intelligence_rank` is scoped to each provider's own catalog, so a
+    // provider's #1 is not globally #1 (#135). The router's own score puts the
+    // cross-provider tier first, and an unknown tier in the middle (#2593).
+    const all = db.prepare('SELECT id, size_label, intelligence_rank FROM models').all() as
+      { id: number; size_label: string; intelligence_rank: number }[];
+    models = all
+      .map(m => ({ id: m.id, score: intelligenceComposite(m.size_label, m.intelligence_rank) }))
+      .sort((a, b) => b.score - a.score);
   } else {
     // `Object.hasOwn`, not a bare index: a plain read answers for inherited
     // members too, so `POST /sort/constructor` used to slip past this guard

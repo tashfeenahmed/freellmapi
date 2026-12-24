@@ -282,7 +282,9 @@ function visionFromId(id: string): true | undefined {
 const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   // Embedding first: "embedding" ids sometimes also carry family tokens.
   ['embedding', /^embed(ding)?s?$/],
-  ['embedding', /^bge$/],
+  ['embedding', /^(bge|gte|e5|minilm|mpnet|text2vec|embeddinggemma)$/],
+  // sentence-transformers' CLIP rows; no chat model carries the bare word.
+  ['embedding', /^clip$/],
   // Speech-to-text families. `asr`/`stt` also appear glued to a brand token
   // ("XingChenASR"), which the per-token split never yields as a bare word.
   ['transcription', /^whisper$/],
@@ -296,6 +298,7 @@ const KIND_ID_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]> = [
   ['audio', /^tts$/],
   ['audio', /tts\d*$/],
   ['audio', /^cosyvoice\d*$/],
+  ['audio', /^(kokoro|chatterbox|csm|higgsaudio(v\d+)?)$/],
   // Video generation: Wan2.2's own tokens (`wan2`, `t2v`, `i2v`) plus ids that
   // simply say video (HunyuanVideo, LTX-Video, ...).
   ['video', /^wan\d*$/],
@@ -330,10 +333,13 @@ const KIND_ID_BRAND_MARKERS: ReadonlyArray<readonly [DiscoveredModelKind, RegExp
   ['video', /^pika\d*$/],
   ['video', /^hailuo\d*$/],
   ['video', /^runway$/],
+  ['video', /^ltx\d*$/],
   ['image', /^seedream\d*$/],
   ['image', /^midjourney$/],
   ['image', /^ideogram\d*$/],
   ['image', /^recraft\d*$/],
+  ['image', /^bria$/],
+  ['image', /^banana$/],
 ];
 const KIND_ID_MARKER_TIERS = [KIND_ID_MARKERS, KIND_ID_WORD_MARKERS, KIND_ID_BRAND_MARKERS] as const;
 

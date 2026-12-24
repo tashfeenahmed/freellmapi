@@ -39,6 +39,22 @@ describe('classifyModelId — media families that also read as VL', () => {
     expect(classifyModelId('vendouple/luma-photon-1')).toBeUndefined();
   });
 
+  it.each([
+    ['google/embeddinggemma-300m', 'embedding'], ['intfloat/multilingual-e5-large', 'embedding'],
+    ['thenlper/gte-base', 'embedding'], ['sentence-transformers/all-MiniLM-L6-v2', 'embedding'],
+    ['sentence-transformers/multi-qa-mpnet-base-dot-v1', 'embedding'], ['sentence-transformers/clip-ViT-B-32', 'embedding'],
+    ['shibing624/text2vec-base-chinese', 'embedding'], ['hexgrad/Kokoro-82M', 'audio'],
+    ['ResembleAI/chatterbox-turbo', 'audio'], ['sesame/csm-1b', 'audio'], ['bosonai/HiggsAudioV2.5', 'audio'],
+    ['Lightricks/LTX-2-Pro', 'video'], ['Bria/remove_background', 'image'], ['google/nano-banana-pro', 'image'],
+  ])('reads %s as %s', (id, kind) => {
+    expect(classifyModelId(id)).toBe(kind);
+  });
+
+  it.each(['google/gemma-3-27b-it', 'openai/gpt-oss-120b', 'zai-org/GLM-5.3', 'Qwen/Qwen3-235B', 'google/gemini-3.7-flash', 'eclipse-7b'])(
+    'leaves the chat model %s on chat', id => {
+      expect(classifyModelId(id)).toBeUndefined();
+    });
+
   it('leaves vision chat models unclassified so chat stays the default', () => {
     expect(classifyModelId('qwen-vl-max')).toBeUndefined();
     expect(classifyModelId('llava-v1.6-34b')).toBeUndefined();

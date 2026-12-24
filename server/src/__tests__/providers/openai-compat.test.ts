@@ -199,6 +199,17 @@ describe('OpenAICompatProvider', () => {
       }
     });
 
+    it('keeps the default tag when NOUS_USER_TAG is empty', async () => {
+      vi.stubEnv('NOUS_USER_TAG', '');
+      try {
+        const captured = captureBody();
+        await custom(nous).chatCompletion('k', [{ role: 'user', content: 'hi' }], model);
+        expect(captured.body().tags).toEqual(['user=freellmapi']);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('also tags the streaming path, which builds its own body', async () => {
       const bodies: Record<string, unknown>[] = [];
       vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {

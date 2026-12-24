@@ -68,6 +68,7 @@ export function AllowedWebsitesSection() {
               <Button
                 variant="outline"
                 size="sm"
+                aria-label={`${t('common.remove')} ${item}`}
                 disabled={save.isPending}
                 onClick={() => save.mutate(now => now.filter(other => other !== item))}
               >

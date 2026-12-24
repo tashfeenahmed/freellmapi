@@ -5,6 +5,7 @@ import {
   pinnedModelFitsRequestSize, NO_KEY_QUEUE,
   recordRateLimitHit, recordSuccess, failureAttributionFor, type RouteResult, type FusionCandidate,
 } from './router.js';
+import { withKeyProxy, withModelEgress } from '../lib/proxy.js';
 import {
   recordRequest, recordTokens, setCooldown, getCooldownDurationForLimit,
   learnLimitFromError, learnContextWindowFromError,
@@ -143,6 +144,12 @@ class QuorumCancelledError extends Error {
   constructor() {
     super('cancelled after quorum reached');
   }
+}
+
+/** The model's own network route and the key's proxy, as in the fallback loop:
+ *  a "proxy only" model must never quietly go out direct. */
+function onItsRoute<T>(route: RouteResult, call: () => T): T {
+  return withModelEgress(route.egress, () => withKeyProxy(route.proxyUrl, call));
 }
 
 function isQuorumCancel(sig?: AbortSignal, err?: unknown): boolean {
@@ -461,7 +468,7 @@ export async function runModelCall(
     const guard = judge ? newJudgeAttemptGuard(options.signal) : null;
     try {
       const routeOpts: CompletionOptions = { ...options, contextBudget: routeOutputBudget(route, estimatedTokens) };
-      let pending = route.provider.chatCompletion(route.apiKey, messages, route.modelId, guard ? { ...routeOpts, signal: guard.signal } : routeOpts);
+      let pending = onItsRoute(route, () => route.provider.chatCompletion(route.apiKey, messages, route.modelId, guard ? { ...routeOpts, signal: guard.signal } : routeOpts));
       if (guard && judge) {
         const waitMs = Math.min(judge.attemptMs, judge.deadlineAt - Date.now());
         guard.arm(waitMs, `fusion judge ${route.displayName}: no answer within ${Math.max(1, waitMs)}ms (judge timeout)`);
@@ -638,7 +645,8 @@ async function runJudgeStreaming(
       armWatchdog();
       iterator = route.provider.streamChatCompletion(route.apiKey, messages, route.modelId, routeOpts)[Symbol.asyncIterator]();
       while (true) {
-        const step = await guard.race(iterator.next());
+        // The generator opens its connection on the first next().
+        const step = await guard.race(onItsRoute(route, () => iterator!.next()));
         if (step.done) { finished = true; break; }
         const delta = (step.value as any)?.choices?.[0]?.delta?.content;
         if (typeof delta === 'string' && delta.length > 0) {

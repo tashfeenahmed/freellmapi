@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { inspect } from 'node:util';
 import express from 'express';
 import { errorHandler } from '../../middleware/errorHandler.js';
 
@@ -42,5 +43,27 @@ describe('Error handler — production mode', () => {
     const { status, body } = await triggerError('Missing required field: model', 400);
     expect(status).toBe(400);
     expect(body.error.message).toBe('Missing required field: model');
+  });
+
+  it('does not write a request body that is not valid JSON to the log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const app = express();
+    app.use(express.json());
+    app.use(errorHandler);
+    const server = app.listen(0, '127.0.0.1');
+    if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as any).port}/`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: `{"messages": oops, "text": "${'x'.repeat(200)} my secret prompt"}`,
+      });
+      expect(res.status).toBe(400);
+      expect(log).toHaveBeenCalled();
+      const written = log.mock.calls.flat().map(value => inspect(value)).join(' ');
+      expect(written).toContain('JSON');
+      expect(written).not.toContain('secret prompt');
+    } finally {
+      server.close();
+      log.mockRestore();
+    }
   });
 });

@@ -117,6 +117,14 @@ describe('GET /v1/models/:id (models.retrieve)', () => {
     expect(res.body.error.message).toContain('not-a-real-model');
   });
 
+  it('answers 404 for a pin on a provider row that is off, as chat does', async () => {
+    insertModel('nvidia', 'nvidia/retrieve-test-model', 'Retrieve Test');
+    const lookup = () => request(app, 'GET', '/v1/models/nvidia:nvidia%2Fretrieve-test-model', undefined, authHeaders());
+    expect((await lookup()).status).toBe(200);
+    getDb().prepare("UPDATE models SET enabled = 0 WHERE platform = 'nvidia'").run();
+    expect((await lookup()).status).toBe(404);
+  });
+
   it('requires inference auth', async () => {
     const { status } = await request(app, 'GET', '/v1/models/auto');
     expect(status).toBe(401);

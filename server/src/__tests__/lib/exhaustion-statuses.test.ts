@@ -313,14 +313,16 @@ describe('routingExhaustionBody (router gave up before any upstream was tried)',
   // #2569: a missing key is a 400 so agents show it at once, but a key that is only
   // failing its health check may come back, so the client should keep trying.
   it.each([
-    ['error', 1, 503],
-    ['invalid', 1, 400],
-    ['error', 0, 400],
-  ])('a %s key (enabled=%i) answers %i', (keyStatus, enabled, expected) => {
+    ['error', 1, null, 503],
+    ['invalid', 1, null, 400],
+    ['invalid', 1, '2026-12-24 10:00:00', 503],
+    ['invalid', 0, '2026-12-24 10:00:00', 400],
+    ['error', 0, null, 400],
+  ])('a %s key (enabled=%i, last worked %s) answers %i', (keyStatus, enabled, lastHealthy, expected) => {
     const db = getDb();
     const { lastInsertRowid } = db.prepare(
-      "INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled) VALUES ('groq', 't', 'x', 'x', 'x', ?, ?)",
-    ).run(keyStatus, enabled);
+      "INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, last_healthy_at) VALUES ('groq', 't', 'x', 'x', 'x', ?, ?, ?)",
+    ).run(keyStatus, enabled, lastHealthy);
     try {
       const body = routingExhaustionBody({ diagnostics: ['groq/llama: no enabled+healthy key for platform'] });
       expect(body.status).toBe(expected);

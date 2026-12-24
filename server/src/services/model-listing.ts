@@ -1,7 +1,7 @@
 import type { ModelListRow } from '@freellmapi/shared/types.js';
 import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isUnifyEnabled, getModelGroups } from './model-groups.js';
-import { CONTEXT_WINDOW_SAFETY_FACTOR, hasUsableKeyForModel, resolveRoutingChain, routableKeyIdsForModel } from './router.js';
+import { CONTEXT_WINDOW_SAFETY_FACTOR, hasUsableKeyForModel, resolveRoutingChain, routableKeyIdsForModel, withWalkReads } from './router.js';
 import { retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { getActiveProfileId } from './profile-models.js';
 import { passesContextWindowFloor } from '../lib/min-context-window.js';
@@ -277,6 +277,10 @@ function routableModelSql(profileId: number | null): string {
 }
 
 export function buildModelListing(): ModelListing {
+  return withWalkReads(listModels);
+}
+
+function listModels(): ModelListing {
   const db = getDb();
   const routable = routableModelSql(getActiveProfileId(db));
   const availableExpr = `

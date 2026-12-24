@@ -133,8 +133,10 @@ async function callProvider(cand: RerankCandidate, model: string | undefined, qu
   return { modelId, results };
 }
 
-export async function runRerank(model: string | undefined, query: string, documents: string[],
+export async function runRerank(requestedModel: string | undefined, query: string, documents: string[],
   topN?: number): Promise<RerankResult> {
+  // `auto` means the same as no model, as on every other endpoint.
+  const model = requestedModel === 'auto' ? undefined : requestedModel;
   if (documents.length > MAX_DOCUMENTS) {
     throw new RerankError(`Too many documents: ${documents.length} (max ${MAX_DOCUMENTS})`, 400);
   }
