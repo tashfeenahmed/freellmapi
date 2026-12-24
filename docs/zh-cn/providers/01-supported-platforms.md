@@ -36,7 +36,7 @@
 | `cohere` | Cohere | 带密钥 | 原生（`CohereProvider`） | 使用 Cohere 的 OpenAI 兼容端点。 |
 | `cloudflare` | Cloudflare Workers AI | 带密钥（`account_id:token`） | 原生（`CloudflareProvider`） | 复合凭据格式由适配器解析。FLUX.2 图像部署接受最多 4 张源图像用于编辑（multipart 形式的 `input_image_N`）。 |
 | `zhipu` | Zhipu (Z.ai / bigmodel.cn) | 带密钥 | 原生（`ZhipuProvider`） | 控制台自动探测：国内密钥被拒后会改向全球 `api.z.ai` 主机重新探测；60s 超时覆盖 glm-4.7-flash 的隐藏推理。 |
-| `ollama` | Ollama Cloud | 带密钥 | OpenAI 兼容 | 为前沿推理模型设 120s 超时；推理内容放在 `message.reasoning` 里返回；目录过滤到确认免费的行。 |
+| `ollama` | Ollama Cloud | 带密钥 | OpenAI 兼容 | 为前沿推理模型设 120s 超时；推理内容放在 `message.reasoning` 里返回；目录过滤到确认免费的行。如果你是 Ollama Cloud 付费用户，请用你的密钥将其添加为自定义端点（`https://ollama.com/v1`），这样就能使用套餐内的所有模型。 |
 | `kilo` | Kilo Gateway | 免密钥 | OpenAI 兼容 | 匿名 `:free` 路由按 IP 限流每小时 200 次请求；提示词/输出会被记录用于训练；校验探测 `/api/gateway/models`（#181）。 |
 | `pollinations` | Pollinations | 带密钥 | 原生（`PollinationsProvider`） | 即使密钥已被撤销，`GET /v1/models` 也返回 200，因此校验改为探测需鉴权的 `/account/key`（#608）。 |
 | `llm7` | LLM7.io | 带密钥（基础模型可匿名） | OpenAI 兼容 | 免费档每小时 100 次请求。 |

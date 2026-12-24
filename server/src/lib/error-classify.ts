@@ -752,6 +752,8 @@ export function isModelNotFoundError(err: any): boolean {
     || msg.includes('no model found') || msg.includes('model not found')
     || msg.includes('unknown model') || msg.includes('model does not exist')
     || msg.includes('no such model')
+    // ModelScope 400 for a model it still lists but nobody serves (#2595).
+    || msg.includes('has no provider supported')
     // The same verdict with the model id quoted in the middle (#1239: NavyAI
     // 400 "The model 'o3-mini' does not exist or is not supported for chat
     // completions."). The bare "model does not exist" substring above never

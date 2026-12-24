@@ -376,16 +376,19 @@ export function observedSpeedRank(speed: number): number {
 // Inside a tier, though, rank is no longer a near-invisible tiebreak: it now
 // has a real, visible effect on the composite ACROSS providers by design, so
 // that a user's rank edit actually moves the axis and the routing order
-// (#673). A label we don't recognize scores below every real tier — it is the
-// FLOOR of this axis, not an exclusion from routing: intelligence is one
-// weighted term in the convex combination below, so an untiered model with
-// strong reliability and speed still wins routes under most presets. Custom
-// models are seeded at the catalog median tier for the same reason
-// (custom-model-seed.ts, #488) — "unknown" is no opinion, not "worst".
+// (#673). A label we don't recognize ('', 'Gateway', 'Community') is no opinion,
+// not "worst", so it counts as Medium, like the seed of a custom model
+// (custom-model-seed.ts, #488). At the floor of the axis such a model almost
+// never won a route, however reliable it was (#2593). A label that states a
+// parameter count ('8B', '120B MoE') says a little more: under 10B is Small.
 export const TIER_VALUE: Record<string, number> = { Frontier: 4, Large: 3, Medium: 2, Small: 1 };
 
 export function tierValue(sizeLabel: string): number {
-  return TIER_VALUE[sizeLabel] ?? 0;
+  const tier = TIER_VALUE[sizeLabel];
+  if (tier !== undefined) return tier;
+  const params = /^([\d.]+)([BM])\b/i.exec(sizeLabel);
+  const small = params !== null && (params[2].toUpperCase() === 'M' || Number(params[1]) < 10);
+  return small ? TIER_VALUE.Small : TIER_VALUE.Medium;
 }
 
 // Rank is 1..1000 with 1 = best. A LINEAR rank term made the axis effectively
