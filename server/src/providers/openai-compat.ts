@@ -426,7 +426,7 @@ export class OpenAICompatProvider extends BaseProvider {
    * in the same body are arrays too. */
   protected requestIdentity(_options?: CompletionOptions): Record<string, unknown> {
     if (!isNousEndpoint(this.baseUrl)) return {};
-    return { tags: [`user=${process.env.NOUS_USER_TAG ?? 'freellmapi'}`] };
+    return { tags: [`user=${process.env.NOUS_USER_TAG?.trim() || 'freellmapi'}`] };
   }
 
   /** Requesty's Leanstral route rejects greedy sampling when temperature=0.

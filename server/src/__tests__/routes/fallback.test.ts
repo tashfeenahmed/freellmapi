@@ -393,8 +393,9 @@ describe('Fallback API', () => {
 
     // intelligence_rank is per-provider, so the sort normalizes on the
     // cross-provider capability tier (size_label) first (issue #135).
+    // An unknown size counts as the middle, as in the router (#2593).
     const tier: Record<string, number> = { Frontier: 1, Large: 2, Medium: 3, Small: 4 };
-    const tierOf = (label: string) => tier[label] ?? 5;
+    const tierOf = (label: string) => tier[label] ?? 3;
 
     for (let i = 1; i < body.length; i++) {
       const prevTier = tierOf(body[i - 1].sizeLabel);
@@ -405,6 +406,21 @@ describe('Fallback API', () => {
       if (curTier === prevTier) {
         expect(body[i].intelligenceRank).toBeGreaterThanOrEqual(body[i - 1].intelligenceRank);
       }
+    }
+  });
+
+  it('intelligence sort puts a model of unknown size above a small one', async () => {
+    const db = getDb();
+    const small = db.prepare("SELECT id FROM models WHERE size_label = 'Small' LIMIT 1").get() as { id: number };
+    const other = db.prepare("SELECT id, size_label FROM models WHERE size_label = 'Medium' LIMIT 1").get() as { id: number; size_label: string };
+    db.prepare("UPDATE models SET size_label = '' WHERE id = ?").run(other.id);
+    try {
+      await request(app, 'POST', '/api/fallback/sort/intelligence');
+      const { body } = await request(app, 'GET', '/api/fallback');
+      const place = (id: number) => body.find((m: any) => m.modelDbId === id).priority;
+      expect(place(other.id)).toBeLessThan(place(small.id));
+    } finally {
+      db.prepare('UPDATE models SET size_label = ? WHERE id = ?').run(other.size_label, other.id);
     }
   });
 

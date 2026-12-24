@@ -78,6 +78,7 @@ it('adds only full website addresses, as their origin, and removes them', async 
   expect(origins).toEqual(['https://one.example.com', 'https://two.example.com'])
   expect(container.querySelector('input')!.value).toBe('')
 
+  expect(findButton('Remove')!.getAttribute('aria-label')).toBe('Remove https://one.example.com')
   await click(findButton('Remove')!)
   expect(origins).toEqual(['https://two.example.com'])
   expect(container.textContent).not.toContain('one.example.com')

@@ -383,7 +383,10 @@ export async function applySetup(
     models: rosters.available,
     homeDir: os.homedir(),
     requestedModelId,
-    requestedModel: rosters.full.find(model => model.id === requestedModelId),
+    requestedModel: rosters.full.find(model => model.id === requestedModelId) ?? (requestedModelId
+      // `auto:fast` is served but not listed; `auto` has the window that fits it.
+      ? { ...rosters.full.find(model => model.id === 'auto'), id: requestedModelId }
+      : undefined),
     contextWindow: options.contextWindow,
     detectedClient: detectChatGptClient(),
     codexHome: process.env.CODEX_HOME || undefined,

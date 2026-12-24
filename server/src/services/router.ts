@@ -174,7 +174,7 @@ export function summarizeExhaustion(
     else if (l.includes('no tool-calling support')) bump('model lacks tool-calling');
     else if (l.includes('drops response_format')) bump('platform cannot honor response_format');
     else if (/ruled out|already-failed/.test(l)) bump('failed earlier this request');
-    else if (/cooldown|rpm|rpd|tpm|tpd|provider-daily-cap/.test(l)) bump('rate-limited or on cooldown');
+    else if (/cooldown|rpm|rpd|tpm|tpd|provider-daily-(?:token-)?cap|provider-minute-cap/.test(l)) bump('rate-limited or on cooldown');
     else bump('unavailable');
   }
   // Most actionable buckets first.
@@ -1236,12 +1236,12 @@ interface ScoredEntry {
 // capacity. `monthlyUsedTokens` is already summed across all keys, so budget
 // must scale to match or the headroom guardrail damps a multi-key model to the
 // floor after just one account's worth of tokens.
-function usableKeyCountsByPlatform(db: Db): Map<string, number> {
+function usableKeyCountsByPlatform(db: Db, fresh = false): Map<string, number> {
   // Per-request GROUP BY on api_keys; only changes on key writes. Real-time
   // correctness is backed by selectKeyForModel's live per-key checks — a stale
   // count can at worst walk one extra candidate, never route to a dead key.
   // ponytail: 5s TTL instead of write-point invalidation; per-write hooks if that ever matters.
-  if (cachesEnabled() && keyCountsCache && keyCountsCache.db === db && Date.now() - keyCountsCache.at < KEY_COUNTS_TTL_MS) {
+  if (!fresh && cachesEnabled() && keyCountsCache && keyCountsCache.db === db && Date.now() - keyCountsCache.at < KEY_COUNTS_TTL_MS) {
     return keyCountsCache.map;
   }
   const rows = db.prepare(
@@ -1760,7 +1760,7 @@ function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): 
 export const NO_KEY_QUEUE = 'no-key-queue';
 
 /**
- * What one routeRequest call reads for every model, read once. The walk is
+ * What one pass over the models reads for every model, read once. The walk is
  * synchronous, so nothing else can change these rows while it runs, and the
  * next request reads them again: no staleness, and no four queries per model
  * (0.5 s of blocked event loop on a 7,000-model chain, #2600).
@@ -1771,6 +1771,17 @@ interface WalkReads {
   endpointKeys: Map<number, Set<number>>;
 }
 let walkReads: WalkReads | null = null;
+
+/** Run a synchronous pass over many models with one shared set of reads. */
+export function withWalkReads<T>(pass: () => T): T {
+  if (walkReads) return pass();
+  walkReads = { platformKeys: new Map(), endpointKeys: new Map() };
+  try {
+    return pass();
+  } finally {
+    walkReads = null;
+  }
+}
 
 function contextWindowFloor(): number | null {
   if (!walkReads) return minContextWindowFloor();
@@ -2023,14 +2034,12 @@ export function hasOtherUsableKey(modelDbId: number, excludingKeyId: number, ski
   if (!m) return false;
 
   const limits = { rpm: m.rpm_limit, rpd: m.rpd_limit, tpm: m.tpm_limit, tpd: m.tpd_limit };
-  const keys = db.prepare(
-    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(m.platform) as { id: number; model_scope_json: string | null }[];
+  const keys = usableKeysForPlatform(db, m.platform);
 
   // Keys of the model's own custom endpoint (#212, #619); a key belonging to a
   // DIFFERENT endpoint cannot serve it, so it doesn't count as an alternative.
   const endpointKeyIds = m.platform === 'custom' && m.key_id != null
-    ? customEndpointKeyIds(db, m.key_id)
+    ? endpointKeyIdsFor(db, m.key_id)
     : null;
 
   for (const k of keys) {
@@ -2085,12 +2094,10 @@ export function routableKeyIdsForModel(modelDbId: number): number[] {
     .get(modelDbId) as { platform: string; model_id: string; key_id: number | null } | undefined;
   if (!m) return [];
 
-  const keys = db.prepare(
-    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(m.platform) as { id: number; model_scope_json: string | null }[];
+  const keys = usableKeysForPlatform(db, m.platform);
 
   const endpointKeyIds = m.platform === 'custom' && m.key_id != null
-    ? customEndpointKeyIds(db, m.key_id)
+    ? endpointKeyIdsFor(db, m.key_id)
     : null;
 
   return keys
@@ -2545,12 +2552,7 @@ export function resolveFusionCandidate(
  *   #1628); leave unset everywhere else.
  */
 export function routeRequest(...args: Parameters<typeof walkChain>): RouteResult {
-  walkReads = { platformKeys: new Map(), endpointKeys: new Map() };
-  try {
-    return walkChain(...args);
-  } finally {
-    walkReads = null;
-  }
+  return withWalkReads(() => walkChain(...args));
 }
 
 function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
@@ -2670,10 +2672,16 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   // An explicit pin is exempt: the client named that model, so it still gets
   // walked and still reports "no enabled+healthy key for platform" against its
   // own label rather than vanishing into an aggregate.
-  const keyCounts = usableKeyCountsByPlatform(db);
+  let keyCounts = usableKeyCountsByPlatform(db);
   const isRoutable = (e: ChainRow) =>
     e.model_db_id === preferredModelDbId || (keyCounts.get(e.platform) ?? 0) > 0;
-  const routableChain = sortedChain.filter(isRoutable);
+  let routableChain = sortedChain.filter(isRoutable);
+  if (routableChain.length === 0 && sortedChain.length > 0) {
+    // Nothing can serve: look again without the cache, so that a key added a
+    // moment ago counts. The client does not retry the 400 that follows.
+    keyCounts = usableKeyCountsByPlatform(db, true);
+    routableChain = sortedChain.filter(isRoutable);
+  }
   const keylessSkipped = sortedChain.length - routableChain.length;
   // One aggregate line, not one per model: the platforms stay visible to anyone
   // reading RouteError.diagnostics (and keep routingExhaustionBody classifying a

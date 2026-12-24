@@ -4,8 +4,9 @@
  *
  * Supported platforms (first key per platform wins):
  *   - openai        → https://api.openai.com/v1/moderations
- *   - openrouter    → https://openrouter.ai/api/v1/moderations
- *   - nvidia        → https://integrate.api.nvidia.com/v1/moderations
+ *   - mistral       → https://api.mistral.ai/v1/moderations (free tier)
+ *
+ * OpenRouter and NVIDIA answer 404 on this path (checked 24 Dec 2026).
  *
  * The failover walks the first available key for each platform in order.
  * No separate `moderation_models` table is needed for v1 — the set of
@@ -62,11 +63,39 @@ interface ModerationEndpoint {
 
 const MODERATION_MODELS: Record<string, ModerationEndpoint> = {
   openai:     { baseUrl: 'https://api.openai.com',     modelId: 'omni-moderation-latest' },
-  openrouter: { baseUrl: 'https://openrouter.ai/api',  modelId: 'openai/omni-moderation-latest' },
-  nvidia:     { baseUrl: 'https://integrate.api.nvidia.com', modelId: 'nvidia/llama-3.1-nemoguard-8b-content-safety' },
+  mistral:    { baseUrl: 'https://api.mistral.ai',     modelId: 'mistral-moderation-latest' },
 };
 
-const PLATFORM_ORDER = ['openai', 'openrouter', 'nvidia'] as const;
+const PLATFORM_ORDER = ['openai', 'mistral'] as const;
+
+// Mistral's name for each harm category, under the OpenAI name that clients
+// read. Its other categories (health, law, finance, pii, jailbreaking) are
+// topics, not harm, and must not flag a text.
+const MISTRAL_CATEGORIES: Record<string, string> = {
+  sexual: 'sexual',
+  hate_and_discrimination: 'hate',
+  violence_and_threats: 'violence',
+  selfharm: 'self-harm',
+  dangerous: 'illicit',
+  criminal: 'illicit',
+  dangerous_and_criminal_content: 'illicit',
+};
+
+interface CategoryResult {
+  categories?: Record<string, boolean>;
+  category_scores?: Record<string, number>;
+}
+
+/** One Mistral result in the OpenAI shape: OpenAI names, plus `flagged`. */
+function fromMistral(result: CategoryResult): CategoryResult & { flagged: boolean } {
+  const categories: Record<string, boolean> = {};
+  const scores: Record<string, number> = {};
+  for (const [theirs, ours] of Object.entries(MISTRAL_CATEGORIES)) {
+    if (result.categories?.[theirs] !== undefined) categories[ours] = categories[ours] || result.categories[theirs];
+    if (result.category_scores?.[theirs] !== undefined) scores[ours] = Math.max(scores[ours] ?? 0, result.category_scores[theirs]);
+  }
+  return { flagged: Object.values(categories).some(Boolean), categories, category_scores: scores };
+}
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -148,6 +177,7 @@ async function callProvider(
   if (!json.results || !Array.isArray(json.results)) {
     throw new ModerationError('upstream returned malformed moderation response', 502);
   }
+  if (row.platform === 'mistral') json.results = (json.results as CategoryResult[]).map(fromMistral);
   return json;
 }
 
@@ -186,7 +216,7 @@ export async function runModerations(
   const resolved = resolveModel(model);
   if (!resolved) {
     throw new ModerationError(
-      'No moderation providers available. Add an OpenAI, OpenRouter, or NVIDIA API key.',
+      'No moderation providers available. Add a Mistral or OpenAI API key.',
       503,
     );
   }
@@ -194,8 +224,7 @@ export async function runModerations(
   const models = listModerationModels();
   // A default/legacy request walks EVERY available platform in order — each
   // provider calls its own catalog model, which is what makes the cross-
-  // platform failover below real (OpenRouter's omni-moderation id carries an
-  // `openai/` prefix, so an exact-modelId filter would silently drop it).
+  // platform failover below real (an exact-modelId filter would drop Mistral).
   // An explicit model narrows the chain to the platform(s) exposing it.
   const isDefaultRequest = !model
     || model === 'text-moderation-stable'

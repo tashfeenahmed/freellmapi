@@ -471,7 +471,8 @@ function lookupCatalogEntry(
 
   const groups = getModelGroups();
   const resolved = resolveRequestedIdForDispatch(id, groups);
-  if (!resolved) return undefined;
+  // A pin on a provider that is off: chat refuses it, so the lookup does too.
+  if (!resolved || resolveModelGroupCandidates(resolved.memberDbIds, resolved.demotedDbIds).length === 0) return undefined;
   const owner = groups.find(g => g.members.some(m => m.model_db_id === resolved.memberDbIds[0]));
   if (!owner) return undefined;
   return entries.find(m => m.id === owner.canonicalId);
