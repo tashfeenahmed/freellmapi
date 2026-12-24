@@ -39,7 +39,7 @@ import { applyModelWeightOverride, getModelWeightOverrides } from './model-weigh
 import { modelsWithOverriddenField, retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { parseBudget } from '../lib/budget.js';
 import { platformDropsResponseFormat } from '../lib/sampling-params.js';
-import { passesContextWindowFloor } from '../lib/min-context-window.js';
+import { minContextWindowFloor, passesContextWindowFloor } from '../lib/min-context-window.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from './model-groups.js';
 import { getActiveProfileId } from './profile-models.js';
 import { getClientContext } from '../lib/client-context.js';
@@ -137,6 +137,8 @@ export function formatPausedKeysMessage(
 }
 
 const EXHAUSTION_ADVICE = 'Add more API keys or wait for rate limits to reset.';
+/** Waiting does not help here (#2596). */
+const NO_KEY_ADVICE = 'Turn on or add an API key for it on the Keys page.';
 
 // Roll the per-model diagnostics (see RouteError.diagnostics) up into a short,
 // client-safe summary so an exhausted caller learns WHY the pool was empty
@@ -189,7 +191,8 @@ export function summarizeExhaustion(
   ];
   const parts = order.filter(b => counts[b]).map(b => `${counts[b]} ${b}`);
   const total = diag.length;
-  return `All models exhausted: ${total} route${total === 1 ? '' : 's'} checked (${parts.join(', ')}). ${EXHAUSTION_ADVICE}${etaSuffix}${keylessSuffix}`;
+  const advice = counts['no usable key configured'] === total ? NO_KEY_ADVICE : EXHAUSTION_ADVICE;
+  return `All models exhausted: ${total} route${total === 1 ? '' : 's'} checked (${parts.join(', ')}). ${advice}${etaSuffix}${keylessSuffix}`;
 }
 
 interface KeyRow {
@@ -1756,6 +1759,45 @@ function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): 
  */
 export const NO_KEY_QUEUE = 'no-key-queue';
 
+/**
+ * What one routeRequest call reads for every model, read once. The walk is
+ * synchronous, so nothing else can change these rows while it runs, and the
+ * next request reads them again: no staleness, and no four queries per model
+ * (0.5 s of blocked event loop on a 7,000-model chain, #2600).
+ */
+interface WalkReads {
+  floor?: number | null;
+  platformKeys: Map<string, KeyRow[]>;
+  endpointKeys: Map<number, Set<number>>;
+}
+let walkReads: WalkReads | null = null;
+
+function contextWindowFloor(): number | null {
+  if (!walkReads) return minContextWindowFloor();
+  if (walkReads.floor === undefined) walkReads.floor = minContextWindowFloor();
+  return walkReads.floor;
+}
+
+function usableKeysForPlatform(db: Db, platform: string): KeyRow[] {
+  let keys = walkReads?.platformKeys.get(platform);
+  if (!keys) {
+    keys = db.prepare(
+      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
+    ).all(platform) as KeyRow[];
+    walkReads?.platformKeys.set(platform, keys);
+  }
+  return keys;
+}
+
+function endpointKeyIdsFor(db: Db, keyId: number): Set<number> {
+  let ids = walkReads?.endpointKeys.get(keyId);
+  if (!ids) {
+    ids = customEndpointKeyIds(db, keyId);
+    walkReads?.endpointKeys.set(keyId, ids);
+  }
+  return ids;
+}
+
 /** `atCap` collects this model when a key is free in every way except its
  *  concurrency cap; `queue` takes such a key anyway, with a wait attached. */
 function selectKeyForModel(
@@ -1779,12 +1821,23 @@ function selectKeyForModel(
     return null;
   }
 
-  const allKeys = db.prepare(
-    "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(entry.platform) as KeyRow[];
+  let allKeys = usableKeysForPlatform(db, entry.platform);
   if (allKeys.length === 0) {
     diag?.push(`${label}: no enabled+healthy key for platform`);
     return null;
+  }
+
+  // A custom model belongs to exactly one endpoint (#212), but an endpoint can
+  // hold several credentials — so the pool is every key on the same base_url,
+  // rotated like any other platform's keys (#619). Legacy rows (key_id NULL)
+  // keep the old any-key match.
+  if (entry.platform === 'custom' && entry.key_id != null) {
+    const endpointKeyIds = endpointKeyIdsFor(db, entry.key_id);
+    allKeys = allKeys.filter(k => endpointKeyIds.has(k.id));
+    if (allKeys.length === 0) {
+      diag?.push(`${label}: no enabled+healthy key for its endpoint`);
+      return null;
+    }
   }
 
   // Scoped keys (#657) are dropped before the walk: a key whose model scope
@@ -1837,14 +1890,6 @@ function selectKeyForModel(
     }
   }
 
-  // A custom model belongs to exactly one endpoint (#212), but an endpoint can
-  // hold several credentials — so the pool is every key on the same base_url,
-  // rotated like any other platform's keys (#619). Legacy rows (key_id NULL)
-  // keep the old any-key match.
-  const endpointKeyIds = entry.platform === 'custom' && entry.key_id != null
-    ? customEndpointKeyIds(db, entry.key_id)
-    : null;
-
   /**
    * Builds the route for a key that has cleared every gate. The concurrency decision is
    * made here, once: the lease takes a slot when the key has room, and otherwise the route
@@ -1857,6 +1902,7 @@ function selectKeyForModel(
     } catch {
       db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
         .run(key.id);
+      walkReads?.platformKeys.delete(entry.platform);
       note('decrypt-error');
       return null;
     }
@@ -1902,8 +1948,6 @@ function selectKeyForModel(
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const key = ranked ? ranked[attempt] : keys[idx % keys.length];
     idx++;
-
-    if (endpointKeyIds && !endpointKeyIds.has(key.id)) { note('custom-key-mismatch'); continue; }
 
     const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
     if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
@@ -2095,7 +2139,7 @@ export const CONTEXT_WINDOW_SAFETY_FACTOR = 1.25;
  * The operator's min-context-window floor applies here too: the fallback tier
  * must not reintroduce a model the floor excluded from the main chain. */
 export function fitsContextWindowStrict(contextWindow: number | null | undefined, estimatedTokens: number): boolean {
-  if (!passesContextWindowFloor(contextWindow)) return false;
+  if (!passesContextWindowFloor(contextWindow, contextWindowFloor())) return false;
   return contextWindow == null || estimatedTokens <= contextWindow;
 }
 
@@ -2107,7 +2151,7 @@ export function fitsContextWindowStrict(contextWindow: number | null | undefined
  * below the configured preset is excluded from every chain, while an unknown
  * window (null) always passes. */
 export function fitsContextWindow(_platform: string, contextWindow: number | null | undefined, estimatedTokens: number, exactOutputReserve = 0): boolean {
-  if (!passesContextWindowFloor(contextWindow)) return false;
+  if (!passesContextWindowFloor(contextWindow, contextWindowFloor())) return false;
   if (contextWindow == null) return true;
   // Raw advertised comparison first — the margin can only shrink eligibility.
   if (estimatedTokens > contextWindow) return false;
@@ -2500,7 +2544,16 @@ export function resolveFusionCandidate(
  *   global one. Set by the `auto:<axis>` aliases (ResolvedChain.strategyOverride,
  *   #1628); leave unset everywhere else.
  */
-export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
+export function routeRequest(...args: Parameters<typeof walkChain>): RouteResult {
+  walkReads = { platformKeys: new Map(), endpointKeys: new Map() };
+  try {
+    return walkChain(...args);
+  } finally {
+    walkReads = null;
+  }
+}
+
+function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
   const db = getDb();
 
   const rawChain = prefetchedChain ?? getActiveChain(db);
