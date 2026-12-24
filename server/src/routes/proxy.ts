@@ -1,5 +1,6 @@
 import { listSpecialists, serveSpecialist } from '../services/specialist-text.js';
 import crypto from 'crypto';
+import { resolveRequestId } from '../lib/client-context.js';
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -117,10 +118,7 @@ function quotaContextForRoute(route: RouteResult, endpoint: string): QuotaObserv
 }
 
 export function getRequestGroupId(req: Request): string {
-  const raw = req.headers['x-request-id'];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  const trimmed = value?.trim();
-  return trimmed || crypto.randomUUID();
+  return resolveRequestId(req);
 }
 
 function shortRequestId(requestId: string): string {

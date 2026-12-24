@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { AsyncLocalStorage } from 'async_hooks';
 import type { NextFunction, Request, Response } from 'express';
 import { classifyClientAgent, type ClientAgent } from './client-classifier.js';
@@ -10,6 +11,9 @@ export interface ClientContext {
   /** The preset a decision model picked for this request (#1354), read by the
    *  router while the 'decision' strategy is active. Unset = Balanced. */
   routingStrategy?: PresetStrategy;
+  /** The caller's X-Request-Id, or a generated one. Also stamped on every log
+   *  line that this request writes (#2601). */
+  requestId?: string;
 }
 
 // Request-scoped caller identity, readable from anywhere below the middleware
@@ -36,9 +40,16 @@ function clientLoggingEnabled(): boolean {
   return process.env.REQUEST_ANALYTICS_LOG_CLIENT !== 'false';
 }
 
+export function resolveRequestId(req: Request): string {
+  const raw = req.headers['x-request-id'];
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim();
+  return value || (storage.getStore()?.requestId ?? randomUUID());
+}
+
 export function clientContextMiddleware(req: Request, _res: Response, next: NextFunction): void {
+  const requestId = resolveRequestId(req);
   if (!clientLoggingEnabled()) {
-    storage.run({ ip: null, userAgent: null, agent: null }, next);
+    storage.run({ ip: null, userAgent: null, agent: null, requestId }, next);
     return;
   }
   const ua = req.headers['user-agent'];
@@ -46,6 +57,7 @@ export function clientContextMiddleware(req: Request, _res: Response, next: Next
     ip: resolveClientIp(req),
     userAgent: typeof ua === 'string' ? ua.slice(0, 256) : null,
     agent: classifyClientAgent(req),
+    requestId,
   }, next);
 }
 

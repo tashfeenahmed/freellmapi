@@ -56,9 +56,9 @@ const LEVEL_CLASS: Record<LogLevel, string> = {
   error: 'bg-destructive/10 text-destructive',
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
+function Chip({ children, title }: { title?: string; children: React.ReactNode }) {
   return (
-    <span className="rounded bg-muted px-1 py-px text-[10px] text-muted-foreground">
+    <span title={title} className="rounded bg-muted px-1 py-px text-[10px] text-muted-foreground">
       {children}
     </span>
   )
@@ -97,7 +97,8 @@ function LogRow({
             {entry.provider && <Chip>{entry.provider}</Chip>}
             {entry.model && <Chip>{entry.model}</Chip>}
             {entry.event && <Chip>{entry.event}</Chip>}
-            {entry.requestId && <Chip>#{entry.requestId}</Chip>}
+            {/* The same six characters as `req=` in the message text. */}
+            {entry.requestId && <Chip title={entry.requestId}>#{entry.requestId.replace(/-/g, '').slice(0, 6)}</Chip>}
           </span>
         )}
         <span className="whitespace-pre-wrap wrap-break-word">
