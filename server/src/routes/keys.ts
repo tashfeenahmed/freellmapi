@@ -90,6 +90,7 @@ const PLATFORMS = [
   'meldport',
   'numes',
   'pinecone',
+  'mixlayer',
   '60db',
   'rime',
   'typecast',
