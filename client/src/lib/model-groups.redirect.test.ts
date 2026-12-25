@@ -9,7 +9,7 @@ const other = { ...google, platform: 'openrouter', effectiveModelId: undefined }
 
 describe('redirected model labels (#2622)', () => {
   it('names the real target when only the redirecting provider serves the model', () => {
-    expect(buildModelOptions([google], true)[0].label).toBe('Gemini 3.5 Flash (→ gemini-3.6-flash)')
+    expect(buildModelOptions([google], true)[0].label).toBe('Gemini 3.5 Flash (→ 3.6 Flash)')
   })
   it('keeps the plain name when another provider serves the model too, in either order', () => {
     expect(buildModelOptions([google, other], true)[0].label).toBe('Gemini 3.5 Flash')

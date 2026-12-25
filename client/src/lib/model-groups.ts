@@ -38,11 +38,18 @@ export function sizeTier(label?: string): number {
   return SIZE_TIER[label ?? ''] ?? 5
 }
 
+// "gemini-3.6-flash" -> " (→ 3.6 Flash)": the picker is narrow, and the name
+// in front already says Gemini.
+function redirectNote(target: string): string {
+  const words = target.replace(/^gemini-/, '').split('-').map(w => w[0].toUpperCase() + w.slice(1))
+  return ` (→ ${words.join(' ')})`
+}
+
 export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): ModelOption[] {
   if (!unifyOn) {
     return entries.map(e => ({
       value: e.modelId,
-      label: e.effectiveModelId ? `${e.displayName} (→ ${e.effectiveModelId})` : e.displayName,
+      label: e.effectiveModelId ? e.displayName + redirectNote(e.effectiveModelId) : e.displayName,
       platform: e.platform,
       platforms: [e.platform], providerCount: 1,
       sizeTier: sizeTier(e.sizeLabel), intelligenceRank: e.intelligenceRank ?? 999,
@@ -80,7 +87,7 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
   }
   for (const [key, target] of redirects) {
     const group = groups.get(key)!
-    if (group.providerCount === 1) group.label = `${group.label} (→ ${target})`
+    if (group.providerCount === 1) group.label += redirectNote(target)
   }
   return [...groups.values()]
 }
