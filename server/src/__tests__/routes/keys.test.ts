@@ -603,6 +603,29 @@ describe('Keys API', () => {
       expect(keys.map((key: any) => key.platform).sort()).toEqual(['groq', 'mistral']);
     });
 
+    it('imports more than 100 selected rows (#2628)', async () => {
+      const keys = Array.from({ length: 101 }, (_, i) => ({
+        keyName: `GROQ_KEY_${i}`,
+        keyValue: `gsk_bulk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ imported: 101, skipped: [], errors: [], total: 101 });
+    });
+
+    it('rejects more than 10000 selected rows', async () => {
+      const keys = Array.from({ length: 10001 }, (_, i) => ({
+        keyValue: `gsk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(400);
+      expect(body.error.message).toContain('<=10000');
+    });
+
     it('auto-imports recognized keys from one file and skips unknown providers', async () => {
       const { status, body } = await multipartRequest(app, '/api/keys/import', 'file', [
         { filename: 'keys.env', content: 'GROQ_API_KEY=gsk_test123\nANTHROPIC_API_KEY=sk-ant-test' },
