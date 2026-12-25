@@ -3,6 +3,8 @@ import { initDb, getDb } from '../../db/index.js';
 import {
   recordQuotaObservation,
   getQuotaStateForKeys,
+  getKeyQuotaHeadroom,
+  invalidateKeyQuotaHeadroom,
   parseQuotaObservationsFromResponse,
   inferQuotaPoolKey,
 } from '../../services/provider-quota.js';
@@ -433,5 +435,114 @@ describe('provider quota snapshot reliability', () => {
     expect(getQuotaStateForKeys({normalizeExpired:false})[0]).toMatchObject({remaining:0,limit:null,resetAt:null,confidence:0.55,source:'error_body'});
     recordQuotaObservation({...base,remaining:100,limit:100,source:'header',observedAt:'2026-09-15T10:00:00Z'});
     expect(getQuotaStateForKeys({normalizeExpired:false})[0].remaining).toBe(0);
+  });
+});
+
+describe('provider-quota: getKeyQuotaHeadroom exhaustion visibility (#2597)', () => {
+  beforeEach(() => {
+    process.env.ENCRYPTION_KEY = '0'.repeat(64);
+    initDb(':memory:');
+    invalidateKeyQuotaHeadroom();
+  });
+
+  const past = () => new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const future = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+  it('exposes unexpired error_body exhaustion (confidence 0.55, limit null) as headroom 0', () => {
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 1, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: null, remaining: 0, resetAt: future(),
+      source: 'error_body', confidence: 0.55,
+    });
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 2, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: null, remaining: 0, resetAt: null,
+      source: 'error_body', confidence: 0.55,
+    });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.get(1)).toBe(0);
+    expect(headroom.get(2)).toBe(0);
+  });
+
+  it('omits expired low-confidence exhaustion rows instead of promoting them to 1 or keeping 0', () => {
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 1, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: null, remaining: 0, resetAt: past(),
+      source: 'error_body', confidence: 0.55,
+    });
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 2, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: 100, remaining: 0, resetAt: past(),
+      source: 'error_body', confidence: 0.55,
+    });
+    // High-confidence row with known limit still replenishes to 1.
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 3, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: 100, remaining: 0, resetAt: past(),
+      source: 'header', confidence: 1,
+    });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.has(1)).toBe(false);
+    expect(headroom.has(2)).toBe(false);
+    expect(headroom.get(3)).toBe(1);
+  });
+
+  it('stops counting an error with no reset time after an hour, so a recovered key is not last for good', () => {
+    const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    const bare429 = { platform: 'cerebras' as const, quotaPoolKey: 'cerebras::shared', metric: 'requests' as const,
+      limit: null, remaining: 0, resetAt: null, source: 'error_body' as const, confidence: 0.55 };
+    recordQuotaObservation({ ...bare429, keyId: 1, observedAt: at(50) });
+    recordQuotaObservation({ ...bare429, keyId: 2, observedAt: at(70) });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.get(1)).toBe(0);
+    expect(headroom.has(2)).toBe(false);
+  });
+
+  it('still excludes low-confidence positive readings, local_usage, probes, and key_id = 0 pool rows', () => {
+    // Low-confidence positive observation must not promote a key.
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 1, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: 100, remaining: 90,
+      source: 'error_body', confidence: 0.55,
+    });
+    // local_usage (0.45) and probe (0.1) stay excluded even at remaining = 0.
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 2, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: 100, remaining: 0,
+      source: 'local_usage', confidence: 0.45,
+    });
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 3, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: 100, remaining: 0,
+      source: 'probe', confidence: 0.1,
+    });
+    // Pool-level row (key_id = 0) is not a key.
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 0, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: null, remaining: 0,
+      source: 'error_body', confidence: 0.55,
+    });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.size).toBe(0);
+  });
+
+  it('takes the worst metric when high-confidence tokens are healthy but error_body requests hit zero', () => {
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 5, quotaPoolKey: 'cerebras::shared',
+      metric: 'tokens', limit: 1000, remaining: 900,
+      source: 'header', confidence: 1,
+    });
+    recordQuotaObservation({
+      platform: 'cerebras', keyId: 5, quotaPoolKey: 'cerebras::shared',
+      metric: 'requests', limit: null, remaining: 0, resetAt: future(),
+      source: 'error_body', confidence: 0.55,
+    });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.get(5)).toBe(0);
   });
 });

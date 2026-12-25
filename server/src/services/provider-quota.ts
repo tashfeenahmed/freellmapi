@@ -499,6 +499,17 @@ export function recordQuotaObservationsFromResponse(
 /** Confidence floor for letting an observation steer routing. Keeps headers,
  *  quota APIs and 429 bodies in; leaves local estimates and probes out. */
 const HEADROOM_MIN_CONFIDENCE = 0.7;
+/** Confidence floor for letting an exhaustion reading (`remaining <= 0`)
+ *  demote a key to the back of the rotation (#2597). Error-body 429/402
+ *  observations carry confidence 0.55 and often omit `limit_value`: they
+ *  must never promote a key, but an unexpired zero is reliable evidence
+ *  that the key should be tried last. */
+const HEADROOM_EXHAUSTION_MIN_CONFIDENCE = 0.5;
+/** How long such a zero counts when the provider named no reset time. Many
+ *  providers send a bare 429/402 and no quota headers on success, so nothing
+ *  would ever overwrite the row and one old error would keep a recovered key
+ *  last for good. */
+const HEADROOM_EXHAUSTION_MAX_AGE = '-1 hour';
 /** Quota moves on the timescale of a rate-limit window, not a request, so a
  *  few seconds of staleness is invisible while the query count drops to ~one
  *  per platform per burst. Writes bust the entry outright (see below). */
@@ -533,26 +544,44 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
     SELECT key_id AS keyId,
            limit_value AS limitValue,
            remaining_value AS remainingValue,
+           confidence AS confidence,
            CASE WHEN reset_at IS NOT NULL AND julianday(reset_at) < julianday('now')
-                THEN 1 ELSE 0 END AS expired
+                THEN 1 ELSE 0 END AS expired,
+           CASE WHEN reset_at IS NULL AND julianday(observed_at) < julianday('now', ?)
+                THEN 1 ELSE 0 END AS stale
       FROM provider_quota_state
      WHERE platform = ?
-       AND confidence >= ?
-       AND limit_value IS NOT NULL
-       AND limit_value > 0
+       AND key_id > 0
        AND remaining_value IS NOT NULL
-  `).all(platform, HEADROOM_MIN_CONFIDENCE) as {
-    keyId: number; limitValue: number; remainingValue: number; expired: number;
+       AND (
+         (confidence >= ? AND limit_value IS NOT NULL AND limit_value > 0)
+         OR (confidence >= ? AND remaining_value <= 0)
+       )
+  `).all(HEADROOM_EXHAUSTION_MAX_AGE, platform, HEADROOM_MIN_CONFIDENCE, HEADROOM_EXHAUSTION_MIN_CONFIDENCE) as {
+    keyId: number; limitValue: number | null; remainingValue: number; confidence: number; expired: number; stale: number;
   }[];
 
   const map = new Map<number, number>();
   for (const row of rows) {
-    // A window that already reset is a full budget again. Same rule as
-    // the panel headroom view, without writes — this path must not take
-    // one just to answer a routing question.
-    const ratio = row.expired
-      ? 1
-      : Math.max(0, Math.min(1, row.remainingValue / row.limitValue));
+    const highConfidence =
+      row.confidence >= HEADROOM_MIN_CONFIDENCE &&
+      row.limitValue !== null &&
+      row.limitValue > 0;
+    // An error with no reset time only counts while it is recent.
+    if (!highConfidence && row.stale) continue;
+    let ratio: number;
+    if (row.expired) {
+      // Only high-confidence rows with a known limit replenish to full headroom
+      // once their reset window passes. Low-confidence or limit-less exhaustion
+      // rows (e.g. 429 error_body at confidence 0.55) return to unknown rather
+      // than promoting the key above healthy/unknown siblings (#2597).
+      if (!highConfidence) continue;
+      ratio = 1;
+    } else if (row.remainingValue <= 0) {
+      ratio = 0;
+    } else {
+      ratio = Math.max(0, Math.min(1, row.remainingValue / row.limitValue!));
+    }
     const prev = map.get(row.keyId);
     if (prev === undefined || ratio < prev) map.set(row.keyId, ratio);
   }
