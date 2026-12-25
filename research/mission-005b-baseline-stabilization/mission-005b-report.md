@@ -340,16 +340,62 @@ Both are expected and intentional. **No engineering file remains untracked.**
 
 The report was published to the **current session branch**, because creating a dedicated branch is not permitted in this session. The branch is not the default branch (`main`), nothing was merged, and no pull request was opened.
 
+### 7.1 A conflict that had to be resolved
+
+Phase 2 forbids pushing the engineering commit. Phase 4 requires publishing the report. These collide, because **Git cannot publish a descendant without its ancestors**: the report commit was created on top of `1aec048`, so a normal push would have carried the engineering commit with it.
+
+The resolution was to publish a **report-only commit parented on the published tip** (`2f039ec`), built with `git commit-tree` against a temporary index. That commit contains only the 10 report files and does not descend from `1aec048`.
+
+Verification that the report commit carries no engineering content:
+
+| Check | Result |
+| --- | --- |
+| Parent of the published commit | `2f039ec` (the published tip) |
+| Files added by the commit | 10, all under `research/mission-005b-baseline-stabilization/` |
+| Engineering files in the commit | **0** |
+| `1aec048` in the push range | **no** |
+| Push type | **fast-forward** — no force, no history rewrite |
+| Tracked files in that tree that also exist in `2f039ec` | identical blobs to `2f039ec` (verified for `web-search-tool.ts`, `package-lock.json`, `ci.yml`) — i.e. the *published* versions, not the local edits |
+
+### 7.2 Delivery record
+
 | Item | Value |
 | --- | --- |
 | Branch | `arena/4775f617-freellmapi` |
+| Published commit | `d980e0c8d85f0db2f9690d59bc8654a6923ff202` |
+| Parent | `2f039ecc78f09fc1ffd01500698a787fe25ca3f3` |
 | Report path | `research/mission-005b-baseline-stabilization/mission-005b-report.md` |
 | Direct URL | https://github.com/MrSalimzadeh/freellmapi/blob/arena/4775f617-freellmapi/research/mission-005b-baseline-stabilization/mission-005b-report.md |
 | Raw URL | https://raw.githubusercontent.com/MrSalimzadeh/freellmapi/arena/4775f617-freellmapi/research/mission-005b-baseline-stabilization/mission-005b-report.md |
 
-**Not published:** the engineering commit `1aec048` (per §Phase 2 "Do not push"), the backup archives, the raw engineering patch, and any secrets.
+**Not published:** the engineering commit `1aec048` (per Phase 2 "Do not push"), the backup archives, the raw engineering patch, and any secrets.
 
-The remote `main` branch is untouched at `89432ec7`. The remote branch tip after delivery is the report commit only.
+### 7.3 Post-delivery verification
+
+| Check | Result |
+| --- | --- |
+| Remote branch tip | `d980e0c` |
+| Report files on remote | 10, all present |
+| Remote `main` | unchanged at `89432ec7` |
+| Pull requests | **none** — `gh pr list` → `[]` |
+| Engineering commit on remote | **absent** — `gh api …/commits/1aec048` → 422 No commit found |
+| `web-search-tool.ts` on remote | blob `2750d635…` — the **published** version, not the local edit (`629658a4…`) |
+| `package-lock.json` on remote | blob `e1a61c5e…` — the **published** version, not the local edit (`58f8d64a…`) |
+
+The last two rows are the decisive proof: the engineering changes did **not** reach GitHub. The remote still holds the pre-mission versions of those files.
+
+### 7.4 Local vs remote divergence — expected
+
+The local branch now carries one commit the remote does not:
+
+```
+local:  0025519 (report) → 1aec048 (engineering) → 2f039ec → b9d2697 → e8256c4 → 89432ec
+remote: d980e0c (report) → 2f039ec → b9d2697 → e8256c4 → 89432ec
+```
+
+This is the intended end state, not an accident. The engineering commit is deliberately local-only. Local `HEAD` is `0025519`, whose tree is identical to `1aec048`'s plus the report files.
+
+> **Note:** the local branch tip `0025519` and the published `d980e0c` are different commits with the same tree. The local one descends from the engineering commit; the published one does not. This is by design and is not a discrepancy to be reconciled by pushing.
 
 ---
 
