@@ -86,6 +86,12 @@ function SearchEngineCard({
         {features.news && <span className={pill}>{t('search.featureNews')}</span>}
         {features.answer && <span className={pill}>{t('search.featureAnswer')}</span>}
         {features.fullContent && <span className={pill}>{t('search.featureFullContent')}</span>}
+        {/* One working key needs no count: the row already works. */}
+        {(e.keyCount > 1 || e.healthyKeyCount < e.keyCount) && (
+          <span className={`${pill} tabular-nums`}>
+            {t('search.healthyKeys', { healthy: e.healthyKeyCount, total: e.keyCount })}
+          </span>
+        )}
         {isDefault ? (
           <span className="text-xs text-muted-foreground">{t('search.default')}</span>
         ) : e.enabled && (
@@ -104,30 +110,25 @@ function SearchEngineCard({
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Phones have no room for the handle; the arrows do the same job. */}
         {count > 1 && (
           <button
             type="button"
             {...attributes}
             {...listeners}
             aria-label={`${t('models.dragToReorder')}: ${e.displayName}`}
-            className="touch-none cursor-grab text-muted-foreground/50 transition-colors hover:text-foreground active:cursor-grabbing"
+            className="hidden touch-none cursor-grab text-muted-foreground/50 transition-colors sm:block hover:text-foreground active:cursor-grabbing"
           >
             {dragDots}
           </button>
         )}
         <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">{position ?? '–'}</span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2">
             <span className="text-sm font-medium">{e.displayName}</span>
             {e.keyCount === 0 && (
-              <span className="text-[10px] rounded-full px-1.5 py-0.5 bg-amber-600/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400">
+              <span className="whitespace-nowrap text-[10px] rounded-full px-1.5 py-0.5 bg-amber-600/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400">
                 {t('models.noKey')}
-              </span>
-            )}
-            {/* One working key needs no count: the row already works. */}
-            {(e.keyCount > 1 || e.healthyKeyCount < e.keyCount) && (
-              <span className={`${pill} tabular-nums`}>
-                {t('search.healthyKeys', { healthy: e.healthyKeyCount, total: e.keyCount })}
               </span>
             )}
           </div>
