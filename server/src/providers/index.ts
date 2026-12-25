@@ -236,15 +236,14 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.powertokens.ai/v1',
 }));
 
-// cheapllm.shop - OpenAI-compatible host for a single model,
-// deepseek-v4.1-flash-1017 (https://cheapllm.shop/v1). Free tier per
-// https://cheapllm.shop/docs#free-tier (checked 2026-11-10): free with no rate
-// limit during the beta, then a permanent free tier of at least 5,000 input +
-// 1,000 output tokens per rolling hour per account; email sign-up, no card.
-// When busy it queues and retries instead of answering 429, and the model
-// reasons before answering, so allow 180s. GET /v1/models is public without a
-// key but answers 401 when a bad key is sent, so the default validation probe
-// is meaningful and free. Model rows live in the hosted catalog.
+// cheapllm.shop - OpenAI-compatible host (https://cheapllm.shop/v1).
+// Free model is `qwen4-35b-a3b` (no credit/card, up to 4 concurrent requests
+// per account); `deepseek-v4.1-flash-1017` now returns 402 without prepaid
+// credit (checked 2026-12-24, https://cheapllm.shop/status).
+// When busy it queues and retries instead of answering 429, so allow 180s.
+// GET /v1/models is public without a key but answers 401 when a bad key is
+// sent, so the default validation probe is meaningful and free. Model rows
+// live in the hosted catalog.
 register(new OpenAICompatProvider({
   platform: 'cheapllm',
   name: 'cheapllm.shop',
