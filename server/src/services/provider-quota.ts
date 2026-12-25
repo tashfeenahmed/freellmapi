@@ -504,6 +504,11 @@ const HEADROOM_MIN_CONFIDENCE = 0.7;
  *  must never promote a key, but an unexpired zero is reliable evidence
  *  that the key should be tried last. */
 const HEADROOM_EXHAUSTION_MIN_CONFIDENCE = 0.5;
+/** How long such a zero counts when the provider named no reset time. Many
+ *  providers send a bare 429/402 and no quota headers on success, so nothing
+ *  would ever overwrite the row and one old error would keep a recovered key
+ *  last for good. */
+const HEADROOM_EXHAUSTION_MAX_AGE = '-1 hour';
 /** Quota moves on the timescale of a rate-limit window, not a request, so a
  *  few seconds of staleness is invisible while the query count drops to ~one
  *  per platform per burst. Writes bust the entry outright (see below). */
@@ -540,7 +545,9 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
            remaining_value AS remainingValue,
            confidence AS confidence,
            CASE WHEN reset_at IS NOT NULL AND julianday(reset_at) < julianday('now')
-                THEN 1 ELSE 0 END AS expired
+                THEN 1 ELSE 0 END AS expired,
+           CASE WHEN reset_at IS NULL AND julianday(observed_at) < julianday('now', ?)
+                THEN 1 ELSE 0 END AS stale
       FROM provider_quota_state
      WHERE platform = ?
        AND key_id > 0
@@ -549,8 +556,8 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
          (confidence >= ? AND limit_value IS NOT NULL AND limit_value > 0)
          OR (confidence >= ? AND remaining_value <= 0)
        )
-  `).all(platform, HEADROOM_MIN_CONFIDENCE, HEADROOM_EXHAUSTION_MIN_CONFIDENCE) as {
-    keyId: number; limitValue: number | null; remainingValue: number; confidence: number; expired: number;
+  `).all(HEADROOM_EXHAUSTION_MAX_AGE, platform, HEADROOM_MIN_CONFIDENCE, HEADROOM_EXHAUSTION_MIN_CONFIDENCE) as {
+    keyId: number; limitValue: number | null; remainingValue: number; confidence: number; expired: number; stale: number;
   }[];
 
   const map = new Map<number, number>();
@@ -559,6 +566,8 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
       row.confidence >= HEADROOM_MIN_CONFIDENCE &&
       row.limitValue !== null &&
       row.limitValue > 0;
+    // An error with no reset time only counts while it is recent.
+    if (!highConfidence && row.stale) continue;
     let ratio: number;
     if (row.expired) {
       // Only high-confidence rows with a known limit replenish to full headroom

@@ -490,6 +490,18 @@ describe('provider-quota: getKeyQuotaHeadroom exhaustion visibility (#2597)', ()
     expect(headroom.get(3)).toBe(1);
   });
 
+  it('stops counting an error with no reset time after an hour, so a recovered key is not last for good', () => {
+    const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    const bare429 = { platform: 'cerebras' as const, quotaPoolKey: 'cerebras::shared', metric: 'requests' as const,
+      limit: null, remaining: 0, resetAt: null, source: 'error_body' as const, confidence: 0.55 };
+    recordQuotaObservation({ ...bare429, keyId: 1, observedAt: at(50) });
+    recordQuotaObservation({ ...bare429, keyId: 2, observedAt: at(70) });
+
+    const headroom = getKeyQuotaHeadroom('cerebras');
+    expect(headroom.get(1)).toBe(0);
+    expect(headroom.has(2)).toBe(false);
+  });
+
   it('still excludes low-confidence positive readings, local_usage, probes, and key_id = 0 pool rows', () => {
     // Low-confidence positive observation must not promote a key.
     recordQuotaObservation({
