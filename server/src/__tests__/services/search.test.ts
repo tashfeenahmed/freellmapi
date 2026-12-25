@@ -431,6 +431,56 @@ describe('search service', () => {
     });
   });
 
+  describe('SerpApi', () => {
+    beforeEach(() => {
+      getDb().prepare(`
+        INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, meta_json)
+        VALUES ('serpapi', 'serpapi-google', 'SerpApi Google Search', 'search', -1, 1, '250 searches/month', '{}')
+      `).run();
+    });
+
+    it('sends the key as api_key, reads organic results and cuts them to the requested count', async () => {
+      addKey('serpapi');
+      const fn = mockFetch(() => json({
+        organic_results: [
+          { position: 1, title: 'A &amp; B', link: 'https://a', snippet: 'alpha' },
+          { position: 2, link: 'https://b' },
+          { position: 3, title: 'C', link: 'https://c', snippet: 'gamma' },
+        ],
+        news_results: [{ title: 'N', link: 'https://n' }],
+      }));
+      const out = await runSearch('cats & dogs', { maxResults: 2 });
+      const [url, init] = calls(fn)[0];
+      const sent = new URL(url);
+      expect(sent.origin + sent.pathname).toBe('https://serpapi.com/search.json');
+      expect(Object.fromEntries(sent.searchParams)).toEqual({ engine: 'google', q: 'cats & dogs', api_key: 'serpapi-test-key' });
+      expect(init).toMatchObject({ method: 'GET', redirect: 'error' });
+      expect(out).toMatchObject({ provider: 'serpapi', engine: 'serpapi-google' });
+      expect(out.results).toMatchObject([
+        { title: 'A & B', url: 'https://a', content: 'alpha' },
+        { title: 'https://b', url: 'https://b', content: '' },
+      ]);
+    });
+
+    it('reads the news list for a news search', async () => {
+      addKey('serpapi');
+      const fn = mockFetch(() => json({ organic_results: [{ title: 'W', link: 'https://w' }], news_results: [{ title: 'N', link: 'https://n', snippet: 'new' }] }));
+      const out = await runSearch('q', { engine: 'serpapi-google', topic: 'news' });
+      expect(new URL(calls(fn)[0][0]).searchParams.get('tbm')).toBe('nws');
+      expect(out.results.map(r => r.url)).toEqual(['https://n']);
+    });
+
+    it('benches a rejected key and never repeats the key in the error or the log', async () => {
+      const key = addKey('serpapi');
+      mockFetch(() => json({ error: 'Invalid API key: serpapi-test-key' }, 401));
+      const err = await runSearch('q', { engine: 'serpapi-google' }).catch(e => e);
+      expect(err).toBeInstanceOf(SearchError);
+      expect(err.message).not.toContain('serpapi-test-key');
+      expect(JSON.stringify(getDb().prepare('SELECT error FROM search_requests').all())).not.toContain('serpapi-test-key');
+      expect(isOnCooldown('serpapi', 'serpapi-google', key)).toBe(true);
+    });
+  });
+
   describe('Outcrawl', () => {
     beforeEach(() => {
       getDb().prepare(`
