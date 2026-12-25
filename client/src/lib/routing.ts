@@ -60,6 +60,9 @@ export interface FallbackEntry {
   groupKey?: string
   canonicalId?: string
   groupLabel?: string
+  // When a provider transparently redirects this model ID (e.g. Google Gemini
+  // deprecation aliases, #2622), expose the effective target for pickers.
+  effectiveModelId?: string
 }
 
 export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'custom' | 'decision'

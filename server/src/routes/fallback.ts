@@ -21,6 +21,7 @@ import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
 import { reasoningControlFor } from '../lib/reasoning-control.js';
+import { resolveEffectiveModelId } from '../lib/google-aliases.js';
 
 export const fallbackRouter = Router();
 
@@ -350,6 +351,7 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       enabled: r.enabled === 1,
       platform: r.platform,
       modelId: r.model_id,
+      effectiveModelId: resolveEffectiveModelId(r.platform, r.model_id),
       displayName: r.display_name,
       intelligenceRank: r.intelligence_rank,
       speedRank: r.speed_rank,

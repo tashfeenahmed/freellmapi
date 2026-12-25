@@ -510,6 +510,10 @@ export interface FallbackEntry {
   groupKey?: string;
   canonicalId?: string;
   groupLabel?: string;
+  // Set when the provider transparently redirects this model ID to another
+  // model (e.g. Google Gemini deprecation aliases, #2622). The explicit
+  // modelId is preserved; this exposes the effective target for UI & dedup.
+  effectiveModelId?: string;
 }
 
 // ---- Model Grouping (unify the same model across providers) ----

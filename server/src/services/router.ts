@@ -51,6 +51,7 @@ import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getKeyQuotaHeadroom, inferQuotaPoolKey } from './provider-quota.js';
 import type { BaseProvider } from '../providers/base.js';
 import type { Platform } from '@freellmapi/shared/types.js';
+import { effectiveGoogleTarget } from '../lib/google-aliases.js';
 import type { Db } from '../db/types.js';
 
 class RouteError extends Error {
@@ -2724,6 +2725,25 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   }
   servingChain.push(...marginDeferred, ...toolDeferred);
 
+  // Track effective Google targets already ruled out this request (#2622):
+  // when Google transparently redirects one Gemini ID to another (e.g.
+  // gemini-3.5-flash -> gemini-3.6-flash), ruling out either ID should also
+  // skip its alias during automatic fallback so we advance to a genuinely
+  // distinct model. Explicit pins (preferredModelDbId) stay untouched.
+  const skippedGoogleTargets = new Set<string>();
+  if (skipModels && skipModels.size > 0) {
+    for (const row of rawChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+    for (const row of servingChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+  }
+
   const atCap = new Set<ChainRow>();
   for (const entry of servingChain) {
     const label = `${entry.platform}/${entry.model_id}`;
@@ -2732,6 +2752,15 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     // model again on a different key would just burn another attempt on the
     // same dead route (PR #111, credits @barbotkonv).
     if (skipModels?.has(entry.model_db_id)) { diag.push(`${label}: ruled out earlier this request`); continue; }
+
+    // Deduplicate Google redirected alias pairs during automatic fallback (#2622).
+    if (entry.model_db_id !== preferredModelDbId && skippedGoogleTargets.size > 0) {
+      const target = effectiveGoogleTarget(entry.platform, entry.model_id);
+      if (target && skippedGoogleTargets.has(target)) {
+        diag.push(`${label}: shares Google target ${target} with ruled-out route`);
+        continue;
+      }
+    }
 
     // Platforms the caller has ruled out wholesale (#788): a provider-level
     // failure this request — a 5xx, a timeout, a dead socket — is about the
