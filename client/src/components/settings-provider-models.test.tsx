@@ -78,7 +78,7 @@ describe('SettingsDialog: list the models of each provider separately (#2634)', 
       </ThemeProvider>,
     ))
 
-    const toggle = () => document.querySelector<HTMLElement>('[role="switch"][aria-label="List each provider\'s models separately"]')!
+    const toggle = () => document.querySelector<HTMLElement>('[role="switch"][aria-label="List models per provider"]')!
 
     await waitFor(() => {
       expect(toggle()).not.toBeNull()

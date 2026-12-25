@@ -143,7 +143,7 @@ A request can still choose its own filter. `?execution_status=all` (or any value
 
 ### Listing each provider separately
 
-One name such as `llama-3.3-70b` covers every provider that serves the model. Clients that show a flat list, such as Open WebUI or Hermes, then have no way to choose a provider. Turn on **Settings > General > List each provider's models separately** to add one more row per provider, for example `groq:llama-3.3-70b` and `openrouter:llama-3.3-70b`. A custom endpoint gets its handle too: `custom:llama-3.3-70b#relay-a.example.com-v1`. It is off on new installations.
+One name such as `llama-3.3-70b` covers every provider that serves the model. Clients that show a flat list, such as Open WebUI or Hermes, then have no way to choose a provider. Turn on **Settings > General > List models per provider** to add one more row per provider, for example `groq:llama-3.3-70b` and `openrouter:llama-3.3-70b`. A custom endpoint gets its handle too: `custom:llama-3.3-70b#relay-a.example.com-v1`. It is off on new installations.
 
 A request for one of these names goes to that provider only and does not fail over to another one. The normal rows stay in the list, and every filter above applies to the new rows too. `?provider_qualified=true` or `?provider_qualified=false` chooses for a single request, whatever the setting is. The Anthropic, Gemini, Ollama and Codex lists are not affected.
 
