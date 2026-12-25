@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { connectDb, defaultDbFactory } from '../../db/index.js';
 import { nodeSqliteFactory } from '../../db/node-sqlite.js';
 import { DEFAULT_MIGRATIONS } from '../../db/migrate/defaults.js';
@@ -9,6 +10,16 @@ import { applyMigrationsSync, runMigrationsSync } from '../../db/migrate/runner.
 import type { Db } from '../../db/types.js';
 import { decrypt, encrypt } from '../../lib/crypto.js';
 import { createBackup, restoreBackup } from '../../services/backups.js';
+
+// Not in Node 20, which CI also tests.
+const hasNodeSqlite = (() => {
+  try {
+    createRequire(import.meta.url)('node:sqlite');
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 const ALL = DEFAULT_MIGRATIONS.map((m) => m.filename);
 
@@ -59,8 +70,8 @@ function dropMigrationsLine(file: string): void {
 }
 
 describe.each([
-  ['better-sqlite3', defaultDbFactory()],
-  ['node:sqlite', nodeSqliteFactory],
+  ['better-sqlite3', defaultDbFactory()] as const,
+  ...(hasNodeSqlite ? [['node:sqlite', nodeSqliteFactory] as const] : []),
 ])('restore a backup made before an update (%s)', (_driver, factory) => {
   let dir: string;
   let db: Db;
