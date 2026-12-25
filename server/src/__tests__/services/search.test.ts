@@ -474,6 +474,89 @@ describe('search service', () => {
     });
   });
 
+  describe('SearchApi', () => {
+    beforeEach(() => {
+      getDb().prepare(`
+        INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, meta_json)
+        VALUES ('searchapi', 'searchapi-google', 'SearchApi Google', 'search', -1, 1, '100 free searches', '{}')
+      `).run();
+    });
+
+    it('searches Google with the bearer key and maps organic results in rank order', async () => {
+      addKey('searchapi');
+      const fn = mockFetch(() => json({
+        search_metadata: { status: 'Success' },
+        organic_results: [
+          { position: 1, title: 'A &amp; B', link: 'https://a', snippet: 'alpha', domain: 'a' },
+          { position: 2, title: 'no link', snippet: 'x' },
+          { position: 3, title: '', link: 'https://www.google.com/goto?url=CAESdToken&gsessionid=sess', link_token: 'tok', snippet: 'beta', domain: 'www.b.test' },
+          { position: 4, title: 'C', link: 'https://c', snippet: 'gamma', domain: 'c' },
+        ],
+        pagination: { current: 1 },
+      }));
+      const out = await runSearch('cats & dogs', { maxResults: 3, topic: 'news' });
+      const [url, init] = calls(fn)[0];
+      const sent = new URL(url);
+      expect(sent.origin + sent.pathname).toBe('https://www.searchapi.io/api/v1/search');
+      expect(sent.searchParams.get('engine')).toBe('google');
+      expect(sent.searchParams.get('q')).toBe('cats & dogs');
+      expect(sent.searchParams.has('num')).toBe(false);
+      expect(init.method).toBe('GET');
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer searchapi-test-key');
+      expect(out).toMatchObject({ provider: 'searchapi', engine: 'searchapi-google' });
+      expect(out.results).toEqual([
+        { title: 'A & B', url: 'https://a', content: 'alpha', score: 1 },
+        // A redirect link is passed through, with the page's host beside it.
+        { title: 'https://www.google.com/goto?url=CAESdToken&gsessionid=sess', url: 'https://www.google.com/goto?url=CAESdToken&gsessionid=sess', content: 'beta', score: 0.667, host: 'www.b.test' },
+        { title: 'C', url: 'https://c', content: 'gamma', score: 0.333 },
+      ]);
+      expect(out.results.map(h => 'host' in h)).toEqual([false, true, false]);
+    });
+
+    it('cuts the page to the requested count', async () => {
+      addKey('searchapi');
+      mockFetch(() => json({
+        organic_results: Array.from({ length: 10 }, (_, i) => ({ title: `T${i}`, link: `https://r${i}`, snippet: `s${i}` })),
+      }));
+      expect((await runSearch('q', { engine: 'searchapi-google', maxResults: 12 })).results).toHaveLength(10);
+      const short = await runSearch('q', { engine: 'searchapi-google', maxResults: 2 });
+      expect(short.results.map(r => r.url)).toEqual(['https://r0', 'https://r1']);
+    });
+
+    it('reads the no-results 200 as no hits and any other 200 error as a failure, benching neither', async () => {
+      const key = addKey('searchapi');
+      mockFetch(() => json({ search_metadata: { status: 'Success' }, error: "Google didn't return any results." }));
+      const empty = runSearch('q', { engine: 'searchapi-google' });
+      await expect(empty).rejects.toThrow(/upstream returned no valid search hits/);
+      await expect(empty).rejects.toMatchObject({ status: 502 });
+      expect(logRows().at(-1)).toMatchObject({ platform: 'searchapi', status: 'error', result_count: 0 });
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(false);
+
+      for (const body of [{ error: 'Search failed.' }, { error: { message: 'Search failed.' } }]) {
+        mockFetch(() => json(body));
+        const failed = runSearch('q', { engine: 'searchapi-google' });
+        await expect(failed).rejects.toThrow(/SearchApi: /);
+        await expect(failed).rejects.toMatchObject({ status: 502 });
+        expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(false);
+      }
+
+      mockFetch(() => json({ organic_results: { 0: {} } }));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toThrow(/SearchApi returned invalid search results/);
+    });
+
+    it('benches a rejected key and rate-limits a 429', async () => {
+      const key = addKey('searchapi');
+      mockFetch(() => json({ error: 'Invalid API key.' }, 401));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toBeInstanceOf(SearchError);
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(true);
+
+      clearAllCooldowns(Number.MAX_SAFE_INTEGER);
+      mockFetch(() => json({ error: 'Too many requests.' }, 429));
+      await expect(runSearch('q', { engine: 'searchapi-google' })).rejects.toBeInstanceOf(SearchError);
+      expect(isOnCooldown('searchapi', 'searchapi-google', key)).toBe(true);
+    });
+  });
+
   describe('Parallel (keyless)', () => {
     function seedParallel(): void {
       getDb().prepare(`

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { Request, Response } from 'express';
-import { runSearch, SearchError, searchAvailable } from '../services/search.js';
+import { isGoogleRedirect, runSearch, SearchError, searchAvailable } from '../services/search.js';
 
 // Shared plumbing for answering an agent's built-in web search from the
 // gateway's own search pool (#1174): Codex's Responses `web_search` tool and
@@ -52,6 +52,8 @@ export interface WebSearchHit {
   url: string;
   content: string;
   score: number;
+  /** Host of the page behind `url` when `url` is a redirect that hides it. */
+  host?: string;
 }
 
 export type WebSearchErrorCode = 'too_many_requests' | 'invalid_tool_input' | 'max_uses_exceeded' | 'query_too_long' | 'unavailable';
@@ -74,9 +76,13 @@ function normalizeDomainRule(rule: string): { host: string; path: string } | nul
   return host ? { host, path } : null;
 }
 
+function hostMatchesRule(hostname: string, rule: { host: string }): boolean {
+  const host = hostname.toLowerCase().replace(/^www\./, '');
+  return host === rule.host || host.endsWith(`.${rule.host}`);
+}
+
 function urlMatchesRule(url: URL, rule: { host: string; path: string }): boolean {
-  const host = url.hostname.toLowerCase().replace(/^www\./, '');
-  if (host !== rule.host && !host.endsWith(`.${rule.host}`)) return false;
+  if (!hostMatchesRule(url.hostname, rule)) return false;
   return rule.path === '' || url.pathname.toLowerCase().startsWith(rule.path);
 }
 
@@ -90,6 +96,15 @@ export function filterHitsByDomain(hits: WebSearchHit[], filter: DomainFilter): 
   return hits.filter(hit => {
     let url: URL;
     try { url = new URL(hit.url); } catch { return false; }
+    if (isGoogleRedirect(hit.url)) {
+      // The link hides its destination: judge the host the engine reported
+      // (a path rule cannot be checked, so it blocks on the host and never
+      // allows), and drop the hit when no host is known.
+      const host = hit.host;
+      if (!host) return false;
+      if (blocked.some(rule => hostMatchesRule(host, rule))) return false;
+      return allowed.length === 0 || allowed.some(rule => rule.path === '' && hostMatchesRule(host, rule));
+    }
     if (blocked.some(rule => urlMatchesRule(url, rule))) return false;
     if (allowed.length > 0 && !allowed.some(rule => urlMatchesRule(url, rule))) return false;
     return true;

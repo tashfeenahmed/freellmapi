@@ -14,6 +14,7 @@ import { PARALLEL_BASE_URL, PARALLEL_MCP_URL } from '../providers/parallel.js';
 import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js';
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
+import { SEARCHAPI_BASE_URL } from '../providers/searchapi.js';
 import { isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -63,6 +64,15 @@ export interface SearchHit {
   url: string;
   content: string;
   score: number;
+  /** Host of the page behind `url`, set only when `url` is a redirect that
+   *  hides it (SearchApi's google.com/goto links). */
+  host?: string;
+}
+
+/** Google serves many result links as `https://www.google.com/goto?url=<token>`:
+ *  the token is opaque, so the destination cannot be read off the link. */
+export function isGoogleRedirect(url: string): boolean {
+  return /^https?:\/\/(www\.)?google\.com\/goto\?/i.test(url);
 }
 
 export interface SearchResponse {
@@ -258,13 +268,14 @@ export function decodeEntities(v: string): string {
   });
 }
 
-function keepHits(hits: Array<{ title: string; url: string; content: string; score?: number }>): SearchHit[] {
+function keepHits(hits: Array<{ title: string; url: string; content: string; score?: number; host?: string }>): SearchHit[] {
   const valid = hits.filter(h => h.url);
   return valid.map((h, i) => ({
     title: decodeEntities(h.title),
     url: h.url,
     content: clip(decodeEntities(h.content)),
     score: typeof h.score === 'number' && Number.isFinite(h.score) ? h.score : rankScore(i, valid.length),
+    ...(h.host ? { host: h.host } : {}),
   }));
 }
 
@@ -308,6 +319,10 @@ async function tavilyShaped(url: string, platform: string, cred: ReservedProvide
   }));
   return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
 }
+
+/** SearchApi's 200 for a query with no organic results ("Google didn't return
+ *  any results."). */
+const SEARCHAPI_NO_RESULTS = /didn't return any results/i;
 
 const ADAPTERS: Record<string, Adapter> = {
   serpsearch: async (cred, query, opts, n) => {
@@ -533,6 +548,43 @@ const ADAPTERS: Record<string, Adapter> = {
     }));
     return { results: keepHits(hits) };
   },
+
+  // SearchApi returns Google's organic results in rank order with no score, so
+  // keepHits scores them by position. A query
+  // Google has nothing for is HTTP 200 with an `error` and no
+  // `organic_results`: that is an empty hit list (the chain moves on as for
+  // any engine with no hits), while any other `error` on a 200 is a failure.
+  // Many links are google.com/goto redirects. They are passed through as
+  // returned (the destination cannot be read off the link), with the page's
+  // host from `domain` so the gateway's domain filter can still judge them.
+  // It has no news vertical here; a news search runs as a web search.
+  searchapi: async (cred, query, opts, n) => {
+    const url = new URL(`${SEARCHAPI_BASE_URL}/search`);
+    url.searchParams.set('engine', 'google');
+    url.searchParams.set('q', query);
+    // No `num`: Google phased it out, and with it a page can hold fewer
+    // organic results than asked. The page (up to 10) is cut to n below.
+    const parsed = await upstream(url.toString(), 'searchapi', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${cred.key.trim()}`, Accept: 'application/json' },
+    }, opts.signal) as { organic_results?: unknown; error?: unknown } | null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        (parsed.organic_results !== undefined && !Array.isArray(parsed.organic_results))) {
+      throw new SearchError('SearchApi returned invalid search results', 502);
+    }
+    const noResults = typeof parsed.error === 'string' && SEARCHAPI_NO_RESULTS.test(parsed.error);
+    if (parsed.organic_results === undefined && parsed.error !== undefined && parsed.error !== null && !noResults) {
+      throw new SearchError(`SearchApi: ${typeof parsed.error === 'string' ? parsed.error : 'unexpected error response'}`, 502);
+    }
+    const rows = (parsed.organic_results ?? []) as unknown[];
+    const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
+      title: str(r.title) || str(r.link),
+      url: str(r.link),
+      content: str(r.snippet),
+      host: isGoogleRedirect(str(r.link)) ? str(r.domain) : '',
+    }));
+    return { results: keepHits(hits).slice(0, n) };
+  },
 };
 
 /** Platforms with a search adapter. catalog-sync gates searchEngines rows on
@@ -620,6 +672,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   brave: { name: 'Brave Search' },
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
+  searchapi: { name: 'SearchApi' },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;
