@@ -14,6 +14,7 @@ export interface PickerEntry {
   groupKey?: string
   canonicalId?: string
   groupLabel?: string
+  effectiveModelId?: string
   intelligenceRank?: number
   sizeLabel?: string
 }
@@ -40,7 +41,9 @@ export function sizeTier(label?: string): number {
 export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): ModelOption[] {
   if (!unifyOn) {
     return entries.map(e => ({
-      value: e.modelId, label: e.displayName, platform: e.platform,
+      value: e.modelId,
+      label: e.effectiveModelId ? `${e.displayName} (→ ${e.effectiveModelId})` : e.displayName,
+      platform: e.platform,
       platforms: [e.platform], providerCount: 1,
       sizeTier: sizeTier(e.sizeLabel), intelligenceRank: e.intelligenceRank ?? 999,
     }))
@@ -64,7 +67,8 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
       }
     } else {
       groups.set(key, {
-        value: e.canonicalId ?? e.modelId, label: e.groupLabel ?? e.displayName,
+        value: e.canonicalId ?? e.modelId,
+        label: e.effectiveModelId ? `${e.groupLabel ?? e.displayName} (→ ${e.effectiveModelId})` : (e.groupLabel ?? e.displayName),
         platform: e.platform, platforms: [e.platform], providerCount: 1,
         sizeTier: tier, intelligenceRank: rank,
       })
