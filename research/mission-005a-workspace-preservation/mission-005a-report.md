@@ -398,7 +398,7 @@ The delivery was therefore made to the **current session branch**, which satisfi
 | Item | Value |
 | --- | --- |
 | Branch name | `arena/4775f617-freellmapi` (session-fixed; requested name `agent4/…` not permitted) |
-| Commit SHA | `e8256c4c867daf2a241643f04ad9ca9a3512d9db` |
+| Commit SHA | `b9d2697fa14f8c72959e15b7211d5e8c8356275f` |
 | Direct GitHub report URL | https://github.com/MrSalimzadeh/freellmapi/blob/arena/4775f617-freellmapi/mission-005a-workspace-preservation/mission-005a-report.md |
 | Raw GitHub report URL | https://raw.githubusercontent.com/MrSalimzadeh/freellmapi/arena/4775f617-freellmapi/research/mission-005a-workspace-preservation/mission-005a-report.md |
 | Backup archive location | `/tmp/m005a-backup/workspace-full.tar.gz` (ephemeral; outside persisted workspace) |
@@ -435,7 +435,8 @@ research/mission-005a-workspace-preservation/
 | Engineering files in the commit | **none** — `git show --stat` lists only `research/` paths |
 | 14 modified tracked files still uncommitted | **VERIFIED** — all 14 present in `git status` |
 | 43 untracked files still present | **VERIFIED** — 38 + 1 + 4 intact |
-| HEAD after delivery | `e8256c4` on the branch; `main` still `89432ec7` |
+| HEAD after delivery | `b9d2697` on the branch; `main` still `89432ec7` |
+| Delivery history | `89432ec` → `e8256c4` (reports) → `b9d2697` (delivery record) — linear, no force-push |
 
 ### Effect on the working tree
 
