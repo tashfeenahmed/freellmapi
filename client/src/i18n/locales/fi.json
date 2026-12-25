@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
     "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan.",
+    "providerModels": "Näytä kunkin palveluntarjoajan mallit erikseen",
+    "providerModelsHelp": "Malliluettelon lataavat sovellukset, kuten Open WebUI, näkevät myös nimet kuten groq:llama-3.3-70b. Valitse sellainen, jos haluat käyttää vain kyseistä palveluntarjoajaa. Tavalliset nimet pysyvät luettelossa.",
     "keepPartialAnswers": "Säilytä osittaiset vastaukset",
     "keepPartialAnswersHelp": "Jos palveluntarjoaja epäonnistuu suoratoistetun chat-vastauksen aikana, vastaus päättyy tähänastiseen tekstiin virheen sijaan. Vain /v1/chat/completions.",
     "updateNowSlow": "Tämä kestää tavallista kauemmin. Sivu latautuu uudelleen, kun valmista."

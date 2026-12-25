@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Rodyti tik modelius, kurie gali veikti dabar",
     "readyOnlyModelsHelp": "Programos, kurios įkelia modelių sąrašą, pavyzdžiui, Open WebUI, matys tik modelius, galinčius priimti užklausą dabar. Modelis vėl atsiras, kai tik galės. Programa vis tiek gali paprašyti viso sąrašo.",
+    "providerModels": "Rodyti kiekvieno teikėjo modelius atskirai",
+    "providerModelsHelp": "Programos, kurios įkelia modelių sąrašą, pvz., Open WebUI, mato ir tokius pavadinimus kaip groq:llama-3.3-70b. Pasirinkite tokį pavadinimą, kad naudotumėte tik tą teikėją. Įprasti pavadinimai lieka sąraše.",
     "keepPartialAnswers": "Išlaikyti dalinius atsakymus",
     "keepPartialAnswersHelp": "Jei tiekėjas sutrinka transliuojamo pokalbio atsakymo metu, atsakymas baigiamas jau gautu tekstu, o ne klaida. Tik /v1/chat/completions.",
     "updateNowSlow": "Užtrunka ilgiau nei įprastai. Baigus puslapis bus įkeltas iš naujo."

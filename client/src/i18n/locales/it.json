@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Mostra solo i modelli che possono funzionare ora",
     "readyOnlyModelsHelp": "Le app che caricano l'elenco dei modelli, come Open WebUI, vedono solo i modelli che possono accettare una richiesta in questo momento. Un modello ricompare appena possibile. Un'app può comunque chiedere l'elenco completo.",
+    "providerModels": "Elenca separatamente i modelli di ogni provider",
+    "providerModelsHelp": "Le app che caricano l'elenco dei modelli, come Open WebUI, vedono anche nomi come groq:llama-3.3-70b. Scegline uno per usare solo quel provider. I nomi normali restano nell'elenco.",
     "keepPartialAnswers": "Mantieni le risposte parziali",
     "keepPartialAnswersHelp": "Se un provider si interrompe durante una risposta chat in streaming, questa termina con il testo ricevuto, senza errore. Solo per /v1/chat/completions.",
     "updateNowSlow": "Ci vuole più del solito. La pagina si ricarica al termine."

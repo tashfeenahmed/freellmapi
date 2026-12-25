@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Hanya tampilkan model yang bisa berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap.",
+    "providerModels": "Tampilkan model tiap penyedia secara terpisah",
+    "providerModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, juga melihat nama seperti groq:llama-3.3-70b. Pilih salah satu untuk memakai penyedia itu saja. Nama biasa tetap ada di daftar.",
     "keepPartialAnswers": "Simpan jawaban sebagian",
     "keepPartialAnswersHelp": "Jika penyedia gagal saat balasan chat sedang di-stream, balasan berakhir dengan teks yang sudah diterima, bukan galat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Butuh waktu lebih lama dari biasanya. Halaman dimuat ulang setelah selesai."

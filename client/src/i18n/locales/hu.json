@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Csak a most futtatható modellek listázása",
     "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát.",
+    "providerModels": "Az egyes szolgáltatók modelljeinek külön listázása",
+    "providerModelsHelp": "A modelllistát betöltő alkalmazások, például az Open WebUI, a groq:llama-3.3-70b típusú neveket is látják. Válassz egy ilyet, ha csak azt a szolgáltatót szeretnéd használni. A szokásos nevek a listában maradnak.",
     "keepPartialAnswers": "Részleges válaszok megtartása",
     "keepPartialAnswersHelp": "Ha egy szolgáltató egy streamelt csevegőválasz közben hibázik, a válasz az eddigi szöveggel zárul hiba helyett. Csak a /v1/chat/completions végponthoz.",
     "updateNowSlow": "A szokásosnál tovább tart. Az oldal a végén újratöltődik."

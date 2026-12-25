@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
     "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "providerModels": "List models per provider",
+    "providerModelsHelp": "Apps that load the model list, such as Open WebUI, also see names like groq:llama-3.3-70b. Choose one to use only that provider. The normal names stay in the list.",
     "keepPartialAnswers": "Keep partial answers",
     "keepPartialAnswersHelp": "If a provider fails during a streamed chat reply, end it with the text so far, not an error. Only for /v1/chat/completions.",
     "updateNowSlow": "Taking longer than usual. The page reloads when it is done."

@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "始终",
     "readyOnlyModels": "仅列出当前可用的模型",
     "readyOnlyModelsHelp": "加载模型列表的应用（例如 Open WebUI）只会看到此刻能接收请求的模型。模型一旦可用就会重新出现。应用仍可请求完整列表。",
+    "providerModels": "分别列出每个提供商的模型",
+    "providerModelsHelp": "加载模型列表的应用（如 Open WebUI）还会看到 groq:llama-3.3-70b 这样的名称。选择它就只使用该提供商。普通名称仍保留在列表中。",
     "keepPartialAnswers": "保留部分回答",
     "keepPartialAnswersHelp": "流式聊天回复中途提供商出错时，用已收到的文本结束回复，而不是报错。仅适用于 /v1/chat/completions。",
     "updateNowSlow": "耗时比平常长。完成后页面会重新加载。"

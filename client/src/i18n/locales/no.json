@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis bare modeller som kan kjøre nå",
     "readyOnlyModelsHelp": "Apper som henter modellisten, for eksempel Open WebUI, ser bare modeller som kan ta imot en forespørsel akkurat nå. En modell vises igjen så snart den kan. En app kan fortsatt be om hele listen.",
+    "providerModels": "Vis modellene til hver leverandør separat",
+    "providerModelsHelp": "Apper som laster modellisten, for eksempel Open WebUI, ser også navn som groq:llama-3.3-70b. Velg et slikt navn for å bruke bare den leverandøren. De vanlige navnene blir værende i listen.",
     "keepPartialAnswers": "Behold delvise svar",
     "keepPartialAnswersHelp": "Hvis en leverandør feiler under et strømmet chattesvar, slutter det med teksten så langt i stedet for en feil. Bare for /v1/chat/completions.",
     "updateNowSlow": "Det tar lengre tid enn vanlig. Siden lastes inn på nytt når det er ferdig."

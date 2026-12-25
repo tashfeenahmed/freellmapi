@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu raditi",
     "readyOnlyModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu primiti zahtjev. Model se ponovno prikazuje čim to bude moguće. Aplikacija i dalje može zatražiti cijeli popis.",
+    "providerModels": "Prikaži modele svakog pružatelja zasebno",
+    "providerModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI, vide i nazive kao što je groq:llama-3.3-70b. Odaberite takav naziv da biste koristili samo tog pružatelja. Uobičajeni nazivi ostaju na popisu.",
     "keepPartialAnswers": "Zadrži djelomične odgovore",
     "keepPartialAnswersHelp": "Ako pružatelj zakaže tijekom streamanog odgovora u chatu, odgovor završava dosadašnjim tekstom umjesto pogreškom. Samo za /v1/chat/completions.",
     "updateNowSlow": "Traje dulje nego inače. Stranica se ponovno učitava kad završi."

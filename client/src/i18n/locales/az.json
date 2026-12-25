@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnız indi işləyə bilən modelləri göstər",
     "readyOnlyModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, yalnız hazırda sorğu qəbul edə bilən modelləri görür. Model hazır olan kimi yenidən görünür. Tətbiq yenə də tam siyahını istəyə bilər.",
+    "providerModels": "Hər provayderin modellərini ayrıca göstər",
+    "providerModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, groq:llama-3.3-70b kimi adları da görür. Yalnız həmin provayderdən istifadə etmək üçün belə bir ad seçin. Adi adlar siyahıda qalır.",
     "keepPartialAnswers": "Yarımçıq cavabları saxla",
     "keepPartialAnswersHelp": "Təchizatçı axınla gələn söhbət cavabı zamanı uğursuz olarsa, cavab xəta əvəzinə o ana qədərki mətnlə bitir. Yalnız /v1/chat/completions üçün.",
     "updateNowSlow": "Həmişəkindən uzun çəkir. Bitəndə səhifə yenidən yüklənəcək."

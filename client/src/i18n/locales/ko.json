@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "항상",
     "readyOnlyModels": "지금 실행 가능한 모델만 표시",
     "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다.",
+    "providerModels": "제공업체별로 모델 따로 표시",
+    "providerModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에 groq:llama-3.3-70b 같은 이름도 표시됩니다. 이 이름을 선택하면 해당 제공업체만 사용합니다. 일반 이름도 목록에 남습니다.",
     "keepPartialAnswers": "부분 답변 유지",
     "keepPartialAnswersHelp": "스트리밍 중인 채팅 응답 도중 제공자가 실패하면 오류 대신 지금까지 받은 텍스트로 응답을 끝냅니다. /v1/chat/completions 전용입니다.",
     "updateNowSlow": "평소보다 오래 걸리고 있습니다. 완료되면 페이지가 새로 고쳐집니다."

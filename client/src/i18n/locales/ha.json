@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
     "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu.",
+    "providerModels": "Jera samfuran kowane mai bayarwa daban",
+    "providerModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, suna kuma ganin sunaye kamar groq:llama-3.3-70b. Zaɓi ɗaya don amfani da wannan mai bayarwa kaɗai. Sunayen yau da kullum suna nan a jerin.",
     "keepPartialAnswers": "Ajiye amsoshi marasa cika",
     "keepPartialAnswersHelp": "Idan mai bayarwa ya kasa yayin da ake yaɗa amsar hira, amsar za ta ƙare da rubutun da ya iso maimakon kuskure. Don /v1/chat/completions kawai.",
     "updateNowSlow": "Yana ɗaukar lokaci fiye da yadda aka saba. Shafin zai sake lodawa idan ya gama."

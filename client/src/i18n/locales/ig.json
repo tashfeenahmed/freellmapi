@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Gosipụta naanị ụdị nwere ike ịrụ ọrụ ugbu a",
     "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu.",
+    "providerModels": "Depụta ụdị nke onye na-eweta ọ bụla iche iche",
+    "providerModelsHelp": "Ngwa na-ebudata ndepụta ụdị, dị ka Open WebUI, na-ahụkwa aha dị ka groq:llama-3.3-70b. Họrọ otu iji jiri naanị onye na-eweta ahụ. Aha nkịtị na-anọgide na ndepụta.",
     "keepPartialAnswers": "Debe azịza ezughị ezu",
     "keepPartialAnswersHelp": "Ọ bụrụ na onye na-enye ọrụ dara n'etiti azịza nkata a na-ezipụ, azịza ahụ ga-akwụsị na ederede ruru ugbu a kama njehie. Naanị maka /v1/chat/completions.",
     "updateNowSlow": "Ọ na-ewe oge karịa ka ọ na-adị. Peeji ga-ebugharị mgbe o mechara."
