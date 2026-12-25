@@ -35,7 +35,7 @@ async function mount(component: ReactNode) {
   </QueryClientProvider></MemoryRouter>))
 }
 
-it.each(['aclide', 'waterfall', 'ainative', 'iteracompute'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
+it.each(['aclide', 'waterfall', 'ainative', 'iteracompute', 'speka'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
   expect(PLATFORMS.find(p => p.value === platform)).toMatchObject({ hidden: true, label: expect.any(String), url: expect.any(String) })
   expect(LISTED_PLATFORMS.some(p => p.value === platform)).toBe(false)
   expect(LISTED_PLATFORMS.some(p => p.value === 'clod')).toBe(true)
@@ -44,6 +44,10 @@ it.each(['aclide', 'waterfall', 'ainative', 'iteracompute'])('keeps %s metadata 
 it('does not advertise a free tier for AINative (#2019)', () => {
   expect(PLATFORMS.find(p => p.value === 'ainative')?.label).toMatch(/paid/i)
   expect(PLATFORMS.find(p => p.value === 'ainative')?.label).not.toMatch(/free/i)
+})
+
+it.each(['iteracompute', 'speka', 'qianfan'])('does not promise free use for %s (#2617, #2619, #2620)', platform => {
+  expect(PLATFORMS.find(p => p.value === platform)?.label).not.toMatch(/free (tokens|ernie|models)|monthly/i)
 })
 
 it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', async () => {
@@ -67,6 +71,7 @@ it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', asyn
   expect(options).not.toContain('aclide')
   expect(options).not.toContain('ainative')
   expect(options).not.toContain('iteracompute')
+  expect(options).not.toContain('speka')
 })
 
 it('offers Varosity without promising a recurring daily credit', async () => {
@@ -85,4 +90,5 @@ it('omits Waterfall, ACLIDE and AINative from the add-model provider picker', as
   expect(options).not.toContain('aclide')
   expect(options).not.toContain('ainative')
   expect(options).not.toContain('iteracompute')
+  expect(options).not.toContain('speka')
 })

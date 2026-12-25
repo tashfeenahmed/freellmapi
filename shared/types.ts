@@ -78,8 +78,8 @@ export type Platform =
   // OpenAI-compatible gateway; free models share a 30-calls/5-hour account
   // allowance on top of a site-wide pool (issue #1460).
   | 'onomeo'
-  // OpenAI-compatible gateway; the free tier is one account-wide monthly
-  // token allowance (30M, resets monthly; issue #1649).
+  // OpenAI-compatible gateway (#1649). The free monthly token allowance ended;
+  // kept for saved keys (#2619).
   | 'iteracompute'
   // Ongoing free research API for chat and speech recognition; catalog only.
   | 'typhoon'
@@ -235,9 +235,9 @@ export type Platform =
   // image/video). New accounts need prepaid credits (#1202); key from
   // platform.reka.ai.
   | 'reka'
-  // SiliconFlow — OpenAI-compatible. Registered for its FREE generative-media
+  // SiliconFlow — OpenAI-compatible. Registered for its generative-media
   // models (FLUX.1-schnell image, CosyVoice2 TTS) routed via services/media.ts;
-  // chat is supported too. Key from siliconflow.com (no card).
+  // chat is supported too. Billed per use (#2621).
   | 'siliconflow'
   // Routeway — OpenAI-compatible aggregator. Free ':free' models ($0) on a
   // rate-limited pool (~5 rpm observed); requires a browser User-Agent (CF
@@ -303,10 +303,8 @@ export type Platform =
   // signup from outside mainland China.
   //
   // Baidu Qianfan (百度千帆) — OpenAI-compatible (https://qianfan.baidubce.com/v2).
-  // The ERNIE-Speed / ERNIE-Lite / ERNIE-Tiny series are free indefinitely via
-  // pay-as-you-go billing rather than a token pool, so the ceiling is rate
-  // limits, not a balance. Baidu calls the arrangement "long-term". Real-name
-  // auth (individual or enterprise) required.
+  // Paid: the ERNIE-Speed / Lite / Tiny offer that was free is gone (#2617).
+  // Real-name auth (individual or enterprise) required.
   | 'qianfan'
   // Volcengine Ark (火山方舟, ByteDance) — OpenAI-compatible
   // (https://ark.cn-beijing.volces.com/api/v3). Individual developers get a
