@@ -65,10 +65,33 @@ describe('Markdown math rendering (#2256)', () => {
   })
 
   it('does not corrupt currency prose or shell variables into math', () => {
-    render('Costs $50 and $100 today, or $0.15/1M and $0.60/1M. Env: $HOME and $PATH.')
+    render('Costs $50 and $100 today, or $0.15/1M and $0.60/1M. Env: $HOME/$USER and $HOME and $PATH.')
     expect(container.querySelectorAll('.katex')).toHaveLength(0)
     expect(container.textContent).toContain('$50 and $100')
+    expect(container.textContent).toContain('$HOME/$USER')
     expect(container.textContent).toContain('$HOME and $PATH')
+  })
+
+  it('keeps currency literal while rendering adjacent inline math', () => {
+    render('Costs $50 and $100; use $x$.')
+    expect(container.querySelectorAll('.katex')).toHaveLength(1)
+    expect(container.textContent).toContain('$50 and $100')
+    expect(container.querySelector('annotation[encoding="application/x-tex"]')?.textContent).toBe('x')
+  })
+
+  it('leaves link URLs with $ query parameters untouched', () => {
+    render('[query](https://example.test/items?$filter=x&$select=name)')
+    expect(container.querySelectorAll('.katex')).toHaveLength(0)
+    const link = container.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('https://example.test/items?$filter=x&$select=name')
+  })
+
+  it('preserves blockquote nesting and skips indented and blockquoted code blocks', () => {
+    render('> \\[x^2\\]\n\n    \\[y^2\\]\n\n> ~~~tex\n> \\[z^2\\]\n> ~~~')
+    const quoteMath = container.querySelector('blockquote .katex-display')
+    expect(quoteMath).not.toBeNull()
+    expect(container.querySelectorAll('.katex')).toHaveLength(1)
+    expect(container.querySelectorAll('code').length).toBeGreaterThanOrEqual(2)
   })
 
   it('blocks unsafe links inside formulas (trust: false)', () => {

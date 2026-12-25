@@ -10,7 +10,7 @@ import { CopyButton } from './copy-button'
 import { CodeBlock } from './code-block'
 import { artifactKindOf, type ArtifactKind } from '@/lib/artifacts'
 import { ArtifactHostContext } from '@/lib/artifact-host'
-import { normalizeMathDelimiters } from '@/lib/math-markdown'
+import { remarkMathDelimiters } from '@/lib/math-markdown'
 import { useI18n } from '@/i18n'
 
 
@@ -177,11 +177,11 @@ function MarkdownInner({ children, className }: MarkdownProps) {
   return (
     <div className={cn('text-sm leading-relaxed', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
+        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkMathDelimiters]}
         rehypePlugins={[[rehypeKatex, { output: 'htmlAndMathml', throwOnError: false, strict: 'ignore', trust: false }]]}
         components={components}
       >
-        {normalizeMathDelimiters(children)}
+        {children}
       </ReactMarkdown>
     </div>
   )
