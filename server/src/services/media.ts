@@ -25,6 +25,7 @@ import { SPEECHIFY_BASE_URL, SPEECHIFY_VERSION } from '../providers/speechify.js
 import { TYPHOON_BASE_URL } from '../providers/typhoon.js';
 import { BLAZE_BASE_URL } from '../providers/blaze.js';
 import { ELECTRONHUB_BASE_URL } from '../providers/electronhub.js';
+import { NAGAAI_BASE_URL } from '../providers/nagaai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
@@ -46,7 +47,7 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -1364,6 +1365,17 @@ async function sixtyDbTranscription(model: string, key: string | null, p: Transc
     duration: typeof result.duration_sec === 'number' ? result.duration_sec : undefined };
 }
 
+/** Label speech by its bytes: some gateways answer WAV when asked for MP3, or a
+ *  JSON error with a 200. */
+function mp3OrWav(audio: Buffer, name: string): { audio: Buffer; contentType: string } {
+  const wav = audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF'
+    && audio.toString('ascii', 8, 12) === 'WAVE';
+  const mp3 = audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3'
+    || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0 && (audio[1] & 0x06) !== 0));
+  if (!wav && !mp3) throw new MediaError(`${name} returned no recognized speech audio`, 502);
+  return { audio, contentType: wav ? 'audio/wav' : 'audio/mpeg' };
+}
+
 async function callSpeechProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
@@ -1550,13 +1562,21 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
       });
-      const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
-      const wav = audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF'
-        && audio.toString('ascii', 8, 12) === 'WAVE';
-      const mp3 = audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3'
-        || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0 && (audio[1] & 0x06) !== 0));
-      if (!wav && !mp3) throw new MediaError('ElectronHub returned no recognized speech audio', 502);
-      return { audio, contentType: wav ? 'audio/wav' : 'audio/mpeg' };
+      return mp3OrWav(await boundedMediaBody(r, MAX_SPEECH_BYTES), 'ElectronHub');
+    }
+    case 'nagaai': {
+      if (!row.model_id.endsWith(':free')) throw new MediaError('NagaAI requires an explicit :free model', 400);
+      const format = p.format ?? 'mp3';
+      if (!['mp3', 'wav'].includes(format)) throw new MediaError('NagaAI speech supports mp3 and wav output through this adapter', 400);
+      // Each maker has its own voice names; OpenAI's standard ones mean "any voice".
+      const defaultVoice = row.model_id.startsWith('google/') ? 'Arlo' : row.model_id.startsWith('heygen/') ? 'gareth' : 'default';
+      const voice = !p.voice || ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(p.voice) ? defaultVoice : p.voice;
+      const r = await mediaFetch(`${NAGAAI_BASE_URL}/audio/speech`, 'nagaai', 'audio', {
+        method: 'POST', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
+      });
+      return mp3OrWav(await boundedMediaBody(r, MAX_SPEECH_BYTES), 'NagaAI');
     }
     case 'custom': {
       if (!credential.baseUrl) throw new MediaError('custom audio provider is missing base_url', 500);

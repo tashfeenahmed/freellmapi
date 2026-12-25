@@ -92,6 +92,7 @@ const PLATFORMS = [
   'pinecone',
   'mixlayer',
   'gonkabroker',
+  'nagaai',
   '60db',
   'rime',
   'typecast',
