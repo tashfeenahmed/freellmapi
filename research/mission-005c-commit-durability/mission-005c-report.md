@@ -331,3 +331,34 @@ This closes the gap from Mission 005A, where a bundle verified but could not be 
 **But the artifact is not durable.** It sits in `/tmp`, which the platform does not persist. Every route to genuine durability — pushing to GitHub, external upload, or storing inside the workspace — is forbidden by this mission. The preservation is therefore **sandbox-local only**, and making it durable requires the user to copy the bundle to durable storage.
 
 The verdict is **VERIFIED for recoverability, NOT VERIFIED for durability.**
+
+---
+
+## 13. Final delivery record
+
+| Item | Value |
+| --- | --- |
+| Published commit | `0f00b5478e8f90232e1508ecf9601cb7a3b5b162` |
+| Parent | `761e109dddd34cec0fb3aa25f9748c4d6e94e36a` (previous published tip) |
+| Branch | `arena/4775f617-freellmapi` |
+| Files published | 5, all under `research/mission-005c-commit-durability/` |
+| Push type | fast-forward — no force, no history rewrite |
+| Report URL | https://github.com/MrSalimzadeh/freellmapi/blob/arena/4775f617-freellmapi/research/mission-005c-commit-durability/mission-005c-report.md |
+| Raw URL | https://raw.githubusercontent.com/MrSalimzadeh/freellmapi/arena/4775f617-freellmapi/research/mission-005c-commit-durability/mission-005c-report.md |
+
+### Final verification
+
+| Check | Result |
+| --- | --- |
+| Report on remote | **VERIFIED** |
+| Engineering commit on remote | **absent** — `gh api …/commits/1aec048` → 422 |
+| Remote `main` | unchanged at `89432ec7` |
+| Pull requests | **none** |
+| Original workspace HEAD | unchanged at `09ec9e76` |
+| Original workspace tree | clean — 0 modified, 0 staged, 0 stashes |
+| Engineering commit intact locally | **VERIFIED** — 57 files, parent `2f039ec` |
+| Recovery artifact intact | **VERIFIED** — `14e17c3e…`, 33,035,933 bytes |
+
+### Confirmation that engineering content was not published
+
+The published commit adds only five report files. The engineering commit `1aec048` is not reachable from the published branch, and the remote API confirms it does not exist on GitHub. No source files, patches, bundles, archives, or credentials were published.
