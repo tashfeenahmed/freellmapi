@@ -5,6 +5,7 @@ import { CONTEXT_WINDOW_SAFETY_FACTOR, hasUsableKeyForModel, resolveRoutingChain
 import { retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { getActiveProfileId } from './profile-models.js';
 import { passesContextWindowFloor } from '../lib/min-context-window.js';
+import { endpointHandle, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 
 // Shared catalog-listing logic behind both the OpenAI `GET /v1/models` and the
 // Anthropic `GET /v1/models` endpoints, so the two wire formats list the exact
@@ -63,6 +64,22 @@ export function isModelsReadyOnlyDefault(): boolean {
 export function setModelsReadyOnlyDefault(on: boolean): boolean {
   setSetting(MODELS_READY_ONLY_SETTING, on ? '1' : '0');
   return isModelsReadyOnlyDefault();
+}
+
+// #2634: opt-in switch to expose provider-qualified model ids (such as
+// `groq:llama-3.3-70b` and `custom:deepseek-v3.1#relay-a.example.com-v1`) on
+// GET /v1/models alongside the unified catalog, reusing the exact identities
+// resolveRequestedIdToTieredMembers already routes on. Off by default so the
+// unified catalog and routing behavior stay unchanged.
+export const MODELS_PROVIDER_QUALIFIED_SETTING = 'models_provider_qualified';
+
+export function isModelsProviderQualifiedEnabled(): boolean {
+  return getSetting(MODELS_PROVIDER_QUALIFIED_SETTING) === '1';
+}
+
+export function setModelsProviderQualifiedEnabled(on: boolean): boolean {
+  setSetting(MODELS_PROVIDER_QUALIFIED_SETTING, on ? '1' : '0');
+  return isModelsProviderQualifiedEnabled();
 }
 
 // Every query parameter GET /v1/models reads as a readiness filter. When a request
@@ -373,4 +390,91 @@ function listModels(): ModelListing {
   const autoContextWindow = agentContextWindow(allListed.filter(m => m.available === 1));
 
   return { models: allListed, autoContextWindow };
+}
+
+/**
+ * Per-provider (and per-custom-endpoint) model entries for the opt-in #2634
+ * discovery mode on GET /v1/models. Kept separate from buildModelListing() so
+ * autoContextWindow and non-OpenAI catalogs (Gemini, Ollama, MCP, Codex) never
+ * double-count or change shape.
+ */
+export function buildProviderQualifiedModels(): NormalizedModel[] {
+  return withWalkReads(listProviderQualifiedModels);
+}
+
+function listProviderQualifiedModels(): NormalizedModel[] {
+  const db = getDb();
+  const routable = routableModelSql(getActiveProfileId(db));
+  const availableExpr = `
+    (CASE WHEN ${routable} AND EXISTS (
+        SELECT 1 FROM api_keys k
+        WHERE k.platform = m.platform
+          AND k.enabled = 1
+          AND (m.key_id IS NULL OR k.id = m.key_id)
+      ) THEN 1 ELSE 0 END)`;
+
+  type QualifiedRow = {
+    id: number;
+    platform: string;
+    model_id: string;
+    display_name: string;
+    endpoint_scope: string;
+    endpoint_label: string | null;
+    context_window: number | null;
+    enabled: number;
+    available: number;
+    intelligence_rank: number;
+    supports_tools: number;
+    supports_vision: number;
+  };
+
+  const rows = db.prepare(`
+    SELECT m.id, m.platform, m.model_id, m.display_name, m.endpoint_scope,
+           (SELECT NULLIF(trim(k.label), '') FROM api_keys k
+             WHERE m.platform = 'custom' AND m.endpoint_scope != ''
+               AND k.platform = 'custom'
+               AND (k.id = m.key_id OR rtrim(trim(k.base_url), '/') = m.endpoint_scope)
+               AND NULLIF(trim(k.label), '') IS NOT NULL
+             ORDER BY CASE WHEN k.id = m.key_id THEN 0 ELSE 1 END, k.id ASC
+             LIMIT 1) AS endpoint_label,
+           m.context_window, m.enabled AS enabled, ${availableExpr} AS available,
+           m.intelligence_rank, m.supports_tools, m.supports_vision
+    FROM models m
+    WHERE ${routable}
+    ORDER BY ${availableExpr} DESC, m.intelligence_rank ASC, m.id ASC
+  `).all() as QualifiedRow[];
+
+  const seen = new Set<string>();
+  const out: NormalizedModel[] = [];
+
+  for (const row of rows) {
+    const qualifiedId = qualifiedModelMemberId(row.platform, row.model_id, row.endpoint_scope)
+      ?? `${row.platform}:${row.model_id}`;
+    if (seen.has(qualifiedId)) continue;
+    seen.add(qualifiedId);
+
+    const scopeLabel = row.endpoint_scope
+      ? (row.endpoint_label || endpointHandle(row.endpoint_scope))
+      : row.platform;
+
+    out.push({
+      id: qualifiedId,
+      name: `${row.display_name} (${scopeLabel})`,
+      ownedBy: row.platform,
+      available: row.available,
+      enabled: row.enabled,
+      contextWindow: advertisedContextWindow(row.context_window),
+      intel: row.intelligence_rank,
+      platforms: [row.platform],
+      supportsTools: row.supports_tools === 1,
+      supportsVision: row.supports_vision === 1,
+      executionStatus: executionStatusFor([row.id], row.available),
+      dbIds: [row.id],
+    });
+  }
+
+  out.sort((a, b) =>
+    (b.available - a.available) || (b.enabled - a.enabled) || (a.intel - b.intel) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+
+  return out;
 }
