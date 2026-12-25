@@ -111,6 +111,7 @@ const PLATFORMS = [
   'brave',
   'outcrawl',
   'tinyfish',
+  'serpapi',
   'halx',
   'aisense',
   'classifierdev',

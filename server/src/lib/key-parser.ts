@@ -142,6 +142,7 @@ export const PREFIX_MAP: Record<string, string> = {
   KEENABLE_: 'keenable',
   OUTCRAWL_: 'outcrawl',
   TINYFISH_: 'tinyfish',
+  SERPAPI_: 'serpapi',
   CLOUDFLARE_: 'cloudflare',
   ZHIPU_: 'zhipu',
   OLLAMA_: 'ollama',
@@ -363,6 +364,7 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   keenable: 'keenable',
   outcrawl: 'outcrawl',
   tinyfish: 'tinyfish',
+  serpapi: 'serpapi',
 };
 
 export function detectPlatform(prefix: string): string | null {
