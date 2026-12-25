@@ -1775,7 +1775,7 @@ keysRouter.post('/preview', (req: Request, res: Response, next: NextFunction) =>
 });
 
 keysRouter.post('/import-selected', async (req: Request, res: Response) => {
-  const parsed = z.object({ keys: z.array(importKeySchema).max(100) }).safeParse(req.body);
+  const parsed = z.object({ keys: z.array(importKeySchema).max(10000) }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
