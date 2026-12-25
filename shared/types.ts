@@ -116,6 +116,7 @@ export type Platform =
   | 'sttai'
   | 'meldport'
   | 'numes'
+  | 'pinecone'
   | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
