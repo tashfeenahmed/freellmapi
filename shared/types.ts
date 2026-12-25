@@ -170,10 +170,8 @@ export type Platform =
   // glm-4.7-flash ($0 / 1M in+out, 0 Credits). RPM/RPD unpublished. Hosted
   // catalog only (no migration seed), same as the anyapi/bai gateways.
   | 'powertokens'
-  // cheapllm.shop - OpenAI-compatible host for one model, DeepSeek V4.1 Flash
-  // 1017. Free with no rate limit during its beta; afterwards a permanent free
-  // tier of at least 5,000 input + 1,000 output tokens per hour per account.
-  // Email sign-up, no card. Hosted catalog only (no migration seed).
+  // cheapllm.shop - OpenAI-compatible host with free and paid models on one
+  // key. Email sign-up, no card. Hosted catalog only (no migration seed).
   | 'cheapllm'
   // LLM.kiwi - OpenAI-compatible. Ongoing free plan, no card: `auto` and
   // `hrllm` only (other models answer 403 pro_model_access_denied). 20

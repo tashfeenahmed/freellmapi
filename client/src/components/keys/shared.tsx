@@ -153,9 +153,9 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'anyapi', label: 'AnyAPI (free key)', url: 'https://anyapi.ai' },
   // Free: glm-4.7-flash $0/1M in+out (0 Credits) on Models UI, 2026-10-22.
   { value: 'powertokens', label: 'PowerTokens (free: glm-4.7-flash)', url: 'https://www.powertokens.ai' },
-  // Free during the beta with no rate limit, then 5K in + 1K out tokens/hour, 2026-11-10.
   { value: 'puter', label: 'Puter (use a dedicated free account token)', url: 'https://puter.com/dashboard' },
-  { value: 'cheapllm', label: 'cheapllm.shop (free: DeepSeek V4.1 Flash)', url: 'https://cheapllm.shop/signup' },
+  // Free and paid models on one key; the catalog lists only the free ones, 2026-12-25.
+  { value: 'cheapllm', label: 'cheapllm.shop (free key)', url: 'https://cheapllm.shop/signup' },
   // Free plan, no card: `auto` and `hrllm`, 20 requests/minute, 2026-11-23.
   { value: 'llmkiwi', label: 'LLM.kiwi (free: auto router)', url: 'https://llm.kiwi/dashboard' },
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.
