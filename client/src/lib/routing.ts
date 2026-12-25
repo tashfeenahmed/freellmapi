@@ -537,6 +537,7 @@ export const platformColors: Record<string, string> = {
   brave:       '#fb542b',
   outcrawl:    '#0d9488',
   tinyfish:    '#f97316',
+  serpapi:     '#4f63d2',
   beatapi:     '#8b5cf6',
   apinex:      '#06b6d4',
   onomeo:      '#f97316',
