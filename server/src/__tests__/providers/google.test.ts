@@ -529,6 +529,46 @@ describe('GoogleProvider', () => {
     expect(responseEntry.parts[0].functionResponse.response).toEqual({ temp: 31 });
   });
 
+  it('merges consecutive tool responses into a single user turn without merging regular user turns', async () => {
+    let capturedBody: any;
+    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      capturedBody = JSON.parse((init as any).body);
+      return {
+        ok: true,
+        json: () => Promise.resolve({
+          candidates: [{ content: { parts: [{ text: 'done' }] }, finishReason: 'STOP' }],
+          usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+        }),
+      } as any;
+    });
+
+    await provider.chatCompletion(
+      'test-key',
+      [
+        { role: 'user', content: 'Weather in two cities?' },
+        {
+          role: 'assistant',
+          content: null,
+          tool_calls: [
+            { id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Dublin"}' } },
+            { id: 'call_2', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Paris"}' } },
+          ],
+        },
+        { role: 'tool', tool_call_id: 'call_1', content: '{"temp": 14}' },
+        { role: 'tool', tool_call_id: 'call_2', content: '{"temp": 22}' },
+        { role: 'user', content: 'Which is warmer?' },
+      ],
+      'gemini-2.5-pro',
+    );
+
+    expect(capturedBody.contents.map((c: any) => c.role)).toEqual(['user', 'model', 'user', 'user']);
+    expect(capturedBody.contents[2].parts).toEqual([
+      { functionResponse: { id: 'call_1', name: 'get_weather', response: { temp: 14 } } },
+      { functionResponse: { id: 'call_2', name: 'get_weather', response: { temp: 22 } } },
+    ]);
+    expect(capturedBody.contents[3]).toEqual({ role: 'user', parts: [{ text: 'Which is warmer?' }] });
+  });
+
   it('does not expose Gemini thought parts as visible content (#539)', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
