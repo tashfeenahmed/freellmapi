@@ -115,6 +115,7 @@ export type Platform =
   | 'apiverve'
   | 'sttai'
   | 'meldport'
+  | 'numes'
   | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
