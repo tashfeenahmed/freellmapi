@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Afișează doar modelele care pot rula acum",
     "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă.",
+    "providerModels": "Afișează separat modelele fiecărui furnizor",
+    "providerModelsHelp": "Aplicațiile care încarcă lista de modele, cum ar fi Open WebUI, văd și nume precum groq:llama-3.3-70b. Alege unul pentru a folosi doar acel furnizor. Numele obișnuite rămân în listă.",
     "keepPartialAnswers": "Păstrează răspunsurile parțiale",
     "keepPartialAnswersHelp": "Dacă un furnizor cade în timpul unui răspuns de chat transmis în flux, acesta se încheie cu textul de până atunci, nu cu o eroare. Doar pentru /v1/chat/completions.",
     "updateNowSlow": "Durează mai mult decât de obicei. Pagina se reîncarcă la final."

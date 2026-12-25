@@ -554,6 +554,7 @@ function GeneralSection({ open }: { open: boolean }) {
   const loginItem = useDesktopLoginItem()
   const [systemDateMode, setSystemDateMode] = useState<SystemDateMode>('off')
   const [readyOnlyModels, setReadyOnlyModels] = useState(false)
+  const [providerModels, setProviderModels] = useState(false)
   const [keepPartialAnswers, setKeepPartialAnswers] = useState(false)
 
   useEffect(() => {
@@ -569,6 +570,11 @@ function GeneralSection({ open }: { open: boolean }) {
     apiFetch<{ enabled: boolean }>('/api/settings/models-ready-only')
       .then(res => {
         if (!cancelled && typeof res.enabled === 'boolean') setReadyOnlyModels(res.enabled)
+      })
+      .catch(() => { /* keep default when offline/test env */ })
+    apiFetch<{ enabled: boolean }>('/api/settings/models-provider-qualified')
+      .then(res => {
+        if (!cancelled && typeof res.enabled === 'boolean') setProviderModels(res.enabled)
       })
       .catch(() => { /* keep default when offline/test env */ })
     apiFetch<{ enabled: boolean }>('/api/settings/graceful-midstream-close')
@@ -589,6 +595,20 @@ function GeneralSection({ open }: { open: boolean }) {
       .then(res => setReadyOnlyModels(res.enabled))
       .catch(() => {
         setReadyOnlyModels(prev)
+      })
+  }
+
+  // #2634: also list `groq:llama-3.3-70b` style names on /v1/models.
+  function updateProviderModels(next: boolean) {
+    const prev = providerModels
+    setProviderModels(next)
+    apiFetch<{ enabled: boolean }>('/api/settings/models-provider-qualified', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next }),
+    })
+      .then(res => setProviderModels(res.enabled))
+      .catch(() => {
+        setProviderModels(prev)
       })
   }
 
@@ -665,6 +685,17 @@ function GeneralSection({ open }: { open: boolean }) {
             aria-label={t('settings.readyOnlyModels')}
             checked={readyOnlyModels}
             onCheckedChange={checked => updateReadyOnlyModels(checked)}
+          />
+        )}
+      />
+      <Row
+        label={t('settings.providerModels')}
+        hint={t('settings.providerModelsHelp')}
+        control={(
+          <Switch
+            aria-label={t('settings.providerModels')}
+            checked={providerModels}
+            onCheckedChange={checked => updateProviderModels(checked)}
           />
         )}
       />

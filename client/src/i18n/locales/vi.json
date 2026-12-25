@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Chỉ liệt kê các mô hình chạy được ngay",
     "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ.",
+    "providerModels": "Liệt kê riêng mô hình của từng nhà cung cấp",
+    "providerModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, cũng thấy những tên như groq:llama-3.3-70b. Chọn một tên để chỉ dùng nhà cung cấp đó. Các tên thông thường vẫn có trong danh sách.",
     "keepPartialAnswers": "Giữ câu trả lời dở dang",
     "keepPartialAnswersHelp": "Nếu nhà cung cấp lỗi giữa chừng khi đang truyền câu trả lời chat, câu trả lời sẽ kết thúc bằng phần văn bản đã nhận thay vì báo lỗi. Chỉ cho /v1/chat/completions.",
     "updateNowSlow": "Mất nhiều thời gian hơn bình thường. Trang sẽ tải lại khi xong."

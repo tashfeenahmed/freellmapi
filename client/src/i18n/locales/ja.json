@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "常に",
     "readyOnlyModels": "今すぐ使えるモデルだけを表示",
     "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。",
+    "providerModels": "プロバイダーごとにモデルを分けて表示",
+    "providerModelsHelp": "Open WebUI などモデル一覧を読み込むアプリに、groq:llama-3.3-70b のような名前も表示されます。選ぶとそのプロバイダーだけを使います。通常の名前も一覧に残ります。",
     "keepPartialAnswers": "途中までの回答を残す",
     "keepPartialAnswersHelp": "ストリーミング中のチャット応答でプロバイダーが失敗した場合、エラーではなくそれまでのテキストで応答を終えます。/v1/chat/completions のみ。",
     "updateNowSlow": "通常より時間がかかっています。完了するとページが再読み込みされます。"

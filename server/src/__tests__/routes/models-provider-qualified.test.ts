@@ -8,7 +8,7 @@ import {
   buildModelListing,
   isModelsProviderQualifiedEnabled,
 } from '../../services/model-listing.js';
-import { getModelGroups, resolveRequestedIdForDispatch } from '../../services/model-groups.js';
+import { getModelGroups, resolveRequestedIdForDispatch, setUnifyEnabled } from '../../services/model-groups.js';
 import { clearCooldownsForKey, setCooldown } from '../../services/ratelimit.js';
 import { retireCatalogModelUpstream } from '../../services/model-state.js';
 
@@ -211,6 +211,13 @@ describe('GET /v1/models optional provider-qualified discovery (#2634)', () => {
     expect(readyOnly.body.data.map((m: { id: string }) => m.id)).not.toContain('groq:llama-3.3-70b');
     expect(readyOnly.body.data.map((m: { id: string }) => m.id)).toContain('openrouter:llama-3.3-70b');
     clearCooldownsForKey(groqKeyId);
+  });
+
+  it('lists no qualified id while unify is off, because chat cannot route one then', async () => {
+    await setQualified(true);
+    setUnifyEnabled(false);
+    const listed = await request('GET', '/v1/models', undefined, inference());
+    expect(listed.body.data.filter((m: { id: string }) => /^(groq|openrouter|custom|mistral):/.test(m.id))).toEqual([]);
   });
 
   it('retrieves a listed qualified id byte-for-byte via GET /v1/models/:id when enabled', async () => {

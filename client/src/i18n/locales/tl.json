@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
     "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "providerModels": "Ilista nang hiwalay ang mga modelo ng bawat provider",
+    "providerModelsHelp": "Nakikita rin ng mga app na naglo-load ng listahan ng modelo, tulad ng Open WebUI, ang mga pangalang gaya ng groq:llama-3.3-70b. Pumili ng isa para ang provider na iyon lang ang gamitin. Nananatili sa listahan ang mga karaniwang pangalan.",
     "keepPartialAnswers": "Itago ang bahagyang sagot",
     "keepPartialAnswersHelp": "Kapag pumalya ang provider habang nagsi-stream ang sagot sa chat, magtatapos ito sa tekstong natanggap na, hindi sa error. Para lang sa /v1/chat/completions.",
     "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."

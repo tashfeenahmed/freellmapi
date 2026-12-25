@@ -613,6 +613,15 @@ export const openapiSpec = {
             description: 'When `true`, return only models that are currently usable.',
             schema: { type: 'boolean' },
           },
+          {
+            name: 'provider_qualified',
+            in: 'query',
+            required: false,
+            description:
+              'When `true`, also list one row per provider, such as `groq:llama-3.3-70b`. ' +
+              'Overrides the dashboard setting for this request.',
+            schema: { type: 'boolean' },
+          },
         ],
         responses: {
           '200': {

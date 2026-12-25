@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
     "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen.",
+    "providerModels": "Modellen van elke provider apart tonen",
+    "providerModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien ook namen als groq:llama-3.3-70b. Kies er een om alleen die provider te gebruiken. De gewone namen blijven in de lijst.",
     "keepPartialAnswers": "Gedeeltelijke antwoorden bewaren",
     "keepPartialAnswersHelp": "Als een provider uitvalt tijdens een gestreamd chatantwoord, eindigt het met de tekst tot dan toe in plaats van een fout. Alleen voor /v1/chat/completions.",
     "updateNowSlow": "Duurt langer dan normaal. De pagina herlaadt zodra het klaar is."

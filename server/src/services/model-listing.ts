@@ -399,6 +399,9 @@ function listModels(): ModelListing {
  * double-count or change shape.
  */
 export function buildProviderQualifiedModels(): NormalizedModel[] {
+  // Chat resolves these ids through the model groups, so with unify off it
+  // answers 404 for them. Never list a name that cannot be called.
+  if (!isUnifyEnabled()) return [];
   return withWalkReads(listProviderQualifiedModels);
 }
 

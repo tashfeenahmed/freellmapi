@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
     "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę.",
+    "providerModels": "Pokazuj osobno modele każdego dostawcy",
+    "providerModelsHelp": "Aplikacje, które wczytują listę modeli, np. Open WebUI, widzą też nazwy takie jak groq:llama-3.3-70b. Wybierz jedną z nich, aby używać tylko tego dostawcy. Zwykłe nazwy pozostają na liście.",
     "keepPartialAnswers": "Zachowuj częściowe odpowiedzi",
     "keepPartialAnswersHelp": "Gdy dostawca zawiedzie w trakcie strumieniowanej odpowiedzi czatu, kończy się ona dotychczasowym tekstem zamiast błędu. Tylko dla /v1/chat/completions.",
     "updateNowSlow": "Trwa to dłużej niż zwykle. Strona przeładuje się po zakończeniu."
