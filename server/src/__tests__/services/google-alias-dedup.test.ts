@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { initDb, getDb } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import { routeRequest, setRoutingStrategy } from '../../services/router.js';
-import { resolveEffectiveModelId, effectiveGoogleTarget } from '@freellmapi/shared/google-aliases.js';
+import { resolveEffectiveModelId, effectiveGoogleTarget } from '../../lib/google-aliases.js';
 
 describe('Google Gemini redirected alias deduplication (#2622)', () => {
   beforeAll(() => {

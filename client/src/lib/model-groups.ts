@@ -53,6 +53,9 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
   // group, keep the best member's (tier, rank) so "sort by intelligence" ranks
   // the group by its most capable provider, and collect every provider name.
   const groups = new Map<string, ModelOption>()
+  // Only the provider that redirects gets the note: with a second provider in
+  // the group, the model can still run under its own name (#2622).
+  const redirects = new Map<string, string>()
   for (const e of entries) {
     const key = e.groupKey ?? e.modelId
     const tier = sizeTier(e.sizeLabel)
@@ -68,11 +71,16 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
     } else {
       groups.set(key, {
         value: e.canonicalId ?? e.modelId,
-        label: e.effectiveModelId ? `${e.groupLabel ?? e.displayName} (→ ${e.effectiveModelId})` : (e.groupLabel ?? e.displayName),
+        label: e.groupLabel ?? e.displayName,
         platform: e.platform, platforms: [e.platform], providerCount: 1,
         sizeTier: tier, intelligenceRank: rank,
       })
+      if (e.effectiveModelId) redirects.set(key, e.effectiveModelId)
     }
+  }
+  for (const [key, target] of redirects) {
+    const group = groups.get(key)!
+    if (group.providerCount === 1) group.label = `${group.label} (→ ${target})`
   }
   return [...groups.values()]
 }

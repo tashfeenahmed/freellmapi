@@ -21,7 +21,7 @@ import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
 import { reasoningControlFor } from '../lib/reasoning-control.js';
-import { resolveEffectiveModelId } from '@freellmapi/shared/google-aliases.js';
+import { resolveEffectiveModelId } from '../lib/google-aliases.js';
 
 export const fallbackRouter = Router();
 
