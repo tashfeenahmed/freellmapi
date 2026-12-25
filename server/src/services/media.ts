@@ -947,9 +947,11 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const hordeKey=key?.trim();
   const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
   // Anonymous workers may quote a wait of 10–15 minutes. Only an explicit
-  // Pixel Art request waits that long; automatic failover retains its 2m cap.
-  const slowQueue=horde&&pinned&&model==='AIO Pixel Art';
-  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
+  // Pixel Art request or a masked one waits that long: no other provider takes
+  // a mask, so there is nothing to fail over to. The rest keeps the 2m cap.
+  const masked=horde&&!!p.inputMask,slowQueue=masked||horde&&pinned&&model==='AIO Pixel Art';
+  const timedOut=masked?'AI Horde did not finish the masked image in 20 minutes. A free AI Horde key gives a better place in the queue':'Image generation timed out';
+  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError(timedOut,504);return t;};
   const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
   // Horde img2img: source_image/source_processing are top-level job fields
@@ -1913,6 +1915,8 @@ export async function runImageGeneration(
         }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
+        // Another Horde model would join the same queue again, at the end.
+        if (params.mask && e.status === 504) throw chainError('image', lastError, hints);
         if (row.platform === 'aihorde') {
           if (e.status !== 401 || credential.id == null || hordeAnonymousRetry) break;
           hordeAnonymousRetry = true;

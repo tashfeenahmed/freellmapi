@@ -160,6 +160,19 @@ describe('image editing (source image inputs)', () => {
       await expect(runImageGeneration(CF_MODEL, { prompt: 'fill this', image: [image], mask: image })).rejects.toMatchObject({ status: 400 });
       expect(fetch.mock.calls.filter(([u]) => String(u).includes('ai/run'))).toHaveLength(0);
     });
+    it('waits up to 20 minutes, then stops without queueing on a second Horde model', async () => {
+      seedHorde();
+      getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','Deliberate','d','image',2,1)").run();
+      const realNow = Date.now; let skipped = 0;
+      vi.spyOn(Date, 'now').mockImplementation(() => realNow() + skipped);
+      const fetch = vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        // Jump to just before the limit: the next wait runs into it.
+        if (init?.method === 'POST') { skipped = 20 * 60_000 - 500; return Response.json({ id: 'job-1234' }); }
+        return Response.json({ done: false });
+      });
+      await expect(runImageGeneration('auto', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('AI Horde did not finish the masked image in 20 minutes');
+      expect(fetch.mock.calls.map(([url, init]) => `${init?.method} ${String(url).split('/generate/')[1]}`)).toEqual(['POST async', 'DELETE status/job-1234']);
+    });
     it('rejects an undecodable mask with a 400', async () => {
       seedHorde();
       const fetch = vi.spyOn(global, 'fetch');
