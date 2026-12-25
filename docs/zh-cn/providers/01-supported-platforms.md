@@ -25,7 +25,7 @@
 | `anyapi` | AnyAPI | 带密钥 | OpenAI 兼容 | 免费档 $0 / 无需信用卡 / 循环发放，上限为「免费和基础」模型每日 10 万词元；未公布 RPM/RPD（#772）。模型 id 经由目录同步送达，绝不盲目播种。 |
 | `powertokens` | PowerTokens | 带密钥 | OpenAI 兼容 | 免费模型 `glm-4.7-flash`（Models 详情：$0 / 1M 输入+输出，0 Credits）；2026-11-10 复测 chat 与流式均 200（约 3 秒）。上游高负载时返回 429（代码 `1305`），由常规冷却处理。限定了其他模型的密钥会返回 403 `token_model_forbidden`。模型行仅托管目录（RPM/RPD 未公布）：付费版即时获得，免费版 30 天后获得。 |
 | `puter` | Puter | 带密钥 | 原生 /drivers/call | 使用独立免费 Puter 账户的账户令牌；把它当作账户凭据，而不是仅限 AI 的密钥。原生驱动、固定模型 ID、拒答时不回退。每月额度在各路由之间共享。仅托管目录。 |
-| `cheapllm` | cheapllm.shop | 带密钥 | OpenAI 兼容 | 免费模型 `qwen4-35b-a3b`（无需额度/信用卡，无每小时限速，每个账户最多 4 个并发请求；1M 上下文，支持视觉）。替代了现已需预付额度否则返回 HTTP 402 的 `deepseek-v4.1-flash-1017`（[状态](https://cheapllm.shop/status)，2026-12-24 核实）。繁忙时排队而不返回 429；超时 180s。模型行仅托管目录。 |
+| `cheapllm` | cheapllm.shop | 带密钥 | OpenAI 兼容 | 同一密钥下有免费和付费模型，目录只收录免费模型。免费模型无需信用卡；付费模型在没有预付额度时返回 HTTP 402。并发请求数按账户限制（[文档](https://cheapllm.shop/docs)，2026-12-25）。繁忙时排队；超时 180s。模型行仅托管目录。 |
 | `llmkiwi` | LLM.kiwi | 带密钥 | OpenAI 兼容（`LlmKiwiProvider`） | 免费套餐无需信用卡，提供 `auto`（路由，不公开具体模型）和 `hrllm`（克罗地亚语方向）；其他模型仅限 Pro（返回 403）。每个账户每分钟 20 次请求，来自其 `x-ratelimit-*` 响应头（[价格](https://llm.kiwi/pricing)，2026-11-23 实测）。`/v1/models` 公开，因此密钥检查为空的聊天请求（有效密钥 400，无效密钥 401），每个密钥只发送一次。模型行仅托管目录。 |
 | `tokenreply` | TokenReply | 带密钥 | OpenAI 兼容 | 中转服务，同一模型列表混有免费、试用和付费模型；只有实测确认免费的模型 ID 才进入目录（[免费模型](https://www.tokenreply.com/guides/free-ai-api)，2026-11-23 实测）。部分免费模型需要绑定 Discord 账户（否则返回 403）。未公布限速，也没有限速响应头。推理模型超时 60s。模型行仅托管目录。 |
 | `radeon` | AMD Radeon Cloud TokenFactory | 带密钥 | OpenAI 兼容 | 共享 Model API 位于 `developer.amd.com.cn/radeon/api/v1`；公开模型免费、不消耗实例额度，名册为轮换的实验性模型。当前的每账户限额从响应头读取，不写死在代码里。并行工具调用已禁用，适配器允许文档记载的十分钟生成时长。 |

@@ -185,8 +185,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   // shared across every free/basic model — so one pool, not one per model.
   if (platform === 'anyapi') return 'anyapi::free';
   if (platform === 'powertokens') return 'powertokens::account';
-  // cheapllm.shop counts its hourly free tier per account, across requests.
   if (platform === 'puter') return 'puter::account';
+  // cheapllm.shop limits parallel requests per account, not per key.
   if (platform === 'cheapllm') return 'cheapllm::account';
   // LLM.kiwi: one 20-requests/minute window per account across `auto` and `hrllm`.
   if (platform === 'llmkiwi') return 'llmkiwi::account';

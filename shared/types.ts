@@ -170,10 +170,8 @@ export type Platform =
   // glm-4.7-flash ($0 / 1M in+out, 0 Credits). RPM/RPD unpublished. Hosted
   // catalog only (no migration seed), same as the anyapi/bai gateways.
   | 'powertokens'
-  // cheapllm.shop - OpenAI-compatible host. Free model is `qwen4-35b-a3b`
-  // (no credit/card, up to 4 concurrent requests per account); replaces
-  // `deepseek-v4.1-flash-1017` which now returns 402 without prepaid credit.
-  // Hosted catalog only (no migration seed).
+  // cheapllm.shop - OpenAI-compatible host with free and paid models on one
+  // key. Email sign-up, no card. Hosted catalog only (no migration seed).
   | 'cheapllm'
   // LLM.kiwi - OpenAI-compatible. Ongoing free plan, no card: `auto` and
   // `hrllm` only (other models answer 403 pro_model_access_denied). 20

@@ -237,9 +237,9 @@ register(new OpenAICompatProvider({
 }));
 
 // cheapllm.shop - OpenAI-compatible host (https://cheapllm.shop/v1).
-// Free model is `qwen4-35b-a3b` (no credit/card, up to 4 concurrent requests
-// per account); `deepseek-v4.1-flash-1017` now returns 402 without prepaid
-// credit (checked 2026-12-24, https://cheapllm.shop/status).
+// Free and paid models share one key: a paid model answers 402 without prepaid
+// credit, a free one needs no credit or card. Parallel requests are limited
+// per account (https://cheapllm.shop/docs, checked 2026-12-25).
 // When busy it queues and retries instead of answering 429, so allow 180s.
 // GET /v1/models is public without a key but answers 401 when a bad key is
 // sent, so the default validation probe is meaningful and free. Model rows
