@@ -1,0 +1,14 @@
+.github/workflows/ci.yml
+client/package.json
+package-lock.json
+server/src/__tests__/lib/module-purity.test.ts
+server/src/lib/web-search-tool.ts
+server/src/routes/update.ts
+server/src/services/apify-run.ts
+server/src/services/media-freetts.ts
+server/src/services/media-hfspaces.ts
+server/src/services/media-rime.ts
+server/src/services/media-varosity.ts
+server/src/services/media-voice-gateways.ts
+server/src/services/media.ts
+server/src/services/model-discovery.ts
