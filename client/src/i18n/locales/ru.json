@@ -1472,6 +1472,7 @@
     "creditsPerSearchOther": "Кредитов за поиск: {count}",
     "default": "По умолчанию",
     "makeDefault": "Сделать основным",
+    "healthyKeys": "Рабочие ключи: {healthy}/{total}",
     "premiumBadge": "Premium · бесплатно с {date}",
     "thisMonth": "{count} в этом месяце",
     "featureNews": "новости",

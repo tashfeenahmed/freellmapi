@@ -127,12 +127,23 @@ export function freeFromDate(premiumSince: string | null, now: number = Date.now
   return freeAt > now ? new Date(freeAt) : null
 }
 
-/** Enabled engines in failover order, for the "Auto (Tavily → Exa)" line. */
+/** Enabled engines in failover order (ties keep the server's order), for the "Auto (Tavily → Exa)" line. */
 export function engineChain(engines: SearchEngine[]): SearchEngine[] {
   return engines
     .filter(e => e.enabled)
     .slice()
-    .sort((a, b) => a.priority - b.priority || a.displayName.localeCompare(b.displayName))
+    .sort((a, b) => a.priority - b.priority)
+}
+
+/** The list after `id` moves to `index`, renumbered 0..n-1: the same move the
+ * server makes for PATCH { priority }, so the page can show it at once. */
+export function moveEngine(engines: SearchEngine[], id: number, index: number): SearchEngine[] {
+  const ordered = engines.slice().sort((a, b) => a.priority - b.priority)
+  const target = ordered.find(e => e.id === id)
+  if (!target) return engines
+  const rest = ordered.filter(e => e.id !== id)
+  rest.splice(Math.max(0, Math.min(index, rest.length)), 0, target)
+  return rest.map((e, priority) => ({ ...e, priority }))
 }
 
 export function hostOf(url: string): string {

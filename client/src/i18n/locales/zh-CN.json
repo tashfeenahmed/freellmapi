@@ -1472,6 +1472,7 @@
     "creditsPerSearchOther": "每次搜索 {count} 个额度",
     "default": "默认",
     "makeDefault": "设为默认",
+    "healthyKeys": "正常密钥：{healthy}/{total}",
     "premiumBadge": "高级版 · {date} 起免费",
     "thisMonth": "本月 {count} 次",
     "featureNews": "新闻",
