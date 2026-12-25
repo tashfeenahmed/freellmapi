@@ -47,7 +47,12 @@ import {
   getSystemDateMode,
   setSystemDateMode,
 } from '../lib/system-date.js';
-import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
+import {
+  isModelsReadyOnlyDefault,
+  setModelsReadyOnlyDefault,
+  isModelsProviderQualifiedEnabled,
+  setModelsProviderQualifiedEnabled,
+} from '../services/model-listing.js';
 import { isGracefulMidstreamCloseEnabled, setGracefulMidstreamClose } from '../lib/graceful-midstream.js';
 
 export const settingsRouter = Router();
@@ -108,6 +113,28 @@ settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
     return;
   }
   res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
+});
+
+// Opt-in provider-qualified discovery ids on GET /v1/models (#2634). Off by
+// default so the unified catalog and routing behavior stay unchanged.
+const modelsProviderQualifiedSchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-provider-qualified', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsProviderQualifiedEnabled() });
+});
+
+settingsRouter.put('/models-provider-qualified', (req: Request, res: Response) => {
+  const parsed = modelsProviderQualifiedSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid provider-qualified models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsProviderQualifiedEnabled(parsed.data.enabled) });
 });
 
 // Opt-in graceful mid-stream close for /v1/chat/completions (#2370). Off
