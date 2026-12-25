@@ -446,3 +446,51 @@ The `2f039ec` / `b9d2697` question was not a discrepancy — they are a parent/c
 Two things remain true and must not be forgotten: **the commit is local only**, so durability still depends on pushing or exporting it; and **nothing has been validated**, because no dependencies are installed and this mission was not permitted to install them.
 
 Stopping here as instructed. Dependency installation and validation remain for a future mission.
+
+---
+
+## 10. Final delivery record
+
+The report was published in two fast-forward commits, both parented on the previously published tip so that neither carried the engineering commit.
+
+| Item | Value |
+| --- | --- |
+| First published commit | `d980e0c8d85f0db2f9690d59bc8654a6923ff202` |
+| **Final published commit** | `6ec129887033840d4fc92189849a01df4fb6c674` |
+| Published branch | `arena/4775f617-freellmapi` |
+| Report URL | https://github.com/MrSalimzadeh/freellmapi/blob/arena/4775f617-freellmapi/research/mission-005b-baseline-stabilization/mission-005b-report.md |
+| Raw URL | https://raw.githubusercontent.com/MrSalimzadeh/freellmapi/arena/4775f617-freellmapi/research/mission-005b-baseline-stabilization/mission-005b-report.md |
+| Engineering commit (local only) | `1aec04867788e932b80135c9fcee6c835078632a` |
+| Remote `main` | `89432ec7` — unchanged |
+
+### Final local state
+
+```
+HEAD:        210f492  (report sync)
+             0025519  (report)
+             1aec048  Preserve verified FreeLLMAPI engineering workspace   ← engineering, local only
+             2f039ec  (published tip at mission start)
+             89432ec  base
+
+modified tracked files:  0
+untracked files:         1  (research/mission-005a-workspace-preservation/diff-unstaged.patch, deliberately excluded)
+staged:                  0
+stashes:                 0
+```
+
+### Final verification summary
+
+| Check | Result |
+| --- | --- |
+| Engineering commit exists locally | **VERIFIED** — `1aec048`, 57 files, parent `2f039ec` |
+| 14-file diff vs Mission 005A baseline | **VERIFIED** — `785c5cfbb080542320fa0db618644ee4`, exact match |
+| All 57 committed blobs vs 005A manifest | **VERIFIED** — 57/57 |
+| No 005A report recommitted | **VERIFIED** — 0 |
+| No patch/archive/unrelated file committed | **VERIFIED** — 0 |
+| No secrets in the commit | **VERIFIED** |
+| Working tree clean apart from the excluded patch | **VERIFIED** |
+| Report published on GitHub | **VERIFIED** — `6ec1298`, 10 files |
+| Engineering commit absent from remote | **VERIFIED** — `gh api …/commits/1aec048` → 422 |
+| Engineering files on remote unchanged | **VERIFIED** — blobs match the published versions |
+| Remote `main` untouched | **VERIFIED** — `89432ec7` |
+| No PR, no merge, no force-push | **VERIFIED** |
