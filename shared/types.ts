@@ -118,6 +118,7 @@ export type Platform =
   | 'numes'
   | 'pinecone'
   | 'mixlayer'
+  | 'gonkabroker'
   | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.

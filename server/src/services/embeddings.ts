@@ -35,6 +35,7 @@ import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { GONKA_BROKER_BASE_URL, withGonkaRetryAfter } from '../providers/gonkabroker.js';
 import { PineconeError, pineconeEmbed } from '../providers/pinecone.js';
 import { apifyEmbed } from './apify-embeddings.js';
 import { ApifyRunError } from './apify-run.js';
@@ -234,6 +235,7 @@ export const EMBEDDING_PLATFORMS = new Set([
   'silvr',
   'freeai',
   'pinecone',
+  'gonkabroker',
 ]);
 
 interface ProviderCallResult {
@@ -261,7 +263,7 @@ async function openAiStyleEmbed(
   // the caller asked for an explicit override, so providers that don't accept it
   // see a request body identical to today.
   if (dimensions !== undefined) body.dimensions = dimensions;
-  const r = await proxyFetch(url, {
+  let r = await proxyFetch(url, {
     method: 'POST',
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
@@ -270,6 +272,7 @@ async function openAiStyleEmbed(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
+  if (platform === 'gonkabroker') r = await withGonkaRetryAfter(r);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
     if (['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform)) {
@@ -284,7 +287,7 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker'].includes(platform) && (
     j?.model !== modelId || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -293,7 +296,7 @@ async function openAiStyleEmbed(
   )) {
     // A successful HTTP response is not enough: wrong model/dimension or
     // malformed vectors would corrupt the caller's embedding family.
-    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : 'Inferbase';
+    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : 'Inferbase';
     throw new EmbeddingsError(`${provider} returned mismatched or malformed embeddings`, 502);
   }
   return {
@@ -616,6 +619,9 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);
       return openAiStyleEmbed(endpoints[row.platform] + '/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
     }
+    case 'gonkabroker':
+      if (dimensions !== undefined && dimensions !== row.dimensions) throw new EmbeddingsError('Gonka Broker does not support an embedding dimension override', 400);
+      return openAiStyleEmbed(`${GONKA_BROKER_BASE_URL}/embeddings`, row.platform, key, row.model_id, inputs, {}, undefined, row.dimensions);
     case 'freeinference':
       return freeInferenceEmbed(row, key, inputs, dimensions);
     case 'custom': {

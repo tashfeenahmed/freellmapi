@@ -85,6 +85,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'numes', label: 'Numes (free routes only)', url: 'https://numes.ai' },
   { value: 'pinecone', label: 'Pinecone (embeddings and reranking)', url: 'https://app.pinecone.io/organizations/-/keys' },
   { value: 'mixlayer', label: 'Mixlayer (free model only)', url: 'https://console.mixlayer.com' },
+  { value: 'gonkabroker', label: 'Gonka Broker (1M shared tokens/month)', url: 'https://gonkabroker.com' },
   { value: 'rime', label: 'Rime (shared monthly TTS / transcription credits)', url: 'https://app.rime.ai' },
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },
