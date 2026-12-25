@@ -466,6 +466,7 @@ export const platformColors: Record<string, string> = {
   numes:       '#1c78bb',
   pinecone:    '#2a5bd7',
   mixlayer:    '#8a4fc9',
+  gonkabroker: '#2f7d5b',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',

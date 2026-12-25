@@ -922,6 +922,9 @@ const DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS: Record<string, number> = {
   // APINex Free: 5 requests/minute per key shared across every model
   // (apinex.bond/api/public/rate-limits `rpmFree`), not 5 per model.
   apinex: 5,
+  // Gonka Broker: `settings.maxRpm` from /test-auth on a free key (2026-12-25),
+  // shared by chat and embeddings.
+  gonkabroker: 6,
 };
 
 function readKeyDailyCap(keyId: number, column: 'daily_request_cap' | 'daily_token_cap'): number | null | undefined {
