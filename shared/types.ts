@@ -117,6 +117,7 @@ export type Platform =
   | 'meldport'
   | 'numes'
   | 'pinecone'
+  | 'mixlayer'
   | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.

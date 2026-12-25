@@ -56,6 +56,7 @@ import { SttAiProvider } from './sttai.js';
 import { MeldportProvider } from './meldport.js';
 import { NumesProvider } from './numes.js';
 import { PineconeProvider } from './pinecone.js';
+import { FreeRouteProvider } from './free-route.js';
 import { SixtyDbProvider } from './sixtydb.js';
 import { RimeProvider } from './rime.js';
 import { TypecastProvider, CartesiaProvider } from './voice-gateways.js';
@@ -168,6 +169,9 @@ register(new SttAiProvider());
 register(new MeldportProvider());
 register(new NumesProvider());
 register(new PineconeProvider());
+// Mixlayer (mixlayer.ai): paid models beside free ones whose id ends in -free.
+// Its /models route answers 401 for a bad key, so the default check is enough.
+register(new FreeRouteProvider({ platform: 'mixlayer', name: 'Mixlayer', baseUrl: 'https://mixlayer.ai/v1', freeSuffix: '-free' }));
 register(new SixtyDbProvider());
 register(new TypecastProvider());
 register(new CartesiaProvider());
