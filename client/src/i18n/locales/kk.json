@@ -1472,6 +1472,7 @@
     "creditsPerSearchOther": "{count} кредит / іздеу",
     "default": "Әдепкі",
     "makeDefault": "Әдепкі ету",
+    "healthyKeys": "Жұмыс істейтін кілттер: {healthy}/{total}",
     "premiumBadge": "Premium · {date} бастап тегін",
     "thisMonth": "осы айда {count}",
     "featureNews": "жаңалықтар",

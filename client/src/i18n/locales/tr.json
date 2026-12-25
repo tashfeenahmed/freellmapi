@@ -1472,6 +1472,7 @@
     "creditsPerSearchOther": "Arama başına {count} kredi",
     "default": "Varsayılan",
     "makeDefault": "Varsayılan yap",
+    "healthyKeys": "Sağlıklı anahtarlar: {healthy}/{total}",
     "premiumBadge": "Premium · ücretsiz: {date}",
     "thisMonth": "Bu ay {count}",
     "featureNews": "haberler",
