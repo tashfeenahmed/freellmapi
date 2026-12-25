@@ -143,8 +143,8 @@ register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());
 register(new OnomeoProvider());
-// IteraCompute (#1649): free OpenAI-compatible gateway, one account-wide
-// monthly token allowance; no free credential probe (see adapter docs).
+// IteraCompute (#1649): keep the adapter registered for existing keys;
+// its former monthly free promotion is retired (#2619; see adapter docs).
 register(new IteraComputeProvider());
 register(new SerpSearchProvider());
 register(new BraveProvider());
@@ -512,8 +512,9 @@ register(new OpenAICompatProvider({
 }));
 
 // SiliconFlow — OpenAI-compatible (api.siliconflow.com/v1). Registered mainly
-// for its FREE generative-media models (FLUX.1-schnell image, CosyVoice2 TTS),
-// which route via services/media.ts; OpenAI-compatible chat is supported too.
+// for its generative-media models (FLUX.1-schnell image, CosyVoice2 TTS), which
+// route via services/media.ts; OpenAI-compatible chat is supported too. Both are
+// billed per use on siliconflow.com (checked 2026-12-25, #2621).
 // Key from siliconflow.com, no card; validateKey uses GET /v1/models (200 with
 // a valid key). Catalog rows live in the catalog (premium → age into free).
 register(new OpenAICompatProvider({
@@ -705,8 +706,8 @@ register(new ModelScopeProvider());
 // never in a migration, so a free user cannot pick them up from a binary
 // upgrade ahead of the premium window.
 
-// Baidu Qianfan (百度千帆). ERNIE-Speed / ERNIE-Lite / ERNIE-Tiny are free via
-// pay-as-you-go billing, bounded by rate limits rather than a token balance.
+// Baidu Qianfan (百度千帆). Paid: the ERNIE-Speed / Lite / Tiny offer that was
+// free is gone from Baidu's model and price lists (checked 2026-12-25, #2617).
 register(new OpenAICompatProvider({
   platform: 'qianfan',
   name: 'Baidu Qianfan',
