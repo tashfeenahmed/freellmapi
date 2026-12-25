@@ -463,6 +463,7 @@ export const platformColors: Record<string, string> = {
   apiverve:    '#5657ce',
   sttai:       '#2563eb',
   meldport:    '#256381',
+  numes:       '#1c78bb',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',

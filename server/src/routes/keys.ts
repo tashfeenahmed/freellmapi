@@ -88,6 +88,7 @@ const PLATFORMS = [
   'apiverve',
   'sttai',
   'meldport',
+  'numes',
   '60db',
   'rime',
   'typecast',
