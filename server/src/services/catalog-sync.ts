@@ -1406,6 +1406,32 @@ export function getSyncState(): CatalogSyncState {
   };
 }
 
+const LEAD_TTL_MS = 60 * 60 * 1000;
+const LEAD_TIMEOUT_MS = 5 * 1000;
+let cachedLead: { baseUrl: string; newModels: number; atMs: number } | null = null;
+
+/**
+ * How many models the live feed has that the free catalog does not have yet.
+ * Read from the catalog service's public metadata, only when the Premium page
+ * of an install on the free feed asks for it. Null when it is unknown: the page
+ * then leaves the number out.
+ */
+export async function getCatalogLead(now = Date.now()): Promise<number | null> {
+  if (process.env.CATALOG_SYNC_DISABLED === '1' || getCachedLicenseStatus()?.valid) return null;
+  const baseUrl = catalogBaseUrl();
+  if (cachedLead?.baseUrl === baseUrl && now - cachedLead.atMs < LEAD_TTL_MS) return cachedLead.newModels;
+  try {
+    const res = await catalogFetch(`${baseUrl}/v1/meta`, { signal: AbortSignal.timeout(LEAD_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const newModels = ((await res.json()) as { lead?: { newModels?: unknown } } | null)?.lead?.newModels;
+    if (typeof newModels !== 'number' || !Number.isSafeInteger(newModels) || newModels < 0) return null;
+    cachedLead = { baseUrl, newModels, atMs: now };
+    return newModels;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Re-apply the cached (already signature-verified) catalog after boot.
  *

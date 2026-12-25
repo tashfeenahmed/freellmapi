@@ -1194,8 +1194,10 @@
     "activating": "Aktiverar...",
     "keyHint": "Din nyckel finns i din köpmejl och på sidan efter utcheckningen. Tappade du bort det?",
     "recoverKey": "Återställ den på webbplatsen",
-    "upsellTitle": "Gå live för 19 dollar om året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ per år",
     "upsellDescription": "Nya gratismodeller så fort de finns, istället för 30 dagar senare. En nyckel, varje enhet. Avboka när som helst; Routern är gratis för alltid.",
+    "aheadLabel": "Nya modeller i live-feeden som ännu inte finns i gratiskatalogen",
+    "ownKeys": "Förfrågningar använder fortfarande dina egna leverantörsnycklar och leverantörernas gratisgränser.",
     "goPremium": "Välj Premium",
     "bundled": "buntat",
     "planGeneric": "Premium"

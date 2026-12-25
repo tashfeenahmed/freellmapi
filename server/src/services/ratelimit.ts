@@ -902,6 +902,9 @@ const DEFAULT_PROVIDER_DAILY_REQUEST_CAPS: Record<string, number> = {
   // leaves the same margin as ModelScope for cooldown probes and drift from
   // Requesty's own daily reset.
   requesty: 180,
+  // NagaAI: every :free model, chat and speech, shares 100 requests/day per
+  // account. 90 leaves the same kind of margin.
+  nagaai: 90,
 };
 
 const DEFAULT_PROVIDER_DAILY_TOKEN_CAPS: Record<string, number> = {
@@ -922,6 +925,11 @@ const DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS: Record<string, number> = {
   // APINex Free: 5 requests/minute per key shared across every model
   // (apinex.bond/api/public/rate-limits `rpmFree`), not 5 per model.
   apinex: 5,
+  // Gonka Broker: `settings.maxRpm` from /test-auth on a free key (2026-12-25),
+  // shared by chat and embeddings.
+  gonkabroker: 6,
+  // NagaAI: every :free model shares 10 requests/minute per account.
+  nagaai: 10,
 };
 
 function readKeyDailyCap(keyId: number, column: 'daily_request_cap' | 'daily_token_cap'): number | null | undefined {

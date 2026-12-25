@@ -1194,8 +1194,10 @@
     "activating": "Activare...",
     "keyHint": "Cheia ta este în adresa de email de achiziție și pe pagina de după finalizarea comenzii. Ai pierdut-o?",
     "recoverKey": "Recuperează-l pe site",
-    "upsellTitle": "Mergi live pentru 19 dolari pe an",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ pe an",
     "upsellDescription": "Modele noi gratuite imediat ce apar, nu după 30 de zile. O singură cheie, fiecare dispozitiv. Anulează oricând; Routerul rămâne liber pentru totdeauna.",
+    "aheadLabel": "Modele noi în fluxul live, care nu sunt încă în catalogul gratuit",
+    "ownKeys": "Cererile folosesc în continuare propriile chei de furnizor și limitele gratuite ale furnizorilor.",
     "goPremium": "Go Premium",
     "bundled": "Grupate",
     "planGeneric": "Premium"

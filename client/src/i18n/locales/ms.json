@@ -1194,8 +1194,10 @@
     "activating": "Mengaktifkan...",
     "keyHint": "Kunci anda ada dalam emel pembelian dan di halaman selepas pembayaran. Hilang?",
     "recoverKey": "Pulihkan di laman web",
-    "upsellTitle": "Siaran langsung dengan harga $19 setahun",
+    "upsellTitle": "FreeLLMAPI Premium: $19 setahun",
     "upsellDescription": "Model percuma baru sebaik sahaja ia wujud, bukannya 30 hari kemudian. Satu kunci, setiap peranti. Batalkan bila-bila masa; Router kekal kosong selama-lamanya.",
+    "aheadLabel": "Model baharu dalam suapan langsung yang belum ada dalam katalog percuma",
+    "ownKeys": "Permintaan masih menggunakan kunci pembekal anda sendiri dan had percuma pembekal.",
     "goPremium": "Pilih Premium",
     "bundled": "dibundel",
     "planGeneric": "Premium"

@@ -11,6 +11,7 @@ import { ParallelProvider } from './parallel.js';
 import { KeenableProvider } from './keenable.js';
 import { OutcrawlProvider } from './outcrawl.js';
 import { TinyFishProvider } from './tinyfish.js';
+import { SerpApiProvider } from './serpapi.js';
 import { LlmKiwiProvider } from './llmkiwi.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
@@ -53,6 +54,11 @@ import { SpecialistProvider } from './cloudinary-nyckel.js';
 import { SpeechFlowProvider } from './speechflow.js';
 import { SttAiProvider } from './sttai.js';
 import { MeldportProvider } from './meldport.js';
+import { NumesProvider } from './numes.js';
+import { PineconeProvider } from './pinecone.js';
+import { FreeRouteProvider } from './free-route.js';
+import { GonkaBrokerProvider } from './gonkabroker.js';
+import { NagaAiProvider } from './nagaai.js';
 import { SixtyDbProvider } from './sixtydb.js';
 import { RimeProvider } from './rime.js';
 import { TypecastProvider, CartesiaProvider } from './voice-gateways.js';
@@ -65,7 +71,6 @@ import { LucidityProvider } from './lucidity.js';
 import { AirforceProvider } from './airforce.js';
 import { DreamPromptingProvider } from './dreamprompting.js';
 import { WaterfallProvider } from './waterfall.js';
-import { LogfareProvider } from './logfare.js';
 import { BeatApiProvider } from './beatapi.js';
 import { ApinexProvider } from './apinex.js';
 import { OnomeoProvider } from './onomeo.js';
@@ -164,6 +169,13 @@ register(new SpecialistProvider('apiverve', 'APIVerve'));
 register(new SpecialistProvider('replicavox', 'Replicavox'));
 register(new SttAiProvider());
 register(new MeldportProvider());
+register(new NumesProvider());
+register(new PineconeProvider());
+// Mixlayer (mixlayer.ai): paid models beside free ones whose id ends in -free.
+// Its /models route answers 401 for a bad key, so the default check is enough.
+register(new FreeRouteProvider({ platform: 'mixlayer', name: 'Mixlayer', baseUrl: 'https://mixlayer.ai/v1', freeSuffix: '-free' }));
+register(new GonkaBrokerProvider());
+register(new NagaAiProvider());
 register(new SixtyDbProvider());
 register(new TypecastProvider());
 register(new CartesiaProvider());
@@ -178,7 +190,6 @@ register(new LucidityProvider());
 register(new AirforceProvider());
 register(new DreamPromptingProvider());
 register(new WaterfallProvider());
-register(new LogfareProvider());
 
 // B.AI — OpenAI-compatible gateway. Provider support is first-class, but the
 // only free catalog row currently published is a limited-time 0-credit promo;
@@ -342,6 +353,7 @@ register(new ParallelProvider());
 register(new KeenableProvider());
 register(new OutcrawlProvider());
 register(new TinyFishProvider());
+register(new SerpApiProvider());
 
 // Cloudflare Workers AI - OpenAI-compatible endpoint (key = "account_id:token")
 register(new CloudflareProvider());

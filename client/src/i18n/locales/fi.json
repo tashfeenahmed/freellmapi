@@ -1194,8 +1194,10 @@
     "activating": "Aktivoidaan...",
     "keyHint": "Avaimesi löytyy ostosähköpostistasi ja jälkikassasivulta. Kadotitko sen?",
     "recoverKey": "Palauta se verkkosivuilta",
-    "upsellTitle": "Mene elämään 19 dollarilla vuodessa",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ vuodessa",
     "upsellDescription": "Uusia ilmaisia malleja heti kun ne ovat olemassa, eivätkä 30 päivän päästä. Yksi avain, jokainen laite. Peruuta milloin tahansa; Reititin pysyy vapaana ikuisesti.",
+    "aheadLabel": "Uudet mallit live-syötteessä, eivät vielä ilmaisessa luettelossa",
+    "ownKeys": "Pyynnöt käyttävät edelleen omia palveluntarjoaja-avaimiasi ja palveluntarjoajien ilmaisia rajoja.",
     "goPremium": "Go Premium",
     "bundled": "niputettu",
     "planGeneric": "Premium"

@@ -1194,8 +1194,10 @@
     "activating": "Aktivləşdirirəm...",
     "keyHint": "Açarınız alış e-poçtunda və ödənişdən sonrakı səhifədədir. İtirdin?",
     "recoverKey": "Saytda bərpa edin",
-    "upsellTitle": "İldə 19 dollara yaşa",
+    "upsellTitle": "FreeLLMAPI Premium: ildə 19 $",
     "upsellDescription": "Yeni pulsuz modellər mövcud olduğu anda, 30 gün sonra yox. Bir açar, hər cihaz. İstənilən vaxt ləğv edə bilərsiniz; Router həmişə boş qalır.",
+    "aheadLabel": "Canlı yayımda olan, pulsuz kataloqda hələ olmayan yeni modellər",
+    "ownKeys": "Sorğular yenə öz provayder açarlarınızı və provayderlərin pulsuz limitlərini istifadə edir.",
     "goPremium": "Go Premium",
     "bundled": "paketlənmiş",
     "planGeneric": "Premium"
