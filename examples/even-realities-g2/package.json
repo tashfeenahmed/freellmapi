@@ -1,0 +1,22 @@
+{
+  "name": "@freellmapi/example-even-realities-g2",
+  "version": "0.1.0",
+  "description": "Even Realities G2 integration for FreeLLMAPI - AI Smart Glasses client",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && esbuild --bundle --minify --inject=vite-plugin-node-modules.js src/main.ts --outdir=dist",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "vite": "^5.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.4.0"
+  }
+}

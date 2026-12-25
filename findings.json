@@ -1,0 +1,58 @@
+[
+  {
+    "file": "cli/src/tools.ts",
+    "line": 640,
+    "summary": "When ctx.profile is not 'default', the kilo.jsonc config gets model: undefined. Kilo explicitly refuses to start when model is missing ('Model not found: openai-compatible/auto'), making non-default profiles unusable with kilo.",
+    "failure_scenario": "User runs kilo with --profile Work (or any non-default profile). The generated kilo.jsonc contains model: undefined. Kilo starts and immediately fails with 'Model not found: openai-compatible/auto', making the tool unusable.",
+    "severity": "important"
+  },
+  {
+    "file": "cli/src/tools.ts",
+    "line": 503,
+    "summary": "When ctx.profile is not 'default', the Qwen Code settings.json gets model: undefined. Consumers accessing model.id or model.name will throw 'Cannot read properties of undefined'.",
+    "failure_scenario": "User configures Qwen Code with --profile Laptop. The generated settings.json has model: undefined. Any code reading settings.model.id crashes with 'Cannot read properties of undefined (reading 'id')'.",
+    "severity": "important"
+  },
+  {
+    "file": "cli/src/tools.ts",
+    "line": 422,
+    "summary": "If ctx.profile consists entirely of non-alphanumeric characters (or is empty after transformation), the goose provider name becomes an empty string ''. This creates a JSON key '' which is valid but highly problematic, and the models object would have an empty-string key.",
+    "failure_scenario": "User runs goose --profile with a name like '!!!' or '---'. The provider name becomes '', creating a JSON config with key '' for the provider and models, causing invalid or unparseable config files.",
+    "severity": "important"
+  },
+  {
+    "file": "client/src/components/command-palette.tsx",
+    "line": 63,
+    "summary": "Escape key handler behavioral change: Escape now always closes the palette regardless of focus context. Original only closed when openRef.current was true (palette was open). New code closes Escape anywhere, even when focus is in other UI elements.",
+    "failure_scenario": "User presses Escape while typing in a text field other than the command palette. The palette unexpectedly closes, losing any input or disrupting the user's workflow in the other field.",
+    "severity": "nit"
+  },
+  {
+    "file": "client/src/components/auth-gate.tsx",
+    "line": 493,
+    "summary": "ChangeCredentialsModal now requires the 'open' prop. If any code calls it without passing 'open' (e.g., from old references or third-party code), it throws a TypeScript error. The if (!open) return null means calling without 'open' renders null, breaking UI.",
+    "failure_scenario": "Legacy code or third-party extension calls ChangeCredentialsModal({ mode, onClose }) without the new 'open' prop. TypeScript throws, or at runtime the modal renders as null, breaking the auth UI.",
+    "severity": "important"
+  },
+  {
+    "file": "cli/src/tools.ts",
+    "line": 371,
+    "summary": "When ctx.profile is not 'default', the opencode.json config gets model: undefined. Same class of bug as the kilo and qwen issues - inconsistent config output based on profile.",
+    "failure_scenario": "User configures OpenCode with --profile Work. The generated opencode.json has model: undefined. Downstream code accessing model.id or model.name crashes.",
+    "severity": "important"
+  },
+  {
+    "file": "package-lock.json",
+    "line": 488,
+    "summary": "Every package entry now has '\"peer\": true' added structurally, with no corresponding code changes. The 'peer' field means 'this is a peer dependency expected by the consuming project', not a regular dependency. Artificially adding it to all packages corrupts dependency resolution.",
+    "failure_scenario": "Developer runs 'npm install' or 'yarn install'. The lock file's artificial 'peer: true' on all packages causes package manager misbehavior, potentially breaking installs or corrupting the dependency tree. The main branch has only 1 'peer: true' entry vs the diff adding it to many.",
+    "severity": "important"
+  },
+  {
+    "file": "cli/src/tools.ts",
+    "line": 496,
+    "summary": "Roo Code provider profile names change from static 'freellmapi'/'freellmapi-cli' to dynamic profileName (e.g., 'freellmapiWorkLaptop'). Code expecting the static names will fail to match the correct provider config.",
+    "failure_scenario": "Roo extension code checks providerProfiles.currentApiConfigName === 'freellmapi' or accesses apiConfigs.freellmapi. With a named profile, the config name is 'freellmapiWorkLaptop', so the code either misses the config or reads the wrong one.",
+    "severity": "important"
+  }
+]
