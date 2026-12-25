@@ -89,6 +89,7 @@ const PLATFORMS = [
   'sttai',
   'meldport',
   'numes',
+  'pinecone',
   '60db',
   'rime',
   'typecast',

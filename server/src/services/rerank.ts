@@ -1,5 +1,6 @@
 import { getDb } from '../db/index.js';
 import { endpoints, megaRankId, parseMegaRanks } from '../providers/daily-gateways.js';
+import { PINECONE_RERANKERS, PineconeError, pineconeRerank } from '../providers/pinecone.js';
 import { decrypt } from '../lib/crypto.js';
 import { parseRetryAfterMs } from '../providers/base.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
@@ -10,7 +11,8 @@ import { getClientContext } from '../lib/client-context.js';
 import { proxyFetch } from '../lib/proxy.js';
 
 // Default reranking uses Cohere and operator-provided Jina-compatible endpoints.
-// MegaNova is separate: its named ranker must be enabled in the user's catalog.
+// MegaNova and Pinecone are separate: their named rankers must be enabled in the
+// user's catalog.
 
 export interface RerankResult {
   platform: string;
@@ -52,10 +54,13 @@ function candidates(model?: string): RerankCandidate[] {
   // MegaNova is explicit-only and must be present in this client's signed catalog.
   const predicate = model === megaRankId
     ? "platform = 'meganova' AND EXISTS (SELECT 1 FROM media_models WHERE platform='meganova' AND model_id=? AND modality='decision' AND enabled=1 AND source='catalog')"
-    : "platform IN ('cohere', 'custom')";
+    : model && PINECONE_RERANKERS.has(model)
+      // A custom relay may serve the same id, so the default pool stays in the chain.
+      ? "(platform IN ('cohere', 'custom') OR platform = 'pinecone' AND EXISTS (SELECT 1 FROM media_models WHERE platform='pinecone' AND model_id=? AND modality='decision' AND enabled=1 AND source='catalog'))"
+      : "platform IN ('cohere', 'custom')";
   const rows = getDb().prepare(
     "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND " + predicate + " ORDER BY platform, created_at",
-  ).all(...(model === megaRankId ? [model] : [])) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
+  ).all(...(predicate.includes('?') ? [model] : [])) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
   const out: RerankCandidate[] = [];
   for (const row of rows) {
     if (row.platform === 'custom' && !row.base_url) continue;
@@ -63,8 +68,10 @@ function candidates(model?: string): RerankCandidate[] {
       out.push({ id: row.id, platform: row.platform, key: decrypt(row.encrypted_key, row.iv, row.auth_tag), baseUrl: row.base_url, scope: parseModelScope(row.model_scope_json) });
     } catch { /* undecryptable row is not a candidate */ }
   }
-  // Custom endpoints (the operator's explicit rerank relays) go first.
-  return out.sort((a, b) => (a.platform === 'custom' ? -1 : 0) - (b.platform === 'custom' ? -1 : 0));
+  // Custom endpoints (the operator's explicit rerank relays) go first, then a
+  // Pinecone key for its own models, then the rest.
+  const order = (c: RerankCandidate) => c.platform === 'custom' ? 0 : c.platform === 'pinecone' ? 1 : 2;
+  return out.sort((a, b) => order(a) - order(b));
 }
 
 async function upstreamError(r: Response): Promise<RerankError> {
@@ -97,6 +104,15 @@ function logRerankRequest(cand: { platform: string }, keyId: number, modelId: st
 
 async function callProvider(cand: RerankCandidate, model: string | undefined, query: string,
   documents: string[], topN: number): Promise<{ modelId: string; results: RerankResult['results'] }> {
+  if (cand.platform === 'pinecone') {
+    try {
+      const ranks = await pineconeRerank(cand.key, model!, query, documents, topN);
+      return { modelId: model!, results: ranks.map(r => ({ ...r, document: documents[r.index]! })) };
+    } catch (err) {
+      if (err instanceof PineconeError) throw new RerankError(err.message, err.status, undefined, err.retryAfterMs);
+      throw err;
+    }
+  }
   // Never send a built-in provider credential to a custom base URL.
   const url = cand.platform === 'cohere'
     ? 'https://api.cohere.com/v2/rerank'
@@ -147,7 +163,7 @@ export async function runRerank(requestedModel: string | undefined, query: strin
   // pretending the providers were tried and failed (502).
   const chain = candidates(model).filter(c => scopeAllows(c.scope, effectiveModel(c, model)));
   if (chain.length === 0) {
-    throw new RerankError(model === megaRankId ? 'MegaNova reranker is unavailable in this catalog or has no usable key.' : 'No rerank-capable key configured. Add a Cohere key or a custom rerank endpoint.', 503);
+    throw new RerankError(model === megaRankId ? 'MegaNova reranker is unavailable in this catalog or has no usable key.' : model && PINECONE_RERANKERS.has(model) ? 'No usable key for this reranker, or it is not in your catalog. Add a Pinecone key or a custom rerank endpoint.' : 'No rerank-capable key configured. Add a Cohere key or a custom rerank endpoint.', 503);
   }
   const n = topN ?? documents.length;
   // Rough token estimate (query + documents, ~4 chars/token), the heuristic

@@ -118,7 +118,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
   if (platform === 'voidai') return 'voidai::daily-credits';
-  if (platform === 'meganova' || platform === 'munito') return platform + '::' + (normalizedModelId || 'unknown');
+  if (platform === 'meganova' || platform === 'munito' || platform === 'pinecone') return platform + '::' + (normalizedModelId || 'unknown');
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';

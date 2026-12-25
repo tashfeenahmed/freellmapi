@@ -35,6 +35,7 @@ import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { PineconeError, pineconeEmbed } from '../providers/pinecone.js';
 import { apifyEmbed } from './apify-embeddings.js';
 import { ApifyRunError } from './apify-run.js';
 
@@ -232,6 +233,7 @@ export const EMBEDDING_PLATFORMS = new Set([
   'llmtr',
   'silvr',
   'freeai',
+  'pinecone',
 ]);
 
 interface ProviderCallResult {
@@ -596,6 +598,14 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
         throw new EmbeddingsError('Roboflow returned different or malformed CLIP embeddings', 502);
       return { vectors: body.embeddings, inputTokens: null };
     }
+    case 'pinecone':
+      // Asymmetric models: with no hint from the client, treat the text as a
+      // passage, the side a caller indexing documents needs.
+      try { return await pineconeEmbed(key, row.model_id, inputs, inputType ?? asEmbeddingInputType(row.input_type) ?? 'passage', dimensions); }
+      catch (err) {
+        if (err instanceof PineconeError) throw new EmbeddingsError(err.message, err.status, undefined, err.retryAfterMs);
+        throw err;
+      }
     case 'tanod':
       try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
       catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
