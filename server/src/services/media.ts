@@ -25,6 +25,7 @@ import { SPEECHIFY_BASE_URL, SPEECHIFY_VERSION } from '../providers/speechify.js
 import { TYPHOON_BASE_URL } from '../providers/typhoon.js';
 import { BLAZE_BASE_URL } from '../providers/blaze.js';
 import { ELECTRONHUB_BASE_URL } from '../providers/electronhub.js';
+import { NAGAAI_BASE_URL } from '../providers/nagaai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { FREEAI_BASE_URL, freeAiAudioUrl } from '../providers/freeai.js';
 import { KENARI_BASE_URL, requireKenariFreeModel } from '../providers/kenari.js';
@@ -42,11 +43,11 @@ import { solariaTranscription } from './media-solaria.js';
 import { FreeTtsMediaError, freeTtsSpeech, isMp3 } from './media-freetts.js';
 import { validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
 import { cpuCanRunSharp } from '../lib/image-normalize.js';
-import { meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
+import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -133,9 +134,13 @@ export interface ImageParams {
   n?: number;
   size?: string;
   image?: string[];
+  /** Inpainting mask for `image` (one input in the same accepted forms). */
+  mask?: string;
   /** `image` inputs already decoded + validated by runImageGeneration, so
    *  the bytes resolve once per request rather than once per chain row. */
   inputImages?: { bytes: Buffer; mime: string }[];
+  /** `mask`, decoded + validated the same way. */
+  inputMask?: { bytes: Buffer; mime: string };
 }
 /** OpenAI's image `response_format` (see applyImageResponseFormat). */
 export type ImageResponseFormat = 'url' | 'b64_json';
@@ -490,6 +495,13 @@ function canEditImageRow(row: MediaModelRow): boolean {
   return false;
 }
 
+/** Adapters that accept an inpainting mask. Only AI Horde does: its
+ *  `source_mask` (a base64 webp, as with `source_image`) selects the areas
+ *  to repaint when `source_processing` is 'inpainting'. */
+function canMaskImageRow(row: MediaModelRow): boolean {
+  return row.platform === 'aihorde';
+}
+
 /** Caps on caller-supplied source images: each one, and all of them together. */
 const MAX_EDIT_INPUT_BYTES = 8 * 1024 * 1024;
 const MAX_EDIT_INPUTS_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -504,12 +516,13 @@ const EDIT_INPUT_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 async function resolveImageInputs(
   inputs: string[],
   clientSignal?: AbortSignal,
+  label?: string,
 ): Promise<{ bytes: Buffer; mime: string }[]> {
   const out: { bytes: Buffer; mime: string }[] = [];
   const deadline = Date.now() + FETCH_TIMEOUT_MS;
   let total = 0;
   for (const [i, input] of inputs.entries()) {
-    const which = inputs.length > 1 ? `image input ${i + 1}` : 'image input';
+    const which = label ?? (inputs.length > 1 ? `image input ${i + 1}` : 'image input');
     const budget = Math.min(MAX_EDIT_INPUT_BYTES, MAX_EDIT_INPUTS_TOTAL_BYTES - total);
     let bytes: Buffer;
     if (/^https:\/\//i.test(input)) {
@@ -564,7 +577,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-3-image-klein', 'sdxl-lightning'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -708,6 +721,9 @@ async function callImageProvider(
         form.append('prompt', p.prompt);
         form.append('width', String(w));
         form.append('height', String(h));
+        // Billed per step and the default is undocumented: send the count the
+        // neuron meter charges for.
+        if (row.model_id === '@cf/black-forest-labs/flux-2-dev') form.append('steps', String(FLUX_2_DEV_STEPS));
         // FLUX.2 takes up to 4 reference images (each ≤512x512) as
         // input_image_0..3 for editing; the chain gate keeps this to the
         // multipart deployments that accept them.
@@ -729,7 +745,7 @@ async function callImageProvider(
           body: JSON.stringify(body),
         };
       }
-      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512) };
+      const imageUsage = { tiles: Math.ceil(w / 512) * Math.ceil(h / 512), inputImages: Math.min(p.inputImages?.length ?? 0, 4) };
       const r = await meterCloudflare(`${accountId}:${token}`, row.model_id, imageUsage,
         () => mediaFetch(url, 'cloudflare', 'image', init), () => imageUsage, capAsMediaError);
       // FLUX returns JSON { result: { image: <b64> } }; SDXL returns raw PNG bytes.
@@ -778,8 +794,9 @@ const MAX_TRANSCRIPTION_JSON_BYTES = 32 * 1024 * 1024;
 async function puterImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
   if (!key) throw new MediaError('Puter token required', 401);
   const inline = model === 'flux.1-schnell';
-  if (!inline && model !== 'flux-2-klein-4b') throw new MediaError('Unsupported Puter image model', 400);
-  const size = inline ? '1024x1024' : '512x512';
+  const pruna = model === 'p-image';
+  if (!inline && !pruna && model !== 'flux-2-klein-4b') throw new MediaError('Unsupported Puter image model', 400);
+  const size = inline ? '1024x1024' : pruna ? 'auto' : '512x512';
   if ((p.n ?? 1) !== 1 || p.image || p.inputImages || (p.size && p.size !== 'auto' && p.size !== size)) {
     throw new MediaError('This Puter route supports one ' + size + ' text-to-image result', 400);
   }
@@ -787,7 +804,9 @@ async function puterImage(model: string, key: string | null, p: ImageParams, sig
   const sharp = (await import('sharp')).default;
   const route = inline
     ? { provider: 'cloudflare-image-generation', model: '@cf/black-forest-labs/flux-1-schnell', steps: 4 }
-    : { provider: 'replicate-image-generation', model: 'black-forest-labs/flux-2-klein-4b', output_megapixels: '0.25', num_outputs: 1 };
+    : pruna
+      ? { provider: 'replicate-image-generation', model: 'prunaai/p-image', num_outputs: 1 }
+      : { provider: 'replicate-image-generation', model: 'black-forest-labs/flux-2-klein-4b', output_megapixels: '0.25', num_outputs: 1 };
   const response = await mediaFetch('https://api.puter.com/drivers/call', 'puter', 'image', {
     method: 'POST', redirect: 'error',
     headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
@@ -928,26 +947,31 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   const hordeKey=key?.trim();
   const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
   // Anonymous workers may quote a wait of 10–15 minutes. Only an explicit
-  // Pixel Art request waits that long; automatic failover retains its 2m cap.
-  const slowQueue=horde&&pinned&&model==='AIO Pixel Art';
-  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError('Image generation timed out',504);return t;};
+  // Pixel Art request or a masked one waits that long: no other provider takes
+  // a mask, so there is nothing to fail over to. The rest keeps the 2m cap.
+  const masked=horde&&!!p.inputMask,slowQueue=masked||horde&&pinned&&model==='AIO Pixel Art';
+  const timedOut=masked?'AI Horde did not finish the masked image in 20 minutes. A free AI Horde key gives a better place in the queue':'Image generation timed out';
+  const deadline=Date.now()+(slowQueue?20*60_000:120_000), remaining=()=>{const t=deadline-Date.now();if(t<=0)throw new MediaError(timedOut,504);return t;};
   const json=async(path:string,body?:unknown,max=256000)=>await boundedMediaJson(await mediaFetch(base+path,platform,'image',{method:body?'POST':'GET',headers:{...headers,'Content-Type':'application/json'},redirect:'error',...(body?{body:JSON.stringify(body)}:{})},Math.min(remaining(),120_000),clientSignal),max) as
     {id?:string;model?:string;status?:string;faulted?:boolean;done?:boolean;generations?:{model?:string;censored?:boolean;img?:string}[];data?:{url?:string}[]};
   // Horde img2img: source_image/source_processing are top-level job fields
-  // (GenerationInputStable), NOT inside params. Keep the adapter's 512
-  // square output; non-square sources stretch, strength/mask knobs are out
-  // of scope for now. xKiro's OpenAI shape has no edit field at all.
+  // (GenerationInputStable), NOT inside params. With a `source_mask` the job
+  // becomes inpainting; the mask selects the areas to repaint and must be a
+  // base64 webp like the source. Keep the adapter's 512 square output;
+  // non-square sources stretch, the strength knob is out of scope. xKiro's
+  // OpenAI shape has no edit field at all.
   const source=horde?p.inputImages?.[0]:undefined;
-  let sourceB64:string|undefined;
-  if(source){
+  const toHordeB64=async(part:{bytes:Buffer;mime:string},which:string)=>{
     // The Horde contract names a base64-encoded webp; transcode whatever the
     // caller sent (PNG/JPEG/WEBP) so workers always get the declared format.
     let webp:Buffer;
-    try{webp=await sharp(source.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
-    catch{throw new MediaError('image input could not be decoded (corrupt, or over 16 megapixels)',400);}
-    sourceB64=webp.toString('base64');
-  }
-  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:'img2img'}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
+    try{webp=await sharp(part.bytes,{limitInputPixels:16*1024*1024}).webp({lossless:true}).toBuffer();}
+    catch{throw new MediaError(which+' could not be decoded (corrupt, or over 16 megapixels)',400);}
+    return webp.toString('base64');
+  };
+  const sourceB64=source?await toHordeB64(source,'image input'):undefined;
+  const maskB64=horde&&p.inputMask?await toHordeB64(p.inputMask,'mask input'):undefined;
+  const job=await json(horde?'async':'',horde?{prompt:p.prompt,models:[model],params:{width:512,height:512,steps:10,n:1},...(sourceB64?{source_image:sourceB64,source_processing:maskB64?'inpainting':'img2img'}:{}),...(maskB64?{source_mask:maskB64}:{}),nsfw:false,censor_nsfw:true,r2:false,shared:false}:{prompt:p.prompt,model,n:1,size});
   if(typeof job?.id!=='string'||!/^[a-zA-Z0-9-]{4,120}$/.test(job.id)||!horde&&job.model!==model)throw new MediaError('Invalid image job',502);
   try { for(;;){
     await wait(Math.min(remaining(),slowQueue?10_000:horde?5000:3000),undefined,{signal:clientSignal});
@@ -1358,6 +1382,17 @@ async function sixtyDbTranscription(model: string, key: string | null, p: Transc
     duration: typeof result.duration_sec === 'number' ? result.duration_sec : undefined };
 }
 
+/** Label speech by its bytes: some gateways answer WAV when asked for MP3, or a
+ *  JSON error with a 200. */
+function mp3OrWav(audio: Buffer, name: string): { audio: Buffer; contentType: string } {
+  const wav = audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF'
+    && audio.toString('ascii', 8, 12) === 'WAVE';
+  const mp3 = audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3'
+    || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0 && (audio[1] & 0x06) !== 0));
+  if (!wav && !mp3) throw new MediaError(`${name} returned no recognized speech audio`, 502);
+  return { audio, contentType: wav ? 'audio/wav' : 'audio/mpeg' };
+}
+
 async function callSpeechProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
@@ -1532,8 +1567,9 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
-        : row.model_id === 'inworld-mini' ? 'Ashley'
-        : row.model_id === 'google-gemini-3.1-flash-tts-preview' ? 'Kore'
+        : ['inworld-mini', 'inworld-max'].includes(row.model_id) ? 'Ashley'
+        : row.model_id === 'xai-tts' ? 'eve'
+        : ['google-gemini-3.1-flash-tts-preview', 'google-gemini-2.5-flash-tts', 'google-gemini-2.5-pro-tts'].includes(row.model_id) ? 'Kore'
         : row.model_id === 'aws-polly' ? 'Joanna'
         : row.model_id === 'azure-neural' ? 'en-US-JennyNeural'
         : row.model_id.startsWith('gemini-') ? 'Kore' : 'alloy';
@@ -1543,13 +1579,21 @@ async function callSpeechProvider(
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
         body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
       });
-      const audio = await boundedMediaBody(r, MAX_SPEECH_BYTES);
-      const wav = audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF'
-        && audio.toString('ascii', 8, 12) === 'WAVE';
-      const mp3 = audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3'
-        || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0 && (audio[1] & 0x06) !== 0));
-      if (!wav && !mp3) throw new MediaError('ElectronHub returned no recognized speech audio', 502);
-      return { audio, contentType: wav ? 'audio/wav' : 'audio/mpeg' };
+      return mp3OrWav(await boundedMediaBody(r, MAX_SPEECH_BYTES), 'ElectronHub');
+    }
+    case 'nagaai': {
+      if (!row.model_id.endsWith(':free')) throw new MediaError('NagaAI requires an explicit :free model', 400);
+      const format = p.format ?? 'mp3';
+      if (!['mp3', 'wav'].includes(format)) throw new MediaError('NagaAI speech supports mp3 and wav output through this adapter', 400);
+      // Each maker has its own voice names; OpenAI's standard ones mean "any voice".
+      const defaultVoice = row.model_id.startsWith('google/') ? 'Arlo' : row.model_id.startsWith('heygen/') ? 'gareth' : 'default';
+      const voice = !p.voice || ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(p.voice) ? defaultVoice : p.voice;
+      const r = await mediaFetch(`${NAGAAI_BASE_URL}/audio/speech`, 'nagaai', 'audio', {
+        method: 'POST', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({ model: row.model_id, input: p.input, voice, response_format: format }),
+      });
+      return mp3OrWav(await boundedMediaBody(r, MAX_SPEECH_BYTES), 'NagaAI');
     }
     case 'custom': {
       if (!credential.baseUrl) throw new MediaError('custom audio provider is missing base_url', 500);
@@ -1806,14 +1850,20 @@ export async function runImageGeneration(
   // Editing requests only reach adapters that accept source images; the rest
   // would 400 one by one anyway, so the chain is trimmed up front.
   let chain = all;
+  if (params.mask && !params.image?.length) {
+    throw new MediaError('`mask` requires a source `image`', 400);
+  }
   if (params.image?.length) {
-    chain = all.filter(canEditImageRow);
+    chain = all.filter(params.mask ? canMaskImageRow : canEditImageRow);
     if (!chain.length) {
       throw model && model !== 'auto'
-        ? new MediaError(`Image model '${model}' cannot edit images`, 400)
-        : new MediaError('No image providers that can edit a source image are configured.', 503);
+        ? new MediaError(`Image model '${model}' cannot ${params.mask ? 'edit images with a mask' : 'edit images'}`, 400)
+        : new MediaError(`No image providers that can ${params.mask ? 'edit images with a mask' : 'edit a source image'} are configured.`, 503);
     }
     params.inputImages = await resolveImageInputs(params.image, clientSignal);
+    if (params.mask) {
+      params.inputMask = (await resolveImageInputs([params.mask], clientSignal, 'mask input'))[0];
+    }
   }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
@@ -1865,6 +1915,8 @@ export async function runImageGeneration(
         }
         lastError = e;
         hints.record(e.status, e.retryAfterMs);
+        // Another Horde model would join the same queue again, at the end.
+        if (params.mask && e.status === 504) throw chainError('image', lastError, hints);
         if (row.platform === 'aihorde') {
           if (e.status !== 401 || credential.id == null || hordeAnonymousRetry) break;
           hordeAnonymousRetry = true;

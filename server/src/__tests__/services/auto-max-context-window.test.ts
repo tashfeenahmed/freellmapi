@@ -51,6 +51,21 @@ describe('autoMaxContextWindow (#2122, #2087)', () => {
     expect(autoMaxContextWindow()).toBe(838_860); // 1048576 / 1.25
   });
 
+  it('sizes auto to the models that take tools, not to small chat-only ones (#2554)', () => {
+    for (const id of ['chat-a', 'chat-b', 'chat-c', 'chat-d']) seedModel(id, 32_768, { tools: false });
+    seedModel('agent-a', 131_072);
+    seedModel('agent-b', 262_144);
+    seedModel('agent-c', 262_144);
+    seedKey();
+    expect(buildModelListing().autoContextWindow).toBe(209_715); // 262144 / 1.25
+  });
+
+  it('still advertises a window when no model takes tools', () => {
+    seedModel('chat-a', 32_768, { tools: false });
+    seedKey();
+    expect(buildModelListing().autoContextWindow).toBe(26_214);
+  });
+
   it('is null when no model has a key', () => {
     seedModel('big', 1_048_576);
     expect(autoMaxContextWindow()).toBeNull();

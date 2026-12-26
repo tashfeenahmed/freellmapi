@@ -4,7 +4,7 @@
     "playground": "Ebe egwuregwu",
     "keys": "Igodo",
     "analytics": "Nchịkọta",
-    "premium": "adịchaghị",
+    "premium": "Premium",
     "upgrade": "Nweta nkwalite",
     "settings": "Ntọala",
     "signOut": "Wepụ",
@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Tinye okwuntughe gị iji gbanwee proxy"
   },
   "common": {
+    "add": "Tinye",
     "save": "Chekwa",
     "saving": "Na-echekwa…",
     "cancel": "Kagbuo",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Gosipụta naanị ụdị nwere ike ịrụ ọrụ ugbu a",
     "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu.",
+    "providerModels": "Depụta ụdị nke onye na-eweta ọ bụla iche iche",
+    "providerModelsHelp": "Ngwa na-ebudata ndepụta ụdị, dị ka Open WebUI, na-ahụkwa aha dị ka groq:llama-3.3-70b. Họrọ otu iji jiri naanị onye na-eweta ahụ. Aha nkịtị na-anọgide na ndepụta.",
     "keepPartialAnswers": "Debe azịza ezughị ezu",
     "keepPartialAnswersHelp": "Ọ bụrụ na onye na-enye ọrụ dara n'etiti azịza nkata a na-ezipụ, azịza ahụ ga-akwụsị na ederede ruru ugbu a kama njehie. Naanị maka /v1/chat/completions.",
     "updateNowSlow": "Ọ na-ewe oge karịa ka ọ na-adị. Peeji ga-ebugharị mgbe o mechara."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "Nkeji 10",
     "cooldownCeiling1h": "Awa 1",
     "cooldownCeiling6h": "Awa 6",
+    "maxConcurrencyPerKey": "Arịrịọ kacha n'otu oge maka igodo ọ bụla",
+    "maxConcurrencyPerKeyHint": "Ole arịrịọ otu igodo nwere ike ịrụ n'otu oge. Ọ bụrụ na igodo ahụ na-arụ ọrụ, ụdị ọzọ nweere onwe ya ga-aza. Ọ bụrụ na ọ dịghị nke nweere onwe ya, arịrịọ ahụ ga-eche ruo sekọnd 30.",
+    "maxConcurrencyPerKeyDefault": "Ndabara",
+    "maxConcurrencyPerKeyUnlimited": "Enweghị oke",
+    "maxConcurrencyPerKeyAdd": "Machie otu onye na-eweta ọrụ",
     "moreOptions": "Nhọrọ ndị ọzọ",
     "peakActive": "(oge ọrụ kachasị)",
     "peakActiveHint": "Ndozi oge ọrụ kachasị na-arụ ọrụ ugbu a, ya mere ndị a abụghị ibu nke preset n'onwe ya: 60% nke ibu ọsọ agafeela na ntụkwasị obi.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Chekwaa maapụ",
     "anthropicSaved": "Echekwara",
     "anthropicNote": "Ndị ahịa Anthropic na-edobe aha ụdị Claude wuru n'ime ha; eserese dị n'elu na-ekpebi ka onye ọ bụla ga-esi banye ọdọ mmiri gị.",
+    "anthropicRefuse": "Jụ aha Claude na-enweghị ụdị",
+    "anthropicRefuseHint": "Mgbe ezinụlọ dị n'elu nọ na Akpaaka, weghachi njehie kama azịza sitere n'ụdị ọzọ.",
     "familyDefault": "Ọdabara",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Achọrọ igodo API",
     "claudeAliases": "Aha ọzọ nchọpụta Claude Code",
     "claudeAliasesHint": "Gosipụta aha ọzọ claude/<model> ka onye nhọrọ ụdị nke ọnụ ụzọ nwee ike depụta katalọgụ.",
+    "allowedWebsitesTitle": "Weebụsaịtị ekwere",
+    "allowedWebsitesDesc": "Weebụsaịtị ndị a nwere ike ịkpọ sava a site na ihe nchọgharị. Ha ka chọrọ igodo API gị.",
+    "requestLimitTitle": "Oke arịrịọ",
+    "requestLimitDesc": "Arịrịọ kwa nkeji site n'otu adreesị IP. 0 pụtara enweghị oke.",
     "mcpServer": "Sava MCP",
     "mcpServerHint": "Na-emeghe ọnụ ụzọ /mcp maka ndị ahịa onyeisi ọrụ. Nwụnye ọhụrụ na-amalite na-agbanyụ.",
     "urlTokensTitle": "Akara URL enwere ike ịkagbu",
@@ -777,6 +791,8 @@
     "testThrottled": "Biko chere {seconds}s tupu ị nwalee ụdị a ọzọ.",
     "noModelsForProvider": "Enweghị ụdị ahaziri maka onye na-enye ọrụ a.",
     "testModels": "Nwalee ụdị",
+    "dailyRequestCapLabel": "Oke arịrịọ ụbọchị",
+    "dailyTokenCapLabel": "Oke token ụbọchị",
     "monthlyRequestCapLabel": "Oke arịrịọ ọnwa",
     "monthlyTokenCapLabel": "Oke token ọnwa",
     "capUnlimitedPlaceholder": "Enweghị oke",
@@ -1149,7 +1165,7 @@
     "removeMember": "Wepụ"
   },
   "premium": {
-    "title": "adịchaghị",
+    "title": "Premium",
     "description": "Katalọgụ ụdị dị ndụ, na ngwaọrụ ọ bụla.",
     "loading": "Na-ebugo…",
     "checkForUpdates": "Lelee maka mmelite",
@@ -1162,8 +1178,8 @@
     "snapshotDescription": "Ọkwa efu: katalọgụ ahụ na-enweta ume site na foto ọ bụla kwa ọnwa, a na-enyocha ya na-akpaghị aka ugboro abụọ n'ụbọchị. Premium na-atụgharị nke a na ndepụta dị ndụ, na-emelite kwa ụbọchị 2-3 ọ bụla.",
     "lastSyncProblem": "Nsogbu mmekọrịta ikpeazụ: {error}",
     "license": "Ikikere",
-    "planAnnual": "adịchaghị kwa afọ",
-    "planLifetime": "Oge ndụ adịchaghị",
+    "planAnnual": "Premium kwa afọ",
+    "planLifetime": "Premium ndụ niile",
     "expired": "Kubie ume",
     "inactive": "Arụghị ọrụ",
     "lifetimeNote": "Ikikere ndụ: anaghị agwụ agwụ.",
@@ -1180,11 +1196,13 @@
     "activating": "Na-arụ ọrụ…",
     "keyHint": "Igodo gị dị na email ịzụrụ ihe yana na ibe akwụkwọ ndenye ọpụpụ. Echefuola ya?",
     "recoverKey": "Naghachi ya na webụsaịtị",
-    "upsellTitle": "Gaa ndụ maka $19 kwa afọ",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kwa afọ",
     "upsellDescription": "Ụdị ọhụrụ efu oge ha dị, kama ụbọchị 30 ka e mesịrị. Otu igodo, ngwaọrụ ọ bụla. Kagbuo oge ọ bụla; rawụta na-anọ n'efu ruo mgbe ebighị ebi.",
+    "aheadLabel": "Ụdị ọhụrụ dị na ndepụta dị ndụ nke na-adịbeghị na katalọgụ efu",
+    "ownKeys": "Arịrịọ ka na-eji igodo ndị na-eweta nke gị na oke efu nke ndị na-eweta.",
     "goPremium": "Gaa Premium",
     "bundled": "jikọtara ọnụ",
-    "planGeneric": "adịchaghị"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Ọ nwere ihe adịghị mma",
@@ -1323,7 +1342,9 @@
       "intro": "Jikọọ ngwaọrụ koodu na otu ọnụ ụzọ ụdị n'efu nwere nhazi emepụtara nke dị mma maka ndabere.",
       "all": "Ndị ejenti",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ngwa ChatGPT nke kọmputa na-eji otu ntọala a, ya mere ọ ga-agbanwekwa gaa na FreeLLMAPI. Ị nwere ike ịmegharị nke a ebe a mgbe ọ bụla.",
+      "undone": "Ntọala gị nke mbụ alọghachila. Malitegharịa {name} na ngwa ChatGPT nke kọmputa ma ọ bụrụ na ha meghere."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Igodo na-arụ ọrụ: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Kwụsịrị ruo {time}",
     "keyPaused": "Kwụsịrị n'ihi oke n'efu",
     "groupPaused": "{count} kwụsịrị"
+  },
+  "agentLink": {
+    "title": "Jikọọ ejenti",
+    "body": "{client} na kọmputa a chọrọ iji rawụta FreeLLMAPI gị.",
+    "code": "Lelee na ejenti gị na-egosi otu koodu ahụ:",
+    "access": "Ịkwado na-enye ya igodo API gị jikọrọ ọnụ ma na-agbanye sava MCP. Ọ gaghị ahụ igodo ndị na-eweta gị.",
+    "approve": "Kwado",
+    "deny": "Jụ",
+    "approved": "Ejikọrọ. Laghachi na ejenti gị ka ị gaa n'ihu.",
+    "denied": "A jụrụ arịrịọ ahụ. O nweghị ihe e kesara.",
+    "expired": "Arịrịọ a agwụla oge ma ọ bụ e jirila ya. Gwa ejenti gị ka ọ jikọọ ọzọ."
   }
 }

@@ -25,7 +25,7 @@
 | `anyapi` | AnyAPI | 带密钥 | OpenAI 兼容 | 免费档 $0 / 无需信用卡 / 循环发放，上限为「免费和基础」模型每日 10 万词元；未公布 RPM/RPD（#772）。模型 id 经由目录同步送达，绝不盲目播种。 |
 | `powertokens` | PowerTokens | 带密钥 | OpenAI 兼容 | 免费模型 `glm-4.7-flash`（Models 详情：$0 / 1M 输入+输出，0 Credits）；2026-11-10 复测 chat 与流式均 200（约 3 秒）。上游高负载时返回 429（代码 `1305`），由常规冷却处理。限定了其他模型的密钥会返回 403 `token_model_forbidden`。模型行仅托管目录（RPM/RPD 未公布）：付费版即时获得，免费版 30 天后获得。 |
 | `puter` | Puter | 带密钥 | 原生 /drivers/call | 使用独立免费 Puter 账户的账户令牌；把它当作账户凭据，而不是仅限 AI 的密钥。原生驱动、固定模型 ID、拒答时不回退。每月额度在各路由之间共享。仅托管目录。 |
-| `cheapllm` | cheapllm.shop | 带密钥 | OpenAI 兼容 | 仅一个模型 `deepseek-v4.1-flash-1017`。公测期间免费且不限速，之后每个账户保留永久免费额度：每小时至少 5,000 输入 + 1,000 输出词元；无需信用卡（[来源](https://cheapllm.shop/docs#free-tier)，2026-11-10）。繁忙时排队而不返回 429；超时 180s。模型行仅托管目录。 |
+| `cheapllm` | cheapllm.shop | 带密钥 | OpenAI 兼容 | 同一密钥下有免费和付费模型，目录只收录免费模型。免费模型无需信用卡；付费模型在没有预付额度时返回 HTTP 402。并发请求数按账户限制（[文档](https://cheapllm.shop/docs)，2026-12-25）。繁忙时排队；超时 180s。模型行仅托管目录。 |
 | `llmkiwi` | LLM.kiwi | 带密钥 | OpenAI 兼容（`LlmKiwiProvider`） | 免费套餐无需信用卡，提供 `auto`（路由，不公开具体模型）和 `hrllm`（克罗地亚语方向）；其他模型仅限 Pro（返回 403）。每个账户每分钟 20 次请求，来自其 `x-ratelimit-*` 响应头（[价格](https://llm.kiwi/pricing)，2026-11-23 实测）。`/v1/models` 公开，因此密钥检查为空的聊天请求（有效密钥 400，无效密钥 401），每个密钥只发送一次。模型行仅托管目录。 |
 | `tokenreply` | TokenReply | 带密钥 | OpenAI 兼容 | 中转服务，同一模型列表混有免费、试用和付费模型；只有实测确认免费的模型 ID 才进入目录（[免费模型](https://www.tokenreply.com/guides/free-ai-api)，2026-11-23 实测）。部分免费模型需要绑定 Discord 账户（否则返回 403）。未公布限速，也没有限速响应头。推理模型超时 60s。模型行仅托管目录。 |
 | `vaaya` | Vaaya | 带密钥 | OpenAI 兼容（`VaayaProvider`） | 免费聊天模型 `openai/gpt-oss-120b:free`、`deepseek/deepseek-v4.1-flash:free`、`google/gemma-4-26b-a4b-it:free` 和 `openai/gpt-oss-20b:free` 共享每个账户每日 200,000 词元、每分钟 30 次请求，在印度标准时间午夜（UTC 18:30）重置（[来源](https://vaaya.ai/free-llm-api)，2026-12-20）；每次免费调用最多输出 8,192 词元。每分钟限额作为平台级上限执行；每日限额交给 Vaaya 的 429 `free_daily_limit` 及其 `Retry-After` 处理，因为邀请可以提高账户的每日额度。无需信用卡；登录后需一次性 GitHub 验证（每个 GitHub 账户一个免费密钥，账户须注册至少 90 天；更新的账户需一次性支付 1 美元）。不在中国大陆提供服务。`/v1/models` 公开且同时列出付费模型，因此密钥检查为空的聊天请求（无效密钥 401；有效密钥 402 或 400），每个密钥只发送一次。模型行仅托管目录，仅限 `:free` ID。 |
@@ -37,7 +37,7 @@
 | `cohere` | Cohere | 带密钥 | 原生（`CohereProvider`） | 使用 Cohere 的 OpenAI 兼容端点。 |
 | `cloudflare` | Cloudflare Workers AI | 带密钥（`account_id:token`） | 原生（`CloudflareProvider`） | 复合凭据格式由适配器解析。FLUX.2 图像部署接受最多 4 张源图像用于编辑（multipart 形式的 `input_image_N`）。 |
 | `zhipu` | Zhipu (Z.ai / bigmodel.cn) | 带密钥 | 原生（`ZhipuProvider`） | 控制台自动探测：国内密钥被拒后会改向全球 `api.z.ai` 主机重新探测；60s 超时覆盖 glm-4.7-flash 的隐藏推理。 |
-| `ollama` | Ollama Cloud | 带密钥 | OpenAI 兼容 | 为前沿推理模型设 120s 超时；推理内容放在 `message.reasoning` 里返回；目录过滤到确认免费的行。 |
+| `ollama` | Ollama Cloud | 带密钥 | OpenAI 兼容 | 为前沿推理模型设 120s 超时；推理内容放在 `message.reasoning` 里返回；目录过滤到确认免费的行。如果你是 Ollama Cloud 付费用户，请用你的密钥将其添加为自定义端点（`https://ollama.com/v1`），这样就能使用套餐内的所有模型。 |
 | `kilo` | Kilo Gateway | 免密钥 | OpenAI 兼容 | 匿名 `:free` 路由按 IP 限流每小时 200 次请求；提示词/输出会被记录用于训练；校验探测 `/api/gateway/models`（#181）。 |
 | `pollinations` | Pollinations | 带密钥 | 原生（`PollinationsProvider`） | 即使密钥已被撤销，`GET /v1/models` 也返回 200，因此校验改为探测需鉴权的 `/account/key`（#608）。 |
 | `llm7` | LLM7.io | 带密钥（基础模型可匿名） | OpenAI 兼容 | 免费档每小时 100 次请求。 |
@@ -46,7 +46,7 @@
 | `ovh` | OVHcloud AI Endpoints | 免密钥 | OpenAI 兼容 | 匿名档：每 IP 每模型每分钟 2 次请求（实测更严）；鉴权档要求绑定了支付方式的 Public Cloud 项目（`migrateModelsV26`）。 |
 | `agnes` | Agnes AI | 带密钥 | OpenAI 兼容 | 专有模型以 $0/词元促销提供；约 30 个并发请求后开始出现 429；为推理首字节设 60s 超时。 |
 | `reka` | Reka | 带密钥 | OpenAI 兼容 | 自 2026-09 起新账号不再免费：需预付额度（#1202）。仍有余额的账号可继续使用；余额只在仪表盘可见。 |
-| `siliconflow` | SiliconFlow | 带密钥 | OpenAI 兼容 | 主要为 FREE 生成媒体模型而注册（FLUX.1-schnell 图像、CosyVoice2 TTS），经由 `services/media.ts` 路由。 |
+| `siliconflow` | SiliconFlow | 带密钥 | OpenAI 兼容 | 主要为生成媒体模型而注册（FLUX.1-schnell 图像、CosyVoice2 TTS），经由 `services/media.ts` 路由。按量计费。 |
 | `routeway` | Routeway | 带密钥 | OpenAI 兼容 | 要求浏览器风格的 User-Agent（Cloudflare 对其他值报错误 1010）；实测免费池约 5 rpm，比文档写的 20 rpm / 200 rpd 更严。 |
 | `bazaarlink` | BazaarLink | 带密钥 | OpenAI 兼容 | 只有 `auto:free` 路由进了目录——直接指定模型 id 是付费的（#385）。 |
 | `ainative` | AINative Studio | 带密钥 | OpenAI 兼容 | 仅有付费套餐（Pro/Business/Enterprise，截至 2026-11 无免费额度，#2019）；新用户的设置清单不再推荐，已有密钥继续可用。 |
@@ -59,7 +59,7 @@
 | `unorouter` | UnoRouter | 带密钥 | OpenAI 兼容 | 免费模型带 `:free` 后缀；每分钟限流（达上限即 429）。`GET /v1/models` 公开（无密钥也返回 200），但错误密钥会得到 401；默认密钥校验有效。目录行在托管目录中（目前是付费，30 天观察期后转免费）。 |
 | `xkiro` | xKiro | 带密钥 | OpenAI 兼容 | 免费计划：免费模型（Mistral、MiniMax、DeepSeek 系列）每日 500 万词元；付费模型返回 403。`GET /v1/models` 公开（无密钥返回 200），所以 `validateUrl` 指向 `/v1/usage`，缺失或无效密钥时返回 401。接受 Bearer 或 `x-api-key`。目录行在托管目录中（目前是付费，30 天观察期后转免费）。 |
 | `modelscope` | ModelScope (Alibaba) | 带密钥 | 原生（`ModelScopeProvider`） | 调用需要绑定完成实名的阿里云中国站账号；`GET /v1/models` 接受任意垃圾令牌，所以校验采用单词元聊天探测；退役模型以 429「余额不足」回应（#581）。 |
-| `qianfan` | Baidu Qianfan | 带密钥 | OpenAI 兼容 | ERNIE-Speed/Lite/Tiny 以按量计费封顶于限流规则的方式长期免费；需要中国实名认证（#936）。 |
+| `qianfan` | Baidu Qianfan | 带密钥 | OpenAI 兼容 | 付费。百度已不再列出 ERNIE-Speed/Lite/Tiny 的免费优惠（#2617）。需要中国实名认证（#936）。 |
 | `volcengine` | Volcengine Ark (ByteDance) | 带密钥 | OpenAI 兼容 | 个人开发者在一次性 50 万词元新用户赠金之外，还有每模型每日 200 万词元的循环奖励额度；需要实名认证（#936）。 |
 | `longcat` | LongCat (Meituan) | 带密钥 | OpenAI 兼容 | 每日免费额度；是中国提供方中的例外——中国大陆之外也能用邮箱注册。同时在 `/anthropic` 提供 Anthropic 线上格式（此处未使用）（#936）。 |
 | `xfyun` | iFlytek Spark | 带密钥 | OpenAI 兼容 | 鉴权是把控制台的 APIPassword 当作 Bearer 令牌使用；Lite 是文档记载的免费模型；未公布词元/QPS 上限（#936）。 |

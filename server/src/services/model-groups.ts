@@ -78,6 +78,9 @@ export interface ModelGroup {
   canonicalId: string;     // stable slug advertised on /v1/models
   groupLabel: string;      // human label = representative member's stripped name
   members: GroupableRow[]; // all rows in the group (any enabled state)
+  // Previously published slugs retained as compatibility selectors without
+  // advertising them as separate picker choices (#2306).
+  compatAliases?: readonly string[];
   // True when an operator override (a merge or an explicit group key) put this
   // group together, rather than the catalog's display names doing it by
   // accident. A slug match on a name the user asserted themselves is a
@@ -145,6 +148,42 @@ export function normalizeGroupKey(displayName: string): string {
   return stripProviderSuffix(displayName).toLowerCase().replace(/[\s\-_]+/g, ' ').trim();
 }
 
+interface CuratedCheckpointAlias {
+  /** Normalized display-name keys confirmed by providers to map to the same checkpoint. */
+  keys: readonly string[];
+  /** Canonical shared label for the unified group. */
+  groupLabel: string;
+  /** Previously published canonical slugs retained as compatibility selectors (not advertised separately). */
+  compatAliases: readonly string[];
+}
+
+// Verified checkpoint aliases where providers omit size or active-parameter
+// suffixes in display names (#2306). Exact normalized keys only — distinct
+// checkpoints, capability variants, and unverified community aliases stay separate.
+const CURATED_CHECKPOINT_ALIASES: readonly CuratedCheckpointAlias[] = [
+  {
+    keys: [
+      'nemotron 3 ultra',
+      'nemotron 3 ultra 550b',
+      'nemotron 3 ultra 550b a55b',
+      // BlockRun writes the raw id as the display name.
+      'nvidia/nemotron 3 ultra 550b',
+    ],
+    groupLabel: 'Nemotron 3 Ultra 550B A55B',
+    compatAliases: ['nemotron-3-ultra', 'nemotron-3-ultra-550b'],
+  },
+];
+
+const CURATED_BY_KEY = new Map<string, CuratedCheckpointAlias>();
+const CURATED_BY_CANONICAL_KEY = new Map<string, CuratedCheckpointAlias>();
+for (const entry of CURATED_CHECKPOINT_ALIASES) {
+  const canonicalKey = normalizeGroupKey(entry.groupLabel);
+  CURATED_BY_CANONICAL_KEY.set(canonicalKey, entry);
+  for (const k of entry.keys) {
+    CURATED_BY_KEY.set(normalizeGroupKey(k), entry);
+  }
+}
+
 // A stable, human-friendly slug for the API. Keeps digits and dots ("3.3").
 export function slugifyGroupLabel(label: string): string {
   const slug = (label ?? '').toLowerCase()
@@ -187,10 +226,24 @@ function tokenSourceForRow(row: GroupableRow, ov: UnifyOverrides): { token: stri
   }
 
   const base = normalizeGroupKey(row.display_name);
-  const merge = ov.merges.find(mg => mg.keys.some(k => names(k) || normalizeGroupKey(k) === base));
-  return merge
-    ? { token: normalizeGroupKey(merge.into), userDefined: true }
-    : { token: base, userDefined: false };
+  const curatedBase = CURATED_BY_KEY.get(base);
+  const canonicalBase = curatedBase ? normalizeGroupKey(curatedBase.groupLabel) : base;
+  const merge = ov.merges.find(mg =>
+    mg.keys.some(k => {
+      if (names(k)) return true;
+      const nk = normalizeGroupKey(k);
+      return nk === base || nk === canonicalBase;
+    }),
+  );
+  if (merge) {
+    const intoKey = normalizeGroupKey(merge.into);
+    const curatedInto = CURATED_BY_KEY.get(intoKey);
+    return { token: curatedInto ? normalizeGroupKey(curatedInto.groupLabel) : intoKey, userDefined: true };
+  }
+  if (curatedBase) {
+    return { token: canonicalBase, userDefined: false };
+  }
+  return { token: base, userDefined: false };
 }
 
 // Assign a unique canonicalId to each group. Deterministic: groups sorted by
@@ -229,7 +282,15 @@ export function groupRows(rows: GroupableRow[], ov: UnifyOverrides): ModelGroup[
 
   // Representative label = the best (lowest intelligence_rank) member, tiebroken
   // by shortest stripped name then model_db_id, so the label is deterministic.
+  // Curated checkpoint aliases use their shared canonical label and retain
+  // previously published slugs as compatibility selectors (#2306).
   for (const g of map.values()) {
+    const curated = CURATED_BY_CANONICAL_KEY.get(g.groupKey);
+    if (curated) {
+      g.groupLabel = curated.groupLabel;
+      g.compatAliases = curated.compatAliases;
+      continue;
+    }
     const rep = [...g.members].sort((a, b) =>
       (a.intelligence_rank ?? Number.MAX_SAFE_INTEGER) - (b.intelligence_rank ?? Number.MAX_SAFE_INTEGER)
       || stripProviderSuffix(a.display_name).length - stripProviderSuffix(b.display_name).length
@@ -320,8 +381,10 @@ export function resolveRequestedIdToTieredMembers(requested: string, groups: Mod
   const seen = new Set<number>();
   for (const g of groups) {
     const byMember = g.members.some(m => m.model_id === requested);
-    if (!byMember && g.canonicalId !== requested) continue;
-    const bucket = byMember || g.userDefined ? literal : slugOnly;
+    const byCanonical = g.canonicalId === requested;
+    const byCompat = g.compatAliases?.includes(requested) ?? false;
+    if (!byMember && !byCanonical && !byCompat) continue;
+    const bucket = byMember || (byCanonical && g.userDefined) ? literal : slugOnly;
     const tier: MatchTier = bucket === literal ? 'literal' : 'slug';
     for (const m of g.members) {
       if (seen.has(m.model_db_id)) continue;

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Introdu parola pentru a schimba proxy-ul"
   },
   "common": {
+    "add": "Adaugă",
     "save": "Salvează",
     "saving": "Salvând...",
     "cancel": "Anulează",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Afișează doar modelele care pot rula acum",
     "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă.",
+    "providerModels": "Afișează separat modelele fiecărui furnizor",
+    "providerModelsHelp": "Aplicațiile care încarcă lista de modele, cum ar fi Open WebUI, văd și nume precum groq:llama-3.3-70b. Alege unul pentru a folosi doar acel furnizor. Numele obișnuite rămân în listă.",
     "keepPartialAnswers": "Păstrează răspunsurile parțiale",
     "keepPartialAnswersHelp": "Dacă un furnizor cade în timpul unui răspuns de chat transmis în flux, acesta se încheie cu textul de până atunci, nu cu o eroare. Doar pentru /v1/chat/completions.",
     "updateNowSlow": "Durează mai mult decât de obicei. Pagina se reîncarcă la final."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minute",
     "cooldownCeiling1h": "1 oră",
     "cooldownCeiling6h": "6 ore",
+    "maxConcurrencyPerKey": "Maximul cereri simultane per cheie",
+    "maxConcurrencyPerKeyHint": "Câte cereri poate rula o cheie în același timp. Dacă cheia este ocupată, răspunde alt model liber. Dacă niciunul nu este liber, cererea așteaptă până la 30 de secunde.",
+    "maxConcurrencyPerKeyDefault": "Implicit",
+    "maxConcurrencyPerKeyUnlimited": "Nelimitat",
+    "maxConcurrencyPerKeyAdd": "Limitează un furnizor",
     "moreOptions": "Mai multe opțiuni",
     "peakActive": "(ore de vârf)",
     "peakActiveHint": "Ajustarea pentru orele de vârf este activă acum, deci acestea nu sunt ponderile presetării în sine: 60% din ponderea vitezei a trecut la fiabilitate.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Salvează cartografierea",
     "anthropicSaved": "Salvat",
     "anthropicNote": "Anthropic clienții păstrează numele Claude modele încorporate; Cartografierea de mai sus decide cum fiecare intră în piscina ta.",
+    "anthropicRefuse": "Refuză numele Claude fără model",
+    "anthropicRefuseHint": "Când o familie de mai sus este pe Auto, returnează o eroare în locul răspunsului altui model.",
     "familyDefault": "Implicit",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Cheie API necesară",
     "claudeAliases": "Aliasuri de descoperire Claude Code",
     "claudeAliasesHint": "Expune aliasurile claude/<model> pentru ca selectorul de modele al gateway-ului să poată lista catalogul.",
+    "allowedWebsitesTitle": "Site-uri permise",
+    "allowedWebsitesDesc": "Aceste site-uri pot apela acest server din browser. Au nevoie în continuare de cheia ta API.",
+    "requestLimitTitle": "Limită de cereri",
+    "requestLimitDesc": "Cereri pe minut de la o adresă IP. 0 înseamnă fără limită.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Expune endpointul /mcp către clienții agent. Instalările noi pornesc dezactivate.",
     "urlTokensTitle": "Tokenuri URL revocabile",
@@ -777,6 +791,8 @@
     "testThrottled": "Așteptați {seconds}s înainte de a retesta acest model.",
     "noModelsForProvider": "Niciun model configurat pentru acest furnizor.",
     "testModels": "Testează modelele",
+    "dailyRequestCapLabel": "Limită zilnică de cereri",
+    "dailyTokenCapLabel": "Limită zilnică de tokeni",
     "monthlyRequestCapLabel": "Limită lunară de cereri",
     "monthlyTokenCapLabel": "Limită lunară de tokeni",
     "capUnlimitedPlaceholder": "Nelimitat",
@@ -1180,8 +1196,10 @@
     "activating": "Activare...",
     "keyHint": "Cheia ta este în adresa de email de achiziție și pe pagina de după finalizarea comenzii. Ai pierdut-o?",
     "recoverKey": "Recuperează-l pe site",
-    "upsellTitle": "Mergi live pentru 19 dolari pe an",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ pe an",
     "upsellDescription": "Modele noi gratuite imediat ce apar, nu după 30 de zile. O singură cheie, fiecare dispozitiv. Anulează oricând; Routerul rămâne liber pentru totdeauna.",
+    "aheadLabel": "Modele noi în fluxul live, care nu sunt încă în catalogul gratuit",
+    "ownKeys": "Cererile folosesc în continuare propriile chei de furnizor și limitele gratuite ale furnizorilor.",
     "goPremium": "Go Premium",
     "bundled": "Grupate",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Ceva a mers prost",
@@ -1323,7 +1342,9 @@
       "intro": "Conectează instrumentele de codare la un singur gateway de modele gratuite, cu configurație generată, sigură pentru backup.",
       "all": "Agenți",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Aplicația ChatGPT pentru desktop folosește aceleași setări, deci trece și ea la FreeLLMAPI. Poți anula aici oricând.",
+      "undone": "Setările tale anterioare au revenit. Repornește {name} și aplicația ChatGPT pentru desktop dacă sunt deschise."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Chei funcționale: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "În pauză până la {time}",
     "keyPaused": "În pauză (limite gratuite)",
     "groupPaused": "{count} în pauză"
+  },
+  "agentLink": {
+    "title": "Conectează un agent",
+    "body": "{client} de pe acest computer vrea să folosească routerul tău FreeLLMAPI.",
+    "code": "Verifică dacă agentul tău afișează același cod:",
+    "access": "Prin aprobare primește cheia ta API unificată, iar serverul MCP este pornit. Nu poate vedea cheile furnizorilor tăi.",
+    "approve": "Aprobă",
+    "deny": "Refuză",
+    "approved": "Conectat. Revino la agentul tău pentru a continua.",
+    "denied": "Cerere refuzată. Nu s-a partajat nimic.",
+    "expired": "Această cerere a expirat sau a fost deja folosită. Cere agentului să se conecteze din nou."
   }
 }

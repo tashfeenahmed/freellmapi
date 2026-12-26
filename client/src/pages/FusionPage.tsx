@@ -22,6 +22,7 @@ interface SavedFusionConfig {
   models: string[]
   judge: string | null
   k: number
+  quorum?: number | null
   strategy: Strategy
   expose_panel: boolean
 }
@@ -114,13 +115,19 @@ export default function FusionPage() {
     models,
     judge: judge === JUDGE_AUTO ? null : judge,
     k: Math.min(Math.max(k || 1, 1), maxK),
+    quorum: data?.config.quorum ?? null,
     strategy,
     expose_panel: exposePanel,
   }
 
   const hasChanges = !!data && JSON.stringify({
-    ...data.config,
+    mode: data.config.mode,
+    models: data.config.models,
     judge: data.config.judge ?? null,
+    k: data.config.k,
+    quorum: data.config.quorum ?? null,
+    strategy: data.config.strategy,
+    expose_panel: data.config.expose_panel,
   }) !== JSON.stringify(draft)
 
   // Saved panel members the picker no longer lists: the model was turned off,
@@ -335,7 +342,7 @@ export default function FusionPage() {
               <h2 className="text-sm font-medium">{t('fusion.exposePanel')}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{t('fusion.exposePanelHelp')}</p>
             </div>
-            <Switch checked={exposePanel} onCheckedChange={setExposePanel} />
+            <Switch checked={exposePanel} onCheckedChange={setExposePanel} aria-label={t('fusion.exposePanel')} />
           </section>
 
           {/* Usage hint */}

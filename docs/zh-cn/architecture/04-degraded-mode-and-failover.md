@@ -202,10 +202,11 @@ interface FallbackHooks {
 | 402 需付款（也包括以 429/403 返回的余额不足） | **密钥，覆盖该平台全部模型** (#1239) | 24h | 否 (#2271) | 否 |
 | 403 账号被停用 | **密钥，覆盖该平台全部模型**；本次请求跳过该平台 | 24h | 否 (#2271) | 否 |
 | 403 模型被禁 | **模型** | 24h | 轻 (1)\* | 否 |
+| 同一密钥连续 402 或不带原因的 403 (#2490、#2429) | **密钥，覆盖该平台全部模型** | 24h | 与单次失败相同 | 否 |
 | 429 每日耗尽 | 模型+密钥 | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，不会更短） | **重 (3)**\* | 是 |
 | 429 瞬时 (rpm/tpm) | 密钥 | 90s / 阶梯 | 重 (3)\* | 是 |
 | 5xx / 超时 / 传输 | **平台** (#788) | 90s / 阶梯 | 轻 (1)\* | 否 |
-| 空补全（推理） | 密钥 | 豁免（直到连续 3 次） | 否 | 否 |
+| 空补全（仅推理） | **模型** (#2519) | `finish_reason=length` 时豁免（直到连续 3 次） | 否 | 否 |
 | 上下文过大 | 模型 | — | 否 | 是（上下文窗口） |
 | response_format 被忽略 | 模型 | — | 否 | 否 |
 | 无效工具参数 | 密钥 | — | 否 | 否 |
@@ -243,7 +244,7 @@ interface FallbackHooks {
 9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。消息带有按类别的计数（`provider_bad_request ×5, out_of_credits ×3`），并且只有在没有任何一跳是提供方侧的请求拒绝时，才会说“not a problem with your request”。
 
 **同步耗尽（零尝试）：** `routingExhaustionBody(routeErr)` 把 diagnostics 映射到同一分类：
-- 全配置（无密钥、无提供方） → 503 `no_providers_configured`
+- 全配置（无密钥、无提供方） → 400 `no_providers_configured`，因为编程代理会多次重发 503 才显示错误；若有已启用的密钥只是健康检查失败，则仍为 503
 - 全 too_large (+ 配置) → 413 `context_length_exceeded`
 - 部分 time_bound、其余配置/too_large → 429 带 `retryAtMs`
 - 否则 → 429 `routing_exhausted`

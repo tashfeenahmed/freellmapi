@@ -1,5 +1,6 @@
-// Request-level guardrails: two hard limits, both OFF by default so an
-// unconfigured install behaves exactly as before.
+// Request-level guardrails. The first two are OFF by default so an
+// unconfigured install behaves exactly as before; the third only makes the
+// long-standing failover hop cap operator-tunable at its existing default.
 //
 //  1. request_max_tokens_budget — a per-request token-cost ceiling. Pre-flight:
 //     estimated input (plus the flat per-image estimate) plus the requested
@@ -16,6 +17,12 @@
 //     doomed chain was 38.8s of serial retries; the wall-clock budget bounds
 //     the time, this bounds the wasted attempts/quota).
 //
+//  3. fallback_max_attempts — the failover hop cap (#2494). Default 20, the
+//     value that used to be hard-coded per surface. Operators with a broad
+//     pool can fail faster; operators with many narrow providers can walk
+//     further. The wall-clock retry budget remains the real time bound, so
+//     raising this only matters when hops fail fast.
+//
 // Ported from @coffcoe's fork (coffcoe/freellmapi@e5024d53) and adapted to the
 // unified fallback loop: the original patched each surface's copy of the retry
 // loop; here the breaker is wired once in runFallbackLoop and the budget is a
@@ -29,6 +36,15 @@ import { getSetting } from '../db/index.js';
 
 export const REQUEST_MAX_TOKENS_BUDGET_SETTING = 'request_max_tokens_budget';
 export const MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING = 'max_consecutive_upstream_fails';
+export const FALLBACK_MAX_ATTEMPTS_SETTING = 'fallback_max_attempts';
+export const DEFAULT_FALLBACK_MAX_ATTEMPTS = 20;
+// At least one attempt must always run, so 0 is invalid here (unlike the
+// two opt-in guardrails above, where 0 = disabled). The ceiling is 5x the
+// default: far enough for a broad pool of narrow providers, low enough that
+// a typo cannot turn one request into a thousand quota-burning hops. The
+// wall-clock budget still bounds the chain's duration either way.
+export const FALLBACK_MAX_ATTEMPTS_MIN = 1;
+export const FALLBACK_MAX_ATTEMPTS_MAX = 100;
 
 function readGuardrailValue(settingKey: string, envKey: string): number {
   let stored: string | undefined;
@@ -53,6 +69,24 @@ export function getRequestMaxTokensBudget(): number {
 /** Consecutive-upstream-failure breaker threshold; 0 = disabled. */
 export function getMaxConsecutiveUpstreamFails(): number {
   return readGuardrailValue(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, 'MAX_CONSECUTIVE_UPSTREAM_FAILS');
+}
+
+/** Failover hop cap; default 20, validated to [1, 100]. A stored/env value
+ *  outside that range (or non-integer garbage) is ignored and the next
+ *  source wins, mirroring the other guardrails' fail-safe parsing. */
+export function getFallbackMaxAttempts(): number {
+  let stored: string | undefined;
+  try {
+    stored = getSetting(FALLBACK_MAX_ATTEMPTS_SETTING);
+  } catch {
+    stored = undefined; // DB not ready — never throw on the proxy hot path
+  }
+  for (const raw of [stored, process.env.FALLBACK_MAX_ATTEMPTS]) {
+    if (raw === undefined || raw.trim() === '') continue;
+    const n = Number(raw);
+    if (Number.isInteger(n) && n >= FALLBACK_MAX_ATTEMPTS_MIN && n <= FALLBACK_MAX_ATTEMPTS_MAX) return n;
+  }
+  return DEFAULT_FALLBACK_MAX_ATTEMPTS;
 }
 
 // ── Token budget (pre-flight) ────────────────────────────────────────────────

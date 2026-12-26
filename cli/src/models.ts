@@ -21,8 +21,35 @@ export interface ResolvedModel {
 
 export class UnknownModelError extends Error {}
 
+/** `auto:<suffix>` strategies the router serves without listing them in
+ *  `/v1/models`. Named chains (`auto:<profile>`) are listed there, so any other
+ *  suffix is validated against the roster and a typo still fails at launch.
+ *  Keep in step with GLOBAL_SORT_ALIASES in server/src/services/router.ts. */
+const ROUTING_STRATEGY_SUFFIXES = new Set([
+  'smart', 'smartest', 'intelligence',
+  'fast', 'fastest', 'speed',
+  'cheap', 'cheapest', 'price', 'budget',
+  'reliable', 'reliability',
+  'balanced',
+]);
+
+/** `auto` itself, or `auto:` plus a routing strategy. Case-insensitive, like
+ *  the router. */
+function isRouterServedId(id: string): boolean {
+  const lower = id.toLowerCase();
+  return lower === 'auto'
+    || (lower.startsWith('auto:') && ROUTING_STRATEGY_SUFFIXES.has(lower.slice('auto:'.length)));
+}
+
+/** A token count from the catalog, or undefined when it is not one. The values
+ *  are written into YAML and TOML files unquoted, so a gateway that sent text
+ *  here could otherwise add its own lines to them. */
+export function tokenCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
 export function contextWindowOf(model: CatalogModel): number | undefined {
-  return model.context_window ?? model.context_length ?? undefined;
+  return tokenCount(model.context_window) ?? tokenCount(model.context_length);
 }
 
 /**
@@ -35,7 +62,7 @@ export function contextWindowOf(model: CatalogModel): number | undefined {
  */
 export function chosenContextWindow(model: CatalogModel, choice?: ContextWindowChoice): number | undefined {
   if (typeof choice === 'number') return choice;
-  if (choice === 'max') return model.max_context_window ?? contextWindowOf(model);
+  if (choice === 'max') return tokenCount(model.max_context_window) ?? contextWindowOf(model);
   return contextWindowOf(model);
 }
 
@@ -92,8 +119,13 @@ export function resolveLaunchModel(
   const known = full.find(model => model.id === id) ?? available.find(model => model.id === id);
 
   if (!known) {
-    // `auto` is served by the router itself and need not appear in any roster.
-    if (id === 'auto') return { id, contextWindow: typeof window === 'number' ? window : undefined, unavailable: false };
+    // Served by the router itself, so these need not appear in any roster. A
+    // strategy has no published window of its own; `auto` is the closest one,
+    // and without it Claude Code assumes a window most of the pool cannot hold.
+    if (isRouterServedId(id)) {
+      const auto = full.find(model => model.id === 'auto') ?? { id: 'auto' };
+      return { id, contextWindow: chosenContextWindow(auto, window), unavailable: false };
+    }
     const suggestions = full
       .map(model => model.id)
       .filter(candidate => candidate.includes(id) || id.includes(candidate))
@@ -101,7 +133,7 @@ export function resolveLaunchModel(
     throw new UnknownModelError(
       `No model '${id}' in this gateway's catalog.`
       + (suggestions.length ? ` Did you mean: ${suggestions.join(', ')}?` : '')
-      + ' Run `freellmapi list-models` to see what is registered.',
+      + ' GET /v1/models on the gateway lists what is registered.',
     );
   }
 

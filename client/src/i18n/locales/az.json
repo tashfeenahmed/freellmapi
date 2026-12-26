@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Proksini dəyişmək üçün şifrənizi daxil edin"
   },
   "common": {
+    "add": "Əlavə et",
     "save": "Xilas et",
     "saving": "Qurtarmaq...",
     "cancel": "Ləğv etmək",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnız indi işləyə bilən modelləri göstər",
     "readyOnlyModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, yalnız hazırda sorğu qəbul edə bilən modelləri görür. Model hazır olan kimi yenidən görünür. Tətbiq yenə də tam siyahını istəyə bilər.",
+    "providerModels": "Hər provayderin modellərini ayrıca göstər",
+    "providerModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, groq:llama-3.3-70b kimi adları da görür. Yalnız həmin provayderdən istifadə etmək üçün belə bir ad seçin. Adi adlar siyahıda qalır.",
     "keepPartialAnswers": "Yarımçıq cavabları saxla",
     "keepPartialAnswersHelp": "Təchizatçı axınla gələn söhbət cavabı zamanı uğursuz olarsa, cavab xəta əvəzinə o ana qədərki mətnlə bitir. Yalnız /v1/chat/completions üçün.",
     "updateNowSlow": "Həmişəkindən uzun çəkir. Bitəndə səhifə yenidən yüklənəcək."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 dəqiqə",
     "cooldownCeiling1h": "1 saat",
     "cooldownCeiling6h": "6 saat",
+    "maxConcurrencyPerKey": "Açar başına eyni anda maksimum sorğu",
+    "maxConcurrencyPerKeyHint": "Bir açarın eyni anda icra edə biləcəyi sorğuların sayı. Açar məşğuldursa, başqa boş model cavab verir. Boş model yoxdursa, sorğu 30 saniyəyə qədər gözləyir.",
+    "maxConcurrencyPerKeyDefault": "Standart",
+    "maxConcurrencyPerKeyUnlimited": "Limitsiz",
+    "maxConcurrencyPerKeyAdd": "Bir provayderi məhdudlaşdır",
     "moreOptions": "Daha çox seçim",
     "peakActive": "(pik saatlar)",
     "peakActiveHint": "Pik saat tənzimləməsi hazırda aktivdir, ona görə bunlar hazır dəstin öz çəkiləri deyil: sürət çəkisinin 60%-i etibarlılığa keçirilib.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Xəritələşdirməni saxla",
     "anthropicSaved": "Xilas edildi",
     "anthropicNote": "Anthropic müştərilər daxili Claude model adlarını saxlayırlar; Yuxarıdakı xəritə hər birinin hovuzunuza necə daxil olacağını müəyyən edir.",
+    "anthropicRefuse": "Modeli olmayan Claude adlarını rədd et",
+    "anthropicRefuseHint": "Yuxarıdakı ailə Avto olduqda başqa modelin cavabı əvəzinə xəta qaytarır.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API açarı tələb olunur",
     "claudeAliases": "Claude Code aşkarlama aliasları",
     "claudeAliasesHint": "Şlüzün model seçicisi kataloqu göstərə bilsin deyə claude/<model> aliaslarını açın.",
+    "allowedWebsitesTitle": "İcazə verilən saytlar",
+    "allowedWebsitesDesc": "Bu saytlar serverə brauzerdən müraciət edə bilər. Onlara yenə də API açarınız lazımdır.",
+    "requestLimitTitle": "Sorğu limiti",
+    "requestLimitDesc": "Bir IP ünvanından dəqiqədə sorğu sayı. 0 limit yoxdur deməkdir.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "/mcp son nöqtəsini agent klientlərinə açır. Yeni quraşdırmalar sönülü başlayır.",
     "urlTokensTitle": "Ləğv edilə bilən URL tokenləri",
@@ -777,6 +791,8 @@
     "testThrottled": "Bu modeli yenidən sınaqdan keçirməzdən əvvəl {seconds} san gözləyin.",
     "noModelsForProvider": "Bu təminatçı üçün heç bir model tənzimlənməyib.",
     "testModels": "Modelləri test et",
+    "dailyRequestCapLabel": "Gündəlik sorğu limiti",
+    "dailyTokenCapLabel": "Gündəlik token limiti",
     "monthlyRequestCapLabel": "Aylıq sorğu limiti",
     "monthlyTokenCapLabel": "Aylıq token limiti",
     "capUnlimitedPlaceholder": "Limitsiz",
@@ -1180,8 +1196,10 @@
     "activating": "Aktivləşdirirəm...",
     "keyHint": "Açarınız alış e-poçtunda və ödənişdən sonrakı səhifədədir. İtirdin?",
     "recoverKey": "Saytda bərpa edin",
-    "upsellTitle": "İldə 19 dollara yaşa",
+    "upsellTitle": "FreeLLMAPI Premium: ildə 19 $",
     "upsellDescription": "Yeni pulsuz modellər mövcud olduğu anda, 30 gün sonra yox. Bir açar, hər cihaz. İstənilən vaxt ləğv edə bilərsiniz; Router həmişə boş qalır.",
+    "aheadLabel": "Canlı yayımda olan, pulsuz kataloqda hələ olmayan yeni modellər",
+    "ownKeys": "Sorğular yenə öz provayder açarlarınızı və provayderlərin pulsuz limitlərini istifadə edir.",
     "goPremium": "Go Premium",
     "bundled": "paketlənmiş",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Nəsə səhv getdi",
@@ -1323,7 +1342,9 @@
       "intro": "Kodlaşdırma alətlərini generasiya olunmuş, ehtiyat nüsxə üçün təhlükəsiz konfiqurasiya ilə vahid pulsuz model şlüzünə qoşun.",
       "all": "Agentlər",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT masaüstü tətbiqi də eyni ayarlardan istifadə edir, ona görə o da FreeLLMAPI-yə keçir. Bunu istədiyiniz vaxt burada geri ala bilərsiniz.",
+      "undone": "Əvvəlki ayarlarınız qayıtdı. Açıqdırsa, {name} və ChatGPT masaüstü tətbiqini yenidən başladın."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "İşlək açarlar: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time} tarixinədək fasilədə",
     "keyPaused": "Pulsuz limitə görə fasilədə",
     "groupPaused": "{count} fasilədə"
+  },
+  "agentLink": {
+    "title": "Agent qoşun",
+    "body": "Bu kompüterdəki {client} FreeLLMAPI routerinizdən istifadə etmək istəyir.",
+    "code": "Agentinizin eyni kodu göstərdiyini yoxlayın:",
+    "access": "Təsdiq ona vahid API açarınızı verir və MCP serverini yandırır. O, provayder açarlarınızı görə bilmir.",
+    "approve": "Təsdiqlə",
+    "deny": "Rədd et",
+    "approved": "Qoşuldu. Davam etmək üçün agentinizə qayıdın.",
+    "denied": "Sorğu rədd edildi. Heç nə paylaşılmadı.",
+    "expired": "Bu sorğunun vaxtı bitib və ya artıq istifadə olunub. Agentinizdən yenidən qoşulmasını istəyin."
   }
 }

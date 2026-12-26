@@ -74,6 +74,7 @@
     "reauthProxyTitle": "প্রক্সি পরিবর্তন করতে আপনার পাসওয়ার্ড দিন"
   },
   "common": {
+    "add": "যোগ করুন",
     "save": "সংরক্ষণ করুন",
     "saving": "সংরক্ষণ করা হচ্ছে...",
     "cancel": "বাতিল করুন",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "শুধু এখন চালু হতে পারে এমন মডেল দেখাও",
     "readyOnlyModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো শুধু সেই মডেলগুলো দেখবে যেগুলো এই মুহূর্তে অনুরোধ নিতে পারে। কোনো মডেল প্রস্তুত হলেই আবার দেখা যাবে। অ্যাপ চাইলে এখনও পুরো তালিকা চাইতে পারে।",
+    "providerModels": "প্রতিটি প্রোভাইডারের মডেল আলাদাভাবে দেখাও",
+    "providerModelsHelp": "যে অ্যাপগুলো মডেলের তালিকা লোড করে, যেমন Open WebUI, সেগুলো groq:llama-3.3-70b এর মতো নামও দেখবে। শুধু ওই প্রোভাইডার ব্যবহার করতে এমন একটি নাম বেছে নিন। সাধারণ নামগুলো তালিকায় থাকে।",
     "keepPartialAnswers": "আংশিক উত্তর রাখুন",
     "keepPartialAnswersHelp": "স্ট্রিম হওয়া চ্যাট উত্তরের মাঝে কোনো প্রদানকারী ব্যর্থ হলে, উত্তরটি ত্রুটির বদলে এ পর্যন্ত পাওয়া লেখায় শেষ হয়। শুধু /v1/chat/completions-এর জন্য।",
     "updateNowSlow": "স্বাভাবিকের চেয়ে বেশি সময় লাগছে। শেষ হলে পেজটি আবার লোড হবে।"
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "১০ মিনিট",
     "cooldownCeiling1h": "১ ঘণ্টা",
     "cooldownCeiling6h": "৬ ঘণ্টা",
+    "maxConcurrencyPerKey": "প্রতি কী-তে একসঙ্গে সর্বোচ্চ অনুরোধ",
+    "maxConcurrencyPerKeyHint": "একটি কী একসঙ্গে কতগুলি অনুরোধ চালাতে পারে। কী ব্যস্ত থাকলে অন্য একটি ফাঁকা মডেল উত্তর দেয়। কোনোটি ফাঁকা না থাকলে অনুরোধ ৩০ সেকেন্ড পর্যন্ত অপেক্ষা করে।",
+    "maxConcurrencyPerKeyDefault": "ডিফল্ট",
+    "maxConcurrencyPerKeyUnlimited": "সীমাহীন",
+    "maxConcurrencyPerKeyAdd": "একটি প্রদানকারী সীমিত করুন",
     "moreOptions": "আরও বিকল্প",
     "peakActive": "(ব্যস্ত সময়)",
     "peakActiveHint": "ব্যস্ত-সময় সমন্বয় এখন সক্রিয়, তাই এগুলো প্রিসেটের নিজস্ব ওজন নয়: গতির ওজনের ৬০% নির্ভরযোগ্যতায় সরানো হয়েছে।",
@@ -474,6 +482,8 @@
     "anthropicSave": "ম্যাপিং সংরক্ষণ করুন",
     "anthropicSaved": "সংরক্ষিত",
     "anthropicNote": "Anthropic ক্লায়েন্টরা তাদের অন্তর্নির্মিত Claude মডেলের নাম রাখে; উপরের ম্যাপিং নির্ধারণ করে যে প্রত্যেকে কীভাবে আপনার পুলে যাবে।",
+    "anthropicRefuse": "মডেল ছাড়া Claude নাম প্রত্যাখ্যান করুন",
+    "anthropicRefuseHint": "উপরের কোনো পরিবার অটোতে থাকলে অন্য মডেলের উত্তরের বদলে ত্রুটি ফেরত দিন।",
     "familyDefault": "ডিফল্ট",
     "familyOpus": "ওপাস",
     "familySonnet": "সনেট",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API কী প্রয়োজন",
     "claudeAliases": "Claude Code আবিষ্কারের অ্যালিয়াস",
     "claudeAliasesHint": "গেটওয়ের মডেল নির্বাচক যাতে ক্যাটালগ তালিকাভুক্ত করতে পারে সেজন্য claude/<model> অ্যালিয়াস উন্মুক্ত করুন।",
+    "allowedWebsitesTitle": "অনুমোদিত ওয়েবসাইট",
+    "allowedWebsitesDesc": "এই ওয়েবসাইটগুলো ব্রাউজার থেকে এই সার্ভারে কল করতে পারে। তবু তাদের আপনার API কী লাগবে।",
+    "requestLimitTitle": "অনুরোধের সীমা",
+    "requestLimitDesc": "একটি IP ঠিকানা থেকে প্রতি মিনিটে অনুরোধ। 0 মানে কোনো সীমা নেই।",
     "mcpServer": "MCP সার্ভার",
     "mcpServerHint": "এজেন্ট ক্লায়েন্টের জন্য /mcp এন্ডপয়েন্ট উন্মুক্ত করে। নতুন ইনস্টলে এটি বন্ধ থাকে।",
     "urlTokensTitle": "প্রত্যাহারযোগ্য URL টোকেন",
@@ -777,6 +791,8 @@
     "testThrottled": "এই মডেলটি আবার পরীক্ষা করার আগে অনুগ্রহ করে {seconds} সেকেন্ড অপেক্ষা করুন।",
     "noModelsForProvider": "এই প্রদানকারীর জন্য কোনো মডেল কনফিগার করা হয়নি।",
     "testModels": "মডেল পরীক্ষা করুন",
+    "dailyRequestCapLabel": "দৈনিক অনুরোধ সীমা",
+    "dailyTokenCapLabel": "দৈনিক টোকেন সীমা",
     "monthlyRequestCapLabel": "মাসিক অনুরোধ সীমা",
     "monthlyTokenCapLabel": "মাসিক টোকেন সীমা",
     "capUnlimitedPlaceholder": "সীমাহীন",
@@ -1180,8 +1196,10 @@
     "activating": "সক্রিয় করা হচ্ছে...",
     "keyHint": "আপনার কী আপনার ক্রয় ইমেলে এবং পোস্ট-চেকআউট পৃষ্ঠায় রয়েছে। হারিয়ে গেছে?",
     "recoverKey": "ওয়েবসাইটে এটি পুনরুদ্ধার করুন",
-    "upsellTitle": "বছরে 19 ডলারে লাইভ যান",
+    "upsellTitle": "FreeLLMAPI Premium: বছরে $19",
     "upsellDescription": "30 দিন পরের পরিবর্তে নতুন বিনামূল্যের মডেল যে মুহূর্তে তারা বিদ্যমান। একটি কী, প্রতিটি ডিভাইস। যেকোনো সময় বাতিল করুন; রাউটার চিরতরে বিনামূল্যে থাকে।",
+    "aheadLabel": "লাইভ ফিডে থাকা নতুন মডেল, যা এখনও বিনামূল্যের ক্যাটালগে নেই",
+    "ownKeys": "অনুরোধগুলি এখনও আপনার নিজের প্রোভাইডার কী এবং প্রোভাইডারদের বিনামূল্যের সীমা ব্যবহার করে।",
     "goPremium": "প্রিমিয়াম যান",
     "bundled": "বান্ডিল",
     "planGeneric": "প্রিমিয়াম"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "কিছু ভুল হয়েছে",
@@ -1323,7 +1342,9 @@
       "intro": "জেনারেট করা, ব্যাকআপ-নিরাপদ কনফিগারেশন সহ কোডিং টুলগুলিকে একটি ফ্রি-মডেল গেটওয়েতে সংযুক্ত করুন।",
       "all": "এজেন্ট",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ডেস্কটপ অ্যাপ একই সেটিংস ব্যবহার করে, তাই সেটিও FreeLLMAPI-তে চলে যাবে। আপনি যেকোনো সময় এখানে এটি পূর্বাবস্থায় ফেরাতে পারেন।",
+      "undone": "আপনার আগের সেটিংস ফিরে এসেছে। {name} ও ChatGPT ডেস্কটপ অ্যাপ খোলা থাকলে আবার চালু করুন।"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "সচল কী: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time} পর্যন্ত বিরতিতে",
     "keyPaused": "ফ্রি সীমার কারণে বিরতিতে",
     "groupPaused": "{count}টি বিরতিতে"
+  },
+  "agentLink": {
+    "title": "একটি এজেন্ট সংযুক্ত করুন",
+    "body": "এই কম্পিউটারের {client} আপনার FreeLLMAPI রাউটার ব্যবহার করতে চায়।",
+    "code": "আপনার এজেন্ট একই কোড দেখাচ্ছে কি না দেখে নিন:",
+    "access": "অনুমোদন দিলে এটি আপনার একীভূত API কী পাবে এবং MCP সার্ভার চালু হবে। এটি আপনার প্রোভাইডার কী দেখতে পারে না।",
+    "approve": "অনুমোদন করুন",
+    "deny": "প্রত্যাখ্যান করুন",
+    "approved": "সংযুক্ত হয়েছে। চালিয়ে যেতে আপনার এজেন্টে ফিরে যান।",
+    "denied": "অনুরোধ প্রত্যাখ্যান করা হয়েছে। কিছুই শেয়ার করা হয়নি।",
+    "expired": "এই অনুরোধের মেয়াদ শেষ হয়েছে বা এটি আগেই ব্যবহার করা হয়েছে। আপনার এজেন্টকে আবার সংযোগ করতে বলুন।"
   }
 }

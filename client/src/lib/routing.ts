@@ -60,6 +60,9 @@ export interface FallbackEntry {
   groupKey?: string
   canonicalId?: string
   groupLabel?: string
+  // When a provider transparently redirects this model ID (e.g. Google Gemini
+  // deprecation aliases, #2622), expose the effective target for pickers.
+  effectiveModelId?: string
 }
 
 export type RoutingStrategy = 'priority' | 'balanced' | 'smartest' | 'fastest' | 'reliable' | 'custom' | 'decision'
@@ -129,6 +132,13 @@ export interface RoutingData {
   /** Ceiling on the router's own cooldown guesses in ms (#952); null = no cap
    *  (ladder tops out at 24h, 402/403 bench a day). */
   cooldownCeilingMs: number | null
+  /** Concurrency limit per key: max in-flight requests per API key. When set,
+   *  requests over the limit queue instead of 429-ing. Null = unlimited. */
+  maxConcurrencyPerKey: number | null
+  /** Providers whose cap overrides `maxConcurrencyPerKey` (#2401), as
+   *  `platform -> cap`. A provider absent here follows the global cap; a stored 0
+   *  is that provider opting out of it. Required: the picker renders from GET /routing. */
+  maxConcurrencyPerKeyOverrides: Record<string, number>
   scores: (RoutingScore & { platform: string; modelId: string; displayName: string; enabled: boolean })[]
 }
 
@@ -453,8 +463,14 @@ export const platformColors: Record<string, string> = {
   speechflow:  '#2563eb',
   cloudinary:  '#3448c5',
   nyckel:      '#047857',
+  apiverve:    '#5657ce',
   sttai:       '#2563eb',
   meldport:    '#256381',
+  numes:       '#1c78bb',
+  pinecone:    '#2a5bd7',
+  mixlayer:    '#8a4fc9',
+  gonkabroker: '#2f7d5b',
+  nagaai:      '#b4552d',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',
@@ -480,7 +496,6 @@ export const platformColors: Record<string, string> = {
   airforce:     '#0ea5e9',
   dreamprompting: '#db2777',
   waterfall:    '#0d9488',
-  logfare:      '#ca8a04',
   bai:         '#111827',
   radeon:      '#ed1c24',
   nvidia:      '#76b900',
@@ -530,6 +545,7 @@ export const platformColors: Record<string, string> = {
   brave:       '#fb542b',
   outcrawl:    '#0d9488',
   tinyfish:    '#f97316',
+  serpapi:     '#4f63d2',
   beatapi:     '#8b5cf6',
   apinex:      '#06b6d4',
   onomeo:      '#f97316',
@@ -625,4 +641,10 @@ export function groupMatchesQuery(
     ...g.members.map(m => m.endpointScope ? endpointShortLabel(m.endpointScope) : ''),
   ].join(' ').toLowerCase()
   return hay.includes(query)
+}
+
+/** Limits both choosers offer (#2401), plus the saved one if it was set elsewhere.
+ *  "Default" stores nothing; 0 means unlimited. */
+export function keyCapChoices(saved: number | null | undefined): number[] {
+  return [...new Set([1, 2, 5, 10, 20, 50, 100, saved ?? 0])].filter(n => n > 0).sort((a, b) => a - b)
 }

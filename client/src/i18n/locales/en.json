@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Enter your password to change the proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
     "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "providerModels": "List models per provider",
+    "providerModelsHelp": "Apps that load the model list, such as Open WebUI, also see names like groq:llama-3.3-70b. Choose one to use only that provider. The normal names stay in the list.",
     "keepPartialAnswers": "Keep partial answers",
     "keepPartialAnswersHelp": "If a provider fails during a streamed chat reply, end it with the text so far, not an error. Only for /v1/chat/completions.",
     "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 hour",
     "cooldownCeiling6h": "6 hours",
+    "maxConcurrencyPerKey": "Max requests at once per key",
+    "maxConcurrencyPerKeyHint": "How many requests one key may run at the same time. When a key is full, another free model answers. If none is free, the request waits up to 30 seconds.",
+    "maxConcurrencyPerKeyDefault": "Default",
+    "maxConcurrencyPerKeyUnlimited": "Unlimited",
+    "maxConcurrencyPerKeyAdd": "Limit one provider",
     "moreOptions": "More options",
     "peakActive": "(peak hours)",
     "peakActiveHint": "The peak-hours adjustment is active right now, so these are not the preset's own weights: 60% of the speed weight has moved onto reliability.",
@@ -475,6 +483,8 @@
     "anthropicSave": "Save mapping",
     "anthropicSaved": "Saved",
     "anthropicNote": "These family names are routing aliases, not a promise that Anthropic-hosted Claude models are available. Auto selects from your enabled pool; pinning selects the catalog model above. The response model field shows the actual model that answered, and X-Routed-Via shows its provider/model when the response header is available.",
+    "anthropicRefuse": "Refuse Claude names with no model",
+    "anthropicRefuseHint": "When a family above is set to Auto, return an error instead of an answer from another model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -493,6 +503,10 @@
     "ollamaKeyRequired": "API key required",
     "claudeAliases": "Claude Code discovery aliases",
     "claudeAliasesHint": "Expose claude/<model> aliases so the gateway model picker can list the catalog.",
+    "allowedWebsitesTitle": "Allowed websites",
+    "allowedWebsitesDesc": "These websites can call this server from a browser. They still need your API key.",
+    "requestLimitTitle": "Request limit",
+    "requestLimitDesc": "Requests per minute from one IP address. 0 means no limit.",
     "mcpServer": "MCP server",
     "mcpServerHint": "Expose the /mcp endpoint for agent clients. New installs start with it off.",
     "urlTokensTitle": "Revocable URL tokens",
@@ -784,6 +798,8 @@
     "testThrottled": "Please wait {seconds}s before testing this model again.",
     "noModelsForProvider": "No models configured for this provider.",
     "testModels": "Test models",
+    "dailyRequestCapLabel": "Daily request cap",
+    "dailyTokenCapLabel": "Daily token cap",
     "monthlyRequestCapLabel": "Monthly request cap",
     "monthlyTokenCapLabel": "Monthly token cap",
     "capUnlimitedPlaceholder": "Unlimited",
@@ -878,7 +894,9 @@
       "intro": "Connect your coding tools to your FreeLLMAPI gateway.",
       "all": "All agents",
       "find": "Find an agent…",
-      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint."
+      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint.",
+      "shared": "The ChatGPT desktop app uses these same settings, so it switches to FreeLLMAPI too. You can undo this here at any time.",
+      "undone": "Your earlier settings are back. Restart {name} and the ChatGPT desktop app if they are open."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1239,8 +1257,10 @@
     "activating": "Activating…",
     "keyHint": "Your key is in your purchase email and on the post-checkout page. Lost it?",
     "recoverKey": "Recover it on the website",
-    "upsellTitle": "Go live for $19 a year",
+    "upsellTitle": "FreeLLMAPI Premium: $19 a year",
     "upsellDescription": "New free models the moment they exist, instead of 30 days later. One key, every device. Cancel anytime; the router stays free forever.",
+    "aheadLabel": "New models in the live feed, not in the free catalog yet",
+    "ownKeys": "Requests still use your own provider keys and the providers' free limits.",
     "goPremium": "Go Premium",
     "bundled": "bundled",
     "planGeneric": "Premium"
@@ -1305,7 +1325,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Something went wrong",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Healthy keys: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Paused until {time}",
     "keyPaused": "Paused by free limits",
     "groupPaused": "{count} paused"
+  },
+  "agentLink": {
+    "title": "Connect an agent",
+    "body": "{client} on this computer wants to use your FreeLLMAPI router.",
+    "code": "Check that your agent shows the same code:",
+    "access": "Approving gives it your unified API key and turns on the MCP server. It cannot see your provider keys.",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Connected. Go back to your agent to continue.",
+    "denied": "Request denied. Nothing was shared.",
+    "expired": "This request expired or was already used. Ask your agent to connect again."
   }
 }

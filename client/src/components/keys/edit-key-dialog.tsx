@@ -20,6 +20,8 @@ type UpdateBody = {
   key?: string
   monthlyRequestCap?: number
   monthlyTokenCap?: number
+  dailyRequestCap?: number
+  dailyTokenCap?: number
   groupLabel?: string
   proxyUrl?: string
 }
@@ -103,6 +105,9 @@ export function EditKeyDialog({
   // the dashboard at all; it shipped API-only. Empty = unlimited.
   const [requestCap, setRequestCap] = useState(capToInput(apiKey.monthlyRequestCap))
   const [tokenCap, setTokenCap] = useState(capToInput(apiKey.monthlyTokenCap))
+  // Daily caps over all models on the key (#2307). Empty = the provider's default.
+  const [dailyRequestCap, setDailyRequestCap] = useState(capToInput(apiKey.dailyRequestCap))
+  const [dailyTokenCap, setDailyTokenCap] = useState(capToInput(apiKey.dailyTokenCap))
   // Per-key proxy (#590, #1526): shipped API-only. Like the credential, the
   // field starts empty and the saved proxy shows masked beside it, so the
   // masked password can never be submitted back over the real one.
@@ -127,12 +132,16 @@ export function EditKeyDialog({
     : null
   const requestCapValue = parseCap(requestCap)
   const tokenCapValue = parseCap(tokenCap)
-  const capError = requestCapValue === null || tokenCapValue === null
+  const dailyRequestCapValue = parseCap(dailyRequestCap)
+  const dailyTokenCapValue = parseCap(dailyTokenCap)
+  const capError = [requestCapValue, tokenCapValue, dailyRequestCapValue, dailyTokenCapValue].includes(null)
   const requestCapChanged = requestCapValue !== (apiKey.monthlyRequestCap || 0)
   const tokenCapChanged = tokenCapValue !== (apiKey.monthlyTokenCap || 0)
+  const dailyRequestCapChanged = dailyRequestCapValue !== (apiKey.dailyRequestCap || 0)
+  const dailyTokenCapChanged = dailyTokenCapValue !== (apiKey.dailyTokenCap || 0)
   const groupLabelChanged = isCustom && groupLabel.trim() !== (apiKey.groupLabel ?? '')
   const proxyChanged = Boolean(proxyUrl.trim()) || clearProxy
-  const hasChanges = label !== apiKey.label || Boolean(credential) || requestCapChanged || tokenCapChanged || groupLabelChanged || proxyChanged
+  const hasChanges = label !== apiKey.label || Boolean(credential) || requestCapChanged || tokenCapChanged || dailyRequestCapChanged || dailyTokenCapChanged || groupLabelChanged || proxyChanged
 
   // Pointing a stored key at a new proxy needs the password again (the server
   // answers 403): the change is held here while the password dialog is open.
@@ -163,6 +172,8 @@ export function EditKeyDialog({
     if (credential) body.key = credential
     if (requestCapChanged && requestCapValue !== null) body.monthlyRequestCap = requestCapValue
     if (tokenCapChanged && tokenCapValue !== null) body.monthlyTokenCap = tokenCapValue
+    if (dailyRequestCapChanged && dailyRequestCapValue !== null) body.dailyRequestCap = dailyRequestCapValue
+    if (dailyTokenCapChanged && dailyTokenCapValue !== null) body.dailyTokenCap = dailyTokenCapValue
     if (groupLabelChanged) body.groupLabel = groupLabel.trim()
     // '' clears the override; a typed URL replaces it (and wins over Remove).
     if (proxyChanged) body.proxyUrl = proxyUrl.trim()
@@ -280,7 +291,7 @@ export function EditKeyDialog({
 
           {/* Monthly budget (#1158) stays one collapsed line; it opens by
               default only when a cap is already set, so a cap is never hidden. */}
-          <details className="group" open={Boolean(apiKey.monthlyRequestCap || apiKey.monthlyTokenCap) || undefined}>
+          <details className="group" open={Boolean(apiKey.monthlyRequestCap || apiKey.monthlyTokenCap || apiKey.dailyRequestCap || apiKey.dailyTokenCap) || undefined}>
             <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
               {apiKey.monthlyUsage
                 ? t('keys.monthlyUsageLine', {
@@ -316,6 +327,32 @@ export function EditKeyDialog({
               </div>
             </div>
             <p className="mt-1.5 text-[11px] text-muted-foreground">{t('keys.capEditHint')}</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs" htmlFor="edit-key-daily-request-cap">{t('keys.dailyRequestCapLabel')}</Label>
+                <Input
+                  id="edit-key-daily-request-cap"
+                  inputMode="numeric"
+                  value={dailyRequestCap}
+                  onChange={e => setDailyRequestCap(e.target.value)}
+                  placeholder={t('strategies.maxConcurrencyPerKeyDefault')}
+                  className="font-mono text-xs"
+                  aria-invalid={attempted && dailyRequestCapValue === null}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs" htmlFor="edit-key-daily-token-cap">{t('keys.dailyTokenCapLabel')}</Label>
+                <Input
+                  id="edit-key-daily-token-cap"
+                  inputMode="numeric"
+                  value={dailyTokenCap}
+                  onChange={e => setDailyTokenCap(e.target.value)}
+                  placeholder={t('strategies.maxConcurrencyPerKeyDefault')}
+                  className="font-mono text-xs"
+                  aria-invalid={attempted && dailyTokenCapValue === null}
+                />
+              </div>
+            </div>
             {apiKey.monthlyUsage && (apiKey.monthlyRequestCap || apiKey.monthlyTokenCap) ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <CapUsageBar

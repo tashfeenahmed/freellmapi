@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Inserisci la password per modificare il proxy"
   },
   "common": {
+    "add": "Aggiungi",
     "save": "Salva",
     "saving": "Salvataggio…",
     "cancel": "Annulla",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Mostra solo i modelli che possono funzionare ora",
     "readyOnlyModelsHelp": "Le app che caricano l'elenco dei modelli, come Open WebUI, vedono solo i modelli che possono accettare una richiesta in questo momento. Un modello ricompare appena possibile. Un'app può comunque chiedere l'elenco completo.",
+    "providerModels": "Elenca separatamente i modelli di ogni provider",
+    "providerModelsHelp": "Le app che caricano l'elenco dei modelli, come Open WebUI, vedono anche nomi come groq:llama-3.3-70b. Scegline uno per usare solo quel provider. I nomi normali restano nell'elenco.",
     "keepPartialAnswers": "Mantieni le risposte parziali",
     "keepPartialAnswersHelp": "Se un provider si interrompe durante una risposta chat in streaming, questa termina con il testo ricevuto, senza errore. Solo per /v1/chat/completions.",
     "updateNowSlow": "Ci vuole più del solito. La pagina si ricarica al termine."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minuti",
     "cooldownCeiling1h": "1 ora",
     "cooldownCeiling6h": "6 ore",
+    "maxConcurrencyPerKey": "Richieste simultanee massime per chiave",
+    "maxConcurrencyPerKeyHint": "Quante richieste può gestire una chiave nello stesso momento. Se la chiave è occupata, risponde un altro modello libero. Se non ce ne sono, la richiesta attende fino a 30 secondi.",
+    "maxConcurrencyPerKeyDefault": "Predefinita",
+    "maxConcurrencyPerKeyUnlimited": "Illimitato",
+    "maxConcurrencyPerKeyAdd": "Limita un provider",
     "moreOptions": "Altre opzioni",
     "peakActive": "(ore di punta)",
     "peakActiveHint": "La regolazione per le ore di punta è attiva in questo momento, quindi questi non sono i pesi del preset: il 60% del peso della velocità è passato all'affidabilità.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Salva mappatura",
     "anthropicSaved": "Salvato",
     "anthropicNote": "I client Anthropic mantengono i loro nomi di modelli Claude incorporati; la mappatura sopra decide come ciascuno viene instradato nel tuo pool.",
+    "anthropicRefuse": "Rifiuta i nomi Claude senza modello",
+    "anthropicRefuseHint": "Se una famiglia qui sopra è su Auto, restituisce un errore invece della risposta di un altro modello.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Chiave API richiesta",
     "claudeAliases": "Alias di scoperta per Claude Code",
     "claudeAliasesHint": "Esponi gli alias claude/<model> così il selettore di modelli del gateway può elencare il catalogo.",
+    "allowedWebsitesTitle": "Siti web consentiti",
+    "allowedWebsitesDesc": "Questi siti web possono chiamare questo server da un browser. Serve comunque la tua chiave API.",
+    "requestLimitTitle": "Limite di richieste",
+    "requestLimitDesc": "Richieste al minuto da un indirizzo IP. 0 significa nessun limite.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Espone l'endpoint /mcp ai client agente. Le nuove installazioni partono disattivate.",
     "urlTokensTitle": "Token URL revocabili",
@@ -777,6 +791,8 @@
     "testThrottled": "Attendi {seconds}s prima di testare nuovamente questo modello.",
     "noModelsForProvider": "Nessun modello configurato per questo provider.",
     "testModels": "Testa i modelli",
+    "dailyRequestCapLabel": "Limite giornaliero di richieste",
+    "dailyTokenCapLabel": "Limite giornaliero di token",
     "monthlyRequestCapLabel": "Limite mensile di richieste",
     "monthlyTokenCapLabel": "Limite mensile di token",
     "capUnlimitedPlaceholder": "Illimitato",
@@ -1180,8 +1196,10 @@
     "activating": "Attivazione…",
     "keyHint": "La tua chiave è nell'email di acquisto e nella pagina post-checkout. L'hai persa?",
     "recoverKey": "Recuperala sul sito web",
-    "upsellTitle": "Passa al feed live per $19 all'anno",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ all'anno",
     "upsellDescription": "Nuovi modelli gratuiti nel momento in cui esistono, invece che 30 giorni dopo. Una chiave, ogni dispositivo. Annulla quando vuoi; il router rimane gratuito per sempre.",
+    "aheadLabel": "Nuovi modelli nel feed live, non ancora nel catalogo gratuito",
+    "ownKeys": "Le richieste usano sempre le tue chiavi dei provider e i limiti gratuiti dei provider.",
     "goPremium": "Vai a Premium",
     "bundled": "incluso",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Qualcosa è andato storto",
@@ -1323,7 +1342,9 @@
       "intro": "Collega gli strumenti di coding a un unico gateway di modelli gratuiti con configurazione generata e sicura per il backup.",
       "all": "Agenti",
       "find": "Search",
-      "cursor": "L'editor pensato per l'IA; passa dal cloud di Cursor, quindi serve un URL pubblico."
+      "cursor": "L'editor pensato per l'IA; passa dal cloud di Cursor, quindi serve un URL pubblico.",
+      "shared": "L'app desktop di ChatGPT usa queste stesse impostazioni, quindi passa anch'essa a FreeLLMAPI. Puoi annullare qui in qualsiasi momento.",
+      "undone": "Le impostazioni precedenti sono state ripristinate. Riavvia {name} e l'app desktop di ChatGPT se sono aperte."
     },
     "descriptions": {
       "claude": "L'agente da terminale di Anthropic: pianifica, modifica file ed esegue comandi nel tuo repository.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Chiavi funzionanti: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "In pausa fino alle {time}",
     "keyPaused": "In pausa per limiti gratuiti",
     "groupPaused": "{count} in pausa"
+  },
+  "agentLink": {
+    "title": "Collega un agente",
+    "body": "{client} su questo computer vuole usare il tuo router FreeLLMAPI.",
+    "code": "Controlla che il tuo agente mostri lo stesso codice:",
+    "access": "Approvando, riceve la tua chiave API unificata e il server MCP viene attivato. Non può vedere le chiavi dei tuoi provider.",
+    "approve": "Approva",
+    "deny": "Rifiuta",
+    "approved": "Collegato. Torna al tuo agente per continuare.",
+    "denied": "Richiesta rifiutata. Non è stato condiviso nulla.",
+    "expired": "Questa richiesta è scaduta o è già stata usata. Chiedi al tuo agente di collegarsi di nuovo."
   }
 }

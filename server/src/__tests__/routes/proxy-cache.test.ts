@@ -146,6 +146,31 @@ describe('Response cache (proxy integration)', () => {
     expect(counter.calls).toBe(1);
   });
 
+  it('keeps an Idempotency-Key within the app that sent it', async () => {
+    getDb().prepare('DELETE FROM idempotency_claims').run();
+    const counter = mockGroq('an answer');
+    const profileKey = async (name: string) => (await request(app, 'POST', '/api/client-profiles', { name })).body.key as string;
+    const send = (token: string | null, content = 'same question') => chat(
+      { messages: [{ role: 'user', content }] },
+      { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Idempotency-Key': '1', 'X-FreeLLM-Cache': 'off' },
+    );
+    const appA = await profileKey('idem-a');
+    const appB = await profileKey('idem-b');
+    expect(appA).toBeTruthy();
+    expect(appA).not.toBe(appB);
+
+    for (const token of [appA, appB, null]) {
+      const res = await send(token);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-routed-via')).not.toBe('idempotency');
+    }
+    expect(counter.calls).toBe(3);
+    // Each app still gets its own retry replayed, and its own conflict.
+    expect((await send(appB)).headers.get('x-routed-via')).toBe('idempotency');
+    expect((await send(appB, 'another question')).status).toBe(409);
+    expect(counter.calls).toBe(3);
+  });
+
   it('serves an identical second request from cache without calling the provider', async () => {
     const counter = mockGroq('the answer is four');
 

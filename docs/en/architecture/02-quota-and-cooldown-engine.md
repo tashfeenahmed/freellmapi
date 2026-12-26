@@ -37,7 +37,7 @@ releaseLease(leaseId)  // in finally block, idempotent
 
 - Leases count against **both minute and day windows** (a request in flight belongs to this minute and today).
 - Max lease age (backstop for leaked leases): max(30 min, 2 × the platform's chat timeout + 2 min). A platform with `PROVIDER_TIMEOUT_<PLATFORM>=0` is never aged out.
-- Per-key concurrency cap (opt-in via `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]`).
+- Per-key concurrency cap (opt-in via the dashboard or `MAX_CONCURRENT_REQUESTS_PER_KEY[_PLATFORM]`). Checked last; when every remaining candidate is only busy, the request queues for a slot (up to 30 s, or the request's own time limit).
 
 ### Provider-Wide Pools
 
@@ -126,6 +126,7 @@ Provider-stated reset wins; everything past it is our guess.
 |---------|----------|--------|
 | 402 Payment Required | 24 h | `credit` |
 | 403 Model Forbidden | 24 h | `tier` |
+| Streak of bare 403s on one key (5 failures, 3+ models, 10+ min, within 1 h) | 24 h, every model of the platform | `tier` |
 | Daily quota exhausted (explicit) | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, or a longer Retry-After) | `authoritative` |
 | APINex check-in required (402) | 15 min | `checkin` |
 | Auth failure (401) | 5 min (health cycle) | `heuristic` |

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Masukkan kata laluan anda untuk menukar proksi"
   },
   "common": {
+    "add": "Tambah",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Senaraikan hanya model yang boleh berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh.",
+    "providerModels": "Senaraikan model setiap penyedia secara berasingan",
+    "providerModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, juga melihat nama seperti groq:llama-3.3-70b. Pilih satu untuk menggunakan penyedia itu sahaja. Nama biasa kekal dalam senarai.",
     "keepPartialAnswers": "Simpan jawapan separa",
     "keepPartialAnswersHelp": "Jika penyedia gagal semasa balasan sembang distrim, balasan tamat dengan teks setakat ini, bukan ralat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Mengambil masa lebih lama daripada biasa. Halaman dimuat semula apabila selesai."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minit",
     "cooldownCeiling1h": "1 jam",
     "cooldownCeiling6h": "6 jam",
+    "maxConcurrencyPerKey": "Permintaan serentak maksimum setiap kunci",
+    "maxConcurrencyPerKeyHint": "Bilangan permintaan yang boleh dijalankan oleh satu kunci serentak. Jika kunci sibuk, model lain yang lapang akan menjawab. Jika tiada yang lapang, permintaan menunggu hingga 30 saat.",
+    "maxConcurrencyPerKeyDefault": "Lalai",
+    "maxConcurrencyPerKeyUnlimited": "Tanpa had",
+    "maxConcurrencyPerKeyAdd": "Hadkan satu penyedia",
     "moreOptions": "Pilihan lain",
     "peakActive": "(waktu puncak)",
     "peakActiveHint": "Pelarasan waktu puncak sedang aktif, jadi ini bukan pemberat praset itu sendiri: 60% pemberat kelajuan telah dipindahkan ke kebolehpercayaan.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Simpan pemetaan",
     "anthropicSaved": "Disimpan",
     "anthropicNote": "Anthropic pelanggan mengekalkan nama model Claude terbina dalam mereka; Pemetaan di atas menentukan bagaimana setiap satu menghala ke dalam kolam anda.",
+    "anthropicRefuse": "Tolak nama Claude tanpa model",
+    "anthropicRefuseHint": "Apabila keluarga di atas ditetapkan kepada Auto, pulangkan ralat dan bukannya jawapan daripada model lain.",
     "familyDefault": "Lalai",
     "familyOpus": "Opus",
     "familySonnet": "Soneta",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Kunci API diperlukan",
     "claudeAliases": "Alias penemuan Claude Code",
     "claudeAliasesHint": "Dedahkan alias claude/<model> supaya pemilih model gateway dapat menyenaraikan katalog.",
+    "allowedWebsitesTitle": "Laman web yang dibenarkan",
+    "allowedWebsitesDesc": "Laman web ini boleh memanggil pelayan ini daripada pelayar. Laman itu masih memerlukan kunci API anda.",
+    "requestLimitTitle": "Had permintaan",
+    "requestLimitDesc": "Permintaan seminit daripada satu alamat IP. 0 bermaksud tiada had.",
     "mcpServer": "Pelayan MCP",
     "mcpServerHint": "Mendedahkan titik akhir /mcp kepada klien ejen. Pemasangan baharu bermula dalam keadaan dimatikan.",
     "urlTokensTitle": "Token URL boleh dibatalkan",
@@ -777,6 +791,8 @@
     "testThrottled": "Sila tunggu {seconds}s sebelum menguji model ini semula.",
     "noModelsForProvider": "Tiada model dikonfigurasikan untuk pembekal ini.",
     "testModels": "Uji model",
+    "dailyRequestCapLabel": "Had permintaan harian",
+    "dailyTokenCapLabel": "Had token harian",
     "monthlyRequestCapLabel": "Had permintaan bulanan",
     "monthlyTokenCapLabel": "Had token bulanan",
     "capUnlimitedPlaceholder": "Tanpa had",
@@ -1180,8 +1196,10 @@
     "activating": "Mengaktifkan...",
     "keyHint": "Kunci anda ada dalam emel pembelian dan di halaman selepas pembayaran. Hilang?",
     "recoverKey": "Pulihkan di laman web",
-    "upsellTitle": "Siaran langsung dengan harga $19 setahun",
+    "upsellTitle": "FreeLLMAPI Premium: $19 setahun",
     "upsellDescription": "Model percuma baru sebaik sahaja ia wujud, bukannya 30 hari kemudian. Satu kunci, setiap peranti. Batalkan bila-bila masa; Router kekal kosong selama-lamanya.",
+    "aheadLabel": "Model baharu dalam suapan langsung yang belum ada dalam katalog percuma",
+    "ownKeys": "Permintaan masih menggunakan kunci pembekal anda sendiri dan had percuma pembekal.",
     "goPremium": "Pilih Premium",
     "bundled": "dibundel",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Ada sesuatu yang tidak kena",
@@ -1323,7 +1342,9 @@
       "intro": "Sambungkan alat pengekodan kepada satu gateway model percuma dengan konfigurasi terjana yang selamat untuk sandaran.",
       "all": "Ejen",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Aplikasi desktop ChatGPT menggunakan tetapan yang sama, jadi ia juga beralih ke FreeLLMAPI. Anda boleh buat asal di sini pada bila-bila masa.",
+      "undone": "Tetapan terdahulu anda telah kembali. Mulakan semula {name} dan aplikasi desktop ChatGPT jika terbuka."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Kunci sihat: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Dijeda hingga {time}",
     "keyPaused": "Dijeda kerana had percuma",
     "groupPaused": "{count} dijeda"
+  },
+  "agentLink": {
+    "title": "Sambungkan ejen",
+    "body": "{client} pada komputer ini mahu menggunakan penghala FreeLLMAPI anda.",
+    "code": "Pastikan ejen anda memaparkan kod yang sama:",
+    "access": "Kelulusan memberinya kunci API bersatu anda dan menghidupkan pelayan MCP. Ia tidak dapat melihat kunci penyedia anda.",
+    "approve": "Luluskan",
+    "deny": "Tolak",
+    "approved": "Disambungkan. Kembali ke ejen anda untuk meneruskan.",
+    "denied": "Permintaan ditolak. Tiada apa-apa dikongsi.",
+    "expired": "Permintaan ini telah tamat tempoh atau sudah digunakan. Minta ejen anda menyambung semula."
   }
 }

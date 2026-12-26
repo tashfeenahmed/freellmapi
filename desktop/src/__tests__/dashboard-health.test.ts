@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   ERR_ABORTED,
   MAX_LOGGED_CONSOLE_ERRORS,
-  MOUNT_PROBE_SCRIPT,
-  isBlankDashboard,
+  PAGE_PROBE_SCRIPT,
+  findProblem,
+  isBlankPicture,
   isMainFrameLoadFailure,
   isRendererLost,
   nextRecovery,
   referencedAssets,
   shouldLogConsoleMessage,
+  type PageProbe,
 } from '../dashboard-health.js';
 import { NATIVE_LOCALES, nativeStrings } from '../i18n.js';
 
@@ -16,25 +18,60 @@ import { NATIVE_LOCALES, nativeStrings } from '../i18n.js';
 // The window now checks that the app mounted and recovers once; the decisions
 // are asserted here because the failure was never seen on the dev machine.
 
-describe('blank dashboard probe', () => {
-  it('reads an empty or missing #root as blank', () => {
-    expect(isBlankDashboard(0)).toBe(true);
-    expect(isBlankDashboard(-1)).toBe(true);
-    expect(isBlankDashboard(undefined)).toBe(true);
-    expect(isBlankDashboard(null)).toBe(true);
+const page = (over: Partial<PageProbe> = {}): PageProbe =>
+  ({ rootChildren: 1, visible: true, painted: true, pending: [], ...over });
+
+describe('page check', () => {
+  it('reads a mounted app with a picture as healthy', () => {
+    expect(findProblem(page(), true, false)).toBeNull();
+    // Mounted is enough: a slow extra file must not trigger a reload.
+    expect(findProblem(page(), false, false)).toBeNull();
   });
 
-  it('reads a mounted app as healthy', () => {
-    expect(isBlankDashboard(1)).toBe(false);
-    expect(isBlankDashboard(3)).toBe(false);
+  it('reads an empty or missing #root as not loaded', () => {
+    for (const rootChildren of [0, -1]) {
+      expect(findProblem(page({ rootChildren }), true, null)?.kind).toBe('not-loaded');
+    }
   });
 
-  it('counts the children of #root, which the client renders into', () => {
-    const root = { childElementCount: 2 };
-    const document = { getElementById: (id: string) => (id === 'root' ? root : null) };
-    const run = new Function('document', `return ${MOUNT_PROBE_SCRIPT}`);
-    expect(run(document)).toBe(2);
-    expect(run({ getElementById: () => null })).toBe(-1);
+  it('names the files a stuck load still waits for (#2567)', () => {
+    const problem = findProblem(page({ rootChildren: 0, pending: ['/assets/index-a.css'] }), false, null);
+    expect(problem?.kind).toBe('not-loaded');
+    expect(problem?.why).toContain('did not finish loading');
+    expect(problem?.why).toContain('/assets/index-a.css');
+  });
+
+  it('reads no answer as a page that does not respond', () => {
+    expect(findProblem(null, true, null)?.kind).toBe('not-responding');
+  });
+
+  it('reads a mounted app without a picture as no-picture, but only on a visible page', () => {
+    expect(findProblem(page(), true, true)?.kind).toBe('no-picture');
+    expect(findProblem(page({ painted: false }), true, null)?.kind).toBe('no-picture');
+    // A real screenshot beats a missing paint record, and a failed one proves nothing.
+    expect(findProblem(page({ painted: false }), true, false)).toBeNull();
+    expect(findProblem(page(), true, null)).toBeNull();
+    expect(findProblem(page({ visible: false, painted: false }), true, null)).toBeNull();
+  });
+
+  it('tells one flat colour from a picture', () => {
+    const flat = Buffer.alloc(400, Buffer.from([11, 9, 9, 255]));
+    expect(isBlankPicture(flat)).toBe(true);
+    const drawn = Buffer.from(flat);
+    drawn[201] = 200;
+    expect(isBlankPicture(drawn)).toBe(false);
+    expect(isBlankPicture(Buffer.alloc(0))).toBe(false);
+  });
+
+  it('reports the mount, the paint record and the files still missing', () => {
+    const run = new Function('document', 'performance', `return ${PAGE_PROBE_SCRIPT}`);
+    const doc = {
+      visibilityState: 'visible',
+      getElementById: (id: string) => (id === 'root' ? { childElementCount: 2 } : null),
+      querySelectorAll: () => [{ src: 'http://x/a.js' }, { href: 'http://x/b.css' }],
+    };
+    const perf = { getEntriesByType: (t: string) => (t === 'resource' ? [{ name: 'http://x/a.js' }] : []) };
+    expect(run(doc, perf)).toEqual({ rootChildren: 2, visible: true, painted: false, pending: ['http://x/b.css'] });
   });
 });
 
@@ -115,7 +152,7 @@ describe('dialog strings', () => {
   it('exist in every native locale', () => {
     for (const locale of NATIVE_LOCALES) {
       const s = nativeStrings(locale);
-      for (const key of ['dashboardNotLoaded', 'dashboardNotLoadedDetail', 'tryAgain', 'close', 'openLogs']) {
+      for (const key of ['dashboardNotLoaded', 'dashboardNotLoadedDetail', 'dashboardNoPicture', 'restartWithoutGpu', 'tryAgain', 'close', 'openLogs']) {
         expect(s[key], `${locale}.${key}`).toBeTruthy();
         // nativeStrings falls back to English, so a missing translation would
         // still pass the check above: every other locale must differ.

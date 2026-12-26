@@ -6,6 +6,7 @@ import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { isFusionModel, fusionConfigSchema, familyKey, diversifyChain } from '../../services/fusion.js';
 import { getOrderedFusionChain, setRoutingStrategy, getRoutingStrategy, type FusionCandidate } from '../../services/router.js';
 import * as router from '../../services/router.js';
+import { invalidateModelEgressCache } from '../../services/model-egress.js';
 import { setCooldown, isOnCooldown } from '../../services/ratelimit.js';
 
 let dashToken = '';
@@ -254,6 +255,39 @@ describe('fusion route (/v1/chat/completions, model: "fusion")', () => {
     // Routing summary present even without a judge: one survivor, judge null.
     expect(body._fusion.panel).toEqual([{ platform: 'groq', model: groqModel }]);
     expect(body._fusion.judge).toBeNull();
+  });
+
+  // A "proxy only" model must never go out direct, or the provider sees the
+  // user's real address. With no proxy to use, the call must not be made.
+  it.each([false, true])('keeps the network route of each model, judge included (stream: %s)', async stream => {
+    const db = getDb();
+    const dbId = (platform: string, model: string) =>
+      (db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?').get(platform, model) as { id: number }).id;
+    const { calls } = mockUpstreams({
+      'api.groq.com': 'alpha', 'api.cerebras.ai': 'beta', 'openrouter.ai': 'judge',
+    }, new Set(), stream ? { 'openrouter.ai': 'judge' } : {});
+    const ask = async (proxied: [string, string]) => {
+      calls.length = 0;
+      db.prepare('DELETE FROM model_egress').run();
+      db.prepare("INSERT INTO model_egress (model_db_id, mode) VALUES (?, 'proxy')").run(dbId(...proxied));
+      invalidateModelEgressCache(db);
+      await request(app, 'POST', '/v1/chat/completions', {
+        model: 'fusion', stream, messages: [{ role: 'user', content: 'q' }],
+        fusion: { models: [groqModel, cerebrasModel], judge: openrouterModel },
+      }, authHeaders());
+      return calls.map(call => call.url).join(' ');
+    };
+    try {
+      const panel = await ask(['groq', groqModel]);
+      expect(panel).toContain('api.cerebras.ai');
+      expect(panel).not.toContain('api.groq.com');
+      const judge = await ask(['openrouter', openrouterModel]);
+      expect(judge).toContain('api.groq.com');
+      expect(calls.some(call => call.url.includes('openrouter.ai') && call.body?.model === openrouterModel)).toBe(false);
+    } finally {
+      db.prepare('DELETE FROM model_egress').run();
+      invalidateModelEgressCache(db);
+    }
   });
 
   it('best_of strategy skips the judge even with a full panel', async () => {

@@ -200,7 +200,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
             value={platform}
             options={platformOptions}
             onSelect={v => {
-              if (v !== platform && (speechFlow || v === 'speechflow' || ['cloudinary', 'nyckel', 'replicavox'].includes(platform) || ['cloudinary', 'nyckel', 'replicavox'].includes(v))) { setApiKey(''); setAccountId('') }
+              if (v !== platform && (speechFlow || v === 'speechflow' || ['cloudinary', 'nyckel', 'apiverve', 'replicavox'].includes(platform) || ['cloudinary', 'nyckel', 'apiverve', 'replicavox'].includes(v))) { setApiKey(''); setAccountId('') }
               setPlatform(v as Platform)
             }}
             ariaLabel={t('keys.platform')}

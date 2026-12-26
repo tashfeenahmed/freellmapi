@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, type ApiError } from '@/lib/api'
 import { buildModelOptions } from '@/lib/model-groups'
 import type { Chain } from '@/components/chain-manager'
 import { Markdown } from '@/components/markdown'
@@ -31,7 +31,7 @@ import {
   type Attachment,
 } from '@/lib/attachments'
 import { readChatStream } from '@/lib/playground-stream'
-import { rememberStoredImages, resolveImagesForRequest } from '@/lib/playground-attachments'
+import { rememberStoredImages, resolveImages, restoreImages, toImageRefs } from '@/lib/playground-attachments'
 import { ChatImage } from '@/components/playground/chat-image'
 import { ConversationSidebar } from '@/components/playground/conversation-sidebar'
 import { SettingsRail } from '@/components/playground/settings-rail'
@@ -166,9 +166,11 @@ function FusionTrace({ panel, judge, streaming, answerStarted }: {
               <span className="font-mono font-medium">{fusionRouteLabel(p)}</span>
               {p.status === 'failed'
                 ? <span className="ml-1.5 text-amber-600 dark:text-amber-400">{t('playground.fusionFailed')}{p.error ? `: ${p.error}` : ''}</span>
-                : p.content
-                  ? <div className="whitespace-pre-wrap opacity-80">{p.content}</div>
-                  : <span className="ml-1.5 opacity-60">…</span>}
+                : p.status === 'aborted'
+                  ? <span className="ml-1.5 opacity-60">{p.error ?? 'aborted'}</span>
+                  : p.content
+                    ? <div className="whitespace-pre-wrap opacity-80">{p.content}</div>
+                    : <span className="ml-1.5 opacity-60">…</span>}
             </div>
           ))}
           {judge && (
@@ -335,6 +337,9 @@ export default function PlaygroundPage() {
   // Memoised create, so two saves racing at the start of a conversation (a
   // fast first answer and a quick second question) cannot mint two rows.
   const createRef = useRef<Promise<number | null> | null>(null)
+  // Raised by every open, send and reset: an open that is still loading when
+  // it changes is out of date.
+  const openSeqRef = useRef(0)
 
   const { data: conversations = [] } = useQuery<ConversationSummary[]>({
     queryKey: ['playground-conversations'],
@@ -520,8 +525,16 @@ export default function PlaygroundPage() {
   }, [messages])
 
   // A stream left running after the page goes away would keep calling
-  // setMessages on an unmounted tree (and hold the socket open).
-  useEffect(() => () => abortRef.current?.abort(), [])
+  // setMessages on an unmounted tree (and hold the socket open). The question
+  // and the part of the answer that arrived are saved first.
+  const leaveRef = useRef(() => {})
+  useEffect(() => {
+    leaveRef.current = () => {
+      if (loading) flushCurrentConversation()
+      abortRef.current?.abort()
+    }
+  })
+  useEffect(() => () => leaveRef.current(), [])
 
   // Adopt a conversation the server just handed back as the one this page is
   // writing to, and remember it for the next reload.
@@ -546,13 +559,13 @@ export default function PlaygroundPage() {
     if (conversationIdRef.current !== null) return Promise.resolve(conversationIdRef.current)
     if (!createRef.current) {
       const pending: Promise<number | null> = createConversation({
-        title: autoTitle(msgs),
+        title: titleRef.current || autoTitle(msgs),
         messages: toStoredMessages(msgs),
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
         .then(created => {
-          rememberStoredImages(msgs, created.messages)
+          rememberStoredImages(created.id, msgs, created.messages)
           // Adopt only if the page is still on the chat this create was for.
           // "New chat" or opening another conversation clears createRef, and a
           // late answer must not pull the user back to the one they left. The
@@ -584,19 +597,44 @@ export default function PlaygroundPage() {
     const id = await (target ?? conversationIdFor(msgs))
     if (id === null) return
     try {
-      const saved = await updateConversation(id, {
-        // Auto-title once, from the opening question; a rename makes the title
-        // non-empty for good, so it is never recomputed over.
-        title: titleRef.current || autoTitle(msgs),
-        messages: toStoredMessages(msgs),
+      const write = (transcript: ChatMessage[]) => updateConversation(id, {
+        // Only a chat with no title gets one here, from its opening question.
+        // titleRef belongs to the chat on screen, which can be another one by
+        // now, and sending a title back could undo a rename.
+        title: conversationIdRef.current === id && !titleRef.current ? autoTitle(msgs) : undefined,
+        messages: toStoredMessages(transcript, id),
         model: selectedModel,
         systemPrompt: systemPrompt.trim() || null,
       })
+      let saved = await write(msgs)
       // The server now stores this turn's images; later saves send references.
-      rememberStoredImages(msgs, saved.messages)
+      rememberStoredImages(id, msgs, saved.messages)
+      const missing = saved.missingImages ?? []
+      if (missing.length > 0) {
+        // Another tab saved this chat without an image, and it was cleaned up.
+        const restored = await Promise.all(msgs.map(async m => (
+          m.images ? { ...m, images: await restoreImages(id, m.images, missing) } : m
+        )))
+        if (toStoredMessages(restored, id).some(m => m.images?.some(src => src.startsWith('data:')))) {
+          saved = await write(restored)
+          rememberStoredImages(id, restored, saved.messages)
+        }
+      }
       if (conversationIdRef.current === id) titleRef.current = saved.title
       refreshConversations()
     } catch (err) {
+      if (target && (err as ApiError).status === 404) {
+        // Deleted in another tab while this chat went on: keep it as a new
+        // chat, with its images, because the server deleted those too.
+        const full = await Promise.all(msgs.map(async m => (
+          m.images ? { ...m, images: await resolveImages(m.images) } : m
+        )))
+        if (conversationIdRef.current !== id) return
+        conversationIdRef.current = null
+        createRef.current = null
+        await conversationIdFor(full)
+        return
+      }
       reportSaveFailure(err)
     }
   }
@@ -604,6 +642,7 @@ export default function PlaygroundPage() {
   // Drop everything tied to the current conversation. Shared by "new
   // conversation", "clear", and a stored id that no longer exists.
   const resetConversationState = () => {
+    openSeqRef.current++
     abortRef.current?.abort()
     abortRef.current = null
     conversationIdRef.current = null
@@ -626,9 +665,19 @@ export default function PlaygroundPage() {
   // Switch to a saved conversation: transcript, model and system prompt all
   // come back, so you land exactly where you left it.
   const openConversation = async (id: number) => {
+    const seq = ++openSeqRef.current
     abortRef.current?.abort()
     abortRef.current = null
-    const conversation = await getConversation(id)
+    let conversation
+    try {
+      conversation = await getConversation(id)
+    } catch (err) {
+      if (seq !== openSeqRef.current) return
+      throw err
+    }
+    // While it loaded, the user sent a message, started a new chat or opened
+    // another one. Taking over now would mix the two chats.
+    if (seq !== openSeqRef.current) return
     createRef.current = null
     setMessages(conversation.messages)
     setAttachments([])
@@ -706,7 +755,6 @@ export default function PlaygroundPage() {
     if (stored === null) return
     // The state it sets lands after the fetch resolves, not during this body —
     // restoring the session IS synchronising React with an external system.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     openConversation(stored).catch(() => writeActiveConversationId(null))
     // Mount only: this restores the session, it does not track later changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -896,6 +944,7 @@ export default function PlaygroundPage() {
       content: composeText(text, attachments),
       ...(pendingImages.length > 0 ? { images: pendingImages } : {}),
     }
+    openSeqRef.current++
     const newMessages = [...messages, userMsg]
     // Your own message always brings the transcript back down, however far up
     // you had scrolled to read.
@@ -959,19 +1008,19 @@ export default function PlaygroundPage() {
 
       const isFusion = selectedModel === 'fusion'
       const sysPrompt = systemPrompt.trim()
-      // A reopened chat holds stored image references; the model gets the
-      // same data URIs it always did.
-      const history = await Promise.all(requestHistory(newMessages).map(async m => ({
-        role: m.role,
-        content: toMessageContent(m.content, await resolveImagesForRequest(m.images)),
-      })))
-      if (controller.signal.aborted) return
+      // An image this chat already has on the server goes as its reference; the
+      // server puts the image back.
+      const chatId = conversationIdRef.current
+      const requestMessages = (transcript: ChatMessage[]) => [
+        ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
+        ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
+        ...requestHistory(transcript).map(m => ({
+          role: m.role,
+          content: toMessageContent(m.content, toImageRefs(chatId, m.images)),
+        })),
+      ]
       const body: any = {
-        messages: [
-          ...(sysPrompt ? [{ role: 'system', content: sysPrompt }] : []),
-          ...(searchContext ? [{ role: 'system', content: searchContext }] : []),
-          ...history,
-        ],
+        messages: requestMessages(newMessages),
         // Only the knobs switched on in the settings rail: temperature, top_p
         // and max_tokens, spelled as /v1/chat/completions parses them. An
         // untouched rail adds nothing at all, leaving provider defaults alone.
@@ -987,12 +1036,23 @@ export default function PlaygroundPage() {
       body.stream = true
 
       const start = Date.now()
-      const res = await fetch(`${base}/v1/chat/completions`, {
+      const ask = (extra: Record<string, string> = {}) => fetch(`${base}/v1/chat/completions`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, ...extra },
         body: JSON.stringify(body),
         signal: controller.signal,
       })
+      let res = await ask({ 'X-Stored-Images': 'required' })
+      const refused = res.status === 409 ? (await res.clone().json().catch(() => null))?.error : null
+      if (refused?.code === 'stored_images_missing') {
+        // The chat was deleted in another tab, and its images with it: send
+        // the ones this page still has.
+        const missing: string[] = refused.missing
+        body.messages = requestMessages(await Promise.all(newMessages.map(async m => (
+          m.images ? { ...m, images: await restoreImages(chatId, m.images, missing) } : m
+        ))))
+        res = await ask()
+      }
 
       const latency = Date.now() - start
       const routedVia = res.headers.get('X-Routed-Via')
@@ -1178,7 +1238,7 @@ export default function PlaygroundPage() {
             <>
               {messages.map((msg, i) => {
                 const fusionPanel = msg.meta?.fusionPanel
-                const okPanel = fusionPanel?.filter(p => p.status !== 'failed') ?? []
+                const okPanel = fusionPanel?.filter(p => p.status !== 'failed' && p.status !== 'aborted') ?? []
                 // Skip an empty assistant bubble while the fusion trace is still
                 // streaming in (no final answer yet) — the trace shows below.
                 // Reasoning that arrives before the first answer token counts:

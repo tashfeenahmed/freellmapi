@@ -18,11 +18,11 @@ import {
   recordRetryableFailure,
   recordUpstreamSuccess,
   resetModelFailureWindows,
-  resetKeyCreditStreaks,
+  resetKeyStreaks,
   clearModelFailureWindows,
-  KEY_CREDIT_STREAK_MIN_ERRORS,
-  KEY_CREDIT_STREAK_MIN_SPAN_MS,
-  KEY_CREDIT_STREAK_WINDOW_MS,
+  KEY_STREAK_MIN_ERRORS,
+  KEY_STREAK_MIN_SPAN_MS,
+  KEY_STREAK_WINDOW_MS,
   type FallbackState,
 } from '../../lib/fallback-loop.js';
 import {
@@ -86,7 +86,7 @@ const TIER_403 = () => Object.assign(
 );
 
 const T0 = Date.now();
-const STEP = Math.ceil(KEY_CREDIT_STREAK_MIN_SPAN_MS / (KEY_CREDIT_STREAK_MIN_ERRORS - 1));
+const STEP = Math.ceil(KEY_STREAK_MIN_SPAN_MS / (KEY_STREAK_MIN_ERRORS - 1));
 
 /** One 402 per model (as routing would: the failed route is benched, so the
  *  next request lands on a sibling model), each in its own request. */
@@ -129,20 +129,20 @@ beforeEach(() => {
   for (const id of [keyA, keyB, customOwner, customSibling]) clearCooldownsForKey(id);
   getDb().prepare('DELETE FROM rate_limit_cooldowns').run();
   resetModelFailureWindows();
-  resetKeyCreditStreaks();
+  resetKeyStreaks();
 });
 
 const allIds = (models: Model[]) => models.map(m => m.model_id).sort();
 
 describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
   it('benches the key on every model once 402s pile up on many models with no success', () => {
-    const times = spread(KEY_CREDIT_STREAK_MIN_ERRORS);
+    const times = spread(KEY_STREAK_MIN_ERRORS);
     // One short of the threshold: still per-route only.
     fail402('electronhub', ehModels, keyA, times.slice(0, -1));
-    expect(benchedModels('electronhub', keyA)).toEqual(allIds(ehModels.slice(0, KEY_CREDIT_STREAK_MIN_ERRORS - 1)));
+    expect(benchedModels('electronhub', keyA)).toEqual(allIds(ehModels.slice(0, KEY_STREAK_MIN_ERRORS - 1)));
 
     const state = newFallbackState();
-    const last = ehModels[KEY_CREDIT_STREAK_MIN_ERRORS - 1]!;
+    const last = ehModels[KEY_STREAK_MIN_ERRORS - 1]!;
     recordRetryableFailure(routeFor('electronhub', last, keyA), EMPTY_402(), state, times.at(-1)!);
 
     expect(benchedModels('electronhub', keyA)).toEqual(allIds(ehModels));
@@ -165,7 +165,7 @@ describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
   });
 
   it('a key that serves between its 402s never escalates', () => {
-    const times = spread(KEY_CREDIT_STREAK_MIN_ERRORS * 3, STEP / 2);
+    const times = spread(KEY_STREAK_MIN_ERRORS * 3, STEP / 2);
     times.forEach((at, i) => {
       // eh-8 is the cheap model that serves; the rest 402.
       const model = ehModels[i % (ehModels.length - 1)]!;
@@ -180,15 +180,15 @@ describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
   });
 
   it('a success resets the streak', () => {
-    const times = spread(KEY_CREDIT_STREAK_MIN_ERRORS * 2 - 1);
-    fail402('electronhub', ehModels, keyA, times.slice(0, KEY_CREDIT_STREAK_MIN_ERRORS - 1));
+    const times = spread(KEY_STREAK_MIN_ERRORS * 2 - 1);
+    fail402('electronhub', ehModels, keyA, times.slice(0, KEY_STREAK_MIN_ERRORS - 1));
     recordUpstreamSuccess(routeFor('electronhub', ehModels.at(-1)!, keyA), 10, newFallbackState());
     clearCooldownsForKey(keyA);
 
     // Four more after the success: below the threshold again.
-    const after = times.slice(KEY_CREDIT_STREAK_MIN_ERRORS - 1, KEY_CREDIT_STREAK_MIN_ERRORS * 2 - 2);
+    const after = times.slice(KEY_STREAK_MIN_ERRORS - 1, KEY_STREAK_MIN_ERRORS * 2 - 2);
     fail402('electronhub', ehModels, keyA, after);
-    expect(benchedModels('electronhub', keyA)).toHaveLength(KEY_CREDIT_STREAK_MIN_ERRORS - 1);
+    expect(benchedModels('electronhub', keyA)).toHaveLength(KEY_STREAK_MIN_ERRORS - 1);
 
     // The fifth since the success escalates.
     recordRetryableFailure(routeFor('electronhub', ehModels[6]!, keyA), EMPTY_402(), newFallbackState(), times.at(-1)!);
@@ -206,25 +206,25 @@ describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
 
   it('402s on fewer than three distinct models do not escalate', () => {
     const two = ehModels.slice(0, 2);
-    fail402('electronhub', two, keyA, spread(KEY_CREDIT_STREAK_MIN_ERRORS + 2));
+    fail402('electronhub', two, keyA, spread(KEY_STREAK_MIN_ERRORS + 2));
     expect(benchedModels('electronhub', keyA)).toEqual(allIds(two));
   });
 
   it('402s older than the window drop out of the streak', () => {
-    const step = Math.ceil(KEY_CREDIT_STREAK_WINDOW_MS / 2);
-    fail402('electronhub', ehModels, keyA, spread(KEY_CREDIT_STREAK_MIN_ERRORS + 1, step));
+    const step = Math.ceil(KEY_STREAK_WINDOW_MS / 2);
+    fail402('electronhub', ehModels, keyA, spread(KEY_STREAK_MIN_ERRORS + 1, step));
     expect(isOnCooldown('electronhub', ehModels.at(-1)!.model_id, keyA)).toBe(false);
   });
 
   it('tier 403s do not count toward the wallet streak', () => {
-    spread(KEY_CREDIT_STREAK_MIN_ERRORS + 1).forEach((at, i) => {
+    spread(KEY_STREAK_MIN_ERRORS + 1).forEach((at, i) => {
       recordRetryableFailure(routeFor('electronhub', ehModels[i]!, keyA), TIER_403(), newFallbackState(), at);
     });
     expect(isOnCooldown('electronhub', ehModels.at(-1)!.model_id, keyA)).toBe(false);
   });
 
   it('the Router pressure "Clear all" drops pending streaks', () => {
-    const times = spread(KEY_CREDIT_STREAK_MIN_ERRORS);
+    const times = spread(KEY_STREAK_MIN_ERRORS);
     fail402('electronhub', ehModels, keyA, times.slice(0, -1));
     clearModelFailureWindows();
     recordRetryableFailure(routeFor('electronhub', ehModels[5]!, keyA), EMPTY_402(), newFallbackState(), times.at(-1)!);
@@ -234,7 +234,7 @@ describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
   it('a custom key benches the endpoint models it shares with a sibling key', () => {
     // Models belong to the owner key; the sibling key on the same base_url
     // routes them too (#619), so its bench must cover them.
-    fail402('custom', customModels, customSibling, spread(KEY_CREDIT_STREAK_MIN_ERRORS));
+    fail402('custom', customModels, customSibling, spread(KEY_STREAK_MIN_ERRORS));
     expect(benchedModels('custom', customSibling)).toEqual(allIds(customModels));
     expect(benchedModels('custom', customOwner)).toEqual([]);
   });

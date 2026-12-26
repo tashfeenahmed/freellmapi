@@ -13,6 +13,8 @@ import {
   canUseProviderMinute,
   canUseProviderTokens,
   canUseKeyConcurrency,
+  queueForKeyConcurrency,
+  type KeySlotWait,
   acquireLease,
   releaseLease,
   getSoonestCooldownExpiry,
@@ -30,14 +32,14 @@ import {
   observedSpeedRank, TIMEOUT_LATENCY_CAP_MS,
   type HeadroomThresholds,
 } from './scoring.js';
-import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure } from '../lib/error-classify.js';
+import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure, isKeyScopedFailure, isContextTooLargeError } from '../lib/error-classify.js';
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
 import { applyModelWeightOverride, getModelWeightOverrides } from './model-weight-overrides.js';
 import { modelsWithOverriddenField, retiredUpstreamSwitchedOffSql } from './model-state.js';
 import { parseBudget } from '../lib/budget.js';
 import { platformDropsResponseFormat } from '../lib/sampling-params.js';
-import { passesContextWindowFloor } from '../lib/min-context-window.js';
+import { minContextWindowFloor, passesContextWindowFloor } from '../lib/min-context-window.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from './model-groups.js';
 import { getActiveProfileId } from './profile-models.js';
 import { getClientContext } from '../lib/client-context.js';
@@ -49,6 +51,7 @@ import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getKeyQuotaHeadroom, inferQuotaPoolKey } from './provider-quota.js';
 import type { BaseProvider } from '../providers/base.js';
 import type { Platform } from '@freellmapi/shared/types.js';
+import { effectiveGoogleTarget } from '../lib/google-aliases.js';
 import type { Db } from '../db/types.js';
 
 class RouteError extends Error {
@@ -135,6 +138,8 @@ export function formatPausedKeysMessage(
 }
 
 const EXHAUSTION_ADVICE = 'Add more API keys or wait for rate limits to reset.';
+/** Waiting does not help here (#2596). */
+const NO_KEY_ADVICE = 'Turn on or add an API key for it on the Keys page.';
 
 // Roll the per-model diagnostics (see RouteError.diagnostics) up into a short,
 // client-safe summary so an exhausted caller learns WHY the pool was empty
@@ -170,7 +175,7 @@ export function summarizeExhaustion(
     else if (l.includes('no tool-calling support')) bump('model lacks tool-calling');
     else if (l.includes('drops response_format')) bump('platform cannot honor response_format');
     else if (/ruled out|already-failed/.test(l)) bump('failed earlier this request');
-    else if (/cooldown|rpm|rpd|tpm|tpd|provider-daily-cap/.test(l)) bump('rate-limited or on cooldown');
+    else if (/cooldown|rpm|rpd|tpm|tpd|provider-daily-(?:token-)?cap|provider-minute-cap/.test(l)) bump('rate-limited or on cooldown');
     else bump('unavailable');
   }
   // Most actionable buckets first.
@@ -187,7 +192,8 @@ export function summarizeExhaustion(
   ];
   const parts = order.filter(b => counts[b]).map(b => `${counts[b]} ${b}`);
   const total = diag.length;
-  return `All models exhausted: ${total} route${total === 1 ? '' : 's'} checked (${parts.join(', ')}). ${EXHAUSTION_ADVICE}${etaSuffix}${keylessSuffix}`;
+  const advice = counts['no usable key configured'] === total ? NO_KEY_ADVICE : EXHAUSTION_ADVICE;
+  return `All models exhausted: ${total} route${total === 1 ? '' : 's'} checked (${parts.join(', ')}). ${advice}${etaSuffix}${keylessSuffix}`;
 }
 
 interface KeyRow {
@@ -308,6 +314,18 @@ export interface RouteResult {
    * rather than destroy the error being propagated.
    */
   release?: () => void;
+  /**
+   * Present only when `maxConcurrencyPerKey` is set and this key was already at that cap
+   * when the route was selected: call it to take this request's turn in the key's queue,
+   * passing the time the request has left. Resolves true once a slot is the route's (the
+   * dispatch may proceed) and false when the wait ran out, in which case the attempt must
+   * not dispatch — treat it as a retryable failure and try the next candidate.
+   *
+   * Deferred rather than started at selection because routing is synchronous: a candidate
+   * that loses the key walk must be able to disappear without a promise left hanging, and
+   * the deadline that bounds the wait belongs to the fallback loop, not to the router.
+   */
+  waitForSlot?: KeySlotWait;
 }
 
 // ── Routing token estimate: cap the reserved OUTPUT, not the full max_tokens ──
@@ -595,10 +613,17 @@ export function setProviderMomentAttribution(enabled: boolean): void {
 //                       failure window unconditionally (#2271), and the stats
 //                       cache keeps them out of the MODEL's reliability while
 //                       still counting them against the key.
+//   'request_size'    — the request was too big for the model
+//                       (context_too_large, a byte cap; #2520). The model
+//                       never read the prompt, so the stats cache keeps
+//                       these out of the model's AND the key's reliability.
+//                       The context gate already routes later requests of
+//                       that size elsewhere.
 //   'provider_moment' — only with the #1347 switch on.
 //   null              — everything else.
 export function failureAttributionFor(err: any): string | null {
   if (isKeyScopedFailure(err)) return 'key_scoped';
+  if (isContextTooLargeError(err)) return 'request_size';
   if (!isProviderMomentAttributionEnabled()) return null;
   return isProviderMomentFailure(err) ? 'provider_moment' : null;
 }
@@ -1006,6 +1031,7 @@ export function refreshStatsCache(db: Db, force = false): void {
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
       SUM(CASE WHEN status <> 'success' AND failure_attribution = 'key_scoped' THEN 1 ELSE 0 END) AS key_scoped,
+      SUM(CASE WHEN status <> 'success' AND failure_attribution = 'request_size' THEN 1 ELSE 0 END) AS request_size,
       SUM(CASE WHEN status = 'success' THEN output_tokens ELSE 0 END) AS succ_out,
       SUM(CASE WHEN status = 'success' THEN latency_ms ELSE 0 END) AS succ_lat,
       SUM(CASE WHEN status = 'success' AND ttfb_ms IS NOT NULL THEN ttfb_ms ELSE 0 END) AS succ_ttfb_sum,
@@ -1017,7 +1043,7 @@ export function refreshStatsCache(db: Db, force = false): void {
     GROUP BY platform, model_id, key_id, age_days
   `).all(since) as Array<{
     platform: string; model_id: string; key_id: number | null; age_days: number; total: number; successes: number;
-    key_scoped: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
+    key_scoped: number; request_size: number; succ_out: number; succ_lat: number; succ_ttfb_sum: number; succ_ttfb_cnt: number;
     timeouts: number; timeout_lat: number;
   }>;
 
@@ -1033,10 +1059,12 @@ export function refreshStatsCache(db: Db, force = false): void {
   interface Acc { wSucc: number; wFail: number; wOut: number; wLat: number; wTtfbSum: number; wTtfbCnt: number; wTimeouts: number }
   const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
   // keyLevel: the per-key aggregate also counts key-scoped failures; the
-  // per-model one does not (they say nothing about the model).
+  // per-model one does not (they say nothing about the model). Size
+  // rejections (#2520) count in neither: they say nothing about the model or
+  // the key, only that the request was too big.
   const addBucket = (a: Acc, w: number, b: (typeof buckets)[number], keyLevel: boolean): void => {
     a.wSucc += w * b.successes;
-    a.wFail += w * (b.total - b.successes - (keyLevel ? 0 : b.key_scoped));
+    a.wFail += w * (b.total - b.successes - b.request_size - (keyLevel ? 0 : b.key_scoped));
     a.wOut += w * b.succ_out;
     a.wLat += w * (b.succ_lat + b.timeout_lat);
     a.wTtfbSum += w * (b.succ_ttfb_sum + b.timeout_lat);
@@ -1209,12 +1237,12 @@ interface ScoredEntry {
 // capacity. `monthlyUsedTokens` is already summed across all keys, so budget
 // must scale to match or the headroom guardrail damps a multi-key model to the
 // floor after just one account's worth of tokens.
-function usableKeyCountsByPlatform(db: Db): Map<string, number> {
+function usableKeyCountsByPlatform(db: Db, fresh = false): Map<string, number> {
   // Per-request GROUP BY on api_keys; only changes on key writes. Real-time
   // correctness is backed by selectKeyForModel's live per-key checks — a stale
   // count can at worst walk one extra candidate, never route to a dead key.
   // ponytail: 5s TTL instead of write-point invalidation; per-write hooks if that ever matters.
-  if (cachesEnabled() && keyCountsCache && keyCountsCache.db === db && Date.now() - keyCountsCache.at < KEY_COUNTS_TTL_MS) {
+  if (!fresh && cachesEnabled() && keyCountsCache && keyCountsCache.db === db && Date.now() - keyCountsCache.at < KEY_COUNTS_TTL_MS) {
     return keyCountsCache.map;
   }
   const rows = db.prepare(
@@ -1725,7 +1753,69 @@ function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): 
   return plain;
 }
 
-function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[]): RouteResult | null {
+/**
+ * In a request's skipKeys: this request may not queue for a busy key (again).
+ * Set once its wait has run out, and by callers that dispatch a route without
+ * running its `waitForSlot`.
+ */
+export const NO_KEY_QUEUE = 'no-key-queue';
+
+/**
+ * What one pass over the models reads for every model, read once. The walk is
+ * synchronous, so nothing else can change these rows while it runs, and the
+ * next request reads them again: no staleness, and no four queries per model
+ * (0.5 s of blocked event loop on a 7,000-model chain, #2600).
+ */
+interface WalkReads {
+  floor?: number | null;
+  platformKeys: Map<string, KeyRow[]>;
+  endpointKeys: Map<number, Set<number>>;
+}
+let walkReads: WalkReads | null = null;
+
+/** Run a synchronous pass over many models with one shared set of reads. */
+export function withWalkReads<T>(pass: () => T): T {
+  if (walkReads) return pass();
+  walkReads = { platformKeys: new Map(), endpointKeys: new Map() };
+  try {
+    return pass();
+  } finally {
+    walkReads = null;
+  }
+}
+
+function contextWindowFloor(): number | null {
+  if (!walkReads) return minContextWindowFloor();
+  if (walkReads.floor === undefined) walkReads.floor = minContextWindowFloor();
+  return walkReads.floor;
+}
+
+function usableKeysForPlatform(db: Db, platform: string): KeyRow[] {
+  let keys = walkReads?.platformKeys.get(platform);
+  if (!keys) {
+    keys = db.prepare(
+      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
+    ).all(platform) as KeyRow[];
+    walkReads?.platformKeys.set(platform, keys);
+  }
+  return keys;
+}
+
+function endpointKeyIdsFor(db: Db, keyId: number): Set<number> {
+  let ids = walkReads?.endpointKeys.get(keyId);
+  if (!ids) {
+    ids = customEndpointKeyIds(db, keyId);
+    walkReads?.endpointKeys.set(keyId, ids);
+  }
+  return ids;
+}
+
+/** `atCap` collects this model when a key is free in every way except its
+ *  concurrency cap; `queue` takes such a key anyway, with a wait attached. */
+function selectKeyForModel(
+  entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[],
+  { atCap, queue = false }: { atCap?: Set<ChainRow>; queue?: boolean } = {},
+): RouteResult | null {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
 
@@ -1743,12 +1833,23 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     return null;
   }
 
-  const allKeys = db.prepare(
-    "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(entry.platform) as KeyRow[];
+  let allKeys = usableKeysForPlatform(db, entry.platform);
   if (allKeys.length === 0) {
     diag?.push(`${label}: no enabled+healthy key for platform`);
     return null;
+  }
+
+  // A custom model belongs to exactly one endpoint (#212), but an endpoint can
+  // hold several credentials — so the pool is every key on the same base_url,
+  // rotated like any other platform's keys (#619). Legacy rows (key_id NULL)
+  // keep the old any-key match.
+  if (entry.platform === 'custom' && entry.key_id != null) {
+    const endpointKeyIds = endpointKeyIdsFor(db, entry.key_id);
+    allKeys = allKeys.filter(k => endpointKeyIds.has(k.id));
+    if (allKeys.length === 0) {
+      diag?.push(`${label}: no enabled+healthy key for its endpoint`);
+      return null;
+    }
   }
 
   // Scoped keys (#657) are dropped before the walk: a key whose model scope
@@ -1801,75 +1902,40 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     }
   }
 
-  // A custom model belongs to exactly one endpoint (#212), but an endpoint can
-  // hold several credentials — so the pool is every key on the same base_url,
-  // rotated like any other platform's keys (#619). Legacy rows (key_id NULL)
-  // keep the old any-key match.
-  const endpointKeyIds = entry.platform === 'custom' && entry.key_id != null
-    ? customEndpointKeyIds(db, entry.key_id)
-    : null;
-
-  for (let attempt = 0; attempt < keys.length; attempt++) {
-    const key = ranked ? ranked[attempt] : keys[idx % keys.length];
-    idx++;
-
-    if (endpointKeyIds && !endpointKeyIds.has(key.id)) { note('custom-key-mismatch'); continue; }
-
-    const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
-    if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
-
-    if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
-      // APINex's required website visit is not a spent token or RPM budget.
-      // Preserve this reason in zero-attempt routing diagnostics so DSH can
-      // show actionable instructions even after the initial 402 was benched.
-      const checkin = entry.platform === 'apinex' && getCooldownSource(entry.platform, entry.model_id, key.id) === 'checkin';
-      note(checkin ? 'checkin-required' : 'cooldown');
-      continue;
-    }
-    if (!canUseProvider(entry.platform, key.id)) { note('provider-daily-cap'); continue; }
-    // Account-wide per-minute budget, checked before the per-model gates: a model
-    // with a NULL rpm_limit would otherwise sail past them and spend a budget its
-    // siblings share.
-    if (!canUseProviderMinute(entry.platform, key.id)) { note('provider-minute-cap'); continue; }
-    // Skip a key that already has its allowed requests in the air. Without this,
-    // parallel streams all pick the same key and 429 each other on providers that
-    // meter concurrency per credential.
-    if (!canUseKeyConcurrency(entry.platform, key.id)) { note('key-concurrency'); continue; }
-    if (!canMakeRequest(entry.platform, entry.model_id, key.id, limits)) { note('rpm/rpd-limit'); continue; }
-    if (!canUseTokens(entry.platform, entry.model_id, key.id, estimatedTokens, limits)) { note('tpm/tpd-limit'); continue; }
-    if (!canUseProviderTokens(entry.platform, key.id, entry.model_id, estimatedTokens)) { note('provider-daily-token-cap'); continue; }
-    // Monthly budget (#1158): a key whose request/token caps are spent for the
-    // current UTC month is not a candidate — same skip semantics as the daily
-    // gates above. The Retry-After (next-month boundary) surfaces through the
-    // fallback exhaustion path rather than blocking here.
-    if (!checkMonthlyBudget(key.id, estimatedTokens).allowed) { note('monthly-budget-cap'); continue; }
-
+  /**
+   * Builds the route for a key that has cleared every gate. The concurrency decision is
+   * made here, once: the lease takes a slot when the key has room, and otherwise the route
+   * comes back carrying a queue wait the fallback loop runs with its remaining time.
+   */
+  const claimKey = (key: KeyRow): RouteResult | null => {
     let decryptedKey: string;
     try {
       decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
     } catch {
       db.prepare("UPDATE api_keys SET status = 'error', last_checked_at = datetime('now') WHERE id = ?")
         .run(key.id);
+      walkReads?.platformKeys.delete(entry.platform);
       note('decrypt-error');
-      continue;
+      return null;
     }
     // Workers AI's free neurons are per ACCOUNT, and on Workers Paid nothing
     // upstream says when they are gone: Cloudflare bills instead. Skip a key
     // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
-    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); continue; }
+    if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); return null; }
 
     const resolvedProvider = entry.platform === 'custom'
       ? resolveProvider('custom', key.base_url)
       : provider;
-    if (!resolvedProvider) { note('no-resolved-provider'); continue; }
+    if (!resolvedProvider) { note('no-resolved-provider'); return null; }
 
     roundRobinIndex.set(rrKey, idx);
     // Taken only once the key has cleared every gate and is definitely being
     // returned, so a rejected candidate never consumes concurrency budget.
     const proxyUrl = decryptProxyUrl(key);
     const budget = reserveMonthlyBudget(key.id, estimatedTokens);
-    if (!budget.allowed) { note('monthly-budget-cap'); continue; }
+    if (!budget.allowed) { note('monthly-budget-cap'); return null; }
     const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
+
     return {
       provider: resolvedProvider,
       modelId: entry.model_id,
@@ -1887,7 +1953,50 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
       rpdLimit: limits.rpd,
       tpdLimit: limits.tpd,
       release: () => { releaseLease(leaseId); budget.release(); },
+      waitForSlot: queueForKeyConcurrency(leaseId, entry.platform, key.id),
     };
+  };
+
+  for (let attempt = 0; attempt < keys.length; attempt++) {
+    const key = ranked ? ranked[attempt] : keys[idx % keys.length];
+    idx++;
+
+    const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
+    if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
+
+    if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
+      // APINex's required website visit is not a spent token or RPM budget.
+      // Preserve this reason in zero-attempt routing diagnostics so DSH can
+      // show actionable instructions even after the initial 402 was benched.
+      const checkin = entry.platform === 'apinex' && getCooldownSource(entry.platform, entry.model_id, key.id) === 'checkin';
+      note(checkin ? 'checkin-required' : 'cooldown');
+      continue;
+    }
+    if (!canUseProvider(entry.platform, key.id)) { note('provider-daily-cap'); continue; }
+    // Account-wide per-minute budget, checked before the per-model gates: a model
+    // with a NULL rpm_limit would otherwise sail past them and spend a budget its
+    // siblings share.
+    if (!canUseProviderMinute(entry.platform, key.id)) { note('provider-minute-cap'); continue; }
+    if (!canMakeRequest(entry.platform, entry.model_id, key.id, limits)) { note('rpm/rpd-limit'); continue; }
+    if (!canUseTokens(entry.platform, entry.model_id, key.id, estimatedTokens, limits)) { note('tpm/tpd-limit'); continue; }
+    if (!canUseProviderTokens(entry.platform, key.id, entry.model_id, estimatedTokens)) { note('provider-daily-token-cap'); continue; }
+    // Monthly budget (#1158): a key whose request/token caps are spent for the
+    // current UTC month is not a candidate — same skip semantics as the daily
+    // gates above. The Retry-After (next-month boundary) surfaces through the
+    // fallback exhaustion path rather than blocking here.
+    if (!checkMonthlyBudget(key.id, estimatedTokens).allowed) { note('monthly-budget-cap'); continue; }
+    // Skip a key that already has its allowed requests in the air. Without this,
+    // parallel streams all pick the same key and 429 each other on providers that meter
+    // concurrency per credential. Checked last, so a key reported at its cap has passed
+    // every other gate and is worth waiting for when nothing in the pool is free (#2401).
+    if (!queue && !canUseKeyConcurrency(entry.platform, key.id)) {
+      note('key-concurrency');
+      atCap?.add(entry);
+      continue;
+    }
+
+    const route = claimKey(key);
+    if (route) return route;
   }
 
   // No usable key for this model. Advance the round-robin index anyway so we
@@ -1926,14 +2035,12 @@ export function hasOtherUsableKey(modelDbId: number, excludingKeyId: number, ski
   if (!m) return false;
 
   const limits = { rpm: m.rpm_limit, rpd: m.rpd_limit, tpm: m.tpm_limit, tpd: m.tpd_limit };
-  const keys = db.prepare(
-    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(m.platform) as { id: number; model_scope_json: string | null }[];
+  const keys = usableKeysForPlatform(db, m.platform);
 
   // Keys of the model's own custom endpoint (#212, #619); a key belonging to a
   // DIFFERENT endpoint cannot serve it, so it doesn't count as an alternative.
   const endpointKeyIds = m.platform === 'custom' && m.key_id != null
-    ? customEndpointKeyIds(db, m.key_id)
+    ? endpointKeyIdsFor(db, m.key_id)
     : null;
 
   for (const k of keys) {
@@ -1988,12 +2095,10 @@ export function routableKeyIdsForModel(modelDbId: number): number[] {
     .get(modelDbId) as { platform: string; model_id: string; key_id: number | null } | undefined;
   if (!m) return [];
 
-  const keys = db.prepare(
-    "SELECT id, model_scope_json FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all(m.platform) as { id: number; model_scope_json: string | null }[];
+  const keys = usableKeysForPlatform(db, m.platform);
 
   const endpointKeyIds = m.platform === 'custom' && m.key_id != null
-    ? customEndpointKeyIds(db, m.key_id)
+    ? endpointKeyIdsFor(db, m.key_id)
     : null;
 
   return keys
@@ -2042,7 +2147,7 @@ export const CONTEXT_WINDOW_SAFETY_FACTOR = 1.25;
  * The operator's min-context-window floor applies here too: the fallback tier
  * must not reintroduce a model the floor excluded from the main chain. */
 export function fitsContextWindowStrict(contextWindow: number | null | undefined, estimatedTokens: number): boolean {
-  if (!passesContextWindowFloor(contextWindow)) return false;
+  if (!passesContextWindowFloor(contextWindow, contextWindowFloor())) return false;
   return contextWindow == null || estimatedTokens <= contextWindow;
 }
 
@@ -2054,7 +2159,7 @@ export function fitsContextWindowStrict(contextWindow: number | null | undefined
  * below the configured preset is excluded from every chain, while an unknown
  * window (null) always passes. */
 export function fitsContextWindow(_platform: string, contextWindow: number | null | undefined, estimatedTokens: number, exactOutputReserve = 0): boolean {
-  if (!passesContextWindowFloor(contextWindow)) return false;
+  if (!passesContextWindowFloor(contextWindow, contextWindowFloor())) return false;
   if (contextWindow == null) return true;
   // Raw advertised comparison first — the margin can only shrink eligibility.
   if (estimatedTokens > contextWindow) return false;
@@ -2447,7 +2552,11 @@ export function resolveFusionCandidate(
  *   global one. Set by the `auto:<axis>` aliases (ResolvedChain.strategyOverride,
  *   #1628); leave unset everywhere else.
  */
-export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
+export function routeRequest(...args: Parameters<typeof walkChain>): RouteResult {
+  return withWalkReads(() => walkChain(...args));
+}
+
+function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredModelDbId?: number, requireVision = false, requireTools = false, skipModels?: Set<number>, prefetchedChain?: ChainRow[], requireStructured = false, skipPlatforms?: Set<string>, exactOutputReserve = 0, task?: 'code' | 'chat', strategyOverride?: PresetStrategy, explicitModel?: string | null): RouteResult {
   const db = getDb();
 
   const rawChain = prefetchedChain ?? getActiveChain(db);
@@ -2564,14 +2673,20 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   // An explicit pin is exempt: the client named that model, so it still gets
   // walked and still reports "no enabled+healthy key for platform" against its
   // own label rather than vanishing into an aggregate.
-  const keyCounts = usableKeyCountsByPlatform(db);
+  let keyCounts = usableKeyCountsByPlatform(db);
   const isRoutable = (e: ChainRow) =>
     e.model_db_id === preferredModelDbId || (keyCounts.get(e.platform) ?? 0) > 0;
-  const routableChain = sortedChain.filter(isRoutable);
+  let routableChain = sortedChain.filter(isRoutable);
+  if (routableChain.length === 0 && sortedChain.length > 0) {
+    // Nothing can serve: look again without the cache, so that a key added a
+    // moment ago counts. The client does not retry the 400 that follows.
+    keyCounts = usableKeyCountsByPlatform(db, true);
+    routableChain = sortedChain.filter(isRoutable);
+  }
   const keylessSkipped = sortedChain.length - routableChain.length;
   // One aggregate line, not one per model: the platforms stay visible to anyone
   // reading RouteError.diagnostics (and keep routingExhaustionBody classifying a
-  // fully-unconfigured pool as 503 config, not a 429 rate limit), without N
+  // fully-unconfigured pool as config, not a 429 rate limit), without N
   // near-identical rows drowning the request's real reasons.
   const keylessLine = keylessSkipped > 0
     ? `${keylessSkipped} model(s) skipped: no enabled+healthy key for platform (${
@@ -2610,6 +2725,26 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
   }
   servingChain.push(...marginDeferred, ...toolDeferred);
 
+  // Track effective Google targets already ruled out this request (#2622):
+  // when Google transparently redirects one Gemini ID to another (e.g.
+  // gemini-3.5-flash -> gemini-3.6-flash), ruling out either ID should also
+  // skip its alias during automatic fallback so we advance to a genuinely
+  // distinct model. Explicit pins (preferredModelDbId) stay untouched.
+  const skippedGoogleTargets = new Set<string>();
+  if (skipModels && skipModels.size > 0) {
+    for (const row of rawChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+    for (const row of servingChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+  }
+
+  const atCap = new Set<ChainRow>();
   for (const entry of servingChain) {
     const label = `${entry.platform}/${entry.model_id}`;
     // Models the caller has ruled out for this request — e.g. a 404
@@ -2617,6 +2752,15 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
     // model again on a different key would just burn another attempt on the
     // same dead route (PR #111, credits @barbotkonv).
     if (skipModels?.has(entry.model_db_id)) { diag.push(`${label}: ruled out earlier this request`); continue; }
+
+    // Deduplicate Google redirected alias pairs during automatic fallback (#2622).
+    if (entry.model_db_id !== preferredModelDbId && skippedGoogleTargets.size > 0) {
+      const target = effectiveGoogleTarget(entry.platform, entry.model_id);
+      if (target && skippedGoogleTargets.has(target)) {
+        diag.push(`${label}: shares Google target ${target} with ruled-out route`);
+        continue;
+      }
+    }
 
     // Platforms the caller has ruled out wholesale (#788): a provider-level
     // failure this request — a 5xx, a timeout, a dead socket — is about the
@@ -2676,8 +2820,18 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
     // first usable key's RouteResult, or null when the model has no key that
     // can serve right now — in which case we fall through to the next model in
     // the sorted chain for THIS request (no explicit penalty needed).
-    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag);
+    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap });
     if (route) return route;
+  }
+
+  // Nothing is free, but some keys are only busy (#2401): wait for one instead of
+  // failing. Only now, after the whole chain: a request must never wait for a busy
+  // key while another model could answer it at once.
+  if (!skipKeys?.has(NO_KEY_QUEUE)) {
+    for (const entry of atCap) {
+      const route = selectKeyForModel(entry, estimatedTokens, skipKeys, undefined, { queue: true });
+      if (route) return route;
+    }
   }
 
   // The aggregate keyless line rides in diagnostics but NOT in the summary's

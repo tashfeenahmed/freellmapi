@@ -8,11 +8,12 @@ const INFERENCE_PATH_PREFIXES = ['/v1', '/v1beta', '/mcp'];
 
 export function errorHandler(err: Error, req: Request, res: Response, next: NextFunction) {
   const isProduction = (process.env.NODE_ENV ?? 'development') === 'production';
-  console.error('[Error]', isProduction ? err : err.message);
+  const status = (err as any).status ?? 500;
+  // A refused request is not a server fault, and the error of a body that is not
+  // valid JSON carries that whole body: the user's prompt must not reach the log.
+  console.error('[Error]', isProduction && status >= 500 ? err : err.message);
 
   if (res.headersSent) return next(err);
-
-  const status = (err as any).status ?? 500;
 
   // body-parser rejects bodies over the configured limit with its own error
   // shape ('PayloadTooLargeError', type 'entity.too.large'). Agents reading

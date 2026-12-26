@@ -74,6 +74,7 @@
     "reauthProxyTitle": "پراکسی بدلنے کے لیے اپنا پاس ورڈ درج کریں"
   },
   "common": {
+    "add": "شامل کریں",
     "save": "محفوظ کریں۔",
     "saving": "محفوظ ہو رہا ہے…",
     "cancel": "منسوخ کریں۔",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "صرف وہ ماڈلز دکھائیں جو ابھی چل سکتے ہیں",
     "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔",
+    "providerModels": "ہر فراہم کنندہ کے ماڈل الگ الگ دکھائیں",
+    "providerModelsHelp": "ماڈل کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، groq:llama-3.3-70b جیسے نام بھی دیکھتی ہیں۔ صرف اسی فراہم کنندہ کو استعمال کرنے کے لیے ایسا نام منتخب کریں۔ عام نام فہرست میں رہتے ہیں۔",
     "keepPartialAnswers": "ادھورے جواب رکھیں",
     "keepPartialAnswersHelp": "اگر کوئی فراہم کنندہ اسٹریم ہونے والے چیٹ جواب کے دوران ناکام ہو جائے تو جواب غلطی کے بجائے اب تک کے متن پر ختم ہوتا ہے۔ صرف /v1/chat/completions کے لیے۔",
     "updateNowSlow": "معمول سے زیادہ وقت لگ رہا ہے۔ مکمل ہونے پر صفحہ دوبارہ لوڈ ہوگا۔"
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 منٹ",
     "cooldownCeiling1h": "1 گھنٹہ",
     "cooldownCeiling6h": "6 گھنٹے",
+    "maxConcurrencyPerKey": "فی کلید ایک ساتھ زیادہ سے زیادہ درخواستیں",
+    "maxConcurrencyPerKeyHint": "ایک کلید ایک ساتھ کتنی درخواستیں چلا سکتی ہے۔ کلید مصروف ہو تو کوئی دوسرا فارغ ماڈل جواب دیتا ہے۔ کوئی فارغ نہ ہو تو درخواست 30 سیکنڈ تک انتظار کرتی ہے۔",
+    "maxConcurrencyPerKeyDefault": "ڈیفالٹ",
+    "maxConcurrencyPerKeyUnlimited": "لامحدود",
+    "maxConcurrencyPerKeyAdd": "ایک فراہم کنندہ کی حد مقرر کریں",
     "moreOptions": "مزید اختیارات",
     "peakActive": "(مصروف اوقات)",
     "peakActiveHint": "مصروف اوقات کی ایڈجسٹمنٹ ابھی فعال ہے، اس لیے یہ پری سیٹ کے اپنے وزن نہیں ہیں: رفتار کے وزن کا 60% اعتماد پر منتقل ہو چکا ہے۔",
@@ -474,6 +482,8 @@
     "anthropicSave": "نقشہ سازی کو محفوظ کریں۔",
     "anthropicSaved": "محفوظ کیا گیا۔",
     "anthropicNote": "Anthropic کلائنٹ اپنے بلٹ ان Claude ماڈل کے نام رکھتے ہیں۔ اوپر کی نقشہ سازی یہ فیصلہ کرتی ہے کہ ہر ایک آپ کے تالاب میں کیسے جاتا ہے۔",
+    "anthropicRefuse": "بغیر ماڈل والے Claude نام مسترد کریں",
+    "anthropicRefuseHint": "جب اوپر کوئی فیملی آٹو پر ہو تو کسی دوسرے ماڈل کے جواب کے بجائے خرابی واپس کریں۔",
     "familyDefault": "طے شدہ",
     "familyOpus": "اوپس",
     "familySonnet": "سانیٹ",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API کلید درکار ہے۔",
     "claudeAliases": "Claude Code ڈسکوری عرفی نام",
     "claudeAliasesHint": "claude/<model> عرفی نام ظاہر کریں تاکہ گیٹ وے ماڈل منتخب کنندہ کیٹلاگ کی فہرست دکھا سکے۔",
+    "allowedWebsitesTitle": "اجازت یافتہ ویب سائٹس",
+    "allowedWebsitesDesc": "یہ ویب سائٹس براؤزر سے اس سرور کو کال کر سکتی ہیں۔ انہیں پھر بھی آپ کی API کلید چاہیے۔",
+    "requestLimitTitle": "درخواست کی حد",
+    "requestLimitDesc": "ایک IP پتے سے فی منٹ درخواستیں۔ 0 کا مطلب کوئی حد نہیں۔",
     "mcpServer": "MCP سرور",
     "mcpServerHint": "ایجنٹ کلائنٹس کے لیے /mcp اینڈ پوائنٹ کھولتا ہے۔ نئی تنصیبات میں یہ بند رہتا ہے۔",
     "urlTokensTitle": "قابلِ منسوخ URL ٹوکنز",
@@ -777,6 +791,8 @@
     "testThrottled": "دوبارہ ٹیسٹ کرنے سے پہلے براہ کرم {seconds} سیکنڈ انتظار کریں۔",
     "noModelsForProvider": "اس فراہم کنندہ کے لیے کوئی ماڈل ترتیب نہیں دیا گیا ہے۔",
     "testModels": "ماڈلز کی جانچ کریں",
+    "dailyRequestCapLabel": "روزانہ درخواستوں کی حد",
+    "dailyTokenCapLabel": "روزانہ ٹوکن کی حد",
     "monthlyRequestCapLabel": "ماہانہ درخواستوں کی حد",
     "monthlyTokenCapLabel": "ماہانہ ٹوکن کی حد",
     "capUnlimitedPlaceholder": "لامحدود",
@@ -1180,8 +1196,10 @@
     "activating": "فعال ہو رہا ہے…",
     "keyHint": "آپ کی کلید آپ کی خریداری کے ای میل میں اور چیک آؤٹ کے بعد کے صفحہ پر ہے۔ اسے کھو دیا؟",
     "recoverKey": "ویب سائٹ پر اسے بازیافت کریں۔",
-    "upsellTitle": "$19 ایک سال میں لائیو ہوں۔",
+    "upsellTitle": "FreeLLMAPI Premium: 19 ڈالر سالانہ",
     "upsellDescription": "30 دن بعد کے بجائے، نئے مفت ماڈل جس وقت وہ موجود ہیں۔ ایک کلید، ہر آلہ۔ کسی بھی وقت منسوخ کریں؛ راؤٹر ہمیشہ کے لیے مفت رہتا ہے۔",
+    "aheadLabel": "لائیو فیڈ میں نئے ماڈل جو ابھی مفت کیٹلاگ میں نہیں ہیں",
+    "ownKeys": "درخواستیں اب بھی آپ کی اپنی فراہم کنندہ کلیدیں اور فراہم کنندگان کی مفت حدیں استعمال کرتی ہیں۔",
     "goPremium": "پریمیم جاؤ",
     "bundled": "بنڈل",
     "planGeneric": "پریمیم"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "کچھ غلط ہو گیا۔",
@@ -1323,7 +1342,9 @@
       "intro": "کوڈنگ ٹولز کو ایک ہی مفت ماڈل گیٹ وے سے جوڑیں، تیار کردہ اور بیک اپ محفوظ کنفیگریشن کے ساتھ۔",
       "all": "ایجنٹس",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ڈیسک ٹاپ ایپ بھی یہی ترتیبات استعمال کرتی ہے، اس لیے وہ بھی FreeLLMAPI پر چلی جائے گی۔ آپ اسے یہاں کسی بھی وقت واپس کر سکتے ہیں۔",
+      "undone": "آپ کی پچھلی ترتیبات واپس آ گئی ہیں۔ اگر {name} اور ChatGPT ڈیسک ٹاپ ایپ کھلی ہیں تو انہیں دوبارہ شروع کریں۔"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "درست کلیدیں: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time} تک رکا ہوا",
     "keyPaused": "مفت حدود کی وجہ سے رکا ہوا",
     "groupPaused": "{count} رکی ہوئی"
+  },
+  "agentLink": {
+    "title": "ایجنٹ منسلک کریں",
+    "body": "اس کمپیوٹر پر {client} آپ کا FreeLLMAPI راؤٹر استعمال کرنا چاہتا ہے۔",
+    "code": "دیکھ لیں کہ آپ کا ایجنٹ یہی کوڈ دکھا رہا ہے:",
+    "access": "منظوری دینے پر اسے آپ کی متحد API کلید ملے گی اور MCP سرور آن ہو جائے گا۔ یہ آپ کی فراہم کنندہ کلیدیں نہیں دیکھ سکتا۔",
+    "approve": "منظور کریں",
+    "deny": "مسترد کریں",
+    "approved": "منسلک ہو گیا۔ جاری رکھنے کے لیے اپنے ایجنٹ پر واپس جائیں۔",
+    "denied": "درخواست مسترد کر دی گئی۔ کچھ بھی شیئر نہیں ہوا۔",
+    "expired": "اس درخواست کی مدت ختم ہو چکی ہے یا یہ پہلے ہی استعمال ہو چکی ہے۔ اپنے ایجنٹ سے دوبارہ منسلک ہونے کو کہیں۔"
   }
 }

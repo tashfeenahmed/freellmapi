@@ -4,7 +4,7 @@
     "playground": "Ibi isereile",
     "keys": "Awọn bọtini",
     "analytics": "Atupale",
-    "premium": "Ere",
+    "premium": "Premium",
     "upgrade": "Igbesoke",
     "settings": "Eto",
     "signOut": "Wọlé jade",
@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Tẹ ọ̀rọ̀ aṣínà rẹ láti yí proxy padà"
   },
   "common": {
+    "add": "Fi kun",
     "save": "Fipamọ",
     "saving": "Nfipamọ…",
     "cancel": "Fagilee",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
     "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún.",
+    "providerModels": "Ṣe àkójọ àwọn módẹ́lì olùpèsè kọ̀ọ̀kan lọ́tọ̀ọ̀tọ̀",
+    "providerModelsHelp": "Àwọn áàpù tó ń gbé àkójọ módẹ́lì wá, bíi Open WebUI, tún máa ń rí orúkọ bíi groq:llama-3.3-70b. Yan ọ̀kan láti lo olùpèsè yẹn nìkan. Àwọn orúkọ àtilẹ̀wá ṣì wà nínú àkójọ náà.",
     "keepPartialAnswers": "Pa àwọn ìdáhùn àbọ̀ mọ́",
     "keepPartialAnswersHelp": "Tí olùpèsè bá kùnà nígbà tí ìdáhùn ìjíròrò ń ṣàn wọlé, ìdáhùn náà yóò parí pẹ̀lú ọ̀rọ̀ tó ti dé dípò àṣìṣe. Fún /v1/chat/completions nìkan.",
     "updateNowSlow": "Ó ń gba àkókò ju bí ó ti máa ń ṣe lọ. Ojú-ìwé yóò tún gbé nígbà tí ó bá parí."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "Ìṣẹ́jú 10",
     "cooldownCeiling1h": "Wákàtí 1",
     "cooldownCeiling6h": "Wákàtí 6",
+    "maxConcurrencyPerKey": "Ìbéèrè tó pọ̀ jù lẹ́ẹ̀kan náà fún kọ́kọ́rọ́ kọ̀ọ̀kan",
+    "maxConcurrencyPerKeyHint": "Iye ìbéèrè tí kọ́kọ́rọ́ kan lè ṣiṣẹ́ lé lórí lẹ́ẹ̀kan náà. Bí ọwọ́ kọ́kọ́rọ́ bá dí, àwòṣe mìíràn tó wà lófìfo yóò dáhùn. Bí kò bá sí èyí tó ṣófo, ìbéèrè yóò dúró fún ìṣẹ́jú àáyá 30 ó pọ̀ jù.",
+    "maxConcurrencyPerKeyDefault": "Àìyípadà",
+    "maxConcurrencyPerKeyUnlimited": "Kò ní òpín",
+    "maxConcurrencyPerKeyAdd": "Fi ààlà sí olùpèsè kan",
     "moreOptions": "Àwọn àṣàyàn síi",
     "peakActive": "(àkókò ìdààmú)",
     "peakActiveHint": "Àtúnṣe àkókò ìdààmú ń ṣiṣẹ́ nísinsìnyí, nítorí náà àwọn ìwọ̀n wọ̀nyí kìí ṣe ti ìṣàkóso fúnra rẹ̀: 60% ìwọ̀n ìyára ti kọjá sí ìgbẹ́kẹ̀lé.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Fi maapu pamọ",
     "anthropicSaved": "Ti fipamọ",
     "anthropicNote": "Awọn onibara Anthropic tọju awọn orukọ awoṣe Claude ti a ṣe sinu wọn; aworan agbaye ti o wa loke pinnu bi ọkọọkan ṣe n lọ sinu adagun-odo rẹ.",
+    "anthropicRefuse": "Kọ àwọn orúkọ Claude tí kò ní àwòṣe",
+    "anthropicRefuseHint": "Nígbà tí ẹbí kan lókè bá wà ní Aládàáṣe, dá àṣìṣe padà dípò ìdáhùn láti ọ̀dọ̀ àwòṣe mìíràn.",
     "familyDefault": "Aiyipada",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "A nilo bọtini API",
     "claudeAliases": "Awọn inagijẹ wiwa Claude Code",
     "claudeAliasesHint": "Fi awọn inagijẹ claude/<model> han ki oluyan awoṣe ẹnu-ọna le ṣe atokọ katalogu naa.",
+    "allowedWebsitesTitle": "Àwọn ojúlé wẹ́ẹ̀bù tí a gbà láàyè",
+    "allowedWebsitesDesc": "Àwọn ojúlé wẹ́ẹ̀bù yìí lè pe sáfà yìí láti aṣàwákiri. Wọ́n ṣì nílò kọ́kọ́rọ́ API rẹ.",
+    "requestLimitTitle": "Ààlà ìbéèrè",
+    "requestLimitDesc": "Iye ìbéèrè ní ìṣẹ́jú kan láti àdírẹ́sì IP kan. 0 túmọ̀ sí pé kò sí ààlà.",
     "mcpServer": "Olupin MCP",
     "mcpServerHint": "Ó ń ṣí ojú-òpin /mcp fún àwọn oníbàárà aṣojú. Àwọn fifi-sori tuntun máa ń bẹ̀rẹ̀ ní pípa.",
     "urlTokensTitle": "Awọn tokini URL ti a le fagile",
@@ -777,6 +791,8 @@
     "testThrottled": "Jọwọ duro fun iṣẹju-aaya {seconds} ki o to tun awoṣe yii ṣe idanwo.",
     "noModelsForProvider": "Ko si awọn awoṣe ti a tunto fun olupese yii.",
     "testModels": "Ṣàdánwò àwọn àwòṣe",
+    "dailyRequestCapLabel": "Òpín ìbéèrè ojoojúmọ́",
+    "dailyTokenCapLabel": "Òpín token ojoojúmọ́",
     "monthlyRequestCapLabel": "Òpín ìbéèrè oṣooṣù",
     "monthlyTokenCapLabel": "Òpín token oṣooṣù",
     "capUnlimitedPlaceholder": "Kò ní òpín",
@@ -1149,7 +1165,7 @@
     "removeMember": "Yọ kúrò"
   },
   "premium": {
-    "title": "Ere",
+    "title": "Premium",
     "description": "Awọn ifiwe awoṣe katalogi, lori gbogbo ẹrọ.",
     "loading": "Nkojọpọ…",
     "checkForUpdates": "Ṣayẹwo fun awọn imudojuiwọn",
@@ -1162,8 +1178,8 @@
     "snapshotDescription": "Ipele ọfẹ: katalogi naa ntu lati aworan oṣooṣu kan, ṣayẹwo laifọwọyi lẹmeji lojumọ. Ere yipada eyi si kikọ sii laaye, imudojuiwọn ni gbogbo ọjọ 2-3.",
     "lastSyncProblem": "Isoro imuṣiṣẹpọ kẹhin: {error}",
     "license": "Iwe-aṣẹ",
-    "planAnnual": "Ere Lododun",
-    "planLifetime": "Igbesi aye Ere",
+    "planAnnual": "Premium ọdọọdún",
+    "planLifetime": "Premium títí ayé",
     "expired": "Ti pari",
     "inactive": "Aiṣiṣẹ",
     "lifetimeNote": "Iwe-aṣẹ igbesi aye: ko pari.",
@@ -1180,11 +1196,13 @@
     "activating": "Muu ṣiṣẹ…",
     "keyHint": "Bọtini rẹ wa ninu imeeli rira rẹ ati lori oju-iwe isanwo-lẹhin. O padanu rẹ?",
     "recoverKey": "Bọsipọ o lori aaye ayelujara",
-    "upsellTitle": "Lọ laaye fun $19 fun ọdun kan",
+    "upsellTitle": "FreeLLMAPI Premium: $19 lọ́dún",
     "upsellDescription": "Awọn awoṣe ọfẹ tuntun ni akoko ti wọn wa, dipo awọn ọjọ 30 nigbamii. Bọtini kan, gbogbo ẹrọ. Fagilee nigbakugba; olulana duro free lailai.",
-    "goPremium": "Lọ Ere",
+    "aheadLabel": "Àwọn àwòṣe tuntun nínú kíkọ sórí ìlà tí kò tíì sí nínú àkójọ ọ̀fẹ́",
+    "ownKeys": "Àwọn ìbéèrè ṣì ń lo àwọn kọ́kọ́rọ́ olùpèsè tìrẹ àti ààlà ọ̀fẹ́ àwọn olùpèsè.",
+    "goPremium": "Gba Premium",
     "bundled": "dipọ",
-    "planGeneric": "Ere"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Nkankan ti ko tọ",
@@ -1323,7 +1342,9 @@
       "intro": "So awọn irinṣẹ kikọ koodu pọ mọ ẹnu-ọna awoṣe ọfẹ kan pẹlu iṣeto ti a ṣẹda, ti o ni aabo afẹyinti.",
       "all": "Awọn aṣoju",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ohun èlò ChatGPT orí kọ̀ǹpútà ń lo àwọn ètò kan náà, nítorí náà yóò yí sí FreeLLMAPI pẹ̀lú. O lè yí èyí padà níbí nígbàkígbà.",
+      "undone": "Àwọn ètò rẹ àtẹ̀yìnwá ti padà. Tún {name} àti ohun èlò ChatGPT orí kọ̀ǹpútà bẹ̀rẹ̀ bí wọ́n bá ṣí sílẹ̀."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Àwọn kọ́kọ́rọ́ tó ń ṣiṣẹ́: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Dúró títí {time}",
     "keyPaused": "Dúró nitori opin ọfẹ",
     "groupPaused": "{count} dúró"
+  },
+  "agentLink": {
+    "title": "So aṣojú kan pọ̀",
+    "body": "{client} lórí kọ̀ǹpútà yìí fẹ́ lo router FreeLLMAPI rẹ.",
+    "code": "Ṣàyẹ̀wò pé aṣojú rẹ ń fi kóòdù kan náà hàn:",
+    "access": "Ìfọwọ́sí yóò fún un ní kọ́kọ́rọ́ API ìṣọ̀kan rẹ, yóò sì tan olùpèsè MCP. Kò lè rí àwọn kọ́kọ́rọ́ olùpèsè rẹ.",
+    "approve": "Fọwọ́ sí i",
+    "deny": "Kọ̀",
+    "approved": "Ó ti sopọ̀. Padà sí ọ̀dọ̀ aṣojú rẹ láti tẹ̀síwájú.",
+    "denied": "A kọ ìbéèrè náà. A kò pín ohunkóhun.",
+    "expired": "Ìbéèrè yìí ti parí tàbí a ti lò ó tẹ́lẹ̀. Sọ fún aṣojú rẹ pé kó tún sopọ̀."
   }
 }

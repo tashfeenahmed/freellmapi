@@ -4,7 +4,7 @@
     "playground": "Hřiště",
     "keys": "Klíče",
     "analytics": "Analytika",
-    "premium": "Prémiové",
+    "premium": "Premium",
     "upgrade": "Upgrade",
     "settings": "Nastavení",
     "signOut": "Odhlásit se",
@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Pro změnu proxy zadejte své heslo"
   },
   "common": {
+    "add": "Přidat",
     "save": "Uložit",
     "saving": "Ukládám...",
     "cancel": "Zrušit",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Zobrazovat jen modely, které teď mohou běžet",
     "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam.",
+    "providerModels": "Zobrazovat modely každého poskytovatele zvlášť",
+    "providerModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí i názvy jako groq:llama-3.3-70b. Vyberte takový název, chcete-li používat jen tohoto poskytovatele. Běžné názvy v seznamu zůstanou.",
     "keepPartialAnswers": "Ponechat částečné odpovědi",
     "keepPartialAnswersHelp": "Když poskytovatel selže během streamované odpovědi chatu, skončí dosavadním textem místo chyby. Jen pro /v1/chat/completions.",
     "updateNowSlow": "Trvá to déle než obvykle. Stránka se po dokončení znovu načte."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minut",
     "cooldownCeiling1h": "1 hodina",
     "cooldownCeiling6h": "6 hodin",
+    "maxConcurrencyPerKey": "Max. souběžných požadavků na klíč",
+    "maxConcurrencyPerKeyHint": "Kolik požadavků může jeden klíč zpracovávat současně. Když je klíč obsazený, odpoví jiný volný model. Pokud žádný není volný, požadavek čeká až 30 sekund.",
+    "maxConcurrencyPerKeyDefault": "Výchozí",
+    "maxConcurrencyPerKeyUnlimited": "Neomezeno",
+    "maxConcurrencyPerKeyAdd": "Omezit jednoho poskytovatele",
     "moreOptions": "Další možnosti",
     "peakActive": "(špička)",
     "peakActiveHint": "Úprava pro špičku je právě aktivní, takže tohle nejsou váhy samotné předvolby: 60 % váhy rychlosti se přesunulo na spolehlivost.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Mapování ukládání",
     "anthropicSaved": "Zachráněno",
     "anthropicNote": "Anthropic klienti si ponechají vestavěná Claude modelová jména; Výše uvedené mapování určuje, jak každý z nich směruje do vašeho poolu.",
+    "anthropicRefuse": "Odmítat názvy Claude bez modelu",
+    "anthropicRefuseHint": "Když je rodina výše nastavena na Auto, vrátí chybu místo odpovědi jiného modelu.",
     "familyDefault": "Výchozí stav",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Vyžadován API klíč",
     "claudeAliases": "Aliasy zjišťování pro Claude Code",
     "claudeAliasesHint": "Zpřístupněte aliasy claude/<model>, aby výběr modelů brány mohl vypsat katalog.",
+    "allowedWebsitesTitle": "Povolené weby",
+    "allowedWebsitesDesc": "Tyto weby mohou volat tento server z prohlížeče. Stále potřebují váš klíč API.",
+    "requestLimitTitle": "Limit požadavků",
+    "requestLimitDesc": "Počet požadavků za minutu z jedné IP adresy. 0 znamená bez limitu.",
     "mcpServer": "Server MCP",
     "mcpServerHint": "Zpřístupní endpoint /mcp agentním klientům. Nové instalace začínají vypnuté.",
     "urlTokensTitle": "Odvolatelné URL tokeny",
@@ -777,6 +791,8 @@
     "testThrottled": "Před dalším testem tohoto modelu počkejte {seconds} s.",
     "noModelsForProvider": "Pro tohoto poskytovatele nejsou nakonfigurovány žádné modely.",
     "testModels": "Otestovat modely",
+    "dailyRequestCapLabel": "Denní limit požadavků",
+    "dailyTokenCapLabel": "Denní limit tokenů",
     "monthlyRequestCapLabel": "Měsíční limit požadavků",
     "monthlyTokenCapLabel": "Měsíční limit tokenů",
     "capUnlimitedPlaceholder": "Neomezeno",
@@ -1149,7 +1165,7 @@
     "removeMember": "Odebrat"
   },
   "premium": {
-    "title": "Prémiové",
+    "title": "Premium",
     "description": "Katalog živých modelů, na každém zařízení.",
     "loading": "Načítám...",
     "checkForUpdates": "Sledujte aktualizace",
@@ -1162,8 +1178,8 @@
     "snapshotDescription": "Bezplatná úroveň: katalog se obnovuje z měsíčního snapshotu, který se automaticky kontroluje dvakrát denně. Premium to přepíná na živý přenos, který se aktualizuje každé 2-3 dny.",
     "lastSyncProblem": "Problém s poslední synchronizací: {error}",
     "license": "Licence",
-    "planAnnual": "Prémiový ročenec",
-    "planLifetime": "Životnost pojistného",
+    "planAnnual": "Premium, roční",
+    "planLifetime": "Premium, doživotní",
     "expired": "Expirace",
     "inactive": "Neaktivní",
     "lifetimeNote": "Doživotní licence: nikdy nevyprší.",
@@ -1180,11 +1196,13 @@
     "activating": "Aktivuji...",
     "keyHint": "Klíč je v e-mailu k nákupu a na stránce po dokončení objednávky. Ztratil jsi to?",
     "recoverKey": "Obnovte ho na webu",
-    "upsellTitle": "Jděte živě za 19 dolarů ročně",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ ročně",
     "upsellDescription": "Nové bezplatné modely hned, jak vzniknou, místo 30 dní poté. Jeden klíč, každé zařízení. Zrušit kdykoliv; Router zůstává navždy volný.",
+    "aheadLabel": "Nové modely v živém kanálu, které ještě nejsou v bezplatném katalogu",
+    "ownKeys": "Požadavky stále používají vaše vlastní klíče poskytovatelů a jejich bezplatné limity.",
     "goPremium": "Go Premium",
     "bundled": "Svazek",
-    "planGeneric": "Prémiové"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Něco se pokazilo",
@@ -1323,7 +1342,9 @@
       "intro": "Připojte kódovací nástroje k jedné bráně bezplatných modelů s generovanou konfigurací a bezpečným zálohováním.",
       "all": "Agenti",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Desktopová aplikace ChatGPT používá stejné nastavení, takže také přejde na FreeLLMAPI. Tady to můžete kdykoli vrátit zpět.",
+      "undone": "Vaše předchozí nastavení je zpět. Pokud jsou {name} a desktopová aplikace ChatGPT otevřené, restartujte je."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Funkční klíče: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Pozastaveno do {time}",
     "keyPaused": "Pozastaveno kvůli limitům",
     "groupPaused": "{count} pozastaveno"
+  },
+  "agentLink": {
+    "title": "Připojit agenta",
+    "body": "{client} na tomto počítači chce používat váš router FreeLLMAPI.",
+    "code": "Zkontrolujte, že váš agent zobrazuje stejný kód:",
+    "access": "Schválením získá váš jednotný klíč API a zapne se server MCP. Klíče poskytovatelů neuvidí.",
+    "approve": "Schválit",
+    "deny": "Zamítnout",
+    "approved": "Připojeno. Pokračujte zpět ve svém agentovi.",
+    "denied": "Žádost byla zamítnuta. Nic nebylo sdíleno.",
+    "expired": "Tato žádost vypršela nebo už byla použita. Požádejte agenta, aby se připojil znovu."
   }
 }

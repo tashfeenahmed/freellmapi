@@ -29,6 +29,7 @@ import { compressionRouter } from './routes/compression.js';
 import { authRouter } from './routes/auth.js';
 import { docsRouter } from './routes/docs.js';
 import { mcpRouter } from './routes/mcp.js';
+import { agentLinkRouter } from './routes/agent-link.js';
 import { statusRouter, providersRouter } from './routes/status.js';
 import { geminiRouter } from './routes/gemini.js';
 import { ollamaRouter } from './routes/ollama.js';
@@ -53,6 +54,7 @@ import { addMissingV1Prefix } from './middleware/missing-v1.js';
 import { clientContextMiddleware } from './lib/client-context.js';
 import type { Config } from './lib/config.js';
 import { loadConfig } from './lib/config.js';
+import { isAllowedWebsite } from './lib/allowed-origins.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -217,10 +219,9 @@ export function createApp(config?: Config) {
   // The opposite slip (#1913): an OpenAI client given the bare origin as its
   // base URL calls `/models` and `/chat/completions` with no `/v1`.
   app.use(addMissingV1Prefix);
-  app.use(cors({
-    origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
-      callback(null, !origin || allowedCorsOrigins.has(origin));
-    },
+  app.use(cors((req, callback) => {
+    const origin = req.headers.origin;
+    callback(null, { origin: !origin || allowedCorsOrigins.has(origin) || isAllowedWebsite(origin, (req as express.Request).path) });
   }));
   // Two-tier JSON body limits. The LLM wire surfaces carry vision payloads —
   // base64 images inline in the body (~33% inflation; google.ts forwards
@@ -252,7 +253,7 @@ export function createApp(config?: Config) {
   // Playground saves can carry new screenshots inline next to the transcript;
   // the router moves them into their own table (routes/conversations.ts). Their
   // larger body limit is parsed only after requireAuth (see the mount below),
-  // so an unauthenticated caller can never make the server buffer 50 MB.
+  // so an unauthenticated caller can never make the server buffer it.
   const defaultJson = express.json({ limit: '10mb' });
   app.use((req, res, next) => (req.path.startsWith('/api/conversations') ? next() : defaultJson(req, res, next)));
 
@@ -268,7 +269,7 @@ export function createApp(config?: Config) {
   // brute-forceable credential check without it. Dashboard traffic on the
   // shared /api/embeddings path shares the (generous, configurable) budget.
   app.use(
-    ['/api/tags', '/api/version', '/api/show', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings'],
+    ['/api/tags', '/api/ps', '/api/version', '/api/show', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings'],
     createProxyRateLimiter(cfg.proxyRateLimitRpm),
   );
   app.use(ollamaRouter);
@@ -296,6 +297,11 @@ export function createApp(config?: Config) {
   // session; everything else under /api/* requires a logged-in dashboard user.
   // The /v1 proxy keeps its own unified-API-key auth and is NOT gated here.
   app.use('/api/auth', authRouter);
+
+  // Linking an agent on this computer (the setup MCP, `npx freellmapi mcp`).
+  // Start and poll run without a session but only for same-machine callers;
+  // viewing and approving a request need a signed-in dashboard.
+  app.use('/api/agent-link', agentLinkRouter);
 
   // Key export re-verifies the dashboard password, which makes it the one admin
   // endpoint a guesser can attack. The broad limiter above is sized for normal
@@ -461,7 +467,10 @@ export function createApp(config?: Config) {
       }
       // Same no-cache policy as the statically-served index.html: SPA deep
       // links must revalidate so a redeploy propagates new asset URLs.
-      res.sendFile(path.join(clientDist, 'index.html'), {
+      // `root` keeps the install path out of the dotfile check: `send` returns
+      // 404 for an absolute path with a dot segment (e.g. /root/.hermes/...).
+      res.sendFile('index.html', {
+        root: clientDist,
         headers: { 'Cache-Control': 'no-cache' },
       });
     });

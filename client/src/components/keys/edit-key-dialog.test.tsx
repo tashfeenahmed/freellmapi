@@ -94,6 +94,13 @@ describe('editing provider credentials', () => {
     await submit()
     expect(apiFetch).toHaveBeenCalledWith('/api/keys/7', { method: 'PATCH', body: JSON.stringify({ monthlyRequestCap: 1000 }) })
   })
+  it('sends the daily caps and clears one back to the default', async () => {
+    mount(<EditKeyDialog apiKey={{ ...key, platform: 'groq', dailyTokenCap: 5000 }} onOpenChange={onOpenChange} />)
+    enter('#edit-key-daily-request-cap', '50')
+    enter('#edit-key-daily-token-cap', '')
+    await submit()
+    expect(apiFetch).toHaveBeenCalledWith('/api/keys/7', { method: 'PATCH', body: JSON.stringify({ dailyRequestCap: 50, dailyTokenCap: 0 }) })
+  })
   it('clearing a cap field submits 0 (unlimited)', async () => {
     mount(<EditKeyDialog apiKey={{ ...key, platform: 'groq', monthlyTokenCap: 500000 }} onOpenChange={onOpenChange} />)
     enter('#edit-key-token-cap', '')

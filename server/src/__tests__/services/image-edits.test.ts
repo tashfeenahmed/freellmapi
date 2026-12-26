@@ -44,6 +44,8 @@ describe('image editing (source image inputs)', () => {
     expect(String(run?.[0])).toBe(CF_URL);
     const form = run?.[1]?.body as FormData;
     expect(form.get('prompt')).toBe('restyle this');
+    // Billed per step: the count the neuron meter charges for is sent.
+    expect(form.get('steps')).toBe('25');
     const in0 = form.get('input_image_0') as Blob, in1 = form.get('input_image_1') as Blob;
     expect(in0).toBeInstanceOf(Blob); expect(in1).toBeInstanceOf(Blob);
     expect(Buffer.from(await in0.arrayBuffer()).toString('base64')).toBe(image);
@@ -120,5 +122,62 @@ describe('image editing (source image inputs)', () => {
     mockCloudflare(u => u === 'https://93.184.216.34/page'
       ? new Response('<html></html>', { headers: { 'Content-Type': 'image/png' } }) : undefined);
     await expect(runImageGeneration('auto', { prompt: 'edit', image: ['https://93.184.216.34/page'] })).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe('inpainting masks', () => {
+    function seedHorde() {
+      getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','stable_diffusion','sd','image',1,1)").run();
+    }
+    it('rejects a mask without a source image, without calling upstream', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch');
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', mask: image })).rejects.toMatchObject({ status: 400 });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+    it('sends source_mask + inpainting as top-level AI Horde job fields', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ id: '' }));
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('Invalid image job');
+      const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+      expect(body.source_processing).toBe('inpainting');
+      const rawMask = Buffer.from(body.source_mask, 'base64');
+      expect(rawMask.toString('ascii', 0, 4)).toBe('RIFF');
+      expect(rawMask.toString('ascii', 8, 12)).toBe('WEBP');
+      expect('source_mask' in body.params).toBe(false);
+    });
+    it('auto routes a masked edit to Horde, skipping mask-incapable rows', async () => {
+      seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ id: '' }));
+      await expect(runImageGeneration('auto', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('Invalid image job');
+      const urls = fetch.mock.calls.map(([u]) => String(u));
+      expect(urls[0]).toBe('https://aihorde.net/api/v2/generate/async');
+      expect(urls.filter(u => u.includes('ai/run'))).toHaveLength(0);
+    });
+    it('a pinned mask-incapable model rejects masked edits without calling upstream', async () => {
+      seedCloudflare(); addKey('cloudflare', 'acct123:tok456');
+      const fetch = mockCloudflare();
+      await expect(runImageGeneration(CF_MODEL, { prompt: 'fill this', image: [image], mask: image })).rejects.toMatchObject({ status: 400 });
+      expect(fetch.mock.calls.filter(([u]) => String(u).includes('ai/run'))).toHaveLength(0);
+    });
+    it('waits up to 20 minutes, then stops without queueing on a second Horde model', async () => {
+      seedHorde();
+      getDb().prepare("INSERT INTO media_models (platform,model_id,display_name,modality,priority,enabled) VALUES ('aihorde','Deliberate','d','image',2,1)").run();
+      const realNow = Date.now; let skipped = 0;
+      vi.spyOn(Date, 'now').mockImplementation(() => realNow() + skipped);
+      const fetch = vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        // Jump to just before the limit: the next wait runs into it.
+        if (init?.method === 'POST') { skipped = 20 * 60_000 - 500; return Response.json({ id: 'job-1234' }); }
+        return Response.json({ done: false });
+      });
+      await expect(runImageGeneration('auto', { prompt: 'fill this', image: [image], mask: image })).rejects.toThrow('AI Horde did not finish the masked image in 20 minutes');
+      expect(fetch.mock.calls.map(([url, init]) => `${init?.method} ${String(url).split('/generate/')[1]}`)).toEqual(['POST async', 'DELETE status/job-1234']);
+    });
+    it('rejects an undecodable mask with a 400', async () => {
+      seedHorde();
+      const fetch = vi.spyOn(global, 'fetch');
+      await expect(runImageGeneration('stable_diffusion', { prompt: 'fill this', image: [image], mask: 'not b64 !!' })).rejects.toMatchObject({ status: 400 });
+      expect(fetch).not.toHaveBeenCalled();
+    });
   });
 });

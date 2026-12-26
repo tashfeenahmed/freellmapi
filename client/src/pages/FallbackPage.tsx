@@ -35,6 +35,7 @@ import {
   type KeySelectionStrategy,
   type Row,
   type TokenUsageData,
+  keyCapChoices,
 } from '@/lib/routing'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from '@/components/ui/dialog'
@@ -51,6 +52,7 @@ import { ModelsTabs } from '@/components/models-tabs'
 import { Tooltip } from '@/components/tooltip'
 import { PenaltyInspector } from '@/components/penalty-inspector'
 import { PeakHoursControls } from '@/components/peak-hours-controls'
+import { KeyConcurrencyOverrides } from '@/components/key-concurrency-overrides'
 import { ReliabilityFloorControl } from '@/components/reliability-floor-control'
 import { ProviderMomentControl } from '@/components/provider-moment-control'
 import { DecisionRoutingPopover, DecisionSetupGuide } from '@/components/decision-routing-popover'
@@ -245,6 +247,8 @@ export default function FallbackPage() {
       strategy: RoutingStrategy; weights?: RoutingWeights; exploreEnabled?: boolean
       peakHoursAdjust?: boolean; peakStartHour?: number; peakEndHour?: number; peakTimezone?: string
       keySelectionStrategy?: KeySelectionStrategy; cooldownCeilingMs?: number | null
+      maxConcurrencyPerKey?: number | null
+      maxConcurrencyPerKeyOverrides?: Record<string, number | null>
       decisionModel?: string; decisionMinProbability?: number
     }) =>
       apiFetch('/api/fallback/routing', { method: 'PUT', body: JSON.stringify(payload) }),
@@ -274,6 +278,12 @@ export default function FallbackPage() {
   )
   const allEntries = useMemo(() => localEntries ?? entries, [localEntries, entries])
   const configured = useMemo(() => allEntries.filter(e => e.keyCount > 0), [allEntries])
+  // Providers with at least one key — the set worth offering a per-provider
+  // concurrency cap for (#2401); a provider with no keys has nothing to queue.
+  const configuredPlatforms = useMemo(
+    () => [...new Set(configured.map(e => e.platform))],
+    [configured],
+  )
   const unconfiguredPlatforms = useMemo(
     () => [...new Set(allEntries.filter(e => e.keyCount === 0).map(e => e.platform))],
     [allEntries],
@@ -601,6 +611,38 @@ export default function FallbackPage() {
                   <span className="cursor-help underline decoration-dotted underline-offset-2">?</span>
                 </Tooltip>
               </label>
+
+              {/* Max concurrency per key (#2401): requests over the cap queue for a
+                  slot instead of 429-ing. Shown in every mode: the queue runs
+                  regardless of how models are ranked. 'Default' stores nothing, so the
+                  environment variables still decide; 0 is an explicit unlimited. */}
+              <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{t('strategies.maxConcurrencyPerKey')}</span>
+                <select
+                  value={routing?.maxConcurrencyPerKey == null ? '' : String(routing.maxConcurrencyPerKey)}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ maxConcurrencyPerKey: e.target.value === '' ? null : Number(e.target.value) })}
+                  className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
+                >
+                  <option value="">{t('strategies.maxConcurrencyPerKeyDefault')}</option>
+                  <option value="0">{t('strategies.maxConcurrencyPerKeyUnlimited')}</option>
+                  {keyCapChoices(routing?.maxConcurrencyPerKey).map(cap => (
+                    <option key={cap} value={String(cap)}>{cap}</option>
+                  ))}
+                </select>
+                <Tooltip text={t('strategies.maxConcurrencyPerKeyHint')}>
+                  <span className="cursor-help underline decoration-dotted underline-offset-2">?</span>
+                </Tooltip>
+              </label>
+              {/* The same cap per provider, for the common case where one relay meters
+                  concurrency per account and the rest of the pool does not. */}
+              <KeyConcurrencyOverrides
+                routing={routing}
+                platforms={configuredPlatforms}
+                saving={strategyMutation.isPending ? strategyMutation.variables?.maxConcurrencyPerKeyOverrides : undefined}
+                disabled={strategyMutation.isPending || !routingLoaded}
+                onSave={overrides => saveOption({ maxConcurrencyPerKeyOverrides: overrides })}
+              />
 
               {/* Exploration toggle (#685 follow-up): a niche knob that gives
                   unmeasured models a guaranteed chance to be tried so they build

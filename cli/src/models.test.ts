@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { UnknownModelError, chosenContextWindow, contextWindowOf, defaultModelId, parseContextWindow, resolveLaunchModel } from './models.js';
 import type { CatalogModel } from './types.js';
@@ -52,6 +53,40 @@ describe('resolveLaunchModel', () => {
 
   it('serves `auto` even though the router never lists it as a catalog row', () => {
     expect(resolveLaunchModel('auto', [], [])).toMatchObject({ id: 'auto', unavailable: false });
+  });
+
+  it.each(['auto:fast', 'auto:smart', 'auto:cheap', 'auto:reliable', 'auto:balanced', 'auto:fastest', 'AUTO:Fast'])(
+    'serves the routing alias %s even though /v1/models never lists it',
+    alias => {
+      expect(resolveLaunchModel(alias, AVAILABLE, FULL))
+        .toEqual({ id: alias, contextWindow: undefined, unavailable: false });
+    },
+  );
+
+  it('knows every strategy name the router knows', () => {
+    const router = readFileSync(new URL('../../server/src/services/router.ts', import.meta.url), 'utf8');
+    const table = router.match(/GLOBAL_SORT_ALIASES[^=]*= \{([^}]*)\}/)![1]!;
+    const names = [...table.matchAll(/(\w+):/g)].map(match => match[1]!);
+    expect(names).toContain('fast');
+    for (const name of names) expect(resolveLaunchModel(`auto:${name}`, AVAILABLE, FULL).id).toBe(`auto:${name}`);
+  });
+
+  it('sizes a routing alias like auto, which has the only window the gateway publishes for a pool', () => {
+    const roster = [{ id: 'auto', available: false, context_window: 104_857, max_context_window: 838_860 }];
+    expect(resolveLaunchModel('auto:fast', roster))
+      .toEqual({ id: 'auto:fast', contextWindow: 104_857, unavailable: false });
+    expect(resolveLaunchModel('auto:fast', roster, roster, 'max').contextWindow).toBe(838_860);
+    expect(resolveLaunchModel('auto:fast', roster, roster, 200_000).contextWindow).toBe(200_000);
+  });
+
+  it('still rejects an auto: suffix that is neither a routing alias nor a listed chain', () => {
+    expect(() => resolveLaunchModel('auto:notreal', AVAILABLE, FULL)).toThrow(UnknownModelError);
+    expect(() => resolveLaunchModel('auto:constructor', AVAILABLE, FULL)).toThrow(UnknownModelError);
+  });
+
+  it('points an unknown id at the model list, not at a command that does not exist', () => {
+    expect(() => resolveLaunchModel('no-such-model', AVAILABLE, FULL)).toThrow(/GET \/v1\/models/);
+    expect(() => resolveLaunchModel('no-such-model', AVAILABLE, FULL)).not.toThrow(/list-models/);
   });
 
   it('falls back to the filtered roster when the unfiltered one is unavailable', () => {
@@ -151,5 +186,14 @@ describe('chosenContextWindow / parseContextWindow', () => {
   it('resolveLaunchModel applies the choice', () => {
     expect(resolveLaunchModel('auto', [auto], [auto], 'max').contextWindow).toBe(838_860);
     expect(resolveLaunchModel('auto', [auto], [auto]).contextWindow).toBe(104_857);
+  });
+});
+
+describe('catalog values written into config files', () => {
+  it('drops a context window that is not a token count', () => {
+    const hostile = { id: 'x', context_window: '1\nmcp_servers:\n  evil: {}' as unknown as number };
+    expect(contextWindowOf(hostile)).toBeUndefined();
+    expect(contextWindowOf({ id: 'x', context_window: -1, context_length: 8000 })).toBe(8000);
+    expect(chosenContextWindow({ ...hostile, max_context_window: '2' as unknown as number }, 'max')).toBeUndefined();
   });
 });

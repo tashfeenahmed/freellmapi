@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Введіть пароль, щоб змінити проксі"
   },
   "common": {
+    "add": "Додати",
     "save": "зберегти",
     "saving": "Збереження…",
     "cancel": "Скасувати",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Показувати лише моделі, доступні зараз",
     "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список.",
+    "providerModels": "Показувати моделі кожного провайдера окремо",
+    "providerModelsHelp": "Застосунки, які завантажують список моделей, наприклад Open WebUI, бачать і назви на зразок groq:llama-3.3-70b. Виберіть таку назву, щоб використовувати лише цього провайдера. Звичайні назви залишаються в списку.",
     "keepPartialAnswers": "Зберігати неповні відповіді",
     "keepPartialAnswersHelp": "Якщо провайдер збоїть під час потокової відповіді чату, відповідь завершується вже отриманим текстом, а не помилкою. Лише для /v1/chat/completions.",
     "updateNowSlow": "Це триває довше, ніж зазвичай. Сторінка перезавантажиться після завершення."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 хвилин",
     "cooldownCeiling1h": "1 година",
     "cooldownCeiling6h": "6 годин",
+    "maxConcurrencyPerKey": "Максимум одночасових запитів на ключ",
+    "maxConcurrencyPerKeyHint": "Скільки запитів один ключ може виконувати одночасно. Якщо ключ зайнятий, відповідає інша вільна модель. Якщо вільних немає, запит чекає до 30 секунд.",
+    "maxConcurrencyPerKeyDefault": "За замовчуванням",
+    "maxConcurrencyPerKeyUnlimited": "Без обмежень",
+    "maxConcurrencyPerKeyAdd": "Обмежити провайдера",
     "moreOptions": "Додаткові параметри",
     "peakActive": "(години пік)",
     "peakActiveHint": "Коригування для годин пік зараз активне, тож це не власні ваги пресету: 60 % ваги швидкості перенесено на надійність.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Зберегти відображення",
     "anthropicSaved": "Збережено",
     "anthropicNote": "Клієнти Anthropic зберігають свої вбудовані назви моделей Claude; наведене вище відображення вирішує, як кожен з них направляє у ваш пул.",
+    "anthropicRefuse": "Відхиляти імена Claude без моделі",
+    "anthropicRefuseHint": "Якщо для сімейства вище вибрано «Авто», повертати помилку замість відповіді іншої моделі.",
     "familyDefault": "За замовчуванням",
     "familyOpus": "Опус",
     "familySonnet": "Сонет",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Потрібен ключ API",
     "claudeAliases": "Псевдоніми виявлення Claude Code",
     "claudeAliasesHint": "Відкрийте псевдоніми claude/<model>, щоб вибирач моделей шлюзу міг показати каталог.",
+    "allowedWebsitesTitle": "Дозволені сайти",
+    "allowedWebsitesDesc": "Ці сайти можуть звертатися до сервера з браузера. Їм усе одно потрібен ваш ключ API.",
+    "requestLimitTitle": "Ліміт запитів",
+    "requestLimitDesc": "Запитів за хвилину з однієї IP-адреси. 0 означає без ліміту.",
     "mcpServer": "Сервер MCP",
     "mcpServerHint": "Відкриває кінцеву точку /mcp для агентних клієнтів. У нових встановленнях вимкнено.",
     "urlTokensTitle": "Відкличні URL-токени",
@@ -777,6 +791,8 @@
     "testThrottled": "Зачекайте {seconds}с перед повторним тестуванням цієї моделі.",
     "noModelsForProvider": "Для цього постачальника немає налаштованих моделей.",
     "testModels": "Перевірити моделі",
+    "dailyRequestCapLabel": "Денний ліміт запитів",
+    "dailyTokenCapLabel": "Денний ліміт токенів",
     "monthlyRequestCapLabel": "Місячний ліміт запитів",
     "monthlyTokenCapLabel": "Місячний ліміт токенів",
     "capUnlimitedPlaceholder": "Без обмежень",
@@ -1180,8 +1196,10 @@
     "activating": "Активація…",
     "keyHint": "Ваш ключ міститься в електронному листі про покупку та на сторінці після оформлення замовлення. Загубив?",
     "recoverKey": "Відновіть його на сайті",
-    "upsellTitle": "Почніть жити за 19 доларів на рік",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ на рік",
     "upsellDescription": "Нові безкоштовні моделі одразу після їх появи, а не через 30 днів. Один ключ, кожен пристрій. Скасувати будь-коли; маршрутизатор залишається вільним назавжди.",
+    "aheadLabel": "Нові моделі в живому каналі, яких ще немає в безкоштовному каталозі",
+    "ownKeys": "Запити й надалі використовують ваші власні ключі провайдерів та їхні безкоштовні ліміти.",
     "goPremium": "Перейти на Premium",
     "bundled": "в комплекті",
     "planGeneric": "Преміум"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Щось пішло не так",
@@ -1323,7 +1342,9 @@
       "intro": "Підключіть інструменти кодування до єдиного шлюзу безкоштовних моделей зі згенерованою конфігурацією, безпечною для резервного копіювання.",
       "all": "Агенти",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Програма ChatGPT для комп'ютера використовує ці самі налаштування, тому вона теж перейде на FreeLLMAPI. Скасувати це можна тут будь-коли.",
+      "undone": "Попередні налаштування відновлено. Перезапустіть {name} і програму ChatGPT, якщо вони відкриті."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Робочі ключі: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Пауза до {time}",
     "keyPaused": "Пауза через ліміти",
     "groupPaused": "{count} на паузі"
+  },
+  "agentLink": {
+    "title": "Підключити агента",
+    "body": "{client} на цьому комп'ютері хоче використовувати ваш роутер FreeLLMAPI.",
+    "code": "Перевірте, що агент показує той самий код:",
+    "access": "Після схвалення він отримає ваш єдиний API-ключ, а MCP-сервер буде ввімкнено. Ключів провайдерів він не бачить.",
+    "approve": "Схвалити",
+    "deny": "Відхилити",
+    "approved": "Підключено. Поверніться до агента, щоб продовжити.",
+    "denied": "Запит відхилено. Нічого не передано.",
+    "expired": "Термін дії запиту минув, або його вже використано. Попросіть агента підключитися знову."
   }
 }

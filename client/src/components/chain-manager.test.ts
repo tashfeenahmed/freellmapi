@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 // The chain manager is the dashboard surface for named fallback chains
 // (#960/#895). Two things about it are easy to break by accident and are
-// pinned here: every string it renders has to exist in all 60 locales, and it
+// pinned here: every string it renders has to exist in all 61 locales, and it
 // has to stay a secondary panel on the Fallback page rather than growing into
 // its own nav entry — one chain is all most installs ever use.
 const here = path.dirname(fileURLToPath(import.meta.url))

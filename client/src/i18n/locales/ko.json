@@ -74,6 +74,7 @@
     "reauthProxyTitle": "프록시를 변경하려면 비밀번호를 입력하세요"
   },
   "common": {
+    "add": "추가",
     "save": "저장",
     "saving": "저장 중…",
     "cancel": "취소",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "항상",
     "readyOnlyModels": "지금 실행 가능한 모델만 표시",
     "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다.",
+    "providerModels": "제공업체별로 모델 따로 표시",
+    "providerModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에 groq:llama-3.3-70b 같은 이름도 표시됩니다. 이 이름을 선택하면 해당 제공업체만 사용합니다. 일반 이름도 목록에 남습니다.",
     "keepPartialAnswers": "부분 답변 유지",
     "keepPartialAnswersHelp": "스트리밍 중인 채팅 응답 도중 제공자가 실패하면 오류 대신 지금까지 받은 텍스트로 응답을 끝냅니다. /v1/chat/completions 전용입니다.",
     "updateNowSlow": "평소보다 오래 걸리고 있습니다. 완료되면 페이지가 새로 고쳐집니다."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10분",
     "cooldownCeiling1h": "1시간",
     "cooldownCeiling6h": "6시간",
+    "maxConcurrencyPerKey": "키당 최대 동시 요청 수",
+    "maxConcurrencyPerKeyHint": "키 하나가 동시에 처리할 수 있는 요청 수입니다. 키가 사용 중이면 비어 있는 다른 모델이 응답합니다. 비어 있는 모델이 없으면 요청은 최대 30초 동안 기다립니다.",
+    "maxConcurrencyPerKeyDefault": "기본",
+    "maxConcurrencyPerKeyUnlimited": "무제한",
+    "maxConcurrencyPerKeyAdd": "공급자 하나 제한",
     "moreOptions": "추가 옵션",
     "peakActive": "(피크 시간대)",
     "peakActiveHint": "피크 시간대 조정이 현재 적용 중이므로 이 값은 프리셋 자체의 가중치가 아닙니다. 속도 가중치의 60%가 신뢰성으로 옮겨졌습니다.",
@@ -474,6 +482,8 @@
     "anthropicSave": "매핑 저장",
     "anthropicSaved": "저장됨",
     "anthropicNote": "Anthropic 클라이언트는 내장된 Claude 모델 이름을 유지합니다. 위의 매핑은 각각이 풀로 라우팅되는 방식을 결정합니다.",
+    "anthropicRefuse": "모델이 없는 Claude 이름 거부",
+    "anthropicRefuseHint": "위 계열이 자동으로 설정된 경우 다른 모델의 답변 대신 오류를 반환합니다.",
     "familyDefault": "기본값",
     "familyOpus": "오푸스",
     "familySonnet": "소네트",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API 키 필요",
     "claudeAliases": "Claude Code 검색 별칭",
     "claudeAliasesHint": "claude/<model> 별칭을 노출하여 게이트웨이 모델 선택기가 카탈로그를 나열할 수 있게 합니다.",
+    "allowedWebsitesTitle": "허용된 웹사이트",
+    "allowedWebsitesDesc": "이 웹사이트는 브라우저에서 이 서버를 호출할 수 있습니다. 그래도 API 키가 필요합니다.",
+    "requestLimitTitle": "요청 한도",
+    "requestLimitDesc": "IP 주소 하나에서 보내는 분당 요청 수입니다. 0은 무제한입니다.",
     "mcpServer": "MCP 서버",
     "mcpServerHint": "에이전트 클라이언트에 /mcp 엔드포인트를 노출합니다. 새로 설치하면 기본값은 꺼짐입니다.",
     "urlTokensTitle": "취소 가능한 URL 토큰",
@@ -777,6 +791,8 @@
     "testThrottled": "이 모델을 다시 테스트하기 전에 {seconds}초 동안 기다려 주세요.",
     "noModelsForProvider": "이 제공자에 구성된 모델이 없습니다.",
     "testModels": "모델 테스트",
+    "dailyRequestCapLabel": "일일 요청 한도",
+    "dailyTokenCapLabel": "일일 토큰 한도",
     "monthlyRequestCapLabel": "월 요청 한도",
     "monthlyTokenCapLabel": "월 토큰 한도",
     "capUnlimitedPlaceholder": "무제한",
@@ -1180,8 +1196,10 @@
     "activating": "활성화 중…",
     "keyHint": "키는 구매 이메일과 결제 후 페이지에 있습니다. 잃어버렸나요?",
     "recoverKey": "홈페이지에서 복구하세요",
-    "upsellTitle": "연간 19달러에 라이브로 전환하세요",
+    "upsellTitle": "FreeLLMAPI Premium: 연 $19",
     "upsellDescription": "새로운 무료 모델은 30일 후가 아니라 존재하는 순간부터 가능합니다. 하나의 키, 모든 장치. 언제든지 취소하세요. 라우터는 영원히 무료로 유지됩니다.",
+    "aheadLabel": "라이브 피드에는 있지만 무료 카탈로그에는 아직 없는 새 모델",
+    "ownKeys": "요청에는 계속 본인의 제공업체 키와 제공업체의 무료 한도가 사용됩니다.",
     "goPremium": "프리미엄으로 이동",
     "bundled": "번들로 제공",
     "planGeneric": "프리미엄"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "문제가 발생했습니다.",
@@ -1323,7 +1342,9 @@
       "intro": "자동 생성되고 백업에 안전한 구성으로 코딩 도구를 하나의 무료 모델 게이트웨이에 연결하세요.",
       "all": "에이전트",
       "find": "Search",
-      "cursor": "AI 중심 편집기. Cursor 클라우드를 거치므로 공개 URL이 필요합니다."
+      "cursor": "AI 중심 편집기. Cursor 클라우드를 거치므로 공개 URL이 필요합니다.",
+      "shared": "ChatGPT 데스크톱 앱도 같은 설정을 사용하므로 함께 FreeLLMAPI로 바뀝니다. 언제든지 여기에서 되돌릴 수 있습니다.",
+      "undone": "이전 설정으로 돌아왔습니다. {name} 및 ChatGPT 데스크톱 앱이 열려 있으면 다시 시작하세요."
     },
     "descriptions": {
       "claude": "Anthropic의 터미널 에이전트. 저장소에서 계획을 세우고 파일을 고치고 명령을 실행합니다.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "정상 키: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time}까지 일시 중지",
     "keyPaused": "무료 한도로 일시 중지됨",
     "groupPaused": "{count}개 일시 중지"
+  },
+  "agentLink": {
+    "title": "에이전트 연결",
+    "body": "이 컴퓨터의 {client}이(가) FreeLLMAPI 라우터를 사용하려고 합니다.",
+    "code": "에이전트에 같은 코드가 표시되는지 확인하세요:",
+    "access": "승인하면 통합 API 키가 전달되고 MCP 서버가 켜집니다. 제공자 키는 볼 수 없습니다.",
+    "approve": "승인",
+    "deny": "거부",
+    "approved": "연결되었습니다. 에이전트로 돌아가 계속하세요.",
+    "denied": "요청을 거부했습니다. 공유된 내용이 없습니다.",
+    "expired": "이 요청은 만료되었거나 이미 사용되었습니다. 에이전트에 다시 연결하도록 요청하세요."
   }
 }

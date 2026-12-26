@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Weka nenosiri lako ili kubadilisha proksi"
   },
   "common": {
+    "add": "Ongeza",
     "save": "Hifadhi",
     "saving": "Inahifadhi...",
     "cancel": "Ghairi",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Onyesha tu miundo inayoweza kufanya kazi sasa",
     "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili.",
+    "providerModels": "Orodhesha modeli za kila mtoa huduma kivyake",
+    "providerModelsHelp": "Programu zinazopakia orodha ya modeli, kama Open WebUI, pia huona majina kama groq:llama-3.3-70b. Chagua moja ili kutumia mtoa huduma huyo pekee. Majina ya kawaida hubaki kwenye orodha.",
     "keepPartialAnswers": "Hifadhi majibu nusu",
     "keepPartialAnswersHelp": "Mtoa huduma akishindwa wakati jibu la gumzo linatiririshwa, jibu linaishia kwa maandishi yaliyofika badala ya hitilafu. Kwa /v1/chat/completions pekee.",
     "updateNowSlow": "Inachukua muda zaidi kuliko kawaida. Ukurasa utapakia upya ikikamilika."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "Dakika 10",
     "cooldownCeiling1h": "Saa 1",
     "cooldownCeiling6h": "Saa 6",
+    "maxConcurrencyPerKey": "Maombi ya juu kwa wakati mmoja kwa kila ufunguo",
+    "maxConcurrencyPerKeyHint": "Idadi ya maombi ambayo ufunguo mmoja unaweza kuendesha kwa wakati mmoja. Ufunguo ukiwa na shughuli, modeli nyingine iliyo huru hujibu. Ikiwa hakuna iliyo huru, ombi husubiri hadi sekunde 30.",
+    "maxConcurrencyPerKeyDefault": "Chaguo-msingi",
+    "maxConcurrencyPerKeyUnlimited": "Bila kikomo",
+    "maxConcurrencyPerKeyAdd": "Wekea mtoa huduma mmoja kikomo",
     "moreOptions": "Chaguo zaidi",
     "peakActive": "(saa za msongamano)",
     "peakActiveHint": "Marekebisho ya saa za msongamano yanatumika sasa hivi, hivyo hizi si uzito wa kiolezo chenyewe: asilimia 60 ya uzito wa kasi umehamishiwa kwenye uaminifu.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Hifadhi ramani",
     "anthropicSaved": "Imehifadhiwa",
     "anthropicNote": "Wateja wa Anthropic huweka majina yao ya mifano ya Claude yaliyojengewa ndani; uchoraji wa ramani hapo juu huamua jinsi kila moja itakavyoingia kwenye bwawa lako.",
+    "anthropicRefuse": "Kataa majina ya Claude yasiyo na modeli",
+    "anthropicRefuseHint": "Familia iliyo hapo juu ikiwa kwenye Otomatiki, rudisha hitilafu badala ya jibu la modeli nyingine.",
     "familyDefault": "Chaguomsingi",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "Ufunguo wa API unahitajika",
     "claudeAliases": "Lakabu za ugunduzi za Claude Code",
     "claudeAliasesHint": "Onyesha lakabu za claude/<model> ili kichaguzi cha miundo cha lango kiweze kuorodhesha katalogi.",
+    "allowedWebsitesTitle": "Tovuti zinazoruhusiwa",
+    "allowedWebsitesDesc": "Tovuti hizi zinaweza kuita seva hii kutoka kwenye kivinjari. Bado zinahitaji ufunguo wako wa API.",
+    "requestLimitTitle": "Kikomo cha maombi",
+    "requestLimitDesc": "Maombi kwa dakika kutoka anwani moja ya IP. 0 inamaanisha hakuna kikomo.",
     "mcpServer": "Seva ya MCP",
     "mcpServerHint": "Hufungua kiungo /mcp kwa wateja wa mawakala. Usakinishaji mpya huanza ukiwa umezimwa.",
     "urlTokensTitle": "Tokeni za URL zinazoweza kubatilishwa",
@@ -777,6 +791,8 @@
     "testThrottled": "Tafadhali subiri sekunde {seconds} kabla ya kujaribu muundo huu tena.",
     "noModelsForProvider": "Hakuna miundo iliyowekwa kwa mtoa huduma huyu.",
     "testModels": "Jaribu miundo",
+    "dailyRequestCapLabel": "Kikomo cha kila siku cha maombi",
+    "dailyTokenCapLabel": "Kikomo cha kila siku cha tokeni",
     "monthlyRequestCapLabel": "Kikomo cha kila mwezi cha maombi",
     "monthlyTokenCapLabel": "Kikomo cha kila mwezi cha tokeni",
     "capUnlimitedPlaceholder": "Bila kikomo",
@@ -1180,8 +1196,10 @@
     "activating": "Inawasha...",
     "keyHint": "Ufunguo wako upo kwenye barua pepe yako ya ununuzi na kwenye ukurasa wa baada ya kulipa. Umeipoteza?",
     "recoverKey": "Rejesha kwenye tovuti",
-    "upsellTitle": "Nenda moja kwa moja kwa $19 kwa mwaka",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kwa mwaka",
     "upsellDescription": "Aina mpya zisizolipishwa zinapokuwepo, badala ya siku 30 baadaye. Kitufe kimoja, kila kifaa. Ghairi wakati wowote; router inakaa bure milele.",
+    "aheadLabel": "Modeli mpya kwenye mlisho wa moja kwa moja ambazo bado hazipo kwenye katalogi ya bure",
+    "ownKeys": "Maombi bado yanatumia funguo zako mwenyewe za watoa huduma na vikomo vyao vya bure.",
     "goPremium": "Nenda kwenye Premium",
     "bundled": "vifurushi",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Hitilafu fulani imetokea",
@@ -1323,7 +1342,9 @@
       "intro": "Unganisha zana za usimbaji na lango moja la miundo ya bure kwa usanidi ulioundwa na ulio salama kwa hifadhi rudufu.",
       "all": "Mawakala",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Programu ya ChatGPT ya kompyuta hutumia mipangilio hii hii, kwa hiyo nayo itahamia FreeLLMAPI. Unaweza kutendua hapa wakati wowote.",
+      "undone": "Mipangilio yako ya awali imerudi. Washa upya {name} na programu ya ChatGPT ya kompyuta kama zimefunguliwa."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Funguo nzima: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Imesimama hadi {time}",
     "keyPaused": "Imesimama kwa kikomo cha bure",
     "groupPaused": "{count} zimesimama"
+  },
+  "agentLink": {
+    "title": "Unganisha wakala",
+    "body": "{client} kwenye kompyuta hii inataka kutumia ruta yako ya FreeLLMAPI.",
+    "code": "Hakikisha wakala wako anaonyesha msimbo uleule:",
+    "access": "Ukiidhinisha, itapata ufunguo wako wa API uliounganishwa na seva ya MCP itawashwa. Haiwezi kuona funguo za watoa huduma wako.",
+    "approve": "Idhinisha",
+    "deny": "Kataa",
+    "approved": "Imeunganishwa. Rudi kwa wakala wako ili kuendelea.",
+    "denied": "Ombi limekataliwa. Hakuna kilichoshirikiwa.",
+    "expired": "Ombi hili limeisha muda au tayari limetumika. Mwambie wakala wako aunganishe tena."
   }
 }

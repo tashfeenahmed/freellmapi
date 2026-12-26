@@ -7,6 +7,8 @@ import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discove
 
 const defaults = [
   ['google-gemini-3.1-flash-tts-preview', 'Kore'], ['inworld-mini', 'Ashley'],
+  ['google-gemini-2.5-flash-tts', 'Kore'], ['google-gemini-2.5-pro-tts', 'Kore'],
+  ['xai-tts', 'eve'], ['inworld-max', 'Ashley'],
   ['gemini-3.8-flash-tts', 'Kore'], ['gemini-3.8-flash-lite-tts', 'Kore'],
   ['humain-tts', 'sara'], ['tts-1', 'alloy'], ['aws-polly', 'Joanna'],
   ['azure-neural', 'en-US-JennyNeural'],

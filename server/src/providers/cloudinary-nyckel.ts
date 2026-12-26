@@ -13,6 +13,7 @@ export function nyckelCredentials(value: string) {
 }
 
 export function specialistKeyError(platform: string, value: string) {
+  if (platform === 'apiverve' && !/^apv_[a-zA-Z0-9_-]{16,128}$/.test(value)) return 'Expected an APIVerve apv_ API key';
   if (platform === 'cloudinary' && !cloudinaryCredentials(value)) return 'Expected cloudinary://API_KEY:API_SECRET@CLOUD_NAME';
   if (platform === 'replicavox' && !/^sk_[A-Za-z0-9_-]{16,160}$/.test(value)) return 'Expected a personal Replicavox sk_ API key';
   if (platform === 'nyckel' && !nyckelCredentials(value)) return 'Expected clientId:clientSecret:sentimentFunctionId';
@@ -20,7 +21,7 @@ export function specialistKeyError(platform: string, value: string) {
 }
 
 export class SpecialistProvider extends BaseProvider {
-  constructor(readonly platform: 'cloudinary' | 'nyckel' | 'replicavox', readonly name: string) { super(); }
+  constructor(readonly platform: 'cloudinary' | 'nyckel' | 'replicavox' | 'apiverve', readonly name: string) { super(); }
   readonly supportsChat = false;
   override get supportsKeyValidation(): boolean { return false; }
 

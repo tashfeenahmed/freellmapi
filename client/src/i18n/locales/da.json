@@ -74,6 +74,7 @@
     "reauthProxyTitle": "Indtast din adgangskode for at ændre proxyen"
   },
   "common": {
+    "add": "Tilføj",
     "save": "Gem",
     "saving": "At redde...",
     "cancel": "Annuller",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis kun modeller, der kan køre nu",
     "readyOnlyModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser kun modeller, der kan tage imod en forespørgsel lige nu. En model vises igen, så snart den kan. En app kan stadig bede om hele listen.",
+    "providerModels": "Vis hver udbyders modeller separat",
+    "providerModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser også navne som groq:llama-3.3-70b. Vælg et for kun at bruge den udbyder. De almindelige navne bliver på listen.",
     "keepPartialAnswers": "Behold delvise svar",
     "keepPartialAnswersHelp": "Hvis en udbyder fejler under et streamet chatsvar, slutter det med teksten indtil nu i stedet for en fejl. Kun for /v1/chat/completions.",
     "updateNowSlow": "Det tager længere tid end normalt. Siden genindlæses, når det er færdigt."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 minutter",
     "cooldownCeiling1h": "1 time",
     "cooldownCeiling6h": "6 timer",
+    "maxConcurrencyPerKey": "Højst samtidige anmodninger pr. nøgle",
+    "maxConcurrencyPerKeyHint": "Hvor mange anmodninger én nøgle må køre samtidig. Er nøglen optaget, svarer en anden ledig model. Er ingen ledig, venter anmodningen i op til 30 sekunder.",
+    "maxConcurrencyPerKeyDefault": "Standard",
+    "maxConcurrencyPerKeyUnlimited": "Ubegrænset",
+    "maxConcurrencyPerKeyAdd": "Begræns én udbyder",
     "moreOptions": "Flere valgmuligheder",
     "peakActive": "(spidsbelastning)",
     "peakActiveHint": "Justeringen for spidsbelastning er aktiv lige nu, så det er ikke forudindstillingens egne vægte: 60 % af hastighedsvægten er flyttet til pålidelighed.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Gem kortlægning",
     "anthropicSaved": "Reddet",
     "anthropicNote": "Anthropic kunder beholder deres indbyggede Claude modelnavne; Kortlægningen ovenfor afgør, hvordan hver enkelt føres ind i din pool.",
+    "anthropicRefuse": "Afvis Claude-navne uden model",
+    "anthropicRefuseHint": "Når en familie ovenfor står på Auto, returneres en fejl i stedet for et svar fra en anden model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API-nøgle påkrævet",
     "claudeAliases": "Claude Code-opdagelsesaliasser",
     "claudeAliasesHint": "Eksponér claude/<model>-aliasser, så gatewayens modelvælger kan vise kataloget.",
+    "allowedWebsitesTitle": "Tilladte websteder",
+    "allowedWebsitesDesc": "Disse websteder kan kalde serveren fra en browser. De skal stadig bruge din API-nøgle.",
+    "requestLimitTitle": "Grænse for anmodninger",
+    "requestLimitDesc": "Anmodninger pr. minut fra én IP-adresse. 0 betyder ingen grænse.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Eksponerer /mcp-endpointet for agentklienter. Nye installationer starter slået fra.",
     "urlTokensTitle": "Tilbagekaldelige URL-tokens",
@@ -777,6 +791,8 @@
     "testThrottled": "Vent venligst {seconds}s, før du tester denne model igen.",
     "noModelsForProvider": "Ingen modeller konfigureret for denne udbyder.",
     "testModels": "Test modeller",
+    "dailyRequestCapLabel": "Daglig grænse for anmodninger",
+    "dailyTokenCapLabel": "Daglig grænse for tokens",
     "monthlyRequestCapLabel": "Månedlig grænse for anmodninger",
     "monthlyTokenCapLabel": "Månedlig grænse for tokens",
     "capUnlimitedPlaceholder": "Ubegrænset",
@@ -1180,8 +1196,10 @@
     "activating": "Aktiverer...",
     "keyHint": "Din nøgle er i din købsmail og på post-checkout-siden. Mistet den?",
     "recoverKey": "Genopret den på hjemmesiden",
-    "upsellTitle": "Gå live for 19 dollars om året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ om året",
     "upsellDescription": "Nye gratis modeller i det øjeblik, de eksisterer, i stedet for 30 dage senere. Én nøgle, hver enhed. Annuller når som helst; Routeren forbliver fri for evigt.",
+    "aheadLabel": "Nye modeller i live-feedet, som endnu ikke er i det gratis katalog",
+    "ownKeys": "Forespørgsler bruger stadig dine egne udbydernøgler og udbydernes gratis grænser.",
     "goPremium": "Vælg Premium",
     "bundled": "bundtet",
     "planGeneric": "Premium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Noget gik galt",
@@ -1323,7 +1342,9 @@
       "intro": "Forbind kodningsværktøjer til én gateway for gratis modeller med genereret, backup-sikker konfiguration.",
       "all": "Agenter",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT-skrivebordsappen bruger de samme indstillinger, så den skifter også til FreeLLMAPI. Du kan altid fortryde det her.",
+      "undone": "Dine tidligere indstillinger er tilbage. Genstart {name} og ChatGPT-skrivebordsappen, hvis de er åbne."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Fungerende nøgler: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "På pause til {time}",
     "keyPaused": "På pause af gratisgrænser",
     "groupPaused": "{count} på pause"
+  },
+  "agentLink": {
+    "title": "Forbind en agent",
+    "body": "{client} på denne computer vil bruge din FreeLLMAPI-router.",
+    "code": "Kontrollér, at din agent viser den samme kode:",
+    "access": "Hvis du godkender, får den din samlede API-nøgle, og MCP-serveren slås til. Den kan ikke se dine udbydernøgler.",
+    "approve": "Godkend",
+    "deny": "Afvis",
+    "approved": "Forbundet. Gå tilbage til din agent for at fortsætte.",
+    "denied": "Anmodningen blev afvist. Intet blev delt.",
+    "expired": "Denne anmodning er udløbet eller allerede brugt. Bed din agent om at forbinde igen."
   }
 }

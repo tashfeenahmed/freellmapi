@@ -74,6 +74,7 @@
     "reauthProxyTitle": "A proxy módosításához add meg a jelszavad"
   },
   "common": {
+    "add": "Hozzáadás",
     "save": "Mentés",
     "saving": "Megmentem...",
     "cancel": "Törlés",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Csak a most futtatható modellek listázása",
     "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát.",
+    "providerModels": "Az egyes szolgáltatók modelljeinek külön listázása",
+    "providerModelsHelp": "A modelllistát betöltő alkalmazások, például az Open WebUI, a groq:llama-3.3-70b típusú neveket is látják. Válassz egy ilyet, ha csak azt a szolgáltatót szeretnéd használni. A szokásos nevek a listában maradnak.",
     "keepPartialAnswers": "Részleges válaszok megtartása",
     "keepPartialAnswersHelp": "Ha egy szolgáltató egy streamelt csevegőválasz közben hibázik, a válasz az eddigi szöveggel zárul hiba helyett. Csak a /v1/chat/completions végponthoz.",
     "updateNowSlow": "A szokásosnál tovább tart. Az oldal a végén újratöltődik."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 perc",
     "cooldownCeiling1h": "1 óra",
     "cooldownCeiling6h": "6 óra",
+    "maxConcurrencyPerKey": "Egyszerre futó kérések maximuma kulcsenként",
+    "maxConcurrencyPerKeyHint": "Hány kérést futtathat egy kulcs egyszerre. Ha a kulcs foglalt, egy másik szabad modell válaszol. Ha egyik sem szabad, a kérés legfeljebb 30 másodpercig vár.",
+    "maxConcurrencyPerKeyDefault": "Alapértelmezett",
+    "maxConcurrencyPerKeyUnlimited": "Korlátlan",
+    "maxConcurrencyPerKeyAdd": "Egy szolgáltató korlátozása",
     "moreOptions": "További beállítások",
     "peakActive": "(csúcsidő)",
     "peakActiveHint": "A csúcsidei kiigazítás éppen aktív, tehát ezek nem az előbeállítás saját súlyai: a sebességsúly 60%-a a megbízhatóságra került át.",
@@ -474,6 +482,8 @@
     "anthropicSave": "Mentés térképezés",
     "anthropicSaved": "Megmentetve",
     "anthropicNote": "Anthropic ügyfelek megtartják beépített Claude modellneveiket; A fenti térkép határozza meg, hogyan vezet mindegyik a medencébe.",
+    "anthropicRefuse": "Modell nélküli Claude-nevek elutasítása",
+    "anthropicRefuseHint": "Ha egy fenti család Automatikus, hibát ad vissza egy másik modell válasza helyett.",
     "familyDefault": "Alapértelmezés",
     "familyOpus": "Opus",
     "familySonnet": "Szonett",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API kulcs szükséges",
     "claudeAliases": "Claude Code felderítési aliasok",
     "claudeAliasesHint": "Tedd elérhetővé a claude/<model> aliasokat, hogy az átjáró modellválasztója listázhassa a katalógust.",
+    "allowedWebsitesTitle": "Engedélyezett webhelyek",
+    "allowedWebsitesDesc": "Ezek a webhelyek böngészőből hívhatják ezt a szervert. Az API-kulcsodra továbbra is szükségük van.",
+    "requestLimitTitle": "Kéréskorlát",
+    "requestLimitDesc": "Kérések száma percenként egy IP-címről. A 0 azt jelenti, hogy nincs korlát.",
     "mcpServer": "MCP-kiszolgáló",
     "mcpServerHint": "Elérhetővé teszi a /mcp végpontot az ügynökklienseknek. Új telepítéseknél alapból ki van kapcsolva.",
     "urlTokensTitle": "Visszavonható URL tokenek",
@@ -777,6 +791,8 @@
     "testThrottled": "Kérjük, várjon {seconds} másodpercet a modell újratesztelése előtt.",
     "noModelsForProvider": "Nincsenek konfigurált modellek ennél a szolgáltatónál.",
     "testModels": "Modellek tesztelése",
+    "dailyRequestCapLabel": "Napi kérési keret",
+    "dailyTokenCapLabel": "Napi token keret",
     "monthlyRequestCapLabel": "Havi kérési keret",
     "monthlyTokenCapLabel": "Havi token keret",
     "capUnlimitedPlaceholder": "Korlátlan",
@@ -1180,8 +1196,10 @@
     "activating": "Aktiválva...",
     "keyHint": "A kulcsod a vásárlási e-mailben és a fizetés utáni oldalon található. Elvesztetted?",
     "recoverKey": "Szerezd vissza a weboldalon",
-    "upsellTitle": "Élj évi 19 dollárért",
+    "upsellTitle": "FreeLLMAPI Premium: évi 19 $",
     "upsellDescription": "Új ingyenes modellek már abban a pillanatban, amikor megvannak, nem pedig 30 nappal később. Egy kulcs, minden eszköz. Bármikor lemondhatod; A router örökre szabad marad.",
+    "aheadLabel": "Új modellek az élő hírfolyamban, amelyek még nincsenek az ingyenes katalógusban",
+    "ownKeys": "A kérések továbbra is a saját szolgáltatói kulcsaidat és a szolgáltatók ingyenes kereteit használják.",
     "goPremium": "Go Premium",
     "bundled": "csomagolt",
     "planGeneric": "Prémium"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Valami rosszul ment",
@@ -1323,7 +1342,9 @@
       "intro": "Kösd össze a kódolóeszközöket egyetlen ingyenes modellátjáróval, generált, mentésbiztos konfigurációval.",
       "all": "Ügynökök",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "A ChatGPT asztali alkalmazás ugyanezeket a beállításokat használja, ezért az is átvált a FreeLLMAPI-ra. Ezt itt bármikor visszavonhatod.",
+      "undone": "A korábbi beállításaid visszaálltak. Indítsd újra a(z) {name} és a ChatGPT asztali alkalmazást, ha nyitva vannak."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Működő kulcsok: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "Szünetel eddig: {time}",
     "keyPaused": "Szünetel (ingyenes limit)",
     "groupPaused": "{count} szünetel"
+  },
+  "agentLink": {
+    "title": "Ügynök csatlakoztatása",
+    "body": "A(z) {client} ezen a számítógépen használni szeretné a FreeLLMAPI routerét.",
+    "code": "Ellenőrizze, hogy az ügynöke ugyanezt a kódot mutatja-e:",
+    "access": "A jóváhagyással megkapja az egységes API-kulcsát, és bekapcsol az MCP-kiszolgáló. A szolgáltatói kulcsait nem láthatja.",
+    "approve": "Jóváhagyás",
+    "deny": "Elutasítás",
+    "approved": "Csatlakoztatva. A folytatáshoz térjen vissza az ügynökéhez.",
+    "denied": "A kérés elutasítva. Semmi sem lett megosztva.",
+    "expired": "Ez a kérés lejárt, vagy már felhasználták. Kérje meg az ügynökét, hogy csatlakozzon újra."
   }
 }

@@ -3,8 +3,8 @@ import {
   attachmentSha,
   rememberStoredImages,
   resetAttachmentCaches,
-  resolveImageForRequest,
-  resolveImagesForRequest,
+  resolveImage,
+  resolveImages,
   toImageRefs,
 } from './playground-attachments'
 import { toStoredMessages, type ChatMessage } from './playground-conversations'
@@ -36,38 +36,47 @@ describe('playground attachments', () => {
   })
 
   it('resolves a reference to the same data URI the model always got, with the session token', async () => {
-    expect(await resolveImageForRequest(REF)).toBe(DATA_URI)
+    expect(await resolveImage(REF)).toBe(DATA_URI)
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toMatch(new RegExp(`/api/conversations/attachments/${SHA}$`))
     expect((init as RequestInit).headers).toEqual({ Authorization: 'Bearer tok' })
   })
 
   it('passes data URIs through and fetches each stored image once', async () => {
-    const resolved = await resolveImagesForRequest([DATA_URI, REF, REF])
+    const resolved = await resolveImages([DATA_URI, REF, REF])
     expect(resolved).toEqual([DATA_URI, DATA_URI, DATA_URI])
-    await resolveImageForRequest(REF)
+    await resolveImage(REF)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('a failed fetch rejects and is retried next time', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 404 }))
-    await expect(resolveImageForRequest(REF)).rejects.toThrow(/404/)
-    expect(await resolveImageForRequest(REF)).toBe(DATA_URI)
+    await expect(resolveImage(REF)).rejects.toThrow(/404/)
+    expect(await resolveImage(REF)).toBe(DATA_URI)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('after a save, sends references for stored images and reuses the bytes in memory', async () => {
+  it('an image that is gone keeps its reference', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 404 }))
+    expect(await resolveImages([REF, DATA_URI])).toEqual([REF, DATA_URI])
+  })
+
+  it('after a save, that chat sends references and no other chat does', async () => {
     const sent: ChatMessage[] = [{ role: 'user', content: 'look', images: [DATA_URI] }]
     const saved: ChatMessage[] = [{ role: 'user', content: 'look', images: [REF] }]
+    expect(toStoredMessages(sent, 1)[0].images).toEqual([DATA_URI])
+
+    rememberStoredImages(1, sent, saved)
+
+    expect(toImageRefs(1, [DATA_URI, 'data:image/png;base64,AAAA'])).toEqual([REF, 'data:image/png;base64,AAAA'])
+    expect(toStoredMessages(sent, 1)[0].images).toEqual([REF])
+    // The server deletes an image with the last chat that uses it, so another
+    // chat with the same picture sends the picture itself.
+    expect(toStoredMessages(sent, 2)[0].images).toEqual([DATA_URI])
     expect(toStoredMessages(sent)[0].images).toEqual([DATA_URI])
-
-    rememberStoredImages(sent, saved)
-
-    expect(toImageRefs([DATA_URI, 'data:image/png;base64,AAAA'])).toEqual([REF, 'data:image/png;base64,AAAA'])
-    expect(toStoredMessages(sent)[0].images).toEqual([REF])
-    // The live transcript still renders and sends its own data URI.
+    // The live transcript still renders its own data URI.
     expect(sent[0].images).toEqual([DATA_URI])
-    expect(await resolveImageForRequest(REF)).toBe(DATA_URI)
+    expect(await resolveImage(REF)).toBe(DATA_URI)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

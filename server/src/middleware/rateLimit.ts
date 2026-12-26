@@ -1,4 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { deleteSetting, getSetting, setSetting } from '../db/index.js';
 
 // Per-IP fixed-window rate limiter for the public /v1 proxy (#35, item #6).
 //
@@ -9,8 +11,8 @@ import type { Request, Response, NextFunction } from 'express';
 // OpenAI-shaped 429 once the cap is exceeded.
 //
 // FreeLLMAPI is a single-user tool, so the default ceiling is generous. Tune it
-// with PROXY_RATE_LIMIT_RPM (requests per minute per IP); set it to 0 to turn
-// rate limiting off entirely.
+// on the Keys page of the dashboard, or with PROXY_RATE_LIMIT_RPM (requests per
+// minute per IP). The saved value wins; 0 turns rate limiting off entirely.
 
 const WINDOW_MS = 60_000;
 const DEFAULT_RPM = 120;
@@ -23,6 +25,21 @@ interface WindowState {
   resetAt: number;
 }
 
+const RATE_LIMIT_SETTING = 'proxy_rate_limit_rpm';
+
+export const proxyRateLimitSchema = z.object({ rpm: z.number().int().min(0).max(1_000_000).nullable() });
+
+/** The limit saved in the dashboard (#2575), or null for the default. */
+export function getSavedProxyRateLimit(): number | null {
+  const saved = getSetting(RATE_LIMIT_SETTING);
+  return saved === undefined ? null : Number(saved);
+}
+
+export function saveProxyRateLimit(rpm: number | null): void {
+  if (rpm === null) deleteSetting(RATE_LIMIT_SETTING);
+  else setSetting(RATE_LIMIT_SETTING, String(rpm));
+}
+
 function parseLimit(): number {
   const raw = process.env.PROXY_RATE_LIMIT_RPM;
   if (raw === undefined || raw.trim() === '') return DEFAULT_RPM;
@@ -32,10 +49,11 @@ function parseLimit(): number {
 }
 
 export function createProxyRateLimiter(rpmLimit?: number) {
-  const limit = rpmLimit !== undefined ? Math.floor(Math.max(0, rpmLimit)) : parseLimit();
+  const defaultLimit = rpmLimit !== undefined ? Math.floor(Math.max(0, rpmLimit)) : parseLimit();
   const windows = new Map<string, WindowState>();
 
   return function proxyRateLimit(req: Request, res: Response, next: NextFunction): void {
+    const limit = getSavedProxyRateLimit() ?? defaultLimit;
     if (limit === 0) {
       next();
       return;

@@ -74,6 +74,7 @@
     "reauthProxyTitle": "ਪ੍ਰੌਕਸੀ ਬਦਲਣ ਲਈ ਆਪਣਾ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ"
   },
   "common": {
+    "add": "ਸ਼ਾਮਲ ਕਰੋ",
     "save": "ਸੇਵ ਕਰੋ",
     "saving": "ਰੱਖਿਅਤ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "cancel": "ਰੱਦ ਕਰੋ",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦਿਖਾਓ ਜੋ ਹੁਣ ਚੱਲ ਸਕਦੇ ਹਨ",
     "readyOnlyModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦੇਖਣਗੀਆਂ ਜੋ ਇਸ ਵੇਲੇ ਬੇਨਤੀ ਲੈ ਸਕਦੇ ਹਨ। ਮਾਡਲ ਤਿਆਰ ਹੁੰਦੇ ਹੀ ਦੁਬਾਰਾ ਦਿਖੇਗਾ। ਐਪ ਹਾਲੇ ਵੀ ਪੂਰੀ ਸੂਚੀ ਮੰਗ ਸਕਦੀ ਹੈ।",
+    "providerModels": "ਹਰ ਪ੍ਰਦਾਤਾ ਦੇ ਮਾਡਲ ਵੱਖ-ਵੱਖ ਦਿਖਾਓ",
+    "providerModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, groq:llama-3.3-70b ਵਰਗੇ ਨਾਂ ਵੀ ਦੇਖਦੀਆਂ ਹਨ। ਸਿਰਫ਼ ਉਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਵਰਤਣ ਲਈ ਅਜਿਹਾ ਨਾਂ ਚੁਣੋ। ਆਮ ਨਾਂ ਸੂਚੀ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।",
     "keepPartialAnswers": "ਅਧੂਰੇ ਜਵਾਬ ਰੱਖੋ",
     "keepPartialAnswersHelp": "ਜੇ ਕੋਈ ਪ੍ਰਦਾਤਾ ਸਟ੍ਰੀਮ ਹੋ ਰਹੇ ਚੈਟ ਜਵਾਬ ਦੌਰਾਨ ਫੇਲ੍ਹ ਹੋ ਜਾਵੇ, ਤਾਂ ਜਵਾਬ ਗਲਤੀ ਦੀ ਥਾਂ ਹੁਣ ਤੱਕ ਦੇ ਟੈਕਸਟ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ। ਸਿਰਫ਼ /v1/chat/completions ਲਈ।",
     "updateNowSlow": "ਆਮ ਨਾਲੋਂ ਵੱਧ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ। ਪੂਰਾ ਹੋਣ 'ਤੇ ਪੰਨਾ ਮੁੜ ਲੋਡ ਹੋਵੇਗਾ।"
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "10 ਮਿੰਟ",
     "cooldownCeiling1h": "1 ਘੰਟਾ",
     "cooldownCeiling6h": "6 ਘੰਟੇ",
+    "maxConcurrencyPerKey": "ਪ੍ਰਤੀ ਕੁੰਜੀ ਇੱਕੋ ਸਮੇਂ ਵੱਧ ਤੋਂ ਵੱਧ ਬੇਨਤੀਆਂ",
+    "maxConcurrencyPerKeyHint": "ਇੱਕ ਕੁੰਜੀ ਇੱਕੋ ਸਮੇਂ ਕਿੰਨੀਆਂ ਬੇਨਤੀਆਂ ਚਲਾ ਸਕਦੀ ਹੈ। ਕੁੰਜੀ ਰੁੱਝੀ ਹੋਵੇ ਤਾਂ ਕੋਈ ਹੋਰ ਖਾਲੀ ਮਾਡਲ ਜਵਾਬ ਦਿੰਦਾ ਹੈ। ਕੋਈ ਖਾਲੀ ਨਾ ਹੋਵੇ ਤਾਂ ਬੇਨਤੀ 30 ਸਕਿੰਟ ਤੱਕ ਉਡੀਕ ਕਰਦੀ ਹੈ।",
+    "maxConcurrencyPerKeyDefault": "ਡਿਫਾਲਟ",
+    "maxConcurrencyPerKeyUnlimited": "ਅਸੀਮਤ",
+    "maxConcurrencyPerKeyAdd": "ਇੱਕ ਪ੍ਰਦਾਤਾ ਨੂੰ ਸੀਮਤ ਕਰੋ",
     "moreOptions": "ਹੋਰ ਵਿਕਲਪ",
     "peakActive": "(ਰੁਝੇਵੇਂ ਦਾ ਸਮਾਂ)",
     "peakActiveHint": "ਰੁਝੇਵੇਂ-ਸਮੇਂ ਦੀ ਸੋਧ ਹੁਣ ਚਾਲੂ ਹੈ, ਇਸ ਲਈ ਇਹ ਪ੍ਰੀਸੈੱਟ ਦੇ ਆਪਣੇ ਭਾਰ ਨਹੀਂ ਹਨ: ਰਫ਼ਤਾਰ ਦੇ ਭਾਰ ਦਾ 60% ਭਰੋਸੇਯੋਗਤਾ ਵੱਲ ਚਲਾ ਗਿਆ ਹੈ।",
@@ -474,6 +482,8 @@
     "anthropicSave": "ਮੈਪਿੰਗ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ",
     "anthropicSaved": "ਸੰਭਾਲਿਆ",
     "anthropicNote": "Anthropic ਕਲਾਇੰਟ ਆਪਣੇ ਬਿਲਟ-ਇਨ Claude ਮਾਡਲ ਨਾਮ ਰੱਖਦੇ ਹਨ; ਉਪਰੋਕਤ ਮੈਪਿੰਗ ਇਹ ਫੈਸਲਾ ਕਰਦੀ ਹੈ ਕਿ ਹਰ ਇੱਕ ਤੁਹਾਡੇ ਪੂਲ ਵਿੱਚ ਕਿਵੇਂ ਜਾਂਦਾ ਹੈ।",
+    "anthropicRefuse": "ਬਿਨਾਂ ਮਾਡਲ ਵਾਲੇ Claude ਨਾਮ ਰੱਦ ਕਰੋ",
+    "anthropicRefuseHint": "ਜਦੋਂ ਉੱਪਰ ਕੋਈ ਪਰਿਵਾਰ ਆਟੋ 'ਤੇ ਹੋਵੇ, ਤਾਂ ਦੂਜੇ ਮਾਡਲ ਦੇ ਜਵਾਬ ਦੀ ਥਾਂ ਗਲਤੀ ਵਾਪਸ ਕਰੋ।",
     "familyDefault": "ਡਿਫਾਲਟ",
     "familyOpus": "ਓਪਸ",
     "familySonnet": "ਸੋਨੇਟ",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ",
     "claudeAliases": "Claude Code ਖੋਜ ਉਪਨਾਮ",
     "claudeAliasesHint": "claude/<model> ਉਪਨਾਮ ਉਪਲਬਧ ਕਰਾਓ ਤਾਂ ਜੋ ਗੇਟਵੇ ਮਾਡਲ ਚੋਣਕਾਰ ਕੈਟਾਲਾਗ ਦੀ ਸੂਚੀ ਦਿਖਾ ਸਕੇ।",
+    "allowedWebsitesTitle": "ਮਨਜ਼ੂਰ ਵੈੱਬਸਾਈਟਾਂ",
+    "allowedWebsitesDesc": "ਇਹ ਵੈੱਬਸਾਈਟਾਂ ਬ੍ਰਾਊਜ਼ਰ ਤੋਂ ਇਸ ਸਰਵਰ ਨੂੰ ਕਾਲ ਕਰ ਸਕਦੀਆਂ ਹਨ। ਉਹਨਾਂ ਨੂੰ ਫਿਰ ਵੀ ਤੁਹਾਡੀ API ਕੁੰਜੀ ਚਾਹੀਦੀ ਹੈ।",
+    "requestLimitTitle": "ਬੇਨਤੀ ਸੀਮਾ",
+    "requestLimitDesc": "ਇੱਕ IP ਪਤੇ ਤੋਂ ਪ੍ਰਤੀ ਮਿੰਟ ਬੇਨਤੀਆਂ। 0 ਦਾ ਮਤਲਬ ਕੋਈ ਸੀਮਾ ਨਹੀਂ।",
     "mcpServer": "MCP ਸਰਵਰ",
     "mcpServerHint": "ਏਜੰਟ ਕਲਾਇੰਟਾਂ ਲਈ /mcp ਐਂਡਪੌਇੰਟ ਖੋਲ੍ਹਦਾ ਹੈ। ਨਵੀਆਂ ਇੰਸਟਾਲੇਸ਼ਨਾਂ ਵਿੱਚ ਇਹ ਬੰਦ ਰਹਿੰਦਾ ਹੈ।",
     "urlTokensTitle": "ਰੱਦ ਕਰਨ ਯੋਗ URL ਟੋਕਨ",
@@ -777,6 +791,8 @@
     "testThrottled": "ਇਸ ਮਾਡਲ ਦੀ ਦੁਬਾਰਾ ਜਾਂਚ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕਿਰਪਾ ਕਰਕੇ {seconds} ਸਕਿੰਟ ਉਡੀਕ ਕਰੋ।",
     "noModelsForProvider": "ਇਸ ਪ੍ਰਦਾਤਾ ਲਈ ਕੋਈ ਮਾਡਲ ਕੌਂਫਿਗਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ।",
     "testModels": "ਮਾਡਲ ਟੈਸਟ ਕਰੋ",
+    "dailyRequestCapLabel": "ਰੋਜ਼ਾਨਾ ਬੇਨਤੀ ਸੀਮਾ",
+    "dailyTokenCapLabel": "ਰੋਜ਼ਾਨਾ ਟੋਕਨ ਸੀਮਾ",
     "monthlyRequestCapLabel": "ਮਹੀਨਾਵਾਰੀ ਬੇਨਤੀ ਸੀਮਾ",
     "monthlyTokenCapLabel": "ਮਹੀਨਾਵਾਰੀ ਟੋਕਨ ਸੀਮਾ",
     "capUnlimitedPlaceholder": "ਅਸੀਮਤ",
@@ -1180,8 +1196,10 @@
     "activating": "ਕਿਰਿਆਸ਼ੀਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "keyHint": "ਤੁਹਾਡੀ ਕੁੰਜੀ ਤੁਹਾਡੀ ਖਰੀਦ ਈਮੇਲ ਅਤੇ ਪੋਸਟ-ਚੈੱਕਆਉਟ ਪੰਨੇ 'ਤੇ ਹੈ। ਇਸ ਨੂੰ ਗੁਆ ਦਿੱਤਾ?",
     "recoverKey": "ਵੈੱਬਸਾਈਟ 'ਤੇ ਇਸ ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕਰੋ",
-    "upsellTitle": "$19 ਪ੍ਰਤੀ ਸਾਲ ਲਈ ਲਾਈਵ ਹੋਵੋ",
+    "upsellTitle": "FreeLLMAPI Premium: $19 ਪ੍ਰਤੀ ਸਾਲ",
     "upsellDescription": "ਨਵੇਂ ਮੁਫ਼ਤ ਮਾਡਲ 30 ਦਿਨਾਂ ਬਾਅਦ ਦੀ ਬਜਾਏ, ਉਸੇ ਸਮੇਂ ਮੌਜੂਦ ਹਨ। ਇੱਕ ਕੁੰਜੀ, ਹਰ ਡਿਵਾਈਸ। ਕਿਸੇ ਵੀ ਸਮੇਂ ਰੱਦ ਕਰੋ; ਰਾਊਟਰ ਹਮੇਸ਼ਾ ਲਈ ਮੁਫ਼ਤ ਰਹਿੰਦਾ ਹੈ।",
+    "aheadLabel": "ਲਾਈਵ ਫੀਡ ਵਿੱਚ ਨਵੇਂ ਮਾਡਲ ਜੋ ਅਜੇ ਮੁਫ਼ਤ ਕੈਟਾਲਾਗ ਵਿੱਚ ਨਹੀਂ ਹਨ",
+    "ownKeys": "ਬੇਨਤੀਆਂ ਹੁਣ ਵੀ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਪ੍ਰਦਾਤਾ ਕੁੰਜੀਆਂ ਅਤੇ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਮੁਫ਼ਤ ਸੀਮਾਵਾਂ ਵਰਤਦੀਆਂ ਹਨ।",
     "goPremium": "ਪ੍ਰੀਮੀਅਮ 'ਤੇ ਜਾਓ",
     "bundled": "ਬੰਡਲ",
     "planGeneric": "ਪ੍ਰੀਮੀਅਮ"
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ",
@@ -1323,7 +1342,9 @@
       "intro": "ਕੋਡਿੰਗ ਟੂਲਾਂ ਨੂੰ ਤਿਆਰ ਕੀਤੀ, ਬੈਕਅੱਪ-ਸੁਰੱਖਿਅਤ ਸੰਰਚਨਾ ਨਾਲ ਇੱਕੋ ਮੁਫ਼ਤ-ਮਾਡਲ ਗੇਟਵੇ ਨਾਲ ਜੋੜੋ।",
       "all": "ਏਜੰਟ",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ਡੈਸਕਟਾਪ ਐਪ ਵੀ ਇਹੀ ਸੈਟਿੰਗਾਂ ਵਰਤਦੀ ਹੈ, ਇਸ ਲਈ ਉਹ ਵੀ FreeLLMAPI 'ਤੇ ਚਲੀ ਜਾਵੇਗੀ। ਤੁਸੀਂ ਇਸਨੂੰ ਇੱਥੇ ਕਦੇ ਵੀ ਵਾਪਸ ਕਰ ਸਕਦੇ ਹੋ।",
+      "undone": "ਤੁਹਾਡੀਆਂ ਪਿਛਲੀਆਂ ਸੈਟਿੰਗਾਂ ਵਾਪਸ ਆ ਗਈਆਂ ਹਨ। ਜੇ {name} ਅਤੇ ChatGPT ਡੈਸਕਟਾਪ ਐਪ ਖੁੱਲ੍ਹੇ ਹਨ ਤਾਂ ਮੁੜ ਚਾਲੂ ਕਰੋ।"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ਚਾਲੂ ਕੁੰਜੀਆਂ: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time} ਤੱਕ ਰੁਕੀ",
     "keyPaused": "ਮੁਫ਼ਤ ਸੀਮਾ ਕਾਰਨ ਰੁਕੀ",
     "groupPaused": "{count} ਰੁਕੀਆਂ"
+  },
+  "agentLink": {
+    "title": "ਏਜੰਟ ਕਨੈਕਟ ਕਰੋ",
+    "body": "ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ {client} ਤੁਹਾਡਾ FreeLLMAPI ਰਾਊਟਰ ਵਰਤਣਾ ਚਾਹੁੰਦਾ ਹੈ।",
+    "code": "ਜਾਂਚੋ ਕਿ ਤੁਹਾਡਾ ਏਜੰਟ ਇਹੀ ਕੋਡ ਦਿਖਾ ਰਿਹਾ ਹੈ:",
+    "access": "ਮਨਜ਼ੂਰੀ ਦੇਣ ਨਾਲ ਇਸਨੂੰ ਤੁਹਾਡੀ ਏਕੀਕ੍ਰਿਤ API ਕੁੰਜੀ ਮਿਲਦੀ ਹੈ ਅਤੇ MCP ਸਰਵਰ ਚਾਲੂ ਹੋ ਜਾਂਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੀਆਂ ਪ੍ਰਦਾਤਾ ਕੁੰਜੀਆਂ ਨਹੀਂ ਦੇਖ ਸਕਦਾ।",
+    "approve": "ਮਨਜ਼ੂਰ ਕਰੋ",
+    "deny": "ਇਨਕਾਰ ਕਰੋ",
+    "approved": "ਕਨੈਕਟ ਹੋ ਗਿਆ। ਜਾਰੀ ਰੱਖਣ ਲਈ ਆਪਣੇ ਏਜੰਟ 'ਤੇ ਵਾਪਸ ਜਾਓ।",
+    "denied": "ਬੇਨਤੀ ਰੱਦ ਕੀਤੀ ਗਈ। ਕੁਝ ਵੀ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।",
+    "expired": "ਇਸ ਬੇਨਤੀ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ ਜਾਂ ਇਹ ਪਹਿਲਾਂ ਹੀ ਵਰਤੀ ਜਾ ਚੁੱਕੀ ਹੈ। ਆਪਣੇ ਏਜੰਟ ਨੂੰ ਦੁਬਾਰਾ ਕਨੈਕਟ ਕਰਨ ਲਈ ਕਹੋ।"
   }
 }

@@ -73,6 +73,22 @@ describe('GET /api/keys monthly budget usage', () => {
     expect(d.getTime()).toBeGreaterThan(Date.now());
   });
 
+  it('saves, returns and clears the provider-wide daily caps (#2307)', async () => {
+    const created = await request(app, 'POST', '/api/keys', { platform: 'groq', key: 'gsk_daily_cap_key_123456' });
+    const path = `/api/keys/${created.body.id}`;
+    const caps = async () => {
+      const { body } = await request(app, 'GET', '/api/keys');
+      const row = body.find((k: { id: number }) => k.id === created.body.id);
+      return [row.dailyRequestCap, row.dailyTokenCap];
+    };
+    expect(await caps()).toEqual([0, 0]);
+    expect((await request(app, 'PATCH', path, { dailyRequestCap: 50, dailyTokenCap: 20000 })).status).toBe(200);
+    expect(await caps()).toEqual([50, 20000]);
+    expect((await request(app, 'PATCH', path, { dailyRequestCap: 0 })).status).toBe(200);
+    expect(await caps()).toEqual([0, 20000]);
+    expect((await request(app, 'PATCH', path, { dailyTokenCap: -1 })).status).toBe(400);
+  });
+
   it('reports zero usage for a key with no traffic and unlimited caps', async () => {
     const created = await request(app, 'POST', '/api/keys', {
       platform: 'groq',

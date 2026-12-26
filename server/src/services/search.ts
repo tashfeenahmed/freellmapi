@@ -14,6 +14,7 @@ import { PARALLEL_BASE_URL, PARALLEL_MCP_URL } from '../providers/parallel.js';
 import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js';
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
+import { SERPAPI_BASE_URL } from '../providers/serpapi.js';
 import { isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
@@ -533,6 +534,34 @@ const ADAPTERS: Record<string, Adapter> = {
     }));
     return { results: keepHits(hits) };
   },
+
+  // SerpApi returns Google's result page as JSON: organic_results for a web
+  // search, news_results for a news one. Google sends about ten hits a page
+  // whatever count is asked for, so the list is cut to n here.
+  serpapi: async (cred, query, opts, n) => {
+    const key = cred.key.trim();
+    const news = opts.topic === 'news';
+    const url = new URL('/search.json', SERPAPI_BASE_URL);
+    url.searchParams.set('engine', 'google');
+    url.searchParams.set('q', query);
+    if (news) url.searchParams.set('tbm', 'nws');
+    url.searchParams.set('api_key', key);
+    let parsed: { organic_results?: unknown; news_results?: unknown } | null;
+    try {
+      parsed = await upstream(url.toString(), 'serpapi', { method: 'GET', redirect: 'error' }, opts.signal) as typeof parsed;
+    } catch (err) {
+      // The key can only travel in the URL, so never let error text repeat it.
+      if (err instanceof Error) err.message = err.message.replaceAll(key, '[key]').replaceAll(encodeURIComponent(key), '[key]');
+      throw err;
+    }
+    const rows = news ? parsed?.news_results : parsed?.organic_results;
+    const hits = (Array.isArray(rows) ? rows as Array<Record<string, unknown>> : []).slice(0, n).map(r => ({
+      title: str(r.title) || str(r.link),
+      url: str(r.link),
+      content: str(r.snippet),
+    }));
+    return { results: keepHits(hits) };
+  },
 };
 
 /** Platforms with a search adapter. catalog-sync gates searchEngines rows on
@@ -620,6 +649,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   brave: { name: 'Brave Search' },
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
+  serpapi: { name: 'SerpApi' },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;

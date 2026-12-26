@@ -3,13 +3,16 @@ import type { Request, Response } from 'express';
 import { getUnifiedApiKey, regenerateUnifiedKey, getSetting, setSetting, getDb } from '../db/index.js';
 import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyUrlSource, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
 import { getProvider } from '../providers/index.js';
+import { allowedOriginsSchema, getAllowedOrigins, setAllowedOrigins } from '../lib/allowed-origins.js';
+import { getSavedProxyRateLimit, proxyRateLimitSchema, saveProxyRateLimit } from '../middleware/rateLimit.js';
+import { loadConfig } from '../lib/config.js';
 import { passesReauth } from '../lib/reauth.js';
 import { assessProxyUrl } from '../lib/url-guard.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
 import { getSavedFusionConfig, setSavedFusionConfig, savedFusionConfigSchema, getFusionMaxK } from '../services/fusion.js';
 import { isUnifyEnabled, setUnifyEnabled, getUnifyOverrides, setUnifyOverrides, unifyOverridesSchema } from '../services/model-groups.js';
-import { getClaudeModelMap, setClaudeModelMap } from '../services/anthropic-map.js';
+import { getClaudeModelMap, refusesUnmappedClaudeNames, setClaudeModelMap, setRefusesUnmappedClaudeNames } from '../services/anthropic-map.js';
 import { getGeminiModelMap, setGeminiModelMap } from '../services/gemini-map.js';
 import { getOllamaEmulationMode } from './ollama.js';
 import { MIN_CONTEXT_WINDOW_SETTING, MIN_CONTEXT_WINDOW_PRESETS } from '../lib/min-context-window.js';
@@ -18,8 +21,12 @@ import { listUrlTokens, mintUrlToken, revokeUrlToken } from '../services/url-tok
 import {
   getRequestMaxTokensBudget,
   getMaxConsecutiveUpstreamFails,
+  getFallbackMaxAttempts,
   REQUEST_MAX_TOKENS_BUDGET_SETTING,
   MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_MIN,
+  FALLBACK_MAX_ATTEMPTS_MAX,
 } from '../lib/guardrails.js';
 import {
   compressionUpdateSchema,
@@ -40,7 +47,12 @@ import {
   getSystemDateMode,
   setSystemDateMode,
 } from '../lib/system-date.js';
-import { isModelsReadyOnlyDefault, setModelsReadyOnlyDefault } from '../services/model-listing.js';
+import {
+  isModelsReadyOnlyDefault,
+  setModelsReadyOnlyDefault,
+  isModelsProviderQualifiedEnabled,
+  setModelsProviderQualifiedEnabled,
+} from '../services/model-listing.js';
 import { isGracefulMidstreamCloseEnabled, setGracefulMidstreamClose } from '../lib/graceful-midstream.js';
 
 export const settingsRouter = Router();
@@ -101,6 +113,28 @@ settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
     return;
   }
   res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
+});
+
+// Opt-in provider-qualified discovery ids on GET /v1/models (#2634). Off by
+// default so the unified catalog and routing behavior stay unchanged.
+const modelsProviderQualifiedSchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-provider-qualified', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsProviderQualifiedEnabled() });
+});
+
+settingsRouter.put('/models-provider-qualified', (req: Request, res: Response) => {
+  const parsed = modelsProviderQualifiedSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid provider-qualified models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsProviderQualifiedEnabled(parsed.data.enabled) });
 });
 
 // Opt-in graceful mid-stream close for /v1/chat/completions (#2370). Off
@@ -236,11 +270,41 @@ settingsRouter.put('/enable-mcp', (req: Request, res: Response) => {
   res.json({ enabled: parsed.data.enabled });
 });
 
+// Websites that may call /v1 from a browser (#2502).
+settingsRouter.get('/allowed-origins', (_req: Request, res: Response) => {
+  res.json({ origins: getAllowedOrigins() });
+});
+
+settingsRouter.put('/allowed-origins', (req: Request, res: Response) => {
+  const parsed = allowedOriginsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues[0]!.message, type: 'invalid_request_error' } });
+    return;
+  }
+  res.json({ origins: setAllowedOrigins(parsed.data.origins) });
+});
+
+// Requests per minute that one IP address may send to the model API (#2575).
+// `rpm: null` means the default: PROXY_RATE_LIMIT_RPM, or 120.
+settingsRouter.get('/rate-limit', (_req: Request, res: Response) => {
+  res.json({ rpm: getSavedProxyRateLimit(), defaultRpm: loadConfig().proxyRateLimitRpm });
+});
+
+settingsRouter.put('/rate-limit', (req: Request, res: Response) => {
+  const parsed = proxyRateLimitSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: 'Enter a whole number, or 0 for no limit.', type: 'invalid_request_error' } });
+    return;
+  }
+  saveProxyRateLimit(parsed.data.rpm);
+  res.json({ rpm: parsed.data.rpm, defaultRpm: loadConfig().proxyRateLimitRpm });
+});
+
 // Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).
 // Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
 // model names against the free pool.
 settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
-  res.json({ map: getClaudeModelMap() });
+  res.json({ map: getClaudeModelMap(), refuseUnmapped: refusesUnmappedClaudeNames() });
 });
 
 // Update the Claude Code model map. Partial: send just the families you want to
@@ -249,7 +313,10 @@ settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
 // capability tier instead of one model.
 settingsRouter.put('/anthropic-map', (req: Request, res: Response) => {
   try {
-    res.json({ map: setClaudeModelMap(req.body) });
+    const { refuseUnmapped, ...families } = z.object({ refuseUnmapped: z.boolean().optional() }).loose().parse(req.body);
+    const map = setClaudeModelMap(families);
+    if (refuseUnmapped !== undefined) setRefusesUnmappedClaudeNames(refuseUnmapped);
+    res.json({ map, refuseUnmapped: refusesUnmappedClaudeNames() });
   } catch (err: any) {
     const detail = err?.issues
       ? err.issues.map((e: any) => (e.path?.length ? `${e.path.join('.')}: ${e.message}` : e.message)).slice(0, 5).join(', ')
@@ -408,17 +475,20 @@ settingsRouter.put('/min-context-window', (req: Request, res: Response) => {
 });
 
 // Get the request guardrails (per-request token budget + failover circuit
-// breaker). Both default to 0 = disabled; see lib/guardrails.ts.
+// breaker + failover hop cap). The first two default to 0 = disabled; the
+// hop cap defaults to 20 and is validated to [1, 100]; see lib/guardrails.ts.
 settingsRouter.get('/guardrails', (_req: Request, res: Response) => {
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 
 const guardrailsPutSchema = z.object({
   requestMaxTokensBudget: z.number().int().min(0).optional(),
   maxConsecutiveUpstreamFails: z.number().int().min(0).optional(),
+  fallbackMaxAttempts: z.number().int().min(FALLBACK_MAX_ATTEMPTS_MIN).max(FALLBACK_MAX_ATTEMPTS_MAX).optional(),
 });
 
 // Get the headroom guardrail thresholds (#899): the remaining-budget fraction
@@ -535,7 +605,8 @@ settingsRouter.put('/provider-moment-attribution', (req: Request, res: Response)
 });
 
 // Update the guardrails. Partial: send just the knob you want to change.
-// Takes effect on the next request — no restart needed. 0 disables a knob.
+// Takes effect on the next request — no restart needed. 0 disables the
+// token-budget/breaker knobs; the hop cap must stay within [1, 100].
 settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   const parsed = guardrailsPutSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -549,9 +620,13 @@ settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   if (parsed.data.maxConsecutiveUpstreamFails !== undefined) {
     setSetting(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, String(parsed.data.maxConsecutiveUpstreamFails));
   }
+  if (parsed.data.fallbackMaxAttempts !== undefined) {
+    setSetting(FALLBACK_MAX_ATTEMPTS_SETTING, String(parsed.data.fallbackMaxAttempts));
+  }
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 

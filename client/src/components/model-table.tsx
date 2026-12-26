@@ -303,7 +303,7 @@ export function RowContent({
         {row.score !== undefined ? row.score.toFixed(3) : '–'}
       </td>
       <td className="py-2 pr-3 align-middle text-right">
-        <Switch checked={row.enabled} onCheckedChange={(c) => onToggle(row.modelDbId, c)} />
+        <Switch checked={row.enabled} onCheckedChange={(c) => onToggle(row.modelDbId, c)} aria-label={`${row.displayName}, ${providerName ?? providerLabel(row)}`} />
       </td>
     </>
   )
@@ -442,8 +442,9 @@ export function GroupHeaderCells({ group, rank, dragHandle, editableRank, onMove
       </td>
       <td className="py-2 pr-3 align-middle">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Link to={`/models/chat/${detailId}`} aria-label={t('models.viewProviders')} onClick={e => e.stopPropagation()} className="flex items-center gap-2 flex-wrap text-left min-w-0">
-            <span className="font-medium text-sm">{group.label}</span>
+          <Link to={`/models/chat/${detailId}`} onClick={e => e.stopPropagation()} className="flex items-center gap-2 flex-wrap text-left min-w-0">
+            {/* Hint on the name only: on the Link it would stack over the badges' own tooltips. */}
+            <span className="font-medium text-sm" title={t('models.viewProviders')}>{group.label}</span>
             {solo
               ? <span className="text-xs text-muted-foreground" title={memberEndpointTitle(group.members[0], siblings)}>{memberProviderLabel(group.members[0], siblings)}</span>
               : <Tooltip text={t('models.servedBy', { providers: group.members.map(m => memberProviderLabel(m, siblings)).join('\n') })}>
@@ -496,7 +497,7 @@ export function GroupHeaderCells({ group, rank, dragHandle, editableRank, onMove
         )}
       </td>
       <td className="py-2 pr-3 align-middle text-right" onClick={e => e.stopPropagation()}>
-        <Switch checked={anyEnabled} onCheckedChange={(c) => onToggleGroup(group.members.map(m => m.modelDbId), c)} />
+        <Switch checked={anyEnabled} onCheckedChange={(c) => onToggleGroup(group.members.map(m => m.modelDbId), c)} aria-label={group.label} />
       </td>
     </>
   )

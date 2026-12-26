@@ -111,6 +111,24 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
   -H "Authorization: Bearer freellmapi-your-unified-key"
 ```
 
+### Filtering by capability
+
+These filters combine with each other and with the ones above:
+
+| Parameter | Keeps catalog rows |
+|---|---|
+| `min_context=<tokens>` | whose `context_window` is at least this large; a row with an unknown window is left out |
+| `supports_tools=true\|false` | that do or do not support tool calls |
+| `supports_vision=true\|false` | that do or do not accept images |
+| `platform=<slug>` | that this provider serves, for example `groq` |
+
+Each catalog entry carries the values they match on: `context_window`, `supports_tools`, `supports_vision` and `platforms`. A malformed value, such as `min_context=200k`, returns a `400` that names the parameter. The router entries are listed as described above.
+
+```bash
+curl "http://localhost:3001/v1/models?execution_status=ready&supports_tools=true&min_context=200000" \
+  -H "Authorization: Bearer freellmapi-your-unified-key"
+```
+
 ### Listing only ready models by default
 
 Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, so they cannot ask for `ready` themselves. Turn on **Settings > General > Only list models that can run now** to make that the default for every listing request that names no filter (`execution_status`, `available`, `connected` or `ready`). It is off on new installations. With it on:
@@ -121,7 +139,13 @@ Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, s
 - When no model has a key at all, the list is empty.
 - The Anthropic-shaped list (requests with an `anthropic-version` header) follows the same rules. `GET /v1/models/{id}`, `/v1/codex/models`, the Ollama and Gemini lists and the dashboard are not affected.
 
-A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on.
+A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on. The capability filters do not count as such a filter: with the setting on, `?supports_tools=true` lists the ready models that support tools.
+
+### Listing each provider separately
+
+One name such as `llama-3.3-70b` covers every provider that serves the model. Clients that show a flat list, such as Open WebUI or Hermes, then have no way to choose a provider. Turn on **Settings > General > List models per provider** to add one more row per provider, for example `groq:llama-3.3-70b` and `openrouter:llama-3.3-70b`. A custom endpoint gets its handle too: `custom:llama-3.3-70b#relay-a.example.com-v1`. It is off on new installations.
+
+A request for one of these names goes to that provider only and does not fail over to another one. The normal rows stay in the list, and every filter above applies to the new rows too. `?provider_qualified=true` or `?provider_qualified=false` chooses for a single request, whatever the setting is. The Anthropic, Gemini, Ollama and Codex lists are not affected.
 
 ## Streaming
 
@@ -312,7 +336,8 @@ curl http://localhost:3001/v1/images/generations \
 - Only providers that accept a source image get an edit request: Cloudflare FLUX.2 models (up to 4 images, each 512x512 or smaller, sent as `input_image_0` to `input_image_3`) and AI Horde (1 image, sent as `source_image` with `source_processing: "img2img"`). The gateway never sends an edit to a text-to-image provider, because that provider would ignore the image.
 - The image must be PNG, JPEG or WebP. The gateway reads the type from the bytes, not from the `data:` URL or the `Content-Type` header. The limit is 8 MB for each image and 16 MB for all images together.
 - An `https://` URL is downloaded by the gateway. The URL is checked on every redirect, and loopback, private, link-local and cloud metadata addresses are refused, also when `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` is not set. `http://` URLs are refused.
-- Errors: a bad image, a refused or failed download, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
+- A `mask` field (one string, same accepted forms as `image`) inpaints: only the masked areas are repainted. `mask` requires `image`, and only AI Horde accepts a mask (sent as `source_mask` with `source_processing: "inpainting"`); a masked request never goes to a text-to-image or unmasked-edit provider. In the mask, white areas are repainted and black areas are kept. AI Horde is a volunteer queue, so a masked request can take up to 20 minutes: raise the timeout of your client, and add a free AI Horde key for a better place in the queue.
+- Errors: a bad image, a refused or failed download, a `mask` without `image`, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
 - `response_format` works the same for edits as for generation.
 
 Image generation accepts `response_format`, and each item in `data` always has the field you ask for:
@@ -337,6 +362,8 @@ curl http://localhost:3001/v1/videos/generations \
 ## Fusion (multi-model synthesis)
 
 Request the virtual `fusion` model and the router fans your prompt out to a panel of diverse free models in parallel, then a judge model synthesizes one answer from the drafts. Panel, judge, and strategy are configurable on the dashboard's **Fusion** page or per request via the `fusion` field; each sub-call goes through normal routing, quotas, and analytics.
+
+`fusion.quorum` stops the wait for slow models. With `{"model": "fusion", "fusion": {"k": 3, "quorum": 2}}` the router asks three models, uses the first two good answers and cancels the third, which is reported with the status `aborted`. Without it, Fusion waits for all of them. Requests with tools ignore it.
 
 The judge never fails the request. A pinned judge is tried first; if it fails or is slow, the judge continues on the normal fallback chain. Each judge attempt has a short time limit, so a slow model is skipped quickly. If no judge answers in time, you get the best single panel answer. The limits are settings keys, in milliseconds:
 
@@ -594,6 +621,11 @@ ledger. Request-log cleanup does not clear this ledger. Existing retained reques
 history is backfilled during upgrade; usage already pruned before the upgrade
 cannot be reconstructed. In-flight requests reserve capacity until completion,
 including long-running streams. Failed attempts release their reservation.
+
+`dailyRequestCap` and `dailyTokenCap` set one daily limit for the chat and
+embeddings requests of the key, over all its models. The count resets at 00:00
+UTC. Image, audio and search requests do not count. They replace the built-in or
+`PROVIDER_DAILY_*_CAP_<PLATFORM>` limit for that key; `0` goes back to it.
 
 Token reservations use routing estimates. Actual provider token usage can differ,
 so the final response can take recorded usage above the configured token cap;

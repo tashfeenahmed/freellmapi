@@ -4,7 +4,7 @@
     "playground": "ක්රීඩා පිටිය",
     "keys": "යතුරු",
     "analytics": "විශ්ලේෂණ",
-    "premium": "වාරික",
+    "premium": "Premium",
     "upgrade": "උත්ශ්‍රේණි කරන්න",
     "settings": "සැකසීම්",
     "signOut": "වරනය වන්න",
@@ -74,6 +74,7 @@
     "reauthProxyTitle": "ප්‍රොක්සිය වෙනස් කිරීමට ඔබේ මුරපදය ඇතුළත් කරන්න"
   },
   "common": {
+    "add": "එකතු කරන්න",
     "save": "සුරකින්න",
     "saving": "සුරකිමින්...",
     "cancel": "අවලංගු කරන්න",
@@ -190,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "දැන් ක්‍රියා කළ හැකි මාදිලි පමණක් පෙන්වන්න",
     "readyOnlyModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම්වලට දැන් ඉල්ලීමක් ගත හැකි මාදිලි පමණක් පෙනේ. මාදිලියක් හැකි වූ වහාම නැවත පෙනේ. යෙදුමකට තවමත් සම්පූර්ණ ලැයිස්තුව ඉල්ලිය හැක.",
+    "providerModels": "එක් එක් සපයන්නාගේ මාදිලි වෙන වෙනම පෙන්වන්න",
+    "providerModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම් groq:llama-3.3-70b වැනි නම් ද දකියි. එම සපයන්නා පමණක් භාවිත කිරීමට එවැනි නමක් තෝරන්න. සාමාන්‍ය නම් ලැයිස්තුවේ පවතියි.",
     "keepPartialAnswers": "අර්ධ පිළිතුරු තබා ගන්න",
     "keepPartialAnswersHelp": "ප්‍රවාහ වන චැට් පිළිතුරක් අතරතුර සපයන්නා අසාර්ථක වුවහොත්, පිළිතුර දෝෂයක් වෙනුවට මේ දක්වා ලැබුණු පෙළෙන් අවසන් වේ. /v1/chat/completions සඳහා පමණි.",
     "updateNowSlow": "සුපුරුදු කාලයට වඩා වැඩි කාලයක් ගතවේ. අවසන් වූ විට පිටුව නැවත පූරණය වේ."
@@ -352,6 +355,11 @@
     "cooldownCeiling10m": "මිනිත්තු 10",
     "cooldownCeiling1h": "පැය 1",
     "cooldownCeiling6h": "පැය 6",
+    "maxConcurrencyPerKey": "යතුරකට එකවර උපරිම ඉල්ලීම්",
+    "maxConcurrencyPerKeyHint": "එක් යතුරකට එකවර ක්‍රියාත්මක කළ හැකි ඉල්ලීම් ගණන. යතුර කාර්යබහුල නම් නිදහස් වෙනත් ආකෘතියක් පිළිතුරු දෙයි. කිසිවක් නිදහස් නැත්නම් ඉල්ලීම තත්පර 30ක් දක්වා රැඳී සිටී.",
+    "maxConcurrencyPerKeyDefault": "පෙරනිමි",
+    "maxConcurrencyPerKeyUnlimited": "සීමා රහිත",
+    "maxConcurrencyPerKeyAdd": "එක් සැපයුම්කරුවෙකු සීමා කරන්න",
     "moreOptions": "තවත් විකල්ප",
     "peakActive": "(කාර්යබහුල වේලාව)",
     "peakActiveHint": "කාර්යබහුල වේලා සීරුමාරුව දැන් සක්‍රියයි, එබැවින් මේවා පෙරසැකසුමේම බර නොවේ: වේගයේ බරින් 60%ක් විශ්වසනීයත්වයට මාරු වී ඇත.",
@@ -474,6 +482,8 @@
     "anthropicSave": "සිතියම්ගත කිරීම සුරකින්න",
     "anthropicSaved": "සුරකින ලදී",
     "anthropicNote": "Anthropic සේවාලාභීන් ඔවුන්ගේ ඉදිකළ Claude මාදිලි නාමයන් තබා ගනී; ඉහත සිතියම්ගත කිරීම එක් එක් ඔබගේ සංචිතයට ගමන් කරන ආකාරය තීරණය කරයි.",
+    "anthropicRefuse": "ආකෘතියක් නැති Claude නම් ප්‍රතික්ෂේප කරන්න",
+    "anthropicRefuseHint": "ඉහත පවුලක් ස්වයංක්‍රීය ලෙස ඇති විට, වෙනත් ආකෘතියක පිළිතුරක් වෙනුවට දෝෂයක් ලබා දෙන්න.",
     "familyDefault": "පෙරනිමිය",
     "familyOpus": "ඔපස්",
     "familySonnet": "සොනට්",
@@ -662,6 +672,10 @@
     "ollamaKeyRequired": "API යතුර අවශ්‍යයි",
     "claudeAliases": "Claude Code සොයාගැනීමේ අන්වර්ථ නාම",
     "claudeAliasesHint": "ද්වාරයේ ආකෘති තෝරකයට නාමාවලිය ලැයිස්තුගත කළ හැකි වන පරිදි claude/<model> අන්වර්ථ නාම නිරාවරණය කරන්න.",
+    "allowedWebsitesTitle": "අවසර දුන් වෙබ් අඩවි",
+    "allowedWebsitesDesc": "මෙම වෙබ් අඩවිවලට බ්‍රවුසරයෙන් මෙම සේවාදායකය ඇමතිය හැක. ඒවාට තවමත් ඔබේ API යතුර අවශ්‍යයි.",
+    "requestLimitTitle": "ඉල්ලීම් සීමාව",
+    "requestLimitDesc": "එක් IP ලිපිනයකින් මිනිත්තුවකට ඉල්ලීම්. 0 යනු සීමාවක් නැති බවයි.",
     "mcpServer": "MCP සේවාදායකය",
     "mcpServerHint": "නියෝජිත සේවාලාභීන් සඳහා /mcp අන්ත ලක්ෂ්‍යය විවෘත කරයි. නව ස්ථාපනවල එය ක්‍රියාවිරහිතව ආරම්භ වේ.",
     "urlTokensTitle": "අවලංගු කළ හැකි URL ටෝකන",
@@ -777,6 +791,8 @@
     "testThrottled": "මෙම ආකෘතිය නැවත පරීක්ෂා කිරීමට පෙර කරුණාකර තත්පර {seconds} ක් රැඳී සිටින්න.",
     "noModelsForProvider": "මෙම සපයන්නා සඳහා ආකෘති වින්‍යාස කර නොමැත.",
     "testModels": "මාදිලි පරීක්ෂා කරන්න",
+    "dailyRequestCapLabel": "දෛනික ඉල්ලීම් සීමාව",
+    "dailyTokenCapLabel": "දෛනික ටෝකන් සීමාව",
     "monthlyRequestCapLabel": "මාසික ඉල්ලීම් සීමාව",
     "monthlyTokenCapLabel": "මාසික ටෝකන් සීමාව",
     "capUnlimitedPlaceholder": "සීමා රහිත",
@@ -1149,7 +1165,7 @@
     "removeMember": "ඉවත් කරන්න"
   },
   "premium": {
-    "title": "වාරික",
+    "title": "Premium",
     "description": "සජීවී මාදිලි නාමාවලිය, සෑම උපාංගයකම.",
     "loading": "පූරණය වෙමින්...",
     "checkForUpdates": "යාවත්කාලීන සඳහා පරීක්ෂා කරන්න",
@@ -1162,8 +1178,8 @@
     "snapshotDescription": "නිදහස් ස්ථරය: නාමාවලිය මාසික ස්නැප්ෂොට් එකකින් නැවුම් කරයි, දිනකට දෙවරක් ස්වයංක්‍රීයව පරීක්ෂා කෙරේ. වාරිකය මෙය සජීවී සංග්‍රහයට මාරු කරයි, සෑම දින 2-3කට වරක් යාවත්කාලීන වේ.",
     "lastSyncProblem": "අවසන් සමමුහුර්ත ගැටලුව: {error}",
     "license": "බලපත්රය",
-    "planAnnual": "වාරික වාර්ෂික",
-    "planLifetime": "වාරික ජීවිත කාලය",
+    "planAnnual": "Premium වාර්ෂික",
+    "planLifetime": "Premium ජීවිත කාලය",
     "expired": "කල් ඉකුත් වී ඇත",
     "inactive": "අක්රියයි",
     "lifetimeNote": "ජීවිත කාලය බලපත්‍රය: කිසිදා කල් ඉකුත් නොවේ.",
@@ -1180,11 +1196,13 @@
     "activating": "සක්‍රිය කරමින්...",
     "keyHint": "ඔබගේ යතුර ඔබගේ මිලදී ගැනීමේ විද්‍යුත් තැපෑලෙහි සහ පසු පිරික්සුම් පිටුවෙහි ඇත. නැති වුණාද?",
     "recoverKey": "වෙබ් අඩවියේ එය නැවත ලබා ගන්න",
-    "upsellTitle": "වසරකට $19 සඳහා සජීවීව යන්න",
+    "upsellTitle": "FreeLLMAPI Premium: වසරකට $19",
     "upsellDescription": "දින 30කට පසුව වෙනුවට පවතින මොහොතේම නව නිදහස් මාදිලි. එක් යතුරක්, සෑම උපාංගයක්ම. ඕනෑම වේලාවක අවලංගු කරන්න; රවුටරය සදහටම නොමිලේ.",
+    "aheadLabel": "සජීවී සංග්‍රහයේ ඇති, නොමිලේ නාමාවලියේ තවම නැති නව මාදිලි",
+    "ownKeys": "ඉල්ලීම් තවමත් ඔබේම සැපයුම්කරු යතුරු සහ සැපයුම්කරුවන්ගේ නොමිලේ සීමා භාවිත කරයි.",
     "goPremium": "Premium යන්න",
     "bundled": "බණ්ඩල් කර ඇත",
-    "planGeneric": "වාරික"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1246,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "යමක් වැරදී ඇත",
@@ -1323,7 +1342,9 @@
       "intro": "ජනනය කළ, උපස්ථ-ආරක්ෂිත වින්‍යාසයක් සමඟ කේතන මෙවලම් එක් නොමිලේ-ආකෘති ද්වාරයකට සම්බන්ධ කරන්න.",
       "all": "නියෝජිතයන්",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ඩෙස්ක්ටොප් යෙදුමද මෙම සැකසුම්ම භාවිත කරයි, එබැවින් එයද FreeLLMAPI වෙත මාරු වේ. ඔබට මෙය ඕනෑම වේලාවක මෙතැනින් අහෝසි කළ හැක.",
+      "undone": "ඔබේ පෙර සැකසුම් නැවත පැමිණ ඇත. {name} සහ ChatGPT ඩෙස්ක්ටොප් යෙදුම විවෘතව ඇත්නම් නැවත අරඹන්න."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1453,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ක්‍රියාත්මක යතුරු: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1522,5 +1544,16 @@
     "keyPausedUntil": "{time} දක්වා නවතා ඇත",
     "keyPaused": "නොමිලේ සීමාවෙන් නවතා ඇත",
     "groupPaused": "{count} නවතා ඇත"
+  },
+  "agentLink": {
+    "title": "නියෝජිතයෙකු සම්බන්ධ කරන්න",
+    "body": "මෙම පරිගණකයේ {client} ඔබේ FreeLLMAPI රවුටරය භාවිත කිරීමට කැමතියි.",
+    "code": "ඔබේ නියෝජිතයා එකම කේතය පෙන්වන බව පරීක්ෂා කරන්න:",
+    "access": "අනුමත කළ විට එයට ඔබේ ඒකාබද්ධ API යතුර ලැබී MCP සේවාදායකය සක්‍රිය වේ. එයට ඔබේ සැපයුම්කරු යතුරු දැකිය නොහැක.",
+    "approve": "අනුමත කරන්න",
+    "deny": "ප්‍රතික්ෂේප කරන්න",
+    "approved": "සම්බන්ධ විය. ඉදිරියට යාමට ඔබේ නියෝජිතයා වෙත ආපසු යන්න.",
+    "denied": "ඉල්ලීම ප්‍රතික්ෂේප කළා. කිසිවක් බෙදා නොගත්තා.",
+    "expired": "මෙම ඉල්ලීම කල් ඉකුත් වී හෝ දැනටමත් භාවිත කර ඇත. නැවත සම්බන්ධ වන ලෙස ඔබේ නියෝජිතයාට කියන්න."
   }
 }

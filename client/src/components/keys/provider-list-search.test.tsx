@@ -73,6 +73,14 @@ it('keeps an existing Waterfall key visible and editable when new-user setup is 
   expect(container.querySelector('[aria-label="Edit models"]')).not.toBeNull()
 })
 
+it('keeps an existing IteraCompute key visible when its new-key option is hidden (#2619)', async () => {
+  await mount([apiKey({ platform: 'iteracompute', label: 'Existing IteraCompute key', maskedKey: 'ic-…1234' })])
+  expect(providers()).toContain('IteraCompute (free offer ended)')
+  expect(container.textContent).toContain('Existing IteraCompute key')
+  expect(container.querySelector('[aria-label="Edit key"]')).not.toBeNull()
+  expect(container.querySelector('[aria-label="Edit models"]')).not.toBeNull()
+})
+
 it('hides the edit-models action on a search key', async () => {
   await mount([apiKey({ id: 2, platform: 'tavily' as Platform, label: 'Search key' })])
   expect(container.querySelector('[aria-label="Edit models"]')).toBeNull()
