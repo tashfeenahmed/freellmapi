@@ -17,8 +17,9 @@ import {
   type KeySlotWait,
   acquireLease,
   releaseLease,
-  getSoonestCooldownExpiry,
   getPausedKeysSummary,
+  summarizePausedRoutes,
+  type PausedRoute,
   modelWindowUsedFraction,
 } from './ratelimit.js';
 import {
@@ -62,10 +63,14 @@ class RouteError extends Error {
   // synchronous "all exhausted" throw, where NO upstream was tried and nothing
   // else logs WHY the pool was empty (issue _1: opaque routing_error 429).
   diagnostics?: string[];
-  constructor(message: string, status: number, diagnostics?: string[]) {
+  // The routes this request could have used but for a cooldown, so the error
+  // counts those keys only and not every paused key in the pool (#2653).
+  pausedRoutes?: PausedRoute[];
+  constructor(message: string, status: number, diagnostics?: string[], pausedRoutes?: PausedRoute[]) {
     super(message);
     this.status = status;
     this.diagnostics = diagnostics;
+    this.pausedRoutes = pausedRoutes;
   }
 }
 
@@ -108,14 +113,14 @@ export function formatRelativeReturnTime(resumeAtMs: number | null | undefined, 
 export function formatPausedKeysMessage(
   pausedKeyCount: number,
   soonestResumeAtMs: number | null | undefined,
-  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
+  opts?: { now?: number; prefix?: string; note?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
 ): string {
   const eta = formatRelativeReturnTime(soonestResumeAtMs, opts?.now);
   const prefix = opts?.prefix ? `${opts.prefix} ` : '';
   const budgetNote = opts?.timedOut && opts.budgetMs
     ? ` (retry time budget ${Math.round(opts.budgetMs / 1000)}s exceeded)`
     : '';
-  const action = 'Add keys from more providers in Keys.';
+  const action = `${opts?.note ? `${opts.note} ` : ''}Add keys from more providers in Keys.`;
 
   if (pausedKeyCount === 1) {
     const first = eta
@@ -1814,7 +1819,7 @@ function endpointKeyIdsFor(db: Db, keyId: number): Set<number> {
  *  concurrency cap; `queue` takes such a key anyway, with a wait attached. */
 function selectKeyForModel(
   entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[],
-  { atCap, queue = false }: { atCap?: Set<ChainRow>; queue?: boolean } = {},
+  { atCap, queue = false, pausedRoutes }: { atCap?: Set<ChainRow>; queue?: boolean; pausedRoutes?: PausedRoute[] } = {},
 ): RouteResult | null {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
@@ -1962,9 +1967,15 @@ function selectKeyForModel(
     idx++;
 
     const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
-    if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
+    const route = { platform: entry.platform, modelId: entry.model_id, keyId: key.id };
+    if (skipKeys?.has(skipId)) {
+      pausedRoutes?.push(route); // It counts only if the failure put it on a cooldown.
+      note('already-failed-this-request');
+      continue;
+    }
 
     if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
+      pausedRoutes?.push(route);
       // APINex's required website visit is not a spent token or RPM budget.
       // Preserve this reason in zero-attempt routing diagnostics so DSH can
       // show actionable instructions even after the initial 402 was benched.
@@ -1995,8 +2006,8 @@ function selectKeyForModel(
       continue;
     }
 
-    const route = claimKey(key);
-    if (route) return route;
+    const claimed = claimKey(key);
+    if (claimed) return claimed;
   }
 
   // No usable key for this model. Advance the round-robin index anyway so we
@@ -2745,6 +2756,7 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   }
 
   const atCap = new Set<ChainRow>();
+  const pausedRoutes: PausedRoute[] = [];
   for (const entry of servingChain) {
     const label = `${entry.platform}/${entry.model_id}`;
     // Models the caller has ruled out for this request — e.g. a 404
@@ -2820,7 +2832,7 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     // first usable key's RouteResult, or null when the model has no key that
     // can serve right now — in which case we fall through to the next model in
     // the sorted chain for THIS request (no explicit penalty needed).
-    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap });
+    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap, pausedRoutes });
     if (route) return route;
   }
 
@@ -2838,13 +2850,14 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   // route count: those models were never candidates for this request.
   // An image request only ever walks vision models, so say so: "All models
   // exhausted" reads as if text-only models were rate-limited too (#2061).
-  const summary = summarizeExhaustion(diag, getSoonestCooldownExpiry(), Date.now(), keylessSkipped);
+  const summary = summarizeExhaustion(diag, summarizePausedRoutes(pausedRoutes).soonestResumeAtMs, Date.now(), keylessSkipped);
   throw new RouteError(
     requireVision
       ? summary.replace(/^All models exhausted/, 'All vision-capable models are rate-limited or unavailable for this image request')
       : summary,
     429,
     keylessLine ? [...diag, keylessLine] : diag,
+    pausedRoutes,
   );
 }
 
