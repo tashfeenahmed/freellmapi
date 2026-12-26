@@ -1557,24 +1557,16 @@
     "expired": "Yêu cầu này đã hết hạn hoặc đã được dùng. Hãy yêu cầu tác nhân kết nối lại."
   },
   "tiers": {
-    "title": "Priority tiers",
-    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
-    "count": "{count} tiers",
-    "none": "No tiers configured; routing behaves as today.",
-    "add": "Add tier",
-    "defaultName": "Tier {n}",
-    "namePlaceholder": "Tier name",
-    "nameRequired": "Every tier needs a name.",
-    "modelsLabel": "Models in this tier ({count})",
-    "noModels": "No enabled models in this chain.",
-    "untieredTitle": "Implicit fallback tier",
-    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
-    "untieredNone": "Every enabled model is assigned to a tier.",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "delete": "Delete tier",
-    "deleteHint": "Delete this tier",
-    "saveFailed": "Could not save the tiers.",
-    "loadFailed": "Could not load the tiers."
+    "title": "Bậc ưu tiên",
+    "description": "Thứ tự nghiêm ngặt tùy chọn cho các nhóm mô hình trong chuỗi này. Khi không có bậc, định tuyến hoạt động như hiện nay.",
+    "count": "{count} bậc",
+    "add": "Thêm bậc",
+    "defaultName": "Bậc {n}",
+    "namePlaceholder": "Tên bậc",
+    "nameRequired": "Mỗi bậc cần có tên.",
+    "untieredHint": "Sau các bậc: {count} mô hình khác, xếp theo chiến lược định tuyến.",
+    "delete": "Xóa bậc",
+    "saveFailed": "Không thể lưu các bậc.",
+    "loadFailed": "Không thể tải các bậc."
   }
 }

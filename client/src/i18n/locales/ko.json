@@ -1557,24 +1557,16 @@
     "expired": "이 요청은 만료되었거나 이미 사용되었습니다. 에이전트에 다시 연결하도록 요청하세요."
   },
   "tiers": {
-    "title": "Priority tiers",
-    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
-    "count": "{count} tiers",
-    "none": "No tiers configured; routing behaves as today.",
-    "add": "Add tier",
-    "defaultName": "Tier {n}",
-    "namePlaceholder": "Tier name",
-    "nameRequired": "Every tier needs a name.",
-    "modelsLabel": "Models in this tier ({count})",
-    "noModels": "No enabled models in this chain.",
-    "untieredTitle": "Implicit fallback tier",
-    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
-    "untieredNone": "Every enabled model is assigned to a tier.",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "delete": "Delete tier",
-    "deleteHint": "Delete this tier",
-    "saveFailed": "Could not save the tiers.",
-    "loadFailed": "Could not load the tiers."
+    "title": "우선순위 단계",
+    "description": "이 체인의 모델 그룹에 엄격한 순서를 지정합니다(선택 사항). 단계가 없으면 라우팅은 지금과 같습니다.",
+    "count": "단계 {count}개",
+    "add": "단계 추가",
+    "defaultName": "단계 {n}",
+    "namePlaceholder": "단계 이름",
+    "nameRequired": "모든 단계에 이름이 필요합니다.",
+    "untieredHint": "단계 다음: 다른 모델 {count}개, 라우팅 전략 순서.",
+    "delete": "단계 삭제",
+    "saveFailed": "단계를 저장하지 못했습니다.",
+    "loadFailed": "단계를 불러오지 못했습니다."
   }
 }

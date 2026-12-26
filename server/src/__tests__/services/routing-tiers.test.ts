@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { encrypt } from '../../lib/crypto.js';
-import { resolveRoutingChain, routeRequest, setRoutingStrategy } from '../../services/router.js';
+import { resolveRoutingChain, routeRequest, setExploreEnabled, setRoutingStrategy } from '../../services/router.js';
 
 // Ordered priority tiers inside a profile chain (#2557): tiers are a strict
 // outer sort over the existing routing strategy.
@@ -126,6 +126,75 @@ describe('routing tiers (#2557)', () => {
 
     const route = routeWith('sticky', bright);
     expect(route.modelDbId).toBe(dull);
+  });
+
+  describe('with a tier per model', () => {
+    let profile: number, dull: number, bright: number;
+    beforeEach(async () => {
+      profile = addProfile('two');
+      dull = addModel('two-dull', 900);
+      bright = addModel('two-bright', 1);
+      addToChain(profile, dull, 1);
+      addToChain(profile, bright, 2);
+      await request('PUT', `/api/profiles/${profile}/routing-tiers`, [
+        { name: 'Paid', rank: 1, modelDbIds: [dull] },
+        { name: 'Free', rank: 2, modelDbIds: [bright] },
+      ]);
+    });
+    const members = async (id: number) => (await request('GET', `/api/profiles/${id}/routing-tiers`))
+      .body.map((t: { name: string; modelDbIds: number[] }) => [t.name, t.modelDbIds]);
+
+    it('keeps the tiers when the chain is reordered', async () => {
+      const put = await request('PUT', `/api/profiles/${profile}/reorder`, [
+        { modelDbId: bright, priority: 1, enabled: true },
+        { modelDbId: dull, priority: 2, enabled: true },
+      ]);
+      expect(put.status).toBe(200);
+      expect(await members(profile)).toEqual([['Paid', [dull]], ['Free', [bright]]]);
+    });
+
+    it('copies the tiers with the chain, and leaves the source alone', async () => {
+      const copy = await request('POST', '/api/profiles', { name: 'copy', sourceProfileId: profile });
+      expect(copy.status).toBe(201);
+      const expected = [['Paid', [dull]], ['Free', [bright]]];
+      expect(await members(copy.body.id)).toEqual(expected);
+      expect(await members(profile)).toEqual(expected);
+    });
+
+    it('removes the tiers when the chain is reset', async () => {
+      expect((await request('POST', `/api/profiles/${profile}/reset`)).status).toBe(200);
+      expect(await members(profile)).toEqual([]);
+    });
+
+    it('does not let exploration jump ahead of a higher tier', () => {
+      setExploreEnabled(true);
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        expect(routeWith('two').modelDbId).toBe(dull);
+      } finally {
+        random.mockRestore();
+      }
+    });
+
+    it('tries a tight context fit in tier 1 before tier 2', () => {
+      getDb().prepare('UPDATE models SET context_window = 1100 WHERE id = ?').run(dull);
+      expect(routeWith('two').modelDbId).toBe(dull);
+    });
+
+    it('explores and keeps the session model first in the last tier too', () => {
+      const other = addModel('two-other', 500);
+      addToChain(profile, other, 3); // Untiered: alone in the last tier.
+      const ruledOut = new Set([dull, bright]);
+      const chain = resolveRoutingChain('auto:two').chain;
+      expect(routeRequest(1000, undefined, other, false, false, undefined, chain).modelDbId).toBe(dull);
+      expect(routeRequest(1000, undefined, other, false, false, new Set([dull]), chain).modelDbId).toBe(bright);
+      expect(routeRequest(1000, undefined, other, false, false, ruledOut, chain).modelDbId).toBe(other);
+    });
+
+    it('puts a model the client named, outside the chain, ahead of every tier', () => {
+      const named = addModel('two-named', 950);
+      expect(routeWith('two', named).modelDbId).toBe(named);
+    });
   });
 
   it('stores, lists and validates tiers through the profiles API', async () => {

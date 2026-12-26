@@ -101,8 +101,8 @@ export function saveProfileTiers(
   return getProfileTiers(db, profileId);
 }
 
-/** Whether a profile has any configured tiers. */
-export function profileHasTiers(db: Db, profileId: number): boolean {
-  const row = db.prepare('SELECT 1 FROM routing_tiers WHERE profile_id = ? LIMIT 1').get(profileId);
-  return row != null;
+/** Copy a chain's tiers onto another chain that already holds the same models. */
+export function copyProfileTiers(db: Db, fromProfileId: number, toProfileId: number): void {
+  const tiers = getProfileTiers(db, fromProfileId);
+  if (tiers.length > 0) saveProfileTiers(db, toProfileId, tiers);
 }

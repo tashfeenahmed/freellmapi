@@ -1557,24 +1557,16 @@
     "expired": "Este pedido expirou ou já foi usado. Peça ao seu agente para se ligar novamente."
   },
   "tiers": {
-    "title": "Priority tiers",
-    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
-    "count": "{count} tiers",
-    "none": "No tiers configured; routing behaves as today.",
-    "add": "Add tier",
-    "defaultName": "Tier {n}",
-    "namePlaceholder": "Tier name",
-    "nameRequired": "Every tier needs a name.",
-    "modelsLabel": "Models in this tier ({count})",
-    "noModels": "No enabled models in this chain.",
-    "untieredTitle": "Implicit fallback tier",
-    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
-    "untieredNone": "Every enabled model is assigned to a tier.",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "delete": "Delete tier",
-    "deleteHint": "Delete this tier",
-    "saveFailed": "Could not save the tiers.",
-    "loadFailed": "Could not load the tiers."
+    "title": "Níveis de prioridade",
+    "description": "Ordem rigorosa opcional para grupos de modelos nesta cadeia. Sem níveis, o encaminhamento funciona como até agora.",
+    "count": "{count} níveis",
+    "add": "Adicionar nível",
+    "defaultName": "Nível {n}",
+    "namePlaceholder": "Nome do nível",
+    "nameRequired": "Cada nível precisa de um nome.",
+    "untieredHint": "Depois dos níveis: {count} outros modelos, ordenados pela estratégia de encaminhamento.",
+    "delete": "Eliminar nível",
+    "saveFailed": "Não foi possível guardar os níveis.",
+    "loadFailed": "Não foi possível carregar os níveis."
   }
 }

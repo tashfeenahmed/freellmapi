@@ -1557,24 +1557,16 @@
     "expired": "यह अनुरोध समाप्त हो चुका है या पहले ही इस्तेमाल हो चुका है। अपने एजेंट से दोबारा कनेक्ट करने को कहें।"
   },
   "tiers": {
-    "title": "Priority tiers",
-    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
-    "count": "{count} tiers",
-    "none": "No tiers configured; routing behaves as today.",
-    "add": "Add tier",
-    "defaultName": "Tier {n}",
-    "namePlaceholder": "Tier name",
-    "nameRequired": "Every tier needs a name.",
-    "modelsLabel": "Models in this tier ({count})",
-    "noModels": "No enabled models in this chain.",
-    "untieredTitle": "Implicit fallback tier",
-    "untieredHint": "Models not assigned to any tier are used last, in chain order.",
-    "untieredNone": "Every enabled model is assigned to a tier.",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "delete": "Delete tier",
-    "deleteHint": "Delete this tier",
-    "saveFailed": "Could not save the tiers.",
-    "loadFailed": "Could not load the tiers."
+    "title": "प्राथमिकता स्तर",
+    "description": "इस चेन में मॉडल समूहों के लिए वैकल्पिक सख्त क्रम। स्तरों के बिना रूटिंग पहले जैसी रहती है।",
+    "count": "{count} स्तर",
+    "add": "स्तर जोड़ें",
+    "defaultName": "स्तर {n}",
+    "namePlaceholder": "स्तर का नाम",
+    "nameRequired": "हर स्तर का नाम होना चाहिए।",
+    "untieredHint": "स्तरों के बाद: {count} अन्य मॉडल, रूटिंग रणनीति के क्रम में।",
+    "delete": "स्तर हटाएँ",
+    "saveFailed": "स्तर सहेजे नहीं जा सके।",
+    "loadFailed": "स्तर लोड नहीं हो सके।"
   }
 }

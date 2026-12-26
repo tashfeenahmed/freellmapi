@@ -23,9 +23,10 @@ const localeDir = path.join(here, '../i18n/locales')
 const source = readFileSync(path.join(here, 'routing-tiers-editor.tsx'), 'utf8')
 
 const chain = [
-  { modelDbId: 2, priority: 1, enabled: true, platform: 'groq', modelId: 'alpha', displayName: 'Alpha' },
-  { modelDbId: 1, priority: 2, enabled: true, platform: 'groq', modelId: 'beta', displayName: 'Beta' },
-  { modelDbId: 3, priority: 3, enabled: false, platform: 'groq', modelId: 'off', displayName: 'Off' },
+  { modelDbId: 2, priority: 1, enabled: true, platform: 'groq', modelId: 'alpha', displayName: 'Alpha', keyCount: 1 },
+  { modelDbId: 1, priority: 2, enabled: true, platform: 'groq', modelId: 'beta', displayName: 'Beta', keyCount: 1 },
+  { modelDbId: 4, priority: 4, enabled: true, platform: 'nvidia', modelId: 'keyless', displayName: 'Keyless', keyCount: 0 },
+  { modelDbId: 3, priority: 3, enabled: false, platform: 'groq', modelId: 'off', displayName: 'Off', keyCount: 1 },
 ]
 
 let root: Root
@@ -99,11 +100,25 @@ function typeInput(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+async function openPicker(tierName: string) {
+  const trigger = container.querySelector(`[aria-label="Add model: ${tierName}"]`) as HTMLButtonElement
+  expect(trigger, `picker for ${tierName}`).toBeTruthy()
+  await act(async () => { trigger.click() })
+  await flush()
+}
+const optionEls = () => [...document.querySelectorAll('[role="option"]')] as HTMLButtonElement[]
+const optionLabels = () => optionEls().map(o => o.textContent)
+async function pickOption(label: string) {
+  await act(async () => { optionEls().find(o => o.textContent?.startsWith(label))!.click() })
+  await flush()
+}
+
 describe('RoutingTiersEditor (#2557)', () => {
-  it('shows the no-tiers note collapsed when a chain has no tiers', async () => {
+  it('is collapsed with an Add tier button when a chain has no tiers', async () => {
     mockApi({ 7: [] })
     await render()
-    expect(container.textContent).toContain('No tiers configured; routing behaves as today.')
+    expect(container.textContent).toContain('With no tiers, routing behaves as today.')
+    buttonWithLabel('Add tier')
     expect(container.querySelector('[aria-expanded="true"]')).toBeNull()
     expect(apiFetchMock).toHaveBeenCalledWith('/api/profiles/7/routing-tiers')
   })
@@ -119,10 +134,9 @@ describe('RoutingTiersEditor (#2557)', () => {
     expect(container.textContent).toContain('Priority tiers')
     expect(container.textContent).toContain('2 tiers')
 
-    // Untiered lists every enabled chain model, not disabled ones.
-    expect(container.textContent).toContain('Implicit fallback tier')
-    expect(container.textContent?.match(/Alpha/g)?.length).toBeGreaterThanOrEqual(1)
-    expect(container.textContent).not.toContain('Off')
+    // Models outside the tiers are a count, not a list.
+    expect(container.textContent).toContain('After the tiers: 2 other models')
+    expect(container.textContent).not.toContain('Alpha')
 
     // No strategy or quota policy controls remain.
     expect(container.querySelectorAll('select')).toHaveLength(0)
@@ -132,10 +146,12 @@ describe('RoutingTiersEditor (#2557)', () => {
     await act(async () => { typeInput(nameInputs[0], 'Premium') })
     await flush()
 
-    // Assign Alpha to the first tier via its checkbox.
-    const checkboxes = [...container.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
-    await act(async () => { checkboxes[0].click() })
-    await flush()
+    // The picker offers only models that are on and have a key.
+    await openPicker('Premium')
+    expect(optionLabels()).toEqual(['Alphagroq', 'Betagroq'].map(label => expect.stringMatching(new RegExp(label, 'i'))))
+    await pickOption('Alpha')
+    // It stays open for the next one, without the model just added.
+    expect(optionLabels()).toEqual([expect.stringMatching(/beta/i)])
 
     await act(async () => { buttonWithLabel('Save').click() })
     await flush()
@@ -146,6 +162,37 @@ describe('RoutingTiersEditor (#2557)', () => {
       { name: 'Premium', rank: 1, modelDbIds: [2] },
       { name: 'Free', rank: 2, modelDbIds: [] },
     ])
+  })
+
+  it('moves a model that is already in another tier, and removes one', async () => {
+    mockApi({
+      7: [
+        { id: 1, profileId: 7, name: 'Paid', rank: 1, modelDbIds: [2] },
+        { id: 2, profileId: 7, name: 'Free', rank: 2, modelDbIds: [1] },
+      ],
+    })
+    await render()
+    await openPicker('Paid')
+    await pickOption('Beta')
+    await act(async () => { (container.querySelector('[aria-label="Remove Alpha"]') as HTMLButtonElement).click() })
+    await act(async () => { buttonWithLabel('Save').click() })
+    await flush()
+    expect(puts[0].body).toEqual([
+      { name: 'Paid', rank: 1, modelDbIds: [1] },
+      { name: 'Free', rank: 2, modelDbIds: [] },
+    ])
+  })
+
+  it('keeps a tiered model visible when it is off or has no key, and saves it unchanged', async () => {
+    mockApi({ 7: [{ id: 1, profileId: 7, name: 'Paid', rank: 1, modelDbIds: [3, 4] }] })
+    await render()
+    expect(container.textContent).toMatch(/Offgroq, Disabled/i)
+    expect(container.textContent).toMatch(/Keyless.*, no key/)
+    const name = container.querySelector('input') as HTMLInputElement
+    await act(async () => { typeInput(name, 'Mine') })
+    await act(async () => { buttonWithLabel('Save').click() })
+    await flush()
+    expect(puts[0].body).toEqual([{ name: 'Mine', rank: 1, modelDbIds: [3, 4] }])
   })
 
   it('shows the server error inline when saving fails', async () => {
@@ -187,7 +234,7 @@ describe('RoutingTiersEditor (#2557)', () => {
       await client.invalidateQueries({ queryKey: ['profiles', 'active'] })
     })
     await flush()
-    expect(container.textContent).toContain('No tiers configured; routing behaves as today.')
+    expect(container.textContent).toContain('0 tiers')
     expect(container.textContent).not.toContain('Unsaved')
     expect(apiFetchMock).toHaveBeenCalledWith('/api/profiles/8/routing-tiers')
   })

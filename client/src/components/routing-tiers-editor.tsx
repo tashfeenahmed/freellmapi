@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronDown, ListOrdered, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ListOrdered, Plus, Trash2, X } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { apiFetch, type ApiError } from '@/lib/api'
-import type { FallbackEntry } from '@/lib/routing'
+import { memberProviderLabel, type FallbackEntry } from '@/lib/routing'
 import {
   buildTiersPayload,
   tierToDraft,
@@ -13,7 +13,7 @@ import {
 } from '@/lib/routing-tiers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
+import { ModelCombobox } from '@/components/model-combobox'
 import { Tooltip } from '@/components/tooltip'
 
 // Priority tiers inside a profile chain (#2557). The server has two endpoints:
@@ -61,8 +61,8 @@ export function RoutingTiersEditor() {
     enabled: !activePending && activeProfileId != null,
   })
 
-  // Same key as FallbackPage's chain query: the enabled rows are the chain
-  // models that can be assigned to a tier.
+  // Same key as FallbackPage's chain query: every model, with its switch in this
+  // chain and its number of keys.
   const { data: entries = [] } = useQuery<FallbackEntry[]>({
     queryKey: ['fallback', 'chain', activeProfileId],
     queryFn: () => apiFetch(`/api/fallback?profile=${activeProfileId}`),
@@ -81,37 +81,30 @@ export function RoutingTiersEditor() {
   const expanded = expandedState && expandedState.profileId === activeProfileId ? expandedState.value : null
   const saveError = errorState && errorState.profileId === activeProfileId ? errorState.message : ''
 
-  const chainModels = useMemo(
+  const models = useMemo(
     () => (Array.isArray(entries) ? entries : [])
-      .filter(entry => entry.enabled)
       .slice()
       .sort((a, b) => a.priority - b.priority || a.modelDbId - b.modelDbId),
     [entries],
   )
-
-  const untiered = useMemo(() => {
-    const assigned = new Set(tiers.flatMap(tier => tier.modelDbIds))
-    return chainModels.filter(model => !assigned.has(model.modelDbId))
-  }, [tiers, chainModels])
+  const modelById = useMemo(() => new Map(models.map(model => [model.modelDbId, model])), [models])
+  // What routing can use now, as in the table below. Only these are offered; a
+  // model that is already in a tier stays visible when it loses its key.
+  const usable = useMemo(() => models.filter(model => model.enabled && model.keyCount > 0), [models])
+  const tierNameOf = new Map(tiers.flatMap(tier => tier.modelDbIds.map(id => [id, tier.name] as const)))
+  const untieredCount = usable.filter(model => !tierNameOf.has(model.modelDbId)).length
 
   const save = useMutation({
-    mutationFn: ({ profileId, payload }: { profileId: number; payload: RoutingTierSavePayload[] }) =>
+    mutationFn: ({ profileId, payload }: { profileId: number; payload: RoutingTierSavePayload[]; tiers: TierDraft[] }) =>
       apiFetch<RoutingTier[]>(`/api/profiles/${profileId}/routing-tiers`, {
         method: 'PUT',
         body: JSON.stringify(payload),
       }),
-    onSuccess: (saved, variables) => {
-      const idsByRank = new Map(variables.payload.map(item => [item.rank, item.modelDbIds]))
-      setDraft({
-        profileId: variables.profileId,
-        dirty: false,
-        tiers: (Array.isArray(saved) ? saved : []).map(tier => tierToDraft(
-          { ...tier, modelDbIds: idsByRank.get(tier.rank) ?? [] },
-          `tier-${tier.id}`,
-        )),
-      })
+    onSuccess: (saved, { profileId, tiers: sent }) => {
+      queryClient.setQueryData(['routing-tiers', profileId], saved)
+      // Keep edits made while the save was running.
+      setDraft(prev => (prev?.tiers === sent ? null : prev))
       setErrorState(null)
-      queryClient.invalidateQueries({ queryKey: ['routing-tiers', variables.profileId] })
     },
     onError: (error: ApiError) => {
       if (activeProfileId != null) {
@@ -167,27 +160,21 @@ export function RoutingTiersEditor() {
     updateTiers(current => current.filter(tier => tier.key !== key))
   }
 
-  // A model belongs to at most one tier: checking it here unchecks it elsewhere.
-  function toggleModel(tierKey: string, modelDbId: number, checked: boolean) {
+  // A model belongs to at most one tier: adding it here takes it out elsewhere.
+  function addModel(tierKey: string, modelDbId: number) {
     updateTiers(current => current.map(tier => {
-      if (tier.key === tierKey) {
-        return {
-          ...tier,
-          modelDbIds: checked
-            ? [...tier.modelDbIds.filter(id => id !== modelDbId), modelDbId]
-            : tier.modelDbIds.filter(id => id !== modelDbId),
-        }
-      }
-      if (checked) {
-        return { ...tier, modelDbIds: tier.modelDbIds.filter(id => id !== modelDbId) }
-      }
-      return tier
+      const rest = tier.modelDbIds.filter(id => id !== modelDbId)
+      return { ...tier, modelDbIds: tier.key === tierKey ? [...rest, modelDbId] : rest }
     }))
+  }
+
+  function removeModel(modelDbId: number) {
+    updateTiers(current => current.map(tier => ({ ...tier, modelDbIds: tier.modelDbIds.filter(id => id !== modelDbId) })))
   }
 
   function handleDiscard() {
     if (activeProfileId == null) return
-    setDraft({ profileId: activeProfileId, tiers: loadedTiers, dirty: false })
+    setDraft(null)
     setErrorState(null)
   }
 
@@ -197,8 +184,8 @@ export function RoutingTiersEditor() {
       setErrorState({ profileId: activeProfileId, message: t('tiers.nameRequired') })
       return
     }
-    const payload = buildTiersPayload(tiers, chainModels.map(model => model.modelDbId))
-    save.mutate({ profileId: activeProfileId, payload })
+    const payload = buildTiersPayload(tiers, models.map(model => model.modelDbId))
+    save.mutate({ profileId: activeProfileId, payload, tiers })
   }
 
   if (activePending || activeProfileId == null) return null
@@ -212,17 +199,17 @@ export function RoutingTiersEditor() {
         onClick={() => setExpanded(!open)}
         aria-expanded={open}
         aria-label={open ? t('common.hide') : t('common.show')}
-        className={`flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left ${open ? 'border-b' : ''}`}
+        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left ${open ? 'border-b' : ''}`}
       >
         <div className="flex items-center gap-2">
-          <ListOrdered className="size-4 text-muted-foreground" />
+          <ListOrdered className="size-4 shrink-0 text-muted-foreground" />
           <div>
             <h2 className="text-sm font-medium">{t('tiers.title')}</h2>
             <p className="text-xs text-muted-foreground">{t('tiers.description')}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
             {t('tiers.count', { count: tiers.length })}
           </span>
           <ChevronDown className={`size-4 text-muted-foreground transition-transform ${open ? '' : '-rotate-90'}`} />
@@ -236,26 +223,23 @@ export function RoutingTiersEditor() {
           {tiersQuery.isPending
             ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
             : (
-              <>
-                <p className="text-xs text-muted-foreground">{t('tiers.none')}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2 text-xs"
-                  disabled={tiersQuery.isError}
-                  onClick={addTier}
-                >
-                  <Plus className="size-3.5" />
-                  {t('tiers.add')}
-                </Button>
-              </>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                disabled={tiersQuery.isError}
+                onClick={addTier}
+              >
+                <Plus className="size-3.5" />
+                {t('tiers.add')}
+              </Button>
             )}
         </div>
       )}
 
       {open && (
-        <div className="space-y-3 p-4">
+        <div className="space-y-5 p-4">
           {tiersQuery.isError && (
             <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
               {t('tiers.loadFailed')} {(tiersQuery.error as Error).message}
@@ -264,49 +248,46 @@ export function RoutingTiersEditor() {
           {tiersQuery.isPending && (
             <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
           )}
-          {!tiersQuery.isPending && tiers.length === 0 && (
-            <p className="text-xs text-muted-foreground">{t('tiers.none')}</p>
-          )}
 
           {tiers.map((tier, index) => (
-            <div key={tier.key} className="space-y-2 rounded-xl border p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="tabular-nums">{index + 1}</Badge>
+            <div key={tier.key} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="w-4 shrink-0 text-center text-sm text-muted-foreground tabular-nums">{index + 1}</span>
                 <Input
                   value={tier.name}
                   onChange={e => patchTier(tier.key, { name: e.target.value })}
                   aria-label={t('tiers.namePlaceholder')}
                   placeholder={t('tiers.namePlaceholder')}
-                  className="h-7 max-w-56 text-sm"
+                  className="h-7 min-w-0 max-w-56 text-sm"
                 />
                 <span className="flex-1" />
-                <Tooltip text={t('tiers.moveUp')}>
+                <Tooltip text={t('embeddings.moveUp')}>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     className="h-7 px-2 text-xs text-muted-foreground"
-                    aria-label={t('tiers.moveUp')}
+                    aria-label={t('embeddings.moveUp')}
                     disabled={index === 0}
                     onClick={() => moveTier(index, -1)}
                   >
                     <ArrowUp className="size-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip text={t('tiers.moveDown')}>
+                <Tooltip text={t('embeddings.moveDown')}>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     className="h-7 px-2 text-xs text-muted-foreground"
-                    aria-label={t('tiers.moveDown')}
+                    aria-label={t('embeddings.moveDown')}
                     disabled={index === tiers.length - 1}
                     onClick={() => moveTier(index, 1)}
                   >
                     <ArrowDown className="size-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip text={t('tiers.deleteHint')}>
+                <Tooltip text={t('tiers.delete')}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -320,51 +301,57 @@ export function RoutingTiersEditor() {
                 </Tooltip>
               </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground">
-                  {t('tiers.modelsLabel', { count: tier.modelDbIds.length })}
-                </span>
-                {chainModels.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">{t('tiers.noModels')}</p>
-                ) : (
-                  <div className="grid max-h-40 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">
-                    {chainModels.map(model => (
-                      <label key={model.modelDbId} className="flex items-center gap-1.5 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={tier.modelDbIds.includes(model.modelDbId)}
-                          onChange={e => toggleModel(tier.key, model.modelDbId, e.target.checked)}
-                          className="size-3.5 accent-foreground"
-                        />
-                        <span className="truncate" title={`${model.platform}:${model.modelId}`}>
-                          {model.displayName}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                )}
+              <div className="flex flex-wrap items-center gap-1.5 sm:pl-6">
+                {tier.modelDbIds.map(id => {
+                  const model = modelById.get(id)
+                  if (!model) return null
+                  const inactive = !model.enabled ? t('keys.filterDisabled') : model.keyCount === 0 ? t('models.noKey') : ''
+                  return (
+                    <span
+                      key={id}
+                      title={model.modelId}
+                      className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg bg-muted pl-2.5 text-xs"
+                    >
+                      <span className={`truncate ${inactive ? 'opacity-50' : ''}`}>{model.displayName}</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {memberProviderLabel(model, models)}{inactive && `, ${inactive}`}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${t('common.remove')} ${model.displayName}`}
+                        onClick={() => removeModel(id)}
+                        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </span>
+                  )
+                })}
+                <ModelCombobox
+                  value=""
+                  options={usable
+                    .filter(model => !tier.modelDbIds.includes(model.modelDbId))
+                    .map(model => ({
+                      value: String(model.modelDbId),
+                      label: model.displayName,
+                      sub: [memberProviderLabel(model, models), tierNameOf.get(model.modelDbId)].filter(Boolean).join(', '),
+                    }))}
+                  onSelect={value => addModel(tier.key, Number(value))}
+                  keepOpen
+                  align="start"
+                  ariaLabel={`${t('keys.addModel')}: ${tier.name}`}
+                  triggerPlaceholder={t('keys.addModel')}
+                  placeholder={t('models.searchPlaceholder')}
+                  emptyText={t('fusion.noMatch')}
+                  triggerClassName="flex h-7 items-center gap-1 rounded-lg px-2 text-xs outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
               </div>
             </div>
           ))}
 
-          <div className="space-y-1 rounded-xl border border-dashed px-3 py-2">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium">{t('tiers.untieredTitle')}</span>
-              <Badge variant="outline" className="tabular-nums">{untiered.length}</Badge>
-            </div>
-            <p className="text-[11px] text-muted-foreground">{t('tiers.untieredHint')}</p>
-            {untiered.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t('tiers.untieredNone')}</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {untiered.map(model => (
-                  <Badge key={model.modelDbId} variant="secondary" className="font-normal">
-                    {model.displayName}
-                  </Badge>
-                ))}
-              </div>
-            )}
-          </div>
+          {tiers.length > 0 && untieredCount > 0 && (
+            <p className="text-xs text-muted-foreground">{t('tiers.untieredHint', { count: untieredCount })}</p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <Button

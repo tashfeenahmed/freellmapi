@@ -1366,6 +1366,16 @@ export function applyReliabilityFloor(chain: ChainRow[]): ChainRow[] {
   return kept.length > 0 ? kept : chain;
 }
 
+/** Rank of a row's routing tier (#2557); untiered rows are the last tier. */
+const tierRank = (e: ChainRow): number => e.tier_rank ?? Number.MAX_SAFE_INTEGER;
+
+/** Move a row to the front of its own tier: the front of the chain when the
+ *  chain has no tiers. */
+function moveToTierFront(chain: ChainRow[], idx: number): void {
+  const front = chain.findIndex(e => tierRank(e) >= tierRank(chain[idx]));
+  chain.splice(front, 0, ...chain.splice(idx, 1));
+}
+
 /**
  * Order the enabled fallback chain for routing.
  *  - 'priority' strategy → legacy manual order + 429 penalty (unchanged).
@@ -1387,7 +1397,6 @@ function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true
   // Optional routing tiers (#2557) outer-sort the chain. Untiered rows (and
   // chains with no tiers at all) have no tier_rank and fall to the catch-all
   // tier at the end. Tiers always win over match_tier and score.
-  const tierRank = (e: ChainRow) => e.tier_rank ?? Number.MAX_SAFE_INTEGER;
   let weights = weightsFor(strategy);
   if (!weights) {
     // Legacy priority mode: manual chain order + the 429/failure penalty,
@@ -2641,13 +2650,12 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
       if (e.tpm_limit != null && estimatedTokens > e.tpm_limit) return false;
       return true;
     });
-    if (unmeasured.length > 0) {
-      const probe = unmeasured[Math.floor(Math.random() * unmeasured.length)];
-      const idx = sortedChain.findIndex(e => e.model_db_id === probe.model_db_id);
-      if (idx > 0) {
-        const [probeRow] = sortedChain.splice(idx, 1);
-        sortedChain.unshift(probeRow);
-      }
+    // One probe per tier, tried first inside that tier: exploring must not
+    // jump ahead of a higher tier (#2557). Without tiers this is one probe.
+    for (const rank of new Set(unmeasured.map(tierRank))) {
+      const inTier = unmeasured.filter(e => tierRank(e) === rank);
+      const probe = inTier[Math.floor(Math.random() * inTier.length)];
+      moveToTierFront(sortedChain, sortedChain.indexOf(probe));
     }
   }
 
@@ -2659,21 +2667,7 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   if (preferredModelDbId) {
     const idx = sortedChain.findIndex(e => e.model_db_id === preferredModelDbId);
     if (idx >= 0) {
-      if (idx > 0) {
-        const [preferred] = sortedChain.splice(idx, 1);
-        const hasTiers = preferred.tier_rank != null
-          || sortedChain.some(e => e.tier_rank != null);
-        if (hasTiers) {
-          // Insert before the first row of the same tier rank (or at the very
-          // front if this tier is first). Untiered rows are catch-all and fall
-          // at the end.
-          const preferredTierRank = preferred.tier_rank ?? Number.MAX_SAFE_INTEGER;
-          const insertAt = sortedChain.findIndex(e => (e.tier_rank ?? Number.MAX_SAFE_INTEGER) >= preferredTierRank);
-          sortedChain.splice(insertAt >= 0 ? insertAt : sortedChain.length, 0, preferred);
-        } else {
-          sortedChain.unshift(preferred);
-        }
-      }
+      moveToTierFront(sortedChain, idx);
     } else {
       // The requested model is not in the current routing chain (e.g. it's a
       // custom model or not added to the active profile). We must fulfill the
@@ -2698,6 +2692,8 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
       // tombstone still pins: that deletion is dashboard-managed, and the user
       // asking by name is newer intent than their own earlier delete.
       if (pinnedRow) {
+        // Named by the client: ahead of every tier, if the chain has tiers.
+        if (sortedChain.some(e => e.tier_rank != null)) pinnedRow.tier_rank = -1;
         sortedChain.unshift(pinnedRow);
       }
     }
@@ -2763,7 +2759,12 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     }
     (fitsContextWindow(e.platform, e.context_window, estimatedTokens, exactOutputReserve) ? servingChain : marginDeferred).push(e);
   }
-  servingChain.push(...marginDeferred, ...toolDeferred);
+  // A tight context fit only goes to the back of its own tier (#2557; the sort is
+  // stable and a no-op without tiers). A model that keeps rejecting tools goes
+  // behind every tier, as it is known to fail this request.
+  servingChain.push(...marginDeferred);
+  servingChain.sort((a, b) => tierRank(a) - tierRank(b));
+  servingChain.push(...toolDeferred);
 
   // Track effective Google targets already ruled out this request (#2622):
   // when Google transparently redirects one Gemini ID to another (e.g.

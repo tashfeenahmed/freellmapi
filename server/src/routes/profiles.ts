@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { monthlyBudgetScore } from '../lib/budget.js';
 import { applyKeywordRule, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, normalizeKeywords, parseKeywords } from '../services/profile-models.js';
-import { getProfileTiers, saveProfileTiers } from '../services/routing-tiers.js';
+import { copyProfileTiers, getProfileTierMembership, getProfileTiers, saveProfileTiers } from '../services/routing-tiers.js';
 
 export const profilesRouter = Router();
 
@@ -201,6 +201,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
         WHERE profile_id = ?
         ORDER BY priority ASC
       `).run(profileId, sourceProfileId);
+      copyProfileTiers(db, sourceProfileId!, profileId);
     } else {
       copyFromDefault(db, profileId);
     }
@@ -332,11 +333,13 @@ profilesRouter.put('/:id/reorder', (req: Request, res: Response) => {
     const marked = new Set((db.prepare(
       'SELECT model_db_id FROM profile_models WHERE profile_id = ? AND disabled_by_retirement = 1',
     ).all(profileId) as { model_db_id: number }[]).map(r => r.model_db_id));
+    // Tier membership lives on the row too, so carry it over the rewrite (#2557).
+    const tierOf = getProfileTierMembership(db, profileId);
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
-    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement) VALUES (?, ?, ?, ?, ?)');
+    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement, tier_id) VALUES (?, ?, ?, ?, ?, ?)');
     for (const entry of parsed.data) {
       const keepMark = !entry.enabled && marked.has(entry.modelDbId) ? 1 : 0;
-      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0, keepMark);
+      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0, keepMark, tierOf.get(entry.modelDbId) ?? null);
     }
   });
   transaction();
@@ -368,6 +371,9 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
     // Reset layout_config and auto_sort
     db.prepare('UPDATE profiles SET layout_config = ?, auto_sort = NULL WHERE id = ?').run(baselineLayout, profileId);
     
+    // The baseline has no tiers.
+    db.prepare('DELETE FROM routing_tiers WHERE profile_id = ?').run(profileId);
+
     // Copy models priority/enabled from fallback_config
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
     db.prepare(`
