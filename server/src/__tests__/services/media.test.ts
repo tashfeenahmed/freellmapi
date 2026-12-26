@@ -999,6 +999,56 @@ describe('media service', () => {
       expect(voices).toEqual(['Achernar', 'Kore']);
     });
 
+    it.each(['gemini-3.8-live', 'gemini-3.8-live-extended-thinking'])(
+      'Gemini Live: explicit speech request for %s is rejected locally without calling upstream (#2674)',
+      async model => {
+        addMedia('google', model, 'audio');
+        addKey('google');
+        const fetchMock = vi.fn(async () => jsonResponse({}));
+        globalThis.fetch = fetchMock as any;
+        await expect(runSpeech(model, { input: 'Hello world.' }))
+          .rejects.toMatchObject({ status: 400, message: expect.stringContaining('WebSocket') });
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it('Gemini Live: auto speech chain skips Live rows and serves via the next model (#2674)', async () => {
+      addMedia('google', 'gemini-3.8-live', 'audio', 1);
+      addMedia('google', 'gemini-3.8-flash-tts', 'audio', 2);
+      addKey('google');
+      const pcm = Buffer.from([1, 2, 3, 4]);
+      const fetchMock = vi.fn(async () => jsonResponse({
+        candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcm.toString('base64') } }] } }],
+      }));
+      globalThis.fetch = fetchMock as any;
+      const result = await runSpeech('auto', { input: 'hi' });
+      expect(result).toMatchObject({ platform: 'google', modelId: 'gemini-3.8-flash-tts' });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain('gemini-3.8-flash-tts:generateContent');
+      expect(String(fetchMock.mock.calls[0][0])).not.toContain('gemini-3.8-live');
+    });
+
+    it('Gemini Live guard boundaries: non-Google live, live-tts and alive models still reach upstream (#2674)', async () => {
+      addMedia('pollinations', 'live-voice', 'audio', 1);
+      addMedia('google', 'gemini-live-tts', 'audio', 2);
+      addMedia('google', 'gemini-alive', 'audio', 3);
+      addKey('google');
+      const pcm = Buffer.from([1, 2]);
+      const fetchMock = vi.fn(async (url: string | URL | Request) => {
+        if (String(url).includes('pollinations')) {
+          return jsonResponse({ choices: [{ message: { audio: { data: Buffer.from('POLLY').toString('base64') } } }] });
+        }
+        return jsonResponse({
+          candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcm.toString('base64') } }] } }],
+        });
+      });
+      globalThis.fetch = fetchMock as any;
+      await expect(runSpeech('live-voice', { input: 'hi' })).resolves.toMatchObject({ platform: 'pollinations' });
+      await expect(runSpeech('gemini-live-tts', { input: 'hi' })).resolves.toMatchObject({ platform: 'google', modelId: 'gemini-live-tts' });
+      await expect(runSpeech('gemini-alive', { input: 'hi' })).resolves.toMatchObject({ platform: 'google', modelId: 'gemini-alive' });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
     it('uses provider-safe voices during failover without losing a native Gemini voice', async () => {
       addMedia('cloudflare', '@cf/myshell-ai/melotts', 'audio', 1);
       addKey('cloudflare', 'acct:tok');
