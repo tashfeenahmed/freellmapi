@@ -68,7 +68,8 @@ export function reserveProviderCredential(
     WHERE ${customEndpoint
       ? "(id = ? OR (platform = 'custom' AND base_url IS NOT NULL AND base_url <> '' AND base_url = (SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom')))"
       : bound ? 'id = ?' : 'platform = ?'} AND enabled = 1
-      AND status IN ('healthy', 'unknown') ORDER BY RANDOM()
+      AND status IN ('healthy', 'unknown')
+      ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, RANDOM()
   `).all(...(customEndpoint ? [row.key_id, row.key_id] : [bound ? row.key_id : row.platform])) as KeyRow[];
   let budgetBlocked = false;
   let cooldownBlocked = false;

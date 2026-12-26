@@ -112,13 +112,16 @@ export function listModerationModels(): ModerationModelRow[] {
        WHERE platform = ?
          AND enabled = 1
          AND status IN ('healthy', 'unknown')
-       ORDER BY id
+       ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, id
     `).all(platform) as { id: number; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
     // Per-key model scope (#657): a relay key scoped to a chat model group must
     // never be picked to serve the moderation model — the same wall the chat
-    // router and search pools honour. Walk the platform's keys in the old
-    // first-key order and take the first one the scope admits.
-    const key = keys.find(k => scopeAllows(parseModelScope(k.model_scope_json), ep.modelId));
+    // router and search pools honour. Walk the platform's keys in priority
+    // order and prefer the first scoped key with remaining monthly budget;
+    // keep the first exhausted key only when all scoped keys are exhausted so
+    // the existing exhaustion response is preserved.
+    const scopedKeys = keys.filter(k => scopeAllows(parseModelScope(k.model_scope_json), ep.modelId));
+    const key = scopedKeys.find(k => checkMonthlyBudget(k.id, 0).allowed) ?? scopedKeys[0];
     if (key) {
       rows.push({
         platform,

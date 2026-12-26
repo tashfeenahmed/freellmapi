@@ -191,13 +191,20 @@ const updateKeySchema = z.object({
   // Provider-wide daily caps (#2307): optional per-key override (0 = use env/default).
   dailyRequestCap: z.number().int().min(0).max(1_000_000_000).optional(),
   dailyTokenCap: z.number().int().min(0).max(1_000_000_000_000).optional(),
+  // Explicit per-provider routing priority (#2632): 1 = highest, 0 = default.
+  priority: z.number().int().min(0).max(10_000).optional(),
   // Custom-endpoint group label (#1176): '' clears it back to the single
   // "Custom" group; absent leaves it unchanged. Applies to the whole endpoint.
   groupLabel: z.string().trim().max(80).optional(),
   // An absent credential leaves the encrypted key untouched.
   key: z.string().trim().min(1).optional(),
-}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.groupLabel !== undefined, {
-  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap or groupLabel must be provided',
+}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.priority !== undefined || data.groupLabel !== undefined, {
+  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, priority or groupLabel must be provided',
+});
+
+const reorderKeysSchema = z.object({
+  platform: z.string().min(1),
+  keyIds: z.array(z.number().int().positive()).min(1),
 });
 
 const importKeySchema = z.object({
@@ -281,10 +288,13 @@ function insertImportedKey(platform: (typeof PLATFORMS)[number], keyName: string
 
   const db = getDb();
   const { encrypted, iv, authTag } = encrypt(keyValue.trim());
+  const maxRow = db.prepare('SELECT MAX(priority) AS maxP FROM api_keys WHERE platform = ?')
+    .get(platform) as { maxP: number | null } | undefined;
+  const nextPriority = maxRow?.maxP && maxRow.maxP > 0 ? maxRow.maxP + 1 : 0;
   db.prepare(`
-    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
-    VALUES (?, ?, ?, ?, ?, 'unknown', 1)
-  `).run(platform, keyName, encrypted, iv, authTag);
+    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, priority)
+    VALUES (?, ?, ?, ?, ?, 'unknown', 1, ?)
+  `).run(platform, keyName, encrypted, iv, authTag, nextPriority);
 }
 
 // Count enabled catalog models for a platform. Used to warn when a key is
@@ -445,7 +455,7 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
 // List all keys (masked)
 keysRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
-  const rows = db.prepare('SELECT * FROM api_keys ORDER BY created_at DESC').all() as any[];
+  const rows = db.prepare('SELECT * FROM api_keys ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, created_at DESC, id ASC').all() as any[];
   const modelCounts = new Map<string, number>();
   const modelCountFor = (platform: string): number => {
     if (!modelCounts.has(platform)) modelCounts.set(platform, enabledModelCount(platform));
@@ -552,6 +562,7 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       },
       dailyRequestCap: Number(row.daily_request_cap ?? 0),
       dailyTokenCap: Number(row.daily_token_cap ?? 0),
+      priority: Number(row.priority ?? 0),
       status: row.status,
       enabled: row.enabled === 1,
       // `keyOptional`: the platform works with or without a key (Kilo, OVH,
@@ -908,10 +919,13 @@ keysRouter.post('/', async (req: Request, res: Response) => {
   // #590: the proxy URL is encrypted like the key itself — it usually embeds
   // `user:pass@` credentials. Absent/'' stores NULLs = no override.
   const proxy = encryptProxyUrl(proxyUrl);
+  const maxRow = db.prepare('SELECT MAX(priority) AS maxP FROM api_keys WHERE platform = ?')
+    .get(platform) as { maxP: number | null } | undefined;
+  const nextPriority = maxRow?.maxP && maxRow.maxP > 0 ? maxRow.maxP + 1 : 0;
   const result = db.prepare(`
-    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, proxy_encrypted, proxy_iv, proxy_auth_tag)
-    VALUES (?, ?, ?, ?, ?, 'unknown', 1, ?, ?, ?)
-  `).run(platform, label ?? '', encrypted, iv, authTag, proxy.encrypted, proxy.iv, proxy.authTag);
+    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, proxy_encrypted, proxy_iv, proxy_auth_tag, priority)
+    VALUES (?, ?, ?, ?, ?, 'unknown', 1, ?, ?, ?, ?)
+  `).run(platform, label ?? '', encrypted, iv, authTag, proxy.encrypted, proxy.iv, proxy.authTag, nextPriority);
 
   // #1348: fetch the provider's models in the background when the catalog
   // carries none for it. No-op for every other platform.
@@ -1942,6 +1956,70 @@ keysRouter.delete('/:id', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
+// Reorder credentials within a provider (#2632). Placed before /:id routes.
+keysRouter.put('/reorder', (req: Request, res: Response) => {
+  const parsed = reorderKeysSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
+    return;
+  }
+  const { platform, keyIds } = parsed.data;
+  if (!(PLATFORMS as readonly string[]).includes(platform)) {
+    res.status(400).json({ error: { message: `Invalid platform '${platform}'` } });
+    return;
+  }
+  if (new Set(keyIds).size !== keyIds.length) {
+    res.status(400).json({ error: { message: 'keyIds must not contain duplicates' } });
+    return;
+  }
+
+  const db = getDb();
+  const placeholders = keyIds.map(() => '?').join(', ');
+  const found = db.prepare(
+    `SELECT id, platform, base_url FROM api_keys WHERE id IN (${placeholders})`,
+  ).all(...keyIds) as { id: number; platform: string; base_url: string | null }[];
+  if (found.length !== keyIds.length) {
+    res.status(400).json({ error: { message: 'One or more keyIds do not exist' } });
+    return;
+  }
+  if (found.some(row => row.platform !== platform)) {
+    res.status(400).json({ error: { message: `All keyIds must belong to platform '${platform}'` } });
+    return;
+  }
+  const normalizeEndpoint = (u: string | null) => (u ?? '').trim().replace(/\/+$/, '');
+  let targetEndpoint: string | null = null;
+  if (platform === 'custom') {
+    const endpoints = new Set(found.map(row => normalizeEndpoint(row.base_url)));
+    if (endpoints.size > 1) {
+      res.status(400).json({ error: { message: 'Custom keyIds must belong to the same endpoint' } });
+      return;
+    }
+    targetEndpoint = normalizeEndpoint(found[0].base_url);
+  }
+
+  const updatePriority = db.prepare('UPDATE api_keys SET priority = ? WHERE id = ?');
+  let orderedIds: number[] = keyIds;
+  db.transaction(() => {
+    keyIds.forEach((id, idx) => {
+      updatePriority.run(idx + 1, id);
+    });
+    const remainingRows = db.prepare(
+      `SELECT id, base_url FROM api_keys
+       WHERE platform = ? AND id NOT IN (${placeholders})
+       ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, created_at DESC, id ASC`,
+    ).all(platform, ...keyIds) as { id: number; base_url: string | null }[];
+    const remainingPool = platform === 'custom'
+      ? remainingRows.filter(row => normalizeEndpoint(row.base_url) === targetEndpoint)
+      : remainingRows;
+    remainingPool.forEach((row, extraIdx) => {
+      updatePriority.run(keyIds.length + 1 + extraIdx, row.id);
+    });
+    orderedIds = [...keyIds, ...remainingPool.map(row => row.id)];
+  })();
+
+  res.json({ ok: true, keyIds: orderedIds });
+});
+
 // Toggle all keys for a platform
 keysRouter.patch('/platform/:platform', (req: Request, res: Response) => {
   const platform = req.params.platform as string;
@@ -2008,7 +2086,7 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel } = parsed.data;
+  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, priority, groupLabel } = parsed.data;
 
   // A per-key proxy sees every request this key makes. Pointing a STORED key
   // at a new proxy needs the password, like reading the key does: a stolen
@@ -2118,6 +2196,10 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
   if (dailyTokenCap !== undefined) {
     updates.push('daily_token_cap = ?');
     values.push(dailyTokenCap);
+  }
+  if (priority !== undefined) {
+    updates.push('priority = ?');
+    values.push(priority);
   }
   // Custom-endpoint group label (#1176) is written below, across the
   // endpoint's whole key pool rather than this one row.
