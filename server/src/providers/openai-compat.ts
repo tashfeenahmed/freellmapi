@@ -19,6 +19,7 @@ import { isAbortLikeError } from '../lib/error-classify.js';
 import { contentToString } from '../lib/content.js';
 import { bearerAuthHeader, isAnonymousCredential } from '../lib/credential.js';
 import { createHash } from 'node:crypto';
+import { isJarvisAIEndpoint, ResponsesCompatProvider } from './responses-compat.js';
 
 // Shared with the media/embeddings custom-endpoint paths; re-exported so
 // existing imports keep working (#1331).
@@ -274,6 +275,7 @@ export class OpenAICompatProvider extends BaseProvider {
   private readonly strictCustomMessages: boolean;
   /** Optional provider-reported quota endpoint (#1403). */
   private readonly quotaProbe?: QuotaProbeSpec;
+  private readonly responsesProvider?: ResponsesCompatProvider;
 
   constructor(opts: {
     platform: Platform;
@@ -303,6 +305,11 @@ export class OpenAICompatProvider extends BaseProvider {
     try { host = new URL(opts.baseUrl).hostname; } catch { /* Invalid endpoints fail at dispatch. */ }
     this.strictCustomMessages = opts.platform === 'custom' && (host === '1min.ai' || host === 'api.1min.ai');
     this.quotaProbe = opts.quotaProbe;
+    if (opts.platform === 'jarvisai' || opts.platform === 'custom' && isJarvisAIEndpoint(opts.baseUrl)) {
+      this.responsesProvider = new ResponsesCompatProvider({
+        ...opts, timeoutMs: this.timeoutMs,
+      });
+    }
   }
 
   override get apiBaseUrl(): string {
@@ -551,6 +558,7 @@ export class OpenAICompatProvider extends BaseProvider {
     quotaContext?: QuotaObservationContext,
   ): Promise<ChatCompletionResponse> {
     if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
+    if (this.responsesProvider) return this.responsesProvider.chatCompletion(apiKey, messages, modelId, options, quotaContext);
     return this.chatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 
@@ -720,6 +728,10 @@ export class OpenAICompatProvider extends BaseProvider {
     quotaContext?: QuotaObservationContext,
   ): AsyncGenerator<ChatCompletionChunk> {
     if (isToolcallDecision(this.platform,modelId)) throw new Error('Use the decision endpoint for this model');
+    if (this.responsesProvider) {
+      yield* this.responsesProvider.streamChatCompletion(apiKey, messages, modelId, options, quotaContext);
+      return;
+    }
     yield* this.streamChatCompletionInternal(apiKey, messages, modelId, options, quotaContext, false);
   }
 

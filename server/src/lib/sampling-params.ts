@@ -267,6 +267,9 @@ export const PLATFORM_PARAM_POLICIES: Partial<Record<Platform, PlatformParamPoli
   aclide: {
     drop: ['top_k', 'min_p', 'seed', 'presence_penalty', 'frequency_penalty', 'repetition_penalty', 'logit_bias', 'logprobs', 'top_logprobs'],
   },
+  jarvisai: {
+    drop: ['top_k', 'min_p', 'seed', 'presence_penalty', 'frequency_penalty', 'repetition_penalty', 'logit_bias', 'logprobs', 'top_logprobs'],
+  },
   // Sail's stable Responses API accepts temperature/top_p, JSON Schema output,
   // tools and reasoning effort. The remaining Chat Completions knobs are not
   // supported and are intentionally omitted by the dedicated adapter.

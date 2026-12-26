@@ -64,6 +64,7 @@ const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative']);
 // at the provider's request after it started charging for API access (#1583).
 const PLATFORMS = [
   'aclide',
+  'jarvisai',
   'speka',
   'kenari',
   'kiosapi',
