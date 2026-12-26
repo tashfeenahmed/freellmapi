@@ -2425,14 +2425,24 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       const writeFrame = (o: unknown) => { try { res.write(`data: ${JSON.stringify(o)}\n\n`); } catch { /* socket gone */ } };
       const streamId = `fusion-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const base = { id: streamId, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: FUSION_MODEL_ID };
-      // Track whether the judge already streamed content so we don't re-emit it.
+      // roleSent: the assistant role frame went out (first reasoning or content
+      // token). answerStarted: judge content was streamed, so the final message
+      // must not be sent again. They differ when reasoning streams but the judge
+      // then fails without an answer and the best-of fallback still has to go out.
+      let roleSent = false;
       let answerStarted = false;
       let fusionSettled = false;
       stopKeepalive = startStreamKeepalive(
         streamKeepaliveMs(),
-        () => fusionSettled || answerStarted || clientGone || res.writableEnded || res.destroyed,
+        () => fusionSettled || roleSent || clientGone || res.writableEnded || res.destroyed,
         () => { res.write(': keepalive\n\n'); },
       );
+      const sendRole = () => {
+        if (roleSent) return;
+        roleSent = true;
+        stopKeepalive();
+        writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
+      };
       try {
         const { response } = await runFusion({
           messages,
@@ -2453,14 +2463,16 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               choices: [{ index: 0, delta: {}, finish_reason: null }],
               _fusion: { event: 'judge', ...j },
             }),
+            // The judge's reasoning, released once the judge starts answering.
+            onJudgeReasoningDelta: (delta) => {
+              sendRole();
+              writeFrame({ ...base, choices: [{ index: 0, delta: { reasoning_content: delta }, finish_reason: null }] });
+            },
             // Stream the judge's synthesis live as standard content deltas, so
             // the final answer appears as it's written instead of after the wait.
             onJudgeDelta: (delta) => {
-              if (!answerStarted) {
-                answerStarted = true;
-                stopKeepalive();
-                writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
-              }
+              sendRole();
+              answerStarted = true;
               writeFrame({ ...base, choices: [{ index: 0, delta: { content: delta }, finish_reason: null }] });
             },
           },
@@ -2472,13 +2484,13 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         const finalToolCalls = (finalMsg as { tool_calls?: ChatToolCall[] } | undefined)?.tool_calls;
         const hasFinalToolCalls = Array.isArray(finalToolCalls) && finalToolCalls.length > 0;
         if (hasFinalToolCalls) {
-          writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
+          sendRole();
           writeFrame({ ...base, choices: [{ index: 0, delta: { tool_calls: finalToolCalls.map((call, index) => ({ ...call, index })) }, finish_reason: null }] });
           writeFrame({ ...base, choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }], usage: response.usage });
         } else {
           if (!answerStarted) {
             const finalText = contentToString(finalMsg?.content ?? '');
-            writeFrame({ ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] });
+            sendRole();
             writeFrame({ ...base, choices: [{ index: 0, delta: { content: finalText }, finish_reason: null }] });
           }
           writeFrame({ ...base, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: response.usage });

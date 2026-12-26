@@ -36,10 +36,11 @@ function authHeaders() {
 // a 429 for hosts listed in `rateLimited`. Lets each test stage which panel
 // members succeed/fail purely by URL.
 // A minimal OpenAI-wire SSE body for the streaming judge path.
-function sseBody(content: string): ReadableStream<Uint8Array> {
+function sseBody(content: string, reasoning?: string): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   const frames = [
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] })}\n\n`,
+    ...(reasoning ? [`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_content: reasoning }, finish_reason: null }] })}\n\n`] : []),
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`,
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`,
     'data: [DONE]\n\n',
@@ -49,12 +50,15 @@ function sseBody(content: string): ReadableStream<Uint8Array> {
 
 type MockAnswer = string | {
   content?: string | null;
+  reasoning?: string;
   tool_calls?: any[];
   finish_reason?: string | null;
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
 };
 
-function mockUpstreams(answers: Record<string, MockAnswer>, rateLimited: Set<string> = new Set(), streamAnswers: Record<string, string> = {}) {
+type StreamAnswer = string | { content: string; reasoning?: string };
+
+function mockUpstreams(answers: Record<string, MockAnswer>, rateLimited: Set<string> = new Set(), streamAnswers: Record<string, StreamAnswer> = {}) {
   const origFetch = global.fetch;
   const calls: Array<{ url: string; body: any }> = [];
   vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -71,9 +75,10 @@ function mockUpstreams(answers: Record<string, MockAnswer>, rateLimited: Set<str
       }
     }
     // Streaming (judge) hosts return an SSE body consumed by streamChatCompletion.
-    for (const [host, content] of Object.entries(streamAnswers)) {
+    for (const [host, answer] of Object.entries(streamAnswers)) {
       if (u.includes(host)) {
-        return { ok: true, status: 200, headers: new Headers(), body: sseBody(content) } as any;
+        const { content, reasoning } = typeof answer === 'string' ? { content: answer, reasoning: undefined } : answer;
+        return { ok: true, status: 200, headers: new Headers(), body: sseBody(content, reasoning) } as any;
       }
     }
     for (const [host, content] of Object.entries(answers)) {
@@ -83,6 +88,7 @@ function mockUpstreams(answers: Record<string, MockAnswer>, rateLimited: Set<str
           : {
               role: 'assistant',
               content: content.content ?? null,
+              ...(content.reasoning ? { reasoning_content: content.reasoning } : {}),
               ...(content.tool_calls ? { tool_calls: content.tool_calls } : {}),
             };
         const finishReason = typeof content === 'string'
@@ -235,6 +241,90 @@ describe('fusion route (/v1/chat/completions, model: "fusion")', () => {
     expect(body._fusion.panel.every((p: any) => typeof p.platform === 'string')).toBe(true);
     expect(body._fusion.judge).toEqual({ platform: 'openrouter', model: openrouterModel });
     expect(body._fusion.synthesized).toBe(true);
+  });
+
+  describe('reasoning', () => {
+    const streamFrames = (text: string) => text.split('\n')
+      .filter(l => l.startsWith('data: ') && l.slice(6).trim() !== '[DONE]')
+      .map(l => JSON.parse(l.slice(6)))
+      .filter(f => !f._fusion);
+    const streamBody = { model: 'fusion', stream: true, messages: [{ role: 'user', content: 'q' }] };
+
+    it('returns the judge reasoning on the final message and panel reasoning in x_fusion', async () => {
+      mockUpstreams({
+        'api.groq.com': { content: 'groq says alpha', reasoning: 'groq thinks' },
+        'api.cerebras.ai': 'cerebras says beta',
+        'openrouter.ai': { content: 'JUDGE FINAL ANSWER', reasoning: 'judge thinks' },
+      });
+      const { status, body } = await request(app, 'POST', '/v1/chat/completions', {
+        model: 'fusion',
+        messages: [{ role: 'user', content: 'q' }],
+        fusion: { models: [groqModel, cerebrasModel], judge: openrouterModel, expose_panel: true },
+      }, authHeaders());
+
+      expect(status).toBe(200);
+      expect(body.choices[0].message.content).toBe('JUDGE FINAL ANSWER');
+      expect(body.choices[0].message.reasoning_content).toBe('judge thinks');
+      const byModel = (m: string) => body.x_fusion.panel.find((p: any) => p.model === m);
+      expect(byModel(groqModel).reasoning).toBe('groq thinks');
+      // A panel member with no reasoning carries no reasoning key at all.
+      expect(byModel(cerebrasModel)).not.toHaveProperty('reasoning');
+    });
+
+    it('omits reasoning_content from the final message when the judge produced none', async () => {
+      mockUpstreams({
+        'api.groq.com': 'groq says alpha',
+        'api.cerebras.ai': 'cerebras says beta',
+        'openrouter.ai': 'JUDGE FINAL ANSWER',
+      });
+      const { body } = await request(app, 'POST', '/v1/chat/completions', {
+        model: 'fusion',
+        messages: [{ role: 'user', content: 'q' }],
+        fusion: { models: [groqModel, cerebrasModel], judge: openrouterModel },
+      }, authHeaders());
+      expect(body.choices[0].message).not.toHaveProperty('reasoning_content');
+    });
+
+    it('streams the judge reasoning in the main delta, before the answer', async () => {
+      mockUpstreams(
+        { 'api.groq.com': 'panel answer A', 'api.cerebras.ai': 'panel answer B' },
+        new Set(),
+        { 'openrouter.ai': { content: 'JUDGE FINAL ANSWER', reasoning: 'judge thinks' } },
+      );
+      const { status, text } = await request(app, 'POST', '/v1/chat/completions', {
+        ...streamBody,
+        fusion: { models: [groqModel, cerebrasModel], judge: openrouterModel },
+      }, authHeaders());
+      expect(status).toBe(200);
+
+      const frames = streamFrames(text);
+      const isReasoning = (f: any) => f.choices?.[0]?.delta?.reasoning_content;
+      const isContent = (f: any) => f.choices?.[0]?.delta?.content;
+      expect(frames.filter(isReasoning).map(f => f.choices[0].delta.reasoning_content).join('')).toBe('judge thinks');
+      expect(frames.filter(isContent).map(f => f.choices[0].delta.content).join('')).toBe('JUDGE FINAL ANSWER');
+      expect(frames.findIndex(isReasoning)).toBeLessThan(frames.findIndex(isContent));
+      // The role frame is sent once, ahead of everything else in the main stream.
+      expect(frames.filter(f => f.choices?.[0]?.delta?.role)).toHaveLength(1);
+      expect(frames[0].choices[0].delta.role).toBe('assistant');
+    });
+
+    it('does not stream reasoning from a judge attempt that gave no answer, and still sends the fallback answer', async () => {
+      mockUpstreams(
+        { 'api.groq.com': 'panel answer A', 'api.cerebras.ai': 'panel answer B is longer' },
+        new Set(),
+        { 'openrouter.ai': { content: '', reasoning: 'LEAKED judge reasoning' } },
+      );
+      const { status, text } = await request(app, 'POST', '/v1/chat/completions', {
+        ...streamBody,
+        fusion: { models: [groqModel, cerebrasModel], judge: openrouterModel },
+      }, authHeaders());
+      expect(status).toBe(200);
+
+      const frames = streamFrames(text);
+      expect(frames.some(f => f.choices?.[0]?.delta?.reasoning_content)).toBe(false);
+      expect(frames.map(f => f.choices?.[0]?.delta?.content ?? '').join('')).toContain('panel answer B is longer');
+      expect(frames.filter(f => f.choices?.[0]?.finish_reason === 'stop')).toHaveLength(1);
+    });
   });
 
   it('returns the lone survivor directly (no judge) when only one panel member succeeds', async () => {
