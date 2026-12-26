@@ -63,21 +63,21 @@ jobs:
         run: |
           cargo fmt --all
           # This job's working directory is rust-core/, so the pathspec is ".".
-          DIFF=$(git diff -- .)
-          if [ -z "$DIFF" ]; then
+          git diff -- . > /tmp/fmt.patch
+          if [ ! -s /tmp/fmt.patch ]; then
             echo "rustfmt made no changes; the failure is not a formatting diff"
             exit 0
           fi
-          # GitHub caps an annotation message at 4096 characters and a job at 10
-          # annotations, so the patch is split into chunks that fit.
-          echo "$DIFF" > /tmp/fmt.patch
-          split -b 3500 -d /tmp/fmt.patch /tmp/fmt.chunk.
+          # GitHub caps an annotation at 4096 characters and a job at 10
+          # annotations, so a plain patch does not fit: this one is ~35 KB and
+          # escaping newlines as %0A inflates it fourfold. gzip then base64 is
+          # compact, needs no escaping (base64 has no newline, % or CR), and
+          # reconstructs byte-exactly with `base64 -d | gunzip`.
+          gzip -9 -c /tmp/fmt.patch | base64 -w0 > /tmp/fmt.b64
+          echo "patch $(wc -c < /tmp/fmt.patch) bytes -> base64 $(wc -c < /tmp/fmt.b64) chars"
+          split -b 3500 -d /tmp/fmt.b64 /tmp/fmt.chunk.
           for f in /tmp/fmt.chunk.*; do
-            CHUNK=$(cat "$f")
-            ESC="${CHUNK//'%'/'%25'}"
-            ESC="${ESC//$'\r'/'%0D'}"
-            ESC="${ESC//$'\n'/'%0A'}"
-            printf '::error title=fmt-diff-%s::%s\n' "$(basename "$f")" "$ESC"
+            printf '::error title=fmt-b64-%s::%s\n' "$(basename "$f")" "$(cat "$f")"
           done
 
       # The step above is allowed to fail so the diff can be emitted; this
