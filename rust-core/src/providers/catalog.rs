@@ -261,6 +261,38 @@ mod tests {
     }
 
     #[test]
+    fn every_speech_platform_claimed_migrated_has_an_adapter() {
+        // Same rule as search: a speech provider is migrated only when a real
+        // adapter implements its wire format. Instantiate the adapters and ask
+        // which platform each serves, rather than trusting the generated file.
+        use crate::providers::{CartesiaAdapter, SpeechAdapter, TypecastAdapter};
+        use std::collections::HashSet;
+
+        let adapters: Vec<Box<dyn SpeechAdapter>> = vec![
+            Box::new(CartesiaAdapter::new().unwrap()),
+            Box::new(TypecastAdapter::new().unwrap()),
+        ];
+        let served: HashSet<String> =
+            adapters.iter().map(|a| a.platform().to_string()).collect();
+
+        for spec in all_specs().filter(|s| s.protocol == Protocol::Speech) {
+            if spec.migration_status.is_usable() {
+                assert!(
+                    served.contains(spec.id),
+                    "{} is claimed migrated but no adapter serves that platform",
+                    spec.id
+                );
+            } else {
+                assert!(
+                    !served.contains(spec.id),
+                    "{} has an adapter but is marked not migrated",
+                    spec.id
+                );
+            }
+        }
+    }
+
+    #[test]
     fn every_search_platform_has_an_adapter() {
         // All eleven search engines are implemented; this fails if one is ever
         // dropped back to NotMigrated without a reason.

@@ -605,8 +605,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Apify ---
@@ -622,8 +620,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- CohereChat ---
@@ -639,8 +635,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- DecisionOnly ---
@@ -656,8 +650,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -672,8 +664,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -688,8 +678,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -704,8 +692,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- GoogleGenerateContent ---
@@ -721,8 +707,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- HFSpaces ---
@@ -738,8 +722,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Jamai ---
@@ -755,8 +737,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Media ---
@@ -772,8 +752,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -788,8 +766,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -804,8 +780,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -820,8 +794,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -836,8 +808,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- ModelScope ---
@@ -853,8 +823,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- OpenAiChatCompletions ---
@@ -1599,8 +1567,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Puter ---
@@ -1616,8 +1582,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Search ---
@@ -1635,8 +1599,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by BraveAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1653,8 +1615,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by ExaAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1671,8 +1631,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by FirecrawlAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1689,8 +1647,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by TavilyShapedAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1707,8 +1663,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by TavilyShapedAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1725,8 +1679,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by TavilyShapedAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1743,8 +1695,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by ParallelAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1761,8 +1711,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by SerpApiAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1779,8 +1727,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by SerpSearchAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1797,8 +1743,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by TavilyShapedAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
@@ -1815,13 +1759,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         force_single_tool_call: false,
         // Served by TinyFishAdapter; unit-tested against recorded
         // response shapes, never called live.
-        // Overrides validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::MigratedWithLimitations,
     },
     // --- Speech ---
     ProviderSpec {
-        id: "CartesiaProvider",
+        id: "cartesia",
         name: "Cartesia",
         base_url: "",
         protocol: Protocol::Speech,
@@ -1832,9 +1774,9 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        // Served by CartesiaAdapter; unit-tested against recorded
+        // response shapes, never called live.
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "freetts",
@@ -1848,8 +1790,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -1864,8 +1805,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -1880,8 +1820,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -1896,8 +1835,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -1912,12 +1850,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "TypecastProvider",
+        id: "typecast",
         name: "Typecast",
         base_url: "",
         protocol: Protocol::Speech,
@@ -1928,9 +1865,9 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        // Served by TypecastAdapter; unit-tested against recorded
+        // response shapes, never called live.
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "varosity",
@@ -1944,8 +1881,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
+        // No adapter implements this speech provider's wire format yet.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- Vision ---
@@ -1961,8 +1897,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
@@ -1977,8 +1911,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
     // --- WorkersAi ---
@@ -1994,8 +1926,6 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
-        // Overrides chatCompletion, validateKey; the shared adapter does not
-        // cover these, so this provider is only partially migrated.
         migration_status: MigrationStatus::NotMigrated,
     },
 ];

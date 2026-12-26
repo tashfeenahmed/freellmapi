@@ -185,6 +185,22 @@ def platform_of(args, cls, files, cls_to_stem):
     if m:
         return m.group(1)
     text = files.get(cls_to_stem.get(cls, ""), "")
+
+    # Subclasses that pass their platform to super() rather than declaring it:
+    #   class CartesiaProvider extends NativeSpeechProvider {
+    #     constructor() { super('cartesia', 'Cartesia'); }
+    #   }
+    # The search is scoped to the class body, because one file can declare
+    # several such subclasses and a file-wide match would assign all of them the
+    # first one's id.
+    m = re.search(
+        rf"export class {re.escape(cls)}\b(.*?)(?=\nexport class |\Z)", text, re.S
+    )
+    if m:
+        m2 = re.search(r"super\(\s*['\"]([a-z0-9][a-z0-9_-]{1,40})['\"]", m.group(1))
+        if m2:
+            return m2.group(1)
+
     m = re.search(r"readonly platform(?::\s*Platform)?\s*=\s*['\"]([^'\"]+)['\"]", text)
     if m:
         return m.group(1)
@@ -213,6 +229,17 @@ SEARCH_ADAPTERS = {
     "serpsearch": "SerpSearchAdapter",
     "tinyfish": "TinyFishAdapter",
     "parallel": "ParallelAdapter",
+}
+
+
+# The speech adapter that serves each platform. Same rule as SEARCH_ADAPTERS:
+# a speech provider is migrated only when a real adapter implements its wire
+# format. The other six Speech instances are registry entries for providers whose
+# generation lives elsewhere (local FreeTTS, or a media service), so they stay
+# NotMigrated until an adapter exists.
+SPEECH_ADAPTERS = {
+    "cartesia": "CartesiaAdapter",
+    "typecast": "TypecastAdapter",
 }
 
 
@@ -342,10 +369,10 @@ def main():
         lines.append(f"    // --- {proto} ---")
         for cls, args, platform, root in sorted(grouped[proto]):
             overridden = overrides_chat(cls, files, cls_to_stem)
-            if proto == "Search":
-                # Migrated means a real adapter implements this engine's wire
+            adapter = SEARCH_ADAPTERS.get(platform) or SPEECH_ADAPTERS.get(platform)
+            if proto in ("Search", "Speech"):
+                # Migrated means a real adapter implements this provider's wire
                 # format, verified against the adapter source by a catalog test.
-                adapter = SEARCH_ADAPTERS.get(platform)
                 status = (
                     "MigrationStatus::MigratedWithLimitations"
                     if adapter
@@ -376,14 +403,13 @@ def main():
             lines.append("        validate_url: None,")
             lines.append("        keyless: false,")
             lines.append("        force_single_tool_call: false,")
-            if proto == "Search":
-                adapter = SEARCH_ADAPTERS.get(platform)
+            if proto in ("Search", "Speech"):
                 if adapter:
                     lines.append(f"        // Served by {adapter}; unit-tested against recorded")
                     lines.append("        // response shapes, never called live.")
                 else:
-                    lines.append("        // No search adapter implements this engine's wire format yet.")
-            if overridden:
+                    lines.append(f"        // No adapter implements this {proto.lower()} provider's wire format yet.")
+            if overridden and proto == "OpenAiChatCompletions":
                 lines.append(f"        // Overrides {', '.join(overridden)}; the shared adapter does not")
                 lines.append("        // cover these, so this provider is only partially migrated.")
             lines.append(f"        migration_status: {status},")
