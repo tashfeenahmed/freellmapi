@@ -6,8 +6,6 @@
 
 use crate::domain::ProviderCapabilities;
 
-/// Short alias used by the generated catalog.
-
 /// How a provider authenticates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthStyle {
