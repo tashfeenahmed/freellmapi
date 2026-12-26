@@ -157,7 +157,9 @@ impl Logger {
         match config.format {
             LogFormat::Json => subscriber.with(tracing_subscriber::fmt::layer().json()).init(),
             LogFormat::Pretty => subscriber.with(tracing_subscriber::fmt::layer().pretty()).init(),
-            LogFormat::Compact => subscriber.with(tracing_subscriber::fmt::layer().compact()).init(),
+            LogFormat::Compact => subscriber
+                .with(tracing_subscriber::fmt::layer().compact())
+                .init(),
         }
 
         Ok(())

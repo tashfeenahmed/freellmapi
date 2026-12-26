@@ -167,7 +167,7 @@ impl EngineApi {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{ChatMessage, ErrorCategory, QuotaMetric};
+    use crate::domain::{ChatMessage, ErrorCategory, QuotaMetric, QuotaObservation};
     use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse};
 
     struct EchoAdapter;
@@ -269,7 +269,7 @@ mod tests {
     #[tokio::test]
     async fn engine_records_and_reads_quota() {
         let api = engine();
-        let observation = crate::domain::QuotaObservation::new("echo", QuotaMetric::RequestsPerMinute)
+        let observation = QuotaObservation::new("echo", QuotaMetric::RequestsPerMinute)
             .with_limit(100)
             .with_remaining(75);
 

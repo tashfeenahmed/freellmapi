@@ -351,7 +351,11 @@ impl ChatCompletionRequest {
         self
     }
 
-    pub fn with_provider_option(mut self, key: impl Into<String>, value: serde_json::Value) -> Self {
+    pub fn with_provider_option(
+        mut self,
+        key: impl Into<String>,
+        value: serde_json::Value,
+    ) -> Self {
         self.provider_options.insert(key.into(), value);
         self
     }

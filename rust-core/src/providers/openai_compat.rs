@@ -128,7 +128,11 @@ impl OpenAiCompatAdapter {
         body
     }
 
-    fn apply_auth(&self, mut builder: reqwest::RequestBuilder, api_key: &str) -> reqwest::RequestBuilder {
+    fn apply_auth(
+        &self,
+        mut builder: reqwest::RequestBuilder,
+        api_key: &str,
+    ) -> reqwest::RequestBuilder {
         match self.provider.auth.auth_type {
             AuthType::Bearer => {
                 builder = builder.header("Authorization", format!("Bearer {}", api_key));
@@ -268,7 +272,10 @@ impl ProviderAdapter for OpenAiCompatAdapter {
         &self.provider
     }
 
-    async fn validate_key(&self, api_key: &str) -> Result<KeyValidationResult, ErrorClassification> {
+    async fn validate_key(
+        &self,
+        api_key: &str,
+    ) -> Result<KeyValidationResult, ErrorClassification> {
         let builder = self
             .client
             .get(self.models_url())
@@ -481,7 +488,9 @@ mod tests {
     use super::*;
     use futures::stream;
 
-    fn bytes_stream(chunks: Vec<String>) -> impl Stream<Item = Result<Bytes, reqwest::Error>> + Unpin {
+    fn bytes_stream(
+        chunks: Vec<String>,
+    ) -> impl Stream<Item = Result<Bytes, reqwest::Error>> + Unpin {
         stream::iter(chunks.into_iter().map(|s| Ok(Bytes::from(s))))
     }
 

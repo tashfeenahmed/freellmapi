@@ -384,7 +384,8 @@ mod tests {
         };
 
         let json = serde_json::to_string(&VersionedDto::new(dto)).expect("serializes");
-        let back: VersionedDto<ModelMetadataDto> = serde_json::from_str(&json).expect("deserializes");
+        let back: VersionedDto<ModelMetadataDto> =
+            serde_json::from_str(&json).expect("deserializes");
 
         assert_eq!(back.version, ApiVersion::V1);
         assert_eq!(back.data.id, "openai/gpt-4");

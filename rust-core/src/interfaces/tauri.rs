@@ -67,7 +67,11 @@ impl TauriAdapter {
     }
 
     /// `get_quota` command handler.
-    pub async fn get_quota(&self, provider: String, model: Option<String>) -> VersionedDto<QuotaDto> {
+    pub async fn get_quota(
+        &self,
+        provider: String,
+        model: Option<String>,
+    ) -> VersionedDto<QuotaDto> {
         let quota: QuotaState = self.api.get_quota(&provider, model.as_deref()).await;
         VersionedDto::new(QuotaDto::from(quota))
     }

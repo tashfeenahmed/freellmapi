@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Run a cargo command and surface its diagnostics as GitHub annotations.
+# Run a cargo command and surface its output as a single GitHub annotation.
 #
 # Why this exists: Actions job logs are stored on a blob host that is not
 # reachable from every environment that needs to read them. Check-run
-# annotations, by contrast, are served from api.github.com. Emitting the
-# compiler text as `::error::` workflow commands therefore makes the failure
-# readable programmatically instead of only by a human opening the log.
+# annotations, by contrast, are served from api.github.com, so the diagnostics
+# can be read programmatically.
+#
+# GitHub caps a job at 10 annotations, so the output is emitted as ONE
+# multi-line annotation rather than one per line; anything longer than a line
+# per diagnostic would be silently dropped.
 #
 # Usage: rust-diagnostics.sh <label> <command> [args...]
 set -uo pipefail
 
 label="$1"
 shift
+
+# Keep the whole message comfortably under the annotation size limit.
+max_bytes=60000
 
 out_file="$(mktemp)"
 "$@" >"$out_file" 2>&1
@@ -21,30 +27,17 @@ status=$?
 cat "$out_file"
 
 if [ "$status" -ne 0 ]; then
-  # rustfmt reports a diff rather than an error line, so emit it whole.
-  if [ "$label" = "rustfmt" ]; then
-    diagnostics=$(cat "$out_file")
-  else
-    # One annotation per diagnostic: the error/warning line plus the two lines
-    # that follow it, which is where "--> path:line:col" lives.
-    diagnostics=$(awk '
-      /^(error|warning)(\[|:)/ { print; for (i = 0; i < 2; i++) { if ((getline line) > 0) print line } ; next }
-      /^test .* FAILED/        { print; next }
-      /^failures:/             { print; next }
-    ' "$out_file")
+  body=$(cat "$out_file")
+  if [ "${#body}" -gt "$max_bytes" ]; then
+    body="${body:0:$max_bytes}
+... [truncated: output exceeded ${max_bytes} bytes] ..."
   fi
 
-  # Fall back to the tail of the output if nothing matched (panic, OOM, ...).
-  if [ -z "$diagnostics" ]; then
-    diagnostics=$(tail -n 40 "$out_file")
-  fi
-
-  printf '%s\n' "$diagnostics" | while IFS= read -r line; do
-    esc="${line//'%'/'%25'}"
-    esc="${esc//$'\r'/'%0D'}"
-    esc="${esc//$'\n'/'%0A'}"
-    printf '::error title=%s::%s\n' "$label" "$esc"
-  done
+  # Workflow commands need %, CR and LF escaped, or the message is cut short.
+  esc="${body//'%'/'%25'}"
+  esc="${esc//$'\r'/'%0D'}"
+  esc="${esc//$'\n'/'%0A'}"
+  printf '::error title=%s exit=%s::%s\n' "$label" "$status" "$esc"
 fi
 
 rm -f "$out_file"

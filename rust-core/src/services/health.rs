@@ -90,7 +90,10 @@ impl HealthService {
     }
 
     /// Check a single provider
-    pub async fn check_provider(&self, provider: &dyn ProviderAdapter) -> Result<ProviderHealth, ErrorClassification> {
+    pub async fn check_provider(
+        &self,
+        provider: &dyn ProviderAdapter,
+    ) -> Result<ProviderHealth, ErrorClassification> {
         let provider_id = provider.provider_id().to_string();
         let mut health = ProviderHealth::new(&provider_id);
         
@@ -100,7 +103,10 @@ impl HealthService {
                 if result.valid {
                     health = health.healthy();
                 } else {
-                    health = health.unhealthy(result.error.unwrap_or_else(|| "Validation failed".to_string()));
+                    let reason = result
+                        .error
+                        .unwrap_or_else(|| "Validation failed".to_string());
+                    health = health.unhealthy(reason);
                 }
             }
             Err(e) => {

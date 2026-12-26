@@ -9,7 +9,7 @@ use std::sync::Arc;
 use freellmapi_core::domain::{
     AuthType, ChatCompletionRequest, ChatMessage, ErrorCategory, ErrorClassification, MessageRole,
     ModelCapabilities, ModelId, ModelState, Provider, ProviderCapabilities, ProviderId,
-    QuotaMetric, QuotaState, RetryPolicy,
+    QuotaMetric, QuotaObservation, QuotaState, RetryPolicy,
 };
 use freellmapi_core::interfaces::{EngineApi, EngineConfig};
 use freellmapi_core::providers::{
@@ -315,12 +315,12 @@ fn quota_state_reports_exhaustion() {
 async fn quota_service_returns_the_latest_observation() {
     let service = QuotaService::new(Default::default());
 
-    let first = freellmapi_core::domain::QuotaObservation::new("openai", QuotaMetric::RequestsPerMinute)
+    let first = QuotaObservation::new("openai", QuotaMetric::RequestsPerMinute)
         .with_limit(100)
         .with_remaining(100);
     service.record_observation(first).await;
 
-    let second = freellmapi_core::domain::QuotaObservation::new("openai", QuotaMetric::RequestsPerMinute)
+    let second = QuotaObservation::new("openai", QuotaMetric::RequestsPerMinute)
         .with_limit(100)
         .with_remaining(42);
     service.record_observation(second).await;

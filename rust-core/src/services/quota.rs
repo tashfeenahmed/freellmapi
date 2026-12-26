@@ -43,7 +43,8 @@ impl QuotaService {
 
     /// Record a quota observation
     pub async fn record_observation(&self, observation: QuotaObservation) {
-        let key = format!("{}:{}", observation.provider, observation.model.as_deref().unwrap_or(""));
+        let model = observation.model.as_deref().unwrap_or("");
+        let key = format!("{}:{}", observation.provider, model);
         
         let mut observations = self.observations.write().await;
         let entry = observations.entry(key).or_insert_with(Vec::new);

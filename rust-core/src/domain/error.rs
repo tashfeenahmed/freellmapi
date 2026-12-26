@@ -50,7 +50,10 @@ impl ErrorClassification {
     pub fn new(category: ErrorCategory, message: impl Into<String>) -> Self {
         Self {
             category,
-            retryable: matches!(category, ErrorCategory::ServerError | ErrorCategory::Timeout | ErrorCategory::NetworkError),
+            retryable: matches!(
+                category,
+                ErrorCategory::ServerError | ErrorCategory::Timeout | ErrorCategory::NetworkError
+            ),
             cooldown_ms: None,
             message: message.into(),
             provider_message: None,
@@ -84,6 +87,14 @@ impl ErrorClassification {
 
     pub fn cooldown_duration(&self) -> Option<std::time::Duration> {
         self.cooldown_ms.map(std::time::Duration::from_millis)
+    }
+}
+
+impl std::fmt::Display for ErrorClassification {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The category is part of the message because it drives retry and
+        // cooldown decisions; both are safe to log (no credentials live here).
+        write!(f, "{:?}: {}", self.category, self.message)
     }
 }
 

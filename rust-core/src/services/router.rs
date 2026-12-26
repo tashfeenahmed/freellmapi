@@ -5,7 +5,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use crate::domain::{ChatCompletionRequest, ErrorCategory, ErrorClassification, RequestContext};
-use crate::providers::{ProviderAdapter, ProviderRegistry, ProviderRequest, ProviderResponse, ProviderStream};
+use crate::providers::{
+    ProviderAdapter, ProviderRegistry, ProviderRequest, ProviderResponse, ProviderStream,
+};
 use crate::services::FallbackOrchestrator;
 
 /// Routing strategy used when several providers can serve a request.
@@ -125,7 +127,8 @@ impl Router {
         match self.strategy {
             RoutingStrategy::FirstAvailable => Ok(candidates[0].clone()),
             RoutingStrategy::RoundRobin => {
-                let idx = self.round_robin_counter.fetch_add(1, Ordering::Relaxed) % candidates.len();
+                let turn = self.round_robin_counter.fetch_add(1, Ordering::Relaxed);
+                let idx = turn % candidates.len();
                 Ok(candidates[idx].clone())
             }
         }
@@ -165,24 +168,41 @@ pub fn build_orchestrator(
 mod tests {
     use super::*;
     use crate::domain::{
-        ChatCompletionRequest, ChatMessage, ErrorCategory, ProviderCapabilities, ProviderId,
-        RequestContext,
+        ChatCompletionRequest, ChatMessage, ErrorCategory, Provider, ProviderCapabilities,
+        ProviderId, RequestContext,
     };
     use async_trait::async_trait;
 
     /// Minimal adapter used to exercise routing without any network access.
+    ///
+    /// One type covers both the chat-capable and non-chat cases via the `chat`
+    /// flag, so the non-chat test does not need a second near-identical double.
     struct StubAdapter {
-        id: &'static str,
+        provider: Provider,
+    }
+
+    impl StubAdapter {
+        fn new(id: &'static str, chat: bool) -> Self {
+            Self {
+                provider: Provider::new(ProviderId::Custom(id.to_string()), id).with_capabilities(
+                    ProviderCapabilities {
+                        chat,
+                        streaming: chat,
+                        ..Default::default()
+                    },
+                ),
+            }
+        }
     }
 
     #[async_trait]
     impl ProviderAdapter for StubAdapter {
         fn provider_id(&self) -> &str {
-            self.id
+            self.provider.id.as_str()
         }
 
-        fn provider(&self) -> crate::domain::Provider {
-            unimplemented!("routing tests never inspect provider metadata")
+        fn provider(&self) -> &Provider {
+            &self.provider
         }
 
         async fn validate_key(
@@ -212,13 +232,14 @@ mod tests {
             ))
         }
 
-        fn supports_chat(&self) -> bool {
-            true
-        }
     }
 
     fn stub(id: &'static str) -> Arc<dyn ProviderAdapter> {
-        Arc::new(StubAdapter { id })
+        Arc::new(StubAdapter::new(id, true))
+    }
+
+    fn non_chat(id: &'static str) -> Arc<dyn ProviderAdapter> {
+        Arc::new(StubAdapter::new(id, false))
     }
 
     fn request(model: &str) -> ChatCompletionRequest {
@@ -247,7 +268,7 @@ mod tests {
     #[tokio::test]
     async fn errors_when_no_provider_can_serve_chat() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Arc::new(NoChatAdapter));
+        registry.register(non_chat("nochat"));
         let router = Router::new(Arc::new(registry));
         let err = router
             .route(request("m"), RequestContext::new())
@@ -274,7 +295,8 @@ mod tests {
 
     #[tokio::test]
     async fn round_robin_rotates() {
-        let router = Router::new(registry_with(&["a", "b"])).with_strategy(RoutingStrategy::RoundRobin);
+        let router = Router::new(registry_with(&["a", "b"]))
+            .with_strategy(RoutingStrategy::RoundRobin);
 
         let mut seen = Vec::new();
         for _ in 0..4 {
@@ -296,56 +318,6 @@ mod tests {
             .await
             .expect("routes");
         assert_eq!(provider.provider_id(), "b");
-    }
-
-    struct NoChatAdapter;
-
-    #[async_trait]
-    impl ProviderAdapter for NoChatAdapter {
-        fn provider_id(&self) -> &str {
-            "nochat"
-        }
-
-        fn provider(&self) -> crate::domain::Provider {
-            unimplemented!()
-        }
-
-        async fn validate_key(
-            &self,
-            _api_key: &str,
-        ) -> Result<crate::domain::KeyValidationResult, ErrorClassification> {
-            Ok(crate::domain::KeyValidationResult::valid())
-        }
-
-        async fn chat_completion(
-            &self,
-            _request: ProviderRequest,
-        ) -> Result<ProviderResponse, ErrorClassification> {
-            Err(ErrorClassification::new(ErrorCategory::InternalError, "stub"))
-        }
-
-        async fn stream_chat_completion(
-            &self,
-            _request: ProviderRequest,
-        ) -> Result<ProviderStream, ErrorClassification> {
-            Err(ErrorClassification::new(ErrorCategory::InternalError, "stub"))
-        }
-
-        fn capabilities(&self) -> &ProviderCapabilities {
-            static CAPS: ProviderCapabilities = ProviderCapabilities {
-                chat: false,
-                streaming: false,
-                tools: false,
-                vision: false,
-                embeddings: false,
-                media: false,
-                keyless: false,
-                quota_probe: false,
-                key_validation: false,
-                key_polling: false,
-            };
-            &CAPS
-        }
     }
 
     #[test]

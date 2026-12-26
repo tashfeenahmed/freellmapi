@@ -3,6 +3,9 @@
 //! A thin, stateless compatibility surface over [`EngineApi`]. Every response
 //! is wrapped in a [`VersionedDto`]; errors use [`ErrorDto`]. No endpoint
 //! accepts or returns a credential.
+//!
+//! Handlers are free functions rather than closures so each one is independently
+//! testable and the router reads as a plain route table.
 
 use std::sync::Arc;
 
@@ -43,48 +46,32 @@ impl HttpAdapter {
         let api = self.api;
 
         Router::<Arc<EngineApi>>::new()
-            .route(
-                "/api/v1/chat/completions",
-                post(|State(api): State<Arc<EngineApi>>, Json(request): Json<ChatCompletionRequest>| {
-                    async move { handle_chat_completion(api, request).await }
-                }),
-            )
-            .route(
-                "/api/v1/providers",
-                get(|State(api): State<Arc<EngineApi>>| async move { handle_providers(api).await }),
-            )
-            .route(
-                "/api/v1/quota",
-                get(|State(api): State<Arc<EngineApi>>, Query(q): Query<QuotaQuery>| async move {
-                    handle_quota(api, q).await
-                }),
-            )
-            .route(
-                "/api/v1/health",
-                get(|State(api): State<Arc<EngineApi>>| async move { handle_all_health(api).await }),
-            )
-            .route(
-                "/api/v1/health/{provider_id}",
-                get(|State(api): State<Arc<EngineApi>>, Path(provider_id): Path<String>| async move {
-                    handle_health(api, provider_id).await
-                }),
-            )
+            .route("/api/v1/chat/completions", post(chat_completion))
+            .route("/api/v1/providers", get(providers))
+            .route("/api/v1/quota", get(quota))
+            .route("/api/v1/health", get(all_health))
+            .route("/api/v1/health/{provider_id}", get(health))
             .with_state(api)
     }
 }
 
-async fn handle_chat_completion(
-    api: Arc<EngineApi>,
-    request: ChatCompletionRequest,
-) -> Result<impl IntoResponse, (StatusCode, Json<ErrorDto>)> {
+type ApiResult<T> = Result<T, (StatusCode, Json<ErrorDto>)>;
+
+async fn chat_completion(
+    State(api): State<Arc<EngineApi>>,
+    Json(request): Json<ChatCompletionRequest>,
+) -> ApiResult<impl IntoResponse> {
     match api.chat_completion(request).await {
-        Ok(response) => Ok((StatusCode::OK, Json(VersionedDto::new(ResponseDto::from(response))))),
+        Ok(response) => Ok((
+            StatusCode::OK,
+            Json(VersionedDto::new(ResponseDto::from(response))),
+        )),
         Err(error) => Err((StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorDto::from(error)))),
     }
 }
 
-async fn handle_providers(
-    api: Arc<EngineApi>,
+async fn providers(
+    State(api): State<Arc<EngineApi>>,
 ) -> impl IntoResponse {
     let dtos: Vec<ProviderMetadataDto> = api
         .providers()
@@ -95,15 +82,17 @@ async fn handle_providers(
     (StatusCode::OK, Json(VersionedDto::new(dtos)))
 }
 
-async fn handle_quota(
-    api: Arc<EngineApi>,
-    query: QuotaQuery,
+async fn quota(
+    State(api): State<Arc<EngineApi>>,
+    Query(query): Query<QuotaQuery>,
 ) -> impl IntoResponse {
     let quota = api.get_quota(&query.provider, query.model.as_deref()).await;
     (StatusCode::OK, Json(VersionedDto::new(QuotaDto::from(quota))))
 }
 
-async fn handle_all_health(api: Arc<EngineApi>) -> impl IntoResponse {
+async fn all_health(
+    State(api): State<Arc<EngineApi>>,
+) -> impl IntoResponse {
     let dtos: Vec<HealthDto> = api
         .get_all_health()
         .await
@@ -114,10 +103,10 @@ async fn handle_all_health(api: Arc<EngineApi>) -> impl IntoResponse {
     (StatusCode::OK, Json(VersionedDto::new(dtos)))
 }
 
-async fn handle_health(
-    api: Arc<EngineApi>,
-    provider_id: String,
-) -> Result<impl IntoResponse, (StatusCode, Json<ErrorDto>)> {
+async fn health(
+    State(api): State<Arc<EngineApi>>,
+    Path(provider_id): Path<String>,
+) -> ApiResult<impl IntoResponse> {
     match api.get_health(&provider_id).await {
         Some(health) => Ok((StatusCode::OK, Json(VersionedDto::new(HealthDto::from(health))))),
         None => Err((

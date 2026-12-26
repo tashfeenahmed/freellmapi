@@ -143,8 +143,11 @@ impl RateLimitService {
         let mut quota = QuotaState::new(QuotaMetric::RequestsPerMinute);
         
         if let Some(entry) = entry {
-            quota.limit = Some(self.config.requests_per_minute as u64);
-            quota.remaining = Some((self.config.requests_per_minute - entry.requests_this_minute) as u64);
+            let limit = self.config.requests_per_minute as u64;
+            let used = entry.requests_this_minute as u64;
+            quota.limit = Some(limit);
+            // saturating_sub: a burst that overshoots the budget must not panic.
+            quota.remaining = Some(limit.saturating_sub(used));
         }
         
         quota
