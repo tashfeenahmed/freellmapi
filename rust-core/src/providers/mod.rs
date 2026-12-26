@@ -10,6 +10,7 @@ pub mod openai_compat;
 pub mod protocol;
 pub mod registry;
 pub mod search;
+pub mod search_engines;
 pub mod spec;
 
 pub use adapter::{
@@ -20,6 +21,7 @@ pub use openai_compat::OpenAiCompatAdapter;
 pub use protocol::Protocol;
 pub use registry::ProviderRegistry;
 pub use search::{SearchAdapter, TavilyShapedAdapter};
+pub use search_engines::{BraveAdapter, ExaAdapter};
 pub use spec::{AuthStyle, MigrationStatus, ProviderSpec};
 
 // Re-exported for convenience so callers can name the validation result
