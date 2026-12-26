@@ -73,7 +73,9 @@ impl std::fmt::Display for SpeechError {
 impl std::error::Error for SpeechError {}
 
 /// A text-to-speech request.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Not `Eq`: the speed field is a float, and floats have no total equality.
+#[derive(Debug, Clone, PartialEq)]
 pub struct SpeechRequest {
     /// The text to speak.
     pub input: String,

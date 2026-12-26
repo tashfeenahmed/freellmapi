@@ -13,8 +13,7 @@ use async_trait::async_trait;
 use reqwest::Client;
 
 use crate::domain::{
-    valid_wave, SpeechError, SpeechRequest, SpeechResponse, TranscriptionRequest,
-    MAX_AUDIO_BYTES,
+    valid_wave, SpeechError, SpeechRequest, SpeechResponse, TranscriptionRequest, MAX_AUDIO_BYTES,
 };
 
 /// The Cartesia API version this adapter is pinned to.
