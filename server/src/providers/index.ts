@@ -721,8 +721,12 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
 }));
 
-// LongCat (Meituan / 美团). Daily free quota; the platform also speaks the
-// Anthropic wire format at /anthropic, which we do not use here.
+// LongCat (Meituan / 美团). Free tier is a daily quota, but eligibility is
+// not universal: a new international account can get HTTP 402 "usage limit
+// reached" or "not authorized to trial this model" (#2680), so the picker
+// says "eligibility varies" instead of promising free daily. Signup accepts
+// an overseas email at https://longcat.ai/platform. The platform also speaks
+// the Anthropic wire format at /anthropic, which we do not use here.
 register(new OpenAICompatProvider({
   platform: 'longcat',
   name: 'LongCat',

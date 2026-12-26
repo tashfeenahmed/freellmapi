@@ -50,6 +50,13 @@ it.each(['iteracompute', 'speka', 'qianfan'])('does not promise free use for %s 
   expect(PLATFORMS.find(p => p.value === platform)?.label).not.toMatch(/free (tokens|ernie|models)|monthly/i)
 })
 
+it('qualifies the LongCat free tier with eligibility and the email signup entry point (#2680)', () => {
+  const longcat = PLATFORMS.find(p => p.value === 'longcat');
+  expect(longcat?.label).toMatch(/eligib/i);
+  expect(longcat?.label).not.toMatch(/free daily/i);
+  expect(longcat?.url).toBe('https://longcat.ai/platform');
+})
+
 it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', async () => {
   await mount(<AddKeyForm onSuccess={() => {}} />)
   const options = [...container.querySelectorAll('option')].map(option => option.value)
