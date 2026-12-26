@@ -340,16 +340,26 @@ describe('preserved max/xhigh reasoning effort hint (#2656)', () => {
     expect(supportsExtendedReasoningEffort('openrouter', undefined, 'max')).toBe(false);
     expect(supportsExtendedReasoningEffort('groq', 'z-ai/glm-5.3:free', 'max')).toBe(false);
 
-    // Verified OpenRouter models receive the preserved extended effort.
-    expect(extendedBodyParams('openrouter', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('max');
-    expect(extendedBodyParams('openrouter', { reasoning_effort: 'high', reasoning_effort_hint: 'xhigh' }, 'prime-intellect/intellect-4:free').reasoning_effort).toBe('xhigh');
-    // Unverified OpenRouter model and other platforms keep normalized/clamped/dropped behavior.
-    expect(extendedBodyParams('openrouter', shared, 'openai/gpt-oss-120b:free').reasoning_effort).toBe('high');
+    // Verified OpenRouter models receive the preserved extended effort on the nested reasoning.effort field.
+    const glmBody = extendedBodyParams('openrouter', shared, 'z-ai/glm-5.3:free');
+    expect(glmBody.reasoning).toEqual({ effort: 'max' });
+    expect(glmBody).not.toHaveProperty('reasoning_effort');
+    const intellectBody = extendedBodyParams('openrouter', { reasoning_effort: 'high', reasoning_effort_hint: 'xhigh' }, 'prime-intellect/intellect-4:free');
+    expect(intellectBody.reasoning).toEqual({ effort: 'xhigh' });
+    expect(intellectBody).not.toHaveProperty('reasoning_effort');
+    // Unverified OpenRouter model and other platforms keep normalized/clamped/dropped flat behavior.
+    const otherOrBody = extendedBodyParams('openrouter', shared, 'openai/gpt-oss-120b:free');
+    expect(otherOrBody.reasoning_effort).toBe('high');
+    expect(otherOrBody).not.toHaveProperty('reasoning');
     expect(extendedBodyParams('groq', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('high');
+    expect(extendedBodyParams('groq', shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning');
     expect(extendedBodyParams('radeon', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('medium');
+    expect(extendedBodyParams('radeon', shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning');
     expect(extendedBodyParams('cerebras', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('high');
+    expect(extendedBodyParams('cerebras', shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning');
     for (const platform of ['mistral', 'cohere', 'cloudflare', 'aihorde']) {
       expect(extendedBodyParams(platform, shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning_effort');
+      expect(extendedBodyParams(platform, shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning');
     }
     expect(shared).toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
   });
@@ -392,7 +402,14 @@ describe('preserved max/xhigh reasoning effort hint (#2656)', () => {
       // drain
     }
 
-    expect(capturedBodies.map(b => b.reasoning_effort)).toEqual(['max', 'xhigh', 'high', 'high']);
+    expect(capturedBodies[0].reasoning).toEqual({ effort: 'max' });
+    expect(capturedBodies[0]).not.toHaveProperty('reasoning_effort');
+    expect(capturedBodies[1].reasoning).toEqual({ effort: 'xhigh' });
+    expect(capturedBodies[1]).not.toHaveProperty('reasoning_effort');
+    expect(capturedBodies[2].reasoning_effort).toBe('high');
+    expect(capturedBodies[2]).not.toHaveProperty('reasoning');
+    expect(capturedBodies[3].reasoning_effort).toBe('high');
+    expect(capturedBodies[3]).not.toHaveProperty('reasoning');
     for (const body of capturedBodies) {
       expect(body).not.toHaveProperty('reasoning_effort_hint');
     }

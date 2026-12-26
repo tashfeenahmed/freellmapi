@@ -422,7 +422,10 @@ export function extendedBodyParams(platform: string, options: ExtendedSamplingOp
         options.reasoning_effort_hint
         && supportsExtendedReasoningEffort(platform, modelId, options.reasoning_effort_hint)
       ) {
-        value = options.reasoning_effort_hint;
+        // OpenRouter's documented extended levels ('max'/'xhigh') live on the
+        // nested reasoning.effort field rather than the flat enum (#2656).
+        out.reasoning = { effort: options.reasoning_effort_hint };
+        continue;
       }
     }
     out[policy?.rename?.[key] ?? key] = value;
