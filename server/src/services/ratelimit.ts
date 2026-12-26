@@ -1611,6 +1611,27 @@ function persistedCooldownExpiry(
   });
 }
 
+function appendCooldownEvent(
+  db: ReturnType<typeof getDb>,
+  platform: string,
+  modelId: string,
+  keyId: number,
+  source: CooldownSource,
+  startedAtMs: number,
+  expiresAtMs: number,
+): void {
+  const durationMs = Math.max(0, expiresAtMs - startedAtMs);
+  try {
+    db.prepare(`
+      INSERT INTO key_cooldown_events (platform, model_id, key_id, source, started_at_ms, expires_at_ms, duration_ms)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(platform, modelId, keyId, source, startedAtMs, expiresAtMs, durationMs);
+  } catch {
+    // Best-effort history (#2599): never block live cooldown enforcement if
+    // the table is absent in a partial test database.
+  }
+}
+
 function persistCooldown(
   platform: string,
   modelId: string,
@@ -1641,7 +1662,9 @@ function persistCooldown(
            )
          )
     `).run(platform, modelId, keyId, expiresAtMs, source, setAtMs);
-    return Number(result.changes ?? 0) > 0;
+    const written = Number(result.changes ?? 0) > 0;
+    if (written) appendCooldownEvent(db, platform, modelId, keyId, source, setAtMs, expiresAtMs);
+    return written;
   });
 }
 
@@ -1711,7 +1734,9 @@ export function setCooldown(
         WHERE rate_limit_cooldowns.expires_at_ms <= excluded.set_at_ms
            OR rate_limit_cooldowns.source IN ('heuristic', 'checkin')
       `).run(platform, modelId, keyId, expiresAtMs, source, now);
-      return Number(result.changes ?? 0) > 0;
+      const written = Number(result.changes ?? 0) > 0;
+      if (written) appendCooldownEvent(db, platform, modelId, keyId, source, now, expiresAtMs);
+      return written;
     })());
     if (written) cooldowns.set(key, expiresAtMs);
     return;

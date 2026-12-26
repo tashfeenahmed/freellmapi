@@ -50,7 +50,7 @@ import {
 } from './tool-call-rescue.js';
 import { sanitizeProviderErrorMessage } from './error-redaction.js';
 import { newClientAbortError, isUpstreamClassificationOutput } from './error-classify.js';
-import { logRequest } from './request-log.js';
+import { extractUpstreamStatus, logRequest } from './request-log.js';
 import { startStreamKeepalive, streamKeepaliveMs } from './stream-keepalive.js';
 import { getStickyModel, setStickyModel } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
@@ -619,6 +619,8 @@ export async function runInboundChat(
           pin.pinnedLabel,
           null,
           'http',
+          null,
+          extractUpstreamStatus(error),
         );
         return 'committed';
       }
@@ -637,6 +639,8 @@ export async function runInboundChat(
         pin.pinnedLabel,
         null,
         'http',
+        null,
+        extractUpstreamStatus(error),
       );
     },
     onFatal: (route, error, attempt) => {

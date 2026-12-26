@@ -10,7 +10,7 @@ import {
   recordRequest, recordTokens, setCooldown, getCooldownDurationForLimit,
   learnLimitFromError, learnContextWindowFromError,
 } from './ratelimit.js';
-import { logRequest } from '../lib/request-log.js';
+import { extractUpstreamStatus, logRequest } from '../lib/request-log.js';
 import { applyCooldownForError, clearKeyStreaks } from '../lib/fallback-loop.js';
 import {
   isRetryableError, isRateLimitSignal, isPaymentRequiredError,
@@ -527,7 +527,7 @@ export async function runModelCall(
       // but the model's rate-limit penalty is skipped and the log row is
       // tagged so the stats cache excludes it.
       const attribution = failureAttributionFor(err);
-      logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0, Date.now() - startedAt, safe, null, FUSION_TAG, null, 'http', attribution);
+      logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0, Date.now() - startedAt, safe, null, FUSION_TAG, null, 'http', attribution, extractUpstreamStatus(err));
       lastError = safe;
       failure = mergeCallFailure(failure, classifyCallFailure(err));
 
@@ -679,7 +679,7 @@ async function runJudgeStreaming(
       const safe = sanitizeProviderErrorMessage(err?.message);
       // #1347: same attribution as the panel path above.
       const attribution = failureAttributionFor(err);
-      logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0, Date.now() - startedAt, safe, null, FUSION_TAG, null, 'http', attribution);
+      logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0, Date.now() - startedAt, safe, null, FUSION_TAG, null, 'http', attribution, extractUpstreamStatus(err));
       lastError = safe;
       // Already streamed bytes — can't fail over without duplicating output.
       // Keep whatever the client already received.

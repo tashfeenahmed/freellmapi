@@ -65,6 +65,7 @@ import * as playgroundAttachments from '../migrations/20261211_000001_playground
 import * as tombstoneCatalogAck from '../migrations/20261216_000001_tombstone_catalog_ack.js';
 import * as providerDailyCaps from '../migrations/20261222_000001_provider_daily_caps.js';
 import * as removeLogfareProvider from '../migrations/20261224_000001_remove_logfare_provider.js';
+import * as keyHealthDiagnostics from '../migrations/20261225_000001_key_health_diagnostics.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -141,6 +142,7 @@ export const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attac
 export const TOMBSTONE_CATALOG_ACK_FILENAME = '20261216_000001_tombstone_catalog_ack.ts';
 export const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
 export const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
+export const KEY_HEALTH_DIAGNOSTICS_FILENAME = '20261225_000001_key_health_diagnostics.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -209,4 +211,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: TOMBSTONE_CATALOG_ACK_FILENAME, module: tombstoneCatalogAck },
   { filename: PROVIDER_DAILY_CAPS_FILENAME, module: providerDailyCaps },
   { filename: REMOVE_LOGFARE_PROVIDER_FILENAME, module: removeLogfareProvider },
+  { filename: KEY_HEALTH_DIAGNOSTICS_FILENAME, module: keyHealthDiagnostics },
 ];

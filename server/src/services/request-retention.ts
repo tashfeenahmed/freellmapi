@@ -39,6 +39,11 @@ const DEFAULT_SEARCH_MAX_ROWS = 100_000;
 // pure disk growth. Bounded like the search log.
 const DEFAULT_DECISION_RETENTION_DAYS = 90;
 const DEFAULT_DECISION_MAX_ROWS = 100_000;
+// key_cooldown_events (#2599) is the append-only cooldown history alongside
+// the upsert-only rate_limit_cooldowns table. Bounded at 30d / 100k rows so
+// repeated-cooldown diagnostics remain answerable without unbounded growth.
+const DEFAULT_COOLDOWN_EVENTS_RETENTION_DAYS = 30;
+const DEFAULT_COOLDOWN_EVENTS_MAX_ROWS = 100_000;
 
 type RetentionDb = ReturnType<typeof getDb>;
 
@@ -121,6 +126,19 @@ export function getDecisionLogRetentionConfig(): DecisionLogRetentionConfig {
   return {
     retentionDays: readNonNegativeInt('DECISION_LOGS_RETENTION_DAYS', DEFAULT_DECISION_RETENTION_DAYS),
     maxRows: readNonNegativeInt('DECISION_LOGS_MAX_ROWS', DEFAULT_DECISION_MAX_ROWS),
+  };
+}
+
+export interface CooldownEventsRetentionConfig {
+  retentionDays: number;
+  maxRows: number;
+}
+
+/** Same env convention as the pairs above; 0 on either knob disables that half. */
+export function getCooldownEventsRetentionConfig(): CooldownEventsRetentionConfig {
+  return {
+    retentionDays: readNonNegativeInt('COOLDOWN_EVENTS_RETENTION_DAYS', DEFAULT_COOLDOWN_EVENTS_RETENTION_DAYS),
+    maxRows: readNonNegativeInt('COOLDOWN_EVENTS_MAX_ROWS', DEFAULT_COOLDOWN_EVENTS_MAX_ROWS),
   };
 }
 
@@ -356,6 +374,42 @@ export function pruneDecisionLogs(db: RetentionDb, nowMs: number): number {
   return deleted;
 }
 
+/**
+ * Age- and count-bound the append-only key cooldown history (#2599).
+ *
+ * Folded into the same 60s pass as server_logs and the other attempt logs.
+ * Guarded against the table being absent in unmigrated test fixtures.
+ */
+export function pruneCooldownEvents(db: RetentionDb, nowMs: number): number {
+  const hasTable = !!db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='key_cooldown_events'")
+    .get();
+  if (!hasTable) return 0;
+
+  const { retentionDays, maxRows } = getCooldownEventsRetentionConfig();
+  let deleted = 0;
+
+  if (retentionDays > 0) {
+    deleted += db
+      .prepare('DELETE FROM key_cooldown_events WHERE started_at_ms < ?')
+      .run(nowMs - retentionDays * DAY_MS).changes;
+  }
+
+  if (maxRows > 0) {
+    deleted += db.prepare(`
+      DELETE FROM key_cooldown_events
+      WHERE id IN (
+        SELECT id
+        FROM key_cooldown_events
+        ORDER BY started_at_ms DESC, id DESC
+        LIMIT -1 OFFSET ?
+      )
+    `).run(maxRows).changes;
+  }
+
+  return deleted;
+}
+
 export function pruneRequestAnalytics(options: {
   db?: RetentionDb;
   force?: boolean;
@@ -401,6 +455,8 @@ export function pruneRequestAnalytics(options: {
   deleted += pruneSearchLogs(db, nowMs);
   // Decision-model attempt log, same gate (see pruneDecisionLogs).
   deleted += pruneDecisionLogs(db, nowMs);
+  // Key cooldown history, same gate (see pruneCooldownEvents).
+  deleted += pruneCooldownEvents(db, nowMs);
 
   // Hourly aggregate prune (gated once per day). It shares the raw table's age
   // bound so the windowed totals never lose days the raw rows still cover — the

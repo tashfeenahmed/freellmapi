@@ -20,7 +20,7 @@ import { endpointScopeForBaseUrl, endpointScopeOfKey, qualifiedModelMemberId } f
 import { clearCustomModelTombstone, recordCustomModelTombstone } from '../services/custom-model-tombstone.js';
 import { customModelSeed } from '../services/custom-model-seed.js';
 import { routePinnedModel, diagnosePinnedModelUnavailable, failureAttributionFor } from '../services/router.js';
-import { logRequest } from '../lib/request-log.js';
+import { extractUpstreamStatus, logRequest } from '../lib/request-log.js';
 import { proxyFetch, withKeyProxy, withModelEgress } from '../lib/proxy.js';
 import { resolveModelEgressInput, setModelEgress } from '../services/model-egress.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
@@ -564,7 +564,7 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
     const latencyMs = Date.now() - startTime;
     const error = sanitizeProviderErrorMessage(err instanceof Error ? err.message : String(err));
     logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0,
-      latencyMs, error, null, route.modelId, null, 'model-test', failureAttributionFor(err));
+      latencyMs, error, null, route.modelId, null, 'model-test', failureAttributionFor(err), extractUpstreamStatus(err));
     res.json({ success: false, modelId: route.modelId, latencyMs, error });
   } finally {
     route.release?.();

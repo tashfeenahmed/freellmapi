@@ -78,6 +78,15 @@ function resolveModelDbId(
 //     prune, so they are the exact all-time headline.
 // All upserts run in the same transaction so the aggregates never disagree
 // with the raw row count.
+// Extract a valid upstream HTTP status code (100–599) from a provider error (#2599).
+// Returns null for non-HTTP errors (timeouts, transport resets, missing status).
+export function extractUpstreamStatus(err: unknown): number | null {
+  const raw = (err as { status?: unknown } | null | undefined)?.status;
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 100 && raw <= 599
+    ? raw
+    : null;
+}
+
 export function logRequest(
   platform: string,
   modelId: string,
@@ -115,17 +124,27 @@ export function logRequest(
   // model — written only when the failure-attribution setting is on; NULL
   // everywhere else, including every success row and every historical row.
   failureAttribution: string | null = null,
+  // Numeric HTTP status from the upstream provider on failed requests (#2599).
+  // NULL for successes, non-HTTP errors, and historical rows.
+  upstreamStatus: number | null = null,
 ): boolean {
   try {
     const db = getDb();
     // Caller identity from the request-scoped context (set by the express
     // middleware); null when logging happens outside an HTTP request.
     const client = getClientContext();
+    const validUpstreamStatus =
+      typeof upstreamStatus === 'number' &&
+      Number.isInteger(upstreamStatus) &&
+      upstreamStatus >= 100 &&
+      upstreamStatus <= 599
+        ? upstreamStatus
+        : null;
     const tx = db.transaction(() => {
       const insert = db.prepare(`
-        INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, ttfb_ms, requested_model, served_model, client_ip, client_user_agent, client_agent, caller, model_db_id, failure_attribution)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(platform, modelId, keyId, status, inputTokens, outputTokens, latencyMs, error, ttfbMs, requestedModel, servedModel, client.ip, client.userAgent, client.agent, caller, resolveModelDbId(db, platform, modelId, keyId), failureAttribution);
+        INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, ttfb_ms, requested_model, served_model, client_ip, client_user_agent, client_agent, caller, model_db_id, failure_attribution, upstream_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(platform, modelId, keyId, status, inputTokens, outputTokens, latencyMs, error, ttfbMs, requestedModel, servedModel, client.ip, client.userAgent, client.agent, caller, resolveModelDbId(db, platform, modelId, keyId), failureAttribution, validUpstreamStatus);
 
       // Report the row id back to the fallback loop's attempt trace (if one is
       // active): the LAST id noted during a loop run is the terminal row the
@@ -190,8 +209,8 @@ export function persistRequestAttempts(trace: RequestTrace): void {
   try {
     const db = getDb();
     const insert = db.prepare(`
-      INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_id, key_label, outcome, started_at_ms, start_offset_ms, duration_ms, error_summary)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     // One statement whatever the ladder length: the ids travel as a JSON
     // array, and each json_each value is a primary-key lookup.
@@ -201,7 +220,7 @@ export function persistRequestAttempts(trace: RequestTrace): void {
     `);
     const tx = db.transaction(() => {
       for (const r of trace.records) {
-        insert.run(terminalId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyLabel, r.outcome, r.startOffsetMs, r.durationMs, r.errorSummary);
+        insert.run(terminalId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyId ?? null, r.keyLabel, r.outcome, r.startedAtMs ?? null, r.startOffsetMs, r.durationMs, r.errorSummary);
       }
       if (midLadderIds.length > 0) point.run(terminalId, JSON.stringify(midLadderIds));
     });
