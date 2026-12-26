@@ -111,9 +111,12 @@ pub struct ChatCompletionRequest {
     pub tools: Option<Vec<Tool>>,
     pub tool_choice: Option<ToolChoice>,
     pub parallel_tool_calls: Option<bool>,
-    /// Provider-specific options
+    /// Provider-specific options, merged into the request body verbatim.
+    ///
+    /// A map rather than `Value` so `#[serde(flatten)]` always has something it
+    /// can serialize; flattening a `Value::Null` would fail at runtime.
     #[serde(default, flatten)]
-    pub provider_options: serde_json::Value,
+    pub provider_options: serde_json::Map<String, serde_json::Value>,
     /// Request context for routing
     #[serde(skip)]
     pub context: Option<RequestContext>,
@@ -297,7 +300,7 @@ impl ChatCompletionRequest {
             tools: None,
             tool_choice: None,
             parallel_tool_calls: None,
-            provider_options: serde_json::Value::Object(serde_json::Map::new()),
+            provider_options: serde_json::Map::new(),
             context: None,
         }
     }
@@ -349,9 +352,7 @@ impl ChatCompletionRequest {
     }
 
     pub fn with_provider_option(mut self, key: impl Into<String>, value: serde_json::Value) -> Self {
-        if let serde_json::Value::Object(ref mut obj) = self.provider_options {
-            obj.insert(key.into(), value);
-        }
+        self.provider_options.insert(key.into(), value);
         self
     }
 }

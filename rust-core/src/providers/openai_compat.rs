@@ -119,11 +119,9 @@ impl OpenAiCompatAdapter {
         }
 
         // Provider-specific options are merged last so they win.
-        if let serde_json::Value::Object(provider_opts) = &request.request.provider_options {
-            if let serde_json::Value::Object(obj) = &mut body {
-                for (key, value) in provider_opts {
-                    obj.insert(key.clone(), value.clone());
-                }
+        if let serde_json::Value::Object(obj) = &mut body {
+            for (key, value) in &request.request.provider_options {
+                obj.insert(key.clone(), value.clone());
             }
         }
 
@@ -213,10 +211,15 @@ impl OpenAiCompatAdapter {
     }
 
     /// Read OpenAI-style rate-limit headers into quota observations.
+    ///
+    /// Takes the response rather than a header map so the concrete header type
+    /// never has to be named here.
     fn extract_quota(
-        headers: &reqwest::HeaderMap,
+        response: &reqwest::Response,
         request: &ProviderRequest,
     ) -> Vec<QuotaObservation> {
+        let headers = response.headers();
+
         let read_u64 = |name: &str| -> Option<u64> {
             headers
                 .get(name)
@@ -305,14 +308,13 @@ impl ProviderAdapter for OpenAiCompatAdapter {
         let response = self.post_completions(&request).await?;
 
         let status = response.status();
-        let headers = response.headers().clone();
 
         if !status.is_success() {
             let body = response.text().await.unwrap_or_default();
             return Err(self.classify_http_error(status, &body));
         }
 
-        let quota_observations = Self::extract_quota(&headers, &request);
+        let quota_observations = Self::extract_quota(&response, &request);
 
         let parsed: ChatCompletionResponse = response.json().await.map_err(|e| {
             ErrorClassification::new(

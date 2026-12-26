@@ -11,11 +11,13 @@ on:
     paths:
       - 'rust-core/**'
       - '.github/workflows/rust-core.yml'
+      - '.github/scripts/rust-diagnostics.sh'
   pull_request:
     branches: [main]
     paths:
       - 'rust-core/**'
       - '.github/workflows/rust-core.yml'
+      - '.github/scripts/rust-diagnostics.sh'
   workflow_dispatch:
 
 # Least privilege: this workflow only reads the repository and runs the Rust
@@ -43,8 +45,10 @@ jobs:
           toolchain: stable
           components: rustfmt
 
+      # Diagnostics are also emitted as annotations so they can be read from
+      # api.github.com without downloading the job log.
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "rustfmt" cargo fmt --all -- --check
 
   check:
     name: check, test and clippy
@@ -63,13 +67,13 @@ jobs:
 
       # Compilation gate: lib, bin, unit tests, integration tests and examples.
       - name: cargo check
-        run: cargo check --all-targets --all-features
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "cargo check" cargo check --all-targets --all-features
 
       - name: cargo test
-        run: cargo test --all-targets --all-features
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "cargo test" cargo test --all-targets --all-features
 
       - name: cargo clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "cargo clippy" cargo clippy --all-targets --all-features -- -D warnings
 
   windows:
     name: Windows check and test
@@ -88,7 +92,9 @@ jobs:
       # rusqlite's bundled SQLite builds from source with MSVC here, so this
       # leg proves the crate compiles on the Windows target BQP ships.
       - name: cargo check
-        run: cargo check --all-targets
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "cargo check" cargo check --all-targets
 
       - name: cargo test
-        run: cargo test --all-targets
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "cargo test" cargo test --all-targets
