@@ -166,15 +166,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn every_protocol_has_a_capabilities_literal() {
-        // A new Protocol variant with no literal would fall back to the chat
-        // default, so this asserts the generator's table stays in step.
-        for spec in all_specs() {
-            let lit = spec.protocol.capabilities_literal();
-            assert!(!lit.is_empty(), "{} has no capabilities literal", spec.protocol.as_str());
-        }
-    }
+
 
     #[test]
     fn a_search_provider_does_not_advertise_chat() {

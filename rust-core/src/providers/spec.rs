@@ -7,7 +7,6 @@
 use crate::domain::ProviderCapabilities;
 
 /// Short alias used by the generated catalog.
-pub use crate::domain::ProviderCapabilities as Capabilities;
 
 /// How a provider authenticates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

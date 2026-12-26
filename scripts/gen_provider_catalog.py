@@ -194,26 +194,6 @@ def platform_of(args, cls, files, cls_to_stem):
     return None
 
 
-# Mirrors Protocol::capabilities_literal. Kept here so the generated file is
-# self-contained: a catalog entry states its own capabilities rather than
-# calling into the library, which keeps the static data inspectable.
-CAPABILITIES_LITERAL = {
-    "Unknown": "Capabilities::none()",
-    "Search": "Capabilities::none()",
-    "DecisionOnly": "Capabilities::none()",
-    "Media": "Capabilities { media: true, ..Capabilities::none() }",
-    "Vision": "Capabilities { vision: true, ..Capabilities::none() }",
-    "Pinecone": "Capabilities { embeddings: true, ..Capabilities::none() }",
-    "Speech": "Capabilities { chat: true, ..Capabilities::none() }",
-    "OpenAiChatCompletions": "Capabilities::openai_compatible()",
-}
-# Every other protocol is a chat surface with the key-management flags the
-# router relies on.
-DEFAULT_CAPABILITIES = (
-    "Capabilities { chat: true, key_validation: true, key_polling: true, "
-    "..Capabilities::none() }"
-)
-
 
 CHAT_OVERRIDES = (
     "chatCompletion",
@@ -291,7 +271,7 @@ def main():
     lines.append("//     python3 scripts/gen_provider_catalog.py > rust-core/src/providers/catalog_data.rs")
     lines.append("")
     lines.append("use super::protocol::Protocol;")
-    lines.append("use super::spec::{AuthStyle, Capabilities, MigrationStatus, ProviderSpec};")
+    lines.append("use super::spec::{AuthStyle, MigrationStatus, ProviderSpec};")
     lines.append("")
     lines.append("/// Providers registered directly as `new OpenAICompatProvider({...})`.")
     lines.append("pub static OPENAI_COMPAT_SPECS: &[ProviderSpec] = &[")
@@ -306,7 +286,7 @@ def main():
         lines.append("        protocol: Protocol::OpenAiChatCompletions,")
         auth = "AuthStyle::Keyless" if e["keyless"] else "AuthStyle::Bearer"
         lines.append(f"        auth: {auth},")
-        lines.append("        capabilities: Capabilities::openai_compatible(),")
+        lines.append("        capabilities: Protocol::OpenAiChatCompletions.capabilities(),")
         lines.append(f"        timeout_ms: {e['timeout_ms'] or 60_000},")
         lines.append(f"        extra_headers: &[{headers}],")
         vu = rust_str(e["validate_url"]) if e["validate_url"] else "None"
@@ -354,24 +334,13 @@ def main():
             lines.append(f"        base_url: {rust_str(base_url_of(cls, files, cls_to_stem))},")
             lines.append(f"        protocol: Protocol::{proto},")
             lines.append("        auth: AuthStyle::Bearer,")
-            cap = CAPABILITIES_LITERAL.get(proto, DEFAULT_CAPABILITIES)
-            # rustfmt keeps a struct literal on one line while it fits at
-            # max_width = 100, and breaks it otherwise. Match that exactly.
-            one_line = f"        capabilities: {cap},"
-            if cap.startswith("Capabilities {") and len(one_line) > 100:
-                body = cap[len("Capabilities {") : -1].strip()
-                lines.append("        capabilities: Capabilities {")
-                fields = [f.strip() for f in body.split(",") if f.strip()]
-                for field in fields:
-                    # A base struct must be last and take no trailing comma.
-                    comma = "" if field.startswith("..") else ","
-                    lines.append(f"            {field}{comma}")
-                lines.append("        },")
-            elif len(f"        capabilities: {cap},") > 100:
-                lines.append("        capabilities:")
-                lines.append(f"            {cap},")
-            else:
-                lines.append(f"        capabilities: {cap},")
+            # Derived, not copied. The generator used to carry its own table
+            # of capability expressions and it drifted from
+            # Protocol::capabilities, which is exactly the bug this prevents:
+            # the catalog cannot claim more than its protocol provides.
+            lines.append(
+                f"        capabilities: Protocol::{proto}.capabilities(),"
+            )
             lines.append("        timeout_ms: 60_000,")
             lines.append("        extra_headers: &[],")
             lines.append("        validate_url: None,")
