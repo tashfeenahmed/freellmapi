@@ -151,7 +151,11 @@ impl UrlPolicy {
         if host == "localhost" || host.ends_with(".localhost") {
             return true;
         }
-        match host.parse::<std::net::IpAddr>() {
+        // `Url::host_str` returns the bracketed form for IPv6 literals
+        // ("[::1]"), which does not parse as an IpAddr. Strip the brackets
+        // first or every IPv6 literal slips through the check.
+        let bare = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
+        match bare.parse::<std::net::IpAddr>() {
             Ok(std::net::IpAddr::V4(v4)) => {
                 v4.is_loopback()
                     || v4.is_private()

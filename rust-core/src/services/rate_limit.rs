@@ -348,13 +348,27 @@ mod tests {
         assert!(svc.try_acquire("k", 40).await.is_ok());
     }
 
+    /// A hostile token count must not wrap the counter back to a small number
+    /// and hand the budget back. With wrapping_add, 100 + u64::MAX would land on
+    /// 99 and the limit would look available again.
     #[tokio::test]
     async fn a_hostile_token_count_cannot_wrap_the_counter() {
-        let svc = RateLimitService::new(config(1000, 1000, u64::MAX, u64::MAX));
-        assert!(svc.try_acquire("k", u64::MAX).await.is_ok());
-        // The counter saturates rather than wrapping to a small number, so the
-        // budget stays exhausted.
-        assert_eq!(svc.try_acquire("k", 1).await.unwrap_err(), RateLimitDenial::TokensPerMinute);
+        let svc = RateLimitService::new(config(1000, 1000, 100, 100));
+
+        // Exactly fill the minute budget.
+        assert!(svc.try_acquire("k", 100).await.is_ok());
+
+        // A request claiming u64::MAX tokens is refused rather than wrapping.
+        assert_eq!(
+            svc.try_acquire("k", u64::MAX).await.unwrap_err(),
+            RateLimitDenial::TokensPerMinute
+        );
+
+        // And the budget is still spent afterwards.
+        assert_eq!(
+            svc.try_acquire("k", 1).await.unwrap_err(),
+            RateLimitDenial::TokensPerMinute
+        );
     }
 
     #[tokio::test]
