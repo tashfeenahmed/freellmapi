@@ -100,7 +100,72 @@ are `const` for that reason.
   registry entry that fails on every call is worse than an absent one, because
   it looks like support.
 
-## Remaining work for 008E
+## Mission 008E — search protocol
+
+**Commit:** `a47e97218f0aaccc2d78f33f9193e5108b2161a2`
+**CI:** run `52001682026`, all three jobs green. The crate now has **144 tests**
+(up from 122 before 008D).
+
+Search was the largest gap by instance count (11 providers) and the one that
+could not be served by the chat trait at all: a search engine has no chat
+surface, so forcing it behind `ProviderAdapter` would mean implementing methods
+that must always fail.
+
+New layers:
+
+- `domain/search.rs` — `SearchRequest`, `SearchHit`, `SearchResponse`,
+  `SearchError`. `SearchError` carries the HTTP status the API layer needs,
+  because a bad key and an out-of-credits engine need different handling:
+  `benches_key()` is true only for `BadKey`, `try_next_engine()` only for the
+  transient cases.
+- `providers/search.rs` — the `SearchAdapter` trait and the Tavily-shaped
+  adapter that serves three engines plus any operator-supplied custom endpoint.
+- `providers/search_engines.rs` — `BraveAdapter`, `ExaAdapter`,
+  `FirecrawlAdapter`, `SerpApiAdapter`.
+
+### Engine coverage
+
+| Engine | Adapter | Notes |
+|---|---|---|
+| Tavily | `TavilyShapedAdapter` | the shared shape |
+| Firecrawl | `FirecrawlAdapter` | v1 flat array and v2 grouped-by-source both accepted |
+| Linkup | `TavilyShapedAdapter` | same wire shape |
+| Keenable | `TavilyShapedAdapter` | same wire shape |
+| Outcrawl | `TavilyShapedAdapter` | same wire shape |
+| custom endpoint | `TavilyShapedAdapter` | operator-supplied, needs the SSRF guard |
+| Brave | `BraveAdapter` | `X-Subscription-Token`, plan detection |
+| Exa | `ExaAdapter` | returns page text, capped at 1,500 chars |
+| SerpApi | `SerpApiAdapter` | key travels in the URL, so it is redacted |
+| Parallel | **not migrated** | keyless MCP path and REST path differ |
+| SerpSearch | **not migrated** | news shape flattens `groups[].articles` |
+| TinyFish | **not migrated** | base URL has a trailing slash |
+
+### Defects found while porting
+
+**1. Brave's `web` block is an object, not a bare array.** The Rust struct first
+declared `web: Option<Vec<BraveResult>>`. A bare array deserialized in the echo
+test, so the shape error only surfaced in the parse tests. Brave answers
+`{"web": {"results": [...]}}`, which is what the TypeScript adapter reads.
+
+**2. A raw string cannot contain its own terminator.** A Firecrawl fixture held
+markdown beginning with `# Body`, and the sequence `"#` closed the `r#"..."#`
+literal. Rust 2021 then read `Body` as a prefixed identifier and the file failed
+to parse, which also broke rustfmt.
+
+**3. SerpApi's key travels in the URL.** It ends up in the request line and in
+any error that echoes it. `redact_key` replaces every occurrence, including the
+percent-encoded form, and every error path in the adapter runs through it.
+
+### What is still not done
+
+- Parallel, SerpSearch and TinyFish have no adapter.
+- Nothing routes between engines yet. The chain logic — custom endpoints first,
+  then catalog priority, then healthy keys, with per-engine cooldowns — is the
+  next increment and lives in the service layer, not here.
+- No live search has been made. Every adapter is unit-tested against recorded
+  shapes, which is not the same as a credential working.
+
+## Remaining work for 008E–G
 
 - 40 providers have no adapter at all. The highest-value gaps by instance count
   are `Search` (11), `Speech` (8) and `Media` (5).
