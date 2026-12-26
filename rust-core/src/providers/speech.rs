@@ -561,10 +561,7 @@ mod tests {
         // An empty or whitespace-only voice means "use the default" (the
         // TypeScript `!supplied` branch), not a mistyped id, so it resolves.
         for empty in ["", "   "] {
-            assert_eq!(
-                adapter.resolve_voice(Some(empty)).unwrap(),
-                TypecastAdapter::DEFAULT_VOICE
-            );
+            assert_eq!(adapter.resolve_voice(Some(empty)).unwrap(), TypecastAdapter::DEFAULT_VOICE);
         }
     }
 
