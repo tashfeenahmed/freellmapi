@@ -14,7 +14,7 @@ use reqwest::Client;
 
 use crate::domain::{
     valid_wave, SpeechError, SpeechRequest, SpeechResponse, TranscriptionRequest,
-    TranscriptionResult, MAX_AUDIO_BYTES,
+    MAX_AUDIO_BYTES,
 };
 
 /// The Cartesia API version this adapter is pinned to.
@@ -44,9 +44,7 @@ pub trait SpeechAdapter: Send + Sync {
     /// reject, so the caller learns before a quota-spending call is made.
     fn validate(&self, request: &SpeechRequest) -> Result<(), SpeechError> {
         if request.input.trim().is_empty() {
-            return Err(SpeechError::InvalidRequest(
-                "speech input is empty".to_string(),
-            ));
+            return Err(SpeechError::InvalidRequest("speech input is empty".to_string()));
         }
         if !self.models().contains(&request.model.as_str()) {
             return Err(SpeechError::InvalidRequest(format!(
@@ -100,8 +98,8 @@ pub trait SpeechAdapter: Send + Sync {
 /// These are not native ids for either gateway, so a caller who supplies one is
 /// asking for the default rather than for a specific voice.
 pub const STANDARD_VOICES: &[&str] = &[
-    "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer",
-    "verse", "marin", "cedar",
+    "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse",
+    "marin", "cedar",
 ];
 
 /// Whether a voice name is one of the standard aliases rather than a native id.
@@ -157,16 +155,14 @@ impl TypecastAdapter {
     ///
     /// `tc_` or `uc_` followed by exactly 24 hex characters.
     pub fn is_native_voice(voice: &str) -> bool {
-        let Some(rest) = voice
-            .strip_prefix("tc_")
-            .or_else(|| voice.strip_prefix("uc_"))
-        else {
+        let Some(rest) = voice.strip_prefix("tc_").or_else(|| voice.strip_prefix("uc_")) else {
             return false;
         };
         rest.len() == 24 && rest.chars().all(|c| c.is_ascii_hexdigit())
     }
 }
 
+#[async_trait]
 impl SpeechAdapter for TypecastAdapter {
     fn platform(&self) -> &str {
         "typecast"
@@ -186,7 +182,8 @@ impl SpeechAdapter for TypecastAdapter {
 
     fn resolve_voice(&self, voice: Option<&str>) -> Result<String, SpeechError> {
         match voice.map(str::trim).filter(|v| !v.is_empty()) {
-            None | Some(v) if is_standard_voice(v) => Ok(Self::DEFAULT_VOICE.to_string()),
+            None => Ok(Self::DEFAULT_VOICE.to_string()),
+            Some(v) if is_standard_voice(v) => Ok(Self::DEFAULT_VOICE.to_string()),
             Some(v) if Self::is_native_voice(v) => Ok(v.to_string()),
             Some(_) => Err(SpeechError::InvalidRequest(
                 "Typecast requires a native voice id (tc_ or uc_ followed by 24 hex characters)"
@@ -257,6 +254,7 @@ impl CartesiaAdapter {
     }
 }
 
+#[async_trait]
 impl SpeechAdapter for CartesiaAdapter {
     fn platform(&self) -> &str {
         "cartesia"
@@ -276,7 +274,8 @@ impl SpeechAdapter for CartesiaAdapter {
 
     fn resolve_voice(&self, voice: Option<&str>) -> Result<String, SpeechError> {
         match voice.map(str::trim).filter(|v| !v.is_empty()) {
-            None | Some(v) if is_standard_voice(v) => Ok(Self::DEFAULT_VOICE.to_string()),
+            None => Ok(Self::DEFAULT_VOICE.to_string()),
+            Some(v) if is_standard_voice(v) => Ok(Self::DEFAULT_VOICE.to_string()),
             Some(v) if is_uuid(v) => Ok(v.to_string()),
             Some(_) => Err(SpeechError::InvalidRequest(
                 "Cartesia requires a native voice id (a UUID)".to_string(),
@@ -373,9 +372,9 @@ fn classify_speech_status(status: u16, name: &str) -> SpeechError {
         )),
         402 => SpeechError::NoCredit(format!("{name} is out of credit (HTTP 402)")),
         429 => SpeechError::RateLimited(format!("{name} is rate limited (HTTP 429)")),
-        400..=499 => SpeechError::InvalidRequest(format!(
-            "{name} rejected the request (HTTP {status})"
-        )),
+        400..=499 => {
+            SpeechError::InvalidRequest(format!("{name} rejected the request (HTTP {status})"))
+        }
         _ => SpeechError::Transport(format!("{name} returned HTTP {status}")),
     }
 }
@@ -535,20 +534,11 @@ mod tests {
         let cartesia = CartesiaAdapter::new().unwrap();
         let typecast = TypecastAdapter::new().unwrap();
         for name in ["alloy", "Nova", "SAGE"] {
-            assert_eq!(
-                cartesia.resolve_voice(Some(name)).unwrap(),
-                CartesiaAdapter::DEFAULT_VOICE
-            );
-            assert_eq!(
-                typecast.resolve_voice(Some(name)).unwrap(),
-                TypecastAdapter::DEFAULT_VOICE
-            );
+            assert_eq!(cartesia.resolve_voice(Some(name)).unwrap(), CartesiaAdapter::DEFAULT_VOICE);
+            assert_eq!(typecast.resolve_voice(Some(name)).unwrap(), TypecastAdapter::DEFAULT_VOICE);
         }
         // And no voice at all means the default too.
-        assert_eq!(
-            cartesia.resolve_voice(None).unwrap(),
-            CartesiaAdapter::DEFAULT_VOICE
-        );
+        assert_eq!(cartesia.resolve_voice(None).unwrap(), CartesiaAdapter::DEFAULT_VOICE);
     }
 
     #[test]
@@ -557,9 +547,7 @@ mod tests {
         let voice = "tc_672c5f5ce59fac2a48faeaee";
         assert_eq!(adapter.resolve_voice(Some(voice)).unwrap(), voice);
         assert!(TypecastAdapter::is_native_voice(voice));
-        assert!(TypecastAdapter::is_native_voice(
-            "uc_0123456789abcdef01234567"
-        ));
+        assert!(TypecastAdapter::is_native_voice("uc_0123456789abcdef01234567"));
     }
 
     #[test]
@@ -580,14 +568,18 @@ mod tests {
         assert_eq!(adapter.resolve_voice(Some(voice)).unwrap(), voice);
         assert!(is_uuid(voice));
 
-        for bad in ["not-a-uuid", "db6b0ed5d5d3463dae85518a07d3c2b4", "12345678-1234-1234-1234-12345678901"] {
+        for bad in [
+            "not-a-uuid",
+            "db6b0ed5d5d3463dae85518a07d3c2b4",
+            "12345678-1234-1234-1234-12345678901",
+        ] {
             let err = adapter.resolve_voice(Some(bad)).unwrap_err();
             assert!(matches!(err, SpeechError::InvalidRequest(_)), "voice {bad:?}");
         }
     }
 
-    #[test]
-    fn a_missing_key_is_refused_before_any_network_call() {
+    #[tokio::test]
+    async fn a_missing_key_is_refused_before_any_network_call() {
         let adapter = CartesiaAdapter::new().unwrap();
         let request = SpeechRequest {
             input: "hello".into(),
@@ -650,7 +642,11 @@ mod tests {
             Err(SpeechError::InvalidRequest(_))
         ));
         assert!(matches!(
-            validate_transcription(&TranscriptionRequest { model: "ink-9".into(), ..base.clone() }, models, false),
+            validate_transcription(
+                &TranscriptionRequest { model: "ink-9".into(), ..base.clone() },
+                models,
+                false
+            ),
             Err(SpeechError::InvalidRequest(_))
         ));
         assert!(matches!(
@@ -670,10 +666,19 @@ mod tests {
             Err(SpeechError::InvalidRequest(_))
         ));
         assert!(matches!(
-            validate_transcription(&TranscriptionRequest { language: Some("EN".into()), ..base.clone() }, models, false),
+            validate_transcription(
+                &TranscriptionRequest { language: Some("EN".into()), ..base.clone() },
+                models,
+                false
+            ),
             Err(SpeechError::InvalidRequest(_))
         ));
-        assert!(validate_transcription(&TranscriptionRequest { language: Some("en".into()), ..base }, models, false).is_ok());
+        assert!(validate_transcription(
+            &TranscriptionRequest { language: Some("en".into()), ..base },
+            models,
+            false
+        )
+        .is_ok());
     }
 
     #[test]

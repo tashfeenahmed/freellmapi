@@ -159,12 +159,8 @@ pub fn valid_wave(audio: &[u8], sample_rate: u32) -> bool {
 
     while offset + 8 <= audio.len() {
         let id = &audio[offset..offset + 4];
-        let size_bytes = [
-            audio[offset + 4],
-            audio[offset + 5],
-            audio[offset + 6],
-            audio[offset + 7],
-        ];
+        let size_bytes =
+            [audio[offset + 4], audio[offset + 5], audio[offset + 6], audio[offset + 7]];
         let size = u32::from_le_bytes(size_bytes) as usize;
 
         // A data chunk declaring the maximum size means "runs to EOF", which is
