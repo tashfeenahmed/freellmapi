@@ -31,6 +31,12 @@ import { getSetting } from '../db/index.js';
 export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high'] as const;
 export type ReasoningEffort = typeof REASONING_EFFORTS[number];
 
+// Extended effort levels supported by specific upstream models (#2656). Kept
+// outside REASONING_EFFORTS so existing normalized types, clamping, and native
+// adapters stay unchanged unless a candidate explicitly supports them.
+export const EXTENDED_REASONING_EFFORTS = ['max', 'xhigh'] as const;
+export type ExtendedReasoningEffort = typeof EXTENDED_REASONING_EFFORTS[number];
+
 // Effort spellings clients actually send that aren't on OpenAI's scale, mapped
 // to the nearest value we do support (#619: a strict enum turned a client's
 // `reasoning_effort: 'max'` into a 400 from our own edge — a knob nobody asked
@@ -57,6 +63,37 @@ export function normalizeReasoningEffort(value: unknown): ReasoningEffort | unde
   const key = value.trim().toLowerCase();
   if ((REASONING_EFFORTS as readonly string[]).includes(key)) return key as ReasoningEffort;
   return EFFORT_ALIASES[key];
+}
+
+/**
+ * Extract an exact extended reasoning effort ('max' | 'xhigh') after trimming
+ * and lowercasing. Other aliases ('maximum', 'highest', 'ultra', 'x-high')
+ * intentionally return undefined so only explicit 'max'/'xhigh' hints survive.
+ */
+export function extractExtendedReasoningEffort(value: unknown): ExtendedReasoningEffort | undefined {
+  if (typeof value !== 'string') return undefined;
+  const key = value.trim().toLowerCase();
+  return (EXTENDED_REASONING_EFFORTS as readonly string[]).includes(key)
+    ? (key as ExtendedReasoningEffort)
+    : undefined;
+}
+
+// Narrow allowlist of evidenced OpenRouter models that accept 'max'/'xhigh'
+// directly on Chat Completions (#2656).
+const OPENROUTER_EXTENDED_EFFORT_MODEL_RE = /^(?:z-ai\/glm-5\.3|prime-intellect\/intellect-4)(?:$|[-.:])/i;
+
+/**
+ * True only when the target platform/model pair is explicitly verified to
+ * accept the preserved extended reasoning effort ('max' | 'xhigh').
+ */
+export function supportsExtendedReasoningEffort(
+  platform: string,
+  modelId: string | undefined,
+  effort: ExtendedReasoningEffort,
+): boolean {
+  if (platform !== 'openrouter' || !modelId) return false;
+  if (!(EXTENDED_REASONING_EFFORTS as readonly string[]).includes(effort)) return false;
+  return OPENROUTER_EXTENDED_EFFORT_MODEL_RE.test(modelId.trim());
 }
 
 /**
@@ -143,6 +180,10 @@ export interface ExtendedSamplingOptions {
   top_logprobs?: number;
   response_format?: ResponseFormat;
   reasoning_effort?: ReasoningEffort;
+  // Internal preserved hint for explicit 'max'/'xhigh' input (#2656).
+  // Deliberately NOT in EXTENDED_SAMPLING_KEYS so it is never serialized
+  // directly onto an upstream request body.
+  reasoning_effort_hint?: ExtendedReasoningEffort;
   // Thinking-token budget from `reasoning.max_tokens`. Deliberately NOT in
   // EXTENDED_SAMPLING_KEYS: extendedBodyParams never puts it on an
   // OpenAI-compatible wire. Only adapters with a native budget knob read it
@@ -181,15 +222,24 @@ export function pickSamplingParams(body: ParsedSamplingBody): ExtendedSamplingOp
       const effort = normalizeReasoningEffort(value);
       if (effort === undefined) continue;
       out[key] = effort;
+      const hint = extractExtendedReasoningEffort(value);
+      if (hint !== undefined) out.reasoning_effort_hint = hint;
       continue;
     }
     out[key] = value;
   }
   // Object-form fallback: `reasoning: { effort }` fills reasoning_effort only
   // when the flat field wasn't sent (the explicit flat form wins on conflict).
+  // Both reasoning_effort and reasoning_effort_hint are derived from the same
+  // selected input so a losing nested value never leaves a hint behind (#2656).
   if (out.reasoning_effort === undefined) {
-    const effort = normalizeReasoningEffort(body.reasoning?.effort);
-    if (effort !== undefined) out.reasoning_effort = effort;
+    const nestedEffort = body.reasoning?.effort;
+    const effort = normalizeReasoningEffort(nestedEffort);
+    if (effort !== undefined) {
+      out.reasoning_effort = effort;
+      const hint = extractExtendedReasoningEffort(nestedEffort);
+      if (hint !== undefined) out.reasoning_effort_hint = hint;
+    }
   }
   // `reasoning: { max_tokens }` → thinking_budget. Advisory like the effort
   // knob: anything but a non-negative integer is dropped, never a 400.
@@ -347,7 +397,7 @@ const ANY_OBJECT_SCHEMA = {
  * applied, renames applied, undefined skipped. Adapters spread the result
  * into their OpenAI-shaped request bodies.
  */
-export function extendedBodyParams(platform: string, options: ExtendedSamplingOptions | undefined): Record<string, unknown> {
+export function extendedBodyParams(platform: string, options: ExtendedSamplingOptions | undefined, modelId?: string): Record<string, unknown> {
   if (!options) return {};
   const policy = PLATFORM_PARAM_POLICIES[platform as Platform];
   const dropped = new Set<string>(policy?.drop ?? []);
@@ -364,9 +414,19 @@ export function extendedBodyParams(platform: string, options: ExtendedSamplingOp
         && (value as { type?: string }).type === 'json_schema') {
       value = { type: 'json_object' };
     }
-    if (key === 'reasoning_effort' && policy?.reasoningEfforts) {
-      value = clampEffortTo(value as ReasoningEffort, policy.reasoningEfforts);
-      if (value === undefined) continue;
+    if (key === 'reasoning_effort') {
+      if (policy?.reasoningEfforts) {
+        value = clampEffortTo(value as ReasoningEffort, policy.reasoningEfforts);
+        if (value === undefined) continue;
+      } else if (
+        options.reasoning_effort_hint
+        && supportsExtendedReasoningEffort(platform, modelId, options.reasoning_effort_hint)
+      ) {
+        // OpenRouter's documented extended levels ('max'/'xhigh') live on the
+        // nested reasoning.effort field rather than the flat enum (#2656).
+        out.reasoning = { effort: options.reasoning_effort_hint };
+        continue;
+      }
     }
     out[policy?.rename?.[key] ?? key] = value;
   }
