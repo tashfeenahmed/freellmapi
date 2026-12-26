@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Immer",
     "readyOnlyModels": "Nur Modelle anzeigen, die jetzt laufen können",
     "readyOnlyModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen nur Modelle, die gerade eine Anfrage annehmen können. Ein Modell erscheint wieder, sobald es möglich ist. Eine App kann weiterhin die vollständige Liste anfordern.",
+    "providerModels": "Modelle jedes Anbieters einzeln auflisten",
+    "providerModelsHelp": "Apps, die die Modellliste laden, etwa Open WebUI, sehen auch Namen wie groq:llama-3.3-70b. Wähle einen davon, um nur diesen Anbieter zu nutzen. Die normalen Namen bleiben in der Liste.",
     "keepPartialAnswers": "Teilantworten behalten",
     "keepPartialAnswersHelp": "Fällt ein Anbieter während einer gestreamten Chat-Antwort aus, endet sie mit dem bisherigen Text statt mit einem Fehler. Nur für /v1/chat/completions.",
     "updateNowSlow": "Dauert länger als üblich. Die Seite lädt neu, sobald es fertig ist."
@@ -1194,8 +1196,10 @@
     "activating": "Aktivieren…",
     "keyHint": "Ihr Schlüssel befindet sich in Ihrer Kauf-E-Mail und auf der Post-Checkout-Seite. Verloren?",
     "recoverKey": "Stellen Sie es auf der Website wieder her",
-    "upsellTitle": "Gehen Sie für 19 $ pro Jahr live",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ pro Jahr",
     "upsellDescription": "Neue kostenlose Modelle, sobald sie verfügbar sind, statt 30 Tage später. Ein Schlüssel, jedes Gerät. Jederzeit kündbar; Der Router bleibt für immer frei.",
+    "aheadLabel": "Neue Modelle im Live-Feed, die noch nicht im kostenlosen Katalog sind",
+    "ownKeys": "Anfragen nutzen weiterhin deine eigenen Anbieterschlüssel und die kostenlosen Limits der Anbieter.",
     "goPremium": "Gehen Sie Premium",
     "bundled": "gebündelt",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Funktionierende Schlüssel: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

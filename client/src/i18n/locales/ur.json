@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "صرف وہ ماڈلز دکھائیں جو ابھی چل سکتے ہیں",
     "readyOnlyModelsHelp": "ماڈلز کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، صرف وہ ماڈلز دیکھیں گی جو اس وقت درخواست لے سکتے ہیں۔ کوئی ماڈل تیار ہوتے ہی دوبارہ نظر آئے گا۔ ایپ اب بھی پوری فہرست مانگ سکتی ہے۔",
+    "providerModels": "ہر فراہم کنندہ کے ماڈل الگ الگ دکھائیں",
+    "providerModelsHelp": "ماڈل کی فہرست لوڈ کرنے والی ایپس، جیسے Open WebUI، groq:llama-3.3-70b جیسے نام بھی دیکھتی ہیں۔ صرف اسی فراہم کنندہ کو استعمال کرنے کے لیے ایسا نام منتخب کریں۔ عام نام فہرست میں رہتے ہیں۔",
     "keepPartialAnswers": "ادھورے جواب رکھیں",
     "keepPartialAnswersHelp": "اگر کوئی فراہم کنندہ اسٹریم ہونے والے چیٹ جواب کے دوران ناکام ہو جائے تو جواب غلطی کے بجائے اب تک کے متن پر ختم ہوتا ہے۔ صرف /v1/chat/completions کے لیے۔",
     "updateNowSlow": "معمول سے زیادہ وقت لگ رہا ہے۔ مکمل ہونے پر صفحہ دوبارہ لوڈ ہوگا۔"
@@ -1194,8 +1196,10 @@
     "activating": "فعال ہو رہا ہے…",
     "keyHint": "آپ کی کلید آپ کی خریداری کے ای میل میں اور چیک آؤٹ کے بعد کے صفحہ پر ہے۔ اسے کھو دیا؟",
     "recoverKey": "ویب سائٹ پر اسے بازیافت کریں۔",
-    "upsellTitle": "$19 ایک سال میں لائیو ہوں۔",
+    "upsellTitle": "FreeLLMAPI Premium: 19 ڈالر سالانہ",
     "upsellDescription": "30 دن بعد کے بجائے، نئے مفت ماڈل جس وقت وہ موجود ہیں۔ ایک کلید، ہر آلہ۔ کسی بھی وقت منسوخ کریں؛ راؤٹر ہمیشہ کے لیے مفت رہتا ہے۔",
+    "aheadLabel": "لائیو فیڈ میں نئے ماڈل جو ابھی مفت کیٹلاگ میں نہیں ہیں",
+    "ownKeys": "درخواستیں اب بھی آپ کی اپنی فراہم کنندہ کلیدیں اور فراہم کنندگان کی مفت حدیں استعمال کرتی ہیں۔",
     "goPremium": "پریمیم جاؤ",
     "bundled": "بنڈل",
     "planGeneric": "پریمیم"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "درست کلیدیں: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

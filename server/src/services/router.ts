@@ -17,8 +17,9 @@ import {
   type KeySlotWait,
   acquireLease,
   releaseLease,
-  getSoonestCooldownExpiry,
   getPausedKeysSummary,
+  summarizePausedRoutes,
+  type PausedRoute,
   modelWindowUsedFraction,
 } from './ratelimit.js';
 import {
@@ -51,6 +52,7 @@ import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getKeyQuotaHeadroom, inferQuotaPoolKey } from './provider-quota.js';
 import type { BaseProvider } from '../providers/base.js';
 import type { Platform } from '@freellmapi/shared/types.js';
+import { effectiveGoogleTarget } from '../lib/google-aliases.js';
 import type { Db } from '../db/types.js';
 
 class RouteError extends Error {
@@ -61,10 +63,14 @@ class RouteError extends Error {
   // synchronous "all exhausted" throw, where NO upstream was tried and nothing
   // else logs WHY the pool was empty (issue _1: opaque routing_error 429).
   diagnostics?: string[];
-  constructor(message: string, status: number, diagnostics?: string[]) {
+  // The routes this request could have used but for a cooldown, so the error
+  // counts those keys only and not every paused key in the pool (#2653).
+  pausedRoutes?: PausedRoute[];
+  constructor(message: string, status: number, diagnostics?: string[], pausedRoutes?: PausedRoute[]) {
     super(message);
     this.status = status;
     this.diagnostics = diagnostics;
+    this.pausedRoutes = pausedRoutes;
   }
 }
 
@@ -107,14 +113,14 @@ export function formatRelativeReturnTime(resumeAtMs: number | null | undefined, 
 export function formatPausedKeysMessage(
   pausedKeyCount: number,
   soonestResumeAtMs: number | null | undefined,
-  opts?: { now?: number; prefix?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
+  opts?: { now?: number; prefix?: string; note?: string; timedOut?: boolean; budgetMs?: number; allReturnSameMinute?: boolean },
 ): string {
   const eta = formatRelativeReturnTime(soonestResumeAtMs, opts?.now);
   const prefix = opts?.prefix ? `${opts.prefix} ` : '';
   const budgetNote = opts?.timedOut && opts.budgetMs
     ? ` (retry time budget ${Math.round(opts.budgetMs / 1000)}s exceeded)`
     : '';
-  const action = 'Add keys from more providers in Keys.';
+  const action = `${opts?.note ? `${opts.note} ` : ''}Add keys from more providers in Keys.`;
 
   if (pausedKeyCount === 1) {
     const first = eta
@@ -1827,7 +1833,7 @@ function endpointKeyIdsFor(db: Db, keyId: number): Set<number> {
  *  concurrency cap; `queue` takes such a key anyway, with a wait attached. */
 function selectKeyForModel(
   entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[],
-  { atCap, queue = false }: { atCap?: Set<ChainRow>; queue?: boolean } = {},
+  { atCap, queue = false, pausedRoutes }: { atCap?: Set<ChainRow>; queue?: boolean; pausedRoutes?: PausedRoute[] } = {},
 ): RouteResult | null {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
@@ -1975,9 +1981,15 @@ function selectKeyForModel(
     idx++;
 
     const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
-    if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
+    const route = { platform: entry.platform, modelId: entry.model_id, keyId: key.id };
+    if (skipKeys?.has(skipId)) {
+      pausedRoutes?.push(route); // It counts only if the failure put it on a cooldown.
+      note('already-failed-this-request');
+      continue;
+    }
 
     if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
+      pausedRoutes?.push(route);
       // APINex's required website visit is not a spent token or RPM budget.
       // Preserve this reason in zero-attempt routing diagnostics so DSH can
       // show actionable instructions even after the initial 402 was benched.
@@ -2008,8 +2020,8 @@ function selectKeyForModel(
       continue;
     }
 
-    const route = claimKey(key);
-    if (route) return route;
+    const claimed = claimKey(key);
+    if (claimed) return claimed;
   }
 
   // No usable key for this model. Advance the round-robin index anyway so we
@@ -2753,7 +2765,27 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   }
   servingChain.push(...marginDeferred, ...toolDeferred);
 
+  // Track effective Google targets already ruled out this request (#2622):
+  // when Google transparently redirects one Gemini ID to another (e.g.
+  // gemini-3.5-flash -> gemini-3.6-flash), ruling out either ID should also
+  // skip its alias during automatic fallback so we advance to a genuinely
+  // distinct model. Explicit pins (preferredModelDbId) stay untouched.
+  const skippedGoogleTargets = new Set<string>();
+  if (skipModels && skipModels.size > 0) {
+    for (const row of rawChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+    for (const row of servingChain) {
+      if (!skipModels.has(row.model_db_id)) continue;
+      const target = effectiveGoogleTarget(row.platform, row.model_id);
+      if (target) skippedGoogleTargets.add(target);
+    }
+  }
+
   const atCap = new Set<ChainRow>();
+  const pausedRoutes: PausedRoute[] = [];
   for (const entry of servingChain) {
     const label = `${entry.platform}/${entry.model_id}`;
     // Models the caller has ruled out for this request — e.g. a 404
@@ -2761,6 +2793,15 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     // model again on a different key would just burn another attempt on the
     // same dead route (PR #111, credits @barbotkonv).
     if (skipModels?.has(entry.model_db_id)) { diag.push(`${label}: ruled out earlier this request`); continue; }
+
+    // Deduplicate Google redirected alias pairs during automatic fallback (#2622).
+    if (entry.model_db_id !== preferredModelDbId && skippedGoogleTargets.size > 0) {
+      const target = effectiveGoogleTarget(entry.platform, entry.model_id);
+      if (target && skippedGoogleTargets.has(target)) {
+        diag.push(`${label}: shares Google target ${target} with ruled-out route`);
+        continue;
+      }
+    }
 
     // Platforms the caller has ruled out wholesale (#788): a provider-level
     // failure this request — a 5xx, a timeout, a dead socket — is about the
@@ -2820,7 +2861,7 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     // first usable key's RouteResult, or null when the model has no key that
     // can serve right now — in which case we fall through to the next model in
     // the sorted chain for THIS request (no explicit penalty needed).
-    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap });
+    const route = selectKeyForModel(entry, estimatedTokens, skipKeys, diag, { atCap, pausedRoutes });
     if (route) return route;
   }
 
@@ -2838,13 +2879,14 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   // route count: those models were never candidates for this request.
   // An image request only ever walks vision models, so say so: "All models
   // exhausted" reads as if text-only models were rate-limited too (#2061).
-  const summary = summarizeExhaustion(diag, getSoonestCooldownExpiry(), Date.now(), keylessSkipped);
+  const summary = summarizeExhaustion(diag, summarizePausedRoutes(pausedRoutes).soonestResumeAtMs, Date.now(), keylessSkipped);
   throw new RouteError(
     requireVision
       ? summary.replace(/^All models exhausted/, 'All vision-capable models are rate-limited or unavailable for this image request')
       : summary,
     429,
     keylessLine ? [...diag, keylessLine] : diag,
+    pausedRoutes,
   );
 }
 

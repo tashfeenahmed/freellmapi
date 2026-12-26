@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "항상",
     "readyOnlyModels": "지금 실행 가능한 모델만 표시",
     "readyOnlyModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에는 지금 바로 요청을 받을 수 있는 모델만 표시됩니다. 모델은 사용 가능해지는 즉시 다시 표시됩니다. 앱은 여전히 전체 목록을 요청할 수 있습니다.",
+    "providerModels": "제공업체별로 모델 따로 표시",
+    "providerModelsHelp": "Open WebUI처럼 모델 목록을 불러오는 앱에 groq:llama-3.3-70b 같은 이름도 표시됩니다. 이 이름을 선택하면 해당 제공업체만 사용합니다. 일반 이름도 목록에 남습니다.",
     "keepPartialAnswers": "부분 답변 유지",
     "keepPartialAnswersHelp": "스트리밍 중인 채팅 응답 도중 제공자가 실패하면 오류 대신 지금까지 받은 텍스트로 응답을 끝냅니다. /v1/chat/completions 전용입니다.",
     "updateNowSlow": "평소보다 오래 걸리고 있습니다. 완료되면 페이지가 새로 고쳐집니다."
@@ -1194,8 +1196,10 @@
     "activating": "활성화 중…",
     "keyHint": "키는 구매 이메일과 결제 후 페이지에 있습니다. 잃어버렸나요?",
     "recoverKey": "홈페이지에서 복구하세요",
-    "upsellTitle": "연간 19달러에 라이브로 전환하세요",
+    "upsellTitle": "FreeLLMAPI Premium: 연 $19",
     "upsellDescription": "새로운 무료 모델은 30일 후가 아니라 존재하는 순간부터 가능합니다. 하나의 키, 모든 장치. 언제든지 취소하세요. 라우터는 영원히 무료로 유지됩니다.",
+    "aheadLabel": "라이브 피드에는 있지만 무료 카탈로그에는 아직 없는 새 모델",
+    "ownKeys": "요청에는 계속 본인의 제공업체 키와 제공업체의 무료 한도가 사용됩니다.",
     "goPremium": "프리미엄으로 이동",
     "bundled": "번들로 제공",
     "planGeneric": "프리미엄"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "정상 키: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

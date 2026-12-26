@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Csak a most futtatható modellek listázása",
     "readyOnlyModelsHelp": "A modellistát betöltő alkalmazások, például az Open WebUI, csak azokat a modelleket látják, amelyek most fogadni tudnak egy kérést. Egy modell újra megjelenik, amint lehet. Az alkalmazás továbbra is kérheti a teljes listát.",
+    "providerModels": "Az egyes szolgáltatók modelljeinek külön listázása",
+    "providerModelsHelp": "A modelllistát betöltő alkalmazások, például az Open WebUI, a groq:llama-3.3-70b típusú neveket is látják. Válassz egy ilyet, ha csak azt a szolgáltatót szeretnéd használni. A szokásos nevek a listában maradnak.",
     "keepPartialAnswers": "Részleges válaszok megtartása",
     "keepPartialAnswersHelp": "Ha egy szolgáltató egy streamelt csevegőválasz közben hibázik, a válasz az eddigi szöveggel zárul hiba helyett. Csak a /v1/chat/completions végponthoz.",
     "updateNowSlow": "A szokásosnál tovább tart. Az oldal a végén újratöltődik."
@@ -1194,8 +1196,10 @@
     "activating": "Aktiválva...",
     "keyHint": "A kulcsod a vásárlási e-mailben és a fizetés utáni oldalon található. Elvesztetted?",
     "recoverKey": "Szerezd vissza a weboldalon",
-    "upsellTitle": "Élj évi 19 dollárért",
+    "upsellTitle": "FreeLLMAPI Premium: évi 19 $",
     "upsellDescription": "Új ingyenes modellek már abban a pillanatban, amikor megvannak, nem pedig 30 nappal később. Egy kulcs, minden eszköz. Bármikor lemondhatod; A router örökre szabad marad.",
+    "aheadLabel": "Új modellek az élő hírfolyamban, amelyek még nincsenek az ingyenes katalógusban",
+    "ownKeys": "A kérések továbbra is a saját szolgáltatói kulcsaidat és a szolgáltatók ingyenes kereteit használják.",
     "goPremium": "Go Premium",
     "bundled": "csomagolt",
     "planGeneric": "Prémium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Működő kulcsok: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

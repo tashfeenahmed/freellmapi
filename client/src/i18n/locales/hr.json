@@ -4,7 +4,7 @@
     "playground": "Igralište",
     "keys": "Ključevi",
     "analytics": "Analitika",
-    "premium": "Premija",
+    "premium": "Premium",
     "upgrade": "Nadogradnja",
     "settings": "Postavke",
     "signOut": "Odjavite se",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu raditi",
     "readyOnlyModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu primiti zahtjev. Model se ponovno prikazuje čim to bude moguće. Aplikacija i dalje može zatražiti cijeli popis.",
+    "providerModels": "Prikaži modele svakog pružatelja zasebno",
+    "providerModelsHelp": "Aplikacije koje učitavaju popis modela, poput Open WebUI, vide i nazive kao što je groq:llama-3.3-70b. Odaberite takav naziv da biste koristili samo tog pružatelja. Uobičajeni nazivi ostaju na popisu.",
     "keepPartialAnswers": "Zadrži djelomične odgovore",
     "keepPartialAnswersHelp": "Ako pružatelj zakaže tijekom streamanog odgovora u chatu, odgovor završava dosadašnjim tekstom umjesto pogreškom. Samo za /v1/chat/completions.",
     "updateNowSlow": "Traje dulje nego inače. Stranica se ponovno učitava kad završi."
@@ -1163,7 +1165,7 @@
     "removeMember": "Ukloni"
   },
   "premium": {
-    "title": "Premija",
+    "title": "Premium",
     "description": "Katalog živih modela, na svakom uređaju.",
     "loading": "Učitavanje...",
     "checkForUpdates": "Provjerite ima li novosti",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Free tier: katalog se osvježava iz mjesečnog snimka, koji se automatski provjerava dva puta dnevno. Premium to prebacuje na live feed, koji se ažurira svaka 2-3 dana.",
     "lastSyncProblem": "Problem s posljednjom sinkronizacijom: {error}",
     "license": "Licenca",
-    "planAnnual": "Godišnja premija",
-    "planLifetime": "Premium životni vijek",
+    "planAnnual": "Premium, godišnje",
+    "planLifetime": "Premium, doživotno",
     "expired": "Istekao",
     "inactive": "Neaktivan",
     "lifetimeNote": "Doživotna licenca: nikad ne istječe.",
@@ -1194,11 +1196,13 @@
     "activating": "Aktiviram...",
     "keyHint": "Vaš ključ nalazi se u e-mailu za kupnju i na stranici nakon plaćanja. Izgubio kontrolu?",
     "recoverKey": "Pronađite ga na web stranici",
-    "upsellTitle": "Idite uživo za 19 dolara godišnje",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ godišnje",
     "upsellDescription": "Novi besplatni modeli čim se pojave, umjesto 30 dana kasnije. Jedan ključ, svaki uređaj. Otkažite u bilo koje vrijeme; Ruter ostaje slobodan zauvijek.",
+    "aheadLabel": "Novi modeli u feedu uživo koji još nisu u besplatnom katalogu",
+    "ownKeys": "Zahtjevi i dalje koriste vaše vlastite ključeve pružatelja i njihova besplatna ograničenja.",
     "goPremium": "Go Premium",
     "bundled": "Bundled",
-    "planGeneric": "Premija"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Ispravni ključevi: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

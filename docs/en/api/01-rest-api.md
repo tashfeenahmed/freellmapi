@@ -141,6 +141,12 @@ Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, s
 
 A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on. The capability filters do not count as such a filter: with the setting on, `?supports_tools=true` lists the ready models that support tools.
 
+### Listing each provider separately
+
+One name such as `llama-3.3-70b` covers every provider that serves the model. Clients that show a flat list, such as Open WebUI or Hermes, then have no way to choose a provider. Turn on **Settings > General > List models per provider** to add one more row per provider, for example `groq:llama-3.3-70b` and `openrouter:llama-3.3-70b`. A custom endpoint gets its handle too: `custom:llama-3.3-70b#relay-a.example.com-v1`. It is off on new installations.
+
+A request for one of these names goes to that provider only and does not fail over to another one. The normal rows stay in the list, and every filter above applies to the new rows too. `?provider_qualified=true` or `?provider_qualified=false` chooses for a single request, whatever the setting is. The Anthropic, Gemini, Ollama and Codex lists are not affected.
+
 ## Streaming
 
 ```python
@@ -330,7 +336,8 @@ curl http://localhost:3001/v1/images/generations \
 - Only providers that accept a source image get an edit request: Cloudflare FLUX.2 models (up to 4 images, each 512x512 or smaller, sent as `input_image_0` to `input_image_3`) and AI Horde (1 image, sent as `source_image` with `source_processing: "img2img"`). The gateway never sends an edit to a text-to-image provider, because that provider would ignore the image.
 - The image must be PNG, JPEG or WebP. The gateway reads the type from the bytes, not from the `data:` URL or the `Content-Type` header. The limit is 8 MB for each image and 16 MB for all images together.
 - An `https://` URL is downloaded by the gateway. The URL is checked on every redirect, and loopback, private, link-local and cloud metadata addresses are refused, also when `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` is not set. `http://` URLs are refused.
-- Errors: a bad image, a refused or failed download, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
+- A `mask` field (one string, same accepted forms as `image`) inpaints: only the masked areas are repainted. `mask` requires `image`, and only AI Horde accepts a mask (sent as `source_mask` with `source_processing: "inpainting"`); a masked request never goes to a text-to-image or unmasked-edit provider. In the mask, white areas are repainted and black areas are kept. AI Horde is a volunteer queue, so a masked request can take up to 20 minutes: raise the timeout of your client, and add a free AI Horde key for a better place in the queue.
+- Errors: a bad image, a refused or failed download, a `mask` without `image`, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
 - `response_format` works the same for edits as for generation.
 
 Image generation accepts `response_format`, and each item in `data` always has the field you ask for:

@@ -4,7 +4,7 @@
     "playground": "ක්රීඩා පිටිය",
     "keys": "යතුරු",
     "analytics": "විශ්ලේෂණ",
-    "premium": "වාරික",
+    "premium": "Premium",
     "upgrade": "උත්ශ්‍රේණි කරන්න",
     "settings": "සැකසීම්",
     "signOut": "වරනය වන්න",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "දැන් ක්‍රියා කළ හැකි මාදිලි පමණක් පෙන්වන්න",
     "readyOnlyModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම්වලට දැන් ඉල්ලීමක් ගත හැකි මාදිලි පමණක් පෙනේ. මාදිලියක් හැකි වූ වහාම නැවත පෙනේ. යෙදුමකට තවමත් සම්පූර්ණ ලැයිස්තුව ඉල්ලිය හැක.",
+    "providerModels": "එක් එක් සපයන්නාගේ මාදිලි වෙන වෙනම පෙන්වන්න",
+    "providerModelsHelp": "Open WebUI වැනි මාදිලි ලැයිස්තුව පූරණය කරන යෙදුම් groq:llama-3.3-70b වැනි නම් ද දකියි. එම සපයන්නා පමණක් භාවිත කිරීමට එවැනි නමක් තෝරන්න. සාමාන්‍ය නම් ලැයිස්තුවේ පවතියි.",
     "keepPartialAnswers": "අර්ධ පිළිතුරු තබා ගන්න",
     "keepPartialAnswersHelp": "ප්‍රවාහ වන චැට් පිළිතුරක් අතරතුර සපයන්නා අසාර්ථක වුවහොත්, පිළිතුර දෝෂයක් වෙනුවට මේ දක්වා ලැබුණු පෙළෙන් අවසන් වේ. /v1/chat/completions සඳහා පමණි.",
     "updateNowSlow": "සුපුරුදු කාලයට වඩා වැඩි කාලයක් ගතවේ. අවසන් වූ විට පිටුව නැවත පූරණය වේ."
@@ -1163,7 +1165,7 @@
     "removeMember": "ඉවත් කරන්න"
   },
   "premium": {
-    "title": "වාරික",
+    "title": "Premium",
     "description": "සජීවී මාදිලි නාමාවලිය, සෑම උපාංගයකම.",
     "loading": "පූරණය වෙමින්...",
     "checkForUpdates": "යාවත්කාලීන සඳහා පරීක්ෂා කරන්න",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "නිදහස් ස්ථරය: නාමාවලිය මාසික ස්නැප්ෂොට් එකකින් නැවුම් කරයි, දිනකට දෙවරක් ස්වයංක්‍රීයව පරීක්ෂා කෙරේ. වාරිකය මෙය සජීවී සංග්‍රහයට මාරු කරයි, සෑම දින 2-3කට වරක් යාවත්කාලීන වේ.",
     "lastSyncProblem": "අවසන් සමමුහුර්ත ගැටලුව: {error}",
     "license": "බලපත්රය",
-    "planAnnual": "වාරික වාර්ෂික",
-    "planLifetime": "වාරික ජීවිත කාලය",
+    "planAnnual": "Premium වාර්ෂික",
+    "planLifetime": "Premium ජීවිත කාලය",
     "expired": "කල් ඉකුත් වී ඇත",
     "inactive": "අක්රියයි",
     "lifetimeNote": "ජීවිත කාලය බලපත්‍රය: කිසිදා කල් ඉකුත් නොවේ.",
@@ -1194,11 +1196,13 @@
     "activating": "සක්‍රිය කරමින්...",
     "keyHint": "ඔබගේ යතුර ඔබගේ මිලදී ගැනීමේ විද්‍යුත් තැපෑලෙහි සහ පසු පිරික්සුම් පිටුවෙහි ඇත. නැති වුණාද?",
     "recoverKey": "වෙබ් අඩවියේ එය නැවත ලබා ගන්න",
-    "upsellTitle": "වසරකට $19 සඳහා සජීවීව යන්න",
+    "upsellTitle": "FreeLLMAPI Premium: වසරකට $19",
     "upsellDescription": "දින 30කට පසුව වෙනුවට පවතින මොහොතේම නව නිදහස් මාදිලි. එක් යතුරක්, සෑම උපාංගයක්ම. ඕනෑම වේලාවක අවලංගු කරන්න; රවුටරය සදහටම නොමිලේ.",
+    "aheadLabel": "සජීවී සංග්‍රහයේ ඇති, නොමිලේ නාමාවලියේ තවම නැති නව මාදිලි",
+    "ownKeys": "ඉල්ලීම් තවමත් ඔබේම සැපයුම්කරු යතුරු සහ සැපයුම්කරුවන්ගේ නොමිලේ සීමා භාවිත කරයි.",
     "goPremium": "Premium යන්න",
     "bundled": "බණ්ඩල් කර ඇත",
-    "planGeneric": "වාරික"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ක්‍රියාත්මක යතුරු: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

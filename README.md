@@ -594,6 +594,10 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/kasajian"><img src="https://images.weserv.nl/?url=github.com/kasajian.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@kasajian" /></a>
 <a href="https://github.com/NoorAbdullah02"><img src="https://images.weserv.nl/?url=github.com/NoorAbdullah02.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@NoorAbdullah02" /></a>
 <a href="https://github.com/eltonaguiar"><img src="https://images.weserv.nl/?url=github.com/eltonaguiar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltonaguiar" /></a>
+<a href="https://github.com/casarod5"><img src="https://images.weserv.nl/?url=github.com/casarod5.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@casarod5" /></a>
+<a href="https://github.com/alchemist-sourav"><img src="https://images.weserv.nl/?url=github.com/alchemist-sourav.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@alchemist-sourav" /></a>
+<a href="https://github.com/morahimian10-hue"><img src="https://images.weserv.nl/?url=github.com/morahimian10-hue.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@morahimian10-hue" /></a>
+<a href="https://github.com/mohdaffan01"><img src="https://images.weserv.nl/?url=github.com/mohdaffan01.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mohdaffan01" /></a>
 
 ## Disclaimer
 

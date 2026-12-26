@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "常に",
     "readyOnlyModels": "今すぐ使えるモデルだけを表示",
     "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。",
+    "providerModels": "プロバイダーごとにモデルを分けて表示",
+    "providerModelsHelp": "Open WebUI などモデル一覧を読み込むアプリに、groq:llama-3.3-70b のような名前も表示されます。選ぶとそのプロバイダーだけを使います。通常の名前も一覧に残ります。",
     "keepPartialAnswers": "途中までの回答を残す",
     "keepPartialAnswersHelp": "ストリーミング中のチャット応答でプロバイダーが失敗した場合、エラーではなくそれまでのテキストで応答を終えます。/v1/chat/completions のみ。",
     "updateNowSlow": "通常より時間がかかっています。完了するとページが再読み込みされます。"
@@ -1194,8 +1196,10 @@
     "activating": "アクティブ化中…",
     "keyHint": "キーは購入メールとチェックアウト後のページに記載されています。紛失しましたか？",
     "recoverKey": "Web サイトで復元する",
-    "upsellTitle": "年間 19 ドルでライブ配信を開始",
+    "upsellTitle": "FreeLLMAPI Premium: 年額 $19",
     "upsellDescription": "新しい無料モデルは、30 日後ではなく、存在した瞬間に提供されます。すべてのデバイスに 1 つのキー。いつでもキャンセルできます。ルーターは永久に無料のままです。",
+    "aheadLabel": "ライブフィードにあり、無料カタログにはまだない新しいモデル",
+    "ownKeys": "リクエストには引き続き、ご自身のプロバイダーキーとプロバイダーの無料枠が使われます。",
     "goPremium": "プレミアムに行く",
     "bundled": "バンドルされた",
     "planGeneric": "プレミアム"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "正常なキー: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

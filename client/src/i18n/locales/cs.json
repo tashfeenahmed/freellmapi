@@ -4,7 +4,7 @@
     "playground": "Hřiště",
     "keys": "Klíče",
     "analytics": "Analytika",
-    "premium": "Prémiové",
+    "premium": "Premium",
     "upgrade": "Upgrade",
     "settings": "Nastavení",
     "signOut": "Odhlásit se",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Zobrazovat jen modely, které teď mohou běžet",
     "readyOnlyModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí jen modely, které právě teď mohou přijmout požadavek. Model se znovu zobrazí, jakmile to bude možné. Aplikace si stále může vyžádat celý seznam.",
+    "providerModels": "Zobrazovat modely každého poskytovatele zvlášť",
+    "providerModelsHelp": "Aplikace, které načítají seznam modelů, například Open WebUI, uvidí i názvy jako groq:llama-3.3-70b. Vyberte takový název, chcete-li používat jen tohoto poskytovatele. Běžné názvy v seznamu zůstanou.",
     "keepPartialAnswers": "Ponechat částečné odpovědi",
     "keepPartialAnswersHelp": "Když poskytovatel selže během streamované odpovědi chatu, skončí dosavadním textem místo chyby. Jen pro /v1/chat/completions.",
     "updateNowSlow": "Trvá to déle než obvykle. Stránka se po dokončení znovu načte."
@@ -1163,7 +1165,7 @@
     "removeMember": "Odebrat"
   },
   "premium": {
-    "title": "Prémiové",
+    "title": "Premium",
     "description": "Katalog živých modelů, na každém zařízení.",
     "loading": "Načítám...",
     "checkForUpdates": "Sledujte aktualizace",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Bezplatná úroveň: katalog se obnovuje z měsíčního snapshotu, který se automaticky kontroluje dvakrát denně. Premium to přepíná na živý přenos, který se aktualizuje každé 2-3 dny.",
     "lastSyncProblem": "Problém s poslední synchronizací: {error}",
     "license": "Licence",
-    "planAnnual": "Prémiový ročenec",
-    "planLifetime": "Životnost pojistného",
+    "planAnnual": "Premium, roční",
+    "planLifetime": "Premium, doživotní",
     "expired": "Expirace",
     "inactive": "Neaktivní",
     "lifetimeNote": "Doživotní licence: nikdy nevyprší.",
@@ -1194,11 +1196,13 @@
     "activating": "Aktivuji...",
     "keyHint": "Klíč je v e-mailu k nákupu a na stránce po dokončení objednávky. Ztratil jsi to?",
     "recoverKey": "Obnovte ho na webu",
-    "upsellTitle": "Jděte živě za 19 dolarů ročně",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ ročně",
     "upsellDescription": "Nové bezplatné modely hned, jak vzniknou, místo 30 dní poté. Jeden klíč, každé zařízení. Zrušit kdykoliv; Router zůstává navždy volný.",
+    "aheadLabel": "Nové modely v živém kanálu, které ještě nejsou v bezplatném katalogu",
+    "ownKeys": "Požadavky stále používají vaše vlastní klíče poskytovatelů a jejich bezplatné limity.",
     "goPremium": "Go Premium",
     "bundled": "Svazek",
-    "planGeneric": "Prémiové"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Funkční klíče: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

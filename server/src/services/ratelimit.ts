@@ -902,6 +902,9 @@ const DEFAULT_PROVIDER_DAILY_REQUEST_CAPS: Record<string, number> = {
   // leaves the same margin as ModelScope for cooldown probes and drift from
   // Requesty's own daily reset.
   requesty: 180,
+  // NagaAI: every :free model, chat and speech, shares 100 requests/day per
+  // account. 90 leaves the same kind of margin.
+  nagaai: 90,
 };
 
 const DEFAULT_PROVIDER_DAILY_TOKEN_CAPS: Record<string, number> = {
@@ -922,6 +925,11 @@ const DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS: Record<string, number> = {
   // APINex Free: 5 requests/minute per key shared across every model
   // (apinex.bond/api/public/rate-limits `rpmFree`), not 5 per model.
   apinex: 5,
+  // Gonka Broker: `settings.maxRpm` from /test-auth on a free key (2026-12-25),
+  // shared by chat and embeddings.
+  gonkabroker: 6,
+  // NagaAI: every :free model shares 10 requests/minute per account.
+  nagaai: 10,
 };
 
 function readKeyDailyCap(keyId: number, column: 'daily_request_cap' | 'daily_token_cap'): number | null | undefined {
@@ -2030,6 +2038,41 @@ export function getPausedKeysSummary(
       allReturnSameMinute,
     };
   }) ?? { pausedKeyCount: 0, soonestResumeAtMs: null, allReturnSameMinute: true };
+}
+
+/** One model on one key: the unit a cooldown applies to. */
+export interface PausedRoute {
+  platform: string;
+  modelId: string;
+  keyId: number;
+}
+
+/**
+ * The same summary as getPausedKeysSummary, for the routes ONE request could
+ * have used. The global count includes keys that cannot serve the request (a
+ * text-only provider on an image request), and their return time told the client
+ * to retry long before anything useful was back (#2653). Routes that are not on
+ * a cooldown, or are benched for a website check-in, are ignored.
+ */
+export function summarizePausedRoutes(routes: readonly PausedRoute[], now = Date.now()): PausedKeysSummary {
+  const soonestByKey = new Map<number, number>();
+  for (const { platform, modelId, keyId } of routes) {
+    const expiry = persistedCooldownExpiry(platform, modelId, keyId)
+      ?? cooldowns.get(`${platform}:${modelId}:${keyId}:cooldown`);
+    if (!expiry || expiry <= now) continue;
+    const known = soonestByKey.get(keyId);
+    if (known !== undefined && known <= expiry) continue;
+    if (getCooldownSource(platform, modelId, keyId) === 'checkin') continue;
+    soonestByKey.set(keyId, expiry);
+  }
+  const returns = [...soonestByKey.values()];
+  const soonest = returns.length > 0 ? Math.min(...returns) : null;
+  return {
+    pausedKeyCount: returns.length,
+    soonestResumeAtMs: soonest,
+    allReturnSameMinute: soonest === null
+      || Math.floor(soonest / 60_000) === Math.floor(Math.max(...returns) / 60_000),
+  };
 }
 
 export function getRateLimitStatus(

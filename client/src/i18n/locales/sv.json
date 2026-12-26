@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Visa bara modeller som kan köras nu",
     "readyOnlyModelsHelp": "Appar som hämtar modellistan, till exempel Open WebUI, ser bara modeller som kan ta emot en förfrågan just nu. En modell visas igen så snart den kan. En app kan fortfarande be om hela listan.",
+    "providerModels": "Lista varje leverantörs modeller separat",
+    "providerModelsHelp": "Appar som laddar modellistan, till exempel Open WebUI, ser också namn som groq:llama-3.3-70b. Välj ett för att bara använda den leverantören. De vanliga namnen finns kvar i listan.",
     "keepPartialAnswers": "Behåll delvisa svar",
     "keepPartialAnswersHelp": "Om en leverantör slutar fungera under ett strömmat chattsvar avslutas det med texten hittills i stället för ett fel. Bara för /v1/chat/completions.",
     "updateNowSlow": "Det tar längre tid än vanligt. Sidan laddas om när det är klart."
@@ -1194,8 +1196,10 @@
     "activating": "Aktiverar...",
     "keyHint": "Din nyckel finns i din köpmejl och på sidan efter utcheckningen. Tappade du bort det?",
     "recoverKey": "Återställ den på webbplatsen",
-    "upsellTitle": "Gå live för 19 dollar om året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ per år",
     "upsellDescription": "Nya gratismodeller så fort de finns, istället för 30 dagar senare. En nyckel, varje enhet. Avboka när som helst; Routern är gratis för alltid.",
+    "aheadLabel": "Nya modeller i live-feeden som ännu inte finns i gratiskatalogen",
+    "ownKeys": "Förfrågningar använder fortfarande dina egna leverantörsnycklar och leverantörernas gratisgränser.",
     "goPremium": "Välj Premium",
     "bundled": "buntat",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Fungerande nycklar: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

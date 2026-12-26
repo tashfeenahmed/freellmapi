@@ -3,6 +3,7 @@ import { nyckelCredentials } from '../providers/cloudinary-nyckel.js';
 import { reserveMonthlyCalls } from './specialist-allowance.js';
 import { getDb } from '../db/index.js';
 import { endpoints, megaRankId, parseMegaRanks } from '../providers/daily-gateways.js';
+import { PineconeError, pineconeRerank } from '../providers/pinecone.js';
 import { isToolcallDecision } from '../lib/specialist-ids.js';
 import { BEATAPI_BASE_URL } from '../providers/beatapi.js';
 import { APINEX_BASE_URL } from '../providers/apinex.js';
@@ -424,6 +425,24 @@ const ADAPTERS: Record<string, Adapter> = {
     const ranks=parseMegaRanks(result,choices.length);
     if(!ranks) throw new DecisionError('Invalid MegaNova ranking',502);
     return {answers:{[id]:{type:'choice',choice:choices[ranks[0]!.index]![0]}},usage:{input_tokens:0,output_tokens:0}};
+  },
+  // A reranker picks the choice closest to the text. Explicit only, like the
+  // MegaNova one: 500 free requests a month are too few for automatic routing.
+  pinecone: async (cred, model, body, signal) => {
+    const entries = Object.entries(body.questions);
+    if (typeof body.state !== 'string' || entries.length !== 1) throw new DecisionError('This reranker takes one text relevance choice', 400);
+    const [id, q] = entries[0]!;
+    if (q.type !== 'choice' || !q.criteria || Array.isArray(q.criteria) || typeof q.criteria !== 'object') throw new DecisionError('Named text choices required', 400);
+    const choices = Object.entries(q.criteria);
+    if (!choices.length || choices.some(([, v]) => v != null && typeof v !== 'string')) throw new DecisionError('Text choices required', 400);
+    try {
+      const ranks = await pineconeRerank(cred.key, model, [q.instructions, body.state].filter(Boolean).join('\n'),
+        choices.map(([k, v]) => v ? k + ': ' + v : k), 1, signal);
+      return { answers: { [id]: { type: 'choice', choice: choices[ranks[0]!.index]![0] } }, usage: { input_tokens: 0, output_tokens: 0 } };
+    } catch (err) {
+      if (err instanceof PineconeError) throw new DecisionError(err.message, err.status, undefined, err.retryAfterMs);
+      throw err;
+    }
   },
   kilo: toolcallAdapter('kilo'),
   nutrient: async (cred, modelId, body, signal) => {
@@ -958,7 +977,7 @@ function hasUsableKey(platform: string): boolean {
  *  any key of platform 'custom', so it checks that key specifically. */
 export function decisionsAvailable(): boolean {
   return allDecisionRows().some(r => {
-    if (r.enabled !== 1 || r.platform === 'nyckel' || r.platform === 'apiverve' || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
+    if (r.enabled !== 1 || r.platform === 'nyckel' || r.platform === 'apiverve' || r.platform === 'pinecone' || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
     if (r.platform === 'custom') {
       if (r.key_id == null) return false;
       return !!getDb()
@@ -1060,7 +1079,7 @@ function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<st
     if (!pinned) throw new DecisionError('Decision model is unavailable or turned off', 400);
     return [pinned];
   }
-  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'nyckel' && r.platform !== 'apiverve' && r.platform !== 'meganova' && !skipPlatforms?.has(r.platform));
+  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'nyckel' && r.platform !== 'apiverve' && r.platform !== 'meganova' && r.platform !== 'pinecone' && !skipPlatforms?.has(r.platform));
   const pinned = enabled.filter(r => r.model_id === model);
   if (pinned.length === 0) {
     const known = allDecisionRows().some(r => r.model_id === model);

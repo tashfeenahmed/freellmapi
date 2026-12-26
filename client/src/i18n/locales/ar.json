@@ -4,7 +4,7 @@
     "playground": "ملعب",
     "keys": "مفاتيح",
     "analytics": "التحليلات",
-    "premium": "قسط",
+    "premium": "Premium",
     "upgrade": "ترقية",
     "settings": "الإعدادات",
     "signOut": "تسجيل الخروج",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
     "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة.",
+    "providerModels": "عرض نماذج كل مزود على حدة",
+    "providerModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى أيضًا أسماء مثل groq:llama-3.3-70b. اختر أحدها لاستخدام ذلك المزود فقط. تبقى الأسماء العادية في القائمة.",
     "keepPartialAnswers": "الاحتفاظ بالإجابات الجزئية",
     "keepPartialAnswersHelp": "إذا فشل مزوّد أثناء رد محادثة متدفق، ينتهي الرد بالنص الذي وصل حتى الآن بدلًا من خطأ. فقط لـ /v1/chat/completions.",
     "updateNowSlow": "يستغرق وقتًا أطول من المعتاد. ستُعاد تحميل الصفحة عند الانتهاء."
@@ -1163,7 +1165,7 @@
     "removeMember": "إزالة"
   },
   "premium": {
-    "title": "قسط",
+    "title": "Premium",
     "description": "كتالوج النماذج الحية، على كل جهاز.",
     "loading": "جارٍ التحميل…",
     "checkForUpdates": "التحقق من وجود تحديثات",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "الطبقة المجانية: يتم تحديث الكتالوج من خلال لقطة شهرية، ويتم فحصه تلقائيًا مرتين يوميًا. يقوم Premium بتحويل هذا إلى البث المباشر، الذي يتم تحديثه كل 2-3 أيام.",
     "lastSyncProblem": "مشكلة المزامنة الأخيرة: {error}",
     "license": "الترخيص",
-    "planAnnual": "قسط سنوي",
-    "planLifetime": "قسط مدى الحياة",
+    "planAnnual": "Premium سنوي",
+    "planLifetime": "Premium مدى الحياة",
     "expired": "انتهت صلاحيتها",
     "inactive": "غير نشط",
     "lifetimeNote": "ترخيص مدى الحياة: لا تنتهي صلاحيته أبدًا.",
@@ -1194,11 +1196,13 @@
     "activating": "جارٍ التنشيط…",
     "keyHint": "مفتاحك موجود في البريد الإلكتروني الخاص بالشراء وفي صفحة ما بعد الخروج. فقدت ذلك؟",
     "recoverKey": "استعادتها على الموقع",
-    "upsellTitle": "ابدأ البث المباشر مقابل 19 دولارًا سنويًا",
+    "upsellTitle": "FreeLLMAPI Premium: 19 دولارًا في السنة",
     "upsellDescription": "نماذج مجانية جديدة فور وجودها، بدلاً من مرور 30 يومًا. مفتاح واحد لكل جهاز. إلغاء في أي وقت؛ يبقى جهاز التوجيه مجانيًا إلى الأبد.",
+    "aheadLabel": "نماذج جديدة في التغذية الحية وليست بعد في الكتالوج المجاني",
+    "ownKeys": "تظل الطلبات تستخدم مفاتيح المزوّدين الخاصة بك وحدود المزوّدين المجانية.",
     "goPremium": "اذهب إلى الإصدار المميز",
     "bundled": "المجمعة",
-    "planGeneric": "قسط"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "المفاتيح السليمة: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
     "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan.",
+    "providerModels": "Näytä kunkin palveluntarjoajan mallit erikseen",
+    "providerModelsHelp": "Malliluettelon lataavat sovellukset, kuten Open WebUI, näkevät myös nimet kuten groq:llama-3.3-70b. Valitse sellainen, jos haluat käyttää vain kyseistä palveluntarjoajaa. Tavalliset nimet pysyvät luettelossa.",
     "keepPartialAnswers": "Säilytä osittaiset vastaukset",
     "keepPartialAnswersHelp": "Jos palveluntarjoaja epäonnistuu suoratoistetun chat-vastauksen aikana, vastaus päättyy tähänastiseen tekstiin virheen sijaan. Vain /v1/chat/completions.",
     "updateNowSlow": "Tämä kestää tavallista kauemmin. Sivu latautuu uudelleen, kun valmista."
@@ -1194,8 +1196,10 @@
     "activating": "Aktivoidaan...",
     "keyHint": "Avaimesi löytyy ostosähköpostistasi ja jälkikassasivulta. Kadotitko sen?",
     "recoverKey": "Palauta se verkkosivuilta",
-    "upsellTitle": "Mene elämään 19 dollarilla vuodessa",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ vuodessa",
     "upsellDescription": "Uusia ilmaisia malleja heti kun ne ovat olemassa, eivätkä 30 päivän päästä. Yksi avain, jokainen laite. Peruuta milloin tahansa; Reititin pysyy vapaana ikuisesti.",
+    "aheadLabel": "Uudet mallit live-syötteessä, eivät vielä ilmaisessa luettelossa",
+    "ownKeys": "Pyynnöt käyttävät edelleen omia palveluntarjoaja-avaimiasi ja palveluntarjoajien ilmaisia rajoja.",
     "goPremium": "Go Premium",
     "bundled": "niputettu",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Toimivat avaimet: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

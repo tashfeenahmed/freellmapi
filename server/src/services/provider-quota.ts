@@ -118,15 +118,15 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
   if (platform === 'voidai') return 'voidai::daily-credits';
-  if (platform === 'meganova' || platform === 'munito') return platform + '::' + (normalizedModelId || 'unknown');
+  if (platform === 'meganova' || platform === 'munito' || platform === 'pinecone') return platform + '::' + (normalizedModelId || 'unknown');
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';
   // onomeo: one 30-calls/5-hour account allowance across every free model,
   // so one pool (issue #1460).
   if (platform === 'onomeo') return 'onomeo::five-hour-free';
-  // IteraCompute: one 30M-token monthly account allowance across every free
-  // model (input + output combined), so one pool (issue #1649).
+  // IteraCompute: accounts that keep a monthly allowance share it across
+  // models, so one pool (issue #1649).
   if (platform === 'iteracompute') return 'iteracompute::monthly-free';
   if (platform === 'plugsky') return 'plugsky::fair-use';
   if (platform === 'inferbase') return 'inferbase::managed-free';
@@ -185,8 +185,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   // shared across every free/basic model — so one pool, not one per model.
   if (platform === 'anyapi') return 'anyapi::free';
   if (platform === 'powertokens') return 'powertokens::account';
-  // cheapllm.shop counts its hourly free tier per account, across requests.
   if (platform === 'puter') return 'puter::account';
+  // cheapllm.shop limits parallel requests per account, not per key.
   if (platform === 'cheapllm') return 'cheapllm::account';
   // LLM.kiwi: one 20-requests/minute window per account across `auto` and `hrllm`.
   if (platform === 'llmkiwi') return 'llmkiwi::account';
@@ -194,6 +194,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   // metering since 2026-08, about 125 requests/day; the router caps it at 100,
   // DEFAULT_PROVIDER_DAILY_REQUEST_CAPS in ratelimit.ts).
   if (platform === 'modelscope') return 'modelscope::account';
+  if (platform === 'gonkabroker') return 'gonkabroker::monthly-free';
+  if (platform === 'nagaai') return 'nagaai::daily-free';
   return normalizedModelId ? `${platform}::${normalizedModelId}` : `${platform}::account`;
 }
 
@@ -210,7 +212,7 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'speka' || platform === 'roboflow') return true;
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
-  if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall'].includes(platform)) return true;
+  if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'gonkabroker', 'nagaai'].includes(platform)) return true;
   return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'aihorde'].includes(platform);
 }
 
@@ -497,6 +499,17 @@ export function recordQuotaObservationsFromResponse(
 /** Confidence floor for letting an observation steer routing. Keeps headers,
  *  quota APIs and 429 bodies in; leaves local estimates and probes out. */
 const HEADROOM_MIN_CONFIDENCE = 0.7;
+/** Confidence floor for letting an exhaustion reading (`remaining <= 0`)
+ *  demote a key to the back of the rotation (#2597). Error-body 429/402
+ *  observations carry confidence 0.55 and often omit `limit_value`: they
+ *  must never promote a key, but an unexpired zero is reliable evidence
+ *  that the key should be tried last. */
+const HEADROOM_EXHAUSTION_MIN_CONFIDENCE = 0.5;
+/** How long such a zero counts when the provider named no reset time. Many
+ *  providers send a bare 429/402 and no quota headers on success, so nothing
+ *  would ever overwrite the row and one old error would keep a recovered key
+ *  last for good. */
+const HEADROOM_EXHAUSTION_MAX_AGE = '-1 hour';
 /** Quota moves on the timescale of a rate-limit window, not a request, so a
  *  few seconds of staleness is invisible while the query count drops to ~one
  *  per platform per burst. Writes bust the entry outright (see below). */
@@ -531,26 +544,44 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
     SELECT key_id AS keyId,
            limit_value AS limitValue,
            remaining_value AS remainingValue,
+           confidence AS confidence,
            CASE WHEN reset_at IS NOT NULL AND julianday(reset_at) < julianday('now')
-                THEN 1 ELSE 0 END AS expired
+                THEN 1 ELSE 0 END AS expired,
+           CASE WHEN reset_at IS NULL AND julianday(observed_at) < julianday('now', ?)
+                THEN 1 ELSE 0 END AS stale
       FROM provider_quota_state
      WHERE platform = ?
-       AND confidence >= ?
-       AND limit_value IS NOT NULL
-       AND limit_value > 0
+       AND key_id > 0
        AND remaining_value IS NOT NULL
-  `).all(platform, HEADROOM_MIN_CONFIDENCE) as {
-    keyId: number; limitValue: number; remainingValue: number; expired: number;
+       AND (
+         (confidence >= ? AND limit_value IS NOT NULL AND limit_value > 0)
+         OR (confidence >= ? AND remaining_value <= 0)
+       )
+  `).all(HEADROOM_EXHAUSTION_MAX_AGE, platform, HEADROOM_MIN_CONFIDENCE, HEADROOM_EXHAUSTION_MIN_CONFIDENCE) as {
+    keyId: number; limitValue: number | null; remainingValue: number; confidence: number; expired: number; stale: number;
   }[];
 
   const map = new Map<number, number>();
   for (const row of rows) {
-    // A window that already reset is a full budget again. Same rule as
-    // the panel headroom view, without writes — this path must not take
-    // one just to answer a routing question.
-    const ratio = row.expired
-      ? 1
-      : Math.max(0, Math.min(1, row.remainingValue / row.limitValue));
+    const highConfidence =
+      row.confidence >= HEADROOM_MIN_CONFIDENCE &&
+      row.limitValue !== null &&
+      row.limitValue > 0;
+    // An error with no reset time only counts while it is recent.
+    if (!highConfidence && row.stale) continue;
+    let ratio: number;
+    if (row.expired) {
+      // Only high-confidence rows with a known limit replenish to full headroom
+      // once their reset window passes. Low-confidence or limit-less exhaustion
+      // rows (e.g. 429 error_body at confidence 0.55) return to unknown rather
+      // than promoting the key above healthy/unknown siblings (#2597).
+      if (!highConfidence) continue;
+      ratio = 1;
+    } else if (row.remainingValue <= 0) {
+      ratio = 0;
+    } else {
+      ratio = Math.max(0, Math.min(1, row.remainingValue / row.limitValue!));
+    }
     const prev = map.get(row.keyId);
     if (prev === undefined || ratio < prev) map.set(row.keyId, ratio);
   }

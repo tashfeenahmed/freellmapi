@@ -48,7 +48,7 @@ import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
-import { advertisedContextWindow, agentContextWindow, autoMaxContextWindow, buildModelListing, matchesCapabilityFilters, parseCapabilityFilters, readyNowFilter, wantsReadyOnlyListing, type CapabilityFilters, type NormalizedModel } from '../services/model-listing.js';
+import { advertisedContextWindow, agentContextWindow, autoMaxContextWindow, buildModelListing, buildProviderQualifiedModels, isModelsProviderQualifiedEnabled, matchesCapabilityFilters, parseCapabilityFilters, readyNowFilter, wantsReadyOnlyListing, type CapabilityFilters, type NormalizedModel } from '../services/model-listing.js';
 import { buildCodexCatalog } from '../services/codex-catalog.js';
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -379,6 +379,22 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
     });
     return;
   }
+  let providerQualified = isModelsProviderQualifiedEnabled();
+  if (req.query.provider_qualified !== undefined) {
+    const rawPq = String(req.query.provider_qualified).toLowerCase();
+    if (rawPq !== 'true' && rawPq !== 'false') {
+      res.status(400).json({
+        error: {
+          message: 'provider_qualified must be true or false',
+          type: 'invalid_request_error',
+          code: 'invalid_value',
+          param: 'provider_qualified',
+        },
+      });
+      return;
+    }
+    providerQualified = rawPq === 'true';
+  }
 
   res.json({
     object: 'list',
@@ -390,6 +406,7 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
       executionStatus: es,
       readyOnly: wantsReadyOnlyListing(req.query),
       capabilities: capabilities.filters,
+      providerQualified,
     }),
   });
 });
@@ -456,7 +473,7 @@ function maybeDecodeModelId(id: string): string | null {
  * retrieve and chat agree on every routable id (#2591).
  */
 function findCatalogEntryForRetrieve(id: string): Record<string, unknown> | undefined {
-  const entries = buildCatalogEntries();
+  const entries = buildCatalogEntries({ providerQualified: isModelsProviderQualifiedEnabled() });
   const decoded = maybeDecodeModelId(id);
   return lookupCatalogEntry(entries, id)
     ?? (decoded ? lookupCatalogEntry(entries, decoded) : undefined);
@@ -501,9 +518,15 @@ function buildCatalogEntries(filters: {
   executionStatus?: NormalizedModel['executionStatus'];
   readyOnly?: boolean;
   capabilities?: CapabilityFilters;
+  providerQualified?: boolean;
 } = {}): Array<Record<string, unknown>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
-  const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
+  const qualifiedPool = filters.providerQualified ? buildProviderQualifiedModels() : [];
+  const listedIdsBase = new Set(allListed.map(m => m.id));
+  const combinedBase = filters.providerQualified
+    ? [...allListed, ...qualifiedPool.filter(m => !listedIdsBase.has(m.id))]
+    : allListed;
+  const listed = filters.onlyAvailable ? combinedBase.filter(m => m.available === 1) : combinedBase;
   const readyNow = filters.readyOnly ? readyNowFilter() : null;
 
   // Named fallback chains (#960/#895): every user-defined profile is exposed
@@ -1234,6 +1257,8 @@ const ImageBody = z.object({
     z.string().min(1).max(16 * 1024 * 1024),
     z.array(z.string().min(1).max(16 * 1024 * 1024)).min(1).max(4),
   ]).optional(),
+  // Inpainting mask for a source image: one input in the same accepted forms.
+  mask: z.string().min(1).max(16 * 1024 * 1024).optional(),
   response_format: z.enum(['url', 'b64_json']).optional(),
 });
 
@@ -1257,8 +1282,8 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   const parsed = ImageBody.safeParse(req.body);
   if (!parsed.success) {
-    const message = parsed.error.issues.some(i => i.path[0] === 'image')
-      ? 'Invalid request: `image` must be a non-empty string or an array of 1 to 4 non-empty strings'
+    const message = parsed.error.issues.some(i => i.path[0] === 'image' || i.path[0] === 'mask')
+      ? 'Invalid request: `image` must be a non-empty string or an array of 1 to 4 non-empty strings, `mask` a single non-empty string'
       : 'Invalid request: `prompt` is required';
     res.status(400).json({ error: { message, type: 'invalid_request_error' } });
     return;
@@ -1270,6 +1295,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
     const result = await runImageGeneration(parsed.data.model, {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
       image: parsed.data.image === undefined ? undefined : [parsed.data.image].flat(),
+      mask: parsed.data.mask,
     }, clientAbort.signal, parsed.data.response_format ?? 'url');
     res.json({
       created: Math.floor(Date.now() / 1000),

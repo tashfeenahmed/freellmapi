@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Toujours",
     "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
     "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète.",
+    "providerModels": "Lister séparément les modèles de chaque fournisseur",
+    "providerModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, voient aussi des noms comme groq:llama-3.3-70b. Choisissez-en un pour utiliser uniquement ce fournisseur. Les noms habituels restent dans la liste.",
     "keepPartialAnswers": "Garder les réponses partielles",
     "keepPartialAnswersHelp": "Si un fournisseur échoue pendant une réponse de chat en streaming, elle se termine avec le texte déjà reçu, sans erreur. Uniquement pour /v1/chat/completions.",
     "updateNowSlow": "Cela prend plus de temps que d'habitude. La page se recharge une fois terminé."
@@ -1194,8 +1196,10 @@
     "activating": "Activation…",
     "keyHint": "Votre clé figure dans votre e-mail d'achat et sur la page de confirmation. Égarée ?",
     "recoverKey": "Récupérez-la sur le site web",
-    "upsellTitle": "Passez en direct pour 19 $ par an",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ par an",
     "upsellDescription": "De nouveaux modèles gratuits dès leur sortie, au lieu de 30 jours plus tard. Une seule clé, tous vos appareils. Annulable à tout moment ; le routeur reste gratuit pour toujours.",
+    "aheadLabel": "Nouveaux modèles dans le flux en direct, pas encore dans le catalogue gratuit",
+    "ownKeys": "Les requêtes utilisent toujours vos propres clés de fournisseur et les limites gratuites des fournisseurs.",
     "goPremium": "Passer à Premium",
     "bundled": "intégré",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Clés valides : {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

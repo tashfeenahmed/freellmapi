@@ -4,7 +4,7 @@
     "playground": "Ebe egwuregwu",
     "keys": "Igodo",
     "analytics": "Nchịkọta",
-    "premium": "adịchaghị",
+    "premium": "Premium",
     "upgrade": "Nweta nkwalite",
     "settings": "Ntọala",
     "signOut": "Wepụ",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Gosipụta naanị ụdị nwere ike ịrụ ọrụ ugbu a",
     "readyOnlyModelsHelp": "Ngwa ndị na-ebudata ndepụta ụdị, dịka Open WebUI, ga-ahụ naanị ụdị nwere ike ịnara arịrịọ ugbu a. Ụdị ga-apụta ọzọ ozugbo o nwere ike. Ngwa ka nwere ike ịrịọ ndepụta zuru ezu.",
+    "providerModels": "Depụta ụdị nke onye na-eweta ọ bụla iche iche",
+    "providerModelsHelp": "Ngwa na-ebudata ndepụta ụdị, dị ka Open WebUI, na-ahụkwa aha dị ka groq:llama-3.3-70b. Họrọ otu iji jiri naanị onye na-eweta ahụ. Aha nkịtị na-anọgide na ndepụta.",
     "keepPartialAnswers": "Debe azịza ezughị ezu",
     "keepPartialAnswersHelp": "Ọ bụrụ na onye na-enye ọrụ dara n'etiti azịza nkata a na-ezipụ, azịza ahụ ga-akwụsị na ederede ruru ugbu a kama njehie. Naanị maka /v1/chat/completions.",
     "updateNowSlow": "Ọ na-ewe oge karịa ka ọ na-adị. Peeji ga-ebugharị mgbe o mechara."
@@ -1163,7 +1165,7 @@
     "removeMember": "Wepụ"
   },
   "premium": {
-    "title": "adịchaghị",
+    "title": "Premium",
     "description": "Katalọgụ ụdị dị ndụ, na ngwaọrụ ọ bụla.",
     "loading": "Na-ebugo…",
     "checkForUpdates": "Lelee maka mmelite",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Ọkwa efu: katalọgụ ahụ na-enweta ume site na foto ọ bụla kwa ọnwa, a na-enyocha ya na-akpaghị aka ugboro abụọ n'ụbọchị. Premium na-atụgharị nke a na ndepụta dị ndụ, na-emelite kwa ụbọchị 2-3 ọ bụla.",
     "lastSyncProblem": "Nsogbu mmekọrịta ikpeazụ: {error}",
     "license": "Ikikere",
-    "planAnnual": "adịchaghị kwa afọ",
-    "planLifetime": "Oge ndụ adịchaghị",
+    "planAnnual": "Premium kwa afọ",
+    "planLifetime": "Premium ndụ niile",
     "expired": "Kubie ume",
     "inactive": "Arụghị ọrụ",
     "lifetimeNote": "Ikikere ndụ: anaghị agwụ agwụ.",
@@ -1194,11 +1196,13 @@
     "activating": "Na-arụ ọrụ…",
     "keyHint": "Igodo gị dị na email ịzụrụ ihe yana na ibe akwụkwọ ndenye ọpụpụ. Echefuola ya?",
     "recoverKey": "Naghachi ya na webụsaịtị",
-    "upsellTitle": "Gaa ndụ maka $19 kwa afọ",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kwa afọ",
     "upsellDescription": "Ụdị ọhụrụ efu oge ha dị, kama ụbọchị 30 ka e mesịrị. Otu igodo, ngwaọrụ ọ bụla. Kagbuo oge ọ bụla; rawụta na-anọ n'efu ruo mgbe ebighị ebi.",
+    "aheadLabel": "Ụdị ọhụrụ dị na ndepụta dị ndụ nke na-adịbeghị na katalọgụ efu",
+    "ownKeys": "Arịrịọ ka na-eji igodo ndị na-eweta nke gị na oke efu nke ndị na-eweta.",
     "goPremium": "Gaa Premium",
     "bundled": "jikọtara ọnụ",
-    "planGeneric": "adịchaghị"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Igodo na-arụ ọrụ: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

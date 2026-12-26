@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Senaraikan hanya model yang boleh berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, hanya melihat model yang boleh menerima permintaan sekarang. Model akan muncul semula sebaik sahaja boleh. Aplikasi masih boleh meminta senarai penuh.",
+    "providerModels": "Senaraikan model setiap penyedia secara berasingan",
+    "providerModelsHelp": "Aplikasi yang memuatkan senarai model, seperti Open WebUI, juga melihat nama seperti groq:llama-3.3-70b. Pilih satu untuk menggunakan penyedia itu sahaja. Nama biasa kekal dalam senarai.",
     "keepPartialAnswers": "Simpan jawapan separa",
     "keepPartialAnswersHelp": "Jika penyedia gagal semasa balasan sembang distrim, balasan tamat dengan teks setakat ini, bukan ralat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Mengambil masa lebih lama daripada biasa. Halaman dimuat semula apabila selesai."
@@ -1194,8 +1196,10 @@
     "activating": "Mengaktifkan...",
     "keyHint": "Kunci anda ada dalam emel pembelian dan di halaman selepas pembayaran. Hilang?",
     "recoverKey": "Pulihkan di laman web",
-    "upsellTitle": "Siaran langsung dengan harga $19 setahun",
+    "upsellTitle": "FreeLLMAPI Premium: $19 setahun",
     "upsellDescription": "Model percuma baru sebaik sahaja ia wujud, bukannya 30 hari kemudian. Satu kunci, setiap peranti. Batalkan bila-bila masa; Router kekal kosong selama-lamanya.",
+    "aheadLabel": "Model baharu dalam suapan langsung yang belum ada dalam katalog percuma",
+    "ownKeys": "Permintaan masih menggunakan kunci pembekal anda sendiri dan had percuma pembekal.",
     "goPremium": "Pilih Premium",
     "bundled": "dibundel",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Kunci sihat: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

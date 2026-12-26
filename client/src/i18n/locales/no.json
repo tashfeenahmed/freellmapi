@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis bare modeller som kan kjøre nå",
     "readyOnlyModelsHelp": "Apper som henter modellisten, for eksempel Open WebUI, ser bare modeller som kan ta imot en forespørsel akkurat nå. En modell vises igjen så snart den kan. En app kan fortsatt be om hele listen.",
+    "providerModels": "Vis modellene til hver leverandør separat",
+    "providerModelsHelp": "Apper som laster modellisten, for eksempel Open WebUI, ser også navn som groq:llama-3.3-70b. Velg et slikt navn for å bruke bare den leverandøren. De vanlige navnene blir værende i listen.",
     "keepPartialAnswers": "Behold delvise svar",
     "keepPartialAnswersHelp": "Hvis en leverandør feiler under et strømmet chattesvar, slutter det med teksten så langt i stedet for en feil. Bare for /v1/chat/completions.",
     "updateNowSlow": "Det tar lengre tid enn vanlig. Siden lastes inn på nytt når det er ferdig."
@@ -1194,8 +1196,10 @@
     "activating": "Aktiverer...",
     "keyHint": "Nøkkelen din er i kjøps-e-posten og på siden etter utsjekk. Mistet den?",
     "recoverKey": "Hent det tilbake på nettsiden",
-    "upsellTitle": "Gå live for 19 dollar i året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ i året",
     "upsellDescription": "Nye gratis modeller i det øyeblikket de finnes, i stedet for 30 dager senere. Én nøkkel, hver enhet. Avbestill når som helst; Ruteren er gratis for alltid.",
+    "aheadLabel": "Nye modeller i live-feeden som ennå ikke er i gratiskatalogen",
+    "ownKeys": "Forespørsler bruker fortsatt dine egne leverandørnøkler og leverandørenes gratisgrenser.",
     "goPremium": "Velg Premium",
     "bundled": "Bundled",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Fungerende nøkler: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

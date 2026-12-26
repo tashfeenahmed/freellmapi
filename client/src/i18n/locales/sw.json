@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Onyesha tu miundo inayoweza kufanya kazi sasa",
     "readyOnlyModelsHelp": "Programu zinazopakia orodha ya miundo, kama Open WebUI, zitaona tu miundo inayoweza kupokea ombi sasa hivi. Muundo utaonekana tena mara tu utakapoweza. Programu bado inaweza kuomba orodha kamili.",
+    "providerModels": "Orodhesha modeli za kila mtoa huduma kivyake",
+    "providerModelsHelp": "Programu zinazopakia orodha ya modeli, kama Open WebUI, pia huona majina kama groq:llama-3.3-70b. Chagua moja ili kutumia mtoa huduma huyo pekee. Majina ya kawaida hubaki kwenye orodha.",
     "keepPartialAnswers": "Hifadhi majibu nusu",
     "keepPartialAnswersHelp": "Mtoa huduma akishindwa wakati jibu la gumzo linatiririshwa, jibu linaishia kwa maandishi yaliyofika badala ya hitilafu. Kwa /v1/chat/completions pekee.",
     "updateNowSlow": "Inachukua muda zaidi kuliko kawaida. Ukurasa utapakia upya ikikamilika."
@@ -1194,8 +1196,10 @@
     "activating": "Inawasha...",
     "keyHint": "Ufunguo wako upo kwenye barua pepe yako ya ununuzi na kwenye ukurasa wa baada ya kulipa. Umeipoteza?",
     "recoverKey": "Rejesha kwenye tovuti",
-    "upsellTitle": "Nenda moja kwa moja kwa $19 kwa mwaka",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kwa mwaka",
     "upsellDescription": "Aina mpya zisizolipishwa zinapokuwepo, badala ya siku 30 baadaye. Kitufe kimoja, kila kifaa. Ghairi wakati wowote; router inakaa bure milele.",
+    "aheadLabel": "Modeli mpya kwenye mlisho wa moja kwa moja ambazo bado hazipo kwenye katalogi ya bure",
+    "ownKeys": "Maombi bado yanatumia funguo zako mwenyewe za watoa huduma na vikomo vyao vya bure.",
     "goPremium": "Nenda kwenye Premium",
     "bundled": "vifurushi",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Funguo nzima: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

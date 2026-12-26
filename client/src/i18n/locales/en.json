@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
     "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "providerModels": "List models per provider",
+    "providerModelsHelp": "Apps that load the model list, such as Open WebUI, also see names like groq:llama-3.3-70b. Choose one to use only that provider. The normal names stay in the list.",
     "keepPartialAnswers": "Keep partial answers",
     "keepPartialAnswersHelp": "If a provider fails during a streamed chat reply, end it with the text so far, not an error. Only for /v1/chat/completions.",
     "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
@@ -1255,8 +1257,10 @@
     "activating": "Activating…",
     "keyHint": "Your key is in your purchase email and on the post-checkout page. Lost it?",
     "recoverKey": "Recover it on the website",
-    "upsellTitle": "Go live for $19 a year",
+    "upsellTitle": "FreeLLMAPI Premium: $19 a year",
     "upsellDescription": "New free models the moment they exist, instead of 30 days later. One key, every device. Cancel anytime; the router stays free forever.",
+    "aheadLabel": "New models in the live feed, not in the free catalog yet",
+    "ownKeys": "Requests still use your own provider keys and the providers' free limits.",
     "goPremium": "Go Premium",
     "bundled": "bundled",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Healthy keys: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

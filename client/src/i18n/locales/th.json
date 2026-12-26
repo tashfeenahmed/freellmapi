@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "แสดงเฉพาะโมเดลที่ใช้งานได้ตอนนี้",
     "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม",
+    "providerModels": "แสดงโมเดลของผู้ให้บริการแต่ละรายแยกกัน",
+    "providerModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นชื่ออย่าง groq:llama-3.3-70b ด้วย เลือกชื่อนั้นเพื่อใช้เฉพาะผู้ให้บริการรายนั้น ชื่อปกติยังอยู่ในรายการ",
     "keepPartialAnswers": "เก็บคำตอบบางส่วนไว้",
     "keepPartialAnswersHelp": "หากผู้ให้บริการล้มเหลวระหว่างการสตรีมคำตอบแชต คำตอบจะจบด้วยข้อความที่ได้รับแล้วแทนข้อผิดพลาด ใช้กับ /v1/chat/completions เท่านั้น",
     "updateNowSlow": "ใช้เวลานานกว่าปกติ หน้าจะโหลดใหม่เมื่อเสร็จ"
@@ -1194,8 +1196,10 @@
     "activating": "กำลังเปิดใช้งาน...",
     "keyHint": "รหัสของคุณอยู่ในอีเมลการซื้อและในหน้าชำระเงินหลังการชำระเงิน ลืมมันไปเหรอ?",
     "recoverKey": "กู้คืนได้บนเว็บไซต์",
-    "upsellTitle": "ถ่ายทอดสดในราคา $19 ต่อปี",
+    "upsellTitle": "FreeLLMAPI Premium: $19 ต่อปี",
     "upsellDescription": "รุ่นฟรีใหม่ทันทีที่มีอยู่ แทนที่จะเป็น 30 วันต่อมา กุญแจดอกเดียวทุกอุปกรณ์ ยกเลิกได้ตลอดเวลา เราเตอร์จะใช้งานได้ฟรีตลอดไป",
+    "aheadLabel": "โมเดลใหม่ในฟีดสดที่ยังไม่มีในแค็ตตาล็อกฟรี",
+    "ownKeys": "คำขอยังคงใช้คีย์ผู้ให้บริการของคุณเองและโควตาฟรีของผู้ให้บริการ",
     "goPremium": "ไปแบบพรีเมียม",
     "bundled": "รวมกลุ่ม",
     "planGeneric": "พรีเมี่ยม"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "คีย์ที่ใช้งานได้: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

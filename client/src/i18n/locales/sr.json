@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Prikaži samo modele koji sada mogu da rade",
     "readyOnlyModelsHelp": "Aplikacije koje učitavaju listu modela, poput Open WebUI-ja, vide samo modele koji upravo sada mogu da prime zahtev. Model se ponovo prikazuje čim bude mogao. Aplikacija i dalje može da zatraži celu listu.",
+    "providerModels": "Прикажи моделе сваког провајдера засебно",
+    "providerModelsHelp": "Апликације које учитавају листу модела, на пример Open WebUI, виде и називе као што је groq:llama-3.3-70b. Изаберите такав назив да бисте користили само тог провајдера. Уобичајени називи остају на листи.",
     "keepPartialAnswers": "Задржи делимичне одговоре",
     "keepPartialAnswersHelp": "Ако провајдер откаже током стримованог одговора у чету, одговор се завршава досадашњим текстом уместо грешком. Само за /v1/chat/completions.",
     "updateNowSlow": "Траје дуже него обично. Страница се поново учитава када се заврши."
@@ -1194,8 +1196,10 @@
     "activating": "Активирање…",
     "keyHint": "Ваш кључ се налази у е-поруци за куповину и на страници за одјаву. Лост ит?",
     "recoverKey": "Опоравите га на веб локацији",
-    "upsellTitle": "Иди уживо за 19 долара годишње",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ годишње",
     "upsellDescription": "Нови бесплатни модели оног тренутка када постоје, уместо 30 дана касније. Један кључ, сваки уређај. Откажите било када; рутер остаје бесплатан заувек.",
+    "aheadLabel": "Нови модели у живом фиду који још нису у бесплатном каталогу",
+    "ownKeys": "Захтеви и даље користе ваше сопствене кључеве провајдера и њихова бесплатна ограничења.",
     "goPremium": "Иди Премиум",
     "bundled": "у пакету",
     "planGeneric": "Премиум"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Исправни кључеви: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

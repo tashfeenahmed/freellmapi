@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "始終",
     "readyOnlyModels": "只列出目前可用的模型",
     "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。",
+    "providerModels": "分別列出每個供應商的模型",
+    "providerModelsHelp": "載入模型清單的應用程式（如 Open WebUI）還會看到 groq:llama-3.3-70b 這樣的名稱。選擇它就只使用該供應商。一般名稱仍保留在清單中。",
     "keepPartialAnswers": "保留部分回答",
     "keepPartialAnswersHelp": "串流聊天回覆中途供應商出錯時，以已收到的文字結束回覆，而不是報錯。僅適用於 /v1/chat/completions。",
     "updateNowSlow": "耗時比平常久。完成後頁面會重新載入。"
@@ -1194,8 +1196,10 @@
     "activating": "啟用中...",
     "keyHint": "您的金鑰可在購買郵件與結帳後頁面找到。遺失了？",
     "recoverKey": "在官方網站找回",
-    "upsellTitle": "升級為每年 19 美元的即時版",
+    "upsellTitle": "FreeLLMAPI Premium: 每年 $19",
     "upsellDescription": "新免費模型上線即用，無需等待 30 天。一個金鑰，所有裝置。隨時取消，路由器永久免費。",
+    "aheadLabel": "即時來源中已有、免費目錄中尚無的新模型",
+    "ownKeys": "請求仍使用您自己的供應商金鑰和供應商的免費額度。",
     "goPremium": "升級到高級版",
     "bundled": "內含",
     "planGeneric": "高級版"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "正常金鑰：{healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

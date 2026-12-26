@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Her zaman",
     "readyOnlyModels": "Yalnızca şu an çalışabilen modelleri listele",
     "readyOnlyModelsHelp": "Model listesini yükleyen uygulamalar, örneğin Open WebUI, yalnızca şu anda istek alabilen modelleri görür. Bir model, mümkün olur olmaz yeniden görünür. Uygulama yine de tam listeyi isteyebilir.",
+    "providerModels": "Her sağlayıcının modellerini ayrı listele",
+    "providerModelsHelp": "Open WebUI gibi model listesini yükleyen uygulamalar groq:llama-3.3-70b gibi adları da görür. Yalnızca o sağlayıcıyı kullanmak için birini seçin. Normal adlar listede kalır.",
     "keepPartialAnswers": "Yarım yanıtları koru",
     "keepPartialAnswersHelp": "Bir sağlayıcı akışlı bir sohbet yanıtı sırasında başarısız olursa, yanıt hata yerine o ana kadarki metinle biter. Yalnızca /v1/chat/completions için.",
     "updateNowSlow": "Her zamankinden uzun sürüyor. Bitince sayfa yeniden yüklenir."
@@ -1194,8 +1196,10 @@
     "activating": "Etkinleştiriliyor…",
     "keyHint": "Anahtarınız satın alma e-postanızda ve ödeme sonrası sayfasındadır. Kaybettiniz mi?",
     "recoverKey": "Web sitesinde kurtarın",
-    "upsellTitle": "Yılda 19 $ ile canlı kataloğa geçin",
+    "upsellTitle": "FreeLLMAPI Premium: yılda 19 $",
     "upsellDescription": "Yeni ücretsiz modeller, 30 gün sonra değil, ortaya çıktıkları anda. Her cihazda tek anahtar. İstediğiniz zaman iptal edin; yönlendirici sonsuza kadar ücretsiz kalır.",
+    "aheadLabel": "Canlı katalogda olan, ücretsiz katalogda henüz olmayan yeni modeller",
+    "ownKeys": "İstekler yine kendi sağlayıcı anahtarlarınızı ve sağlayıcıların ücretsiz limitlerini kullanır.",
     "goPremium": "Premium'a Geçin",
     "bundled": "paketle birlikte",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "Arama başına {count} kredi",
     "default": "Varsayılan",
     "makeDefault": "Varsayılan yap",
+    "healthyKeys": "Sağlıklı anahtarlar: {healthy}/{total}",
     "premiumBadge": "Premium · ücretsiz: {date}",
     "thisMonth": "Bu ay {count}",
     "featureNews": "haberler",

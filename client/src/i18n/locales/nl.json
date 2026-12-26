@@ -4,7 +4,7 @@
     "playground": "Speeltuin",
     "keys": "Sleutels",
     "analytics": "Analytics",
-    "premium": "Premie",
+    "premium": "Premium",
     "upgrade": "Upgrade",
     "settings": "Instellingen",
     "signOut": "Uitloggen",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Alleen modellen tonen die nu kunnen draaien",
     "readyOnlyModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien alleen modellen die nu een verzoek kunnen aannemen. Een model verschijnt weer zodra het kan. Een app kan nog steeds de volledige lijst opvragen.",
+    "providerModels": "Modellen van elke provider apart tonen",
+    "providerModelsHelp": "Apps die de modellenlijst laden, zoals Open WebUI, zien ook namen als groq:llama-3.3-70b. Kies er een om alleen die provider te gebruiken. De gewone namen blijven in de lijst.",
     "keepPartialAnswers": "Gedeeltelijke antwoorden bewaren",
     "keepPartialAnswersHelp": "Als een provider uitvalt tijdens een gestreamd chatantwoord, eindigt het met de tekst tot dan toe in plaats van een fout. Alleen voor /v1/chat/completions.",
     "updateNowSlow": "Duurt langer dan normaal. De pagina herlaadt zodra het klaar is."
@@ -1163,7 +1165,7 @@
     "removeMember": "Verwijderen"
   },
   "premium": {
-    "title": "Premie",
+    "title": "Premium",
     "description": "De live modelcatalogus, op elk apparaat.",
     "loading": "Laden...",
     "checkForUpdates": "Controleer op updates",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Gratis niveau: de catalogus wordt vernieuwd vanaf een maandelijkse snapshot, automatisch twee keer per dag gecontroleerd. Premium schakelt dit over naar de live feed, die elke 2-3 dagen wordt bijgewerkt.",
     "lastSyncProblem": "Laatste synchronisatieprobleem: {error}",
     "license": "Licentie",
-    "planAnnual": "Premium Jaarlijks",
-    "planLifetime": "Premium Levenslange Waarde",
+    "planAnnual": "Premium, jaarlijks",
+    "planLifetime": "Premium, levenslang",
     "expired": "Verlopen",
     "inactive": "Inactief",
     "lifetimeNote": "Levenslange licentie: verloopt nooit.",
@@ -1194,11 +1196,13 @@
     "activating": "Activeren...",
     "keyHint": "Je sleutel staat in je aankoopmail en op de pagina na afrekenen. Kwijtgeraakt?",
     "recoverKey": "Herstel het op de website",
-    "upsellTitle": "Go live voor $19 per jaar",
+    "upsellTitle": "FreeLLMAPI Premium: $19 per jaar",
     "upsellDescription": "Nieuwe gratis modellen zodra ze bestaan, in plaats van 30 dagen later. Eén sleutel, elk apparaat. Annuleer op elk moment; De router blijft voor altijd vrij.",
+    "aheadLabel": "Nieuwe modellen in de live-feed die nog niet in de gratis catalogus staan",
+    "ownKeys": "Verzoeken gebruiken nog steeds je eigen providersleutels en de gratis limieten van de providers.",
     "goPremium": "Ga voor Premium",
     "bundled": "gebundeld",
-    "planGeneric": "Premie"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Werkende sleutels: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

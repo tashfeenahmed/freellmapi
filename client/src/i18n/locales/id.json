@@ -4,7 +4,7 @@
     "playground": "Taman bermain",
     "keys": "Kunci",
     "analytics": "Analisis",
-    "premium": "Premi",
+    "premium": "Premium",
     "upgrade": "Tingkatkan",
     "settings": "Pengaturan",
     "signOut": "Keluar",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Hanya tampilkan model yang bisa berjalan sekarang",
     "readyOnlyModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, hanya melihat model yang bisa menerima permintaan saat ini. Model muncul lagi begitu bisa. Aplikasi tetap bisa meminta daftar lengkap.",
+    "providerModels": "Tampilkan model tiap penyedia secara terpisah",
+    "providerModelsHelp": "Aplikasi yang memuat daftar model, seperti Open WebUI, juga melihat nama seperti groq:llama-3.3-70b. Pilih salah satu untuk memakai penyedia itu saja. Nama biasa tetap ada di daftar.",
     "keepPartialAnswers": "Simpan jawaban sebagian",
     "keepPartialAnswersHelp": "Jika penyedia gagal saat balasan chat sedang di-stream, balasan berakhir dengan teks yang sudah diterima, bukan galat. Hanya untuk /v1/chat/completions.",
     "updateNowSlow": "Butuh waktu lebih lama dari biasanya. Halaman dimuat ulang setelah selesai."
@@ -1163,7 +1165,7 @@
     "removeMember": "Hapus"
   },
   "premium": {
-    "title": "Premi",
+    "title": "Premium",
     "description": "Katalog model langsung, di setiap perangkat.",
     "loading": "Memuat…",
     "checkForUpdates": "Periksa pembaruan",
@@ -1177,7 +1179,7 @@
     "lastSyncProblem": "Masalah sinkronisasi terakhir: {error}",
     "license": "Lisensi",
     "planAnnual": "Premium Tahunan",
-    "planLifetime": "Seumur Hidup Premium",
+    "planLifetime": "Premium Seumur Hidup",
     "expired": "Kedaluwarsa",
     "inactive": "Tidak aktif",
     "lifetimeNote": "Lisensi seumur hidup: tidak pernah kedaluwarsa.",
@@ -1194,11 +1196,13 @@
     "activating": "Mengaktifkan…",
     "keyHint": "Kunci Anda ada di email pembelian dan di halaman pasca-checkout. Kehilangannya?",
     "recoverKey": "Pulihkan di situs web",
-    "upsellTitle": "Tayangkan seharga $19 setahun",
+    "upsellTitle": "FreeLLMAPI Premium: $19 per tahun",
     "upsellDescription": "Model gratis baru saat tersedia, bukan 30 hari kemudian. Satu kunci, setiap perangkat. Batalkan kapan saja; router tetap gratis selamanya.",
+    "aheadLabel": "Model baru di umpan langsung yang belum ada di katalog gratis",
+    "ownKeys": "Permintaan tetap memakai kunci penyedia Anda sendiri dan batas gratis dari penyedia.",
     "goPremium": "Gunakan Premium",
     "bundled": "dibundel",
-    "planGeneric": "Premi"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Kunci sehat: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

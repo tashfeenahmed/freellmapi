@@ -4,7 +4,7 @@
     "playground": "زمین بازی",
     "keys": "کلیدها",
     "analytics": "تجزیه و تحلیل",
-    "premium": "حق بیمه",
+    "premium": "Premium",
     "upgrade": "ارتقا دهید",
     "settings": "تنظیمات",
     "signOut": "از سیستم خارج شوید",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "فقط مدل‌هایی که اکنون قابل اجرا هستند نمایش داده شوند",
     "readyOnlyModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، فقط مدل‌هایی را می‌بینند که همین حالا می‌توانند درخواست بپذیرند. هر مدل به محض آماده شدن دوباره نمایش داده می‌شود. برنامه همچنان می‌تواند فهرست کامل را درخواست کند.",
+    "providerModels": "نمایش جداگانه مدل‌های هر ارائه‌دهنده",
+    "providerModelsHelp": "برنامه‌هایی که فهرست مدل‌ها را بارگیری می‌کنند، مانند Open WebUI، نام‌هایی مثل groq:llama-3.3-70b را هم می‌بینند. برای استفاده فقط از همان ارائه‌دهنده، یکی را انتخاب کنید. نام‌های معمولی در فهرست می‌مانند.",
     "keepPartialAnswers": "نگه داشتن پاسخ‌های ناقص",
     "keepPartialAnswersHelp": "اگر یک ارائه‌دهنده در میانه پاسخ جریانی چت از کار بیفتد، پاسخ با متن دریافت‌شده تا آن لحظه تمام می‌شود، نه با خطا. فقط برای /v1/chat/completions.",
     "updateNowSlow": "بیشتر از معمول طول می‌کشد. پس از پایان، صفحه دوباره بارگیری می‌شود."
@@ -1163,7 +1165,7 @@
     "removeMember": "حذف"
   },
   "premium": {
-    "title": "حق بیمه",
+    "title": "Premium",
     "description": "کاتالوگ مدل زنده، در هر دستگاه.",
     "loading": "در حال بارگیری…",
     "checkForUpdates": "به روز رسانی را بررسی کنید",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "ردیف رایگان: کاتالوگ از یک عکس فوری ماهانه، به طور خودکار دو بار در روز بررسی می شود. Premium این را به فید زنده تغییر می‌دهد که هر ۲ تا ۳ روز یک‌بار به‌روزرسانی می‌شود.",
     "lastSyncProblem": "آخرین مشکل همگام سازی: {error}",
     "license": "مجوز",
-    "planAnnual": "حق بیمه سالانه",
-    "planLifetime": "طول عمر پریمیوم",
+    "planAnnual": "Premium سالانه",
+    "planLifetime": "Premium مادام‌العمر",
     "expired": "منقضی شده است",
     "inactive": "غیر فعال",
     "lifetimeNote": "مجوز مادام العمر: هرگز منقضی نمی شود.",
@@ -1194,11 +1196,13 @@
     "activating": "در حال فعال سازی…",
     "keyHint": "کلید شما در ایمیل خرید و در صفحه پس از تسویه حساب موجود است. گمش کردی؟",
     "recoverKey": "آن را در وب سایت بازیابی کنید",
-    "upsellTitle": "با 19 دلار در سال زندگی کنید",
+    "upsellTitle": "FreeLLMAPI Premium: سالی 19 دلار",
     "upsellDescription": "مدل‌های رایگان جدید در لحظه‌ای که وجود دارند، به جای 30 روز بعد. یک کلید، هر دستگاه. لغو در هر زمان؛ روتر برای همیشه رایگان می ماند.",
+    "aheadLabel": "مدل‌های جدید در فید زنده که هنوز در کاتالوگ رایگان نیستند",
+    "ownKeys": "درخواست‌ها همچنان از کلیدهای ارائه‌دهندهٔ خودتان و سقف‌های رایگان ارائه‌دهندگان استفاده می‌کنند.",
     "goPremium": "برو پریمیوم",
     "bundled": "همراه",
-    "planGeneric": "حق بیمه"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "کلیدهای سالم: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

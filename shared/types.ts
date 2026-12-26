@@ -78,8 +78,8 @@ export type Platform =
   // OpenAI-compatible gateway; free models share a 30-calls/5-hour account
   // allowance on top of a site-wide pool (issue #1460).
   | 'onomeo'
-  // OpenAI-compatible gateway; the free tier is one account-wide monthly
-  // token allowance (30M, resets monthly; issue #1649).
+  // OpenAI-compatible gateway (#1649). The free monthly token allowance ended;
+  // kept for saved keys (#2619).
   | 'iteracompute'
   // Ongoing free research API for chat and speech recognition; catalog only.
   | 'typhoon'
@@ -115,6 +115,11 @@ export type Platform =
   | 'apiverve'
   | 'sttai'
   | 'meldport'
+  | 'numes'
+  | 'pinecone'
+  | 'mixlayer'
+  | 'gonkabroker'
+  | 'nagaai'
   | '60db'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
@@ -165,10 +170,8 @@ export type Platform =
   // glm-4.7-flash ($0 / 1M in+out, 0 Credits). RPM/RPD unpublished. Hosted
   // catalog only (no migration seed), same as the anyapi/bai gateways.
   | 'powertokens'
-  // cheapllm.shop - OpenAI-compatible host for one model, DeepSeek V4.1 Flash
-  // 1017. Free with no rate limit during its beta; afterwards a permanent free
-  // tier of at least 5,000 input + 1,000 output tokens per hour per account.
-  // Email sign-up, no card. Hosted catalog only (no migration seed).
+  // cheapllm.shop - OpenAI-compatible host with free and paid models on one
+  // key. Email sign-up, no card. Hosted catalog only (no migration seed).
   | 'cheapllm'
   // LLM.kiwi - OpenAI-compatible. Ongoing free plan, no card: `auto` and
   // `hrllm` only (other models answer 403 pro_model_access_denied). 20
@@ -208,6 +211,7 @@ export type Platform =
   | 'brave'
   | 'outcrawl'
   | 'tinyfish'
+  | 'serpapi'
   | 'cloudflare'
   | 'zhipu'
   | 'ollama'
@@ -229,9 +233,9 @@ export type Platform =
   // image/video). New accounts need prepaid credits (#1202); key from
   // platform.reka.ai.
   | 'reka'
-  // SiliconFlow — OpenAI-compatible. Registered for its FREE generative-media
+  // SiliconFlow — OpenAI-compatible. Registered for its generative-media
   // models (FLUX.1-schnell image, CosyVoice2 TTS) routed via services/media.ts;
-  // chat is supported too. Key from siliconflow.com (no card).
+  // chat is supported too. Billed per use (#2621).
   | 'siliconflow'
   // Routeway — OpenAI-compatible aggregator. Free ':free' models ($0) on a
   // rate-limited pool (~5 rpm observed); requires a browser User-Agent (CF
@@ -297,10 +301,8 @@ export type Platform =
   // signup from outside mainland China.
   //
   // Baidu Qianfan (百度千帆) — OpenAI-compatible (https://qianfan.baidubce.com/v2).
-  // The ERNIE-Speed / ERNIE-Lite / ERNIE-Tiny series are free indefinitely via
-  // pay-as-you-go billing rather than a token pool, so the ceiling is rate
-  // limits, not a balance. Baidu calls the arrangement "long-term". Real-name
-  // auth (individual or enterprise) required.
+  // Paid: the ERNIE-Speed / Lite / Tiny offer that was free is gone (#2617).
+  // Real-name auth (individual or enterprise) required.
   | 'qianfan'
   // Volcengine Ark (火山方舟, ByteDance) — OpenAI-compatible
   // (https://ark.cn-beijing.volces.com/api/v3). Individual developers get a
@@ -337,7 +339,7 @@ export type Platform =
  *  web_search tools), never chat. Search engine rows arrive through the
  *  catalog's `searchEngines` registry. The server keeps its own runtime copy in
  *  server/src/lib/search-platforms.ts (shared is type-only on the server). */
-export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish'] as const;
+export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish', 'serpapi'] as const;
 export type SearchPlatform = (typeof SEARCH_PLATFORMS)[number];
 
 export function isSearchPlatform(platform: string): platform is SearchPlatform {
@@ -508,6 +510,10 @@ export interface FallbackEntry {
   groupKey?: string;
   canonicalId?: string;
   groupLabel?: string;
+  // Set when the provider transparently redirects this model ID to another
+  // model (e.g. Google Gemini deprecation aliases, #2622). The explicit
+  // modelId is preserved; this exposes the effective target for UI & dedup.
+  effectiveModelId?: string;
 }
 
 // ---- Model Grouping (unify the same model across providers) ----

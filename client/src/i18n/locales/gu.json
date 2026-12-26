@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
     "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે.",
+    "providerModels": "દરેક પ્રદાતાના મોડેલ અલગથી બતાવો",
+    "providerModelsHelp": "મોડેલ સૂચિ લોડ કરતી એપ્સ, જેમ કે Open WebUI, groq:llama-3.3-70b જેવા નામ પણ જુએ છે. ફક્ત તે પ્રદાતાનો ઉપયોગ કરવા આવું નામ પસંદ કરો. સામાન્ય નામ સૂચિમાં રહે છે.",
     "keepPartialAnswers": "અધૂરા જવાબ રાખો",
     "keepPartialAnswersHelp": "સ્ટ્રીમ થતા ચેટ જવાબ દરમિયાન પ્રદાતા નિષ્ફળ જાય, તો જવાબ ભૂલને બદલે અત્યાર સુધીના લખાણ સાથે પૂરો થાય છે. ફક્ત /v1/chat/completions માટે.",
     "updateNowSlow": "સામાન્ય કરતાં વધુ સમય લાગી રહ્યો છે. પૂરું થતાં પેજ ફરી લોડ થશે."
@@ -1194,8 +1196,10 @@
     "activating": "સક્રિય કરી રહ્યું છે...",
     "keyHint": "તમારી કી તમારા ખરીદીના ઈમેલમાં અને પોસ્ટ-ચેકઆઉટ પેજ પર છે. તે ગુમાવ્યું?",
     "recoverKey": "વેબસાઇટ પર તેને પુનઃપ્રાપ્ત કરો",
-    "upsellTitle": "દર વર્ષે $19 માં લાઇવ થાઓ",
+    "upsellTitle": "FreeLLMAPI Premium: વર્ષે $19",
     "upsellDescription": "નવા મફત મૉડલ 30 દિવસ પછીના બદલે, તેઓ અસ્તિત્વમાં છે. એક કી, દરેક ઉપકરણ. કોઈપણ સમયે રદ કરો; રાઉટર કાયમ માટે મફત રહે છે.",
+    "aheadLabel": "લાઇવ ફીડમાં નવા મોડેલ જે હજી મફત કેટલોગમાં નથી",
+    "ownKeys": "વિનંતીઓ હજી પણ તમારી પોતાની પ્રદાતા કી અને પ્રદાતાઓની મફત મર્યાદાઓ વાપરે છે.",
     "goPremium": "પ્રીમિયમ પર જાઓ",
     "bundled": "બંડલ",
     "planGeneric": "પ્રીમિયમ"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ચાલુ કી: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Yalnız indi işləyə bilən modelləri göstər",
     "readyOnlyModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, yalnız hazırda sorğu qəbul edə bilən modelləri görür. Model hazır olan kimi yenidən görünür. Tətbiq yenə də tam siyahını istəyə bilər.",
+    "providerModels": "Hər provayderin modellərini ayrıca göstər",
+    "providerModelsHelp": "Model siyahısını yükləyən tətbiqlər, məsələn Open WebUI, groq:llama-3.3-70b kimi adları da görür. Yalnız həmin provayderdən istifadə etmək üçün belə bir ad seçin. Adi adlar siyahıda qalır.",
     "keepPartialAnswers": "Yarımçıq cavabları saxla",
     "keepPartialAnswersHelp": "Təchizatçı axınla gələn söhbət cavabı zamanı uğursuz olarsa, cavab xəta əvəzinə o ana qədərki mətnlə bitir. Yalnız /v1/chat/completions üçün.",
     "updateNowSlow": "Həmişəkindən uzun çəkir. Bitəndə səhifə yenidən yüklənəcək."
@@ -1194,8 +1196,10 @@
     "activating": "Aktivləşdirirəm...",
     "keyHint": "Açarınız alış e-poçtunda və ödənişdən sonrakı səhifədədir. İtirdin?",
     "recoverKey": "Saytda bərpa edin",
-    "upsellTitle": "İldə 19 dollara yaşa",
+    "upsellTitle": "FreeLLMAPI Premium: ildə 19 $",
     "upsellDescription": "Yeni pulsuz modellər mövcud olduğu anda, 30 gün sonra yox. Bir açar, hər cihaz. İstənilən vaxt ləğv edə bilərsiniz; Router həmişə boş qalır.",
+    "aheadLabel": "Canlı yayımda olan, pulsuz kataloqda hələ olmayan yeni modellər",
+    "ownKeys": "Sorğular yenə öz provayder açarlarınızı və provayderlərin pulsuz limitlərini istifadə edir.",
     "goPremium": "Go Premium",
     "bundled": "paketlənmiş",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "İşlək açarlar: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

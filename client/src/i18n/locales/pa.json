@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦਿਖਾਓ ਜੋ ਹੁਣ ਚੱਲ ਸਕਦੇ ਹਨ",
     "readyOnlyModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, ਸਿਰਫ਼ ਉਹ ਮਾਡਲ ਦੇਖਣਗੀਆਂ ਜੋ ਇਸ ਵੇਲੇ ਬੇਨਤੀ ਲੈ ਸਕਦੇ ਹਨ। ਮਾਡਲ ਤਿਆਰ ਹੁੰਦੇ ਹੀ ਦੁਬਾਰਾ ਦਿਖੇਗਾ। ਐਪ ਹਾਲੇ ਵੀ ਪੂਰੀ ਸੂਚੀ ਮੰਗ ਸਕਦੀ ਹੈ।",
+    "providerModels": "ਹਰ ਪ੍ਰਦਾਤਾ ਦੇ ਮਾਡਲ ਵੱਖ-ਵੱਖ ਦਿਖਾਓ",
+    "providerModelsHelp": "ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਵਾਲੀਆਂ ਐਪਾਂ, ਜਿਵੇਂ Open WebUI, groq:llama-3.3-70b ਵਰਗੇ ਨਾਂ ਵੀ ਦੇਖਦੀਆਂ ਹਨ। ਸਿਰਫ਼ ਉਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਵਰਤਣ ਲਈ ਅਜਿਹਾ ਨਾਂ ਚੁਣੋ। ਆਮ ਨਾਂ ਸੂਚੀ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।",
     "keepPartialAnswers": "ਅਧੂਰੇ ਜਵਾਬ ਰੱਖੋ",
     "keepPartialAnswersHelp": "ਜੇ ਕੋਈ ਪ੍ਰਦਾਤਾ ਸਟ੍ਰੀਮ ਹੋ ਰਹੇ ਚੈਟ ਜਵਾਬ ਦੌਰਾਨ ਫੇਲ੍ਹ ਹੋ ਜਾਵੇ, ਤਾਂ ਜਵਾਬ ਗਲਤੀ ਦੀ ਥਾਂ ਹੁਣ ਤੱਕ ਦੇ ਟੈਕਸਟ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ। ਸਿਰਫ਼ /v1/chat/completions ਲਈ।",
     "updateNowSlow": "ਆਮ ਨਾਲੋਂ ਵੱਧ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ। ਪੂਰਾ ਹੋਣ 'ਤੇ ਪੰਨਾ ਮੁੜ ਲੋਡ ਹੋਵੇਗਾ।"
@@ -1194,8 +1196,10 @@
     "activating": "ਕਿਰਿਆਸ਼ੀਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "keyHint": "ਤੁਹਾਡੀ ਕੁੰਜੀ ਤੁਹਾਡੀ ਖਰੀਦ ਈਮੇਲ ਅਤੇ ਪੋਸਟ-ਚੈੱਕਆਉਟ ਪੰਨੇ 'ਤੇ ਹੈ। ਇਸ ਨੂੰ ਗੁਆ ਦਿੱਤਾ?",
     "recoverKey": "ਵੈੱਬਸਾਈਟ 'ਤੇ ਇਸ ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕਰੋ",
-    "upsellTitle": "$19 ਪ੍ਰਤੀ ਸਾਲ ਲਈ ਲਾਈਵ ਹੋਵੋ",
+    "upsellTitle": "FreeLLMAPI Premium: $19 ਪ੍ਰਤੀ ਸਾਲ",
     "upsellDescription": "ਨਵੇਂ ਮੁਫ਼ਤ ਮਾਡਲ 30 ਦਿਨਾਂ ਬਾਅਦ ਦੀ ਬਜਾਏ, ਉਸੇ ਸਮੇਂ ਮੌਜੂਦ ਹਨ। ਇੱਕ ਕੁੰਜੀ, ਹਰ ਡਿਵਾਈਸ। ਕਿਸੇ ਵੀ ਸਮੇਂ ਰੱਦ ਕਰੋ; ਰਾਊਟਰ ਹਮੇਸ਼ਾ ਲਈ ਮੁਫ਼ਤ ਰਹਿੰਦਾ ਹੈ।",
+    "aheadLabel": "ਲਾਈਵ ਫੀਡ ਵਿੱਚ ਨਵੇਂ ਮਾਡਲ ਜੋ ਅਜੇ ਮੁਫ਼ਤ ਕੈਟਾਲਾਗ ਵਿੱਚ ਨਹੀਂ ਹਨ",
+    "ownKeys": "ਬੇਨਤੀਆਂ ਹੁਣ ਵੀ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਪ੍ਰਦਾਤਾ ਕੁੰਜੀਆਂ ਅਤੇ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਮੁਫ਼ਤ ਸੀਮਾਵਾਂ ਵਰਤਦੀਆਂ ਹਨ।",
     "goPremium": "ਪ੍ਰੀਮੀਅਮ 'ਤੇ ਜਾਓ",
     "bundled": "ਬੰਡਲ",
     "planGeneric": "ਪ੍ਰੀਮੀਅਮ"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ਚਾਲੂ ਕੁੰਜੀਆਂ: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

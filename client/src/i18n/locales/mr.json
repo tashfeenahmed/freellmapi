@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
     "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते.",
+    "providerModels": "प्रत्येक प्रदात्याची मॉडेल्स वेगळी दाखवा",
+    "providerModelsHelp": "मॉडेल यादी लोड करणाऱ्या अ‍ॅप्सना, जसे Open WebUI, groq:llama-3.3-70b सारखी नावेही दिसतात. फक्त तोच प्रदाता वापरण्यासाठी असे नाव निवडा. नेहमीची नावे यादीत राहतात.",
     "keepPartialAnswers": "अर्धवट उत्तरे ठेवा",
     "keepPartialAnswersHelp": "स्ट्रीम होत असलेल्या चॅट उत्तरादरम्यान प्रदाता अयशस्वी झाल्यास, उत्तर त्रुटीऐवजी आतापर्यंतच्या मजकुरावर संपते. फक्त /v1/chat/completions साठी.",
     "updateNowSlow": "नेहमीपेक्षा जास्त वेळ लागत आहे. पूर्ण झाल्यावर पान पुन्हा लोड होईल."
@@ -1194,8 +1196,10 @@
     "activating": "सक्रिय करत आहे...",
     "keyHint": "तुमची की तुमच्या खरेदी ईमेलमध्ये आणि पोस्ट-चेकआउट पृष्ठावर आहे. ते हरवले?",
     "recoverKey": "वेबसाइटवर ते पुनर्प्राप्त करा",
-    "upsellTitle": "$19 प्रति वर्ष लाइव्ह व्हा",
+    "upsellTitle": "FreeLLMAPI Premium: $19 प्रति वर्ष",
     "upsellDescription": "30 दिवसांऐवजी नवीन विनामूल्य मॉडेल ज्या क्षणी अस्तित्वात आहेत. एक की, प्रत्येक उपकरण. कधीही रद्द करा; राउटर कायमचा मोकळा राहतो.",
+    "aheadLabel": "थेट फीडमधील नवीन मॉडेल जे अद्याप मोफत कॅटलॉगमध्ये नाहीत",
+    "ownKeys": "विनंत्या अजूनही तुमच्या स्वतःच्या प्रदाता की आणि प्रदात्यांच्या मोफत मर्यादा वापरतात.",
     "goPremium": "प्रीमियम वर जा",
     "bundled": "बंडल",
     "planGeneric": "प्रीमियम"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "चालू की: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

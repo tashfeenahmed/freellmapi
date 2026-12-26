@@ -4,7 +4,7 @@
     "playground": "Ibi isereile",
     "keys": "Awọn bọtini",
     "analytics": "Atupale",
-    "premium": "Ere",
+    "premium": "Premium",
     "upgrade": "Igbesoke",
     "settings": "Eto",
     "signOut": "Wọlé jade",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ṣe àfihàn àwọn àwòṣe tí ó lè ṣiṣẹ́ báyìí nìkan",
     "readyOnlyModelsHelp": "Àwọn áàpù tí ń ṣí àkójọ àwòṣe, bíi Open WebUI, yóò rí àwọn àwòṣe tí ó lè gba ìbéèrè báyìí nìkan. Àwòṣe kan yóò tún farahàn ní kété tí ó bá lè ṣe é. Áàpù ṣì lè béèrè fún àkójọ kíkún.",
+    "providerModels": "Ṣe àkójọ àwọn módẹ́lì olùpèsè kọ̀ọ̀kan lọ́tọ̀ọ̀tọ̀",
+    "providerModelsHelp": "Àwọn áàpù tó ń gbé àkójọ módẹ́lì wá, bíi Open WebUI, tún máa ń rí orúkọ bíi groq:llama-3.3-70b. Yan ọ̀kan láti lo olùpèsè yẹn nìkan. Àwọn orúkọ àtilẹ̀wá ṣì wà nínú àkójọ náà.",
     "keepPartialAnswers": "Pa àwọn ìdáhùn àbọ̀ mọ́",
     "keepPartialAnswersHelp": "Tí olùpèsè bá kùnà nígbà tí ìdáhùn ìjíròrò ń ṣàn wọlé, ìdáhùn náà yóò parí pẹ̀lú ọ̀rọ̀ tó ti dé dípò àṣìṣe. Fún /v1/chat/completions nìkan.",
     "updateNowSlow": "Ó ń gba àkókò ju bí ó ti máa ń ṣe lọ. Ojú-ìwé yóò tún gbé nígbà tí ó bá parí."
@@ -1163,7 +1165,7 @@
     "removeMember": "Yọ kúrò"
   },
   "premium": {
-    "title": "Ere",
+    "title": "Premium",
     "description": "Awọn ifiwe awoṣe katalogi, lori gbogbo ẹrọ.",
     "loading": "Nkojọpọ…",
     "checkForUpdates": "Ṣayẹwo fun awọn imudojuiwọn",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Ipele ọfẹ: katalogi naa ntu lati aworan oṣooṣu kan, ṣayẹwo laifọwọyi lẹmeji lojumọ. Ere yipada eyi si kikọ sii laaye, imudojuiwọn ni gbogbo ọjọ 2-3.",
     "lastSyncProblem": "Isoro imuṣiṣẹpọ kẹhin: {error}",
     "license": "Iwe-aṣẹ",
-    "planAnnual": "Ere Lododun",
-    "planLifetime": "Igbesi aye Ere",
+    "planAnnual": "Premium ọdọọdún",
+    "planLifetime": "Premium títí ayé",
     "expired": "Ti pari",
     "inactive": "Aiṣiṣẹ",
     "lifetimeNote": "Iwe-aṣẹ igbesi aye: ko pari.",
@@ -1194,11 +1196,13 @@
     "activating": "Muu ṣiṣẹ…",
     "keyHint": "Bọtini rẹ wa ninu imeeli rira rẹ ati lori oju-iwe isanwo-lẹhin. O padanu rẹ?",
     "recoverKey": "Bọsipọ o lori aaye ayelujara",
-    "upsellTitle": "Lọ laaye fun $19 fun ọdun kan",
+    "upsellTitle": "FreeLLMAPI Premium: $19 lọ́dún",
     "upsellDescription": "Awọn awoṣe ọfẹ tuntun ni akoko ti wọn wa, dipo awọn ọjọ 30 nigbamii. Bọtini kan, gbogbo ẹrọ. Fagilee nigbakugba; olulana duro free lailai.",
-    "goPremium": "Lọ Ere",
+    "aheadLabel": "Àwọn àwòṣe tuntun nínú kíkọ sórí ìlà tí kò tíì sí nínú àkójọ ọ̀fẹ́",
+    "ownKeys": "Àwọn ìbéèrè ṣì ń lo àwọn kọ́kọ́rọ́ olùpèsè tìrẹ àti ààlà ọ̀fẹ́ àwọn olùpèsè.",
+    "goPremium": "Gba Premium",
     "bundled": "dipọ",
-    "planGeneric": "Ere"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Àwọn kọ́kọ́rọ́ tó ń ṣiṣẹ́: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

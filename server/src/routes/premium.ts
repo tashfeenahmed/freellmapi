@@ -6,6 +6,7 @@ import {
   SETTING_LICENSE_STATUS,
   catalogBaseUrl,
   catalogFetch,
+  getCatalogLead,
   getCachedLicenseStatus,
   getSyncState,
   refreshLicenseStatus,
@@ -36,6 +37,11 @@ function statusPayload() {
 /** GET /api/premium — everything the Premium page renders. */
 premiumRouter.get('/', (_req: Request, res: Response) => {
   res.json(statusPayload());
+});
+
+/** GET /api/premium/lead — separate, so a slow network never holds up the page. */
+premiumRouter.get('/lead', async (_req: Request, res: Response) => {
+  res.json({ newModels: await getCatalogLead() });
 });
 
 /**

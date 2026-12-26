@@ -11,6 +11,7 @@ import { ParallelProvider } from './parallel.js';
 import { KeenableProvider } from './keenable.js';
 import { OutcrawlProvider } from './outcrawl.js';
 import { TinyFishProvider } from './tinyfish.js';
+import { SerpApiProvider } from './serpapi.js';
 import { LlmKiwiProvider } from './llmkiwi.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
@@ -53,6 +54,11 @@ import { SpecialistProvider } from './cloudinary-nyckel.js';
 import { SpeechFlowProvider } from './speechflow.js';
 import { SttAiProvider } from './sttai.js';
 import { MeldportProvider } from './meldport.js';
+import { NumesProvider } from './numes.js';
+import { PineconeProvider } from './pinecone.js';
+import { FreeRouteProvider } from './free-route.js';
+import { GonkaBrokerProvider } from './gonkabroker.js';
+import { NagaAiProvider } from './nagaai.js';
 import { SixtyDbProvider } from './sixtydb.js';
 import { RimeProvider } from './rime.js';
 import { TypecastProvider, CartesiaProvider } from './voice-gateways.js';
@@ -137,8 +143,8 @@ register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());
 register(new OnomeoProvider());
-// IteraCompute (#1649): free OpenAI-compatible gateway, one account-wide
-// monthly token allowance; no free credential probe (see adapter docs).
+// IteraCompute (#1649): keep the adapter registered for existing keys;
+// its former monthly free promotion is retired (#2619; see adapter docs).
 register(new IteraComputeProvider());
 register(new SerpSearchProvider());
 register(new BraveProvider());
@@ -163,6 +169,13 @@ register(new SpecialistProvider('apiverve', 'APIVerve'));
 register(new SpecialistProvider('replicavox', 'Replicavox'));
 register(new SttAiProvider());
 register(new MeldportProvider());
+register(new NumesProvider());
+register(new PineconeProvider());
+// Mixlayer (mixlayer.ai): paid models beside free ones whose id ends in -free.
+// Its /models route answers 401 for a bad key, so the default check is enough.
+register(new FreeRouteProvider({ platform: 'mixlayer', name: 'Mixlayer', baseUrl: 'https://mixlayer.ai/v1', freeSuffix: '-free' }));
+register(new GonkaBrokerProvider());
+register(new NagaAiProvider());
 register(new SixtyDbProvider());
 register(new TypecastProvider());
 register(new CartesiaProvider());
@@ -223,15 +236,14 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.powertokens.ai/v1',
 }));
 
-// cheapllm.shop - OpenAI-compatible host for a single model,
-// deepseek-v4.1-flash-1017 (https://cheapllm.shop/v1). Free tier per
-// https://cheapllm.shop/docs#free-tier (checked 2026-11-10): free with no rate
-// limit during the beta, then a permanent free tier of at least 5,000 input +
-// 1,000 output tokens per rolling hour per account; email sign-up, no card.
-// When busy it queues and retries instead of answering 429, and the model
-// reasons before answering, so allow 180s. GET /v1/models is public without a
-// key but answers 401 when a bad key is sent, so the default validation probe
-// is meaningful and free. Model rows live in the hosted catalog.
+// cheapllm.shop - OpenAI-compatible host (https://cheapllm.shop/v1).
+// Free and paid models share one key: a paid model answers 402 without prepaid
+// credit, a free one needs no credit or card. Parallel requests are limited
+// per account (https://cheapllm.shop/docs, checked 2026-12-25).
+// When busy it queues and retries instead of answering 429, so allow 180s.
+// GET /v1/models is public without a key but answers 401 when a bad key is
+// sent, so the default validation probe is meaningful and free. Model rows
+// live in the hosted catalog.
 register(new OpenAICompatProvider({
   platform: 'cheapllm',
   name: 'cheapllm.shop',
@@ -340,6 +352,7 @@ register(new ParallelProvider());
 register(new KeenableProvider());
 register(new OutcrawlProvider());
 register(new TinyFishProvider());
+register(new SerpApiProvider());
 
 // Cloudflare Workers AI - OpenAI-compatible endpoint (key = "account_id:token")
 register(new CloudflareProvider());
@@ -498,8 +511,9 @@ register(new OpenAICompatProvider({
 }));
 
 // SiliconFlow — OpenAI-compatible (api.siliconflow.com/v1). Registered mainly
-// for its FREE generative-media models (FLUX.1-schnell image, CosyVoice2 TTS),
-// which route via services/media.ts; OpenAI-compatible chat is supported too.
+// for its generative-media models (FLUX.1-schnell image, CosyVoice2 TTS), which
+// route via services/media.ts; OpenAI-compatible chat is supported too. Both are
+// billed per use on siliconflow.com (checked 2026-12-25, #2621).
 // Key from siliconflow.com, no card; validateKey uses GET /v1/models (200 with
 // a valid key). Catalog rows live in the catalog (premium → age into free).
 register(new OpenAICompatProvider({
@@ -691,8 +705,8 @@ register(new ModelScopeProvider());
 // never in a migration, so a free user cannot pick them up from a binary
 // upgrade ahead of the premium window.
 
-// Baidu Qianfan (百度千帆). ERNIE-Speed / ERNIE-Lite / ERNIE-Tiny are free via
-// pay-as-you-go billing, bounded by rate limits rather than a token balance.
+// Baidu Qianfan (百度千帆). Paid: the ERNIE-Speed / Lite / Tiny offer that was
+// free is gone from Baidu's model and price lists (checked 2026-12-25, #2617).
 register(new OpenAICompatProvider({
   platform: 'qianfan',
   name: 'Baidu Qianfan',

@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
     "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu.",
+    "providerModels": "Jera samfuran kowane mai bayarwa daban",
+    "providerModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, suna kuma ganin sunaye kamar groq:llama-3.3-70b. Zaɓi ɗaya don amfani da wannan mai bayarwa kaɗai. Sunayen yau da kullum suna nan a jerin.",
     "keepPartialAnswers": "Ajiye amsoshi marasa cika",
     "keepPartialAnswersHelp": "Idan mai bayarwa ya kasa yayin da ake yaɗa amsar hira, amsar za ta ƙare da rubutun da ya iso maimakon kuskure. Don /v1/chat/completions kawai.",
     "updateNowSlow": "Yana ɗaukar lokaci fiye da yadda aka saba. Shafin zai sake lodawa idan ya gama."
@@ -1194,8 +1196,10 @@
     "activating": "Ana kunna…",
     "keyHint": "Makullin ku yana cikin imel ɗin siyan ku da kuma akan shafin bayan-bincike. Bata shi?",
     "recoverKey": "Mai da shi a kan gidan yanar gizon",
-    "upsellTitle": "Yi rayuwa akan $19 a shekara",
+    "upsellTitle": "FreeLLMAPI Premium: $19 a shekara",
     "upsellDescription": "Sabbin samfuran kyauta a lokacin da suke wanzuwa, maimakon kwanaki 30 daga baya. Maɓalli ɗaya, kowace na'ura. Soke kowane lokaci; na'ura mai ba da hanya tsakanin hanyoyin sadarwa zauna free har abada.",
+    "aheadLabel": "Sabbin samfura a ciyarwar kai tsaye waɗanda ba su shiga kundin kyauta ba tukuna",
+    "ownKeys": "Buƙatu har yanzu suna amfani da maɓallan masu samarwa naka da iyakokin su na kyauta.",
     "goPremium": "Go Premium",
     "bundled": "daure",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Maɓallai masu aiki: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

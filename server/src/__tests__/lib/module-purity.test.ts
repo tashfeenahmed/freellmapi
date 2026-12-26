@@ -39,6 +39,7 @@ const PURE_MODULES = [
   'empty-turn.ts',
   'error-classify.ts',
   // Signal handling for the container's PID 1; the server, DB and process are injected.
+  'google-aliases.ts',
   'graceful-shutdown.ts',
   'header-value.ts',
   // Socket peer and the nearest proxy's hop decide locality; nothing is injected (#1884).

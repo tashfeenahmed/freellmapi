@@ -4,7 +4,7 @@
     "playground": "Sân chơi",
     "keys": "Phím",
     "analytics": "Phân tích",
-    "premium": "Cao cấp",
+    "premium": "Premium",
     "upgrade": "Nâng cấp",
     "settings": "Cài đặt",
     "signOut": "Đăng xuất",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Chỉ liệt kê các mô hình chạy được ngay",
     "readyOnlyModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, chỉ thấy những mô hình có thể nhận yêu cầu ngay lúc này. Mô hình sẽ hiện lại ngay khi có thể. Ứng dụng vẫn có thể yêu cầu danh sách đầy đủ.",
+    "providerModels": "Liệt kê riêng mô hình của từng nhà cung cấp",
+    "providerModelsHelp": "Các ứng dụng tải danh sách mô hình, như Open WebUI, cũng thấy những tên như groq:llama-3.3-70b. Chọn một tên để chỉ dùng nhà cung cấp đó. Các tên thông thường vẫn có trong danh sách.",
     "keepPartialAnswers": "Giữ câu trả lời dở dang",
     "keepPartialAnswersHelp": "Nếu nhà cung cấp lỗi giữa chừng khi đang truyền câu trả lời chat, câu trả lời sẽ kết thúc bằng phần văn bản đã nhận thay vì báo lỗi. Chỉ cho /v1/chat/completions.",
     "updateNowSlow": "Mất nhiều thời gian hơn bình thường. Trang sẽ tải lại khi xong."
@@ -1163,7 +1165,7 @@
     "removeMember": "Gỡ"
   },
   "premium": {
-    "title": "Cao cấp",
+    "title": "Premium",
     "description": "Danh mục mô hình trực tiếp trên mọi thiết bị.",
     "loading": "Đang tải…",
     "checkForUpdates": "Kiểm tra các bản cập nhật",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "Cấp miễn phí: danh mục được làm mới từ ảnh chụp nhanh hàng tháng, được kiểm tra tự động hai lần một ngày. Premium chuyển phần này sang nguồn cấp dữ liệu trực tiếp, được cập nhật 2-3 ngày một lần.",
     "lastSyncProblem": "Sự cố đồng bộ hóa lần cuối: {error}",
     "license": "Giấy phép",
-    "planAnnual": "Phí bảo hiểm hàng năm",
-    "planLifetime": "Cao cấp trọn đời",
+    "planAnnual": "Premium hằng năm",
+    "planLifetime": "Premium trọn đời",
     "expired": "Đã hết hạn",
     "inactive": "Không hoạt động",
     "lifetimeNote": "Giấy phép trọn đời: không bao giờ hết hạn.",
@@ -1194,11 +1196,13 @@
     "activating": "Đang kích hoạt…",
     "keyHint": "Chìa khóa của bạn nằm trong email mua hàng và trên trang sau thanh toán. Mất nó?",
     "recoverKey": "Khôi phục nó trên trang web",
-    "upsellTitle": "Phát trực tiếp với giá 19 USD một năm",
+    "upsellTitle": "FreeLLMAPI Premium: 19 USD mỗi năm",
     "upsellDescription": "Các mô hình miễn phí mới ngay khi chúng tồn tại, thay vì 30 ngày sau. Một chìa khóa cho mọi thiết bị. Hủy bỏ bất cứ lúc nào; bộ định tuyến sẽ miễn phí mãi mãi.",
-    "goPremium": "Đi trả phí",
+    "aheadLabel": "Mô hình mới trong nguồn trực tiếp, chưa có trong danh mục miễn phí",
+    "ownKeys": "Các yêu cầu vẫn dùng khóa nhà cung cấp của chính bạn và hạn mức miễn phí của nhà cung cấp.",
+    "goPremium": "Dùng Premium",
     "bundled": "đi kèm",
-    "planGeneric": "Cao cấp"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Khóa hoạt động tốt: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

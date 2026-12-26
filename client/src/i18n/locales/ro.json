@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Afișează doar modelele care pot rula acum",
     "readyOnlyModelsHelp": "Aplicațiile care încarcă lista de modele, precum Open WebUI, văd doar modelele care pot primi o cerere chiar acum. Un model reapare imediat ce poate. O aplicație poate cere în continuare lista completă.",
+    "providerModels": "Afișează separat modelele fiecărui furnizor",
+    "providerModelsHelp": "Aplicațiile care încarcă lista de modele, cum ar fi Open WebUI, văd și nume precum groq:llama-3.3-70b. Alege unul pentru a folosi doar acel furnizor. Numele obișnuite rămân în listă.",
     "keepPartialAnswers": "Păstrează răspunsurile parțiale",
     "keepPartialAnswersHelp": "Dacă un furnizor cade în timpul unui răspuns de chat transmis în flux, acesta se încheie cu textul de până atunci, nu cu o eroare. Doar pentru /v1/chat/completions.",
     "updateNowSlow": "Durează mai mult decât de obicei. Pagina se reîncarcă la final."
@@ -1194,8 +1196,10 @@
     "activating": "Activare...",
     "keyHint": "Cheia ta este în adresa de email de achiziție și pe pagina de după finalizarea comenzii. Ai pierdut-o?",
     "recoverKey": "Recuperează-l pe site",
-    "upsellTitle": "Mergi live pentru 19 dolari pe an",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ pe an",
     "upsellDescription": "Modele noi gratuite imediat ce apar, nu după 30 de zile. O singură cheie, fiecare dispozitiv. Anulează oricând; Routerul rămâne liber pentru totdeauna.",
+    "aheadLabel": "Modele noi în fluxul live, care nu sunt încă în catalogul gratuit",
+    "ownKeys": "Cererile folosesc în continuare propriile chei de furnizor și limitele gratuite ale furnizorilor.",
     "goPremium": "Go Premium",
     "bundled": "Grupate",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Chei funcționale: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

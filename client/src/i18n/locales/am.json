@@ -4,7 +4,7 @@
     "playground": "የመጫወቻ ሜዳ",
     "keys": "ቁልፎች",
     "analytics": "የአፈጻጸም",
-    "premium": "ከፍተኛ",
+    "premium": "Premium",
     "upgrade": "አሻሽል",
     "settings": "ማሰናጃዎች",
     "signOut": "ዝውጡ",
@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
     "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።",
+    "providerModels": "የእያንዳንዱን አቅራቢ ሞዴሎች ለየብቻ ዘርዝር",
+    "providerModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ እንደ groq:llama-3.3-70b ያሉ ስሞችንም ያያሉ። ያንን አቅራቢ ብቻ ለመጠቀም እንዲህ ያለ ስም ይምረጡ። መደበኛ ስሞቹ በዝርዝሩ ውስጥ ይቆያሉ።",
     "keepPartialAnswers": "ከፊል መልሶችን አቆይ",
     "keepPartialAnswersHelp": "አቅራቢ በሚተላለፍ የውይይት መልስ መካከል ካልተሳካ፣ መልሱ በስህተት ፋንታ እስካሁን በደረሰው ጽሑፍ ያበቃል። ለ/v1/chat/completions ብቻ።",
     "updateNowSlow": "ከወትሮው በላይ እየቆየ ነው። ሲጨርስ ገጹ እንደገና ይጫናል።"
@@ -1163,7 +1165,7 @@
     "removeMember": "አስወግድ"
   },
   "premium": {
-    "title": "ከፍተኛ",
+    "title": "Premium",
     "description": "የቀጥታ ሞዴል ካታሎግ፣ በእያንዳንዱ መሳሪያ ላይ።",
     "loading": "በመጫን ላይ...",
     "checkForUpdates": "ዝማኔዎችን ያረጋግጡ",
@@ -1176,8 +1178,8 @@
     "snapshotDescription": "ነፃ ደረጃ ካታሎግ ከወርሃዊ ቅጽበታዊ ገጽ እይታ ያድሳል፣ በቀን ሁለት ጊዜ በራስ-ሰር ይፈተሻል። ፕሪሚየም ይህንን ወደ የቀጥታ ምግብ ይቀይረዋል፣ በየ2-3 ቀኑ ይሻሻላል።",
     "lastSyncProblem": "የመጨረሻው የማመሳሰል ችግር {error}",
     "license": "ፈቃድ",
-    "planAnnual": "ፕሪሚየም ዓመታዊ",
-    "planLifetime": "ፕሪሚየም የህይወት ዘመን",
+    "planAnnual": "Premium ዓመታዊ",
+    "planLifetime": "Premium የዕድሜ ልክ",
     "expired": "ጊዜው ያለፈበት",
     "inactive": "እንቅስቃሴ-አልባ",
     "lifetimeNote": "የዕድሜ ልክ ፈቃድ መቼም አያልቅም።",
@@ -1194,11 +1196,13 @@
     "activating": "በማንቃት ላይ...",
     "keyHint": "ቁልፍዎ በግዢ ኢሜልዎ እና በድህረ-ተመዝግቦ መውጫ ገጽ ላይ ነው። አጣው?",
     "recoverKey": "በድር ጣቢያው ላይ መልሰው ያግኙት",
-    "upsellTitle": "በዓመት በ 19 ዶላር በቀጥታ ይሂዱ",
+    "upsellTitle": "FreeLLMAPI Premium: በዓመት $19",
     "upsellDescription": "ከ 30 ቀናት በኋላ ሳይሆን አዲስ ነፃ ሞዴሎች ባሉበት ቅጽበት። አንድ ቁልፍ, እያንዳንዱ መሣሪያ. በማንኛውም ጊዜ ሰርዝ; ራውተር ለዘላለም ነፃ ሆኖ ይቆያል።",
-    "goPremium": "ፕሪሚየም ሂድ",
+    "aheadLabel": "በቀጥታ ዝርዝሩ ውስጥ ያሉ፣ በነፃው ካታሎግ ውስጥ ገና የሌሉ አዲስ ሞዴሎች",
+    "ownKeys": "ጥያቄዎች አሁንም የራስዎን የአቅራቢ ቁልፎች እና የአቅራቢዎችን ነፃ ገደቦች ይጠቀማሉ።",
+    "goPremium": "Premium ያግኙ",
     "bundled": "የተጠቀለለ",
-    "planGeneric": "ከፍተኛ"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "የሚሰሩ ቁልፎች፦ {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

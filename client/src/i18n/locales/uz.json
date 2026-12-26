@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Faqat hozir ishlay oladigan modellarni ko'rsatish",
     "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin.",
+    "providerModels": "Har bir provayder modellarini alohida ko‘rsatish",
+    "providerModelsHelp": "Model ro‘yxatini yuklaydigan ilovalar, masalan Open WebUI, groq:llama-3.3-70b kabi nomlarni ham ko‘radi. Faqat o‘sha provayderdan foydalanish uchun shunday nomni tanlang. Oddiy nomlar ro‘yxatda qoladi.",
     "keepPartialAnswers": "Qisman javoblarni saqlash",
     "keepPartialAnswersHelp": "Provayder oqimli chat javobi paytida ishdan chiqsa, javob xato o‘rniga shu paytgacha kelgan matn bilan tugaydi. Faqat /v1/chat/completions uchun.",
     "updateNowSlow": "Odatdagidan uzoqroq davom etmoqda. Tugagach sahifa qayta yuklanadi."
@@ -1194,8 +1196,10 @@
     "activating": "Faollashtirilmoqda…",
     "keyHint": "Sizning kalitingiz xaridingiz elektron pochtasida va to'lovdan keyingi sahifada. Yo'qotdingizmi?",
     "recoverKey": "Uni veb-saytda tiklang",
-    "upsellTitle": "Yiliga 19 dollarga jonli efirga chiqing",
+    "upsellTitle": "FreeLLMAPI Premium: yiliga $19",
     "upsellDescription": "Yangi bepul modellar 30 kundan keyin emas, balki mavjud bo'lgan paytda paydo bo'ladi. Bitta kalit, har bir qurilma. Istalgan vaqtda bekor qilish; router abadiy bepul qoladi.",
+    "aheadLabel": "Jonli tasmadagi, bepul katalogda hali yo'q yangi modellar",
+    "ownKeys": "So'rovlar avvalgidek o'zingizning provayder kalitlaringiz va provayderlarning bepul limitlaridan foydalanadi.",
     "goPremium": "Premiumga o'ting",
     "bundled": "to'plangan",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Ishlaydigan kalitlar: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

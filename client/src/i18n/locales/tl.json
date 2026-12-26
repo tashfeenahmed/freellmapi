@@ -191,6 +191,8 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
     "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "providerModels": "Ilista nang hiwalay ang mga modelo ng bawat provider",
+    "providerModelsHelp": "Nakikita rin ng mga app na naglo-load ng listahan ng modelo, tulad ng Open WebUI, ang mga pangalang gaya ng groq:llama-3.3-70b. Pumili ng isa para ang provider na iyon lang ang gamitin. Nananatili sa listahan ang mga karaniwang pangalan.",
     "keepPartialAnswers": "Itago ang bahagyang sagot",
     "keepPartialAnswersHelp": "Kapag pumalya ang provider habang nagsi-stream ang sagot sa chat, magtatapos ito sa tekstong natanggap na, hindi sa error. Para lang sa /v1/chat/completions.",
     "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."
@@ -1194,8 +1196,10 @@
     "activating": "Ina-activate...",
     "keyHint": "Ang iyong susi ay nasa iyong purchase email at nasa post-checkout page. Nawala?",
     "recoverKey": "I-recover ito sa website",
-    "upsellTitle": "Mag-live sa halagang $19 kada taon",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kada taon",
     "upsellDescription": "Bagong libreng modelo agad sa sandaling umiiral, imbes na 30 araw pagkatapos. Isang susi, bawat device. Kanselahin kahit kailan; Mananatiling libre ang router magpakailanman.",
+    "aheadLabel": "Mga bagong modelo sa live feed na wala pa sa libreng katalogo",
+    "ownKeys": "Ginagamit pa rin ng mga request ang sarili mong mga provider key at ang libreng limitasyon ng mga provider.",
     "goPremium": "Mag-Premium",
     "bundled": "nakabundle",
     "planGeneric": "Premium"
@@ -1470,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Gumaganang key: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",

@@ -7,7 +7,7 @@ export const SPEKA_BASE_URL = 'https://speka.me/v1';
 const VALIDATION_MODEL = '__freellmapi_key_validation__';
 
 /** OpenAI-compatible chat; model rows are delivered only by the signed catalog.
- * Free's $1/month is shared across chat and embeddings, not a per-model grant.
+ * Paid: the free $1/month ended (#2620). Credit is shared across chat and embeddings.
  * Docs: https://speka.me/docs and https://speka.me/pricing. */
 export class SpekaProvider extends OpenAICompatProvider {
   constructor() {
