@@ -603,7 +603,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -625,7 +625,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -647,7 +647,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -734,7 +734,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -756,7 +756,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -778,7 +778,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -798,7 +798,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             media: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -817,7 +817,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             media: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -836,7 +836,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             media: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -855,7 +855,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             media: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -874,7 +874,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             media: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -896,7 +896,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1645,7 +1645,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             embeddings: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1667,7 +1667,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1864,7 +1864,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1883,7 +1883,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1902,7 +1902,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1921,7 +1921,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1940,7 +1940,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1959,7 +1959,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1978,7 +1978,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -1997,7 +1997,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             chat: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -2017,7 +2017,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             vision: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -2036,7 +2036,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         auth: AuthStyle::Bearer,
         capabilities: Capabilities {
             vision: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],
@@ -2058,7 +2058,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
             chat: true,
             key_validation: true,
             key_polling: true,
-            ..Capabilities::none(),
+            ..Capabilities::none()
         },
         timeout_ms: 60_000,
         extra_headers: &[],

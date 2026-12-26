@@ -361,9 +361,11 @@ def main():
             if cap.startswith("Capabilities {"):
                 body = cap[len("Capabilities {") : -1].strip()
                 lines.append("        capabilities: Capabilities {")
-                for field in body.split(","):
-                    if field.strip():
-                        lines.append(f"            {field.strip()},")
+                fields = [f.strip() for f in body.split(",") if f.strip()]
+                for field in fields:
+                    # A base struct must be last and take no trailing comma.
+                    comma = "" if field.startswith("..") else ","
+                    lines.append(f"            {field}{comma}")
                 lines.append("        },")
             elif len(f"        capabilities: {cap},") > 100:
                 lines.append("        capabilities:")
