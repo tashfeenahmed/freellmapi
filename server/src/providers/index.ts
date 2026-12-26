@@ -13,6 +13,7 @@ import { OutcrawlProvider } from './outcrawl.js';
 import { TinyFishProvider } from './tinyfish.js';
 import { SerpApiProvider } from './serpapi.js';
 import { LlmKiwiProvider } from './llmkiwi.js';
+import { VaayaProvider } from './vaaya.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
 import { AIHordeProvider } from './aihorde.js';
@@ -268,6 +269,20 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.tokenreply.com/v1',
   timeoutMs: 60_000,
 }));
+
+// Vaaya - OpenAI-compatible (https://vaaya.ai/api/llm/v1); see vaaya.ts for the
+// key check. Free tier per https://vaaya.ai/free-llm-api ("Fair use", checked
+// 2026-12-20): four `:free` chat models share 200,000 tokens a day and 30
+// requests a minute per account, reset at midnight IST (18:30 UTC). The API
+// caps a free call at 8,192 output tokens. The minute limit is a provider-wide
+// cap in ratelimit.ts. The daily one is not: invites can raise an account's day
+// (up to 1,000,000 tokens), and the router's daily window ends at midnight UTC,
+// not IST. Past the day's tokens Vaaya answers 429 free_daily_limit with
+// Retry-After set to its own reset, which the cooldown honors. No card; sign-in
+// plus a one-time GitHub check. The roster lists paid models next to the free
+// ones, so only the `:free` ids belong in the hosted catalog (no migration
+// seed). Default 60s timeout.
+register(new VaayaProvider());
 
 // AMD Radeon Cloud TokenFactory — the shared Model API is OpenAI-compatible
 // and its current public roster is free without consuming GPU-instance
