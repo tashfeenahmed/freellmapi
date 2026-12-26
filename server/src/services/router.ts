@@ -213,6 +213,8 @@ interface KeyRow {
   proxy_encrypted: string | null;
   proxy_iv: string | null;
   proxy_auth_tag: string | null;
+  // Explicit operator priority within a provider (#2632); lower = tried first.
+  priority?: number;
 }
 
 // Chain row joined with the model fields the bandit needs to score it.
@@ -1794,7 +1796,7 @@ function usableKeysForPlatform(db: Db, platform: string): KeyRow[] {
   let keys = walkReads?.platformKeys.get(platform);
   if (!keys) {
     keys = db.prepare(
-      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
+      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown') ORDER BY priority ASC, id ASC"
     ).all(platform) as KeyRow[];
     walkReads?.platformKeys.set(platform, keys);
   }
@@ -1885,21 +1887,52 @@ function selectKeyForModel(
   const rrKey = modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope);
   let idx = roundRobinIndex.get(rrKey) ?? 0;
   const keySelection = getKeySelectionStrategy();
-  let ranked: KeyRow[] | null = null;
-  if (keySelection === 'round-robin') {
-    // Under pure round-robin (#2022), ignore per-key bandit scores and walk the
-    // configured keys in cyclic cursor order, keeping gates/cooldowns intact.
-    ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
-  } else {
-    ranked = orderKeysByScore(entry, keys);
+  const rankTier = (tierKeys: KeyRow[]): KeyRow[] => {
+    if (tierKeys.length < 2) return tierKeys;
+    if (keySelection === 'round-robin') {
+      // Under pure round-robin (#2022), ignore per-key bandit scores and walk
+      // this priority tier in cyclic cursor order, keeping gates/cooldowns intact.
+      return Array.from({ length: tierKeys.length }, (_, i) => tierKeys[(idx + i) % tierKeys.length]);
+    }
+    const scored = orderKeysByScore(entry, tierKeys);
     // Remaining-quota weighting (#919) layers on top: it re-sorts whatever order
     // we were going to walk anyway — the bandit ranking when there is per-key
     // data, otherwise the round-robin rotation starting at the live cursor — so
     // ties fall back to that order instead of to rowid.
-    if (keys.length > 1 && quotaWeightingApplies(entry)) {
-      const base = ranked ?? Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
-      ranked = orderKeysByRemainingQuota(entry, base);
+    if (quotaWeightingApplies(entry)) {
+      const base = scored ?? Array.from({ length: tierKeys.length }, (_, i) => tierKeys[(idx + i) % tierKeys.length]);
+      return orderKeysByRemainingQuota(entry, base);
     }
+    return scored ?? Array.from({ length: tierKeys.length }, (_, i) => tierKeys[(idx + i) % tierKeys.length]);
+  };
+
+  // Explicit per-provider key priority (#2632): lower priority numbers form
+  // earlier tiers and are always tried before higher ones. Within a single
+  // tier (including the default where every key has priority = 0), the active
+  // key_selection_strategy behaves identically to before.
+  let ranked: KeyRow[] | null = null;
+  const distinctPriorities = new Set(keys.map(k => Number(k.priority ?? 0)));
+  if (distinctPriorities.size <= 1) {
+    if (keySelection === 'round-robin') {
+      ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
+    } else {
+      ranked = orderKeysByScore(entry, keys);
+      if (keys.length > 1 && quotaWeightingApplies(entry)) {
+        const base = ranked ?? Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
+        ranked = orderKeysByRemainingQuota(entry, base);
+      }
+    }
+  } else {
+    const tiers = new Map<number, KeyRow[]>();
+    for (const k of keys) {
+      const p = Number(k.priority ?? 0);
+      let list = tiers.get(p);
+      if (!list) { list = []; tiers.set(p, list); }
+      list.push(k);
+    }
+    ranked = [...tiers.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .flatMap(([, tierKeys]) => rankTier(tierKeys));
   }
 
   /**

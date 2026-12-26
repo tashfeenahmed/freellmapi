@@ -194,10 +194,12 @@ const updateKeySchema = z.object({
   // Custom-endpoint group label (#1176): '' clears it back to the single
   // "Custom" group; absent leaves it unchanged. Applies to the whole endpoint.
   groupLabel: z.string().trim().max(80).optional(),
+  // Explicit operator priority within a provider (#2632): lower = tried first.
+  priority: z.number().int().min(0).max(10_000).optional(),
   // An absent credential leaves the encrypted key untouched.
   key: z.string().trim().min(1).optional(),
-}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.groupLabel !== undefined, {
-  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap or groupLabel must be provided',
+}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.groupLabel !== undefined || data.priority !== undefined, {
+  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel or priority must be provided',
 });
 
 const importKeySchema = z.object({
@@ -445,7 +447,7 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
 // List all keys (masked)
 keysRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
-  const rows = db.prepare('SELECT * FROM api_keys ORDER BY created_at DESC').all() as any[];
+  const rows = db.prepare('SELECT * FROM api_keys ORDER BY priority ASC, id ASC').all() as any[];
   const modelCounts = new Map<string, number>();
   const modelCountFor = (platform: string): number => {
     if (!modelCounts.has(platform)) modelCounts.set(platform, enabledModelCount(platform));
@@ -552,6 +554,7 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       },
       dailyRequestCap: Number(row.daily_request_cap ?? 0),
       dailyTokenCap: Number(row.daily_token_cap ?? 0),
+      priority: Number(row.priority ?? 0),
       status: row.status,
       enabled: row.enabled === 1,
       // `keyOptional`: the platform works with or without a key (Kilo, OVH,
@@ -1994,6 +1997,53 @@ function mergeJamaiKey(key: string, storedKey: string | null): string | null {
   return complete(candidate) ? candidate : null;
 }
 
+const reorderKeysSchema = z.object({
+  platform: z.string().trim().min(1).max(64),
+  keyIds: z.array(z.number().int().positive()).min(1).max(500),
+});
+
+// Reorder API keys within one provider (#2632). Lower priority integer is tried
+// first; submitted keys take 0..n-1 and any remaining keys on the same platform
+// keep their relative order right after them so partial reorders (e.g. inside
+// one custom endpoint group) never collide on priority.
+keysRouter.put('/reorder', (req: Request, res: Response) => {
+  const parsed = reorderKeysSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
+    return;
+  }
+
+  const { platform, keyIds } = parsed.data;
+  if (new Set(keyIds).size !== keyIds.length) {
+    res.status(400).json({ error: { message: 'keyIds must not contain duplicates' } });
+    return;
+  }
+
+  const db = getDb();
+  const existing = db.prepare(
+    'SELECT id FROM api_keys WHERE platform = ? ORDER BY priority ASC, id ASC',
+  ).all(platform) as { id: number }[];
+  const existingIds = new Set(existing.map(r => r.id));
+
+  for (const id of keyIds) {
+    if (!existingIds.has(id)) {
+      res.status(400).json({ error: { message: `Key ${id} does not belong to platform '${platform}'` } });
+      return;
+    }
+  }
+
+  const submitted = new Set(keyIds);
+  const fullOrder = [...keyIds, ...existing.map(r => r.id).filter(id => !submitted.has(id))];
+  const update = db.prepare('UPDATE api_keys SET priority = ? WHERE id = ? AND platform = ?');
+  db.transaction(() => {
+    fullOrder.forEach((id, idx) => {
+      update.run(idx, id, platform);
+    });
+  })();
+
+  res.json({ success: true, platform, keyIds: fullOrder });
+});
+
 // Update key (toggle enable/disable or edit label)
 keysRouter.patch('/:id', async (req: Request, res: Response) => {
   const id = parseInt(req.params.id as string, 10);
@@ -2008,7 +2058,7 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel } = parsed.data;
+  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel, priority } = parsed.data;
 
   // A per-key proxy sees every request this key makes. Pointing a STORED key
   // at a new proxy needs the password, like reading the key does: a stolen
@@ -2119,6 +2169,10 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
     updates.push('daily_token_cap = ?');
     values.push(dailyTokenCap);
   }
+  if (priority !== undefined) {
+    updates.push('priority = ?');
+    values.push(priority);
+  }
   // Custom-endpoint group label (#1176) is written below, across the
   // endpoint's whole key pool rather than this one row.
   const db = getDb();
@@ -2166,5 +2220,6 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
   if (finalKey !== undefined) response.maskedKey = maskKey(finalKey);
   if (modelScope !== undefined) response.modelScope = scopeIds.length > 0 ? scopeIds : null;
   if (groupLabel !== undefined) response.groupLabel = normalizeGroupLabel(groupLabel);
+  if (priority !== undefined) response.priority = priority;
   res.json(response);
 });
