@@ -1,13 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   pickSamplingParams,
   extendedBodyParams,
   supportedParametersFor,
   supportedParametersForPlatforms,
   normalizeReasoningEffort,
+  extractExtendedReasoningEffort,
+  supportsExtendedReasoningEffort,
   EXTENDED_SAMPLING_KEYS,
   REASONING_EFFORTS,
+  EXTENDED_REASONING_EFFORTS,
 } from '../../lib/sampling-params.js';
+import { OpenAICompatProvider } from '../../providers/openai-compat.js';
 
 describe('pickSamplingParams', () => {
   it('forwards set values and skips undefined/null (#200 explicit-null tolerance)', () => {
@@ -227,8 +231,9 @@ describe('reasoning_effort normalization (#619 — off-scale values must not 400
   });
 
   it('pickSamplingParams clamps rather than forwarding an off-scale value', () => {
-    expect(pickSamplingParams({ reasoning_effort: 'max' })).toEqual({ reasoning_effort: 'high' });
-    expect(pickSamplingParams({ reasoning: { effort: 'max' } })).toEqual({ reasoning_effort: 'high' });
+    expect(pickSamplingParams({ reasoning_effort: 'max' })).toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
+    expect(pickSamplingParams({ reasoning: { effort: 'max' } })).toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
+    expect(pickSamplingParams({ reasoning_effort: 'maximum' })).toEqual({ reasoning_effort: 'high' });
     expect(pickSamplingParams({ reasoning_effort: 'adaptive' })).toEqual({});
     expect(pickSamplingParams({ reasoning_effort: 'nonsense', seed: 3 })).toEqual({ seed: 3 });
   });
@@ -268,5 +273,129 @@ describe('live-sweep policy findings (2026-07-11 demo-box validation)', () => {
     const { platformDropsResponseFormat } = await import('../../lib/sampling-params.js');
     expect(platformDropsResponseFormat('kilo')).toBe(true);
     expect(platformDropsResponseFormat('reka')).toBe(false);
+  });
+});
+
+describe('preserved max/xhigh reasoning effort hint (#2656)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('preserves max/xhigh internally with case/whitespace tolerance while keeping reasoning_effort as high', () => {
+    expect([...EXTENDED_REASONING_EFFORTS]).toEqual(['max', 'xhigh']);
+    expect(extractExtendedReasoningEffort('  MAX ')).toBe('max');
+    expect(extractExtendedReasoningEffort('\tXHigh  ')).toBe('xhigh');
+    expect(pickSamplingParams({ reasoning_effort: '  MAX ' })).toEqual({
+      reasoning_effort: 'high',
+      reasoning_effort_hint: 'max',
+    });
+    expect(pickSamplingParams({ reasoning: { effort: ' XHigh ' } })).toEqual({
+      reasoning_effort: 'high',
+      reasoning_effort_hint: 'xhigh',
+    });
+  });
+
+  it('derives reasoning_effort and hint from the same selected flat or nested input', () => {
+    // Usable flat wins; losing nested max/xhigh must not leave a hint behind.
+    expect(pickSamplingParams({ reasoning_effort: 'low', reasoning: { effort: 'max' } }))
+      .toEqual({ reasoning_effort: 'low' });
+    expect(pickSamplingParams({ reasoning_effort: 'high', reasoning: { effort: 'xhigh' } }))
+      .toEqual({ reasoning_effort: 'high' });
+    expect(pickSamplingParams({ reasoning_effort: 'max', reasoning: { effort: 'xhigh' } }))
+      .toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
+
+    // Invalid/null/auto flat falls back to nested max/xhigh and keeps its hint.
+    for (const flat of [null, undefined, '', 'auto', 'nonsense', 7]) {
+      expect(pickSamplingParams({ reasoning_effort: flat, reasoning: { effort: 'max' } }))
+        .toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
+    }
+  });
+
+  it('does not attach hints for other aliases, unknown values, or thinking budgets', () => {
+    for (const alias of ['maximum', 'highest', 'ultra', 'x-high']) {
+      expect(extractExtendedReasoningEffort(alias)).toBeUndefined();
+      expect(pickSamplingParams({ reasoning_effort: alias })).toEqual({ reasoning_effort: 'high' });
+    }
+    expect(pickSamplingParams({ reasoning_effort: 'auto', reasoning: { max_tokens: 2048 } }))
+      .toEqual({ thinking_budget: 2048 });
+    expect(pickSamplingParams({ reasoning_effort: 'max', reasoning: { max_tokens: 2048 } }))
+      .toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max', thinking_budget: 2048 });
+  });
+
+  it('never serializes or advertises reasoning_effort_hint', () => {
+    expect(EXTENDED_SAMPLING_KEYS).not.toContain('reasoning_effort_hint' as any);
+    expect(supportedParametersFor('openrouter')).not.toContain('reasoning_effort_hint');
+    const shared = { reasoning_effort: 'high' as const, reasoning_effort_hint: 'max' as const };
+    for (const platform of ['openrouter', 'groq', 'radeon', 'cerebras', 'mistral', 'cohere', 'cloudflare', 'aihorde']) {
+      expect(extendedBodyParams(platform, shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning_effort_hint');
+    }
+  });
+
+  it('resolves per candidate without mutating shared options', () => {
+    const shared = Object.freeze({ reasoning_effort: 'high' as const, reasoning_effort_hint: 'max' as const });
+
+    expect(supportsExtendedReasoningEffort('openrouter', 'z-ai/glm-5.3:free', 'max')).toBe(true);
+    expect(supportsExtendedReasoningEffort('openrouter', 'prime-intellect/intellect-4:free', 'xhigh')).toBe(true);
+    expect(supportsExtendedReasoningEffort('openrouter', 'openai/gpt-oss-120b:free', 'max')).toBe(false);
+    expect(supportsExtendedReasoningEffort('openrouter', undefined, 'max')).toBe(false);
+    expect(supportsExtendedReasoningEffort('groq', 'z-ai/glm-5.3:free', 'max')).toBe(false);
+
+    // Verified OpenRouter models receive the preserved extended effort.
+    expect(extendedBodyParams('openrouter', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('max');
+    expect(extendedBodyParams('openrouter', { reasoning_effort: 'high', reasoning_effort_hint: 'xhigh' }, 'prime-intellect/intellect-4:free').reasoning_effort).toBe('xhigh');
+    // Unverified OpenRouter model and other platforms keep normalized/clamped/dropped behavior.
+    expect(extendedBodyParams('openrouter', shared, 'openai/gpt-oss-120b:free').reasoning_effort).toBe('high');
+    expect(extendedBodyParams('groq', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('high');
+    expect(extendedBodyParams('radeon', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('medium');
+    expect(extendedBodyParams('cerebras', shared, 'z-ai/glm-5.3:free').reasoning_effort).toBe('high');
+    for (const platform of ['mistral', 'cohere', 'cloudflare', 'aihorde']) {
+      expect(extendedBodyParams(platform, shared, 'z-ai/glm-5.3:free')).not.toHaveProperty('reasoning_effort');
+    }
+    expect(shared).toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
+  });
+
+  it('forwards exact max/xhigh in OpenAICompatProvider streaming and non-streaming bodies for verified models only', async () => {
+    const provider = new OpenAICompatProvider({
+      platform: 'openrouter',
+      name: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+    });
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      capturedBodies.push(body);
+      if (body.stream) {
+        const sse = [
+          'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}',
+          'data: [DONE]',
+          '',
+        ].join('\n');
+        return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(JSON.stringify({
+        id: '1',
+        object: 'chat.completion',
+        created: 1,
+        model: String(body.model),
+        choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    const opts = { reasoning_effort: 'high' as const, reasoning_effort_hint: 'max' as const };
+    await provider.chatCompletion('test-key', [{ role: 'user', content: 'hi' }], 'z-ai/glm-5.3:free', opts);
+    for await (const _ of provider.streamChatCompletion('test-key', [{ role: 'user', content: 'hi' }], 'prime-intellect/intellect-4:free', { reasoning_effort: 'high', reasoning_effort_hint: 'xhigh' })) {
+      // drain
+    }
+    await provider.chatCompletion('test-key', [{ role: 'user', content: 'hi' }], 'openai/gpt-oss-120b:free', opts);
+    for await (const _ of provider.streamChatCompletion('test-key', [{ role: 'user', content: 'hi' }], 'openai/gpt-oss-120b:free', opts)) {
+      // drain
+    }
+
+    expect(capturedBodies.map(b => b.reasoning_effort)).toEqual(['max', 'xhigh', 'high', 'high']);
+    for (const body of capturedBodies) {
+      expect(body).not.toHaveProperty('reasoning_effort_hint');
+    }
+    expect(opts).toEqual({ reasoning_effort: 'high', reasoning_effort_hint: 'max' });
   });
 });
