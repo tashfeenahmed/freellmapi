@@ -56,9 +56,9 @@ impl Window {
         let now = Utc::now();
         Self {
             minute: now.timestamp() / 60,
-            // `num_days_from_ce` is a stable day index; the epoch offset is
-            // irrelevant because only equality is compared.
-            day: now.date_naive().num_days_from_ce() as i64,
+            // Whole days since the Unix epoch. Only equality is compared, so
+            // the epoch offset is irrelevant.
+            day: now.timestamp().div_euclid(86_400),
         }
     }
 }
@@ -105,9 +105,7 @@ impl RateLimitEntry {
     }
 
     fn is_in_cooldown(&self) -> bool {
-        self.cooldown_until
-            .map(|until| Instant::now() < until)
-            .unwrap_or(false)
+        self.cooldown_until.map(|until| Instant::now() < until).unwrap_or(false)
     }
 
     fn set_cooldown(&mut self, duration_ms: u64) {
@@ -150,10 +148,7 @@ pub struct RateLimitService {
 
 impl RateLimitService {
     pub fn new(config: RateLimitConfig) -> Self {
-        Self {
-            config,
-            entries: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self { config, entries: Arc::new(RwLock::new(HashMap::new())) }
     }
 
     /// Check whether a request may proceed, without recording it.
@@ -163,9 +158,7 @@ impl RateLimitService {
     /// recorded, overshooting the budget.
     pub async fn check_rate_limit(&self, key_id: &str) -> Result<(), String> {
         let mut entries = self.entries.write().await;
-        let entry = entries
-            .entry(key_id.to_string())
-            .or_insert_with(RateLimitEntry::new);
+        let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
         entry.roll_windows(Window::now());
 
         self.evaluate(entry, 0).map_err(|d| d.as_reason().to_string())
@@ -184,9 +177,7 @@ impl RateLimitService {
         estimated_tokens: u64,
     ) -> Result<(), RateLimitDenial> {
         let mut entries = self.entries.write().await;
-        let entry = entries
-            .entry(key_id.to_string())
-            .or_insert_with(RateLimitEntry::new);
+        let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
         entry.roll_windows(Window::now());
 
         self.evaluate(entry, estimated_tokens)?;
@@ -206,11 +197,7 @@ impl RateLimitService {
     ///
     /// `pending_tokens` is charged against the token budgets as well, so a
     /// request that would push the total over the limit is refused up front.
-    fn evaluate(
-        &self,
-        entry: &RateLimitEntry,
-        pending_tokens: u64,
-    ) -> Result<(), RateLimitDenial> {
+    fn evaluate(&self, entry: &RateLimitEntry, pending_tokens: u64) -> Result<(), RateLimitDenial> {
         if entry.is_in_cooldown() {
             return Err(RateLimitDenial::Cooldown);
         }
@@ -220,11 +207,7 @@ impl RateLimitService {
         if entry.requests_today >= self.config.requests_per_day {
             return Err(RateLimitDenial::RequestsPerDay);
         }
-        if entry
-            .tokens_this_minute
-            .saturating_add(pending_tokens)
-            > self.config.tokens_per_minute
-        {
+        if entry.tokens_this_minute.saturating_add(pending_tokens) > self.config.tokens_per_minute {
             return Err(RateLimitDenial::TokensPerMinute);
         }
         if entry.tokens_today.saturating_add(pending_tokens) > self.config.tokens_per_day {
@@ -239,9 +222,7 @@ impl RateLimitService {
     /// [`Self::try_acquire`], which cannot race.
     pub async fn record_request(&self, key_id: &str, tokens: u64) {
         let mut entries = self.entries.write().await;
-        let entry = entries
-            .entry(key_id.to_string())
-            .or_insert_with(RateLimitEntry::new);
+        let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
         entry.roll_windows(Window::now());
 
         entry.requests_this_minute = entry.requests_this_minute.saturating_add(1);
@@ -254,9 +235,7 @@ impl RateLimitService {
     /// Set cooldown for rate limit
     pub async fn set_cooldown(&self, key_id: &str, duration_ms: u64) {
         let mut entries = self.entries.write().await;
-        let entry = entries
-            .entry(key_id.to_string())
-            .or_insert_with(RateLimitEntry::new);
+        let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
         entry.set_cooldown(duration_ms);
     }
 
@@ -319,10 +298,7 @@ mod tests {
         assert!(svc.try_acquire("k", 0).await.is_ok());
         assert!(svc.try_acquire("k", 0).await.is_ok());
         // The third request is refused rather than recorded.
-        assert_eq!(
-            svc.try_acquire("k", 0).await.unwrap_err(),
-            RateLimitDenial::RequestsPerMinute
-        );
+        assert_eq!(svc.try_acquire("k", 0).await.unwrap_err(), RateLimitDenial::RequestsPerMinute);
     }
 
     #[tokio::test]
@@ -367,10 +343,7 @@ mod tests {
         // 60 of a 100-token budget.
         assert!(svc.try_acquire("k", 60).await.is_ok());
         // A second 60 would reach 120, so it is refused before it starts.
-        assert_eq!(
-            svc.try_acquire("k", 60).await.unwrap_err(),
-            RateLimitDenial::TokensPerMinute
-        );
+        assert_eq!(svc.try_acquire("k", 60).await.unwrap_err(), RateLimitDenial::TokensPerMinute);
         // A request that fits is still allowed.
         assert!(svc.try_acquire("k", 40).await.is_ok());
     }
@@ -381,10 +354,7 @@ mod tests {
         assert!(svc.try_acquire("k", u64::MAX).await.is_ok());
         // The counter saturates rather than wrapping to a small number, so the
         // budget stays exhausted.
-        assert_eq!(
-            svc.try_acquire("k", 1).await.unwrap_err(),
-            RateLimitDenial::TokensPerMinute
-        );
+        assert_eq!(svc.try_acquire("k", 1).await.unwrap_err(), RateLimitDenial::TokensPerMinute);
     }
 
     #[tokio::test]
@@ -413,10 +383,7 @@ mod tests {
         let svc = RateLimitService::new(config(100, 100, 100, 100));
         svc.set_cooldown("k", 50).await;
 
-        assert_eq!(
-            svc.try_acquire("k", 0).await.unwrap_err(),
-            RateLimitDenial::Cooldown
-        );
+        assert_eq!(svc.try_acquire("k", 0).await.unwrap_err(), RateLimitDenial::Cooldown);
 
         tokio::time::sleep(Duration::from_millis(70)).await;
         assert!(svc.try_acquire("k", 0).await.is_ok());

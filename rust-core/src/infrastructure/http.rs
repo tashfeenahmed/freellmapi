@@ -107,10 +107,7 @@ impl UrlPolicy {
     /// A policy that also refuses private and loopback addresses. Use this when
     /// the URL comes from an untrusted caller.
     pub fn deny_private_ranges() -> Self {
-        Self {
-            block_private_ranges: true,
-            ..Self::default()
-        }
+        Self { block_private_ranges: true, ..Self::default() }
     }
 
     /// Validate `raw`, returning why it was refused.
@@ -162,7 +159,6 @@ impl UrlPolicy {
                     || v4.is_unspecified()
                     || v4.is_broadcast()
                     || v4.is_documentation()
-                    || v4.is_shared()
             }
             Ok(std::net::IpAddr::V6(v6)) => {
                 v6.is_loopback()
@@ -201,11 +197,7 @@ impl HttpClient {
             .user_agent(&config.user_agent)
             .build()?;
 
-        Ok(Self {
-            client,
-            config,
-            policy,
-        })
+        Ok(Self { client, config, policy })
     }
 
     /// The policy this client enforces.
@@ -291,9 +283,7 @@ mod tests {
 
     #[test]
     fn refuses_embedded_credentials() {
-        let err = policy()
-            .validate("https://user:pass@api.example.com/v1")
-            .unwrap_err();
+        let err = policy().validate("https://user:pass@api.example.com/v1").unwrap_err();
         assert_eq!(err, UrlRejection::Userinfo);
     }
 
@@ -333,10 +323,7 @@ mod tests {
 
     #[test]
     fn refuses_malformed_urls() {
-        assert_eq!(
-            policy().validate("not a url").unwrap_err(),
-            UrlRejection::Malformed
-        );
+        assert_eq!(policy().validate("not a url").unwrap_err(), UrlRejection::Malformed);
         assert_eq!(policy().validate("").unwrap_err(), UrlRejection::Malformed);
     }
 

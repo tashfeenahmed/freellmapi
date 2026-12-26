@@ -153,9 +153,7 @@ fn decrypt_with(
     let (nonce_bytes, body) = combined.split_at(NONCE_LEN);
     let nonce = Nonce::from_slice(nonce_bytes);
 
-    let plaintext = cipher
-        .decrypt(nonce, body)
-        .map_err(|e| format!("decryption failed: {}", e))?;
+    let plaintext = cipher.decrypt(nonce, body).map_err(|e| format!("decryption failed: {}", e))?;
     String::from_utf8(plaintext).map_err(Into::into)
 }
 
