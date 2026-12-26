@@ -198,7 +198,6 @@ def platform_of(args, cls, files, cls_to_stem):
 # self-contained: a catalog entry states its own capabilities rather than
 # calling into the library, which keeps the static data inspectable.
 CAPABILITIES_LITERAL = {
-    "None": "Capabilities::none()",
     "Unknown": "Capabilities::none()",
     "Search": "Capabilities::none()",
     "DecisionOnly": "Capabilities::none()",
@@ -356,9 +355,10 @@ def main():
             lines.append(f"        protocol: Protocol::{proto},")
             lines.append("        auth: AuthStyle::Bearer,")
             cap = CAPABILITIES_LITERAL.get(proto, DEFAULT_CAPABILITIES)
-            # rustfmt breaks a struct literal across lines once it does not fit,
-            # so match its layout instead of fighting it.
-            if cap.startswith("Capabilities {"):
+            # rustfmt keeps a struct literal on one line while it fits at
+            # max_width = 100, and breaks it otherwise. Match that exactly.
+            one_line = f"        capabilities: {cap},"
+            if cap.startswith("Capabilities {") and len(one_line) > 100:
                 body = cap[len("Capabilities {") : -1].strip()
                 lines.append("        capabilities: Capabilities {")
                 fields = [f.strip() for f in body.split(",") if f.strip()]

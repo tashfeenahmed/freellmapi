@@ -113,7 +113,7 @@ impl Protocol {
     /// it the generator would emit a constant and the two would drift.
     pub fn capabilities_literal(self) -> &'static str {
         match self {
-            Self::None | Self::Unknown | Self::Search | Self::DecisionOnly => {
+            Self::Unknown | Self::Search | Self::DecisionOnly => {
                 "ProviderCapabilities::none()"
             }
             Self::Media => {

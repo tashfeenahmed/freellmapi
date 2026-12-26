@@ -796,10 +796,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "https://api.meldport.com/v1",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            media: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { media: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -815,10 +812,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            media: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { media: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -834,10 +828,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            media: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { media: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -853,10 +844,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            media: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { media: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -872,10 +860,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            media: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { media: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1643,10 +1628,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "https://api.pinecone.io",
         protocol: Protocol::Pinecone,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            embeddings: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { embeddings: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1862,10 +1844,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1881,10 +1860,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1900,10 +1876,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1919,10 +1892,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1938,10 +1908,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "https://api.speechify.ai/v1",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1957,10 +1924,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1976,10 +1940,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -1995,10 +1956,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "https://varosity.ai/api",
         protocol: Protocol::Speech,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            chat: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { chat: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -2015,10 +1973,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "https://api.moondream.ai/v1",
         protocol: Protocol::Vision,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            vision: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { vision: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
@@ -2034,10 +1989,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         base_url: "",
         protocol: Protocol::Vision,
         auth: AuthStyle::Bearer,
-        capabilities: Capabilities {
-            vision: true,
-            ..Capabilities::none()
-        },
+        capabilities: Capabilities { vision: true, ..Capabilities::none() },
         timeout_ms: 60_000,
         extra_headers: &[],
         validate_url: None,
