@@ -394,14 +394,19 @@ export class OpenAICompatProvider extends BaseProvider {
    * that is not OpenAI-shaped still has to be read. Without it the whole class
    * of Nous request-shape rejections reached the operator as
    * "Nous API error 400: Bad Request" — the one string that says what to fix
-   * was the one dropped (#2598). */
+   * was the one dropped (#2598).
+   *
+   * LM Studio sends the text as `error` itself: {"error":"The number of tokens
+   * to keep from the initial prompt is greater than the context length"}. Read
+   * last: beside a real message it is only the status text. */
   private upstreamErrorText(errBody: unknown, res: Response): string {
-    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown; message?: unknown; msg?: unknown };
-    if (typeof e?.error?.message === 'string' && e.error.message) return e.error.message;
+    const e = errBody as { error?: string | { message?: unknown }; detail?: unknown; title?: unknown; message?: unknown; msg?: unknown };
+    if (typeof e?.error === 'object' && typeof e.error?.message === 'string' && e.error.message) return e.error.message;
     if (typeof e?.detail === 'string' && e.detail) return e.detail;
     if (typeof e?.title === 'string' && e.title) return e.title;
     if (typeof e?.message === 'string' && e.message) return e.message;
     if (typeof e?.msg === 'string' && e.msg) return e.msg;
+    if (typeof e?.error === 'string' && e.error) return e.error;
     return res.statusText;
   }
 

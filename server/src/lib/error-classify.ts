@@ -650,6 +650,21 @@ export function isContextTooLargeError(err: any): boolean {
     // (#873). Its wording matches none of the markers above, so without this it
     // was mis-bucketed as provider_bad_request instead of context_too_large.
     || msg.includes('exceeds max length')
+    // Ollama Cloud 400: "prompt too long; exceeded max context length by N
+    // tokens".
+    || msg.includes('exceeded max context length')
+    // Cerebras 400: "Please reduce the length of the messages or completion.
+    // Current length is 70000 while limit is 65536".
+    || msg.includes('reduce the length of the messages')
+    // Local servers behind a custom provider. LM Studio: "The number of tokens
+    // to keep from the initial prompt is greater than the context length", or
+    // "Trying to keep the first N tokens when context the overflows" (sic).
+    // vLLM: "The decoder prompt (length N) is longer than the maximum model
+    // length of M", or "the model's context length is only N tokens".
+    || msg.includes('greater than the context length')
+    || msg.includes('when context the overflows')
+    || msg.includes('longer than the maximum model length')
+    || msg.includes('context length is only')
     || msg.includes('api error 413');
 }
 

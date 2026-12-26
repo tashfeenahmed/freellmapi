@@ -2194,6 +2194,14 @@ const CONTEXT_WINDOW_PATTERNS: RegExp[] = [
   // A relay's free tier (#2520): "too long for a free model (limit 8000 input
   // tokens)". Never followed by "per minute": that is a throughput limit.
   INPUT_TOKEN_CAP,
+  // Cerebras: "Current length is 70000 while limit is 65536"
+  /current length is [\d,]+ while limit is ([\d,]+)/i,
+  // vLLM: "The decoder prompt (length 40000) is longer than the maximum model
+  // length of 32768", or "the model's context length is only 202752 tokens"
+  /longer than the maximum model length of ([\d,]+)/i,
+  /context length is only ([\d,]+)/i,
+  // LM Studio: "loaded with context length of only 4096 tokens"
+  /context length of only ([\d,]+)/i,
 ];
 // A window below this is almost certainly a misread, and a wrong low value
 // would size the model out of nearly every request until the next catalog sync.
