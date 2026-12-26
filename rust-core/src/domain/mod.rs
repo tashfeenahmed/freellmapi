@@ -11,6 +11,7 @@ pub mod provider;
 pub mod quota;
 pub mod retry;
 pub mod search;
+pub mod speech;
 
 pub use chat::{
     ChatCompletionChunk, ChatCompletionRequest, ChatCompletionResponse, ChatMessage, Choice,
@@ -31,4 +32,8 @@ pub use retry::{RetryConfig, RetryPolicy};
 pub use search::{
     classify_status, SearchError, SearchHit, SearchRequest, SearchResponse, DEFAULT_RESULTS,
     MAX_RESULTS,
+};
+pub use speech::{
+    make_wave, valid_wave, SpeechError, SpeechRequest, SpeechResponse, TranscriptionRequest,
+    TranscriptionResult, MAX_AUDIO_BYTES, MAX_TRANSCRIPTION_BYTES,
 };

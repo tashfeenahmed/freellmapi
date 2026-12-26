@@ -12,6 +12,7 @@ pub mod registry;
 pub mod search;
 pub mod search_engines;
 pub mod spec;
+pub mod speech;
 
 pub use adapter::{
     ProviderAdapter, ProviderRequest, ProviderRequestBuilder, ProviderResponse, ProviderStream,
@@ -26,6 +27,10 @@ pub use search_engines::{
     SerpSearchAdapter, TinyFishAdapter, NO_KEY_SENTINEL,
 };
 pub use spec::{AuthStyle, MigrationStatus, ProviderSpec};
+pub use speech::{
+    is_standard_voice, validate_transcription, CartesiaAdapter, SpeechAdapter, TypecastAdapter,
+    CARTESIA_VERSION, STANDARD_VOICES,
+};
 
 // Re-exported for convenience so callers can name the validation result
 // without reaching into the domain layer.
