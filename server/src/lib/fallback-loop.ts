@@ -42,6 +42,9 @@ import {
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
   getPausedKeysSummary,
+  summarizePausedRoutes,
+  type PausedKeysSummary,
+  type PausedRoute,
   getPaymentRequiredCooldownMs,
   getModelForbiddenCooldownMs,
   learnLimitFromError,
@@ -1357,6 +1360,20 @@ export interface ExhaustionContext {
   // Set (to the failure count) when the circuit-breaker guardrail stopped the
   // loop; renders as a 503 instead of a rate-limit exhaustion.
   breakerFails?: number;
+  // The routes this request tried or could have used. Set when routing ran dry,
+  // so the paused-keys message leaves out keys that cannot serve it (#2653).
+  pausedRoutes?: readonly PausedRoute[];
+}
+
+/** Paused keys and retry time for a 429: this request's own routes when known,
+ *  otherwise every paused key. */
+function pausedKeysFor(routes: readonly PausedRoute[] | undefined): { paused: PausedKeysSummary; retryAtMs?: number } {
+  if (routes) {
+    const paused = summarizePausedRoutes(routes);
+    return { paused, retryAtMs: paused.soonestResumeAtMs ?? undefined };
+  }
+  const paused = getPausedKeysSummary();
+  return { paused, retryAtMs: paused.soonestResumeAtMs ?? getSoonestCooldownExpiry() ?? undefined };
 }
 
 // Attempt classes that mean "this candidate is unavailable until a KNOWN time"
@@ -1528,8 +1545,7 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
   // 429 only when EVERY candidate is unavailable until a known time (or the
   // caller gave us no per-attempt classes to aggregate — the legacy shape).
   if (attempts.length === 0 || everyAttempt(UNAVAILABLE_UNTIL_KNOWN_TIME)) {
-    const paused = getPausedKeysSummary();
-    const retryAtMs = paused.soonestResumeAtMs ?? getSoonestCooldownExpiry() ?? undefined;
+    const { paused, retryAtMs } = pausedKeysFor(ctx?.pausedRoutes);
     const message = formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
       timedOut: ctx?.timedOut,
       budgetMs: ctx?.budgetMs,
@@ -1661,6 +1677,19 @@ export function noProviderKeyError(): Pick<ExhaustionBody, 'kind' | 'status' | '
     : { kind: 'bad_request', status: 400, type: 'invalid_request_error', code: 'no_providers_configured' };
 }
 
+/** "3 other vision models were skipped: 2 without tool support, 1 too small for this request." */
+function skippedVisionModelsNote(classes: readonly RoutingDiagClass[]): string | undefined {
+  const count = (cls: RoutingDiagClass) => classes.filter(c => c === cls).length;
+  const reasons = ([
+    [count('no_tools'), 'without tool support'],
+    [count('no_structured'), 'without JSON output support'],
+    [count('too_large'), 'too small for this request'],
+  ] as const).filter(([n]) => n > 0);
+  if (reasons.length === 0) return undefined;
+  const total = reasons.reduce((sum, [n]) => sum + n, 0);
+  return `${total} other vision model${total === 1 ? ' was' : 's were'} skipped: ${reasons.map(([n, why]) => `${n} ${why}`).join(', ')}.`;
+}
+
 export function routingExhaustionBody(routeErr: any): ExhaustionBody {
   const diag: string[] = Array.isArray(routeErr?.diagnostics) ? routeErr.diagnostics : [];
   const message: string = routeErr?.message ?? 'No model available to route this request';
@@ -1755,11 +1784,17 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
   }
 
   if (classes.some(c => c === 'time_bound') && classes.every(c => c !== 'other')) {
-    const paused = getPausedKeysSummary();
-    const retryAtMs = paused.soonestResumeAtMs ?? getSoonestCooldownExpiry() ?? undefined;
-    const prefix = classes.includes('no_vision')
-      ? 'All vision-capable models are rate-limited:'
-      : undefined;
+    const { paused, retryAtMs } = pausedKeysFor(routeErr?.pausedRoutes);
+    // On an image request, text-only models are filtered first, so the other
+    // capability lines are all vision models. Name them: their keys look healthy
+    // on the Keys page, and waiting does not make them usable (#2653).
+    const isImageRequest = classes.includes('no_vision');
+    const note = isImageRequest ? skippedVisionModelsNote(classes) : undefined;
+    const prefix = !isImageRequest
+      ? undefined
+      : note
+        ? 'The vision-capable models that fit this request are rate-limited:'
+        : 'All vision-capable models are rate-limited:';
     return {
       kind: 'rate_limit',
       status: 429,
@@ -1769,6 +1804,7 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       ...(paused.pausedKeyCount > 0 ? { pausedKeyCount: paused.pausedKeyCount, allReturnSameMinute: paused.allReturnSameMinute } : {}),
       message: formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
         prefix,
+        note,
         allReturnSameMinute: paused.allReturnSameMinute,
       }),
     };
@@ -1978,6 +2014,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     : 0;
   const startedAt = Date.now();
   const attempts: AttemptRecord[] = hooks.attemptLog ?? [];
+  const attemptedRoutes: PausedRoute[] = [];
   const keyOrdinals = new Map<string, number>();
   const keyOrdinal = (route: RouteResult): number => {
     const key = `${route.platform}:${route.keyId}`;
@@ -2054,7 +2091,12 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         return;
       }
       let exhaustion = lastError
-        ? exhaustedRetryError(lastError, undefined, { attempts })
+        ? exhaustedRetryError(lastError, undefined, {
+            attempts,
+            pausedRoutes: Array.isArray((routeErr as any)?.pausedRoutes)
+              ? [...attemptedRoutes, ...(routeErr as any).pausedRoutes]
+              : undefined,
+          })
         : routingExhaustionBody(routeErr);
       // The trail alone reads as "failover never moved to another provider"
       // (#2080). Say why it stopped: no other route was left to try.
@@ -2141,6 +2183,8 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       );
       return;
     }
+
+    attemptedRoutes.push({ platform: route.platform, modelId: route.modelId, keyId: route.keyId });
 
     // Per-attempt trace record: pushed exactly once per dispatched attempt, on
     // whichever exit the attempt takes. startOffsetMs/durationMs bracket the
