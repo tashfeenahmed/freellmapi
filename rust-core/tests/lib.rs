@@ -383,10 +383,10 @@ fn registry_tracks_registrations_by_provider_id() {
 #[tokio::test]
 async fn router_fails_clearly_when_no_provider_is_registered() {
     let router = Router::new(Arc::new(ProviderRegistry::new()));
-    let err = router
-        .route(request("m"), Default::default())
-        .await
-        .expect_err("no providers");
+    let err = match router.route(request("m"), Default::default()).await {
+        Ok(_) => panic!("expected routing to fail with no providers registered"),
+        Err(e) => e,
+    };
 
     assert_eq!(err.category, ErrorCategory::NotFound);
     assert!(err.message.contains("m"), "error should name the model");

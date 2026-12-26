@@ -40,6 +40,11 @@ pub struct EncryptionService {
 }
 
 impl EncryptionService {
+    /// The configuration this service was built with.
+    pub fn config(&self) -> &EncryptionConfig {
+        &self.config
+    }
+
     /// Create a service with a freshly generated random key.
     pub fn new(config: EncryptionConfig) -> Result<Self, Box<dyn std::error::Error>> {
         let mut key = [0u8; KEY_LEN];
