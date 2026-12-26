@@ -34,15 +34,16 @@ understates the migration work by 41 instances.
 | Status | Providers | Meaning |
 |---|---:|---|
 | Migrated and tested | **0** | No live credential exists in this environment |
-| Migrated with limitations | 51 | Real adapter, unit-tested, never called live |
+| Migrated with limitations | 53 | Real adapter, unit-tested, never called live |
 | Partially migrated | 42 | Subclass overrides part of the chat path |
-| Not migrated | 29 | No adapter exists for the protocol |
+| Not migrated | 27 | No adapter exists for the protocol |
 | Blocked by missing evidence | 0 | |
 | **total** | **122** | |
 
-As of mission 008E. The 40 OpenAI-compatible providers plus the 11 search engines
-account for the 51 migrated-with-limitations; the remaining 29 have no adapter
-for their protocol (Speech 8, Media 5, DecisionOnly 4, Vision 2, and one each of
+As of mission 008F. The 40 OpenAI-compatible providers, the 11 search engines and
+the 2 speech providers account for the 53 migrated-with-limitations; the
+remaining 27 have no adapter for their protocol (Speech 6, Media 5,
+DecisionOnly 4, Vision 2, and one each of
 AnthropicMessages, CohereChat, GoogleGenerateContent, WorkersAi, ModelScope,
 AIHorde, HFSpaces, Apify, Puter, Pinecone, Jamai).
 
@@ -211,15 +212,83 @@ explicitly and states why.
 
 ### Migration status is now verified, not asserted
 
-The generator marks a search engine migrated only when a real adapter implements
-its wire format. Two tests in `catalog.rs` verify the claim by instantiating
-every adapter and asking which platform it serves, in both directions:
+The generator marks a search engine *and a speech provider* migrated only when a
+real adapter implements its wire format. Tests in `catalog.rs` verify the claim
+by instantiating every adapter and asking which platform it serves, in both
+directions:
 
 - no platform can be marked migrated without an adapter that serves it;
 - no adapter can exist for a platform the catalog does not know.
 
 That is what stops the inventory from claiming a gap that has been closed, or
 claiming support that was never written.
+
+## Mission 008F — Speech protocol (DONE)
+
+Commit chain `e496e1f` → `c6bac1f` → `d1ca553` → `854cf11` → `2b8b916` →
+**`9f502c8d7664a0c1590e5c45a37e02160313bf84`** → `35dd60f` →
+**`bb2a14b7347a5c328c27d3beb5aa5a0605a369f8`** (run `52008406037`, all three
+jobs green, 224 tests).
+
+Speech is a third protocol, distinct from chat and from search: it returns audio
+bytes rather than tokens, and a provider can answer HTTP 200 with a body that is
+not audio at all.
+
+| File | What it contains |
+|---|---|
+| `domain/speech.rs` | `SpeechRequest`, `SpeechResponse`, `TranscriptionRequest`, `TranscriptionResult`, `SpeechError`, `valid_wave()` |
+| `providers/speech.rs` | `SpeechAdapter` trait, `TypecastAdapter`, `CartesiaAdapter`, response classification, transcription validation |
+
+### Validating the audio, not the MIME type
+
+`valid_wave` walks the WAV chunk structure and checks format, channels, bit
+depth, sample rate, and that the `data` chunk is non-empty and even-sized. A
+response can be a 200 with `Content-Type: audio/wav` and still be an HTML error
+page, an MP3 with an ID3 tag, or a WAV whose `data` chunk claims more bytes than
+arrived — all three are rejected.
+
+It also requires mono, 16-bit PCM at the expected rate. A provider that silently
+resamples would otherwise pass, and the caller would play 48 kHz audio at
+44.1 kHz.
+
+A `data` chunk declaring `0xffffffff` is accepted, because some encoders write
+that and never seek back to finalise; the payload is whatever arrived.
+
+### Defects found and fixed
+
+1. **Speech ids were class names.** `CartesiaProvider` and `TypecastProvider`
+   take no constructor arguments — they pass their platform to `super()`. The
+   generator now reads it from the class body, **scoped to that class**, because
+   `voice-gateways.ts` declares two such subclasses and a file-wide match
+   assigned both the first one's id. All 122 ids are unique again.
+2. **`None | Some(v) if guard(v)` does not bind `v`.** An or-pattern must bind
+   the same variables in every alternative; the guard does not rescue it. Both
+   `resolve_voice` implementations now match `None` separately.
+3. **`f32` is not `Eq`.** `SpeechRequest` carries an optional playback speed, so
+   the `Eq` derive could not be satisfied. `PartialEq` is enough.
+4. **Both impls were missing `#[async_trait]`**, which the trait declares, so the
+   `speak` signature did not match. The missing-key test awaited without being
+   async.
+5. **Two of my own test expectations contradicted the TypeScript contract.** An
+   empty voice means "use the default" (`!supplied`), not a mistyped id; and the
+   language contract is `/^[a-z]{2}$/i`, which is case-insensitive, so `"EN"` is
+   valid. Both were fixed against the source, not by weakening the test.
+
+### Speech is 2 of 8, and says so
+
+| Platform | Adapter | Status |
+|---|---|---|
+| `typecast` | `TypecastAdapter` | migrated with limitations |
+| `cartesia` | `CartesiaAdapter` | migrated with limitations |
+| `freetts` | — | not migrated: local BYOK, no remote endpoint |
+| `rime` | — | not migrated: generation lives in a media service |
+| `speechflow` | — | not migrated |
+| `speechify` | — | not migrated |
+| `sttai` | — | not migrated |
+| `varosity` | — | not migrated |
+
+Catalog status after 008F: **53 `MigratedWithLimitations`, 42 `PartiallyMigrated`,
+27 `NotMigrated`**, 0 `MigratedAndTested`.
 
 ### What is still not done
 
