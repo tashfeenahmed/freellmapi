@@ -59,8 +59,10 @@ impl QuotaService {
         let mut quota = QuotaState::new(QuotaMetric::RequestsPerMinute);
 
         if let Some(observations) = entry {
-            // Get the most recent observation
-            if let Some(latest) = observations.last() {
+            // The newest by observation time, not by insertion order: concurrent
+            // requests can record out of order, and a stale observation must not
+            // overwrite a fresher one.
+            if let Some(latest) = observations.iter().max_by_key(|o| o.observed_at) {
                 quota.limit = latest.limit;
                 quota.remaining = latest.remaining;
                 quota.reset_at = latest.reset_at;

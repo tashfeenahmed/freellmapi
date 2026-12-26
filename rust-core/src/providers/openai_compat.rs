@@ -29,11 +29,16 @@ pub struct OpenAiCompatAdapter {
 }
 
 impl OpenAiCompatAdapter {
+    /// Build an adapter.
+    ///
+    /// Returns an error rather than panicking: `Client::builder().build()` can
+    /// fail on a broken TLS configuration or an invalid proxy environment, and a
+    /// library must not take the process down for that.
     pub fn new(
         provider_id: ProviderId,
         name: impl Into<String>,
         base_url: impl Into<String>,
-    ) -> Self {
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let name = name.into();
         let base_url = base_url.into();
 
@@ -56,9 +61,9 @@ impl OpenAiCompatAdapter {
         let client = Client::builder()
             .timeout(Duration::from_millis(provider.timeout_ms))
             .build()
-            .expect("failed to build HTTP client");
+            .map_err(|e| format!("failed to build HTTP client for {base_url}: {e}"))?;
 
-        Self { provider, client, base_url, extra_headers: HashMap::new() }
+        Ok(Self { provider, client, base_url, extra_headers: HashMap::new() })
     }
 
     /// Add a static header sent on every request (e.g. `HTTP-Referer` for OpenRouter).

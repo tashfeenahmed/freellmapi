@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ProviderId::OpenAiCompat,
         "OpenAI Compatible",
         "https://api.openai.com/v1",
-    )));
+    )?));
 
     let api = EngineApi::build(Arc::new(registry), EngineConfig::default());
 

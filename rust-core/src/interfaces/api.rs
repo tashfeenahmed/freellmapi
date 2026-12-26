@@ -143,7 +143,7 @@ impl EngineApi {
     }
 
     /// Record a request against a key's rate-limit budget.
-    pub async fn record_request(&self, key_id: &str, tokens: u32) {
+    pub async fn record_request(&self, key_id: &str, tokens: u64) {
         self.rate_limit.record_request(key_id, tokens).await
     }
 }

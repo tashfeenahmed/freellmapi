@@ -497,7 +497,8 @@ fn openai_compat_adapter_exposes_chat_capabilities() {
         ProviderId::OpenAiCompat,
         "OpenAI Compatible",
         "https://api.openai.com/v1",
-    );
+    )
+    .expect("builds");
 
     assert_eq!(adapter.provider_id(), "openai-compat");
     assert_eq!(adapter.provider().name, "OpenAI Compatible");
@@ -515,6 +516,7 @@ fn openai_compat_adapter_builder_options_apply() {
         "OpenRouter",
         "https://openrouter.ai/api/v1",
     )
+    .expect("builds")
     .with_timeout(180_000)
     .with_extra_header("HTTP-Referer", "https://example.com");
 

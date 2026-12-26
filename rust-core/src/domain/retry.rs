@@ -57,13 +57,23 @@ impl RetryPolicy {
         self
     }
 
+    /// Delay to wait before the given attempt.
+    ///
+    /// Attempts are 1-based: attempt 1 waits `initial_delay_ms`, attempt 2 waits
+    /// `initial_delay_ms * multiplier`, and so on, capped at `max_delay_ms`.
+    /// `saturating_sub` keeps a zero attempt from underflowing into a negative
+    /// power, which would halve the first delay instead of leaving it intact.
     pub fn delay_for_attempt(&self, attempt: u32) -> u64 {
-        let delay = self.initial_delay_ms as f64 * self.backoff_multiplier.powi(attempt as i32 - 1);
+        let exponent = attempt.saturating_sub(1) as i32;
+        let delay = self.initial_delay_ms as f64 * self.backoff_multiplier.powi(exponent);
+        // `as u64` saturates rather than wrapping for infinite or NaN input.
         let delay = delay.min(self.max_delay_ms as f64) as u64;
 
         if self.jitter {
-            let jitter = (delay as f64 * 0.1) as u64;
-            delay - jitter + (rand::random::<u64>() % (jitter * 2 + 1))
+            let jitter = ((delay as f64) * 0.1) as u64;
+            // Bound the span so a huge max_delay_ms cannot overflow `jitter * 2`.
+            let span = jitter.saturating_mul(2).saturating_add(1);
+            delay.saturating_sub(jitter) + (rand::random::<u64>() % span)
         } else {
             delay
         }

@@ -29,7 +29,18 @@ impl Database {
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
         )?;
 
-        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+        // WAL lets readers proceed while a writer holds the lock, and
+        // `synchronous = NORMAL` is the recommended pairing with it: a committed
+        // transaction survives an application crash, only an OS crash can lose
+        // the last few. `busy_timeout` matters because a second process opening
+        // the same file would otherwise get SQLITE_BUSY immediately instead of
+        // waiting.
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA busy_timeout = 5000;
+             PRAGMA foreign_keys = ON;",
+        )?;
 
         Ok(Self { conn: Arc::new(Mutex::new(conn)), path })
     }
@@ -37,7 +48,12 @@ impl Database {
     /// Open a private in-memory database (used by tests).
     pub fn open_in_memory() -> Result<Self, Box<dyn std::error::Error>> {
         let conn = Connection::open_in_memory()?;
-        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+        // WAL does not apply to an in-memory database; the rest still do.
+        conn.execute_batch(
+            "PRAGMA synchronous = NORMAL;
+             PRAGMA busy_timeout = 5000;
+             PRAGMA foreign_keys = ON;",
+        )?;
 
         Ok(Self { conn: Arc::new(Mutex::new(conn)), path: PathBuf::from(":memory:") })
     }
@@ -132,7 +148,16 @@ impl MigrationRunner {
 
         let mut applied = Vec::new();
         for path in files {
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
+            // A non-UTF-8 file name is an error, not an empty string. Recording
+            // "" would make the migration permanently invisible: `is_applied`
+            // would report it as done on every later run.
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .ok_or_else(|| {
+                    format!("migration file name is not valid UTF-8: {}", path.display())
+                })?
+                .to_string();
 
             if self.is_applied(&name).await? {
                 continue;
