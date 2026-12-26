@@ -11,6 +11,8 @@ use crate::domain::{QuotaMetric, QuotaObservation, QuotaState};
 #[derive(Debug, Clone)]
 pub struct QuotaConfig {
     pub track_provider_reported: bool,
+    /// Reserved: quota inference from response bodies is not implemented yet,
+    /// so this flag currently has no effect.
     pub track_inferred: bool,
     pub observation_ttl_hours: u64,
 }
@@ -100,20 +102,5 @@ impl QuotaService {
         let cutoff = Utc::now() - chrono::Duration::hours(self.config.observation_ttl_hours as i64);
         
         observations.retain(|obs| obs.observed_at > cutoff);
-    }
-
-    /// Infer quota from provider response
-    pub async fn infer_quota(
-        &self,
-        provider: &str,
-        model: Option<&str>,
-        response: &serde_json::Value,
-    ) -> Option<QuotaObservation> {
-        if !self.config.track_inferred {
-            return None;
-        }
-
-        // TODO: Implement quota inference logic
-        None
     }
 }

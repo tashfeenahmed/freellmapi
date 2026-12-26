@@ -59,7 +59,7 @@ impl EngineApi {
         );
 
         let fallback = Arc::new(FallbackOrchestrator::new(
-            router,
+            router.clone(),
             FallbackConfig {
                 max_attempts: config.fallback_max_attempts,
                 ..Default::default()

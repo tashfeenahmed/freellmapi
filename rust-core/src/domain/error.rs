@@ -134,8 +134,7 @@ impl DomainError {
     pub fn is_retryable(&self) -> bool {
         match self {
             DomainError::Provider(e) => e.classification.is_retryable(),
-            DomainError::Network(_) => true,
-            DomainError::Timeout(_) => true,
+            DomainError::Network(_) | DomainError::Timeout(_) => true,
             _ => false,
         }
     }

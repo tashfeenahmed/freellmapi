@@ -81,12 +81,12 @@ impl ProviderHealth {
     }
 
     pub fn is_available(&self) -> bool {
-        match self.status {
-            HealthStatus::Healthy => true,
-            HealthStatus::Degraded => true,
-            HealthStatus::Unhealthy => false,
-            HealthStatus::Unknown => true,
-        }
+        // Only an explicit Unhealthy status disqualifies a provider; Unknown is
+        // treated as available so a cold start can still route.
+        matches!(
+            self.status,
+            HealthStatus::Healthy | HealthStatus::Degraded | HealthStatus::Unknown
+        )
     }
 
     pub fn is_in_cooldown(&self) -> bool {

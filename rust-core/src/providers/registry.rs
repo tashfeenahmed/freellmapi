@@ -9,6 +9,7 @@ use crate::domain::{ErrorClassification, ErrorCategory, ProviderId};
 use crate::providers::ProviderAdapter;
 
 /// Provider registry
+#[derive(Default)]
 pub struct ProviderRegistry {
     providers: BTreeMap<String, Arc<dyn ProviderAdapter>>,
 }
@@ -67,13 +68,8 @@ impl ProviderRegistry {
     }
 }
 
-impl Default for ProviderRegistry {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 /// Provider registry builder
+#[derive(Default)]
 pub struct ProviderRegistryBuilder {
     registry: ProviderRegistry,
 }
@@ -95,11 +91,6 @@ impl ProviderRegistryBuilder {
     }
 }
 
-impl Default for ProviderRegistryBuilder {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 /// Error for provider not found
 #[derive(Debug, thiserror::Error)]

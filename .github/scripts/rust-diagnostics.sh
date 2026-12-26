@@ -21,15 +21,18 @@ status=$?
 cat "$out_file"
 
 if [ "$status" -ne 0 ]; then
-  # One annotation per diagnostic: the error/warning line plus the following
-  # "--> path:line:col" line that locates it. rustfmt failures are reported as
-  # "Diff in <file> at line N:".
-  diagnostics=$(awk '
-    /^(error|warning)(\[|:)/ { print; if ((getline line) > 0) print line; next }
-    /^Diff in /               { print; if ((getline line) > 0) print line; next }
-    /^test .* FAILED/         { print; next }
-    /^failures:/              { print; next }
-  ' "$out_file")
+  # rustfmt reports a diff rather than an error line, so emit it whole.
+  if [ "$label" = "rustfmt" ]; then
+    diagnostics=$(cat "$out_file")
+  else
+    # One annotation per diagnostic: the error/warning line plus the two lines
+    # that follow it, which is where "--> path:line:col" lives.
+    diagnostics=$(awk '
+      /^(error|warning)(\[|:)/ { print; for (i = 0; i < 2; i++) { if ((getline line) > 0) print line } ; next }
+      /^test .* FAILED/        { print; next }
+      /^failures:/             { print; next }
+    ' "$out_file")
+  fi
 
   # Fall back to the tail of the output if nothing matched (panic, OOM, ...).
   if [ -z "$diagnostics" ]; then

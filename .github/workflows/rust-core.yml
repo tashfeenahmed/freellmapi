@@ -30,7 +30,9 @@ defaults:
     working-directory: rust-core
 
 env:
-  CARGO_TERM_COLOR: always
+  # Never: annotations are read back through api.github.com, where ANSI
+  # escapes would corrupt the message text.
+  CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: 0
 
 jobs:

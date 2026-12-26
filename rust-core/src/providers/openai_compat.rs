@@ -133,16 +133,10 @@ impl OpenAiCompatAdapter {
             AuthType::Bearer => {
                 builder = builder.header("Authorization", format!("Bearer {}", api_key));
             }
-            AuthType::ApiKey => {
-                let header = self
-                    .provider
-                    .auth
-                    .header_name
-                    .clone()
-                    .unwrap_or_else(|| "x-api-key".to_string());
-                builder = builder.header(header.as_str(), api_key);
-            }
-            AuthType::Custom => {
+            // Both place the raw key in a single header. `header_name` is set
+            // by the provider definition; the fallback covers providers that
+            // did not declare one.
+            AuthType::ApiKey | AuthType::Custom => {
                 let header = self
                     .provider
                     .auth
