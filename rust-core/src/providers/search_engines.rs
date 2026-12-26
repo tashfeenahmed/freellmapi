@@ -156,7 +156,7 @@ impl SearchAdapter for BraveAdapter {
             .await
             .map_err(|e| SearchError::Transport(format!("Brave response was unreadable: {e}")))?;
 
-        if !status.is_success() {
+        if !(200..300).contains(&status) {
             return Err(classify_brave_status(status, &text));
         }
 
@@ -222,8 +222,9 @@ impl ExaAdapter {
     }
 
     fn parse(&self, request: &SearchRequest, body: &str) -> Result<SearchResponse, SearchError> {
-        let parsed: ExaResponse = serde_json::from_str(body)
-            .map_err(|e| SearchError::InvalidResponse(format!("Exa returned an unparseable response: {e}")))?;
+        let parsed: ExaResponse = serde_json::from_str(body).map_err(|e| {
+            SearchError::InvalidResponse(format!("Exa returned an unparseable response: {e}"))
+        })?;
 
         let limit = request.effective_max_results() as usize;
         let results: Vec<SearchHit> = parsed
@@ -325,7 +326,7 @@ impl SearchAdapter for ExaAdapter {
             .await
             .map_err(|e| SearchError::Transport(format!("Exa response was unreadable: {e}")))?;
 
-        if !status.is_success() {
+        if !(200..300).contains(&status) {
             return Err(classify_status(status, "Exa"));
         }
 
@@ -342,14 +343,16 @@ mod tests {
         // Answers, Autosuggest and Spellcheck authenticate and answer 200 with
         // only `type` and `query`. Treating that as an empty hit list would
         // retry an unusable key on every search.
-        let echo: BraveBody = serde_json::from_str(r#"{"type":"search","query":{"original":"ping"}}"#).unwrap();
+        let echo: BraveBody =
+            serde_json::from_str(r#"{"type":"search","query":{"original":"ping"}}"#).unwrap();
         assert!(BraveAdapter::is_plan_mismatch(&echo));
     }
 
     #[test]
     fn a_genuine_empty_search_is_not_a_plan_mismatch() {
         // A Search-plan response with no hits still carries `mixed`.
-        let empty: BraveBody = serde_json::from_str(r#"{"mixed":{},"web":{"results":[]}}"#).unwrap();
+        let empty: BraveBody =
+            serde_json::from_str(r#"{"mixed":{},"web":{"results":[]}}"#).unwrap();
         assert!(!BraveAdapter::is_plan_mismatch(&empty));
     }
 
@@ -368,7 +371,9 @@ mod tests {
     #[test]
     fn a_brave_echo_benches_the_key() {
         let adapter = BraveAdapter::new().unwrap();
-        let err = adapter.parse(&SearchRequest::new("ping"), r#"{"type":"search","query":{}}"#).unwrap_err();
+        let err = adapter
+            .parse(&SearchRequest::new("ping"), r#"{"type":"search","query":{}}"#)
+            .unwrap_err();
         assert!(matches!(err, SearchError::BadKey(_)));
         assert!(err.benches_key());
     }
