@@ -1555,5 +1555,18 @@
     "approved": "ബന്ധിപ്പിച്ചു. തുടരാൻ നിങ്ങളുടെ ഏജന്റിലേക്ക് മടങ്ങുക.",
     "denied": "അഭ്യർത്ഥന നിരസിച്ചു. ഒന്നും പങ്കിട്ടിട്ടില്ല.",
     "expired": "ഈ അഭ്യർത്ഥന കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ ഇതിനകം ഉപയോഗിച്ചു. വീണ്ടും ബന്ധിപ്പിക്കാൻ നിങ്ങളുടെ ഏജന്റിനോട് പറയുക."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

@@ -1555,5 +1555,18 @@
     "approved": "Conectado. Volte ao seu agente para continuar.",
     "denied": "Solicitação recusada. Nada foi compartilhado.",
     "expired": "Esta solicitação expirou ou já foi usada. Peça ao seu agente para se conectar novamente."
+  },
+  "tiers": {
+    "title": "Camadas de prioridade",
+    "description": "Ordem estrita opcional para grupos de modelos nesta cadeia. Sem camadas, o roteamento funciona como hoje.",
+    "count": "{count} camadas",
+    "add": "Adicionar camada",
+    "defaultName": "Camada {n}",
+    "namePlaceholder": "Nome da camada",
+    "nameRequired": "Cada camada precisa de um nome.",
+    "untieredHint": "Depois dos níveis: {count} outros modelos, ordenados pela estratégia de roteamento.",
+    "delete": "Excluir camada",
+    "saveFailed": "Não foi possível salvar as camadas.",
+    "loadFailed": "Não foi possível carregar as camadas."
   }
 }

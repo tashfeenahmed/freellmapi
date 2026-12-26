@@ -261,6 +261,12 @@ export interface ChainRow {
    * query, and without widening routeRequest's signature.
    */
   profile_strategy?: string | null;
+  /**
+   * Optional routing tier (#2557). When present, the chain is outer-sorted by
+   * tier rank and only then by the active strategy inside the tier.
+   */
+  tier_id?: number | null;
+  tier_rank?: number | null;
 }
 
 export interface RouteResult {
@@ -1360,6 +1366,16 @@ export function applyReliabilityFloor(chain: ChainRow[]): ChainRow[] {
   return kept.length > 0 ? kept : chain;
 }
 
+/** Rank of a row's routing tier (#2557); untiered rows are the last tier. */
+const tierRank = (e: ChainRow): number => e.tier_rank ?? Number.MAX_SAFE_INTEGER;
+
+/** Move a row to the front of its own tier: the front of the chain when the
+ *  chain has no tiers. */
+function moveToTierFront(chain: ChainRow[], idx: number): void {
+  const front = chain.findIndex(e => tierRank(e) >= tierRank(chain[idx]));
+  chain.splice(front, 0, ...chain.splice(idx, 1));
+}
+
 /**
  * Order the enabled fallback chain for routing.
  *  - 'priority' strategy → legacy manual order + 429 penalty (unchanged).
@@ -1377,7 +1393,10 @@ function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true
   // Tier first, always: it is the one ordering input that score must not be able
   // to override (see ChainRow.match_tier). Zero for every chain built anywhere
   // else, so this is a no-op outside slug-fallback resolution.
-  const tier = (e: ChainRow) => e.match_tier ?? 0;
+  const matchTier = (e: ChainRow) => e.match_tier ?? 0;
+  // Optional routing tiers (#2557) outer-sort the chain. Untiered rows (and
+  // chains with no tiers at all) have no tier_rank and fall to the catch-all
+  // tier at the end. Tiers always win over match_tier and score.
   let weights = weightsFor(strategy);
   if (!weights) {
     // Legacy priority mode: manual chain order + the 429/failure penalty,
@@ -1411,7 +1430,7 @@ function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true
       .map((e, i) => ({ e, i }))
       .sort((a, b) => a.e.priority - b.e.priority || a.i - b.i)
       .map(({ e, i }, rank) => ({ e, i, eff: rank + 1 + getPenalty(e.model_db_id) }))
-      .sort((a, b) => tier(a.e) - tier(b.e) || a.eff - b.eff || a.e.priority - b.e.priority || a.i - b.i)
+      .sort((a, b) => tierRank(a.e) - tierRank(b.e) || matchTier(a.e) - matchTier(b.e) || a.eff - b.eff || a.e.priority - b.e.priority || a.i - b.i)
       .map(x => x.e);
   }
 
@@ -1439,7 +1458,7 @@ function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true
     .map(e => ({ e, s: scoreChainEntry(e, weights, intelMin, intelMax, sampled, keyCounts, headroomCfg).score }))
     // Higher score first WITHIN a tier; manual priority breaks ties so the chain
     // still matters.
-    .sort((a, b) => tier(a.e) - tier(b.e) || b.s - a.s || a.e.priority - b.e.priority)
+    .sort((a, b) => tierRank(a.e) - tierRank(b.e) || matchTier(a.e) - matchTier(b.e) || b.s - a.s || a.e.priority - b.e.priority)
     .map(x => x.e);
 }
 
@@ -1511,6 +1530,7 @@ function getActiveChain(db: Db): ChainRow[] {
     rows = db.prepare(`
       SELECT pm.model_db_id, pm.priority, pm.enabled,
              p.routing_strategy AS profile_strategy,
+             pm.tier_id, rt.rank AS tier_rank,
              m.platform, m.model_id, m.display_name, m.intelligence_rank,
              m.size_label, m.monthly_token_budget,
              m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
@@ -1518,6 +1538,7 @@ function getActiveChain(db: Db): ChainRow[] {
       FROM profile_models pm
       JOIN models m ON m.id = pm.model_db_id AND m.enabled = 1
       JOIN profiles p ON p.id = pm.profile_id
+      LEFT JOIN routing_tiers rt ON rt.id = pm.tier_id
       WHERE pm.profile_id = ?
       ORDER BY pm.priority ASC
     `).all(profileId) as ChainRow[];
@@ -1545,6 +1566,7 @@ function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
   return db.prepare(`
     SELECT pm.model_db_id, pm.priority, pm.enabled,
            p.routing_strategy AS profile_strategy,
+           pm.tier_id, rt.rank AS tier_rank,
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.size_label, m.monthly_token_budget,
            m.rpm_limit, m.rpd_limit, m.tpm_limit, m.tpd_limit, m.supports_vision,
@@ -1552,6 +1574,7 @@ function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
     FROM profile_models pm
     JOIN models m ON m.id = pm.model_db_id AND m.enabled = 1
     JOIN profiles p ON p.id = pm.profile_id
+    LEFT JOIN routing_tiers rt ON rt.id = pm.tier_id
     WHERE pm.profile_id = ?
     ORDER BY pm.priority ASC
   `).all(profile.id) as ChainRow[];
@@ -2627,24 +2650,24 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
       if (e.tpm_limit != null && estimatedTokens > e.tpm_limit) return false;
       return true;
     });
-    if (unmeasured.length > 0) {
-      const probe = unmeasured[Math.floor(Math.random() * unmeasured.length)];
-      const idx = sortedChain.findIndex(e => e.model_db_id === probe.model_db_id);
-      if (idx > 0) {
-        const [probeRow] = sortedChain.splice(idx, 1);
-        sortedChain.unshift(probeRow);
-      }
+    // One probe per tier, tried first inside that tier: exploring must not
+    // jump ahead of a higher tier (#2557). Without tiers this is one probe.
+    for (const rank of new Set(unmeasured.map(tierRank))) {
+      const inTier = unmeasured.filter(e => tierRank(e) === rank);
+      const probe = inTier[Math.floor(Math.random() * inTier.length)];
+      moveToTierFront(sortedChain, sortedChain.indexOf(probe));
     }
   }
 
-  // Sticky session / Explicit pinning: move preferred model to front of chain
+  // Sticky session / Explicit pinning: move preferred model to front of its
+  // tier. When tiers are configured, sticky must not override strict tier
+  // order across tiers (#2557): a sticky model in tier 2 stays behind every
+  // eligible tier-1 model. An explicit client pin that is not in the chain is
+  // still injected at the absolute front, because the client named it.
   if (preferredModelDbId) {
     const idx = sortedChain.findIndex(e => e.model_db_id === preferredModelDbId);
     if (idx >= 0) {
-      if (idx > 0) {
-        const [preferred] = sortedChain.splice(idx, 1);
-        sortedChain.unshift(preferred);
-      }
+      moveToTierFront(sortedChain, idx);
     } else {
       // The requested model is not in the current routing chain (e.g. it's a
       // custom model or not added to the active profile). We must fulfill the
@@ -2669,6 +2692,8 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
       // tombstone still pins: that deletion is dashboard-managed, and the user
       // asking by name is newer intent than their own earlier delete.
       if (pinnedRow) {
+        // Named by the client: ahead of every tier, if the chain has tiers.
+        if (sortedChain.some(e => e.tier_rank != null)) pinnedRow.tier_rank = -1;
         sortedChain.unshift(pinnedRow);
       }
     }
@@ -2734,7 +2759,12 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
     }
     (fitsContextWindow(e.platform, e.context_window, estimatedTokens, exactOutputReserve) ? servingChain : marginDeferred).push(e);
   }
-  servingChain.push(...marginDeferred, ...toolDeferred);
+  // A tight context fit only goes to the back of its own tier (#2557; the sort is
+  // stable and a no-op without tiers). A model that keeps rejecting tools goes
+  // behind every tier, as it is known to fail this request.
+  servingChain.push(...marginDeferred);
+  servingChain.sort((a, b) => tierRank(a) - tierRank(b));
+  servingChain.push(...toolDeferred);
 
   // Track effective Google targets already ruled out this request (#2622):
   // when Google transparently redirects one Gemini ID to another (e.g.

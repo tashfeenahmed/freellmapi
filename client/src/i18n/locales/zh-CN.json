@@ -1555,5 +1555,18 @@
     "approved": "已连接。请返回您的智能体继续操作。",
     "denied": "已拒绝请求。未共享任何内容。",
     "expired": "此请求已过期或已被使用。请让您的智能体重新连接。"
+  },
+  "tiers": {
+    "title": "优先级层",
+    "description": "为这条链中的模型分组设置可选的严格顺序。未配置层级时，路由行为与现在相同。",
+    "count": "{count} 个层级",
+    "add": "添加层级",
+    "defaultName": "层级 {n}",
+    "namePlaceholder": "层级名称",
+    "nameRequired": "每个层级都需要名称。",
+    "untieredHint": "层级之后：其他 {count} 个模型，按路由策略排序。",
+    "delete": "删除层级",
+    "saveFailed": "无法保存层级。",
+    "loadFailed": "无法加载层级。"
   }
 }

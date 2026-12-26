@@ -1555,5 +1555,18 @@
     "approved": "કનેક્ટ થયું. આગળ વધવા તમારા એજન્ટ પર પાછા જાઓ.",
     "denied": "વિનંતી નકારી. કંઈ શેર થયું નથી.",
     "expired": "આ વિનંતીની મુદત પૂરી થઈ છે અથવા તે પહેલેથી વપરાઈ ગઈ છે. તમારા એજન્ટને ફરી કનેક્ટ થવા કહો."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

@@ -1555,5 +1555,18 @@
     "approved": "जडान भयो। जारी राख्न आफ्नो एजेन्टमा फर्कनुहोस्।",
     "denied": "अनुरोध अस्वीकार गरियो। केही पनि साझा गरिएन।",
     "expired": "यो अनुरोधको म्याद सकियो वा पहिले नै प्रयोग भइसक्यो। आफ्नो एजेन्टलाई फेरि जडान गर्न भन्नुहोस्।"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }
