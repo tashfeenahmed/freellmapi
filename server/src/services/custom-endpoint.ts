@@ -83,12 +83,15 @@ function defaultCustomEndpointLabel(baseUrl: string): string {
 
 function insertKey(db: Db, baseUrl: string, secret: string, label: string | undefined): ResolvedEndpointKey {
   const { encrypted, iv, authTag } = encrypt(secret);
+  const maxRow = db.prepare("SELECT MAX(priority) AS maxP FROM api_keys WHERE platform = 'custom' AND base_url = ?")
+    .get(baseUrl) as { maxP: number | null } | undefined;
+  const nextPriority = maxRow?.maxP && maxRow.maxP > 0 ? maxRow.maxP + 1 : 0;
   // A second credential joins the endpoint's group (#1176): the group names the
   // endpoint, not the row, so a new key must not land back in the "Custom" pile.
   const r = db.prepare(`
-    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url, group_label)
-    VALUES ('custom', ?, ?, ?, ?, 'unknown', 1, ?, ?)
-  `).run(label ?? defaultCustomEndpointLabel(baseUrl), encrypted, iv, authTag, baseUrl, customEndpointGroup(db, baseUrl));
+    INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url, group_label, priority)
+    VALUES ('custom', ?, ?, ?, ?, 'unknown', 1, ?, ?, ?)
+  `).run(label ?? defaultCustomEndpointLabel(baseUrl), encrypted, iv, authTag, baseUrl, customEndpointGroup(db, baseUrl), nextPriority);
   return { keyId: Number(r.lastInsertRowid), storedKey: secret, created: true };
 }
 
@@ -245,7 +248,7 @@ export function listCustomEndpoints(db: Db): CustomEndpointCredential[] {
     SELECT base_url, id, encrypted_key, iv, auth_tag
       FROM api_keys
      WHERE platform = 'custom' AND base_url IS NOT NULL AND enabled = 1
-     ORDER BY base_url, id
+     ORDER BY base_url, CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, id
   `).all() as Array<{
     base_url: string;
     id: number;

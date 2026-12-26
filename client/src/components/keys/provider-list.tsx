@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
-import { Check, ChevronDown, Copy, ExternalLink, FlaskConical, KeyRound, Layers, Link2, ListFilter, ListPlus, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ExternalLink, FlaskConical, KeyRound, Layers, Link2, ListFilter, ListPlus, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Zap } from 'lucide-react'
 import type { ApiKey, ApiKeyModel, Platform } from '../../../../shared/types'
 import { formatSqliteUtcToLocalTime } from '@/lib/utils'
 import { useI18n } from '@/i18n'
@@ -153,6 +153,28 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
       queryClient.invalidateQueries({ queryKey: ['keys-providers'] })
     },
   })
+
+  // Explicit per-provider credential ordering (#2632).
+  const reorderKeys = useMutation({
+    mutationFn: (payload: { platform: string; keyIds: number[] }) =>
+      apiFetch('/api/keys/reorder', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keys'] })
+      queryClient.invalidateQueries({ queryKey: ['health'] })
+    },
+  })
+
+  function moveKeyInPool(pool: ApiKey[], index: number, delta: -1 | 1) {
+    const nextIndex = index + delta
+    if (nextIndex < 0 || nextIndex >= pool.length) return
+    const next = [...pool]
+    const [moved] = next.splice(index, 1)
+    next.splice(nextIndex, 0, moved)
+    reorderKeys.mutate({ platform: moved.platform, keyIds: next.map(item => item.id) })
+  }
 
   const deleteCustomModel = useMutation({
     mutationFn: (model: ApiKeyModel) => apiFetch(customModelDeletePath(model), { method: 'DELETE' }),
@@ -709,6 +731,11 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                       const pausedUntilMs = keyPausedUntil(k)
                       const pausedUntilLabel = pausedUntilMs !== null ? formatPauseReturnTime(pausedUntilMs) : ''
                       const apiUrl = k.apiUrl ?? k.baseUrl ?? null
+                      const reorderPool = k.platform === 'custom'
+                        ? group.keys.filter(x => (x.baseUrl ?? '').trim().replace(/\/+$/, '') === (k.baseUrl ?? '').trim().replace(/\/+$/, ''))
+                        : group.keys
+                      const poolIndex = reorderPool.findIndex(x => x.id === k.id)
+                      const canReorder = reorderPool.length > 1 && q === '' && statusFilter === 'all'
                       return (
                         <div key={k.id} className="bg-card">
                           <div className="group/krow flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/40 transition-colors">
@@ -761,6 +788,11 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                               </Button>
                             )}
                             <code className={`text-xs font-mono flex-shrink-0 ${k.enabled ? '' : 'opacity-50'}`}>{k.maskedKey}</code>
+                            {k.priority != null && k.priority > 0 && (
+                              <Badge variant="outline" className={`px-1.5 py-0 text-[10px] font-mono tabular-nums ${k.enabled ? '' : 'opacity-50'}`}>
+                                #{k.priority}
+                              </Badge>
+                            )}
                             {/* Clicking the label is still the edit affordance (#705),
                                 but the dialog also lets a credential be replaced in place. */}
                             <button
@@ -834,6 +866,30 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                               </Tooltip>
                             )}
                             <div className="flex w-full flex-wrap justify-end sm:w-auto sm:flex-nowrap items-center gap-0.5 opacity-0 transition-opacity group-hover/krow:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                              {canReorder && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => moveKeyInPool(reorderPool, poolIndex, -1)}
+                                    disabled={poolIndex <= 0 || reorderKeys.isPending}
+                                    aria-label={t('embeddings.moveUp')}
+                                    title={t('embeddings.moveUp')}
+                                  >
+                                    <ArrowUp className="size-3" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => moveKeyInPool(reorderPool, poolIndex, 1)}
+                                    disabled={poolIndex >= reorderPool.length - 1 || reorderKeys.isPending}
+                                    aria-label={t('embeddings.moveDown')}
+                                    title={t('embeddings.moveDown')}
+                                  >
+                                    <ArrowDown className="size-3" />
+                                  </Button>
+                                </>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon-xs"

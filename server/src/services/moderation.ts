@@ -112,7 +112,7 @@ export function listModerationModels(): ModerationModelRow[] {
        WHERE platform = ?
          AND enabled = 1
          AND status IN ('healthy', 'unknown')
-       ORDER BY id
+       ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, id
     `).all(platform) as { id: number; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
     // Per-key model scope (#657): a relay key scoped to a chat model group must
     // never be picked to serve the moderation model — the same wall the chat

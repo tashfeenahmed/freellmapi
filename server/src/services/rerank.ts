@@ -59,7 +59,7 @@ function candidates(model?: string): RerankCandidate[] {
       ? "(platform IN ('cohere', 'custom') OR platform = 'pinecone' AND EXISTS (SELECT 1 FROM media_models WHERE platform='pinecone' AND model_id=? AND modality='decision' AND enabled=1 AND source='catalog'))"
       : "platform IN ('cohere', 'custom')";
   const rows = getDb().prepare(
-    "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND " + predicate + " ORDER BY platform, created_at",
+    "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND " + predicate + " ORDER BY platform, CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, created_at",
   ).all(...(predicate.includes('?') ? [model] : [])) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
   const out: RerankCandidate[] = [];
   for (const row of rows) {

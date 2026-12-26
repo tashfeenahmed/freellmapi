@@ -470,6 +470,8 @@ export interface ApiKey {
   dailyRequestCap?: number;
   /** Per-key provider-wide daily token cap override (0 = use env/default, #2307). */
   dailyTokenCap?: number;
+  /** Explicit per-provider routing priority (1 = highest, 0 = default/unprioritized, #2632). */
+  priority?: number;
   /** Current UTC month's successful usage against the caps above, with the
    *  ISO time of the next monthly reset. */
   monthlyUsage?: { requests: number; tokens: number; resetsAt: string };

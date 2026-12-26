@@ -218,6 +218,8 @@ interface KeyRow {
   proxy_encrypted: string | null;
   proxy_iv: string | null;
   proxy_auth_tag: string | null;
+  // Explicit per-provider routing priority (#2632): 1 = highest, 0 = default.
+  priority?: number;
 }
 
 // Chain row joined with the model fields the bandit needs to score it.
@@ -1822,7 +1824,7 @@ function usableKeysForPlatform(db: Db, platform: string): KeyRow[] {
   let keys = walkReads?.platformKeys.get(platform);
   if (!keys) {
     keys = db.prepare(
-      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown')"
+      "SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown') ORDER BY CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, id ASC"
     ).all(platform) as KeyRow[];
     walkReads?.platformKeys.set(platform, keys);
   }
@@ -1913,17 +1915,43 @@ function selectKeyForModel(
   const rrKey = modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope);
   let idx = roundRobinIndex.get(rrKey) ?? 0;
   const keySelection = getKeySelectionStrategy();
-  let ranked: KeyRow[] | null = null;
-  if (keySelection === 'round-robin') {
-    // Under pure round-robin (#2022), ignore per-key bandit scores and walk the
-    // configured keys in cyclic cursor order, keeping gates/cooldowns intact.
-    ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
-  } else {
-    ranked = orderKeysByScore(entry, keys);
+  const effectivePriority = (k: KeyRow) => (k.priority && k.priority > 0 ? k.priority : Number.MAX_SAFE_INTEGER);
+  const rankTier = (tier: KeyRow[]): KeyRow[] => {
+    if (keySelection === 'round-robin') {
+      // Under pure round-robin (#2022), ignore per-key bandit scores and walk the
+      // configured keys in cyclic cursor order, keeping gates/cooldowns intact.
+      return Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+    }
+    const scored = orderKeysByScore(entry, tier);
     // Remaining-quota weighting (#919) layers on top: it re-sorts whatever order
     // we were going to walk anyway — the bandit ranking when there is per-key
     // data, otherwise the round-robin rotation starting at the live cursor — so
     // ties fall back to that order instead of to rowid.
+    if (tier.length > 1 && quotaWeightingApplies(entry)) {
+      const base = scored ?? Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+      return orderKeysByRemainingQuota(entry, base);
+    }
+    return scored ?? Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+  };
+  let ranked: KeyRow[] | null = null;
+  if (keys.length > 1 && keys.some(k => effectivePriority(k) !== effectivePriority(keys[0]))) {
+    // Explicit priority tiers (#2632) always win over bandit, round-robin, and
+    // quota weighting; each tier still applies the active strategy internally.
+    const tiers = new Map<number, KeyRow[]>();
+    for (const k of keys) {
+      const p = effectivePriority(k);
+      const bucket = tiers.get(p);
+      if (bucket) bucket.push(k);
+      else tiers.set(p, [k]);
+    }
+    ranked = [];
+    for (const p of [...tiers.keys()].sort((a, b) => a - b)) {
+      ranked.push(...rankTier(tiers.get(p)!));
+    }
+  } else if (keySelection === 'round-robin') {
+    ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
+  } else {
+    ranked = orderKeysByScore(entry, keys);
     if (keys.length > 1 && quotaWeightingApplies(entry)) {
       const base = ranked ?? Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
       ranked = orderKeysByRemainingQuota(entry, base);
