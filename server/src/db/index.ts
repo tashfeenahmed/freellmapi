@@ -17,12 +17,18 @@ const DB_PATH = path.resolve(__dirname, '../../data/freeapi.db');
 const runtimeRequire = createRequire(import.meta.url);
 
 let db: Db;
+let activeFactory: DbFactory | null = null;
 
 export function getDb(): Db {
   if (!db) {
     throw new Error('Database not initialized. Call initDb() or connectDb() first.');
   }
   return db;
+}
+
+/** Open another database file with the driver the server itself uses. */
+export function openSideDb(dbPath: string): Db {
+  return (activeFactory ?? defaultDbFactory())(dbPath);
 }
 
 export function getDefaultDbPath(): string {
@@ -141,6 +147,7 @@ export function connectDb(
   }
 
   db = factory(resolvedPath);
+  activeFactory = factory;
   if (!isMemory) {
     const walResult = db.pragma('journal_mode = WAL') as unknown;
     const journalMode = Array.isArray(walResult)
