@@ -387,13 +387,16 @@ impl SearchService {
             ));
         }
 
-        // Only a status the caller can act on passes through. An upstream 401
+        // Only statuses the caller can act on pass through. An upstream 401
         // means *our* provider key failed, not the caller's, so it must not be
-        // reported as an authentication failure.
+        // reported as an authentication failure. A malformed query is the
+        // caller's own fault and is fixable, so it stays a 400 rather than being
+        // collapsed into a generic upstream failure.
         match last_error {
             Some(SearchError::RateLimited(message)) => Err(SearchError::RateLimited(format!(
                 "All search engines failed (last: {message})"
             ))),
+            Some(error @ SearchError::MalformedQuery(_)) => Err(error),
             Some(error) => Err(SearchError::InvalidResponse(format!(
                 "All search engines failed (last: {error})"
             ))),
@@ -547,18 +550,6 @@ mod tests {
         SearchEngine { engine_id: id.into(), platform: platform.into(), enabled: true, priority }
     }
 
-    fn service_with(
-        creds: Arc<dyn CredentialSource>,
-        clock: Arc<TestClock>,
-        adapters: Vec<(&str, Arc<ScriptedAdapter>)>,
-    ) -> SearchService {
-        let mut service = SearchService::new(creds).with_clock(clock);
-        for (platform, adapter) in adapters {
-            service.register(platform, adapter);
-        }
-        service
-    }
-
     #[tokio::test]
     async fn the_first_engine_with_hits_wins() {
         let first = Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("first")]));
@@ -581,7 +572,9 @@ mod tests {
 
     #[tokio::test]
     async fn custom_relays_run_before_catalog_engines() {
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new()));
+        let mut service = SearchService::new(Arc::new(
+            FakeCredentials::new().with("custom", &[1]).with("catalog", &[1]),
+        ));
         service.register(
             "custom",
             Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("custom")])),
@@ -608,8 +601,8 @@ mod tests {
             Err(SearchError::BadKey("invalid key".into())),
             ScriptedAdapter::hit("second key"),
         ]));
-        let mut service =
-            SearchService::new(Arc::new(FakeCredentials::new().with("alpha", &[1, 2])));
+        let creds = Arc::new(FakeCredentials::new().with("alpha", &[1, 2]));
+        let mut service = SearchService::new(creds.clone());
         service.register("alpha", adapter.clone());
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
@@ -624,6 +617,11 @@ mod tests {
         // And the first is now cooling down.
         assert!(service.is_on_cooldown("alpha", "alpha-search", 1));
         assert!(!service.is_on_cooldown("alpha", "alpha-search", 2));
+        // The second reservation excluded the first key, which is what stops a
+        // failing key being retried inside the same engine pass.
+        let calls = creds.calls();
+        assert_eq!(calls.len(), 2);
+        assert!(calls[1].2.contains(&1), "the second call must skip key 1");
     }
 
     #[tokio::test]
