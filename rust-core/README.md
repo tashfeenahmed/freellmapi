@@ -59,6 +59,23 @@ on `ubuntu-24.04`, plus `cargo check` / `cargo test` on `windows-latest`.
 The workflow is the authoritative result; run the same commands locally with
 `cargo` to reproduce.
 
+**Status: all three jobs pass** on `961a1a1` (run `51991101177`) —
+`check, test and clippy`, `Windows check and test`, and `rustfmt --check`.
+That covers 43 tests, including the 8 redaction tests and the routing,
+fallback, quota, persistence and crypto suites.
+
+Two notes on how this is kept green without a local toolchain:
+
+- `rustfmt.toml` sets `use_small_heuristics = "Max"`, so 100 columns is the
+  only formatting limit. rustfmt's defaults also cap call arguments and method
+  chains at 60 columns, which forces vertical layouts that cannot be reproduced
+  by hand.
+- When `cargo fmt --check` fails, the workflow runs `cargo fmt --all` and emits
+  the resulting patch as gzip+base64 annotations. GitHub caps an annotation at
+  4096 characters and a job at 10 annotations, so a plain patch does not fit;
+  the compressed form does. Reconstruct it with
+  `base64 -d | gunzip > fmt.patch && git apply fmt.patch`.
+
 ## What is implemented
 
 - Domain model for chat, providers, models, quota, health, errors and retry.
