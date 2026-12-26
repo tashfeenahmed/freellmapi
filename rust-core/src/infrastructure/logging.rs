@@ -1,0 +1,251 @@
+//! Logging infrastructure
+//!
+//! Every log line passes through [`Logger::redact_sensitive`] before it is
+//! emitted, so API keys and bearer tokens cannot leak into log files.
+
+use tracing::{debug, error, info, trace, warn};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
+
+/// Log configuration
+#[derive(Debug, Clone)]
+pub struct LogConfig {
+    pub level: String,
+    pub format: LogFormat,
+    pub redact_sensitive: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogFormat {
+    Json,
+    Pretty,
+    Compact,
+}
+
+impl Default for LogConfig {
+    fn default() -> Self {
+        Self {
+            level: "info".to_string(),
+            format: LogFormat::Pretty,
+            redact_sensitive: true,
+        }
+    }
+}
+
+/// Marker strings after which the following token is treated as a secret.
+///
+/// Compared case-insensitively against the raw bytes.
+const SENSITIVE_MARKERS: &[&str] = &[
+    "bearer ",
+    "authorization:",
+    "authorization=",
+    "api_key:",
+    "api_key=",
+    "apikey:",
+    "apikey=",
+    "x-api-key:",
+    "x-api-key=",
+    "token:",
+    "token=",
+    "secret:",
+    "secret=",
+    "password:",
+    "password=",
+    "access_token:",
+    "access_token=",
+];
+
+const REDACTED: &[u8] = b"[REDACTED]";
+
+fn eq_ignore_ascii_case_at(haystack: &[u8], pos: usize, needle: &[u8]) -> bool {
+    if pos + needle.len() > haystack.len() {
+        return false;
+    }
+    needle
+        .iter()
+        .enumerate()
+        .all(|(i, n)| haystack[pos + i].eq_ignore_ascii_case(n))
+}
+
+fn is_token_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.'
+}
+
+/// Replace secret-looking values with `[REDACTED]`.
+///
+/// Two rules are applied:
+/// 1. the value following a known sensitive marker (`Authorization:`, `api_key=`, …)
+/// 2. any bare `sk-…` style key of at least 12 characters
+pub fn redact_sensitive(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+
+    while i < bytes.len() {
+        // Rule 2: a bare provider key such as `sk-live-abc123`.
+        if eq_ignore_ascii_case_at(bytes, i, b"sk-") {
+            let mut j = i;
+            while j < bytes.len() && is_token_byte(bytes[j]) {
+                j += 1;
+            }
+            if j - i >= 12 {
+                out.extend_from_slice(REDACTED);
+                i = j;
+                continue;
+            }
+        }
+
+        // Rule 1: a marker followed by the value to hide.
+        let mut marker_len: Option<usize> = None;
+        for marker in SENSITIVE_MARKERS {
+            if eq_ignore_ascii_case_at(bytes, i, marker.as_bytes()) {
+                marker_len = Some(marker.len());
+                break;
+            }
+        }
+
+        match marker_len {
+            Some(len) => {
+                out.extend_from_slice(&bytes[i..i + len]);
+                i += len;
+
+                let value_start = i;
+                while i < bytes.len() {
+                    let b = bytes[i];
+                    if b == b'\n'
+                        || b == b'\r'
+                        || b == b','
+                        || b == b'"'
+                        || b == b'\''
+                        || b == b'}'
+                        || b == b')'
+                        || b == b' '
+                        || b == b'\t'
+                    {
+                        break;
+                    }
+                    i += 1;
+                }
+
+                if i > value_start {
+                    out.extend_from_slice(REDACTED);
+                }
+            }
+            None => {
+                out.push(bytes[i]);
+                i += 1;
+            }
+        }
+    }
+
+    // Only ASCII spans were inserted, so the result is still valid UTF-8.
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Logger
+pub struct Logger;
+
+impl Logger {
+    /// Initialise the global tracing subscriber.
+    ///
+    /// Returns an error if a subscriber is already installed.
+    pub fn init(config: LogConfig) -> Result<(), Box<dyn std::error::Error>> {
+        let filter = EnvFilter::try_from_default_env()
+            .unwrap_or_else(|_| EnvFilter::new(&config.level));
+
+        let subscriber = tracing_subscriber::registry().with(filter);
+
+        match config.format {
+            LogFormat::Json => subscriber.with(tracing_subscriber::fmt::layer().json()).init(),
+            LogFormat::Pretty => subscriber.with(tracing_subscriber::fmt::layer().pretty()).init(),
+            LogFormat::Compact => subscriber
+                .with(tracing_subscriber::fmt::layer().compact())
+                .init(),
+        }
+
+        Ok(())
+    }
+
+    pub fn info(message: &str) {
+        info!("{}", redact_sensitive(message));
+    }
+
+    pub fn warn(message: &str) {
+        warn!("{}", redact_sensitive(message));
+    }
+
+    pub fn error(message: &str) {
+        error!("{}", redact_sensitive(message));
+    }
+
+    pub fn debug(message: &str) {
+        debug!("{}", redact_sensitive(message));
+    }
+
+    pub fn trace(message: &str) {
+        trace!("{}", redact_sensitive(message));
+    }
+
+    /// Redact secrets from `data`. See [`redact_sensitive`] for the rules.
+    pub fn redact_sensitive(data: &str) -> String {
+        redact_sensitive(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redacts_bearer_tokens() {
+        let input = "Authorization: Bearer sk-abc123def456ghi789";
+        let out = redact_sensitive(input);
+        assert!(!out.contains("sk-abc123def456ghi789"));
+        assert!(out.contains("[REDACTED]"));
+        assert!(out.contains("Authorization:"));
+    }
+
+    #[test]
+    fn redacts_api_key_assignments() {
+        let out = redact_sensitive("api_key=supersecretvalue123");
+        assert!(!out.contains("supersecretvalue123"));
+        assert!(out.contains("api_key=[REDACTED]"));
+    }
+
+    #[test]
+    fn redacts_json_style_secrets() {
+        let out = redact_sensitive(r#"{"token":"abc.def.ghi"}"#);
+        assert!(!out.contains("abc.def.ghi"));
+        assert!(out.contains("[REDACTED]"));
+    }
+
+    #[test]
+    fn redacts_bare_provider_keys() {
+        let out = redact_sensitive("using key sk-proj-1234567890abcdef now");
+        assert!(!out.contains("sk-proj-1234567890abcdef"));
+        assert!(out.contains("[REDACTED]"));
+    }
+
+    #[test]
+    fn leaves_ordinary_text_untouched() {
+        let input = "GET /v1/chat/completions 200 in 42ms for model gpt-4";
+        assert_eq!(redact_sensitive(input), input);
+    }
+
+    #[test]
+    fn is_case_insensitive() {
+        let out = redact_sensitive("API_KEY=topsecretvalue");
+        assert!(!out.contains("topsecretvalue"));
+    }
+
+    #[test]
+    fn handles_a_marker_with_no_value() {
+        assert_eq!(redact_sensitive("Authorization:"), "Authorization:");
+    }
+
+    #[test]
+    fn preserves_surrounding_unicode() {
+        let out = redact_sensitive("héllo wörld api_key=ünïcode✓");
+        assert!(out.starts_with("héllo wörld "));
+        assert!(!out.contains("ünïcode✓"));
+    }
+}

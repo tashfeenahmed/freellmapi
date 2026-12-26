@@ -1,0 +1,57 @@
+[package]
+name = "freellmapi-core"
+version = "0.1.0"
+edition = "2021"
+description = "FreeLLMAPI Core - BQP-aligned Rust implementation"
+license = "MIT"
+
+[dependencies]
+# Core async runtime
+tokio = { version = "1.35", features = ["full"] }
+async-trait = "0.1"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+thiserror = "1.0"
+
+# HTTP client (provider networking + SSE streaming)
+reqwest = { version = "0.11", features = ["json", "stream"] }
+
+# Database - SQLite owned exclusively by Rust
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Date/time
+chrono = { version = "0.4", features = ["serde"] }
+
+# UUID generation
+uuid = { version = "1.6", features = ["v4", "serde"] }
+
+# Encryption - AES-256-GCM for credential storage
+aes-gcm = "0.10"
+base64 = "0.21"
+rand = "0.8"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Streaming
+futures = "0.3"
+bytes = "1.5"
+
+# HTTP server (optional REST compat adapter)
+axum = "0.7"
+
+[dev-dependencies]
+tempfile = "3.8"
+
+[lib]
+name = "freellmapi_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "freellmapi"
+path = "src/main.rs"

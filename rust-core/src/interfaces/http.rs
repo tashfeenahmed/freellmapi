@@ -1,0 +1,119 @@
+//! HTTP REST adapter
+//!
+//! A thin, stateless compatibility surface over [`EngineApi`]. Every response
+//! is wrapped in a [`VersionedDto`]; errors use [`ErrorDto`]. No endpoint
+//! accepts or returns a credential.
+//!
+//! Handlers are free functions rather than closures so each one is independently
+//! testable and the router reads as a plain route table.
+
+use std::sync::Arc;
+
+use axum::{
+    extract::{Path, Query, State}, http::StatusCode, Json, response::IntoResponse, Router,
+    routing::{get, post},
+};
+use serde::Deserialize;
+
+use crate::domain::ChatCompletionRequest;
+use crate::interfaces::EngineApi;
+use crate::interfaces::dto::{
+    ErrorDto, HealthDto, ProviderMetadataDto, QuotaDto, ResponseDto, VersionedDto,
+};
+
+/// Query parameters for the quota endpoint.
+#[derive(Debug, Deserialize)]
+pub struct QuotaQuery {
+    pub provider: String,
+    pub model: Option<String>,
+}
+
+/// HTTP adapter - provides REST API endpoints
+pub struct HttpAdapter {
+    api: Arc<EngineApi>,
+}
+
+impl HttpAdapter {
+    pub fn new(api: Arc<EngineApi>) -> Self {
+        Self { api }
+    }
+
+    /// Build the axum router for this adapter.
+    pub fn router(self) -> Router {
+        let api = self.api;
+
+        Router::<Arc<EngineApi>>::new()
+            .route("/api/v1/chat/completions", post(chat_completion))
+            .route("/api/v1/providers", get(providers))
+            .route("/api/v1/quota", get(quota))
+            .route("/api/v1/health", get(all_health))
+            .route("/api/v1/health/{provider_id}", get(health))
+            .with_state(api)
+    }
+}
+
+type ApiResult<T> = Result<T, (StatusCode, Json<ErrorDto>)>;
+
+async fn chat_completion(
+    State(api): State<Arc<EngineApi>>,
+    Json(request): Json<ChatCompletionRequest>,
+) -> ApiResult<impl IntoResponse> {
+    match api.chat_completion(request).await {
+        Ok(response) => Ok((
+            StatusCode::OK,
+            Json(VersionedDto::new(ResponseDto::from(response))),
+        )),
+        Err(error) => Err((StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorDto::from(error)))),
+    }
+}
+
+async fn providers(
+    State(api): State<Arc<EngineApi>>,
+) -> impl IntoResponse {
+    let dtos: Vec<ProviderMetadataDto> = api
+        .providers()
+        .into_iter()
+        .map(ProviderMetadataDto::from)
+        .collect();
+
+    (StatusCode::OK, Json(VersionedDto::new(dtos)))
+}
+
+async fn quota(
+    State(api): State<Arc<EngineApi>>,
+    Query(query): Query<QuotaQuery>,
+) -> impl IntoResponse {
+    let quota = api.get_quota(&query.provider, query.model.as_deref()).await;
+    (StatusCode::OK, Json(VersionedDto::new(QuotaDto::from(quota))))
+}
+
+async fn all_health(
+    State(api): State<Arc<EngineApi>>,
+) -> impl IntoResponse {
+    let dtos: Vec<HealthDto> = api
+        .get_all_health()
+        .await
+        .into_iter()
+        .map(HealthDto::from)
+        .collect();
+
+    (StatusCode::OK, Json(VersionedDto::new(dtos)))
+}
+
+async fn health(
+    State(api): State<Arc<EngineApi>>,
+    Path(provider_id): Path<String>,
+) -> ApiResult<impl IntoResponse> {
+    match api.get_health(&provider_id).await {
+        Some(health) => Ok((StatusCode::OK, Json(VersionedDto::new(HealthDto::from(health))))),
+        None => Err((
+            StatusCode::NOT_FOUND,
+            Json(ErrorDto {
+                category: "NotFound".to_string(),
+                message: format!("No health data for provider: {}", provider_id),
+                retryable: false,
+                cooldown_ms: None,
+            }),
+        )),
+    }
+}
