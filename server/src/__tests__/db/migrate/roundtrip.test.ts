@@ -68,6 +68,7 @@ const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
 const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attachments.ts';
 const TOMBSTONE_CATALOG_ACK_FILENAME = '20261216_000001_tombstone_catalog_ack.ts';
 const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
+const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
 const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
 
 interface SchemaRow {
@@ -184,6 +185,7 @@ describe('migration round trip', () => {
         PLAYGROUND_ATTACHMENTS_FILENAME,
         TOMBSTONE_CATALOG_ACK_FILENAME,
         PROVIDER_DAILY_CAPS_FILENAME,
+        ROUTING_TIERS_FILENAME,
         REMOVE_LOGFARE_PROVIDER_FILENAME,
       ]);
     } finally {

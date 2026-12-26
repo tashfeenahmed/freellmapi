@@ -57,6 +57,7 @@ import { ReliabilityFloorControl } from '@/components/reliability-floor-control'
 import { ProviderMomentControl } from '@/components/provider-moment-control'
 import { DecisionRoutingPopover, DecisionSetupGuide } from '@/components/decision-routing-popover'
 import { ChainManager } from '@/components/chain-manager'
+import { RoutingTiersEditor } from '@/components/routing-tiers-editor'
 
 // `tKey` is the i18n suffix under `strategies.*` (label) and `strategies.*Blurb`.
 // It differs from the routing `key` for Manual, whose strategy id is 'priority'.
@@ -694,6 +695,10 @@ export default function FallbackPage() {
         {/* Named fallback chains (#960/#895): list/create/activate/delete.
             Activating a chain makes the table below edit that chain. */}
         <ChainManager />
+
+        {/* Optional ordered priority tiers inside the active chain (#2557).
+            With no tiers configured, routing behaves as before. */}
+        <RoutingTiersEditor />
 
         <PenaltyInspector />
 

@@ -1555,5 +1555,18 @@
     "approved": "Połączono. Wróć do swojego agenta, aby kontynuować.",
     "denied": "Prośba odrzucona. Nic nie zostało udostępnione.",
     "expired": "Ta prośba wygasła lub została już użyta. Poproś agenta o ponowne połączenie."
+  },
+  "tiers": {
+    "title": "Poziomy priorytetu",
+    "description": "Opcjonalna ścisła kolejność grup modeli w tym łańcuchu. Bez poziomów routing działa tak jak dotąd.",
+    "count": "Poziomy: {count}",
+    "add": "Dodaj poziom",
+    "defaultName": "Poziom {n}",
+    "namePlaceholder": "Nazwa poziomu",
+    "nameRequired": "Każdy poziom musi mieć nazwę.",
+    "untieredHint": "Po poziomach: pozostałe modele ({count}) w kolejności strategii routingu.",
+    "delete": "Usuń poziom",
+    "saveFailed": "Nie udało się zapisać poziomów.",
+    "loadFailed": "Nie udało się wczytać poziomów."
   }
 }

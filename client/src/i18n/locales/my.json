@@ -1555,5 +1555,18 @@
     "approved": "ချိတ်ဆက်ပြီးပါပြီ။ ဆက်လုပ်ရန် သင့်အေးဂျင့်သို့ ပြန်သွားပါ။",
     "denied": "တောင်းဆိုမှုကို ငြင်းပယ်လိုက်သည်။ ဘာမျှ မမျှဝေခဲ့ပါ။",
     "expired": "ဤတောင်းဆိုမှုသည် သက်တမ်းကုန်သွားပြီ သို့မဟုတ် အသုံးပြုပြီးဖြစ်သည်။ သင့်အေးဂျင့်ကို ပြန်ချိတ်ဆက်ခိုင်းပါ။"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

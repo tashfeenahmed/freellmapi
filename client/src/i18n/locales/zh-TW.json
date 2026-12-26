@@ -1555,5 +1555,18 @@
     "approved": "已連接。請返回您的代理程式繼續操作。",
     "denied": "已拒絕請求。未分享任何內容。",
     "expired": "此請求已過期或已被使用。請讓您的代理程式重新連接。"
+  },
+  "tiers": {
+    "title": "優先順序層",
+    "description": "為這條鏈中的模型分組設定可選的嚴格順序。未設定層級時，路由行為與現在相同。",
+    "count": "{count} 個層級",
+    "add": "新增層級",
+    "defaultName": "層級 {n}",
+    "namePlaceholder": "層級名稱",
+    "nameRequired": "每個層級都需要名稱。",
+    "untieredHint": "層級之後：其他 {count} 個模型，依路由策略排序。",
+    "delete": "刪除層級",
+    "saveFailed": "無法儲存層級。",
+    "loadFailed": "無法載入層級。"
   }
 }
