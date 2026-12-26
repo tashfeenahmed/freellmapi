@@ -23,11 +23,7 @@ pub enum LogFormat {
 
 impl Default for LogConfig {
     fn default() -> Self {
-        Self {
-            level: "info".to_string(),
-            format: LogFormat::Pretty,
-            redact_sensitive: true,
-        }
+        Self { level: "info".to_string(), format: LogFormat::Pretty, redact_sensitive: true }
     }
 }
 
@@ -57,10 +53,7 @@ fn eq_ignore_ascii_case_at(haystack: &[u8], pos: usize, needle: &[u8]) -> bool {
     if pos + needle.len() > haystack.len() {
         return false;
     }
-    needle
-        .iter()
-        .enumerate()
-        .all(|(i, n)| haystack[pos + i].eq_ignore_ascii_case(n))
+    needle.iter().enumerate().all(|(i, n)| haystack[pos + i].eq_ignore_ascii_case(n))
 }
 
 fn is_token_byte(b: u8) -> bool {
@@ -187,17 +180,17 @@ impl Logger {
     ///
     /// Returns an error if a subscriber is already installed.
     pub fn init(config: LogConfig) -> Result<(), Box<dyn std::error::Error>> {
-        let filter = EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| EnvFilter::new(&config.level));
+        let filter =
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&config.level));
 
         let subscriber = tracing_subscriber::registry().with(filter);
 
         match config.format {
             LogFormat::Json => subscriber.with(tracing_subscriber::fmt::layer().json()).init(),
             LogFormat::Pretty => subscriber.with(tracing_subscriber::fmt::layer().pretty()).init(),
-            LogFormat::Compact => subscriber
-                .with(tracing_subscriber::fmt::layer().compact())
-                .init(),
+            LogFormat::Compact => {
+                subscriber.with(tracing_subscriber::fmt::layer().compact()).init()
+            }
         }
 
         Ok(())

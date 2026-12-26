@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use freellmapi_core::domain::{
     AuthType, ChatCompletionRequest, ChatMessage, ErrorCategory, ErrorClassification, MessageRole,
     ModelCapabilities, ModelId, ModelState, Provider, ProviderCapabilities, ProviderId,
@@ -19,7 +20,6 @@ use freellmapi_core::services::{
     FallbackConfig, FallbackOrchestrator, QuotaService, RateLimitConfig, RateLimitService, Router,
     RoutingStrategy,
 };
-use async_trait::async_trait;
 
 /// A provider double that never touches the network.
 struct StubProvider {
@@ -30,11 +30,7 @@ struct StubProvider {
 
 impl StubProvider {
     fn new(id: &'static str, model: &'static str) -> Self {
-        Self {
-            id,
-            model,
-            calls: std::sync::atomic::AtomicU32::new(0),
-        }
+        Self { id, model, calls: std::sync::atomic::AtomicU32::new(0) }
     }
 
     fn calls(&self) -> u32 {
@@ -104,10 +100,7 @@ impl ProviderAdapter for StubProvider {
         &self,
         _request: ProviderRequest,
     ) -> Result<freellmapi_core::providers::ProviderStream, ErrorClassification> {
-        Err(ErrorClassification::new(
-            ErrorCategory::InternalError,
-            "stub does not stream",
-        ))
+        Err(ErrorClassification::new(ErrorCategory::InternalError, "stub does not stream"))
     }
 }
 
@@ -125,10 +118,7 @@ fn chat_message_constructors_set_the_role() {
     assert_eq!(ChatMessage::user("u").role, MessageRole::User);
     assert_eq!(ChatMessage::assistant("a").role, MessageRole::Assistant);
     assert_eq!(ChatMessage::tool("t", "call-1").role, MessageRole::Tool);
-    assert_eq!(
-        ChatMessage::tool("t", "call-1").tool_call_id.as_deref(),
-        Some("call-1")
-    );
+    assert_eq!(ChatMessage::tool("t", "call-1").tool_call_id.as_deref(), Some("call-1"));
 }
 
 #[test]
@@ -154,10 +144,7 @@ fn request_builder_accumulates_messages_and_options() {
     assert_eq!(req.max_tokens, Some(256));
     assert_eq!(req.top_p, Some(0.9));
     assert_eq!(req.stream, Some(true));
-    assert_eq!(
-        req.provider_options.get("reasoning_effort"),
-        Some(&serde_json::json!("low"))
-    );
+    assert_eq!(req.provider_options.get("reasoning_effort"), Some(&serde_json::json!("low")));
 }
 
 #[test]
@@ -179,10 +166,7 @@ fn request_context_builders_are_chainable() {
 #[test]
 fn provider_id_display_is_stable() {
     assert_eq!(ProviderId::OpenAiCompat.to_string(), "openai-compat");
-    assert_eq!(
-        ProviderId::Custom("my-provider".to_string()).to_string(),
-        "my-provider"
-    );
+    assert_eq!(ProviderId::Custom("my-provider".to_string()).to_string(), "my-provider");
 }
 
 #[test]
@@ -207,17 +191,10 @@ fn provider_capability_predicates_reflect_their_flags() {
 
 #[test]
 fn model_state_drives_availability() {
-    let active = freellmapi_core::domain::Model::new(
-        ModelId::new("openai", "gpt-4"),
-        "GPT-4",
-    )
-    .with_context_window(8192)
-    .with_max_output_tokens(4096)
-    .with_capabilities(ModelCapabilities {
-        chat: true,
-        streaming: true,
-        ..Default::default()
-    });
+    let active = freellmapi_core::domain::Model::new(ModelId::new("openai", "gpt-4"), "GPT-4")
+        .with_context_window(8192)
+        .with_max_output_tokens(4096)
+        .with_capabilities(ModelCapabilities { chat: true, streaming: true, ..Default::default() });
 
     assert_eq!(active.display_name(), "GPT-4");
     assert_eq!(active.context_window(), Some(8192));
@@ -234,11 +211,9 @@ fn model_state_drives_availability() {
 
 #[test]
 fn server_side_errors_are_retryable_by_default() {
-    for category in [
-        ErrorCategory::ServerError,
-        ErrorCategory::Timeout,
-        ErrorCategory::NetworkError,
-    ] {
+    for category in
+        [ErrorCategory::ServerError, ErrorCategory::Timeout, ErrorCategory::NetworkError]
+    {
         let error = ErrorClassification::new(category.clone(), "boom");
         assert!(error.is_retryable(), "{:?} should be retryable", category);
     }
@@ -246,11 +221,9 @@ fn server_side_errors_are_retryable_by_default() {
 
 #[test]
 fn client_side_errors_are_not_retryable_by_default() {
-    for category in [
-        ErrorCategory::AuthenticationFailed,
-        ErrorCategory::NotFound,
-        ErrorCategory::ClientError,
-    ] {
+    for category in
+        [ErrorCategory::AuthenticationFailed, ErrorCategory::NotFound, ErrorCategory::ClientError]
+    {
         let error = ErrorClassification::new(category.clone(), "nope");
         assert!(!error.is_retryable(), "{:?} should not retry", category);
     }
@@ -264,10 +237,7 @@ fn error_classification_carries_status_and_cooldown() {
         .with_cooldown(5_000);
 
     assert_eq!(error.status_code, Some(429));
-    assert_eq!(
-        error.cooldown_duration(),
-        Some(std::time::Duration::from_millis(5_000))
-    );
+    assert_eq!(error.cooldown_duration(), Some(std::time::Duration::from_millis(5_000)));
 }
 
 #[test]
@@ -295,9 +265,8 @@ fn retry_policy_stops_after_max_attempts() {
 
 #[test]
 fn quota_state_tracks_limit_and_headroom() {
-    let quota = QuotaState::new(QuotaMetric::RequestsPerMinute)
-        .with_limit(1_000)
-        .with_remaining(250);
+    let quota =
+        QuotaState::new(QuotaMetric::RequestsPerMinute).with_limit(1_000).with_remaining(250);
 
     assert_eq!(quota.limit, Some(1_000));
     assert_eq!(quota.remaining, Some(250));
@@ -335,20 +304,15 @@ async fn quota_service_returns_the_latest_observation() {
 
 #[tokio::test]
 async fn rate_limiter_blocks_once_the_minute_budget_is_spent() {
-    let service = RateLimitService::new(RateLimitConfig {
-        requests_per_minute: 2,
-        ..Default::default()
-    });
+    let service =
+        RateLimitService::new(RateLimitConfig { requests_per_minute: 2, ..Default::default() });
 
     service.check_rate_limit("k").await.expect("1st allowed");
     service.record_request("k", 1).await;
     service.check_rate_limit("k").await.expect("2nd allowed");
     service.record_request("k", 1).await;
 
-    assert!(
-        service.check_rate_limit("k").await.is_err(),
-        "3rd request must be rejected"
-    );
+    assert!(service.check_rate_limit("k").await.is_err(), "3rd request must be rejected");
 }
 
 #[tokio::test]
@@ -402,10 +366,7 @@ async fn router_round_robin_distributes_across_providers() {
 
     let mut seen = Vec::new();
     for _ in 0..4 {
-        let (provider, _) = router
-            .route(request("m"), Default::default())
-            .await
-            .expect("routes");
+        let (provider, _) = router.route(request("m"), Default::default()).await.expect("routes");
         seen.push(provider.provider_id().to_string());
     }
 
@@ -430,10 +391,7 @@ async fn fallback_does_not_retry_a_non_retryable_error() {
             static M: std::sync::OnceLock<Provider> = std::sync::OnceLock::new();
             M.get_or_init(|| {
                 Provider::new(ProviderId::Custom("failing".to_string()), "Failing")
-                    .with_capabilities(ProviderCapabilities {
-                        chat: true,
-                        ..Default::default()
-                    })
+                    .with_capabilities(ProviderCapabilities { chat: true, ..Default::default() })
             })
         }
 
@@ -448,20 +406,14 @@ async fn fallback_does_not_retry_a_non_retryable_error() {
             &self,
             _request: ProviderRequest,
         ) -> Result<ProviderResponse, ErrorClassification> {
-            Err(ErrorClassification::new(
-                ErrorCategory::AuthenticationFailed,
-                "bad key",
-            ))
+            Err(ErrorClassification::new(ErrorCategory::AuthenticationFailed, "bad key"))
         }
 
         async fn stream_chat_completion(
             &self,
             _request: ProviderRequest,
         ) -> Result<freellmapi_core::providers::ProviderStream, ErrorClassification> {
-            Err(ErrorClassification::new(
-                ErrorCategory::AuthenticationFailed,
-                "bad key",
-            ))
+            Err(ErrorClassification::new(ErrorCategory::AuthenticationFailed, "bad key"))
         }
     }
 
@@ -471,17 +423,10 @@ async fn fallback_does_not_retry_a_non_retryable_error() {
     let router = Arc::new(Router::new(Arc::new(registry)));
     let orchestrator = FallbackOrchestrator::new(
         router,
-        FallbackConfig {
-            max_attempts: 3,
-            initial_delay_ms: 1,
-            ..Default::default()
-        },
+        FallbackConfig { max_attempts: 3, initial_delay_ms: 1, ..Default::default() },
     );
 
-    let err = orchestrator
-        .execute(request("m"), Default::default())
-        .await
-        .expect_err("fails");
+    let err = orchestrator.execute(request("m"), Default::default()).await.expect_err("fails");
 
     assert_eq!(err.category, ErrorCategory::AuthenticationFailed);
 }
@@ -497,10 +442,7 @@ async fn engine_completes_a_request_end_to_end() {
 
     let api = EngineApi::build(Arc::new(registry), EngineConfig::default());
 
-    let response = api
-        .chat_completion(request("any-model"))
-        .await
-        .expect("completes");
+    let response = api.chat_completion(request("any-model")).await.expect("completes");
 
     assert_eq!(response.choices.len(), 1);
     assert_eq!(response.choices[0].message.role, MessageRole::Assistant);
@@ -537,10 +479,7 @@ async fn engine_shares_one_registry_across_subsystems() {
 async fn engine_enforces_the_configured_rate_limit() {
     let api = EngineApi::build(
         Arc::new(ProviderRegistry::new()),
-        EngineConfig {
-            rate_limit_rpm: 1,
-            ..Default::default()
-        },
+        EngineConfig { rate_limit_rpm: 1, ..Default::default() },
     );
 
     api.check_rate_limit("k").await.expect("first allowed");
@@ -566,10 +505,7 @@ fn openai_compat_adapter_exposes_chat_capabilities() {
     assert!(adapter.supports_streaming());
     assert!(adapter.supports_tools());
     assert_eq!(adapter.provider().auth.auth_type, AuthType::Bearer);
-    assert_eq!(
-        adapter.provider().base_url.as_deref(),
-        Some("https://api.openai.com/v1")
-    );
+    assert_eq!(adapter.provider().base_url.as_deref(), Some("https://api.openai.com/v1"));
 }
 
 #[test]

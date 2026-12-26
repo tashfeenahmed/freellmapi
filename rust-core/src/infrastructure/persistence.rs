@@ -31,10 +31,7 @@ impl Database {
 
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
 
-        Ok(Self {
-            conn: Arc::new(Mutex::new(conn)),
-            path,
-        })
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), path })
     }
 
     /// Open a private in-memory database (used by tests).
@@ -42,10 +39,7 @@ impl Database {
         let conn = Connection::open_in_memory()?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
 
-        Ok(Self {
-            conn: Arc::new(Mutex::new(conn)),
-            path: PathBuf::from(":memory:"),
-        })
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), path: PathBuf::from(":memory:") })
     }
 
     pub fn path(&self) -> &Path {
@@ -138,11 +132,7 @@ impl MigrationRunner {
 
         let mut applied = Vec::new();
         for path in files {
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default()
-                .to_string();
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
 
             if self.is_applied(&name).await? {
                 continue;
@@ -159,11 +149,9 @@ impl MigrationRunner {
     /// Names of all migrations already recorded as applied.
     pub async fn applied_migrations(&self) -> Result<Vec<String>, rusqlite::Error> {
         self.database
-            .query(
-                "SELECT name FROM schema_migrations ORDER BY name",
-                rusqlite::params![],
-                |row| row.get::<_, String>(0),
-            )
+            .query("SELECT name FROM schema_migrations ORDER BY name", rusqlite::params![], |row| {
+                row.get::<_, String>(0)
+            })
             .await
     }
 
@@ -216,12 +204,9 @@ mod tests {
     #[tokio::test]
     async fn opens_in_memory_and_enforces_foreign_keys() {
         let db = Database::open_in_memory().expect("opens");
-        db.execute(
-            "CREATE TABLE parent (id INTEGER PRIMARY KEY)",
-            rusqlite::params![],
-        )
-        .await
-        .expect("creates parent");
+        db.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY)", rusqlite::params![])
+            .await
+            .expect("creates parent");
         db.execute(
             "CREATE TABLE child (
                 id INTEGER PRIMARY KEY,
@@ -234,10 +219,7 @@ mod tests {
 
         // An orphan row must be rejected because PRAGMA foreign_keys is ON.
         let err = db
-            .execute(
-                "INSERT INTO child (id, parent_id) VALUES (1, 999)",
-                rusqlite::params![],
-            )
+            .execute("INSERT INTO child (id, parent_id) VALUES (1, 999)", rusqlite::params![])
             .await
             .expect_err("foreign key violation");
         assert_eq!(err.sqlite_error_code(), Some(rusqlite::ErrorCode::ConstraintViolation));
@@ -246,27 +228,19 @@ mod tests {
     #[tokio::test]
     async fn transaction_commits_on_success() {
         let db = Database::open_in_memory().expect("opens");
-        db.execute(
-            "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)",
-            rusqlite::params![],
-        )
-        .await
-        .expect("creates t");
+        db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)", rusqlite::params![])
+            .await
+            .expect("creates t");
 
         db.transaction(|tx| {
-            tx.execute(
-                "INSERT INTO t (id, v) VALUES (1, 'a')",
-                rusqlite::params![],
-            )?;
+            tx.execute("INSERT INTO t (id, v) VALUES (1, 'a')", rusqlite::params![])?;
             Ok(())
         })
         .await
         .expect("commits");
 
         let rows = db
-            .query("SELECT v FROM t", rusqlite::params![], |r| {
-                r.get::<_, String>(0)
-            })
+            .query("SELECT v FROM t", rusqlite::params![], |r| r.get::<_, String>(0))
             .await
             .expect("reads");
         assert_eq!(rows, ["a".to_string()]);
@@ -275,12 +249,9 @@ mod tests {
     #[tokio::test]
     async fn transaction_rolls_back_on_error() {
         let db = Database::open_in_memory().expect("opens");
-        db.execute(
-            "CREATE TABLE t (id INTEGER PRIMARY KEY)",
-            rusqlite::params![],
-        )
-        .await
-        .expect("creates t");
+        db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)", rusqlite::params![])
+            .await
+            .expect("creates t");
 
         let result = db
             .transaction(|tx| -> Result<(), rusqlite::Error> {
@@ -291,9 +262,7 @@ mod tests {
         assert!(result.is_err());
 
         let rows = db
-            .query("SELECT id FROM t", rusqlite::params![], |r| {
-                r.get::<_, i64>(0)
-            })
+            .query("SELECT id FROM t", rusqlite::params![], |r| r.get::<_, i64>(0))
             .await
             .expect("reads");
         assert!(rows.is_empty(), "rolled back, table must be empty");
@@ -330,16 +299,9 @@ mod tests {
     #[tokio::test]
     async fn a_failing_migration_leaves_nothing_applied() {
         let dir = tempfile::tempdir().expect("tempdir");
-        std::fs::write(
-            dir.path().join("001_ok.sql"),
-            "CREATE TABLE ok (id INTEGER PRIMARY KEY);",
-        )
-        .expect("writes 001");
-        std::fs::write(
-            dir.path().join("002_broken.sql"),
-            "THIS IS NOT SQL;",
-        )
-        .expect("writes 002");
+        std::fs::write(dir.path().join("001_ok.sql"), "CREATE TABLE ok (id INTEGER PRIMARY KEY);")
+            .expect("writes 001");
+        std::fs::write(dir.path().join("002_broken.sql"), "THIS IS NOT SQL;").expect("writes 002");
 
         let db = Arc::new(Database::open_in_memory().expect("opens"));
         let runner = MigrationRunner::new(db);

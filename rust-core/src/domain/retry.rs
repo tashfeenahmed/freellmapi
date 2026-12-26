@@ -34,10 +34,7 @@ impl Default for RetryPolicy {
 
 impl RetryPolicy {
     pub fn new(max_attempts: u32) -> Self {
-        Self {
-            max_attempts,
-            ..Default::default()
-        }
+        Self { max_attempts, ..Default::default() }
     }
 
     pub fn with_initial_delay(mut self, ms: u64) -> Self {
@@ -98,10 +95,7 @@ impl Default for RetryConfig {
 
 impl RetryConfig {
     pub fn new(policy: RetryPolicy) -> Self {
-        Self {
-            policy,
-            ..Default::default()
-        }
+        Self { policy, ..Default::default() }
     }
 
     pub fn is_retryable(&self, error_category: &str) -> bool {

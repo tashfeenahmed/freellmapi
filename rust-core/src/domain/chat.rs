@@ -254,10 +254,7 @@ pub struct RequestContext {
 
 impl RequestContext {
     pub fn new() -> Self {
-        Self {
-            request_id: Uuid::new_v4(),
-            ..Default::default()
-        }
+        Self { request_id: Uuid::new_v4(), ..Default::default() }
     }
 
     pub fn with_client_ip(mut self, ip: impl Into<String>) -> Self {

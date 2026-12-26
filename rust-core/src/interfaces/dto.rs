@@ -25,17 +25,11 @@ pub struct VersionedDto<T> {
 
 impl<T> VersionedDto<T> {
     pub fn new(data: T) -> Self {
-        Self {
-            version: ApiVersion::V1,
-            data,
-        }
+        Self { version: ApiVersion::V1, data }
     }
 
     pub fn with_version(data: T, version: ApiVersion) -> Self {
-        Self {
-            version,
-            data,
-        }
+        Self { version, data }
     }
 }
 
@@ -257,11 +251,11 @@ impl From<Provider> for ProviderMetadataDto {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::domain::{
         ChatCompletionResponse, ChatMessage, Choice, ErrorCategory, ErrorClassification,
         MessageContent, MessageRole, ProviderCapabilities, QuotaMetric, Usage,
     };
-    use super::*;
 
     #[test]
     fn versioned_dto_defaults_to_v1() {
@@ -289,11 +283,7 @@ mod tests {
                 },
                 finish_reason: Some("stop".to_string()),
             }],
-            usage: Some(Usage {
-                prompt_tokens: 3,
-                completion_tokens: 1,
-                total_tokens: 4,
-            }),
+            usage: Some(Usage { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 }),
             routed_via: None,
         };
 
@@ -354,9 +344,7 @@ mod tests {
 
     #[test]
     fn health_dto_maps_status() {
-        let health = crate::domain::ProviderHealth::new("openai")
-            .healthy()
-            .with_latency(12);
+        let health = crate::domain::ProviderHealth::new("openai").healthy().with_latency(12);
 
         let dto: HealthDto = health.into();
         assert_eq!(dto.provider, "openai");

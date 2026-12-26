@@ -19,11 +19,7 @@ pub struct QuotaConfig {
 
 impl Default for QuotaConfig {
     fn default() -> Self {
-        Self {
-            track_provider_reported: true,
-            track_inferred: true,
-            observation_ttl_hours: 24,
-        }
+        Self { track_provider_reported: true, track_inferred: true, observation_ttl_hours: 24 }
     }
 }
 
@@ -35,10 +31,7 @@ pub struct QuotaService {
 
 impl QuotaService {
     pub fn new(config: QuotaConfig) -> Self {
-        Self {
-            config,
-            observations: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self { config, observations: Arc::new(RwLock::new(HashMap::new())) }
     }
 
     /// Record a quota observation

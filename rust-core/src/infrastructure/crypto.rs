@@ -4,7 +4,10 @@
 //! The key lives only in process memory behind a `RwLock`; it is never written
 //! to the database and never returned across an interface boundary.
 
-use aes_gcm::{aead::{Aead, KeyInit}, Aes256Gcm, Key, Nonce};
+use aes_gcm::{
+    aead::{Aead, KeyInit},
+    Aes256Gcm, Key, Nonce,
+};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use rand::rngs::OsRng;
 use rand::RngCore;
@@ -26,10 +29,7 @@ pub struct EncryptionConfig {
 
 impl Default for EncryptionConfig {
     fn default() -> Self {
-        Self {
-            key_rotation_days: 90,
-            algorithm: "AES-256-GCM".to_string(),
-        }
+        Self { key_rotation_days: 90, algorithm: "AES-256-GCM".to_string() }
     }
 }
 
@@ -50,19 +50,13 @@ impl EncryptionService {
         let mut key = [0u8; KEY_LEN];
         OsRng.fill_bytes(&mut key);
 
-        Ok(Self {
-            config,
-            key: Arc::new(RwLock::new(key)),
-        })
+        Ok(Self { config, key: Arc::new(RwLock::new(key)) })
     }
 
     /// Create a service with a caller-supplied key (e.g. one unsealed from the
     /// OS keychain at startup).
     pub fn with_key(config: EncryptionConfig, key: [u8; KEY_LEN]) -> Self {
-        Self {
-            config,
-            key: Arc::new(RwLock::new(key)),
-        }
+        Self { config, key: Arc::new(RwLock::new(key)) }
     }
 
     fn cipher(&self, key: &[u8; KEY_LEN]) -> Aes256Gcm {
@@ -107,9 +101,8 @@ impl EncryptionService {
         let (nonce_bytes, body) = combined.split_at(NONCE_LEN);
         let nonce = Nonce::from_slice(nonce_bytes);
 
-        let plaintext = cipher
-            .decrypt(nonce, body)
-            .map_err(|e| format!("decryption failed: {}", e))?;
+        let plaintext =
+            cipher.decrypt(nonce, body).map_err(|e| format!("decryption failed: {}", e))?;
         String::from_utf8(plaintext).map_err(Into::into)
     }
 

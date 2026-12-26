@@ -90,8 +90,6 @@ impl ProviderHealth {
     }
 
     pub fn is_in_cooldown(&self) -> bool {
-        self.cooldown_until
-            .map(|until| until > Utc::now())
-            .unwrap_or(false)
+        self.cooldown_until.map(|until| until > Utc::now()).unwrap_or(false)
     }
 }

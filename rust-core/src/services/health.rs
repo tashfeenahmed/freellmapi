@@ -39,11 +39,7 @@ pub struct HealthService {
 
 impl HealthService {
     pub fn new(registry: Arc<ProviderRegistry>, config: HealthConfig) -> Self {
-        Self {
-            config,
-            registry,
-            health: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self { config, registry, health: Arc::new(RwLock::new(HashMap::new())) }
     }
 
     /// Start periodic health checks
@@ -103,9 +99,7 @@ impl HealthService {
                 if result.valid {
                     health = health.healthy();
                 } else {
-                    let reason = result
-                        .error
-                        .unwrap_or_else(|| "Validation failed".to_string());
+                    let reason = result.error.unwrap_or_else(|| "Validation failed".to_string());
                     health = health.unhealthy(reason);
                 }
             }

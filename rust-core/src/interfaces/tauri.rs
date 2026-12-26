@@ -48,20 +48,12 @@ impl TauriAdapter {
         &self,
         request: ChatCompletionRequest,
     ) -> Result<ProviderStream, ErrorDto> {
-        self.api
-            .stream_chat_completion(request)
-            .await
-            .map_err(ErrorDto::from)
+        self.api.stream_chat_completion(request).await.map_err(ErrorDto::from)
     }
 
     /// `get_providers` command handler.
     pub fn get_providers(&self) -> VersionedDto<Vec<ProviderMetadataDto>> {
-        let dtos = self
-            .api
-            .providers()
-            .into_iter()
-            .map(ProviderMetadataDto::from)
-            .collect();
+        let dtos = self.api.providers().into_iter().map(ProviderMetadataDto::from).collect();
 
         VersionedDto::new(dtos)
     }
@@ -84,13 +76,7 @@ impl TauriAdapter {
 
     /// `get_all_health` command handler.
     pub async fn get_all_health(&self) -> VersionedDto<Vec<HealthDto>> {
-        let dtos = self
-            .api
-            .get_all_health()
-            .await
-            .into_iter()
-            .map(HealthDto::from)
-            .collect();
+        let dtos = self.api.get_all_health().await.into_iter().map(HealthDto::from).collect();
 
         VersionedDto::new(dtos)
     }

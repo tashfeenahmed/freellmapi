@@ -113,10 +113,7 @@ pub struct RetryableError {
 impl RetryableError {
     pub fn new(classification: ErrorClassification) -> Self {
         let message = classification.message.clone();
-        Self {
-            classification,
-            message,
-        }
+        Self { classification, message }
     }
 }
 

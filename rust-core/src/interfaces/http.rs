@@ -10,7 +10,10 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State}, http::StatusCode, response::IntoResponse, routing::{get, post},
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::IntoResponse,
+    routing::{get, post},
     Json, Router,
 };
 use serde::Deserialize;
@@ -59,22 +62,14 @@ async fn chat_completion(
     Json(request): Json<ChatCompletionRequest>,
 ) -> ApiResult<impl IntoResponse> {
     match api.chat_completion(request).await {
-        Ok(response) => Ok((
-            StatusCode::OK,
-            Json(VersionedDto::new(ResponseDto::from(response))),
-        )),
+        Ok(response) => Ok((StatusCode::OK, Json(VersionedDto::new(ResponseDto::from(response))))),
         Err(error) => Err((StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorDto::from(error)))),
     }
 }
 
-async fn providers(
-    State(api): State<Arc<EngineApi>>,
-) -> impl IntoResponse {
-    let dtos: Vec<ProviderMetadataDto> = api
-        .providers()
-        .into_iter()
-        .map(ProviderMetadataDto::from)
-        .collect();
+async fn providers(State(api): State<Arc<EngineApi>>) -> impl IntoResponse {
+    let dtos: Vec<ProviderMetadataDto> =
+        api.providers().into_iter().map(ProviderMetadataDto::from).collect();
 
     (StatusCode::OK, Json(VersionedDto::new(dtos)))
 }
@@ -87,15 +82,9 @@ async fn quota(
     (StatusCode::OK, Json(VersionedDto::new(QuotaDto::from(quota))))
 }
 
-async fn all_health(
-    State(api): State<Arc<EngineApi>>,
-) -> impl IntoResponse {
-    let dtos: Vec<HealthDto> = api
-        .get_all_health()
-        .await
-        .into_iter()
-        .map(HealthDto::from)
-        .collect();
+async fn all_health(State(api): State<Arc<EngineApi>>) -> impl IntoResponse {
+    let dtos: Vec<HealthDto> =
+        api.get_all_health().await.into_iter().map(HealthDto::from).collect();
 
     (StatusCode::OK, Json(VersionedDto::new(dtos)))
 }

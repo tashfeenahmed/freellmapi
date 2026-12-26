@@ -55,11 +55,7 @@ impl FallbackOrchestrator {
             jitter: true,
         };
 
-        Self {
-            router,
-            config,
-            retry_policy,
-        }
+        Self { router, config, retry_policy }
     }
 
     /// Execute request with fallback
@@ -96,10 +92,7 @@ impl FallbackOrchestrator {
 
         // All retries exhausted
         Err(last_error.unwrap_or_else(|| {
-            ErrorClassification::new(
-                ErrorCategory::InternalError,
-                "All retry attempts exhausted"
-            )
+            ErrorClassification::new(ErrorCategory::InternalError, "All retry attempts exhausted")
         }))
     }
 
@@ -137,10 +130,7 @@ impl FallbackOrchestrator {
 
         // All retries exhausted
         Err(last_error.unwrap_or_else(|| {
-            ErrorClassification::new(
-                ErrorCategory::InternalError,
-                "All retry attempts exhausted"
-            )
+            ErrorClassification::new(ErrorCategory::InternalError, "All retry attempts exhausted")
         }))
     }
 

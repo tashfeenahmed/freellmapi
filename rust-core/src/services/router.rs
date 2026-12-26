@@ -50,11 +50,7 @@ impl Router {
 
     /// Number of providers able to serve chat requests.
     pub fn chat_provider_count(&self) -> usize {
-        self.registry
-            .all_providers()
-            .into_iter()
-            .filter(|p| p.supports_chat())
-            .count()
+        self.registry.all_providers().into_iter().filter(|p| p.supports_chat()).count()
     }
 
     /// Resolve which provider should serve this request.
@@ -89,17 +85,10 @@ impl Router {
     /// Providers that can serve `model_id`, in priority order.
     fn get_candidate_providers(&self, model_id: &str) -> Vec<Arc<dyn ProviderAdapter>> {
         if let Some(providers) = self.model_routes.get(model_id) {
-            return providers
-                .iter()
-                .filter_map(|p| self.registry.get(p))
-                .collect();
+            return providers.iter().filter_map(|p| self.registry.get(p)).collect();
         }
 
-        self.registry
-            .all_providers()
-            .into_iter()
-            .filter(|p| p.supports_chat())
-            .collect()
+        self.registry.all_providers().into_iter().filter(|p| p.supports_chat()).collect()
     }
 
     fn select_provider(
@@ -116,10 +105,7 @@ impl Router {
 
         // An explicit caller preference always wins when it is a valid candidate.
         if let Some(preferred) = &context.provider_preference {
-            if let Some(found) = candidates
-                .iter()
-                .find(|p| p.provider_id() == preferred.as_str())
-            {
+            if let Some(found) = candidates.iter().find(|p| p.provider_id() == preferred.as_str()) {
                 return Ok(found.clone());
             }
         }
@@ -166,12 +152,12 @@ pub fn build_orchestrator(
 
 #[cfg(test)]
 mod tests {
-    use async_trait::async_trait;
+    use super::*;
     use crate::domain::{
         ChatCompletionRequest, ChatMessage, ErrorCategory, Provider, ProviderCapabilities,
         ProviderId, RequestContext,
     };
-    use super::*;
+    use async_trait::async_trait;
 
     /// Minimal adapter used to exercise routing without any network access.
     ///
@@ -185,11 +171,7 @@ mod tests {
         fn new(id: &'static str, chat: bool) -> Self {
             Self {
                 provider: Provider::new(ProviderId::Custom(id.to_string()), id).with_capabilities(
-                    ProviderCapabilities {
-                        chat,
-                        streaming: chat,
-                        ..Default::default()
-                    },
+                    ProviderCapabilities { chat, streaming: chat, ..Default::default() },
                 ),
             }
         }
@@ -216,22 +198,15 @@ mod tests {
             &self,
             _request: ProviderRequest,
         ) -> Result<ProviderResponse, ErrorClassification> {
-            Err(ErrorClassification::new(
-                ErrorCategory::InternalError,
-                "stub",
-            ))
+            Err(ErrorClassification::new(ErrorCategory::InternalError, "stub"))
         }
 
         async fn stream_chat_completion(
             &self,
             _request: ProviderRequest,
         ) -> Result<ProviderStream, ErrorClassification> {
-            Err(ErrorClassification::new(
-                ErrorCategory::InternalError,
-                "stub",
-            ))
+            Err(ErrorClassification::new(ErrorCategory::InternalError, "stub"))
         }
-
     }
 
     fn stub(id: &'static str) -> Arc<dyn ProviderAdapter> {
@@ -257,10 +232,8 @@ mod tests {
     #[tokio::test]
     async fn routes_to_first_candidate_by_default() {
         let router = Router::new(registry_with(&["a", "b"]));
-        let (provider, req) = router
-            .route(request("m"), RequestContext::new())
-            .await
-            .expect("routes");
+        let (provider, req) =
+            router.route(request("m"), RequestContext::new()).await.expect("routes");
         assert_eq!(provider.provider_id(), "a");
         assert_eq!(req.model_id, "m");
     }
@@ -288,24 +261,20 @@ mod tests {
         let mut router = Router::new(Arc::new(registry));
         router.add_route("special", vec!["b".to_string()]);
 
-        let (provider, _) = router
-            .route(request("special"), RequestContext::new())
-            .await
-            .expect("routes");
+        let (provider, _) =
+            router.route(request("special"), RequestContext::new()).await.expect("routes");
         assert_eq!(provider.provider_id(), "b");
     }
 
     #[tokio::test]
     async fn round_robin_rotates() {
-        let router = Router::new(registry_with(&["a", "b"]))
-            .with_strategy(RoutingStrategy::RoundRobin);
+        let router =
+            Router::new(registry_with(&["a", "b"])).with_strategy(RoutingStrategy::RoundRobin);
 
         let mut seen = Vec::new();
         for _ in 0..4 {
-            let (provider, _) = router
-                .route(request("m"), RequestContext::new())
-                .await
-                .expect("routes");
+            let (provider, _) =
+                router.route(request("m"), RequestContext::new()).await.expect("routes");
             seen.push(provider.provider_id().to_string());
         }
         assert_eq!(seen, ["a", "b", "a", "b"]);
@@ -315,10 +284,7 @@ mod tests {
     async fn caller_preference_overrides_strategy() {
         let router = Router::new(registry_with(&["a", "b"]));
         let context = RequestContext::new().with_provider_preference("b");
-        let (provider, _) = router
-            .route(request("m"), context)
-            .await
-            .expect("routes");
+        let (provider, _) = router.route(request("m"), context).await.expect("routes");
         assert_eq!(provider.provider_id(), "b");
     }
 

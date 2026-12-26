@@ -182,19 +182,11 @@ pub struct KeyValidationResult {
 
 impl KeyValidationResult {
     pub fn valid() -> Self {
-        Self {
-            valid: true,
-            error: None,
-            quota: None,
-        }
+        Self { valid: true, error: None, quota: None }
     }
 
     pub fn invalid(error: impl Into<String>) -> Self {
-        Self {
-            valid: false,
-            error: Some(error.into()),
-            quota: None,
-        }
+        Self { valid: false, error: Some(error.into()), quota: None }
     }
 
     pub fn with_quota(mut self, quota: QuotaState) -> Self {

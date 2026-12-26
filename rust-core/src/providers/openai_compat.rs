@@ -58,12 +58,7 @@ impl OpenAiCompatAdapter {
             .build()
             .expect("failed to build HTTP client");
 
-        Self {
-            provider,
-            client,
-            base_url,
-            extra_headers: HashMap::new(),
-        }
+        Self { provider, client, base_url, extra_headers: HashMap::new() }
     }
 
     /// Add a static header sent on every request (e.g. `HTTP-Referer` for OpenRouter).
@@ -240,12 +235,10 @@ impl OpenAiCompatAdapter {
             .and_then(|v| v.to_str().ok())
             .and_then(|s| s.trim().parse::<DateTime<Utc>>().ok());
 
-        let mut observation = QuotaObservation::new(
-            request.provider_id.clone(),
-            QuotaMetric::RequestsPerMinute,
-        )
-        .with_source(QuotaSource::ProviderReported)
-        .with_status_code(200);
+        let mut observation =
+            QuotaObservation::new(request.provider_id.clone(), QuotaMetric::RequestsPerMinute)
+                .with_source(QuotaSource::ProviderReported)
+                .with_status_code(200);
 
         if !request.model_id.is_empty() {
             observation = observation.with_model(request.model_id.clone());
@@ -278,10 +271,7 @@ impl ProviderAdapter for OpenAiCompatAdapter {
         &self,
         api_key: &str,
     ) -> Result<KeyValidationResult, ErrorClassification> {
-        let builder = self
-            .client
-            .get(self.models_url())
-            .header("Content-Type", "application/json");
+        let builder = self.client.get(self.models_url()).header("Content-Type", "application/json");
         let builder = self.apply_auth(builder, api_key);
 
         let response = builder.send().await.map_err(|e| {
@@ -298,10 +288,7 @@ impl ProviderAdapter for OpenAiCompatAdapter {
 
         // A non-2xx from /models means the key itself was rejected.
         let body = response.text().await.unwrap_or_default();
-        Ok(KeyValidationResult::invalid(format!(
-            "Key rejected (HTTP {}): {}",
-            status, body
-        )))
+        Ok(KeyValidationResult::invalid(format!("Key rejected (HTTP {}): {}", status, body)))
     }
 
     async fn chat_completion(
@@ -412,10 +399,7 @@ fn classify_sse_line(line: &str) -> SseLine {
 
 fn parse_sse_chunk(payload: &str) -> Result<ChatCompletionChunk, ErrorClassification> {
     serde_json::from_str::<ChatCompletionChunk>(payload).map_err(|e| {
-        ErrorClassification::new(
-            ErrorCategory::ParseError,
-            format!("Invalid SSE chunk: {}", e),
-        )
+        ErrorClassification::new(ErrorCategory::ParseError, format!("Invalid SSE chunk: {}", e))
     })
 }
 
@@ -434,10 +418,7 @@ where
     S: Stream<Item = Result<Bytes, reqwest::Error>> + Unpin,
 {
     fn new(inner: S) -> Self {
-        Self {
-            inner,
-            pending: String::new(),
-        }
+        Self { inner, pending: String::new() }
     }
 
     async fn next_chunk(&mut self) -> Option<Result<ChatCompletionChunk, ErrorClassification>> {
@@ -487,8 +468,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use futures::stream;
     use super::*;
+    use futures::stream;
 
     fn bytes_stream(
         chunks: Vec<String>,
@@ -522,10 +503,8 @@ mod tests {
         let raw = format!("data: {}\n\n", payload);
         let (first, second) = raw.split_at(raw.len() / 2);
 
-        let mut decoder = SseDecoder::new(bytes_stream(vec![
-            first.to_string(),
-            second.to_string(),
-        ]));
+        let mut decoder =
+            SseDecoder::new(bytes_stream(vec![first.to_string(), second.to_string()]));
 
         let item = decoder.next_chunk().await.expect("one chunk");
         let chunk = item.expect("chunk parses");

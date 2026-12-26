@@ -44,7 +44,8 @@ pub trait ProviderAdapter: Send + Sync {
     fn provider(&self) -> &Provider;
 
     /// Validate an API key
-    async fn validate_key(&self, api_key: &str) -> Result<KeyValidationResult, ErrorClassification>;
+    async fn validate_key(&self, api_key: &str)
+        -> Result<KeyValidationResult, ErrorClassification>;
 
     /// Execute a chat completion request
     async fn chat_completion(
@@ -67,10 +68,7 @@ pub trait ProviderAdapter: Send + Sync {
     }
 
     /// Get available models
-    async fn list_models(
-        &self,
-        _api_key: &str,
-    ) -> Result<Vec<String>, ErrorClassification> {
+    async fn list_models(&self, _api_key: &str) -> Result<Vec<String>, ErrorClassification> {
         Ok(vec![])
     }
 

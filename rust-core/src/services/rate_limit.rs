@@ -87,10 +87,7 @@ pub struct RateLimitService {
 
 impl RateLimitService {
     pub fn new(config: RateLimitConfig) -> Self {
-        Self {
-            config,
-            entries: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self { config, entries: Arc::new(RwLock::new(HashMap::new())) }
     }
 
     /// Check if request is allowed

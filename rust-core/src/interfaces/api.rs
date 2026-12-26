@@ -54,16 +54,11 @@ impl EngineApi {
     /// service and this API, so registering a provider is immediately visible
     /// to every subsystem.
     pub fn build(registry: Arc<ProviderRegistry>, config: EngineConfig) -> Arc<Self> {
-        let router = Arc::new(
-            Router::new(registry.clone()).with_strategy(config.routing_strategy),
-        );
+        let router = Arc::new(Router::new(registry.clone()).with_strategy(config.routing_strategy));
 
         let fallback = Arc::new(FallbackOrchestrator::new(
             router.clone(),
-            FallbackConfig {
-                max_attempts: config.fallback_max_attempts,
-                ..Default::default()
-            },
+            FallbackConfig { max_attempts: config.fallback_max_attempts, ..Default::default() },
         ));
 
         let rate_limit = Arc::new(RateLimitService::new(RateLimitConfig {
@@ -81,14 +76,7 @@ impl EngineApi {
             },
         ));
 
-        Arc::new(Self {
-            registry,
-            router,
-            fallback,
-            rate_limit,
-            quota,
-            health,
-        })
+        Arc::new(Self { registry, router, fallback, rate_limit, quota, health })
     }
 
     /// Access the underlying router.
@@ -107,10 +95,7 @@ impl EngineApi {
         let context = request.context.clone().unwrap_or_default();
         // The orchestrator returns the provider envelope; callers of EngineApi
         // want the normalized completion itself.
-        self.fallback
-            .execute(request, context)
-            .await
-            .map(|response| response.response)
+        self.fallback.execute(request, context).await.map(|response| response.response)
     }
 
     /// Execute a streaming chat completion request.
@@ -124,18 +109,12 @@ impl EngineApi {
 
     /// All registered providers.
     pub fn providers(&self) -> Vec<Provider> {
-        self.registry
-            .all_providers()
-            .into_iter()
-            .map(|p| p.provider().clone())
-            .collect()
+        self.registry.all_providers().into_iter().map(|p| p.provider().clone()).collect()
     }
 
     /// A single provider by id.
     pub fn get_provider(&self, provider_id: &str) -> Option<Provider> {
-        self.registry
-            .get(provider_id)
-            .map(|p| p.provider().clone())
+        self.registry.get(provider_id).map(|p| p.provider().clone())
     }
 
     /// Quota state for a provider/model pair.
@@ -171,9 +150,9 @@ impl EngineApi {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::domain::{ChatMessage, ErrorCategory, QuotaMetric, QuotaObservation};
     use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse};
-    use super::*;
 
     struct EchoAdapter;
 
@@ -289,10 +268,7 @@ mod tests {
     async fn engine_enforces_rate_limit_budget() {
         let api = EngineApi::build(
             Arc::new(ProviderRegistry::new()),
-            EngineConfig {
-                rate_limit_rpm: 1,
-                ..Default::default()
-            },
+            EngineConfig { rate_limit_rpm: 1, ..Default::default() },
         );
 
         api.check_rate_limit("k1").await.expect("first request allowed");

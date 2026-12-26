@@ -12,10 +12,7 @@ pub struct ModelId {
 
 impl ModelId {
     pub fn new(provider: impl Into<String>, name: impl Into<String>) -> Self {
-        Self {
-            provider: provider.into(),
-            name: name.into(),
-        }
+        Self { provider: provider.into(), name: name.into() }
     }
 
     pub fn full_id(&self) -> String {

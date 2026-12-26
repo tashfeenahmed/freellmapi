@@ -16,9 +16,7 @@ pub struct ProviderRegistry {
 
 impl ProviderRegistry {
     pub fn new() -> Self {
-        Self {
-            providers: BTreeMap::new(),
-        }
+        Self { providers: BTreeMap::new() }
     }
 
     /// Register a provider
@@ -76,9 +74,7 @@ pub struct ProviderRegistryBuilder {
 
 impl ProviderRegistryBuilder {
     pub fn new() -> Self {
-        Self {
-            registry: ProviderRegistry::new(),
-        }
+        Self { registry: ProviderRegistry::new() }
     }
 
     pub fn with_provider(mut self, adapter: Arc<dyn ProviderAdapter>) -> Self {
@@ -91,7 +87,6 @@ impl ProviderRegistryBuilder {
     }
 }
 
-
 /// Error for provider not found
 #[derive(Debug, thiserror::Error)]
 #[error("Provider not found: {0}")]
@@ -99,9 +94,6 @@ pub struct ProviderNotFoundError(pub String);
 
 impl From<ProviderNotFoundError> for ErrorClassification {
     fn from(err: ProviderNotFoundError) -> Self {
-        ErrorClassification::new(
-            ErrorCategory::NotFound,
-            err.to_string(),
-        )
+        ErrorClassification::new(ErrorCategory::NotFound, err.to_string())
     }
 }
