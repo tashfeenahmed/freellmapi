@@ -528,6 +528,7 @@ const LATE_MIGRATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   '20261028_000001_custom_media_endpoint_identity.ts': ['20261104_000001_cloudflare_neuron_usage.ts'],
   '20261105_000001_key_verification_basis.ts': ['20261111_000002_profile_routing_strategy.ts'],
+  '20261223_000001_routing_tiers.ts': ['20261224_000001_remove_logfare_provider.ts'],
 };
 
 /** The migrations an earlier release had applied, or null when this server

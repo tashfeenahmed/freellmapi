@@ -33,6 +33,7 @@ const RELEASES: { name: string; migrations: string[]; schema: string }[] = [
   release('v0.16.20', '20261104_000001_cloudflare_neuron_usage.ts', 48, '20261028_000001_custom_media_endpoint_identity.ts'),
   release('v0.16.26', '20261111_000002_profile_routing_strategy.ts', 51, '20261105_000001_key_verification_basis.ts'),
   release('v0.16.84', '20261216_000001_tombstone_catalog_ack.ts', 64),
+  release('v0.16.87', '20261224_000001_remove_logfare_provider.ts', 66, '20261223_000001_routing_tiers.ts'),
 ];
 
 function release(name: string, latest: string, count: number, without?: string) {
