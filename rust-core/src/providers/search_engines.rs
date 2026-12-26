@@ -64,11 +64,7 @@ impl BraveAdapter {
         let rows: &[BraveResult] = if request.is_news() {
             parsed.results.as_deref().unwrap_or(empty)
         } else {
-            parsed
-                .web
-                .as_ref()
-                .and_then(|web| web.results.as_deref())
-                .unwrap_or(empty)
+            parsed.web.as_ref().and_then(|web| web.results.as_deref()).unwrap_or(empty)
         };
 
         let limit = request.effective_max_results() as usize;
@@ -185,9 +181,9 @@ impl SearchAdapter for BraveAdapter {
 /// 401 and only cools down on 429.
 fn classify_brave_status(status: u16, body: &str) -> SearchError {
     if status == 422 && body.contains("SUBSCRIPTION_TOKEN_INVALID") {
-        return SearchError::BadKey(format!(
-            "Brave Search key validation failed (HTTP 422): invalid API key"
-        ));
+        return SearchError::BadKey(
+            "Brave Search key validation failed (HTTP 422): invalid API key".to_string(),
+        );
     }
     if status == 429 && body.to_lowercase().contains("quota") {
         return SearchError::NoCredit(
