@@ -29,6 +29,22 @@ import type { AttemptErrorClass } from './fallback-loop.js';
 // AttemptErrorClass — the failure class of a failed-and-failed-over attempt.
 export type AttemptOutcome = 'ok' | 'committed' | 'client_abort' | AttemptErrorClass;
 
+export type ReasoningEffortAdjustment =
+  | 'absent'
+  | 'pass_through'
+  | 'provider_clamp'
+  | 'provider_omit'
+  | 'omitted';
+
+export type ReasoningSendScope = 'single_send' | 'last_observed_send';
+
+export interface AttemptReasoningObservation {
+  requestedReasoningEffort: string | null;
+  forwardedReasoningEffort: string;
+  reasoningAdjustment: ReasoningEffortAdjustment;
+  reasoningSendScope: ReasoningSendScope;
+}
+
 export interface AttemptTraceRecord {
   // 0-based position in the ladder; the persistence order key.
   ordinal: number;
@@ -52,6 +68,13 @@ export interface AttemptTraceRecord {
   // lib/error-redaction.ts summarizeAttemptError — secrets scrubbed, capped at
   // 200 chars). Null for successful hops ('ok'/'committed').
   errorSummary: string | null;
+  // Optional reasoning-effort observation captured immediately before fetch
+  // on instrumented adapters (#2657). All null/undefined when unobserved
+  // (historical rows, native uninstrumented adapters, or pre-fetch failures).
+  requestedReasoningEffort?: string | null;
+  forwardedReasoningEffort?: string | null;
+  reasoningAdjustment?: ReasoningEffortAdjustment | null;
+  reasoningSendScope?: ReasoningSendScope | null;
 }
 
 export interface RequestTrace {
@@ -63,6 +86,60 @@ export interface RequestTrace {
 }
 
 const storage = new AsyncLocalStorage<RequestTrace>();
+
+export interface AttemptObservationSlot {
+  sendCount: number;
+  observation: AttemptReasoningObservation | null;
+}
+
+const attemptObservationStorage = new AsyncLocalStorage<AttemptObservationSlot>();
+
+export function createAttemptObservationSlot(): AttemptObservationSlot {
+  return { sendCount: 0, observation: null };
+}
+
+export function runWithAttemptObservation<T>(slot: AttemptObservationSlot, fn: () => T): T {
+  return attemptObservationStorage.run(slot, fn);
+}
+
+/**
+ * Record the final outgoing reasoning_effort from the constructed request body
+ * immediately before fetch (#2657). No-op outside an attempt observation slot.
+ * Multiple sends inside the same attempt (internal adapter retries) update
+ * the record and mark reasoningSendScope as 'last_observed_send'.
+ */
+export function recordObservedReasoningEffort(
+  requested: string | undefined,
+  forwarded: string | undefined,
+): void {
+  const slot = attemptObservationStorage.getStore();
+  if (!slot) return;
+  slot.sendCount += 1;
+  const forwardedValue = forwarded ?? 'omitted';
+  let reasoningAdjustment: ReasoningEffortAdjustment;
+  if (!requested && !forwarded) {
+    reasoningAdjustment = 'absent';
+  } else if (
+    requested === 'auto'
+    || requested === 'adaptive'
+    || requested === 'default'
+    || requested === 'invalid'
+  ) {
+    reasoningAdjustment = forwarded ? 'provider_clamp' : 'omitted';
+  } else if (!forwarded) {
+    reasoningAdjustment = 'provider_omit';
+  } else if (forwarded === requested) {
+    reasoningAdjustment = 'pass_through';
+  } else {
+    reasoningAdjustment = 'provider_clamp';
+  }
+  slot.observation = {
+    requestedReasoningEffort: requested ?? null,
+    forwardedReasoningEffort: forwardedValue,
+    reasoningAdjustment,
+    reasoningSendScope: slot.sendCount > 1 ? 'last_observed_send' : 'single_send',
+  };
+}
 
 export function newRequestTrace(): RequestTrace {
   return { records: [], requestRowIds: [] };

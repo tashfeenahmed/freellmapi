@@ -8,7 +8,7 @@ import type {
   Platform,
 } from '@freellmapi/shared/types.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
-import type { ExtendedSamplingOptions } from '../lib/sampling-params.js';
+import type { ExtendedSamplingOptions, RequestedReasoningEffortCategory } from '../lib/sampling-params.js';
 import { proxyFetch } from '../lib/proxy.js';
 import { isReasonlessForbiddenText } from '../lib/error-classify.js';
 import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout.js';
@@ -219,6 +219,9 @@ export interface CompletionOptions extends ExtendedSamplingOptions {
   /** Remaining context budget (context_window − estimated_input_tokens) for
    *  this route. resolveMaxTokens clamps max_tokens to fit. */
   contextBudget?: number;
+  /** Internal: bounded requested reasoning effort category for the attempt trail (#2657).
+   *  Never serialized onto an upstream request body. */
+  requested_reasoning_effort?: RequestedReasoningEffortCategory;
   /** Per-call HTTP timeout override. Not part of the OpenAI wire format (it is
    * stripped before the request body is built); used by the probe script so
    * NVIDIA's 15-60s serverless cold starts don't read as failures. */

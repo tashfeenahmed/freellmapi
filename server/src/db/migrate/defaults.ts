@@ -66,6 +66,7 @@ import * as tombstoneCatalogAck from '../migrations/20261216_000001_tombstone_ca
 import * as providerDailyCaps from '../migrations/20261222_000001_provider_daily_caps.js';
 import * as routingTiers from '../migrations/20261223_000001_routing_tiers.js';
 import * as removeLogfareProvider from '../migrations/20261224_000001_remove_logfare_provider.js';
+import * as attemptReasoningEffort from '../migrations/20261226_000001_attempt_reasoning_effort.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -143,6 +144,7 @@ export const TOMBSTONE_CATALOG_ACK_FILENAME = '20261216_000001_tombstone_catalog
 export const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
 export const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
 export const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
+export const ATTEMPT_REASONING_EFFORT_FILENAME = '20261226_000001_attempt_reasoning_effort.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -212,4 +214,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: PROVIDER_DAILY_CAPS_FILENAME, module: providerDailyCaps },
   { filename: ROUTING_TIERS_FILENAME, module: routingTiers },
   { filename: REMOVE_LOGFARE_PROVIDER_FILENAME, module: removeLogfareProvider },
+  { filename: ATTEMPT_REASONING_EFFORT_FILENAME, module: attemptReasoningEffort },
 ];

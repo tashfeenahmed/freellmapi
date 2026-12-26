@@ -89,7 +89,7 @@ import { providerLog } from './server-logs.js';
 import { getDb, getSetting } from '../db/index.js';
 import { customEndpointKeyIds } from '../services/custom-endpoint.js';
 import { newBreaker, recordBreakerFailure, getFallbackMaxAttempts, DEFAULT_FALLBACK_MAX_ATTEMPTS } from './guardrails.js';
-import { getRequestTrace, newRequestTrace, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
+import { createAttemptObservationSlot, getRequestTrace, newRequestTrace, runWithAttemptObservation, runWithRequestTrace, type AttemptOutcome, type AttemptTraceRecord, type RequestTrace } from './attempt-trace.js';
 import { logRequest, persistRequestAttempts } from './request-log.js';
 import { withKeyProxy, withModelEgress } from './proxy.js';
 import { runWithUpstreamWatch, type UpstreamStreamWatch } from './upstream-watch.js';
@@ -2194,7 +2194,9 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     // the provider's actual words, which is exactly what the dashboard's
     // drill-down needs to answer "why did this hop fail".
     const attemptStartedAt = Date.now();
+    const attemptObservation = createAttemptObservationSlot();
     const traceAttempt = (outcome: AttemptOutcome, err?: any): void => {
+      const obs = attemptObservation.observation;
       trace.records.push({
         ordinal: trace.records.length,
         platform: route.platform,
@@ -2205,6 +2207,10 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         startOffsetMs: attemptStartedAt - startedAt,
         durationMs: Date.now() - attemptStartedAt,
         errorSummary: err != null ? summarizeAttemptError(err?.message) : null,
+        requestedReasoningEffort: obs?.requestedReasoningEffort ?? null,
+        forwardedReasoningEffort: obs?.forwardedReasoningEffort ?? null,
+        reasoningAdjustment: obs?.reasoningAdjustment ?? null,
+        reasoningSendScope: obs?.reasoningSendScope ?? null,
       });
     };
 
@@ -2293,7 +2299,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       // arrives already decrypted on the route (services/router.ts), so an
       // attempt costs nothing extra — no query, no decrypt.
       // #1947: a model's own route, when it has one, wins over the key's.
-      outcome = await withModelEgress(route.egress, () => withKeyProxy(route.proxyUrl, () => runWithUpstreamWatch(upstreamWatch, () => hooks.dispatch(route, attempt, { disarmHedge }))));
+      outcome = await withModelEgress(route.egress, () => withKeyProxy(route.proxyUrl, () => runWithUpstreamWatch(upstreamWatch, () => runWithAttemptObservation(attemptObservation, () => hooks.dispatch(route, attempt, { disarmHedge })))));
     } catch (err: any) {
       // Client-caused abort: the composed fetch signal fired because OUR
       // client hung up mid-attempt (see newClientAbortError). Not a

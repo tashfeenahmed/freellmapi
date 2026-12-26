@@ -306,6 +306,10 @@ interface RequestAttempt {
   startOffsetMs: number
   durationMs: number
   errorSummary: string | null
+  requestedReasoningEffort?: string | null
+  forwardedReasoningEffort?: string | null
+  reasoningAdjustment?: string | null
+  reasoningSendScope?: string | null
 }
 
 interface RequestDetail extends Omit<RecentCallRow, 'attemptCount'> {
@@ -514,6 +518,13 @@ function RequestDetailDialog({ requestId, onClose }: { requestId: number | null;
                       </div>
                       {a.errorSummary && (
                         <p className="mt-1 pl-8 text-xs text-destructive/90 break-words">{a.errorSummary}</p>
+                      )}
+                      {a.forwardedReasoningEffort != null && (a.requestedReasoningEffort != null || a.forwardedReasoningEffort !== 'omitted') && (
+                        <p className="mt-1 pl-8 text-[11px] font-mono text-muted-foreground">
+                          reasoning: {a.requestedReasoningEffort ?? 'absent'} → {a.forwardedReasoningEffort}
+                          {a.reasoningAdjustment ? ` (${a.reasoningAdjustment})` : ''}
+                          {a.reasoningSendScope === 'last_observed_send' ? ' · last_observed_send' : ''}
+                        </p>
                       )}
                     </li>
                   ))}
