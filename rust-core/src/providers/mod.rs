@@ -9,6 +9,7 @@ pub mod catalog_data;
 pub mod openai_compat;
 pub mod protocol;
 pub mod registry;
+pub mod search;
 pub mod spec;
 
 pub use adapter::{
@@ -18,6 +19,7 @@ pub use catalog::{all_specs, build_registry, find, registerable_specs, status_co
 pub use openai_compat::OpenAiCompatAdapter;
 pub use protocol::Protocol;
 pub use registry::ProviderRegistry;
+pub use search::{SearchAdapter, TavilyShapedAdapter};
 pub use spec::{AuthStyle, MigrationStatus, ProviderSpec};
 
 // Re-exported for convenience so callers can name the validation result
