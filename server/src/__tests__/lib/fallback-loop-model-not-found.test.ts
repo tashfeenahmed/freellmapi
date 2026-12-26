@@ -259,6 +259,18 @@ describe('repeated model_not_found benches the route for a day (#2402)', () => {
     expect(isDayBench(benchRow(route.platform, route.modelId, route.keyId))).toBe(false);
   });
 
+  it.each([
+    ['current', '0 endpoints out of 1 requested are available matching your guardrail restrictions and data policy. We removed them for the following reasons (an endpoint may have matched multiple reasons):\nFree model training violation (guardrail): 1 endpoint excluded; configurable at https://openrouter.ai/workspaces/default/guardrails'],
+    ['earlier', 'No endpoints available matching your guardrail restrictions and data policy. Configure: https://openrouter.ai/settings/privacy'],
+  ])('an OpenRouter account-policy 404 (%s wording) does not feed the streak', (_wording, message) => {
+    // The account's privacy or guardrail settings exclude the model. It is not
+    // gone, and it answers again as soon as the user changes the setting.
+    const route = fakeRoute({ platform: 'openrouter' });
+    const policy404 = () => Object.assign(new Error(`OpenRouter API error 404: ${message}`), { status: 404 });
+    failOnLiveKey(route, policy404(), MODEL_NOT_FOUND_STREAK_LIMIT + 1);
+    expect(isDayBench(benchRow(route.platform, route.modelId, route.keyId))).toBe(false);
+  });
+
   it('an OpenRouter dead-model 404 ("No endpoints found for <model>") still feeds the streak', () => {
     const route = fakeRoute({ platform: 'openrouter', modelId: 'arcee-ai/trinity-large-preview:free' });
     const dead = () => Object.assign(

@@ -635,12 +635,15 @@ export function resetModelNotFoundStreaks(): void {
 /** OpenRouter-style 404s that are about the REQUEST's shape or the account's
  *  policy, not the model being gone: "No endpoints found that support tool
  *  use", "... that support image input", "... that can handle the requested
- *  parameters", "... matching your data policy". A client that always sends
- *  tools would otherwise bench a model that serves plain chat perfectly.
+ *  parameters", "... matching your data policy", "0 endpoints out of 1
+ *  requested are available matching your guardrail restrictions and data
+ *  policy". A client that always sends tools would otherwise bench a model
+ *  that serves plain chat perfectly.
  *  Narrow on purpose: "No endpoints found for <model>" is the delisted /
  *  moved-to-paid wording and must keep feeding the streak. */
 function isRequestShapeNotFoundError(err: any): boolean {
-  return /no endpoints found (?:that|matching)\b/i.test(String(err?.message ?? ''));
+  return /no endpoints found (?:that|matching)\b|\bavailable matching your (?:guardrail|data policy)\b/i
+    .test(String(err?.message ?? ''));
 }
 
 const STATED_MISSING_STATUS = /\bapi error (?:404|410)\b|\(http (?:404|410)\)/i;
