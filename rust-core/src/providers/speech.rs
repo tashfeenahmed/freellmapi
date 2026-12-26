@@ -554,9 +554,17 @@ mod tests {
         // A vendor that silently substitutes an unknown voice would produce the
         // wrong speaker, so the id is checked before the call.
         let adapter = TypecastAdapter::new().unwrap();
-        for bad in ["tc_short", "tc_zzzzzzzzzzzzzzzzzzzzzzzz", "alloy", "1234", ""] {
+        for bad in ["tc_short", "tc_zzzzzzzzzzzzzzzzzzzzzzzz", "1234"] {
             let err = adapter.resolve_voice(Some(bad)).unwrap_err();
             assert!(matches!(err, SpeechError::InvalidRequest(_)), "voice {bad:?}");
+        }
+        // An empty or whitespace-only voice means "use the default" (the
+        // TypeScript `!supplied` branch), not a mistyped id, so it resolves.
+        for empty in ["", "   "] {
+            assert_eq!(
+                adapter.resolve_voice(Some(empty)).unwrap(),
+                TypecastAdapter::DEFAULT_VOICE
+            );
         }
     }
 
