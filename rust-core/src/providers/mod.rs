@@ -21,7 +21,10 @@ pub use openai_compat::OpenAiCompatAdapter;
 pub use protocol::Protocol;
 pub use registry::ProviderRegistry;
 pub use search::{SearchAdapter, TavilyShapedAdapter};
-pub use search_engines::{BraveAdapter, ExaAdapter, FirecrawlAdapter, SerpApiAdapter};
+pub use search_engines::{
+    is_anonymous, BraveAdapter, ExaAdapter, FirecrawlAdapter, ParallelAdapter, SerpApiAdapter,
+    SerpSearchAdapter, TinyFishAdapter, NO_KEY_SENTINEL,
+};
 pub use spec::{AuthStyle, MigrationStatus, ProviderSpec};
 
 // Re-exported for convenience so callers can name the validation result

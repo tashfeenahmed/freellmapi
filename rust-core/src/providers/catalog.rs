@@ -180,6 +180,77 @@ mod tests {
     }
 
     #[test]
+    fn every_search_platform_claimed_migrated_has_an_adapter() {
+        // The generator claims a search engine is migrated when a real adapter
+        // implements its wire format. This is the drift check: instantiate every
+        // adapter and ask which platform it serves, rather than trusting the
+        // generated file.
+        use crate::providers::{
+            BraveAdapter, ExaAdapter, FirecrawlAdapter, ParallelAdapter, SearchAdapter,
+            SerpApiAdapter, SerpSearchAdapter, TavilyShapedAdapter, TinyFishAdapter,
+        };
+        use std::collections::HashSet;
+
+        let adapters: Vec<Arc<dyn SearchAdapter>> = vec![
+            Arc::new(
+                TavilyShapedAdapter::new("tavily-search", "tavily", "https://api.tavily.com").unwrap(),
+            ),
+            Arc::new(TavilyShapedAdapter::new("linkup-search", "linkup", "https://api.linkup.so/v1").unwrap()),
+            Arc::new(
+                TavilyShapedAdapter::new("keenable-search", "keenable", "https://api.keenable.ai/v1")
+                    .unwrap(),
+            ),
+            Arc::new(
+                TavilyShapedAdapter::new("outcrawl-search", "outcrawl", "https://api.outcrawl.ai/v1")
+                    .unwrap(),
+            ),
+            Arc::new(TavilyShapedAdapter::new("custom-search", "custom", "https://relay.example.test").unwrap()),
+            Arc::new(BraveAdapter::new().unwrap()),
+            Arc::new(ExaAdapter::new().unwrap()),
+            Arc::new(FirecrawlAdapter::new().unwrap()),
+            Arc::new(SerpApiAdapter::new().unwrap()),
+            Arc::new(SerpSearchAdapter::new().unwrap()),
+            Arc::new(TinyFishAdapter::new().unwrap()),
+            Arc::new(ParallelAdapter::new().unwrap()),
+        ];
+
+        let served: HashSet<String> =
+            adapters.iter().map(|a| a.platform().to_string()).collect();
+
+        for spec in all_specs().filter(|s| s.protocol == Protocol::Search) {
+            if spec.migration_status.is_usable() {
+                assert!(
+                    served.contains(spec.id),
+                    "{} is claimed migrated but no adapter serves that platform",
+                    spec.id
+                );
+            }
+        }
+
+        // And the reverse: an adapter exists for every search platform in the
+        // catalog, so the inventory cannot claim a gap that has been closed.
+        let catalog_search: HashSet<&str> =
+            all_specs().filter(|s| s.protocol == Protocol::Search).map(|s| s.id).collect();
+        for platform in &served {
+            assert!(
+                catalog_search.contains(platform.as_str()),
+                "an adapter serves '{platform}' but the catalog has no such search platform"
+            );
+        }
+    }
+
+    #[test]
+    fn every_search_platform_has_an_adapter() {
+        // All eleven search engines are implemented; this fails if one is ever
+        // dropped back to NotMigrated without a reason.
+        let unmigrated: Vec<&str> = all_specs()
+            .filter(|s| s.protocol == Protocol::Search && !s.migration_status.is_usable())
+            .map(|s| s.id)
+            .collect();
+        assert!(unmigrated.is_empty(), "search platforms without an adapter: {unmigrated:?}");
+    }
+
+    #[test]
     fn provider_ids_are_unique() {
         let mut ids: Vec<&str> = all_specs().map(|s| s.id).collect();
         let before = ids.len();

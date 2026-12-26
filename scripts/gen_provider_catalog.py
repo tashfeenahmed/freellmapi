@@ -195,6 +195,27 @@ def platform_of(args, cls, files, cls_to_stem):
 
 
 
+# The search adapter that serves each platform. A search engine is migrated
+# only when a real adapter implements its wire format; the map below is the
+# generator's claim, and `every_search_platform_claimed_migrated_has_an_adapter`
+# in catalog.rs verifies it by instantiating each adapter and asking which
+# platform it serves. Keep the two in step.
+SEARCH_ADAPTERS = {
+    "tavily": "TavilyShapedAdapter",
+    "linkup": "TavilyShapedAdapter",
+    "keenable": "TavilyShapedAdapter",
+    "outcrawl": "TavilyShapedAdapter",
+    "custom": "TavilyShapedAdapter",
+    "brave": "BraveAdapter",
+    "exa": "ExaAdapter",
+    "firecrawl": "FirecrawlAdapter",
+    "serpapi": "SerpApiAdapter",
+    "serpsearch": "SerpSearchAdapter",
+    "tinyfish": "TinyFishAdapter",
+    "parallel": "ParallelAdapter",
+}
+
+
 CHAT_OVERRIDES = (
     "chatCompletion",
     "chatCompletionInternal",
@@ -321,7 +342,16 @@ def main():
         lines.append(f"    // --- {proto} ---")
         for cls, args, platform, root in sorted(grouped[proto]):
             overridden = overrides_chat(cls, files, cls_to_stem)
-            if proto != "OpenAiChatCompletions":
+            if proto == "Search":
+                # Migrated means a real adapter implements this engine's wire
+                # format, verified against the adapter source by a catalog test.
+                adapter = SEARCH_ADAPTERS.get(platform)
+                status = (
+                    "MigrationStatus::MigratedWithLimitations"
+                    if adapter
+                    else "MigrationStatus::NotMigrated"
+                )
+            elif proto != "OpenAiChatCompletions":
                 status = "MigrationStatus::NotMigrated"
             elif overridden:
                 # Extends the shared adapter but replaces part of the chat path.
@@ -346,6 +376,13 @@ def main():
             lines.append("        validate_url: None,")
             lines.append("        keyless: false,")
             lines.append("        force_single_tool_call: false,")
+            if proto == "Search":
+                adapter = SEARCH_ADAPTERS.get(platform)
+                if adapter:
+                    lines.append(f"        // Served by {adapter}; unit-tested against recorded")
+                    lines.append("        // response shapes, never called live.")
+                else:
+                    lines.append("        // No search adapter implements this engine's wire format yet.")
             if overridden:
                 lines.append(f"        // Overrides {', '.join(overridden)}; the shared adapter does not")
                 lines.append("        // cover these, so this provider is only partially migrated.")

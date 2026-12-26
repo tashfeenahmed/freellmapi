@@ -1633,9 +1633,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by BraveAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "exa",
@@ -1649,9 +1651,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by ExaAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "firecrawl",
@@ -1665,9 +1669,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by FirecrawlAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "keenable",
@@ -1681,9 +1687,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by TavilyShapedAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "linkup",
@@ -1697,9 +1705,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by TavilyShapedAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "outcrawl",
@@ -1713,9 +1723,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by TavilyShapedAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "parallel",
@@ -1729,9 +1741,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by ParallelAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "serpapi",
@@ -1745,9 +1759,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by SerpApiAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "serpsearch",
@@ -1761,9 +1777,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by SerpSearchAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "tavily",
@@ -1777,9 +1795,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by TavilyShapedAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     ProviderSpec {
         id: "tinyfish",
@@ -1793,9 +1813,11 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         validate_url: None,
         keyless: false,
         force_single_tool_call: false,
+        // Served by TinyFishAdapter; unit-tested against recorded
+        // response shapes, never called live.
         // Overrides validateKey; the shared adapter does not
         // cover these, so this provider is only partially migrated.
-        migration_status: MigrationStatus::NotMigrated,
+        migration_status: MigrationStatus::MigratedWithLimitations,
     },
     // --- Speech ---
     ProviderSpec {
