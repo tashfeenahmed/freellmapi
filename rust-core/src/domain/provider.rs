@@ -64,7 +64,7 @@ impl fmt::Display for ProviderId {
 }
 
 /// Provider capabilities
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProviderCapabilities {
     pub chat: bool,
     pub streaming: bool,
