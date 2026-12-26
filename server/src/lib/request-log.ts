@@ -190,8 +190,12 @@ export function persistRequestAttempts(trace: RequestTrace): void {
   try {
     const db = getDb();
     const insert = db.prepare(`
-      INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO request_attempts (
+        request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome,
+        start_offset_ms, duration_ms, error_summary,
+        requested_reasoning_effort, forwarded_reasoning_effort, reasoning_adjustment, reasoning_send_scope
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     // One statement whatever the ladder length: the ids travel as a JSON
     // array, and each json_each value is a primary-key lookup.
@@ -201,7 +205,22 @@ export function persistRequestAttempts(trace: RequestTrace): void {
     `);
     const tx = db.transaction(() => {
       for (const r of trace.records) {
-        insert.run(terminalId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyLabel, r.outcome, r.startOffsetMs, r.durationMs, r.errorSummary);
+        insert.run(
+          terminalId,
+          r.ordinal,
+          r.platform,
+          r.modelId,
+          r.keyOrdinal,
+          r.keyLabel,
+          r.outcome,
+          r.startOffsetMs,
+          r.durationMs,
+          r.errorSummary,
+          r.requestedReasoningEffort ?? null,
+          r.forwardedReasoningEffort ?? null,
+          r.reasoningAdjustment ?? null,
+          r.reasoningSendScope ?? null,
+        );
       }
       if (midLadderIds.length > 0) point.run(terminalId, JSON.stringify(midLadderIds));
     });

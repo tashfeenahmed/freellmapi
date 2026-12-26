@@ -829,7 +829,8 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
   }
 
   const attempts = db.prepare(`
-    SELECT ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary
+    SELECT ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary,
+           requested_reasoning_effort, forwarded_reasoning_effort, reasoning_adjustment, reasoning_send_scope
     FROM request_attempts
     WHERE request_id = ?
     ORDER BY ordinal ASC
@@ -866,6 +867,12 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
       // Short, redacted per-hop error text (null for successful hops and for
       // rows written before the error_summary migration).
       errorSummary: a.error_summary ?? null,
+      // Optional reasoning-effort observation from instrumented adapters (#2657).
+      // All null when unobserved (historical rows or uninstrumented adapters).
+      requestedReasoningEffort: a.requested_reasoning_effort ?? null,
+      forwardedReasoningEffort: a.forwarded_reasoning_effort ?? null,
+      reasoningAdjustment: a.reasoning_adjustment ?? null,
+      reasoningSendScope: a.reasoning_send_scope ?? null,
     })),
   });
 });

@@ -39,7 +39,7 @@ import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstrea
 import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
-import { samplingParamSchemaFields, pickSamplingParams, type ResponseFormat } from '../lib/sampling-params.js';
+import { samplingParamSchemaFields, pickSamplingParams, captureRequestedReasoningEffort, type ResponseFormat } from '../lib/sampling-params.js';
 import { enforceJsonContent } from '../lib/structured-output.js';
 import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
@@ -769,6 +769,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     tool_choice,
     parallel_tool_calls: reqData.parallel_tool_calls ?? undefined,
     ...samplingParams,
+    requested_reasoning_effort: captureRequestedReasoningEffort(reqData),
   };
 
   const hasCacheControl = typeof reqData.input !== 'string' && reqData.input.some(item => {

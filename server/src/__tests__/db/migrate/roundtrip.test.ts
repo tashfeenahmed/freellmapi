@@ -70,6 +70,7 @@ const TOMBSTONE_CATALOG_ACK_FILENAME = '20261216_000001_tombstone_catalog_ack.ts
 const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
 const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
 const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
+const ATTEMPT_REASONING_EFFORT_FILENAME = '20261226_000001_attempt_reasoning_effort.ts';
 
 interface SchemaRow {
   type: string;
@@ -187,6 +188,7 @@ describe('migration round trip', () => {
         PROVIDER_DAILY_CAPS_FILENAME,
         ROUTING_TIERS_FILENAME,
         REMOVE_LOGFARE_PROVIDER_FILENAME,
+        ATTEMPT_REASONING_EFFORT_FILENAME,
       ]);
     } finally {
       db.close();

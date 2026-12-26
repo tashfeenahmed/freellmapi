@@ -8,6 +8,7 @@ import type {
 } from '@freellmapi/shared/types.js';
 import { BaseProvider, providerHttpError, readErrorBody, type CompletionOptions, type KeyValidationResult } from './base.js';
 import { extendedBodyParams, resolveMaxTokens } from '../lib/sampling-params.js';
+import { recordObservedReasoningEffort } from '../lib/attempt-trace.js';
 import { rescueInlineToolCalls } from '../lib/tool-call-rescue.js';
 import { extractThinkFromMessage } from '../lib/think-tags.js';
 import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
@@ -564,6 +565,28 @@ export class OpenAICompatProvider extends BaseProvider {
   ): Promise<ChatCompletionResponse> {
     const sampling = this.samplingForModel(modelId, options);
     const maxTokensField = this.maxTokensFieldFor(modelId, options, forceMaxCompletionTokens);
+    const requestBody: Record<string, unknown> = {
+      model: modelId,
+      messages: this.messagesForPlatform(messages, modelId),
+      temperature: sampling.temperature,
+      ...maxTokensField,
+      top_p: sampling.topP,
+      stop: options?.stop,
+      tools: options?.tools,
+      tool_choice: options?.tool_choice,
+      parallel_tool_calls: this.resolveParallelToolCalls(options),
+      ...extendedBodyParams(this.platform, options),
+      ...this.requestIdentity(options),
+      stream: false,
+    };
+    const requestedEffort = options?.requested_reasoning_effort ?? options?.reasoning_effort;
+    const nestedEffort = (requestBody.reasoning as { effort?: unknown } | undefined)?.effort;
+    const forwardedEffort = typeof requestBody.reasoning_effort === 'string'
+      ? requestBody.reasoning_effort
+      : typeof nestedEffort === 'string'
+        ? nestedEffort
+        : undefined;
+    recordObservedReasoningEffort(requestedEffort, forwardedEffort);
     const res = await this.fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -572,20 +595,7 @@ export class OpenAICompatProvider extends BaseProvider {
         ...this.sessionHeaders(apiKey),
         ...this.extraHeaders,
       },
-      body: JSON.stringify({
-        model: modelId,
-        messages: this.messagesForPlatform(messages, modelId),
-        temperature: sampling.temperature,
-        ...maxTokensField,
-        top_p: sampling.topP,
-        stop: options?.stop,
-        tools: options?.tools,
-        tool_choice: options?.tool_choice,
-        parallel_tool_calls: this.resolveParallelToolCalls(options),
-        ...extendedBodyParams(this.platform, options),
-        ...this.requestIdentity(options),
-        stream: false,
-      }),
+      body: JSON.stringify(requestBody),
       // 'request' bounds: the deadline covers the body read too, so a 200
       // whose body hangs aborts instead of stalling res.json() forever.
     }, options?.timeoutMs ?? this.timeoutMs, { signal: options?.signal, timeoutBounds: 'request' });
@@ -733,6 +743,29 @@ export class OpenAICompatProvider extends BaseProvider {
   ): AsyncGenerator<ChatCompletionChunk> {
     const sampling = this.samplingForModel(modelId, options);
     const maxTokensField = this.maxTokensFieldFor(modelId, options, forceMaxCompletionTokens);
+    const requestBody: Record<string, unknown> = {
+      model: modelId,
+      messages: this.messagesForPlatform(messages, modelId),
+      temperature: sampling.temperature,
+      ...maxTokensField,
+      top_p: sampling.topP,
+      stop: options?.stop,
+      tools: options?.tools,
+      tool_choice: options?.tool_choice,
+      parallel_tool_calls: this.resolveParallelToolCalls(options),
+      ...extendedBodyParams(this.platform, options),
+      ...this.requestIdentity(options),
+      stream: true,
+      stream_options: options?.stream_options,
+    };
+    const requestedEffort = options?.requested_reasoning_effort ?? options?.reasoning_effort;
+    const nestedEffort = (requestBody.reasoning as { effort?: unknown } | undefined)?.effort;
+    const forwardedEffort = typeof requestBody.reasoning_effort === 'string'
+      ? requestBody.reasoning_effort
+      : typeof nestedEffort === 'string'
+        ? nestedEffort
+        : undefined;
+    recordObservedReasoningEffort(requestedEffort, forwardedEffort);
     const res = await this.fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -741,21 +774,7 @@ export class OpenAICompatProvider extends BaseProvider {
         ...this.sessionHeaders(apiKey),
         ...this.extraHeaders,
       },
-      body: JSON.stringify({
-        model: modelId,
-        messages: this.messagesForPlatform(messages, modelId),
-        temperature: sampling.temperature,
-        ...maxTokensField,
-        top_p: sampling.topP,
-        stop: options?.stop,
-        tools: options?.tools,
-        tool_choice: options?.tool_choice,
-        parallel_tool_calls: this.resolveParallelToolCalls(options),
-        ...extendedBodyParams(this.platform, options),
-        ...this.requestIdentity(options),
-        stream: true,
-        stream_options: options?.stream_options,
-      }),
+      body: JSON.stringify(requestBody),
       // Default 'headers' bounds: the deadline dies at response headers, and
       // the client signal + stall watchdog own the stream from there.
     }, options?.timeoutMs ?? this.timeoutMs, { signal: options?.signal });

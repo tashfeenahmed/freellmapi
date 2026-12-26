@@ -59,6 +59,52 @@ export function normalizeReasoningEffort(value: unknown): ReasoningEffort | unde
   return EFFORT_ALIASES[key];
 }
 
+// Bounded category for attempt-trail diagnostics (#2657). Arbitrary client
+// strings collapse to 'invalid' so untrusted input is never persisted.
+export type RequestedReasoningEffortCategory =
+  | ReasoningEffort
+  | 'max' | 'xhigh'
+  | 'auto' | 'adaptive' | 'default'
+  | 'invalid';
+
+/**
+ * Map a single raw effort input into a bounded diagnostic category, or
+ * undefined when the field was absent/null.
+ */
+export function categorizeRequestedReasoningEffort(
+  value: unknown,
+): RequestedReasoningEffortCategory | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') return 'invalid';
+  const key = value.trim().toLowerCase();
+  if (key === '') return 'invalid';
+  if (key === 'max' || key === 'xhigh') return key;
+  if (key === 'auto' || key === 'adaptive' || key === 'default') return key;
+  return normalizeReasoningEffort(key) ?? 'invalid';
+}
+
+/**
+ * Capture the requested reasoning effort category for attempt-trail logging
+ * (#2657), mirroring pickSamplingParams' flat-wins-over-nested selection without
+ * altering pickSamplingParams' return shape.
+ */
+export function captureRequestedReasoningEffort(body: {
+  reasoning_effort?: unknown;
+  reasoning?: { effort?: unknown } | null;
+}): RequestedReasoningEffortCategory | undefined {
+  const flatUsable = normalizeReasoningEffort(body.reasoning_effort);
+  if (flatUsable !== undefined) return categorizeRequestedReasoningEffort(body.reasoning_effort);
+  const nestedUsable = normalizeReasoningEffort(body.reasoning?.effort);
+  if (nestedUsable !== undefined) return categorizeRequestedReasoningEffort(body.reasoning?.effort);
+  if (body.reasoning_effort !== undefined && body.reasoning_effort !== null) {
+    return categorizeRequestedReasoningEffort(body.reasoning_effort);
+  }
+  if (body.reasoning?.effort !== undefined && body.reasoning?.effort !== null) {
+    return categorizeRequestedReasoningEffort(body.reasoning.effort);
+  }
+  return undefined;
+}
+
 /**
  * Clamp an effort to the nearest value a platform actually accepts, walking
  * the ordered scale outward from the requested one (ties go to the stronger
