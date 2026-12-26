@@ -1916,11 +1916,11 @@ function selectKeyForModel(
   let idx = roundRobinIndex.get(rrKey) ?? 0;
   const keySelection = getKeySelectionStrategy();
   const effectivePriority = (k: KeyRow) => (k.priority && k.priority > 0 ? k.priority : Number.MAX_SAFE_INTEGER);
-  const rankTier = (tier: KeyRow[]): KeyRow[] => {
+  const rankTier = (tier: KeyRow[], tierIdx: number): KeyRow[] => {
     if (keySelection === 'round-robin') {
       // Under pure round-robin (#2022), ignore per-key bandit scores and walk the
       // configured keys in cyclic cursor order, keeping gates/cooldowns intact.
-      return Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+      return Array.from({ length: tier.length }, (_, i) => tier[(tierIdx + i) % tier.length]);
     }
     const scored = orderKeysByScore(entry, tier);
     // Remaining-quota weighting (#919) layers on top: it re-sorts whatever order
@@ -1928,15 +1928,17 @@ function selectKeyForModel(
     // data, otherwise the round-robin rotation starting at the live cursor — so
     // ties fall back to that order instead of to rowid.
     if (tier.length > 1 && quotaWeightingApplies(entry)) {
-      const base = scored ?? Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+      const base = scored ?? Array.from({ length: tier.length }, (_, i) => tier[(tierIdx + i) % tier.length]);
       return orderKeysByRemainingQuota(entry, base);
     }
-    return scored ?? Array.from({ length: tier.length }, (_, i) => tier[(idx + i) % tier.length]);
+    return scored ?? Array.from({ length: tier.length }, (_, i) => tier[(tierIdx + i) % tier.length]);
   };
+  const hasExplicitPriorityTiers = keys.length > 1 && keys.some(k => effectivePriority(k) !== effectivePriority(keys[0]));
   let ranked: KeyRow[] | null = null;
-  if (keys.length > 1 && keys.some(k => effectivePriority(k) !== effectivePriority(keys[0]))) {
+  if (hasExplicitPriorityTiers) {
     // Explicit priority tiers (#2632) always win over bandit, round-robin, and
-    // quota weighting; each tier still applies the active strategy internally.
+    // quota weighting; each tier maintains its own cursor so skipped
+    // higher-priority keys never starve backup keys.
     const tiers = new Map<number, KeyRow[]>();
     for (const k of keys) {
       const p = effectivePriority(k);
@@ -1946,7 +1948,8 @@ function selectKeyForModel(
     }
     ranked = [];
     for (const p of [...tiers.keys()].sort((a, b) => a - b)) {
-      ranked.push(...rankTier(tiers.get(p)!));
+      const tierIdx = roundRobinIndex.get(`${rrKey}#p${p}`) ?? 0;
+      ranked.push(...rankTier(tiers.get(p)!, tierIdx));
     }
   } else if (keySelection === 'round-robin') {
     ranked = Array.from({ length: keys.length }, (_, i) => keys[(idx + i) % keys.length]);
@@ -1984,7 +1987,12 @@ function selectKeyForModel(
       : provider;
     if (!resolvedProvider) { note('no-resolved-provider'); return null; }
 
-    roundRobinIndex.set(rrKey, idx);
+    if (hasExplicitPriorityTiers) {
+      const tierKey = `${rrKey}#p${effectivePriority(key)}`;
+      roundRobinIndex.set(tierKey, (roundRobinIndex.get(tierKey) ?? 0) + 1);
+    } else {
+      roundRobinIndex.set(rrKey, idx);
+    }
     // Taken only once the key has cleared every gate and is definitely being
     // returned, so a rejected candidate never consumes concurrency budget.
     const proxyUrl = decryptProxyUrl(key);

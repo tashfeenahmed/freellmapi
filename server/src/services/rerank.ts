@@ -59,11 +59,32 @@ function candidates(model?: string): RerankCandidate[] {
       ? "(platform IN ('cohere', 'custom') OR platform = 'pinecone' AND EXISTS (SELECT 1 FROM media_models WHERE platform='pinecone' AND model_id=? AND modality='decision' AND enabled=1 AND source='catalog'))"
       : "platform IN ('cohere', 'custom')";
   const rows = getDb().prepare(
-    "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND " + predicate + " ORDER BY platform, CASE WHEN priority > 0 THEN 0 ELSE 1 END, priority ASC, created_at",
-  ).all(...(predicate.includes('?') ? [model] : [])) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
-  const out: RerankCandidate[] = [];
+    "SELECT id, platform, base_url, priority, created_at, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND " + predicate + " ORDER BY platform, created_at, id",
+  ).all(...(predicate.includes('?') ? [model] : [])) as { id: number; platform: string; base_url: string | null; priority: number | null; created_at: string; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
+  // Group by platform (and normalized endpoint for custom) so priority only
+  // reorders credentials inside their own endpoint without altering the
+  // existing precedence between unrelated endpoints.
+  const grouped = new Map<string, typeof rows>();
   for (const row of rows) {
     if (row.platform === 'custom' && !row.base_url) continue;
+    const poolKey = row.platform === 'custom'
+      ? `custom::${row.base_url!.trim().replace(/\/+$/, '')}`
+      : row.platform;
+    const bucket = grouped.get(poolKey);
+    if (bucket) bucket.push(row);
+    else grouped.set(poolKey, [row]);
+  }
+  const orderedRows: typeof rows = [];
+  for (const bucket of grouped.values()) {
+    bucket.sort((a, b) => {
+      const ap = a.priority && a.priority > 0 ? a.priority : Number.MAX_SAFE_INTEGER;
+      const bp = b.priority && b.priority > 0 ? b.priority : Number.MAX_SAFE_INTEGER;
+      return ap - bp;
+    });
+    orderedRows.push(...bucket);
+  }
+  const out: RerankCandidate[] = [];
+  for (const row of orderedRows) {
     try {
       out.push({ id: row.id, platform: row.platform, key: decrypt(row.encrypted_key, row.iv, row.auth_tag), baseUrl: row.base_url, scope: parseModelScope(row.model_scope_json) });
     } catch { /* undecryptable row is not a candidate */ }

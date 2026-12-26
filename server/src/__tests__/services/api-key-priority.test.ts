@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb } from '../../db/index.js';
@@ -7,6 +7,10 @@ import { routeRequest, setKeySelectionStrategy } from '../../services/router.js'
 import { reserveProviderCredential } from '../../services/provider-credential.js';
 import { setCooldown, clearCooldownsForKey } from '../../services/ratelimit.js';
 import { listCustomEndpoints } from '../../services/custom-endpoint.js';
+import { listModerationModels } from '../../services/moderation.js';
+import { setMonthlyBudgetCaps, recordMonthlyUsage } from '../../services/key-budget.js';
+import { runRerank } from '../../services/rerank.js';
+import { stubPublicDns } from '../helpers/dns.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 
 let app: Express;
@@ -61,6 +65,10 @@ describe('configurable API key priority within providers (#2632)', () => {
     initDb(':memory:');
     app = createApp();
     dashToken = mintDashboardToken();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('prefers priority 1 -> 2 -> unprioritized (0) under auto, round-robin, and least-remaining', () => {
@@ -183,5 +191,78 @@ describe('configurable API key priority within providers (#2632)', () => {
     const endpoints = listCustomEndpoints(db);
     expect(endpoints).toHaveLength(1);
     expect(endpoints[0].keyId).toBe(primary);
+  });
+
+  it('maintains per-tier round-robin cursors so skipped higher-priority keys never starve backups', () => {
+    clearAndSeedModel('cerebras', 'cursor-tier-model');
+    const primary = addKey('cerebras', 'primary-1', 1);
+    const b1 = addKey('cerebras', 'backup-a', 0);
+    const b2 = addKey('cerebras', 'backup-b', 0);
+    setCooldown('cerebras', 'cursor-tier-model', primary, 60_000);
+
+    try {
+      for (const strategy of ['round-robin', 'auto'] as const) {
+        setKeySelectionStrategy(strategy);
+        const picked: number[] = [];
+        for (let i = 0; i < 4; i++) {
+          const r = routeRequest(100);
+          picked.push(r.keyId);
+          r.release?.();
+        }
+        expect(new Set(picked)).toEqual(new Set([b1, b2]));
+        expect(picked[0]).not.toBe(picked[1]);
+        expect(picked[1]).not.toBe(picked[2]);
+        expect(picked[2]).not.toBe(picked[3]);
+      }
+    } finally {
+      clearCooldownsForKey(primary);
+    }
+  });
+
+  it('preserves custom endpoint precedence in rerank while ordering keys within each endpoint', async () => {
+    stubPublicDns();
+    const db = getDb();
+    db.prepare('DELETE FROM api_keys').run();
+    const a1 = addKey('custom', 'a1', 0, 'https://relay-a.example/v1');
+    const b2 = addKey('custom', 'b2', 2, 'https://relay-b.example/v1');
+    const b1 = addKey('custom', 'b1', 1, 'https://relay-b.example/v1');
+    db.prepare("UPDATE api_keys SET created_at = '2026-01-01 00:00:00' WHERE id = ?").run(a1);
+    db.prepare("UPDATE api_keys SET created_at = '2026-01-02 00:00:00' WHERE id IN (?, ?)").run(b2, b1);
+
+    const calls: Array<{ url: string; auth: string }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const headers = new Headers(init?.headers);
+      calls.push({ url: String(url), auth: headers.get('authorization') ?? '' });
+      return new Response('boom', { status: 502 });
+    });
+
+    await runRerank(undefined, 'test', ['doc']).catch(() => {});
+    expect(calls.map(c => c.url)).toEqual([
+      'https://relay-a.example/v1/rerank',
+      'https://relay-b.example/v1/rerank',
+      'https://relay-b.example/v1/rerank',
+    ]);
+    expect(calls[1].auth).toBe('Bearer custom-b1-priority-secret');
+    expect(calls[2].auth).toBe('Bearer custom-b2-priority-secret');
+  });
+
+  it('falls back to the next scoped moderation key with available monthly budget', () => {
+    const db = getDb();
+    db.prepare('DELETE FROM api_keys').run();
+    const p1 = addKey('openai', 'primary-exhausted', 1);
+    const p2 = addKey('openai', 'backup-available', 2);
+    setMonthlyBudgetCaps(p1, { requestCap: 1 });
+    recordMonthlyUsage(p1, 10);
+
+    const models = listModerationModels();
+    const openai = models.find(m => m.platform === 'openai');
+    expect(openai?.keyId).toBe(p2);
+
+    // When every scoped key is exhausted, retain the highest-priority key so
+    // the existing exhaustion response is preserved.
+    setMonthlyBudgetCaps(p2, { requestCap: 1 });
+    recordMonthlyUsage(p2, 10);
+    const allExhausted = listModerationModels().find(m => m.platform === 'openai');
+    expect(allExhausted?.keyId).toBe(p1);
   });
 });
