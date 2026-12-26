@@ -515,3 +515,14 @@ The repository README explicitly warns that upstream provider terms continue to 
 **SOURCE CHANGES / BUNDLE TRANSFER / CREDENTIAL CHANGES:** NONE.
 
 The project must not be described as production-ready or as having a durable external backup until the verification steps above are completed and the resulting evidence is published.
+
+
+---
+
+## 13. Publication Metadata
+
+- GitHub file URL: https://github.com/MrSalimzadeh/freellmapi/blob/arena/4775f617-freellmapi/research/mission-005j-complete-source-immersion/mission-005j-knowledge-acquisition-report.md
+- Raw file URL: https://raw.githubusercontent.com/MrSalimzadeh/freellmapi/arena/4775f617-freellmapi/research/mission-005j-complete-source-immersion/mission-005j-knowledge-acquisition-report.md
+- Initial publication commit SHA: `22a9bfd5799f9d9ae196a00571c7b477335a598e`
+
+The initial publication commit created this report as a single-file documentation change. This publication-metadata amendment changes the file in a subsequent documentation-only commit; the final amendment commit is identified in the mission completion message.
