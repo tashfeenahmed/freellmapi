@@ -514,9 +514,9 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
     }
   }
 
-  const contents = (await Promise.all(messages
+  const rawContents = (await Promise.all(messages
     .filter(m => m.role !== 'system')
-    .map(async (m): Promise<{ role: 'user' | 'model'; parts: GeminiPart[] } | null> => {
+    .map(async (m): Promise<{ role: 'user' | 'model'; parts: GeminiPart[]; isTool?: boolean } | null> => {
       if (m.role === 'assistant') {
         const parts: GeminiPart[] = [];
 
@@ -562,6 +562,7 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
 
         return {
           role: 'user',
+          isTool: true,
           parts: [{
             functionResponse: {
               id: toolCallId,
@@ -577,7 +578,21 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
         parts: await userContentToParts(m.content),
       };
     })))
-    .filter((entry): entry is { role: 'user' | 'model'; parts: GeminiPart[] } => entry !== null);
+    .filter((entry): entry is { role: 'user' | 'model'; parts: GeminiPart[]; isTool?: boolean } => entry !== null);
+
+  // Coalesce consecutive tool responses into a single user turn so parallel
+  // functionCall results satisfy Gemini's turn structure without merging
+  // regular user messages (e.g. Gemma's folded system prompt).
+  const contents: GeminiContent[] = [];
+  let lastWasTool = false;
+  for (const entry of rawContents) {
+    if (entry.isTool && lastWasTool && contents.length > 0) {
+      contents[contents.length - 1].parts.push(...entry.parts);
+    } else {
+      contents.push({ role: entry.role, parts: entry.parts });
+      lastWasTool = Boolean(entry.isTool);
+    }
+  }
 
   return {
     contents,
