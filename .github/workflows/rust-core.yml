@@ -50,7 +50,33 @@ jobs:
       # Diagnostics are also emitted as annotations so they can be read from
       # api.github.com without downloading the job log.
       - name: Check formatting
+        id: fmt
+        continue-on-error: true
         run: bash "$GITHUB_WORKSPACE/.github/scripts/rust-diagnostics.sh" "rustfmt" cargo fmt --all -- --check
+
+      # The crate cannot be formatted in the agent sandbox (no Rust toolchain),
+      # so rustfmt's own output is emitted here as an annotation. It is a plain
+      # unified diff, which can be applied with `git apply` to reproduce the
+      # formatter's choice exactly instead of guessing at its layout rules.
+      - name: Emit rustfmt's own diff
+        if: steps.fmt.outcome == 'failure'
+        run: |
+          cargo fmt --all
+          DIFF=$(git diff -- rust-core)
+          if [ -z "$DIFF" ]; then
+            echo "rustfmt made no changes; the failure is not a formatting diff"
+            exit 0
+          fi
+          ESC="${DIFF//'%'/'%25'}"
+          ESC="${ESC//$'\r'/'%0D'}"
+          ESC="${ESC//$'\n'/'%0A'}"
+          printf '::error title=rustfmt-diff::%s\n' "$ESC"
+
+      # The step above is allowed to fail so the diff can be emitted; this
+      # restores the gate, so a formatting failure still fails the job.
+      - name: Report formatting result
+        if: steps.fmt.outcome == 'failure'
+        run: exit 1
 
   check:
     name: check, test and clippy

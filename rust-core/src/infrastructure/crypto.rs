@@ -72,7 +72,7 @@ impl EncryptionService {
     /// Encrypt `plaintext`, returning base64(nonce || ciphertext || tag).
     pub async fn encrypt(&self, plaintext: &str) -> Result<String, Box<dyn std::error::Error>> {
         let key = self.key.read().await;
-        let cipher = self.cipher(&*key);
+        let cipher = self.cipher(&key);
 
         let mut nonce_bytes = [0u8; NONCE_LEN];
         OsRng.fill_bytes(&mut nonce_bytes);
@@ -97,7 +97,7 @@ impl EncryptionService {
     /// GCM tag is verified before the plaintext is returned.
     pub async fn decrypt(&self, ciphertext: &str) -> Result<String, Box<dyn std::error::Error>> {
         let key = self.key.read().await;
-        let cipher = self.cipher(&*key);
+        let cipher = self.cipher(&key);
 
         let combined = BASE64.decode(ciphertext)?;
         if combined.len() <= NONCE_LEN {
