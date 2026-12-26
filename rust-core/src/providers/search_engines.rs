@@ -456,10 +456,10 @@ mod tests {
     #[test]
     fn firecrawl_v1_returns_a_flat_array() {
         let adapter = FirecrawlAdapter::new().unwrap();
-        let body = r#"{"data":[{"title":"Flat","url":"https://flat.test","markdown":"# Body"}]}"#;
+        let body = r#"{"data":[{"title":"Flat","url":"https://flat.test","markdown":"Page body text"}]}"#;
         let parsed = adapter.parse(&SearchRequest::new("q"), body).unwrap();
         assert_eq!(parsed.results.len(), 1);
-        assert_eq!(parsed.results[0].content, "# Body");
+        assert_eq!(parsed.results[0].content, "Page body text");
     }
 
     #[test]
