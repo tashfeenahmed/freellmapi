@@ -173,6 +173,26 @@ describe('embeddings rate limits', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('openrouter.ai');
   });
 
+  it('stops at the daily limit of the key, which chat traffic also uses', async () => {
+    const keyId = addKey('nvidia');
+    addEmbeddingRow({ family: 'day-embed', platform: 'nvidia', modelId: 'nvidia/day-embed', dims: 4, priority: 1 });
+    const fetchMock = mockFetch(async () => okEmbeddingResponse(4));
+
+    getDb().prepare('UPDATE api_keys SET daily_request_cap = 2 WHERE id = ?').run(keyId);
+    spend('nvidia', 'some-chat-model', keyId, 1);
+    await runEmbeddings('day-embed', ['hello']);
+    expect((await runEmbeddings('day-embed', ['hello']).catch(e => e)).status).toBe(429);
+
+    getDb().prepare('UPDATE api_keys SET daily_request_cap = 0, daily_token_cap = 1 WHERE id = ?').run(keyId);
+    expect((await runEmbeddings('day-embed', ['hello']).catch(e => e)).message).toContain('daily limit of the key');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // A second key without a limit still serves.
+    addKey('nvidia', 'second-key');
+    await runEmbeddings('day-embed', ['hello']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves rows with no configured limits behaving exactly as before', async () => {
     addKey('nvidia');
     addEmbeddingRow({ family: 'free-embed', platform: 'nvidia', modelId: 'nvidia/free-embed', dims: 4, priority: 1 });

@@ -22,15 +22,15 @@ docker compose pull && docker compose up -d
 1. **保持同一个 `.env` 的 `ENCRYPTION_KEY`。** 提供方密钥是静态加密的；换了密钥，所有已存密钥都无法解密。见 [../env/02-security-and-keys.md](../env/02-security-and-keys.md)。
 2. **保持同一个数据卷**（`freellmapi-data`，位于 `/app/server/data`）。迁移在每次启动时幂等地执行。
 
-桌面版仪表盘的更新对话框会为 Docker 安装显示这条确切的命令（见下文）。
+仪表盘的更新对话框会为 Docker 安装显示这条确切的命令（见下文）。
 
 ## 仪表盘更新检查器（#635 / #703）
 
-设置页承载唯一的更新入口：它报告当前运行的版本、列出近期提交，并且——当安装方式是 Docker 时——打印 `docker compose pull && docker compose up -d` 升级命令。相关的控制项：
+仪表盘只有一个更新入口，即更新对话框（**⋯ → 检查更新**）：它报告当前运行的版本以及是否有更新的版本，并且——当安装方式是 Docker 时——打印 `docker compose pull && docker compose up -d` 升级命令（在 `autoupdate` Compose profile 运行时则显示 **立即更新** 按钮）。相关的控制项：
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `FREELLMAPI_UPDATE_CHECK` | 启用 | 设为 `off` 可把检查器从设置页隐藏，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——一个独立的仪表盘设置项（设置 > 通用），在被打开之前始终保持关闭。 |
+| `FREELLMAPI_UPDATE_CHECK` | 启用 | 设为 `off` 可关闭检查器，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——一个独立的仪表盘设置项（更新对话框中的 **自动检查更新** 开关），在被打开之前始终保持关闭。 |
 | `FREELLMAPI_UPDATE_GITHUB_TOKEN` | 空（匿名检查） | 仅用于对 GitHub 做更新检查的可选令牌。只有在需要更高限额时才使用窄权限令牌；通用的 `GITHUB_TOKEN` 值会被有意忽略。 |
 
 两个构建层面的事实支撑着版本显示：`FREELLMAPI_INSTALL_METHOD=docker` 告诉服务器该建议哪条升级路径；runtime 镜像还会复制 `desktop/package.json` ——发布版本号就住在那里，因为 `server/package.json` 跟踪的是工作区版本——作为一个约 400 字节的清单，让容器安装能报出自己的版本（#703）。
@@ -49,6 +49,8 @@ FREEAPI_DB_BACKUP_TOKEN=optional-bearer-token
 FREEAPI_DB_BACKUP_KEY=64-char-hex-backup-key        # 默认取 ENCRYPTION_KEY
 FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 ```
+
+`FREEAPI_DB_BACKUP_TARGET` 是同一设置的第三个名称。它接受文件路径或 URL；设置后优先于 `FREEAPI_DB_BACKUP_URL` 和 `FREEAPI_DB_BACKUP_PATH`（按此顺序）。
 
 恢复语义：启动时若配置的数据库文件缺失，FreeLLMAPI 会在迁移运行之前恢复备份；服务器运行期间则定期上传新的加密备份。在临时磁盘的主机上，这是主要的保护手段。
 
@@ -93,7 +95,7 @@ docker run --rm -v freellmapi-data:/data -v "$PWD":/backup alpine \
 }
 ```
 
-如果两个自定义端点提供同一个模型 id，就在 `models` 或 `fallback` 条目里加上 `"endpoint"` 说明你指的是哪一个——端点的 URL，或者仪表盘显示在它旁边的短名。缺省时，匹配到多个端点的条目会被拒绝，而不是随便应用到其中某一个：
+如果两个自定义端点提供同一个模型 id，就在 `models` 或 `fallback` 条目里加上 `"endpoint"` 说明你指的是哪一个——端点的 URL，或者仪表盘显示在它旁边的短名。缺省时，匹配到多个端点的条目会被跳过，并在服务器日志里写一条 `[config]` 警告，而不是随便应用到其中某一个：
 
 ```json
 {

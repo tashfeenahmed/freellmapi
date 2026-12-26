@@ -3,22 +3,25 @@
  * It integrates named profiles dynamically into the fallback routing logic and aggregates
  * monthly token consumption and rate limits (RPM/RPD/TPM/TPD) across configured models.
  */
+import { getModelEgress, presentModelEgress } from '../services/model-egress.js';
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { getAllPenalties, getRoutingScores, getRoutingStrategy, setRoutingStrategy, setCustomWeights, getExploreEnabled, setExploreEnabled, getPeakHoursConfig, setPeakHoursConfig, getActiveRoutingWeights, getKeySelectionStrategy, setKeySelectionStrategy } from '../services/router.js';
-import { BANDIT_PRESETS, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
+import { BANDIT_PRESETS, intelligenceComposite, isValidTimezone, type RoutingStrategy } from '../services/scoring.js';
 import { effectiveMonthlyBudget, monthlyBudgetScore, parseBudget } from '../lib/budget.js';
 import { getModelGroups } from '../services/model-groups.js';
 import { getPenaltyInspector, clearRouterPressure } from '../services/penalty-inspector.js';
-import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS } from '../services/ratelimit.js';
+import { getCooldownCeilingMs, setCooldownCeilingMs, MIN_COOLDOWN_CEILING_MS, MAX_COOLDOWN_CEILING_MS, dailyWindowSql, getMaxConcurrencyPerKey, listMaxConcurrencyPerKeyOverrides, setMaxConcurrencyPerKey, MAX_CONCURRENCY_PER_KEY_LIMIT } from '../services/ratelimit.js';
 import { getActiveProfileId } from '../services/profile-models.js';
 import { endpointScopeForBaseUrl, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { overriddenFieldNames } from '../services/model-state.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
 import { getDecisionRoutingStatus, setDecisionRoutingSettings } from '../services/routing-decision.js';
+import { reasoningControlFor } from '../lib/reasoning-control.js';
+import { resolveEffectiveModelId } from '../lib/google-aliases.js';
 
 export const fallbackRouter = Router();
 
@@ -40,6 +43,10 @@ fallbackRouter.get('/routing', (_req: Request, res: Response) => {
     peakEndHour: peakHours.endHour,
     peakTimezone: peakHours.timezone,
     cooldownCeilingMs: getCooldownCeilingMs(),
+    maxConcurrencyPerKey: getMaxConcurrencyPerKey(),
+    // #2401: which providers override that cap. Read from the same table the router
+    // reads, so the UI and the routing decision agree.
+    maxConcurrencyPerKeyOverrides: listMaxConcurrencyPerKeyOverrides(),
     // Decision routing (#1354): its settings, whether a decision model is
     // usable, and since-boot picks. Present whatever the active strategy is.
     decision: getDecisionRoutingStatus(),
@@ -57,8 +64,17 @@ fallbackRouter.delete('/penalty-inspector', (_req: Request, res: Response) => {
   res.json(clearRouterPressure());
 });
 
+/**
+ * Allowed shape of a provider id inside an override map. Platform ids are lowercase
+ * slugs here, and the constraint is load-bearing rather than cosmetic: the setting key
+ * for an override is built from the name, so an unchecked name could write any setting.
+ */
+const CONCURRENCY_OVERRIDE_PLATFORM = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
 const routingSchema = z.object({
-  strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']),
+  // Optional (#2400): a PUT changes only the fields it carries, so a body with
+  // just `cooldownCeilingMs` must not need the strategy too.
+  strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision']).optional(),
   // Only meaningful with strategy 'custom': the user's weight vector. Any
   // non-negative vector is accepted; setCustomWeights renormalizes to sum 1.
   weights: z.object({
@@ -79,8 +95,9 @@ const routingSchema = z.object({
   // `strategy`, which ranks MODELS — the two are set from the same form, so
   // they round-trip through the same request.
   keySelectionStrategy: z.enum(['auto', 'least-remaining', 'round-robin']).optional(),
-  // Ceiling on automatic cooldowns (#952): 1 min .. 24 h in ms, null = no cap
-  // (the escalation ladder keeps its 24h top step and 402/403 bench a day).
+  // Ceiling on automatic rate-limit cooldowns (#952): 1 min .. 24 h in ms,
+  // null = no cap (the escalation ladder keeps its 24h top step). 402/403
+  // benches last a day either way (#2400).
   cooldownCeilingMs: z.number().int()
     .min(MIN_COOLDOWN_CEILING_MS, { message: `cooldownCeilingMs must be at least ${MIN_COOLDOWN_CEILING_MS} (1 minute)` })
     .max(MAX_COOLDOWN_CEILING_MS, { message: `cooldownCeilingMs must be at most ${MAX_COOLDOWN_CEILING_MS} (24 hours)` })
@@ -90,6 +107,17 @@ const routingSchema = z.object({
   // Balanced. Saved whatever the strategy, so they can be set before switching.
   decisionModel: z.string().trim().min(1).max(200).optional(),
   decisionMinProbability: z.number().min(0).max(1).optional(),
+  // #2401: max concurrent in-flight requests per key. When set (>0), requests
+  // over the limit queue instead of failing with "rate limit" errors. 0 = unlimited.
+  // The ceiling mirrors getKeyConcurrencyPerKey's own validation so an out-of-range
+  // value is a 400 here rather than a throw further down.
+  // null forgets the stored value, so the environment variables decide again.
+  maxConcurrencyPerKey: z.number().int().min(0).max(MAX_CONCURRENCY_PER_KEY_LIMIT).nullable().optional(),
+  // Per-provider overrides of that cap: `{ groq: 1, openrouter: 5 }`. Only the named
+  // providers change; a null deletes that provider's override and a zero stores an
+  // explicit opt-out of the global cap. Platform names are validated because the
+  // setting key is built from them — an unvalidated name would write arbitrary settings.
+  maxConcurrencyPerKeyOverrides: z.record(z.string().regex(CONCURRENCY_OVERRIDE_PLATFORM), z.number().int().min(0).max(MAX_CONCURRENCY_PER_KEY_LIMIT).nullable()).optional(),
 });
 
 // PUT /routing → switch strategy. Presets are just weight vectors over the three
@@ -111,7 +139,9 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
       return;
     }
   }
-  setRoutingStrategy(parsed.data.strategy as RoutingStrategy);
+  if (parsed.data.strategy !== undefined) {
+    setRoutingStrategy(parsed.data.strategy as RoutingStrategy);
+  }
   if (parsed.data.exploreEnabled !== undefined) {
     setExploreEnabled(parsed.data.exploreEnabled);
   }
@@ -120,6 +150,19 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
   }
   if (parsed.data.cooldownCeilingMs !== undefined) {
     setCooldownCeilingMs(parsed.data.cooldownCeilingMs);
+  }
+  if (parsed.data.maxConcurrencyPerKey !== undefined) {
+    setMaxConcurrencyPerKey(parsed.data.maxConcurrencyPerKey);
+  }
+  if (parsed.data.maxConcurrencyPerKeyOverrides) {
+    try {
+      for (const [platform, cap] of Object.entries(parsed.data.maxConcurrencyPerKeyOverrides)) {
+        setMaxConcurrencyPerKey(cap, platform);
+      }
+    } catch (err: any) {
+      res.status(400).json({ error: { message: err?.message ?? 'Invalid per-provider concurrency cap' } });
+      return;
+    }
   }
   setDecisionRoutingSettings({ model: parsed.data.decisionModel, minProbability: parsed.data.decisionMinProbability });
   try {
@@ -152,6 +195,8 @@ fallbackRouter.put('/routing', (req: Request, res: Response) => {
     peakEndHour: peak.endHour,
     peakTimezone: peak.timezone,
     cooldownCeilingMs: getCooldownCeilingMs(),
+    maxConcurrencyPerKey: getMaxConcurrencyPerKey(),
+    maxConcurrencyPerKeyOverrides: listMaxConcurrencyPerKeyOverrides(),
   });
 });
 
@@ -306,6 +351,7 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       enabled: r.enabled === 1,
       platform: r.platform,
       modelId: r.model_id,
+      effectiveModelId: resolveEffectiveModelId(r.platform, r.model_id),
       displayName: r.display_name,
       intelligenceRank: r.intelligence_rank,
       speedRank: r.speed_rank,
@@ -327,6 +373,9 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       monthlyTokenBudgetDerived: parseBudget(r.monthly_token_budget ?? '') === 0 && effectiveMonthlyBudget(r) > 0,
       supportsVision: r.supports_vision === 1,
       supportsTools: r.supports_tools === 1,
+      // Reasoning knobs this exact model is known to honor (#2028); absent when
+      // none are, so the Playground sends no reasoning fields for it.
+      reasoning: reasoningControlFor(r.platform, r.model_id),
       // 'discovered' (#1348): fetched from a built-in provider's /models because
       // the catalog carries none for it. Routes like a catalog row.
       source: r.platform === 'custom' || r.key_id != null
@@ -353,6 +402,8 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
       retiredUpstream: r.tombstone_source === 'upstream_eol',
       retiredReason: r.tombstone_source === 'upstream_eol' ? (r.tombstone_reason ?? null) : null,
       keyCount: rowKeyCount,
+      // This model's own network route (#1947), password masked; null = inherit.
+      egress: presentModelEgress(getModelEgress(db, r.model_db_id)),
     };
   }));
 });
@@ -429,18 +480,9 @@ fallbackRouter.put('/', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-// `intelligence_rank` is scoped to each provider's own catalog — a provider's
-// #1 model is not globally #1 (see issue #135: MiniMax's top model outranking
-// Gemini Pro because both read "Intel #1"). `size_label` IS a cross-provider
-// capability tier, so normalize on it first and use intelligence_rank only as
-// an in-tier tiebreaker. Unknown labels sort last.
-const INTELLIGENCE_TIER =
-  "CASE m.size_label WHEN 'Frontier' THEN 1 WHEN 'Large' THEN 2 WHEN 'Medium' THEN 3 WHEN 'Small' THEN 4 ELSE 5 END";
-
 // Sort presets — `orderBy` is selected from a fixed whitelist, never from
 // user input directly, so the interpolation below is safe.
 const SORT_PRESETS: Record<string, string> = {
-  intelligence: `${INTELLIGENCE_TIER} ASC, m.intelligence_rank ASC`,
   speed: 'm.speed_rank ASC',
 };
 
@@ -454,6 +496,15 @@ fallbackRouter.post('/sort/:preset', (req: Request, res: Response) => {
     const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
     allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
     models = allModels.map(m => ({ id: m.id }));
+  } else if (preset === 'intelligence') {
+    // `intelligence_rank` is scoped to each provider's own catalog, so a
+    // provider's #1 is not globally #1 (#135). The router's own score puts the
+    // cross-provider tier first, and an unknown tier in the middle (#2593).
+    const all = db.prepare('SELECT id, size_label, intelligence_rank FROM models').all() as
+      { id: number; size_label: string; intelligence_rank: number }[];
+    models = all
+      .map(m => ({ id: m.id, score: intelligenceComposite(m.size_label, m.intelligence_rank) }))
+      .sort((a, b) => b.score - a.score);
   } else {
     // `Object.hasOwn`, not a bare index: a plain read answers for inherited
     // members too, so `POST /sort/constructor` used to slip past this guard
@@ -637,10 +688,13 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
   // Total budget counts all models (both enabled and disabled — they contribute to the pool)
   const totalBudget = modelBudgets.reduce((s, m) => s + m.budget, 0);
   const totalUsed = modelBudgets.reduce((s, m) => s + m.used, 0);
+  // cappedUsed only sums usage from models that contribute to totalBudget (budget > 0)
+  const cappedUsed = modelBudgets.filter(m => m.budget > 0).reduce((s, m) => s + m.used, 0);
 
   res.json({
     totalBudget,
     totalUsed,
+    cappedUsed,
     models: modelBudgets,
   });
 });
@@ -731,18 +785,20 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   }
 
   // One grouped scan replaces three counts per model × key. Same windows the
-  // ratelimit service enforces: a sliding minute for RPM/TPM, a sliding day for
-  // RPD. Rows older than a day are pruned on write, but the WHERE keeps this
-  // correct even if a prune has not run yet.
+  // ratelimit service enforces: a sliding minute for RPM/TPM, and for RPD the
+  // provider's day (from midnight Pacific for Google, a sliding day otherwise,
+  // #2166). Rows older than a day are pruned on write, but the WHERE keeps
+  // this correct even if a prune has not run yet.
+  const day = dailyWindowSql(now);
   const usageRows = db.prepare(`
     SELECT platform, model_id, key_id,
            SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
-           SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
+           SUM(CASE WHEN kind = 'request' AND ${day.sql} THEN 1 ELSE 0 END) AS rpd_used,
            SUM(CASE WHEN kind = 'tokens' AND created_at_ms > ? THEN tokens ELSE 0 END) AS tpm_used
       FROM rate_limit_usage
      WHERE created_at_ms > ?
      GROUP BY platform, model_id, key_id
-  `).all(now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
+  `).all(now - RATE_LIMIT_MINUTE_MS, ...day.params, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
     platform: string; model_id: string; key_id: number;
     rpm_used: number; rpd_used: number; tpm_used: number;
   }>;

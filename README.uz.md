@@ -15,7 +15,7 @@ O'nlab provayderlarning bepul tariflarini, shuningdek, OpenAI bilan mos keladiga
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · to'liq katalogni ko'ring: 736 ta model oilasi, 1313 ta bepul endpoint
 
-[English](README.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-cn.md) · [Русский](README.ru.md) · **O'zbekcha** · [한국어](README.ko.md) · [日本語](README.ja.md)
+[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · **O'zbekcha** · [Беларуская](README.be.md)
 
 Bu tarjima ortda qolishi mumkin. Eng so'nggi ma'lumot uchun inglizcha README'ga qarang.
 
@@ -149,7 +149,7 @@ Ochiq hujjatlar asosida, 2026-yil iyul. Tuzatishlar mamnuniyat bilan qabul qilin
 - **Fusion (bir nechta modeldan sintez)**: virtual `fusion` modelini so'rasangiz, router promptingizni turli bepul modellardan iborat guruhga parallel yuboradi, so'ng hakam model qoralamalardan bitta javob tuzib beradi. [Batafsil →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Rasm, video va nutq generatsiyasi**: `/v1/images/generations`, `/v1/videos/generations` va `/v1/audio/speech` so'rovlarni media modellar taqdim etadigan provayderlarga yo'naltiradi. Rasm va nutq uchun OpenAI bilan mos o'z media endpointlaringizni ham ulash mumkin. Video vazifalari sinxron va navbatli provayderlar o'rtasida bir xil ko'rinishga keltiriladi va tayyor MP4 qaytaradi.
 - **Tool calling va strukturali javoblar**: OpenAI uslubidagi `tools` provayderlar bo'ylab to'liq ishlaydi (oddiy matn ko'rinishidagi tool chaqiruvlari haqiqiy `tool_calls` ga aylantiriladi). Shuningdek `response_format`, `seed`, `logprobs`, penaltilar va boshqa sampling parametrlari har bir provayderga uzatiladi.
-- **Aqlli routing, oltita strategiya**: har bir modelning jonli tezlik, qobiliyat va ishonchlilik ballari zanjiringizni tartiblaydi. 429/5xx xatolarida avtomatik ravishda keyingi model sinab ko'riladi, kalit "sovitiladi" va kalitlar almashtiriladi. [Routing batafsil →](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **Aqlli routing, yettita strategiya**: har bir modelning jonli tezlik, qobiliyat va ishonchlilik ballari zanjiringizni tartiblaydi. 429/5xx xatolarida avtomatik ravishda keyingi model sinab ko'riladi, kalit "sovitiladi" va kalitlar almashtiriladi. [Routing batafsil →](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **Birlashtirilgan modellar va profillar**: bir nechta provayderdagi bir xil model bitta yozuvga birlashadi va guruh ichida qat'iy failover ishlaydi. Nomlangan fallback-zanjir profillari (masalan, kodlash zanjiri, vision zanjiri) dashboard'dan yoki har bir so'rovda `auto:<profile>` orqali almashtiriladi. O'z zanjirlaringizni zanjir menejerida joyida qayta nomlash mumkin.
 - **Har bir kalit bo'yicha limitlarni kuzatish**: har bir `(platform, model, key)` uchun RPM/RPD/TPM/TPD hisoblagichlari provayderlar xabar bergan chegaralarni o'rganib boradi, shuning uchun routing doim barcha limitlardan past turadi.
 - **O'zi yangilanadigan model katalogi**: router kuniga ikki marta freellmapi.co'dan imzolangan katalogni sinxronlaydi. Yangi modellar, limit o'zgarishlari va provayderlarga oid tuzatishlar avtomatik qo'llanadi. Bepul o'rnatmalar oylik snapshotni kuzatadi: model unga jonli manbada paydo bo'lganidan 30 kun o'tib qo'shiladi. Premium routerlar uni o'sha kuniyoq oladi. [Premium →](#premium-jonli-katalog)
@@ -174,6 +174,8 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 bash'ga yuborishdan oldin o'qib chiqmoqchimisiz? [Skript shu yerda](https://freellmapi.co/install.sh). Uni qayta ishga tushirish xavfsiz: `.env` faylingiz (va shifrlash kaliti) saqlanib qoladi, konteyner esa `:latest` ga yangilanadi.
 
 http://localhost:3001 ni oching, **Kalitlar** (Keys) sahifasida provayder kalitlaringizni qo'shing, **Fallback Chain** tartibini xohishingizga ko'ra o'zgartiring va **Kalitlar** sahifasining yuqori qismidan birlashtirilgan API kalitingizni oling. OpenAI SDK'ingizga aynan shu birlashtirilgan kalitni berasiz.
+
+Birinchi kirishda dashboard akkaunti yaratiladi. Standart o'rnatish portni faqat shu kompyuterda (`127.0.0.1`) e'lon qiladi, shuning uchun shu kompyuterdagi brauzer akkauntni kodsiz yaratadi. Agar port lokal tarmoqqa ochiq bo'lsa (`HOST_BIND=0.0.0.0`), oddiy `docker run` ishlatsangiz yoki oldida reverse proxy bo'lsa, forma bir martalik sozlash kodini so'raydi. Server uni ishga tushganda logiga chiqaradi: uni `docker compose logs freellmapi` bilan o'qing. Avvalgi o'rnatish eski `docker-compose.yml` faylini saqlaydi va bu fayl yangilanmaguncha kodni so'raydi.
 
 Windows'da eng oson yo'l: desktop ilovani **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**'dan o'rnatish: u imzolangan (Smart App Control uni bloklamaydi) va o'zi yangilanadi. Imzolanmagan `.exe` o'rnatuvchisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)'da (quyida). Android uchun tajriba bosqichidagi [Termux qo'llanmasiga](docs/en/install/02-android-termux.md) qarang.
 
@@ -333,19 +335,19 @@ Har bir o'rnatish usuli bo'yicha batafsil javoblar: **[docs/en/install/01-instal
 
 ## Cheklovlar
 
-Bepul tariflarni birlashtirishning o'z kamchiliklari bor: eng ilg'or (frontier) modellar yo'q, kechikish o'zgaruvchan, SLA yo'q. Bundan tashqari, kun oxiriga borib eng yaxshi modellar kunlik limitiga yetgani sari endpointning amaldagi "aqli" pasayadi, keyin UTC yarim tunida qayta tiklanadi. Jiddiy biror narsa qurishdan oldin **[docs/en/architecture/00-high-level-index.md#limitations](docs/en/architecture/00-high-level-index.md#limitations)** dagi ochiq ro'yxatni o'qing.
+Bepul tariflarni birlashtirishning o'z kamchiliklari bor: eng ilg'or (frontier) modellar yo'q, kechikish o'zgaruvchan, SLA yo'q. Bundan tashqari, kun oxiriga borib eng yaxshi modellar kunlik limitiga yetgani sari endpointning amaldagi "aqli" pasayadi, keyin bu limitlar tiklangach yana oshadi. Ko'pchilik kunlik hisoblagichlar so'nggi 24 soatni sanaydi, Google Tinch okeani vaqti bilan yarim tunda tiklanadi, aniq kunlik kvota xatosi bilan to'xtatilgan model esa keyingi UTC yarim tunida yoki provayderning Retry-After muddati tugagach qaytadi. Jiddiy biror narsa qurishdan oldin **[docs/en/architecture/00-high-level-index.md#limitations](docs/en/architecture/00-high-level-index.md#limitations)** dagi ochiq ro'yxatni o'qing.
 
 ## Hissa qo'shish
 
 Hissa qo'shuvchilarni juda mamnuniyat bilan kutamiz! Ishlab chiqish jarayoni, PR'larga qo'yiladigan talablar va AI/LLM yordamida yozilgan hissalar bo'yicha siyosat uchun [CONTRIBUTING.md](CONTRIBUTING.md) ga qarang (qisqasi: marhamat, lekin sifat talabi boshqa har qanday PR bilan bir xil). Birinchi PR uchun yaxshi g'oyalar:
 
-- **Provayder qo'shish**: `server/src/providers/openai-compat.ts` ni shablon sifatida nusxalang, uni `server/src/providers/index.ts` ga ulang, modellarini `server/src/db/index.ts` da seed qiling va `server/src/__tests__/providers/` ga test qo'shing.
+- **Provayder qo'shish**: `server/src/providers/openai-compat.ts` ni shablon sifatida nusxalang, uni `server/src/providers/index.ts` ga ulang, modellarini `server/src/db/migrations/` ichida yangi migratsiya bilan seed qiling va `server/src/__tests__/providers/` ga test qo'shing.
 - **Endpoint qo'shish**: OpenAI bilan mos boshqa endpointlar (masalan, `/v1/realtime`). Provayder bazaviy klassiga yangi metodlar qo'shish mumkin; adapterlar qaysilarini qo'llab-quvvatlashini e'lon qiladi.
 - **Routerni yaxshilash**: narxni hisobga oluvchi routing (eng arzon, sog'lom va tez variantlar o'rtasidagi muvozanat), kechikishni yaxshiroq hisobga oluvchi ustuvorlik, mintaqaga bog'lash.
 - **Dashboard'ni sayqallash**: Analitika sahifasidagi grafiklar, kalitlarni almashtirish UX'i, `.env` dan kalitlarni ommaviy import qilish.
 - **Hujjatlar**: ko'proq misollar, Go/Rust va boshqa tillar uchun klient kutubxonasi parchalari, Docker yoki Fly uchun deploy retsepti.
 
-`npm install && npm run dev` serverni :3001 portida va dashboard'ni :5173 portida ishga tushiradi, ikkalasi ham HMR bilan. Takrorlanadigan sozlash uchun Bash'da `./scripts/dev-bootstrap.sh` yoki PowerShell'da `.\scripts\dev-bootstrap.ps1` dan foydalaning; ikkalasi ham mavjud `.env` ni saqlab qoladi. PR'larda test bo'lishi, mavjud testlar to'liq o'tishi (`npm test`) va repodagi `.editorconfig` / tsconfig sozlamalariga mos kelishi kerak. Ma'lumotlar bazasi migratsiyalari va hissa qo'shishning to'liq jarayoni [CONTRIBUTING.md](./CONTRIBUTING.md) da.
+`npm install && npm run dev` serverni :3001 portida va dashboard'ni :5173 portida ishga tushiradi, ikkalasi ham HMR bilan. Takrorlanadigan sozlash uchun Bash'da `./scripts/dev-bootstrap.sh` yoki PowerShell'da `.\scripts\dev-bootstrap.ps1` dan foydalaning; ikkalasi ham mavjud `.env` ni saqlab qoladi. PR'larda test bo'lishi, mavjud testlar to'liq o'tishi (`npm test`) va repodagi tsconfig sozlamalariga mos kelishi kerak. Ma'lumotlar bazasi migratsiyalari va hissa qo'shishning to'liq jarayoni [CONTRIBUTING.md](./CONTRIBUTING.md) da.
 
 ### Hissa qo'shganlar
 
@@ -543,6 +545,17 @@ Hissa qo'shuvchilarni juda mamnuniyat bilan kutamiz! Ishlab chiqish jarayoni, PR
 <a href="https://github.com/chuenchen309"><img src="https://images.weserv.nl/?url=github.com/chuenchen309.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@chuenchen309" /></a>
 <a href="https://github.com/ixABK"><img src="https://images.weserv.nl/?url=github.com/ixABK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@ixABK" /></a>
 <a href="https://github.com/zhangsheng377"><img src="https://images.weserv.nl/?url=github.com/zhangsheng377.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhangsheng377" /></a>
+<a href="https://github.com/bogda23"><img src="https://images.weserv.nl/?url=github.com/bogda23.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bogda23" /></a>
+<a href="https://github.com/clauwebmartins"><img src="https://images.weserv.nl/?url=github.com/clauwebmartins.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@clauwebmartins" /></a>
+<a href="https://github.com/iamraydoan"><img src="https://images.weserv.nl/?url=github.com/iamraydoan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@iamraydoan" /></a>
+<a href="https://github.com/OSBLACK"><img src="https://images.weserv.nl/?url=github.com/OSBLACK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@OSBLACK" /></a>
+<a href="https://github.com/xFleepyx"><img src="https://images.weserv.nl/?url=github.com/xFleepyx.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@xFleepyx" /></a>
+<a href="https://github.com/aka-khannaji"><img src="https://images.weserv.nl/?url=github.com/aka-khannaji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@aka-khannaji" /></a>
+<a href="https://github.com/Cadenadb"><img src="https://images.weserv.nl/?url=github.com/Cadenadb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Cadenadb" /></a>
+<a href="https://github.com/rahulpandharkar"><img src="https://images.weserv.nl/?url=github.com/rahulpandharkar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@rahulpandharkar" /></a>
+<a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
+<a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
+<a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
 
 ## Ogohlantirish
 

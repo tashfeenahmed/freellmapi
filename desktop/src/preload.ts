@@ -41,6 +41,7 @@ if (process.platform === 'darwin' || process.platform === 'win32') {
     details: (id: string) => ipcRenderer.invoke('freeapi:agent-details', id),
     connect: (id: string) => ipcRenderer.invoke('freeapi:agent-connect', id),
     launch: (id: string) => ipcRenderer.invoke('freeapi:agent-launch', id),
+    undo: (id: string) => ipcRenderer.invoke('freeapi:agent-undo', id),
   });
   contextBridge.exposeInMainWorld('__FREEAPI_LOGIN_ITEM__', {
     get: () => ipcRenderer.invoke('freeapi:get-login-item'),

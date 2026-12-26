@@ -10,13 +10,13 @@
 
 Every `Xxx()` generator in `cli/src/tools.ts` returns a `Generation { files: { path, format, sensitive, value }[], notes }`. `config-files.ts` applies each file via:
 
-- **JSON** (`settings.json`, `config.json`) — deep-merge, preserve unrelated keys; `0600` (`0o600`) on write.
-- **TOML** (`config.toml` for Codex, AtomCode) — structural merge preserves other `[providers.*]` tables; Codex's single-file `~/.codex/config.toml` uses `[profiles.NAME]` tables, not per-profile files.
-- **YAML** (`config.yaml` for Goose) — similar merge.
+- **JSON** (`settings.json`, `config.json`) — deep-merge, preserve unrelated keys. A file that holds the API key is written `0600` (`0o600`); other files keep their mode (`0644` when new).
+- **TOML** (`config.toml` for Codex, AtomCode) — structural merge preserves other `[providers.*]` tables, and inside a FreeLLMAPI table it updates only the keys that setup writes, so keys you added stay; Codex's single-file `~/.codex/config.toml` uses `[profiles.NAME]` tables, not per-profile files.
+- **YAML** (`config.yaml` for Goose and Continue) — similar merge. If the `models` list in a Continue config is on one line (`[...]`) and has entries, setup stops and does not change the file.
 
 ### Backup
 
-Before first write, `config-files.ts` copies the existing file to `<path>.bak.<ISO timestamp>` (e.g. `settings.json.bak.2026-09-02T10-30-00-000Z`). No backup if the file didn't exist. The backup is also `0600`.
+Before each write that changes a file, `config-files.ts` copies the existing file to `<path>.backup-<ISO timestamp>-<8 hex>` (e.g. `settings.json.backup-2026-09-02T10-30-00-000Z-1a2b3c4d`). No backup if the file didn't exist. The backup of a file that holds the API key is also `0600`.
 
 ### Dry run
 

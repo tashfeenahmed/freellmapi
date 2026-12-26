@@ -19,6 +19,22 @@ export function GetKeyLink({ url }: { url: string }) {
   )
 }
 
+export function SpecialistKeyHelp({ platform }: { platform: string }) {
+  if (platform === 'apiverve') return <p className="text-xs text-muted-foreground">
+    Paste your apv_ API key. The Free plan shares 200 credits/month across APIs. Embeddings accept up to four texts per request. Sentiment is explicit only.
+  </p>
+  if (platform === 'cloudinary') return <p className="text-xs text-muted-foreground">
+    Enable the free Image Generation add-on, then paste cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Use a free environment without paid overages. 50 credits/month shared across image models.
+  </p>
+  if (platform === 'replicavox') return <p className="text-xs text-muted-foreground">
+    Use only your own Free key for personal, non-commercial speech. Select replicavox-signature-v1 explicitly on localhost with your unified key. No shared access or automatic fallback.
+  </p>;
+  if (platform === 'nyckel') return <p className="text-xs text-muted-foreground">
+    Copy Text Sentiment Analyzer into your account, then paste clientId:clientSecret:functionId. Use an account without paid overages. 100 free calls/month shared. Only explicit sentiment requests are sent.
+  </p>
+  return null
+}
+
 // `url` points to each provider's key-management / signup page so the Keys page
 // can show a "Get API key" shortcut (#137). OpenCode Zen's key is free from
 // opencode.ai/auth — no card needed; billing only applies to paid models (#128).
@@ -31,7 +47,7 @@ export function GetKeyLink({ url }: { url: string }) {
 // existing key still shows with its label so it can be edited or removed.
 export const PLATFORMS: { value: Platform; label: string; url: string; keyless?: boolean; hidden?: boolean }[] = [
   { value: 'aclide', label: 'ACLIDE (shared monthly credits)', url: 'https://aclide.com/en/dashboard/api-keys', hidden: true },
-  { value: 'speka', label: 'Speka ($1 shared monthly credits)', url: 'https://speka.me/dashboard/keys' },
+  { value: 'speka', label: 'Speka (paid credits)', url: 'https://speka.me/dashboard/keys', hidden: true },
   { value: 'kenari', label: 'Kenari (shared daily free chat and images)', url: 'https://kenari.id' },
   { value: 'kiosapi', label: 'KiosAPI (shared daily free chat)', url: 'https://kiosapi.id/dashboard/keys' },
   { value: 'beatapi', label: 'BeatAPI (JEV decisions; temporary free offer)', url: 'https://beatapi.io' },
@@ -44,7 +60,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'nutrient', label: 'Nutrient (use Free with paid overages off)', url: 'https://dashboard.nutrient.io' },
   { value: 'apinex', label: 'APINex (shared daily free chat and decisions)', url: 'https://apinex.bond/keys' },
   { value: 'onomeo', label: 'onomeo (30 free calls / 5 hours, shared)', url: 'https://onomeo.com/dashboard' },
-  { value: 'iteracompute', label: 'IteraCompute (30M free tokens / month, shared)', url: 'https://iteracompute.com/free/' },
+  { value: 'iteracompute', label: 'IteraCompute (free offer ended)', url: 'https://iteracompute.com/free/', hidden: true },
   { value: 'typhoon', label: 'Typhoon (free research API)', url: 'https://playground.opentyphoon.ai' },
   { value: 'plugsky', label: 'Plugsky (free chat aliases)', url: 'https://plugsky.com/dashboard' },
   { value: 'inferbase', label: 'Inferbase (shared monthly and daily allowance)', url: 'https://inferbase.ai' },
@@ -57,14 +73,30 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'nabh', label: 'nabh.cloud (50 shared monthly credits)', url: 'https://app.nabh.cloud' },
   { value: 'zro', label: 'Zro / MoonMath.ai (shared daily free usage)', url: 'https://zro.moonmath.ai/api-keys' },
   { value: 'novai', label: 'NovAI (daily free chat + video quota)', url: 'https://aiapi-pro.com' },
+  { value: 'apify', label: 'Apify (Free plan · shared monthly credit for video, images and embeddings)', url: 'https://console.apify.com/settings/integrations' },
   { value: 'varosity', label: 'Varosity (one-time $1.50 starter credit)', url: 'https://varosity.ai/app/keys/api-keys' },
+  { value: 'cloudinary', label: 'Cloudinary (image generation)', url: 'https://console.cloudinary.com/' },
+  { value: 'nyckel', label: 'Nyckel (sentiment only)', url: 'https://www.nyckel.com/console/' },
+  { value: 'apiverve', label: 'APIVerve (embeddings and sentiment)', url: 'https://dashboard.apiverve.com/' },
   { value: 'speechflow', label: 'SpeechFlow (file transcription)', url: 'https://speechflow.io' },
+  { value: 'sttai', label: 'STT.ai (file transcription, optional key)', url: 'https://stt.ai/account/#tab-api', keyless: true },
+  { value: '60db', label: '60db (Free plan · shared monthly chat, speech and decision credits)', url: 'https://60db.ai' },
   { value: 'meldport', label: 'Meldport (monthly free tokens)', url: 'https://console.meldport.com' },
+  { value: 'numes', label: 'Numes (free routes only)', url: 'https://numes.ai' },
+  { value: 'pinecone', label: 'Pinecone (embeddings and reranking)', url: 'https://app.pinecone.io/organizations/-/keys' },
+  { value: 'mixlayer', label: 'Mixlayer (free model only)', url: 'https://console.mixlayer.com' },
+  { value: 'gonkabroker', label: 'Gonka Broker (1M shared tokens/month)', url: 'https://gonkabroker.com' },
+  { value: 'nagaai', label: 'NagaAI (free models only, 100 requests/day)', url: 'https://naga.ac/dashboard/api-keys' },
   { value: 'rime', label: 'Rime (shared monthly TTS / transcription credits)', url: 'https://app.rime.ai' },
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },
   { value: 'silvr', label: 'SilvR AI ($3.50 shared daily allowance)', url: 'https://dashboard.silvrai.net' },
+  { value: 'replicavox', label: 'Replicavox (personal TTS only; local, explicit model)', url: 'https://www.replicavox.com/' },
   { value: 'freetts', label: 'FreeTTS (personal use only; watermarked TTS)', url: 'https://freetts.org/dashboard?section=api-keys' },
+  { value: 'voidai', label: 'VoidAI (daily credits; verified Discord required)', url: 'https://voidai.app/dashboard/settings' },
+  { value: 'meganova', label: 'MegaNova (interactive only; turn off paid overages)', url: 'https://console.meganova.ai' },
+  { value: 'kado', label: 'Kado (opt-in interactive chat; responses may include sponsors; use one client profile per user)', url: 'https://kado.so/dashboard/keys' },
+  { value: 'munito', label: 'Munito AI (daily free chat; use an unfunded, phone-verified account)', url: 'https://console.munito.ai/keys' },
   { value: 'freeinference', label: 'FreeInference (research; requests logged)', url: 'https://freeinference.org' },
   { value: 'freemodel', label: 'FreeModel (monthly allowance; Telegram verification)', url: 'https://freemodel.in/dashboard' },
   { value: 'google', label: 'Google AI Studio', url: 'https://aistudio.google.com/apikey' },
@@ -84,7 +116,6 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'airforce', label: 'Api.Airforce (daily free requests; 1 per minute)', url: 'https://api.airforce' },
   { value: 'dreamprompting', label: 'DreamPrompting (rolling 24h free tokens and requests)', url: 'https://dreamprompting.com' },
   { value: 'waterfall', label: 'Waterfall (community free models)', url: 'https://getwaterfall.org', hidden: true },
-  { value: 'logfare', label: 'Logfare (fair-use free models)', url: 'https://logfare.ai' },
   { value: 'bai', label: 'B.AI (promotional free model)', url: 'https://b.ai' },
   { value: 'radeon', label: 'AMD Radeon Cloud (free shared models)', url: 'https://developer.amd.com.cn/radeon/tokenfactory' },
   { value: 'nvidia', label: 'NVIDIA NIM', url: 'https://build.nvidia.com/settings/api-keys' },
@@ -99,6 +130,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'ovh', label: 'OVH AI Endpoints (no key needed)', url: 'https://endpoints.ai.cloud.ovh.net', keyless: true },
   { value: 'llm7', label: 'LLM7 (anon ok)', url: 'https://llm7.io' },
   { value: 'huggingface', label: 'HuggingFace Router', url: 'https://huggingface.co/settings/tokens' },
+  { value: 'hfspaces', label: 'Hugging Face Spaces (image and video · shared daily GPU time)', url: 'https://huggingface.co/settings/tokens', keyless: true },
   { value: 'opencode', label: 'OpenCode Zen (paid models only)', url: 'https://opencode.ai/auth' },
   { value: 'agnes', label: 'Agnes AI (free key)', url: 'https://platform.agnes-ai.com' },
   { value: 'reka', label: 'Reka (prepaid credits)', url: 'https://platform.reka.ai' },
@@ -121,9 +153,9 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'anyapi', label: 'AnyAPI (free key)', url: 'https://anyapi.ai' },
   // Free: glm-4.7-flash $0/1M in+out (0 Credits) on Models UI, 2026-10-22.
   { value: 'powertokens', label: 'PowerTokens (free: glm-4.7-flash)', url: 'https://www.powertokens.ai' },
-  // Free during the beta with no rate limit, then 5K in + 1K out tokens/hour, 2026-11-10.
   { value: 'puter', label: 'Puter (use a dedicated free account token)', url: 'https://puter.com/dashboard' },
-  { value: 'cheapllm', label: 'cheapllm.shop (free: DeepSeek V4.1 Flash)', url: 'https://cheapllm.shop/signup' },
+  // Free and paid models on one key; the catalog lists only the free ones, 2026-12-25.
+  { value: 'cheapllm', label: 'cheapllm.shop (free key)', url: 'https://cheapllm.shop/signup' },
   // Free plan, no card: `auto` and `hrllm`, 20 requests/minute, 2026-11-23.
   { value: 'llmkiwi', label: 'LLM.kiwi (free: auto router)', url: 'https://llm.kiwi/dashboard' },
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.
@@ -134,7 +166,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   // verification on the cloud account, so the label says so up front rather
   // than letting a user mint a key that 401s on every call (the ModelScope
   // lesson, #581). LongCat is the one that takes an overseas email signup.
-  { value: 'qianfan', label: 'Baidu Qianfan (free ERNIE, needs cn real-name)', url: 'https://console.bce.baidu.com/qianfan/overview' },
+  { value: 'qianfan', label: 'Baidu Qianfan (paid, needs cn real-name)', url: 'https://console.bce.baidu.com/qianfan/overview' },
   { value: 'volcengine', label: 'Volcengine Ark (free daily, needs cn real-name)', url: 'https://console.volcengine.com/ark' },
   { value: 'longcat', label: 'LongCat (free daily, email signup ok)', url: 'https://longcat.chat/platform' },
   { value: 'xfyun', label: 'iFlytek Spark (free Lite, needs cn real-name)', url: 'https://console.xfyun.cn' },

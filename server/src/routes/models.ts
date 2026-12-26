@@ -19,9 +19,10 @@ import { getActiveProfileId, ensureModelInProfiles } from '../services/profile-m
 import { endpointScopeForBaseUrl, endpointScopeOfKey, qualifiedModelMemberId } from '../lib/endpoint-scope.js';
 import { clearCustomModelTombstone, recordCustomModelTombstone } from '../services/custom-model-tombstone.js';
 import { customModelSeed } from '../services/custom-model-seed.js';
-import { routePinnedModel, failureAttributionFor } from '../services/router.js';
+import { routePinnedModel, diagnosePinnedModelUnavailable, failureAttributionFor } from '../services/router.js';
 import { logRequest } from '../lib/request-log.js';
-import { withKeyProxy } from '../lib/proxy.js';
+import { proxyFetch, withKeyProxy, withModelEgress } from '../lib/proxy.js';
+import { resolveModelEgressInput, setModelEgress } from '../services/model-egress.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { recordRequest, recordTokens } from '../services/ratelimit.js';
 import { recordMonthlyUsage } from '../services/key-budget.js';
@@ -36,6 +37,11 @@ const MODEL_TEST_THROTTLE_MS = 5000;
 // Fits ~30 s free providers; PROVIDER_TIMEOUT_<PLATFORM> overrides it like the gateway budget.
 const MODEL_TEST_TIMEOUT_MS = 45_000;
 
+
+const egressInputSchema = z.object({
+  mode: z.enum(['direct', 'proxy']),
+  proxyUrl: z.string().max(2048).nullable().optional(),
+}).strict().nullable();
 
 const modelUpdateSchema = z.object({
   displayName: z.string().min(1).max(200).optional(),
@@ -55,6 +61,8 @@ const modelUpdateSchema = z.object({
   supportsVision: z.boolean().optional(),
   supportsTools: z.boolean().optional(),
   fallbackEnabled: z.boolean().optional(),
+  // Per-model network route (#1947); null = inherit.
+  egress: egressInputSchema.optional(),
 }).strict();
 
 const MODEL_FIELD_COLUMNS: Record<keyof ModelOverridePatch | 'enabled', string> = {
@@ -293,14 +301,25 @@ modelsRouter.patch('/:id', (req: Request, res: Response) => {
 
   const modelPatch: Partial<typeof parsed.data> = { ...parsed.data };
   delete modelPatch.fallbackEnabled;
+  delete modelPatch.egress;
   const modelKeys = Object.keys(modelPatch) as Array<keyof typeof modelPatch>;
-  if (modelKeys.length === 0 && parsed.data.fallbackEnabled === undefined) {
+  if (modelKeys.length === 0 && parsed.data.fallbackEnabled === undefined && parsed.data.egress === undefined) {
     res.status(400).json({ error: { message: 'No model fields provided' } });
+    return;
+  }
+
+  // Validated before any write, so a bad proxy URL changes nothing (#1947).
+  const egress = parsed.data.egress === undefined
+    ? undefined
+    : resolveModelEgressInput(db, id, parsed.data.egress);
+  if (egress && 'error' in egress) {
+    res.status(400).json({ error: { message: egress.error } });
     return;
   }
 
   const applyUpdate = db.transaction(() => {
     const disablesModel = modelPatch.enabled === false;
+    if (egress !== undefined) setModelEgress(db, id, egress);
 
     if (modelKeys.length > 0) {
       // The row as it stands BEFORE the update below. For a catalog model this
@@ -389,6 +408,70 @@ modelsRouter.delete('/:id', (req: Request, res: Response) => {
   res.json({ success: true, tombstoned: isCatalogManagedModel(row) });
 });
 
+// POST /api/models/:id/egress/test — try a network route for this model
+// before saving it (#1947). One GET to the provider's endpoint through the same
+// dispatch path real traffic takes; any HTTP answer proves the route reaches
+// the provider (a 401 without a key is still a connection). Body: { egress }
+// as for PATCH; null tests what "inherit" resolves to.
+const EGRESS_TEST_TIMEOUT_MS = 10_000;
+const egressTestSchema = z.object({ egress: egressInputSchema }).strict();
+
+function egressTestTarget(db: ReturnType<typeof getDb>, row: ModelRow): string | null {
+  if (row.platform === 'custom') {
+    const key = row.key_id != null
+      ? db.prepare('SELECT base_url FROM api_keys WHERE id = ?').get(row.key_id) as { base_url: string | null } | undefined
+      : undefined;
+    const base = key?.base_url?.trim();
+    return base ? `${base.replace(/\/+$/, '')}/models` : null;
+  }
+  if (!hasProvider(row.platform as Platform)) return null;
+  const url = (getProvider(row.platform as Platform) as { modelsUrl?: string } | undefined)?.modelsUrl;
+  return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
+}
+
+modelsRouter.post('/:id/egress/test', async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: { message: 'Invalid id' } });
+    return;
+  }
+  const parsed = egressTestSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
+    return;
+  }
+  const db = getDb();
+  const row = fetchModelRow(id);
+  if (!row) {
+    res.status(404).json({ error: { message: `Unknown model ${id}` } });
+    return;
+  }
+  const egress = resolveModelEgressInput(db, id, parsed.data.egress);
+  if (egress && 'error' in egress) {
+    res.status(400).json({ error: { message: egress.error } });
+    return;
+  }
+  const target = egressTestTarget(db, row);
+  if (!target) {
+    res.status(400).json({ error: { message: 'This provider has no endpoint to test against' } });
+    return;
+  }
+  const started = Date.now();
+  try {
+    const response = await withModelEgress(egress, () => proxyFetch(
+      target,
+      { method: 'GET', signal: AbortSignal.timeout(EGRESS_TEST_TIMEOUT_MS) },
+      row.platform,
+      'unknown',
+      EGRESS_TEST_TIMEOUT_MS,
+    ));
+    await response.body?.cancel().catch(() => {});
+    res.json({ ok: true, latencyMs: Date.now() - started, status: response.status, target });
+  } catch (err: any) {
+    res.json({ ok: false, latencyMs: Date.now() - started, target, error: sanitizeProviderErrorMessage(err?.message ?? String(err)) });
+  }
+});
+
 modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
@@ -431,16 +514,25 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
   const outputLimit = 256;
   const route = routePinnedModel(id, inputEstimate + outputLimit);
   if (!route) {
-    res.json({ success: false, modelId: modelRow.model_id, latencyMs: 0,
-      error: 'No enabled API key is currently available for this model. Check model status, cooldowns and quotas.' });
+    const info = diagnosePinnedModelUnavailable(id, inputEstimate + outputLimit);
+    res.json({
+      success: false,
+      modelId: modelRow.model_id,
+      latencyMs: 0,
+      error: info.error,
+      reason: info.reason,
+      ...(info.pausedKeyCount != null ? { pausedKeyCount: info.pausedKeyCount } : {}),
+      ...(info.retryAtMs != null ? { retryAtMs: info.retryAtMs } : {}),
+      ...(info.allReturnSameMinute != null ? { allReturnSameMinute: info.allReturnSameMinute } : {}),
+    });
     return;
   }
   const startTime = Date.now();
   try {
-    const response = await withKeyProxy(route.proxyUrl, () => route.provider.chatCompletion(
+    const response = await withModelEgress(route.egress, () => withKeyProxy(route.proxyUrl, () => route.provider.chatCompletion(
       route.apiKey, [{ role: 'user', content: 'ping' }], route.modelId,
       { max_tokens: outputLimit, timeoutMs: providerTimeoutMs(route.platform, MODEL_TEST_TIMEOUT_MS) },
-    ));
+    )));
     const latencyMs = Date.now() - startTime;
     const message = response.choices?.[0]?.message;
     const outputChars = contentToString(message?.content).length + (message?.reasoning_content?.length ?? 0)
@@ -484,6 +576,10 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
 modelsRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
   const activeProfileId = getActiveProfileId(db);
+  // With a chain active, auto routing walks that chain's rows only
+  // (profile_models): a model the chain does not hold is off for it. So the
+  // flag comes from profile_models alone, as the router and GET /api/fallback
+  // read it (#2375); fallback_config only orders the rows the chain lacks.
   const models = activeProfileId == null ? db.prepare(`
     SELECT m.*, fc.priority, fc.enabled as fallback_enabled,
            mo.overrides_json IS NOT NULL AS has_overrides, mo.overrides_json,
@@ -495,7 +591,7 @@ modelsRouter.get('/', (_req: Request, res: Response) => {
     ORDER BY COALESCE(fc.priority, m.intelligence_rank) ASC
   `).all() as any[] : db.prepare(`
     SELECT m.*, COALESCE(pm.priority, fc.priority) AS priority,
-           COALESCE(pm.enabled, fc.enabled) AS fallback_enabled,
+           COALESCE(pm.enabled, 0) AS fallback_enabled,
            mo.overrides_json IS NOT NULL AS has_overrides, mo.overrides_json,
            ak.label AS key_label
     FROM models m
@@ -506,11 +602,13 @@ modelsRouter.get('/', (_req: Request, res: Response) => {
     ORDER BY COALESCE(pm.priority, fc.priority, m.intelligence_rank) ASC
   `).all(activeProfileId) as any[];
 
-  // Count keys per platform
+  // Count usable keys per platform: enabled AND healthy/unknown, the key set
+  // the router picks from (and GET /api/fallback counts, #456). A disabled or
+  // invalid key cannot serve this model, so it adds nothing (#2375).
   const keyCounts = db.prepare(`
     SELECT platform, COUNT(*) as count
     FROM api_keys
-    WHERE enabled = 1
+    WHERE enabled = 1 AND status IN ('healthy', 'unknown')
     GROUP BY platform
   `).all() as { platform: string; count: number }[];
 

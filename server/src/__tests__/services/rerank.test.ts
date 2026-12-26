@@ -45,6 +45,14 @@ describe('runRerank', () => {
     expect(out.results).toEqual([{ index: 1, relevanceScore: 0.9, document: 'b' }]);
   });
 
+  it('treats "auto" as no model', async () => {
+    const fetch = vi.spyOn(global, 'fetch').mockImplementation(async () => ok([{ index: 0, relevance_score: 1 }]));
+    await runRerank(undefined, 'q', ['a']);
+    await runRerank('auto', 'q', ['a']);
+    const [unset, auto] = fetch.mock.calls.map(call => JSON.parse(String(call[1]!.body)).model);
+    expect(auto).toBe(unset);
+  });
+
   it('rejects an out-of-range index and reports chain exhaustion', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(ok([{ index: 9, relevance_score: 1 }]));
     await expect(runRerank(undefined, 'q', ['a'])).rejects.toBeInstanceOf(RerankError);

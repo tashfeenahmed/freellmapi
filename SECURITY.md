@@ -8,12 +8,12 @@ any of those are taken seriously. Thanks for reporting them responsibly.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.13.x (current) | Yes — security fixes land here |
-| 0.12.x | Best effort; please upgrade |
-| 0.11.x and older | No |
+| 0.16.x (current) | Yes — security fixes land here |
+| 0.15.x | Best effort; please upgrade |
+| 0.14.x and older | No |
 
 Fixes ship on the latest release line. There are no backported patch releases for
-older lines, so the fastest way to stay patched is to track `0.13.x` (Docker users:
+older lines, so the fastest way to stay patched is to track `0.16.x` (Docker users:
 re-pull `:latest`).
 
 ## Reporting a vulnerability
@@ -67,9 +67,9 @@ Out of scope:
 - Vulnerabilities in upstream LLM providers themselves. Report those to the
   provider. Bugs in *how this router talks to them* are in scope.
 - Anything that requires the operator to deliberately expose the server to the
-  public internet. FreeLLMAPI is a single-user, trusted-network tool: it binds
-  `127.0.0.1` by default, `HOST_BIND=0.0.0.0` is a documented opt-in with a
-  warning attached, and there is no multi-tenant auth by design. "I put it on a
+  public internet. FreeLLMAPI is a single-user, trusted-network tool: the Docker
+  setup publishes its port on `127.0.0.1` by default, `HOST_BIND=0.0.0.0` is a
+  documented opt-in with a warning attached, and there is no multi-tenant auth by design. "I put it on a
   public IP and someone used my quota" is expected behaviour, not a vulnerability.
 - Social engineering, phishing, physical access, or attacks that assume an
   already-compromised host or user account.
@@ -78,8 +78,9 @@ Out of scope:
 ## Hardening tips for self-hosters
 
 - **Keep the localhost binding.** Only set `HOST_BIND=0.0.0.0` on a network you
-  trust, and put it behind a reverse proxy with TLS and auth if it must be
-  reachable more widely. Never expose it straight to the internet.
+  trust. A server run from source (`npm run dev`, `node dist/index.js`) listens on all interfaces (`HOST` defaults to
+  `::`); set `HOST=127.0.0.1` to keep it local. Put it behind a reverse proxy
+  with TLS and auth if it must be reachable more widely. Never expose it straight to the internet.
 - **Protect `ENCRYPTION_KEY` and `.env`.** They decrypt every provider key you
   have stored. Keep them out of git, off shared drives, and backed up somewhere
   safe — losing the key means losing the stored keys. In production always set

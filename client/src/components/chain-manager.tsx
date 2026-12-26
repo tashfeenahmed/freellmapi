@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Layers, ListFilter, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { apiFetch, type ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip } from '@/components/tooltip'
+import { matchesKeywords, parseKeywords } from '@/lib/chain-keywords'
 
 // Named fallback chains (#960/#895). The backend /api/profiles CRUD is
 // complete and every chain is listed as an `auto:<name>` model in /v1/models;
@@ -44,7 +45,17 @@ export interface Chain {
   // 0 once the chain opts out of the catalog-sync backfill (#895), which is
   // what an empty-created chain does — it stays exactly as hand-built.
   auto_include_new_models: number
+  // Keyword rules (#1868): comma-separated words. A catalog model whose id
+  // contains an include word (and no exclude word) joins this chain on sync.
+  include_keywords?: string | null
+  exclude_keywords?: string | null
   created_at: string
+}
+
+interface CatalogRow {
+  modelId: string
+  displayName: string
+  retiredUpstream?: boolean
 }
 
 export function ChainManager() {
@@ -61,6 +72,11 @@ export function ChainManager() {
   const [renamingId, setRenamingId] = useState<number | null>(null)
   const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState('')
+  // Keyword rules editor: one chain at a time, like rename.
+  const [rulesId, setRulesId] = useState<number | null>(null)
+  const [includeDraft, setIncludeDraft] = useState('')
+  const [excludeDraft, setExcludeDraft] = useState('')
+  const [rulesError, setRulesError] = useState('')
 
   const { data: chains = [] } = useQuery<Chain[]>({
     queryKey: ['profiles'],
@@ -70,6 +86,26 @@ export function ChainManager() {
     queryKey: ['profiles', 'active'],
     queryFn: () => apiFetch('/api/profiles/active'),
   })
+
+  // The catalog, for the live "matches now" preview. Only loaded while the
+  // rules editor is open.
+  const { data: catalog = [] } = useQuery<CatalogRow[]>({
+    queryKey: ['fallback'],
+    queryFn: () => apiFetch('/api/fallback'),
+    enabled: rulesId !== null,
+  })
+  const preview = useMemo(() => {
+    const include = parseKeywords(includeDraft)
+    if (include.length === 0) return []
+    const exclude = parseKeywords(excludeDraft)
+    const seen = new Set<string>()
+    return catalog.filter(row => {
+      // Retired models stay out when the rule is saved, so leave them out here.
+      if (row.retiredUpstream || seen.has(row.modelId) || !matchesKeywords(row.modelId, include, exclude)) return false
+      seen.add(row.modelId)
+      return true
+    })
+  }, [catalog, includeDraft, excludeDraft])
 
   const invalidate = async () => {
     // Resolve WHICH chain is active before refreshing anything keyed on it
@@ -117,6 +153,19 @@ export function ChainManager() {
     mutationFn: (profileId: number) =>
       apiFetch(`/api/profiles/${profileId}`, { method: 'DELETE' }),
     onSuccess: invalidate,
+  })
+  const saveRules = useMutation({
+    mutationFn: ({ profileId, include, exclude }: { profileId: number; include: string; exclude: string }) =>
+      apiFetch(`/api/profiles/${profileId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ include_keywords: include || null, exclude_keywords: exclude || null }),
+      }),
+    onSuccess: () => {
+      invalidate()
+      setRulesId(null)
+      setRulesError('')
+    },
+    onError: (error: ApiError) => setRulesError(error.message || t('chains.rulesFailed')),
   })
   const renameChain = useMutation({
     mutationFn: ({ profileId, name }: { profileId: number; name: string }) =>
@@ -211,8 +260,8 @@ export function ChainManager() {
                 )
               }
               return (
+                <div key={chain.id}>
                 <div
-                  key={chain.id}
                   className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${
                     isActive ? 'border-foreground/25 bg-muted/50' : 'border-transparent hover:bg-muted/40'
                   }`}
@@ -241,6 +290,13 @@ export function ChainManager() {
                       </span>
                     </Tooltip>
                   )}
+                  {parseKeywords(chain.include_keywords).length > 0 && (
+                    <Tooltip text={t('chains.rulesSavedHint')}>
+                      <span className="cursor-help rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                        {t('chains.rulesSaved', { words: parseKeywords(chain.include_keywords).join(', ') })}
+                      </span>
+                    </Tooltip>
+                  )}
                   {/* Rank this chain's own models by its own preset. Rendered
                       for every chain because a NULL value is itself meaningful
                       ("inherit"), and the operator needs to see which it is. */}
@@ -263,6 +319,9 @@ export function ChainManager() {
                     <option value="reliable">{t('chains.strategyReliable')}</option>
                   </select>
                   <span className="flex-1" />
+                  {/* Actions wrap as one group, so a narrow row never strands
+                      a single icon on its own line. */}
+                  <span className="flex items-center">
                   {!isActive && (
                     <Tooltip text={t('chains.activateHint')}>
                       <Button
@@ -273,6 +332,26 @@ export function ChainManager() {
                         onClick={() => setActive.mutate(chain.id)}
                       >
                         {t('chains.activate')}
+                      </Button>
+                    </Tooltip>
+                  )}
+                  {!isProtected && (
+                    <Tooltip text={t('chains.rulesHint')}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground"
+                        aria-label={t('chains.rules')}
+                        aria-expanded={rulesId === chain.id}
+                        onClick={() => {
+                          if (rulesId === chain.id) { setRulesId(null); return }
+                          setRulesId(chain.id)
+                          setRulesError('')
+                          setIncludeDraft(chain.include_keywords ?? '')
+                          setExcludeDraft(chain.exclude_keywords ?? '')
+                        }}
+                      >
+                        <ListFilter className="size-3.5" />
                       </Button>
                     </Tooltip>
                   )}
@@ -312,6 +391,71 @@ export function ChainManager() {
                       </Button>
                     </Tooltip>
                   )}
+                  </span>
+                </div>
+                {rulesId === chain.id && (
+                  <form
+                    className="mt-1 space-y-2 rounded-xl bg-muted/50 px-3 py-3"
+                    onSubmit={e => {
+                      e.preventDefault()
+                      if (saveRules.isPending) return
+                      saveRules.mutate({
+                        profileId: chain.id,
+                        include: parseKeywords(includeDraft).join(', '),
+                        exclude: parseKeywords(excludeDraft).join(', '),
+                      })
+                    }}
+                  >
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="space-y-1 text-xs text-muted-foreground">
+                        <span>{t('chains.rulesInclude')}</span>
+                        <Input
+                          autoFocus
+                          value={includeDraft}
+                          onChange={e => setIncludeDraft(e.target.value)}
+                          placeholder={t('chains.rulesIncludePlaceholder')}
+                          className="h-8 text-sm text-foreground"
+                        />
+                      </label>
+                      <label className="space-y-1 text-xs text-muted-foreground">
+                        <span>{t('chains.rulesExclude')}</span>
+                        <Input
+                          value={excludeDraft}
+                          onChange={e => setExcludeDraft(e.target.value)}
+                          placeholder={t('chains.rulesExcludePlaceholder')}
+                          className="h-8 text-sm text-foreground"
+                        />
+                      </label>
+                    </div>
+                    {parseKeywords(includeDraft).length > 0 && (
+                      preview.length === 0
+                        ? <p className="text-xs text-muted-foreground">{t('chains.rulesNone')}</p>
+                        : (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-medium">{t('chains.rulesMatches', { count: preview.length })}</span>
+                            {preview.slice(0, 8).map(row => (
+                              <code key={row.modelId} className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                {row.modelId}
+                              </code>
+                            ))}
+                            {preview.length > 8 && (
+                              <span className="text-[11px] text-muted-foreground">{t('chains.rulesMore', { count: preview.length - 8 })}</span>
+                            )}
+                          </div>
+                        )
+                    )}
+                    <p className="text-[11px] text-muted-foreground">{t('chains.rulesNote')}</p>
+                    {rulesError && <p className="text-xs text-rose-600 dark:text-rose-400">{rulesError}</p>}
+                    <div className="flex gap-2">
+                      <Button type="submit" size="sm" variant="secondary" className="h-7 px-2 text-xs" disabled={saveRules.isPending}>
+                        {t('common.save')}
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setRulesId(null)}>
+                        {t('common.cancel')}
+                      </Button>
+                    </div>
+                  </form>
+                )}
                 </div>
               )
             })}

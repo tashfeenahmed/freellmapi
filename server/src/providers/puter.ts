@@ -4,6 +4,51 @@ import { BaseProvider, providerHttpError, type CompletionOptions } from './base.
 
 // Wire IDs only. No route is discovered or enabled without the signed catalog.
 const pinned: Record<string,string> = {
+  "gpt-6.2-sol": "infron:openai/gpt-6.2-sol",
+  "kimi-k3.1-pro": "infron:moonshotai/kimi-k3.1-pro",
+  "grok-4.7": "infron:x-ai/grok-4.7",
+  "nvidia-nemotron-3.5-super-vl": "infron:nvidia/nvidia-nemotron-3.5-super-vl",
+  "inkling-2-mini": "infron:thinkingmachines/inkling-2-mini",
+  "nvidia-nemotron-3.5-lightning": "infron:nvidia/nvidia-nemotron-3.5-lightning",
+  "mimo-v2.6-flash": "infron:xiaomi/mimo-v2.6-flash",
+  "longcat-2.0": "infron:meituan/longcat-2.0",
+  "hy4": "infron:tencent/hy4",
+  "gemma-4-31b-it": "infron:google/gemma-4-31b-it",
+  "gemma-4-26b-a4b": "infron:google/gemma-4-26b-a4b",
+  "step-3.7-flash": "infron:stepfun/step-3.7-flash",
+  "mimo-v2.6-pro": "infron:xiaomi/mimo-v2.6-pro",
+  "ternary-bonsai-2-27b": "infron:prism-ml/ternary-bonsai-2-27b",
+  "claude-haiku-5.5": "infron:anthropic/claude-haiku-5.5",
+  "ernie-5.5-flash-preview": "infron:baidu/ernie-5.5-flash-preview",
+  "gpt-5.6-luna": "infron:openai/gpt-5.6-luna",
+  "ripple-65b-preview": "infron:ricursive-ai/ripple-65b-preview",
+  "nemotron-3-super-120b-a12b": "infron:nvidia/nemotron-3-super-120b-a12b",
+  "ling-3.1-flash": "infron:inclusionai/ling-3.1-flash",
+  "gpt-4.1-nano": "infron:openai/gpt-4.1-nano",
+  "hy3": "infron:tencent/hy3",
+  "beam-1.0-501b-a23b": "infron:reflection/beam-1.0-501b-a23b",
+  "lfm3-1.7b": "infron:liquid/lfm3-1.7b",
+  "glm-5.4": "infron:z-ai/glm-5.4",
+  "minimax-m4": "infron:minimax/minimax-m4",
+  "ling-3.2-flash": "infron:inclusionai/ling-3.2-flash",
+  "xing4.1-preview": "infron:xingchen-agi/xing4.1-preview",
+  "daisyrose-27b": "infron:radixark/daisyrose-27b",
+  "qwen3-coder-next": "infron:qwen/qwen3-coder-next",
+  "qwen3-30b-a3b-instruct-2507": "infron:qwen/qwen3-30b-a3b-instruct-2507",
+  "inkling-2-small": "infron:thinkingmachines/inkling-2-small",
+  "hy4-flash": "infron:tencent/hy4-flash",
+  "savant-1.4": "infron:subq/savant-1.4",
+  "muse-ember-1.1": "infron:meta-ai/muse-ember-1.1",
+  "muse-glimmer-30b": "infron:meta-ai/muse-glimmer-30b",
+  "gemini-helium": "openrouter:google/gemini-helium",
+  "intellect-4": "openrouter:prime-intellect/intellect-4",
+  "mistral-5-nano": "openrouter:mistralai/mistral-5-nano",
+  "mistral-5-flash": "openrouter:mistralai/mistral-5-flash",
+  "seed-2-0-lite-260428": "byteplus:byteplus/seed-2-0-lite-260428",
+  "deepseek-v4-flash-ga-260731": "byteplus:byteplus/deepseek-v4-flash-ga-260731",
+  "zai-glm-5-3": "mistralai:mistralai/zai-glm-5-3",
+  "zai-glm-5-3-flash": "mistralai:mistralai/zai-glm-5-3-flash",
+  "deepseek-v4-1-flash-1017": "mistralai:mistralai/deepseek-v4-1-flash-1017",
   "glm-5-3-flash-260828": "byteplus:byteplus/glm-5-3-flash-260828",
   "deepseek-v4-1-flash-261017": "byteplus:byteplus/deepseek-v4-1-flash-261017",
   "deepseek-v4-1-flash-economy-261017": "byteplus:byteplus/deepseek-v4-1-flash-economy-261017",
@@ -51,6 +96,9 @@ const pinned: Record<string,string> = {
   "kimi-k2.6": "moonshotai:moonshotai/kimi-k2.6",
   "gemini-4-hydrogen": "google:google/gemini-4-hydrogen",
   "qwen4-max": "alibaba:qwen/qwen4-max",
+  "qwen3.8-max-0902": "alibaba:qwen/qwen3.8-max-0902",
+  "qwen4-35b-a3b": "infron:qwen/qwen4-35b-a3b",
+  "kimi-k3.1-pro-highspeed": "moonshotai:moonshotai/kimi-k3.1-pro-highspeed",
   "qwen3.8-max": "alibaba:qwen/qwen3.8-max",
   "qwen3.7-max-2026-05-17": "alibaba:qwen/qwen3.7-max-2026-05-17",
   "qwen3.7-max": "alibaba:qwen/qwen3.7-max",
@@ -67,10 +115,11 @@ const pinned: Record<string,string> = {
   "qwen3.5-27b": "alibaba:qwen/qwen3.5-27b",
   "qwen3.5-35b-a3b": "alibaba:qwen/qwen3.5-35b-a3b",
   "gemini-3.8-flash": "google:google/gemini-3.8-flash",
-  "gpt-5.4-nano": "azure:openai/gpt-5.4-nano",
+  "gpt-5.4-nano": "infron:openai/gpt-5.4-nano",
   "qwen3.8-flash": "alibaba:qwen/qwen3.8-flash",
   "glm-5.3-flash": "z-ai:z-ai/glm-5.3-flash",
   "deepseek-v4.1-flash": "alibaba:deepseek/deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-1214": "openrouter:deepseek/deepseek-v4.1-flash-1214",
   "kimi-k3": "moonshotai:moonshotai/kimi-k3",
   "minimax-m3": "minimax:minimax/minimax-m3",
   "mistral-small-2603": "mistralai:mistralai/mistral-small-2603",
@@ -78,19 +127,19 @@ const pinned: Record<string,string> = {
   "gemini-3.5-flash-lite": "google:google/gemini-3.5-flash-lite",
   "qwen3.8-27b": "alibaba:qwen/qwen3.8-27b",
   "glm-5.2": "z-ai:z-ai/glm-5.2",
-  "gpt-5-mini": "azure:openai/gpt-5-mini",
+  "gpt-5-mini": "infron:openai/gpt-5-mini",
   "ministral-8b-2512": "mistralai:mistralai/ministral-8b-2512",
   "gemini-3.6-flash": "google:google/gemini-3.6-flash",
   "qwen3.7-plus": "alibaba:qwen/qwen3.7-plus",
   "deepseek-v4-pro": "deepseek:deepseek/deepseek-v4-pro",
   "qwen3-coder-flash": "alibaba:qwen/qwen3-coder-flash",
-  "gpt-5.4-mini": "azure:openai/gpt-5.4-mini",
+  "gpt-5.4-mini": "infron:openai/gpt-5.4-mini",
   "ministral-3b-2512": "mistralai:mistralai/ministral-3b-2512",
   "qwen3.6-35b-a3b": "alibaba:qwen/qwen3.6-35b-a3b",
   "kimi-k2.7-code": "moonshotai:moonshotai/kimi-k2.7-code",
   "gemini-2.5-flash-lite": "google:google/gemini-2.5-flash-lite",
   "ministral-14b-2512": "mistralai:mistralai/ministral-14b-2512",
-  "gpt-5-nano": "azure:openai/gpt-5-nano",
+  "gpt-5-nano": "infron:openai/gpt-5-nano",
   "qwen3.6-27b": "alibaba:qwen/qwen3.6-27b",
   "mistral-medium-2604": "mistralai:mistralai/mistral-medium-2604",
   "glm-5-turbo": "z-ai:z-ai/glm-5-turbo"
@@ -102,6 +151,7 @@ function usage(raw?: {prompt_tokens?:number; completion_tokens?:number}) {
   const p=count(raw?.prompt_tokens), c=count(raw?.completion_tokens);
   return {prompt_tokens:p,completion_tokens:c,total_tokens:p+c};
 }
+const chatTimeoutMs=(opts?:CompletionOptions)=>opts?.timeoutMs??90000;
 export class PuterProvider extends BaseProvider {
   readonly platform='puter' as const;
   readonly name='Puter';
@@ -117,7 +167,9 @@ export class PuterProvider extends BaseProvider {
     if(opts.tools?.length || opts.tool_choice)throw new Error('Puter tool calls are not supported');
     const r=await this.fetchWithTimeout(origin+'/drivers/call',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
       body:JSON.stringify({interface:'puter-chat-completion',driver:'ai-chat',method:'complete',args:{model:pinned[model],messages,stream,normalize:true,refusalFallback:false,
-        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},opts.timeoutMs??90000,{signal:opts.signal,timeoutBounds:'request'});
+        max_tokens:opts.max_tokens,temperature:opts.temperature,top_p:opts.top_p,stop:opts.stop}})},chatTimeoutMs(opts),
+      // A stream outlives any fixed deadline: its body is bounded by the stall watchdog instead (#2271).
+      {signal:opts.signal,timeoutBounds:stream?'headers':'request'});
     if(!r.ok){await r.body?.cancel();throw providerHttpError(r,'Puter native request returned HTTP '+r.status);}
     return r;
   }
@@ -133,10 +185,11 @@ export class PuterProvider extends BaseProvider {
     const r=await this.call(key,messages,model,opts,true);
     if(!r.body)throw new Error('Missing Puter stream');
     const reader=r.body.getReader(),decoder=new TextDecoder(),id=randomUUID(),created=Math.floor(Date.now()/1000);
+    const read=this.watchedStreamRead(reader,chatTimeoutMs(opts));
     let buf='',finished=false,sawText=false;
     try{
       for(;;){
-        const {done,value}=await reader.read();buf+=decoder.decode(value,{stream:!done});
+        const {done,value}=await read();buf+=decoder.decode(value,{stream:!done});
         const lines=buf.split('\n');buf=done?'':lines.pop()!;
         if(buf.length>2_000_000)throw new Error('Oversized Puter stream frame');
         for(const raw of lines){

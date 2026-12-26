@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
 
 // Claude (Anthropic) model families the mapping editor exposes. Anthropic
@@ -30,7 +31,7 @@ export function AnthropicSection() {
     ? `http://${window.location.hostname}:${__SERVER_PORT__}`
     : window.location.origin
 
-  const { data: mapData } = useQuery<{ map: AnthropicMap }>({
+  const { data: mapData } = useQuery<{ map: AnthropicMap; refuseUnmapped?: boolean }>({
     queryKey: ['anthropic-map'],
     queryFn: () => apiFetch('/api/settings/anthropic-map'),
   })
@@ -40,10 +41,16 @@ export function AnthropicSection() {
   })
 
   const [draft, setDraft] = useState<AnthropicMap | null>(null)
-  useEffect(() => { if (mapData?.map) setDraft(mapData.map) }, [mapData])
+  const savedMap = mapData?.map
+  useEffect(() => { if (savedMap) setDraft(savedMap) }, [savedMap])
 
   const save = useMutation({
     mutationFn: (map: AnthropicMap) => apiFetch('/api/settings/anthropic-map', { method: 'PUT', body: JSON.stringify(map) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['anthropic-map'] }),
+  })
+
+  const refuse = useMutation({
+    mutationFn: (refuseUnmapped: boolean) => apiFetch('/api/settings/anthropic-map', { method: 'PUT', body: JSON.stringify({ refuseUnmapped }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['anthropic-map'] }),
   })
 
@@ -93,6 +100,19 @@ export function AnthropicSection() {
             </Select>
           </div>
         ))}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium">{t('keys.anthropicRefuse')}</p>
+          <p className="text-xs text-muted-foreground">{t('keys.anthropicRefuseHint')}</p>
+        </div>
+        <Switch
+          checked={refuse.isPending ? refuse.variables : mapData?.refuseUnmapped ?? false}
+          disabled={!mapData || refuse.isPending}
+          onCheckedChange={checked => refuse.mutate(checked)}
+          aria-label={t('keys.anthropicRefuse')}
+        />
       </div>
 
       <p className="text-xs text-muted-foreground mt-4 max-w-prose">{t('keys.anthropicNote')}</p>

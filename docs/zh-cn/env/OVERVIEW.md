@@ -20,4 +20,4 @@
 
 - 变量由 [`server/src/env.ts`](../../../server/src/env.ts) 通过 dotenv 加载；`FREEAPI_ENV_PATH` 可为嵌入式场景指定另一处 `.env` 位置。
 - `.env.example` 中被注释掉的行是可选变量；未注释的行自带生效的默认值。
-- 凡是也能在运行时从仪表盘修改的变量，都会注明对应的运行时设置键，且该设置键始终优先于环境变量的取值。
+- 凡是也能在运行时从仪表盘修改的变量，都会注明对应的运行时设置键，且该设置键优先于环境变量的取值。例外：`PROXY_URL`、`PROXY_MODE` 和 `FETCH_RELAY_TOKEN` 优先于仪表盘的值（`server/src/lib/proxy.ts`）。

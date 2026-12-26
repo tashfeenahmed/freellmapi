@@ -22,6 +22,7 @@ import {
 import {
   fallbackRoutingTokens,
   newFallbackState,
+  noProviderKeyError,
   recordUpstreamSuccess,
   runFallbackLoop,
   setExhaustionHeaders,
@@ -50,8 +51,11 @@ import {
 import { sanitizeProviderErrorMessage } from './error-redaction.js';
 import { newClientAbortError, isUpstreamClassificationOutput } from './error-classify.js';
 import { logRequest } from './request-log.js';
+import { startStreamKeepalive, streamKeepaliveMs } from './stream-keepalive.js';
 import { getStickyModel, setStickyModel } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
+import { ToolCallAccumulator, type ToolCallAcc } from './tool-call-accumulator.js';
+import { emptyCompletionError, isReasoningOnlyEmptyCompletion } from './empty-turn.js';
 
 export interface InboundChatRequest {
   model?: string;
@@ -86,12 +90,16 @@ export interface InboundChatResult {
 export interface InboundChatWire {
   sendError(res: Response, status: number, message: string, code?: string): void;
   sendNonStream(res: Response, result: InboundChatResult): void;
-  startStream(res: Response, route: RouteResult): void;
+  startStream(res: Response, route?: RouteResult): void;
+  /** Flush streaming transport headers early with no body bytes (non-SSE and SSE). */
+  flushEarlyHeaders?(res: Response): void;
+  /** Emit a content-free SSE keep-alive frame (SSE formats only; omitted for NDJSON/JSON). */
+  sendKeepalive?(res: Response): void;
   sendTextDelta(res: Response, route: RouteResult, text: string): void;
   sendReasoningDelta?(res: Response, route: RouteResult, text: string): void;
   sendToolCalls?(res: Response, route: RouteResult, calls: ChatToolCall[]): void;
   finishStream(res: Response, result: InboundChatResult): void;
-  sendStreamError?(res: Response, message: string): void;
+  sendStreamError?(res: Response, message: string, status?: number, code?: string): void;
 }
 
 interface ResolvedPin {
@@ -119,8 +127,9 @@ function resolvePin(model: string | undefined, messages: ChatMessage[], sessionI
     const strictChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
     if (strictChain.length === 0) {
       const err = new Error(`Model '${requested}' has no enabled provider with a usable key`) as Error & { status?: number; code?: string };
-      err.status = 503;
-      err.code = 'no_providers_configured';
+      const { status, code } = noProviderKeyError();
+      err.status = status;
+      err.code = code;
       throw err;
     }
     const sticky = getStickyModel(messages, sessionId, requested);
@@ -150,7 +159,13 @@ function sendExhaustion(
   wire: InboundChatWire,
   exhaustion: ExhaustionBody,
   attempts: AttemptRecord[],
+  streamOpened: boolean,
 ): void {
+  if (streamOpened || res.headersSent) {
+    try { wire.sendStreamError?.(res, exhaustion.message, exhaustion.status, exhaustion.code); } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+    return;
+  }
   setFallbackHeaders(res, attempts.length, attempts);
   setExhaustionHeaders(res, exhaustion);
   wire.sendError(res, exhaustion.status, exhaustion.message, exhaustion.code);
@@ -206,12 +221,41 @@ export async function runInboundChat(
   const schemas = toolSchemaMap(input.tools);
   let clientGone = false;
   const clientAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
     }
   });
+
+  // Request-scoped pre-content keep-alive (#1642, #2217): flushes early 200
+  // headers (and emits SSE comments for SSE formats only; non-SSE formats
+  // flush headers once with no body bytes). Stops at the first real commit.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let headersFlushedEarly = false;
+  let bodyOpened = false;
+  if (input.stream && (wire.sendKeepalive || wire.flushEarlyHeaders)) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        if (!headersFlushedEarly && !res.headersSent) {
+          wire.flushEarlyHeaders?.(res);
+          headersFlushedEarly = true;
+        }
+        if (wire.sendKeepalive) {
+          wire.sendKeepalive(res);
+        } else {
+          // Non-SSE formats (Ollama NDJSON, Gemini JSON-array): header flush
+          // once only, zero body bytes.
+          stopKeepalive();
+        }
+      },
+    );
+  }
 
   const options: CompletionOptions = {
     temperature: input.temperature,
@@ -227,6 +271,7 @@ export async function runInboundChat(
     signal: clientAbort.signal,
   };
 
+  try {
   await runFallbackLoop({
     state,
     attemptLog,
@@ -250,6 +295,7 @@ export async function runInboundChat(
         input.responseFormat !== undefined,
         state.skipPlatforms.size ? state.skipPlatforms : undefined,
         outputReserve,
+        undefined, undefined, input.model,
       );
     },
     dispatch: async (route, attempt) => {
@@ -267,11 +313,9 @@ export async function runInboundChat(
         // Reasoning-only is an empty turn to the caller — coding agents stall
         // on a blank reply — so it fails over like an empty completion,
         // mirroring the Anthropic surface's non-streaming check (#1184).
+        // Reasoning-only skips the model for this request (#2519).
         if (!text && toolCalls.length === 0) {
-          throw Object.assign(
-            new Error(`empty completion from ${route.displayName}`),
-            result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-          );
+          throw emptyCompletionError(route.displayName, { reasoning, finishReason: result.choices?.[0]?.finish_reason });
         }
         // #809: a bare "safe"/"unsafe" classification word from a relay is an
         // upstream filter, not the requested model — fail over like an empty
@@ -360,7 +404,11 @@ export async function runInboundChat(
       let finishReason: string | null = null;
       let outputTokens = 0;
       let upstreamUsage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined;
-      const toolAcc = new Map<number, { id?: string; name: string; args: string; thoughtSignature?: string }>();
+      // #2241: ToolCallAccumulator, not `index ?? 0`, so a delta that packs
+      // several complete calls without a valid index stays several calls.
+      const toolCallAcc = new ToolCallAccumulator();
+      const thoughtSignatures = new Map<ToolCallAcc, string>();
+      const rescuedCalls: Array<{ id?: string; name: string; args: string; thoughtSignature?: string }> = [];
       let dialectMode: 'undecided' | 'passthrough' | 'dialect' = 'undecided';
       let heldText = '';
       // Thinking deltas held until something commit-worthy arrives (#1184) —
@@ -372,9 +420,16 @@ export async function runInboundChat(
       const attemptStart = Date.now();
       const commit = () => {
         if (committed) return;
-        res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
-        setFallbackHeaders(res, attempt, attemptLog);
-        wire.startStream(res, route);
+        contentCommitted = true;
+        stopKeepalive();
+        if (!bodyOpened) {
+          if (!headersFlushedEarly && !res.headersSent) {
+            res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
+            setFallbackHeaders(res, attempt, attemptLog);
+          }
+          wire.startStream(res, route);
+          bodyOpened = true;
+        }
         committed = true;
         if (heldReasoning) {
           wire.sendReasoningDelta?.(res, route, heldReasoning);
@@ -436,14 +491,9 @@ export async function runInboundChat(
             }
           }
           for (const call of choice.delta?.tool_calls ?? []) {
-            const index = call.index ?? 0;
-            const acc = toolAcc.get(index) ?? { name: '', args: '' };
-            if (call.id && !acc.id) acc.id = call.id;
-            if (call.function?.name) acc.name += call.function.name;
-            if (call.function?.arguments) acc.args += call.function.arguments;
+            const acc = toolCallAcc.add(call);
             const signature = call.thought_signature ?? call.thoughtSignature;
-            if (typeof signature === 'string' && !acc.thoughtSignature) acc.thoughtSignature = signature;
-            toolAcc.set(index, acc);
+            if (typeof signature === 'string' && signature && !thoughtSignatures.has(acc)) thoughtSignatures.set(acc, signature);
           }
         }
 
@@ -463,12 +513,7 @@ export async function runInboundChat(
               commit();
               wire.sendTextDelta(res, route, rescue.cleanText);
             }
-            rescue.calls.forEach((call, index) => {
-              toolAcc.set(10_000 + index, {
-                name: call.name,
-                args: call.arguments,
-              });
-            });
+            for (const call of rescue.calls) rescuedCalls.push({ name: call.name, args: call.arguments });
           } else {
             commit();
             wire.sendTextDelta(res, route, heldText);
@@ -476,7 +521,10 @@ export async function runInboundChat(
           heldText = '';
         }
 
-        const toolCalls: ChatToolCall[] = [...toolAcc.values()]
+        const toolCalls: ChatToolCall[] = [
+          ...toolCallAcc.entries().map(call => ({ ...call, thoughtSignature: thoughtSignatures.get(call) })),
+          ...rescuedCalls,
+        ]
           .filter(call => call.name)
           .map((call, index) => ({
             id: call.id || `call_${Date.now()}_${index}`,
@@ -510,10 +558,7 @@ export async function runInboundChat(
         // hop is invisible to the client.
         if (!text && toolCalls.length === 0) {
           if (clientGone) return 'committed';
-          throw Object.assign(
-            new Error(`empty completion from ${route.displayName}`),
-            finishReason === 'length' ? { skipBench: true } : {},
-          );
+          throw emptyCompletionError(route.displayName, { reasoning, finishReason });
         }
         // #809: bare "safe"/"unsafe" classification output from a relay is an
         // upstream filter, not the requested model — fail over like an empty
@@ -556,7 +601,9 @@ export async function runInboundChat(
         );
         return 'done';
       } catch (error: any) {
-        if (!committed) throw error;
+        // After a #1642 commit a reasoning-only turn sent thinking, never an
+        // answer: the next model answers on this stream (#2519).
+        if (!committed || isReasoningOnlyEmptyCompletion(error)) throw error;
         wire.sendStreamError?.(res, sanitizeProviderErrorMessage(error.message));
         if (!res.writableEnded) res.end();
         logRequest(
@@ -593,19 +640,40 @@ export async function runInboundChat(
       );
     },
     onFatal: (route, error, attempt) => {
+      const message = `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(error.message)}`;
+      if (headersFlushedEarly || bodyOpened || res.headersSent) {
+        try { wire.sendStreamError?.(res, message, 502, 'upstream_error'); } catch { /* socket gone */ }
+        try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+        return;
+      }
       setFallbackHeaders(res, attempt, attemptLog);
       wire.sendError(
         res,
         502,
-        `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(error.message)}`,
+        message,
         'upstream_error',
       );
     },
     onRoutingExhausted: (_lastError, _routeError, exhaustion, info) => {
-      sendExhaustion(res, wire, exhaustion, info.attempts);
+      sendExhaustion(res, wire, exhaustion, info.attempts, headersFlushedEarly || bodyOpened);
     },
     onExhausted: (exhaustion, info) => {
-      sendExhaustion(res, wire, exhaustion, info.attempts);
+      sendExhaustion(res, wire, exhaustion, info.attempts, headersFlushedEarly || bodyOpened);
     },
   });
+  } catch (err: any) {
+    if (input.stream && (headersFlushedEarly || bodyOpened || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[InboundChat] Unexpected error after streaming headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      try { wire.sendStreamError?.(res, message, 500, 'INTERNAL'); } catch { /* socket gone */ }
+      try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }

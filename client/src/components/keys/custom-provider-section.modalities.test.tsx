@@ -72,6 +72,8 @@ describe('custom search and decision endpoints (#1777)', () => {
     expect(post).toBeDefined()
     expect(JSON.parse(String(post![1]!.body))).toEqual({
       baseUrl: 'http://127.0.0.1:9000/v1', model, apiKey: 'local-secret', modality: type,
+      // A decision endpoint always states its wire format; /decide is the default (#2148).
+      ...(type === 'decision' ? { decisionFormat: 'decide' } : {}),
     })
   })
 

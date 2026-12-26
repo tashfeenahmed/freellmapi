@@ -18,6 +18,7 @@ import {
   runFallbackLoop,
   newFallbackState,
   cooldownForError,
+  cooldownDecisionForError,
   recordRetryableFailure,
   recordUpstreamSuccess,
   resetEmptyCompletionStreaks,
@@ -45,6 +46,7 @@ import {
   newClientAbortError,
 } from '../../lib/error-classify.js';
 import { invalidToolArgumentsError } from '../../lib/tool-validate.js';
+import { emptyCompletionError } from '../../lib/empty-turn.js';
 import { providerHttpError, providerRequestError } from '../../providers/base.js';
 import { getAllPenalties } from '../../services/router.js';
 import type { RouteResult } from '../../services/router.js';
@@ -333,6 +335,28 @@ describe('empty-completion streak lifts the skipBench exemption (#751)', () => {
     expect(cooldownFor(route)).toBeUndefined();
   });
 
+  it('a reasoning-only empty turn (#2519) skips its model for the request and still accrues the streak', () => {
+    const route = fakeRoute();
+    const reasoningOnlyErr = () => emptyCompletionError(route.displayName, { reasoning: 'thinking', finishReason: 'length' });
+    for (let i = 1; i < EMPTY_COMPLETION_STREAK_LIMIT; i++) {
+      const state = newFallbackState();
+      expect(recordRetryableFailure(route, reasoningOnlyErr(), state)).toBe(true);
+      expect(state.skipModels.has(route.modelDbId)).toBe(true);
+      expect(cooldownFor(route)).toBeUndefined();
+    }
+    // Unlike a format violation, the streak limit still lifts the exemption.
+    expect(recordRetryableFailure(route, reasoningOnlyErr(), newFallbackState())).toBe(false);
+    expect(cooldownFor(route)).toBeDefined();
+  });
+
+  it('an empty turn with no reasoning keeps the old scope: key only, model stays open (#2519)', () => {
+    const route = fakeRoute();
+    const state = newFallbackState();
+    recordRetryableFailure(route, emptyCompletionError(route.displayName, { reasoning: '', finishReason: 'length' }), state);
+    expect(state.skipModels.has(route.modelDbId)).toBe(false);
+    expect(state.skipKeys.size).toBeGreaterThan(0);
+  });
+
   it('an over-the-limit empty completion counts toward the breaker', async () => {
     const route = fakeRoute();
     const onExhausted = vi.fn();
@@ -417,7 +441,7 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     expect(body.message).not.toContain('rate-limited');
   });
 
-  it('mixed attempts keep the rate-limit body and carry the trail + attempt count', () => {
+  it('mixed rate-limit and quota attempts keep the rate-limit 429 body with clear advice', () => {
     const attempts: AttemptRecord[] = [
       { platform: 'groq', modelId: 'llama-3.3-70b', keyOrdinal: 1, errorClass: 'rate_limited' },
       { platform: 'cloudflare', modelId: 'qwen', keyOrdinal: 2, errorClass: 'daily_quota_exhausted' },
@@ -425,9 +449,9 @@ describe('exhaustedRetryError attempt trail + auth exhaustion', () => {
     const body = exhaustedRetryError(new Error('429 Too Many Requests'), 20, { attempts });
     expect(body.kind).toBe('rate_limit');
     expect(body.status).toBe(429);
-    expect(body.message).toContain('after 2 attempts');
-    expect(body.message).toContain('groq/llama-3.3-70b key1: rate_limited');
-    expect(body.message).toContain('cloudflare/qwen key2: daily_quota_exhausted');
+    expect(body.code).toBe('rate_limit_exceeded');
+    expect(body.message).toContain('provider free limits');
+    expect(body.message).toContain('Add keys from more providers in Keys.');
   });
 
   it('a timed-out loop says so in the body', () => {
@@ -506,6 +530,55 @@ describe('runFallbackLoop: auth rotation (401 is key-fatal, not request-fatal)',
     const row = getDb().prepare('SELECT expires_at_ms FROM rate_limit_cooldowns WHERE platform = ? AND key_id = ?').get('fake', badRoute.keyId) as { expires_at_ms: number };
     expect(row.expires_at_ms - Date.now()).toBeGreaterThan(AUTH_FAILURE_COOLDOWN_MS - 10_000);
     // A key problem is not a model problem: no model penalty.
+    expect(getAllPenalties().some(p => p.modelDbId === badRoute.modelDbId)).toBe(false);
+  });
+});
+
+describe('a 403 that says the API key is invalid is key-auth, not model-forbidden', () => {
+  // Real relay body (LLMTR, see providers/llmtr.test.ts): a bad key answers 403.
+  const keyInvalid403 = () => Object.assign(new Error('LLMTR API error 403: Invalid API key'), { status: 403 });
+
+  it('classifies key-invalid 403 wordings as key-auth', () => {
+    expect(isKeyAuthError(keyInvalid403())).toBe(true);
+    expect(isKeyAuthError(Object.assign(new Error('API error 403: {"error":{"code":"invalid_api_key"}}'), { status: 403 }))).toBe(true);
+    expect(isKeyAuthError(Object.assign(new Error('API error 403: Incorrect API key provided'), { status: 403 }))).toBe(true);
+    expect(isKeyAuthError(Object.assign(new Error('API error 403: API key not valid. Please pass a valid API key.'), { status: 403 }))).toBe(true);
+    expect(classifyAttemptError(keyInvalid403())).toBe('auth');
+  });
+
+  it('keeps tier, plan, wallet and generic 403s off the key-auth path', () => {
+    for (const msg of [
+      'API error 403: Forbidden',
+      'API error 403: model is not available on the free tier',
+      'API error 403: Your API key does not have access to this model',
+      'API error 403: unauthorized model',
+      'API error 403: The Free plan is temporarily disabled due to abuse.',
+      'API error 403: insufficient user quota',
+      'API error 403: authentication failed for this region',
+    ]) {
+      expect(isKeyAuthError(Object.assign(new Error(msg), { status: 403 })), msg).toBe(false);
+    }
+    expect(classifyAttemptError(Object.assign(new Error('API error 403: model is not available on the free tier'), { status: 403 }))).toBe('forbidden');
+  });
+
+  it('rotates to a sibling key on the SAME model instead of skipping the model', async () => {
+    const badRoute = fakeRoute();
+    const goodRoute = fakeRoute({ modelDbId: badRoute.modelDbId, modelId: badRoute.modelId });
+    const routes = [badRoute, goodRoute];
+    const dispatch = vi.fn()
+      .mockRejectedValueOnce(keyInvalid403())
+      .mockResolvedValueOnce('done');
+    const state = newFallbackState();
+
+    await runFallbackLoop(hooksSkeleton({ state, route: (attempt) => routes[attempt], dispatch }));
+
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(state.skipModels.has(badRoute.modelDbId)).toBe(false);
+    expect(state.skipKeys.has(`fake:${badRoute.modelId}:${badRoute.keyId}`)).toBe(true);
+    expect(mockCheckKeyHealth).toHaveBeenCalledWith(badRoute.keyId);
+    // The 5-minute auth bench, not the day-long tier bench.
+    const row = getDb().prepare('SELECT expires_at_ms FROM rate_limit_cooldowns WHERE platform = ? AND key_id = ?').get('fake', badRoute.keyId) as { expires_at_ms: number };
+    expect(row.expires_at_ms - Date.now()).toBeLessThanOrEqual(AUTH_FAILURE_COOLDOWN_MS);
     expect(getAllPenalties().some(p => p.modelDbId === badRoute.modelDbId)).toBe(false);
   });
 });
@@ -1029,5 +1102,21 @@ describe('retryable quota errors with token counts', () => {
       expect(state.skipModels.has(route.modelDbId)).toBe(false);
     }
     expect(state.skipPlatforms.has('fake')).toBe(false);
+  });
+
+  it('classifies Groq 429 with Used 4030 as rate_limited and skips only the key, not the model', () => {
+    const state = newFallbackState();
+    const route = fakeRoute({ platform: 'groq', modelId: 'openai/gpt-oss-120b', modelDbId: 42, keyId: 7 });
+    const err = Object.assign(
+      new Error('Groq API error 429: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4030, Requested 4000. Please try again in 15s.'),
+      { status: 429 },
+    );
+
+    expect(classifyAttemptError(err)).toBe('rate_limited');
+    expect(cooldownDecisionForError(route, err).source).not.toBe('tier');
+
+    recordRetryableFailure(route, err, state);
+    expect(state.skipModels.has(route.modelDbId)).toBe(false);
+    expect(state.skipKeys.has(`${route.platform}:${route.modelId}:${route.keyId}`)).toBe(true);
   });
 });

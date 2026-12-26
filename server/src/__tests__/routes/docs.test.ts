@@ -12,7 +12,12 @@ async function request(app: Express, method: string, path: string, headers: Reco
   const res = await fetch(url, { method, headers });
   const raw = await res.text();
   server.close();
-  return { status: res.status, contentType: res.headers.get('content-type') || '', raw };
+  return {
+    status: res.status,
+    contentType: res.headers.get('content-type') || '',
+    csp: res.headers.get('content-security-policy') || '',
+    raw,
+  };
 }
 
 describe('OpenAPI docs routes', () => {
@@ -39,10 +44,44 @@ describe('OpenAPI docs routes', () => {
     const { status, contentType, raw } = await request(app, 'GET', '/v1/docs');
     expect(status).toBe(200);
     expect(contentType).toContain('text/html');
-    // Self-hosted: the page fetches the local spec, not a CDN asset.
-    expect(raw).toContain('openapi.json');
-    expect(raw).not.toContain('unpkg.com');
-    expect(raw).not.toContain('cdn.');
+    // Self-hosted: the page's script fetches the local spec, not a CDN asset.
+    const script = await request(app, 'GET', '/v1/docs.js');
+    expect(script.raw).toContain('openapi.json');
+    for (const text of [raw, script.raw]) {
+      expect(text).not.toContain('unpkg.com');
+      expect(text).not.toContain('cdn.');
+    }
+  });
+
+  // The global helmet CSP allows scripts from 'self' plus one hash (the
+  // dashboard's theme bootstrap). An inline <script> in the viewer is blocked
+  // by that policy, which left /v1/docs stuck on "Loading" in a browser
+  // (#2243). The viewer script is served as its own same-origin file instead.
+  it('serves no inline script the page CSP would block (#2243)', async () => {
+    const { csp, raw } = await request(app, 'GET', '/v1/docs');
+    expect(csp).toContain("script-src 'self'");
+    const scriptSrc = csp.split(';').map(d => d.trim()).find(d => d.startsWith('script-src '))!;
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    const scripts = [...raw.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const [, attrs, body] of scripts) {
+      expect(attrs, 'every <script> must load from a same-origin src').toMatch(/\bsrc="[^"/:][^":]*"/);
+      expect(body.trim()).toBe('');
+    }
+    // Inline event handler attributes are blocked by the same directive.
+    expect(raw).not.toMatch(/\son[a-z]+=/i);
+  });
+
+  it('serves the viewer script as JavaScript at GET /v1/docs.js', async () => {
+    const page = await request(app, 'GET', '/v1/docs');
+    const src = page.raw.match(/<script\b[^>]*\bsrc="([^"]+)"/)![1];
+    // Relative, so it resolves next to /v1/docs behind any path prefix.
+    expect(src).toBe('docs.js');
+    const { status, contentType, raw } = await request(app, 'GET', '/v1/docs.js');
+    expect(status).toBe(200);
+    expect(contentType).toContain('javascript');
+    expect(raw).toContain("fetch('openapi.json'");
+    expect(raw).not.toContain('<script');
   });
 
   it('does not require an API key for the docs (they expose no secrets)', async () => {

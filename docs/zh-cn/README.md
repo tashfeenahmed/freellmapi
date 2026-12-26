@@ -19,6 +19,7 @@
 ## 更多
 
 - [在 Android 上用 Termux 安装](install/02-android-termux.md) —— 实验性的本地安装方式，使用 Node 内置的 SQLite 驱动。
+- [Windows 安全警告与下载校验](install/04-windows-warnings.md)：为什么 Windows SmartScreen 或 Defender 可能对未签名的构建发出警告，以及如何核对 SHA-256 哈希。
 - [回退链](fallback/01-named-chains.md) —— 命名回退链的生命周期、空链的权威 `400`、`auto:<name>` 路由，以及目录同步回填。
 - [Docker 部署](../../docker/README.md) —— 容器配置与持久化存储。
 - [桌面应用](../../desktop/README.md) —— 构建和打包 Electron 应用。
@@ -28,7 +29,7 @@
 
 ## docs 目录里的站点资源
 
-- [`index.html`](../index.html) —— 项目落地页。
-- [`install.sh`](../install.sh) —— Unix 下的 Docker 引导脚本。
-- [`install.ps1`](../install.ps1) —— PowerShell 引导脚本。
-- [`success.html`](../success.html) —— 安装成功页。
+- [`index.html`](../index.html) —— 跳转到 freellmapi.co 的页面。
+- [`install.sh`](../install.sh) —— 转发脚本，运行 freellmapi.co/install.sh 上的 Unix 安装程序。
+- [`install.ps1`](../install.ps1) —— 转发脚本，运行 freellmapi.co/install.ps1 上的 PowerShell 安装程序。
+- [`success.html`](../success.html) —— 跳转到 freellmapi.co/success 的页面。

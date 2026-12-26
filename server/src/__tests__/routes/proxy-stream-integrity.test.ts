@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
-import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
+import { initDb, getDb, getUnifiedApiKey, setSetting } from '../../db/index.js';
+import { GRACEFUL_MIDSTREAM_CLOSE_SETTING } from '../../lib/graceful-midstream.js';
 import { getStickyModel, setStickyModel } from '../../routes/proxy.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 
@@ -32,9 +33,11 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
 
 /** Parse an SSE response body into JSON frames (excluding [DONE]). */
 function frames(text: string): any[] {
-  return text.split('\n')
-    .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
-    .map(l => JSON.parse(l.slice(6)));
+  return text.split(/\r?\n/)
+    .filter(l => l.startsWith('data: ') && !l.slice(6).trimStart().startsWith('[DONE]'))
+    .map(l => l.slice(6))
+    .filter(data => data.trim().length > 0)
+    .map(data => JSON.parse(data));
 }
 
 const sse = (...payloads: (object | string)[]) =>
@@ -198,6 +201,110 @@ describe('proxy stream turn-integrity', () => {
     const rows = getDb().prepare("SELECT status, error FROM requests ORDER BY id").all() as any[];
     expect(rows[0].status).toBe('error');
     expect(rows[0].error).toMatch(/stream ended unexpectedly/);
+  });
+
+  it('gracefully closes text-only mid-stream failures when explicitly enabled', async () => {
+    const previous = process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = '1';
+    try {
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer retained.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'graceful close opt-in test' }],
+      });
+      expect(r.status).toBe(200);
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(false);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(true);
+      expect(r.text.trimEnd().endsWith('data: [DONE]')).toBe(true);
+      const rows = getDb().prepare("SELECT status FROM requests ORDER BY id").all() as any[];
+      expect(rows[0].status).toBe('error');
+    } finally {
+      if (previous === undefined) delete process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+      else process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = previous;
+    }
+  });
+
+  it('preserves stream_error by default when graceful close is not enabled', async () => {
+    const previous = process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    delete process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE;
+    try {
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'default-off compatibility test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(true);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(false);
+    } finally {
+      if (previous !== undefined) process.env.FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE = previous;
+    }
+  });
+
+  describe('graceful mid-stream close switch (#2370)', () => {
+    const ENV = 'FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE';
+    let previousEnv: string | undefined;
+    beforeEach(() => { previousEnv = process.env[ENV]; delete process.env[ENV]; });
+    afterEach(() => {
+      if (previousEnv === undefined) delete process.env[ENV]; else process.env[ENV] = previousEnv;
+      getDb().prepare('DELETE FROM settings WHERE key = ?').run(GRACEFUL_MIDSTREAM_CLOSE_SETTING);
+    });
+
+    it('turns on from the stored setting alone (the desktop app has no shell env)', async () => {
+      setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '1');
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer kept.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'graceful close stored setting test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error)).toBe(false);
+      expect(fs.some(f => f.choices?.[0]?.delta?.content?.includes('Partial answer kept.'))).toBe(true);
+      expect(fs.at(-1)?.choices?.[0]?.finish_reason).toBe('length');
+      expect(r.text.trimEnd().endsWith('data: [DONE]')).toBe(true);
+      const rows = getDb().prepare("SELECT status, error FROM requests ORDER BY id").all() as any[];
+      expect(rows).toHaveLength(1);
+      expect(rows[0].status).toBe('error');
+      expect(rows[0].error).toMatch(/stream ended unexpectedly/);
+    });
+
+    it('a stored "off" wins over the env var', async () => {
+      process.env[ENV] = '1';
+      setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '0');
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial answer.')) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'graceful close stored off test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(true);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(false);
+    });
+
+    it('also closes gracefully on an in-band provider error frame after text', async () => {
+      setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '1');
+      mockUpstream([{ body: sse(roleChunk, textChunk('Partial before the error.'), { error: { message: 'upstream timed out', type: 'server_error' } }, '[DONE]') }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, messages: [{ role: 'user', content: 'graceful close in-band test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error)).toBe(false);
+      expect(fs.at(-1)?.choices?.[0]?.finish_reason).toBe('length');
+      expect(r.text.match(/data: \[DONE\]/g)).toHaveLength(1);
+      const rows = getDb().prepare("SELECT status, error FROM requests ORDER BY id").all() as any[];
+      expect(rows[0].status).toBe('error');
+      expect(rows[0].error).toMatch(/in-band error frame/);
+    });
+
+    it('keeps stream_error when the stream dies inside a tool call', async () => {
+      setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '1');
+      const partialCall = { id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: 'Read', arguments: '{"file_pa' } }] }, finish_reason: null }] };
+      mockUpstream([{ body: sse(roleChunk, textChunk('Reading the file now.'), partialCall) }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, tools: TOOLS, messages: [{ role: 'user', content: 'graceful close tool call test' }],
+      });
+      const fs = frames(r.text);
+      expect(fs.some(f => f.error?.type === 'stream_error')).toBe(true);
+      expect(fs.some(f => f.choices?.[0]?.finish_reason === 'length')).toBe(false);
+      expect(fs.some(f => f.choices?.[0]?.delta?.tool_calls)).toBe(false);
+    });
   });
 
   it('surfaces an honest error frame when truncation happens after payload reached the client', async () => {
@@ -496,6 +603,101 @@ describe('proxy stream turn-integrity', () => {
     // ttfb must be the reasoning-head moment (well before the text token that
     // triggers header flush), not the flush time ≈ latency.
     expect(rows[0].ttfb_ms).toBeLessThan(rows[0].latency_ms - 250);
+  });
+
+  // #2149: streamed tool_call delta assembly, end to end through the real
+  // /v1/chat/completions stream path (lib/tool-call-accumulator.ts).
+  describe('streamed tool_call assembly (#2149)', () => {
+    const TWO_TOOLS = [
+      ...TOOLS,
+      { type: 'function', function: { name: 'Write', description: 'write a file', parameters: { type: 'object', properties: { file_path: { type: 'string' }, content: { type: 'string' } }, required: ['file_path'] } } },
+    ];
+    const tcChunk = (...entries: object[]) => ({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { tool_calls: entries }, finish_reason: null }] });
+    // Second upstream answer: only reached if the first turn is (wrongly)
+    // judged empty and failed over.
+    const FAILOVER_BODY = sse(roleChunk, textChunk('FAILED OVER to the next model.'), finishChunk('stop'), '[DONE]');
+
+    /** Every tool_call entry the client received, across all frames. */
+    function clientToolCalls(text: string): any[] {
+      return frames(text).flatMap(f => f.choices?.[0]?.delta?.tool_calls ?? []);
+    }
+
+    async function runToolTurn(upstreamBody: string, prompt: string) {
+      const up = mockUpstream([{ body: upstreamBody }, { body: FAILOVER_BODY }]);
+      const r = await request(app, '/v1/chat/completions', {
+        stream: true, tools: TWO_TOOLS, messages: [{ role: 'user', content: prompt }],
+      });
+      expect(r.status).toBe(200);
+      return { r, up, fs: frames(r.text), calls: clientToolCalls(r.text) };
+    }
+
+    function expectNoFailover(r: { text: string; headers: Headers }, up: { calls: () => number }) {
+      expect(r.text).not.toContain('FAILED OVER');
+      expect(up.calls()).toBe(1);
+      expect(r.headers.get('x-fallback-attempts')).toBeNull();
+      const rows = getDb().prepare('SELECT status, error FROM requests ORDER BY id').all() as any[];
+      expect(rows.map(x => x.status)).toEqual(['success']);
+    }
+
+    it('splits two complete tool_calls packed into ONE delta frame, the second without index (Glm shape)', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk(
+          { id: 'call_glm_a', index: 0, type: 'function', function: { name: 'Read', arguments: '{"file_path":"/tmp/a"}' } },
+          { id: 'call_glm_b', type: 'function', function: { name: 'Write', arguments: '{"file_path":"/tmp/b","content":"x"}' } },
+        ),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'packed tool_calls in one delta test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_glm_a', 'call_glm_b']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/a' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/b', content: 'x' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
+
+    it('still assembles normal OpenAI-style fragments for two parallel calls (index 0 and 1)', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk({ index: 0, id: 'call_p0', type: 'function', function: { name: 'Read', arguments: '' } }),
+        tcChunk({ index: 0, function: { arguments: '{"file_pa' } }),
+        tcChunk({ index: 0, function: { arguments: 'th":"/tmp/p0"}' } }),
+        tcChunk({ index: 1, id: 'call_p1', type: 'function', function: { name: 'Write', arguments: '' } }),
+        tcChunk({ index: 1, function: { arguments: '{"file_path":' } }),
+        tcChunk({ index: 1, function: { arguments: '"/tmp/p1"}' } }),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'openai-style parallel fragments test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_p0', 'call_p1']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/p0' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/p1' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
+
+    it('keeps two complete calls in separate frames that both claim index 0 apart', async () => {
+      const { r, up, fs, calls } = await runToolTurn(sse(
+        roleChunk,
+        tcChunk({ index: 0, id: 'call_z1', type: 'function', function: { name: 'Read', arguments: '{"file_path":"/tmp/z1"}' } }),
+        tcChunk({ index: 0, id: 'call_z2', type: 'function', function: { name: 'Write', arguments: '{"file_path":"/tmp/z2"}' } }),
+        finishChunk('tool_calls'),
+        '[DONE]',
+      ), 'two calls both index 0 test');
+
+      expectNoFailover(r, up);
+      expect(calls).toHaveLength(2);
+      expect(calls.map(c => c.id)).toEqual(['call_z1', 'call_z2']);
+      expect(calls.map(c => c.function.name)).toEqual(['Read', 'Write']);
+      expect(JSON.parse(calls[0].function.arguments)).toEqual({ file_path: '/tmp/z1' });
+      expect(JSON.parse(calls[1].function.arguments)).toEqual({ file_path: '/tmp/z2' });
+      expect(fs.map(f => f.choices?.[0]?.finish_reason).filter(Boolean)).toEqual(['tool_calls']);
+    });
   });
 });
 

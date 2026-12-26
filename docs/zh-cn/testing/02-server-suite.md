@@ -13,8 +13,8 @@
 | `providers/` | 按适配器的测试：google（参数/鉴权头/schema）、openai-compat、cohere、cloudflare、zhipu、aihorde、modelscope、pollinations、cn-providers 批量测试，外加横切行为——abort 信号、推理超时、流式首字节、声明式重试解析（#798）、max-token 上限。 |
 | `routes/` | HTTP 面测试：代理/重试/回退、anthropic messages 垫片、gemini `/v1beta`、ollama 模拟、url-tokens、auth、分析、自定义提供方/端点、压缩/CSP 安全头。 |
 | `services/` | 路由器/评分/fusion、健康检查（调度、节奏、错误/日志/传输）、冷却探测、目录同步（调度器/来源）、密钥并发、限额学习、降级、嵌入/媒体/转写。 |
-| `integration/` | `full-flow.test.ts` ——穿过组装完成的应用的请求生命周期。 |
-| `helpers/` | 共享测试工具（`auth.ts`、`acl.ts`）。 |
+| `integration/` | `full-flow.test.ts` ——穿过组装完成的应用的请求生命周期；`bare-v1-post.test.ts`。 |
+| `helpers/` | 共享测试工具（`auth.ts`、`acl.ts`、`chain.ts`、`decision-models.ts`、`dns.ts`、`search-engines.ts`）。 |
 | `fixtures/` | 黄金文件（如 `compression-golden.json`）。 |
 
 ## 串行 fork 执行
@@ -24,7 +24,7 @@
 - **`--pool=forks`** 把每个测试文件隔离在全新进程里。套件操纵真实状态——better-sqlite3 数据库、`process.env`、模块级缓存（冷却映射、健康调度器）——这些绝不能在文件之间泄漏。
 - **`--fileParallelism=false`** 让文件串行执行，共享资源（端口、临时数据目录）就不会在并发执行的文件之间相撞。
 
-代价是挂钟时间；回报是约 2300 个测试的套件是确定性的。client 工作区不需要这些：它的[独立 vitest 配置](../../../client/vitest.config.ts)主要是为了避免加载 React/Tailwind 的 vite 插件，其测试就是默认 node 环境里的普通 TypeScript。
+代价是挂钟时间；回报是4,800 多个测试的套件是确定性的。client 工作区不需要这些：它的[独立 vitest 配置](../../../client/vitest.config.ts)主要是为了避免加载 React/Tailwind 的 vite 插件，其测试就是默认 node 环境里的普通 TypeScript。
 
 ## 纯库导入守卫（#858）
 

@@ -87,7 +87,8 @@ function addSentinelKey(db: Db, platform: string): void {
 export function applyKeylessDefaults(catalog: CatalogRows, db: Db = getDb()): string[] {
   if ((getSetting(SETTING_STATE) as State | undefined) !== 'pending') return [];
   const existing = platformsWithKeys(db);
-  const toAdd = keylessPlatformsInCatalog(catalog).filter(p => !existing.has(p));
+  // Uploading audio to STT.ai without a key is an explicit Keys-page choice.
+  const toAdd = keylessPlatformsInCatalog(catalog).filter(p => p !== 'sttai' && !existing.has(p));
   db.transaction(() => {
     for (const platform of toAdd) addSentinelKey(db, platform);
     setSetting(SETTING_STATE, 'done');

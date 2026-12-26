@@ -9,6 +9,8 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
 import { monthlyBudgetScore } from '../lib/budget.js';
+import { applyKeywordRule, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, normalizeKeywords, parseKeywords } from '../services/profile-models.js';
+import { copyProfileTiers, getProfileTierMembership, getProfileTiers, saveProfileTiers } from '../services/routing-tiers.js';
 
 export const profilesRouter = Router();
 
@@ -43,6 +45,14 @@ const createSchema = z.object({
   empty: z.boolean().default(false),
 });
 
+const keywordsSchema = z.string()
+  .max(MAX_KEYWORDS * (MAX_KEYWORD_LENGTH + 2), 'Keyword list is too long')
+  .nullable()
+  .optional()
+  .refine(value => parseKeywords(value).length <= MAX_KEYWORDS, `Use at most ${MAX_KEYWORDS} keywords`)
+  .refine(value => parseKeywords(value).every(word => word.length <= MAX_KEYWORD_LENGTH),
+    `A keyword can be at most ${MAX_KEYWORD_LENGTH} characters`);
+
 const updateSchema = z.object({
   name: profileNameSchema.optional(),
   emoji: z.string().max(4).optional(),
@@ -55,6 +65,9 @@ const updateSchema = z.object({
   // Per-chain routing preset (#1696). NULL/omitted inherits the global
   // routing_strategy, so untouched chains behave exactly as before.
   routing_strategy: z.enum(['priority', 'balanced', 'smartest', 'fastest', 'reliable']).nullable().optional(),
+  // Keyword rules (#1868): comma-separated words, NULL or '' clears the rule.
+  include_keywords: keywordsSchema,
+  exclude_keywords: keywordsSchema,
 });
 
 function getId(req: Request): number {
@@ -69,7 +82,7 @@ function getId(req: Request): number {
 profilesRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
   const profiles = db.prepare(`
-    SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at
+    SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at
     FROM profiles
     ORDER BY (CASE WHEN type = 'default' THEN 1 ELSE 0 END) DESC, is_favorite DESC, sort_order ASC, id ASC
   `).all();
@@ -182,25 +195,26 @@ profilesRouter.post('/', (req: Request, res: Response) => {
       : null;
     if (source) {
       db.prepare(`
-        INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-        SELECT ?, model_db_id, priority, enabled
+        INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+        SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
         FROM profile_models
         WHERE profile_id = ?
         ORDER BY priority ASC
       `).run(profileId, sourceProfileId);
+      copyProfileTiers(db, sourceProfileId!, profileId);
     } else {
       copyFromDefault(db, profileId);
     }
   }
 
-  const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.status(201).json(created);
 });
 
 function copyFromDefault(db: any, profileId: number) {
   db.prepare(`
-    INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-    SELECT ?, model_db_id, priority, enabled
+    INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+    SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
     FROM fallback_config
     ORDER BY priority ASC
   `).run(profileId);
@@ -233,6 +247,14 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
     return;
   }
 
+  // A built-in chain follows the whole catalog; a rule there would quietly
+  // narrow what every new model joins (#1868).
+  if (isProtected && (normalizeKeywords(parsed.data.include_keywords) !== null
+    || normalizeKeywords(parsed.data.exclude_keywords) !== null)) {
+    res.status(403).json({ error: { message: 'Built-in chains cannot have keyword rules' } });
+    return;
+  }
+
   // Check for case-insensitive duplicate profile names when editing name
   if (parsed.data.name !== undefined) {
     const duplicate = db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?) AND id != ?').get(parsed.data.name, profileId) as any;
@@ -253,6 +275,9 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
       if (key === 'is_favorite' || key === 'auto_include_new_models') {
         updates.push(`${key} = ?`);
         values.push(value ? 1 : 0);
+      } else if (key === 'include_keywords' || key === 'exclude_keywords') {
+        updates.push(`${key} = ?`);
+        values.push(normalizeKeywords(value as string | null));
       } else {
         updates.push(`${key} = ?`);
         values.push(value);
@@ -265,12 +290,18 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
     db.prepare(`UPDATE profiles SET ${updates.join(', ')} WHERE id = ?`).run(...values);
   }
 
+  // A saved rule applies to the catalog as it is now, not only to models a
+  // later sync brings (#1868).
+  if (parsed.data.include_keywords !== undefined || parsed.data.exclude_keywords !== undefined) {
+    applyKeywordRule(db, profileId);
+  }
+
   // If auto_sort was updated to a preset, automatically physically sort the models in DB
   if (parsed.data.auto_sort) {
     sortProfileModels(db, profileId, parsed.data.auto_sort);
   }
 
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 
@@ -297,10 +328,18 @@ profilesRouter.put('/:id/reorder', (req: Request, res: Response) => {
   }
 
   const transaction = db.transaction(() => {
+    // A row a retirement switched off keeps that mark while it stays off, so
+    // lifting the retirement can still switch it back on (#2240).
+    const marked = new Set((db.prepare(
+      'SELECT model_db_id FROM profile_models WHERE profile_id = ? AND disabled_by_retirement = 1',
+    ).all(profileId) as { model_db_id: number }[]).map(r => r.model_db_id));
+    // Tier membership lives on the row too, so carry it over the rewrite (#2557).
+    const tierOf = getProfileTierMembership(db, profileId);
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
-    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, ?)');
+    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement, tier_id) VALUES (?, ?, ?, ?, ?, ?)');
     for (const entry of parsed.data) {
-      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0);
+      const keepMark = !entry.enabled && marked.has(entry.modelDbId) ? 1 : 0;
+      insert.run(profileId, entry.modelDbId, entry.priority, entry.enabled ? 1 : 0, keepMark, tierOf.get(entry.modelDbId) ?? null);
     }
   });
   transaction();
@@ -332,19 +371,68 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
     // Reset layout_config and auto_sort
     db.prepare('UPDATE profiles SET layout_config = ?, auto_sort = NULL WHERE id = ?').run(baselineLayout, profileId);
     
+    // The baseline has no tiers.
+    db.prepare('DELETE FROM routing_tiers WHERE profile_id = ?').run(profileId);
+
     // Copy models priority/enabled from fallback_config
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
     db.prepare(`
-      INSERT INTO profile_models (profile_id, model_db_id, priority, enabled)
-      SELECT ?, model_db_id, priority, enabled
+      INSERT INTO profile_models (profile_id, model_db_id, priority, enabled, disabled_by_retirement)
+      SELECT ?, model_db_id, priority, enabled, disabled_by_retirement
       FROM fallback_config
       ORDER BY priority ASC
     `).run(profileId);
   });
   transaction();
 
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, include_keywords, exclude_keywords, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
+});
+
+// GET /api/profiles/:id/routing-tiers — list tiers
+profilesRouter.get('/:id/routing-tiers', (req: Request, res: Response) => {
+  const db = getDb();
+  const profileId = getId(req);
+  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  if (!profile) { res.status(404).json({ error: { message: 'Profile not found' } }); return; }
+  res.json(getProfileTiers(db, profileId));
+});
+
+// PUT /api/profiles/:id/routing-tiers — replace tiers + membership
+profilesRouter.put('/:id/routing-tiers', (req: Request, res: Response) => {
+  const db = getDb();
+  const profileId = getId(req);
+  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  if (!profile) { res.status(404).json({ error: { message: 'Profile not found' } }); return; }
+  const parsed = z.array(z.object({
+    name: z.string().trim().min(1, 'Tier name cannot be empty'),
+    rank: z.number().int().min(0),
+    modelDbIds: z.array(z.number().int()).optional().default([]),
+  }).strict()).safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } }); return; }
+  if (new Set(parsed.data.map(t => t.rank)).size !== parsed.data.length) {
+    res.status(400).json({ error: { message: 'Tier ranks must be unique within a profile' } });
+    return;
+  }
+  const allModelIds = parsed.data.flatMap(t => t.modelDbIds);
+  if (new Set(allModelIds).size !== allModelIds.length) {
+    res.status(400).json({ error: { message: 'A model may only belong to one tier' } });
+    return;
+  }
+  const chainIds = new Set(
+    (db.prepare('SELECT model_db_id FROM profile_models WHERE profile_id = ?').all(profileId) as Array<{ model_db_id: number }>)
+      .map(r => r.model_db_id),
+  );
+  if (allModelIds.some(id => !chainIds.has(id))) {
+    res.status(400).json({ error: { message: 'Unknown model id for this profile' } });
+    return;
+  }
+  const tiers = saveProfileTiers(db, profileId, parsed.data.map(t => ({
+    name: t.name,
+    rank: t.rank,
+    modelDbIds: t.modelDbIds,
+  })));
+  res.json(tiers);
 });
 
 // DELETE /api/profiles/:id — delete a profile
@@ -389,13 +477,27 @@ const SORT_PRESETS: Record<string, string> = {
   speed: 'm.speed_rank ASC',
 };
 
+// A sort reorders the models the chain already holds, and nothing else
+// (#2240). It used to rebuild the chain from the whole catalog with every new
+// row switched on, which turned a hand-built chain of three models (#895) into
+// the full catalog. A chain that follows the catalog (auto_include_new_models)
+// already holds every model through the catalog-sync backfill, so sorting its
+// own rows still sorts the whole catalog. Rows are updated in place, so each
+// keeps its enabled flag and its retirement mark.
 function sortProfileModels(db: any, profileId: number, preset: string) {
   let models: { id: number }[] = [];
 
   if (preset === 'budget') {
-    const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
-    allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
-    models = allModels.map(m => ({ id: m.id }));
+    const rows = db.prepare(`
+      SELECT m.id, m.monthly_token_budget, m.tpd_limit
+      FROM profile_models pm
+      JOIN models m ON m.id = pm.model_db_id
+      WHERE pm.profile_id = ?
+      ORDER BY pm.priority ASC
+    `).all(profileId) as any[];
+    // Array#sort is stable, so equal budgets keep the chain's current order.
+    rows.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
+    models = rows.map(m => ({ id: m.id }));
   } else {
     // `Object.hasOwn`, not a bare index: a plain read answers for inherited
     // members too, so `constructor`/`toString` used to slip past this guard
@@ -404,25 +506,19 @@ function sortProfileModels(db: any, profileId: number, preset: string) {
     if (!orderBy) {
       throw new Error(`Unknown preset: ${preset}. Use: intelligence, speed, budget`);
     }
-    models = db.prepare(`SELECT m.id FROM models m ORDER BY ${orderBy}`).all() as { id: number }[];
+    models = db.prepare(`
+      SELECT m.id
+      FROM profile_models pm
+      JOIN models m ON m.id = pm.model_db_id
+      WHERE pm.profile_id = ?
+      ORDER BY ${orderBy}, pm.priority ASC
+    `).all(profileId) as { id: number }[];
   }
 
-  // Preserve existing enabled flags so sorting doesn't reset disabled models
-  const existing = db.prepare(`
-    SELECT model_db_id, enabled FROM profile_models WHERE profile_id = ?
-  `).all(profileId) as { model_db_id: number; enabled: number }[];
-  const enabledMap = new Map(existing.map(e => [e.model_db_id, e.enabled]));
-
-  const transaction = db.transaction(() => {
-    db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
-    const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, ?)');
-    for (let i = 0; i < models.length; i++) {
-      // Use existing enabled state if available, default to 1 for newly added models
-      const enabled = enabledMap.has(models[i].id) ? enabledMap.get(models[i].id) : 1;
-      insert.run(profileId, models[i].id, i + 1, enabled);
-    }
-  });
-  transaction();
+  const update = db.prepare('UPDATE profile_models SET priority = ? WHERE profile_id = ? AND model_db_id = ?');
+  db.transaction(() => {
+    for (let i = 0; i < models.length; i++) update.run(i + 1, profileId, models[i].id);
+  })();
 }
 
 profilesRouter.post('/:id/sort/:preset', (req: Request, res: Response) => {

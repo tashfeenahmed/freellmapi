@@ -14,12 +14,15 @@ vi.mock('../../db/index.js', () => ({
 import {
   getRequestMaxTokensBudget,
   getMaxConsecutiveUpstreamFails,
+  getFallbackMaxAttempts,
   applyTokenBudget,
   tokenBudgetMessage,
   newBreaker,
   recordBreakerFailure,
   REQUEST_MAX_TOKENS_BUDGET_SETTING,
   MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_SETTING,
+  DEFAULT_FALLBACK_MAX_ATTEMPTS,
   TOKEN_BUDGET_OUTPUT_CAP,
 } from '../../lib/guardrails.js';
 
@@ -30,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.REQUEST_MAX_TOKENS_BUDGET;
   delete process.env.MAX_CONSECUTIVE_UPSTREAM_FAILS;
+  delete process.env.FALLBACK_MAX_ATTEMPTS;
 });
 
 describe('guardrail setting getters (setting → env → 0)', () => {
@@ -71,6 +75,40 @@ describe('guardrail setting getters (setting → env → 0)', () => {
     settingStore.set(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, 'lots');
     process.env.MAX_CONSECUTIVE_UPSTREAM_FAILS = '7';
     expect(getMaxConsecutiveUpstreamFails()).toBe(7);
+  });
+});
+
+describe('fallback hop cap getter (#2494, setting → env → 20)', () => {
+  it('defaults to 20 when nothing is configured', () => {
+    expect(DEFAULT_FALLBACK_MAX_ATTEMPTS).toBe(20);
+    expect(getFallbackMaxAttempts()).toBe(20);
+  });
+
+  it('reads the settings-table value, which wins over the env var', () => {
+    process.env.FALLBACK_MAX_ATTEMPTS = '30';
+    expect(getFallbackMaxAttempts()).toBe(30);
+    settingStore.set(FALLBACK_MAX_ATTEMPTS_SETTING, '5');
+    expect(getFallbackMaxAttempts()).toBe(5);
+  });
+
+  it('accepts the bounds 1 and 100', () => {
+    settingStore.set(FALLBACK_MAX_ATTEMPTS_SETTING, '1');
+    expect(getFallbackMaxAttempts()).toBe(1);
+    settingStore.set(FALLBACK_MAX_ATTEMPTS_SETTING, '100');
+    expect(getFallbackMaxAttempts()).toBe(100);
+  });
+
+  it('treats 0, out-of-range, fractional, and garbage values as unset', () => {
+    for (const bad of ['0', '-1', '101', '1000', '2.5', 'abc', '']) {
+      settingStore.set(FALLBACK_MAX_ATTEMPTS_SETTING, bad);
+      expect(getFallbackMaxAttempts()).toBe(20);
+    }
+  });
+
+  it('a garbage setting falls through to a valid env var', () => {
+    settingStore.set(FALLBACK_MAX_ATTEMPTS_SETTING, 'lots');
+    process.env.FALLBACK_MAX_ATTEMPTS = '7';
+    expect(getFallbackMaxAttempts()).toBe(7);
   });
 });
 

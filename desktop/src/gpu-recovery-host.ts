@@ -22,6 +22,14 @@ function persistStep(step: GpuRecoveryStep): void {
   saveConfig({ ...loadConfig(), gpuRecovery: { version: app.getVersion(), step } });
 }
 
+/** The user asked for it because the dashboard shows no picture (#2567). */
+export function restartWithoutGpu(): void {
+  console.log('[gpu] the user chose to restart without hardware acceleration');
+  persistStep('no-gpu');
+  app.relaunch();
+  app.exit(0);
+}
+
 /** Call once, before app 'ready'. A no-op on macOS and Linux. */
 export function installGpuRecovery(): void {
   if (process.platform !== 'win32') return;

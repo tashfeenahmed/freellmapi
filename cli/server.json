@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tashfeenahmed/freellmapi",
+  "title": "FreeLLMAPI",
+  "description": "Set up FreeLLMAPI and use free LLM models from many providers through one self-hosted router.",
+  "version": "0.10.0",
+  "repository": {
+    "url": "https://github.com/tashfeenahmed/freellmapi",
+    "source": "github",
+    "subfolder": "cli"
+  },
+  "websiteUrl": "https://freellmapi.co/mcp",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "freellmapi",
+      "version": "0.10.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "FREELLMAPI_URL",
+          "description": "Address of the router. Only needed when it is not on this computer or uses another port.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FREELLMAPI_API_KEY",
+          "description": "Unified API key. Not needed on the same computer: the setup asks for approval in the browser.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

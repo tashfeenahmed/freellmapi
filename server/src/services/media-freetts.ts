@@ -28,7 +28,7 @@ async function boundedBody(response: Response, maximum: number): Promise<Buffer>
 
 /** Validate complete consecutive Layer III frames, not just an ID3 tag or MIME
  * header. No external codec executable is required in desktop or Docker. */
-function isMp3(audio: Buffer): boolean {
+export function isMp3(audio: Buffer): boolean {
   let offset = 0;
   if (audio.toString('ascii', 0, 3) === 'ID3') {
     if (audio.length < 10 || ![2, 3, 4].includes(audio[3]) || audio.subarray(6, 10).some(byte => byte > 127)) return false;

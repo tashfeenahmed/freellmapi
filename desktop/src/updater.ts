@@ -179,7 +179,10 @@ export function initUpdater(options: UpdaterHooks): void {
     try {
       backup();
     } catch (err) {
-      console.warn('[updater] backup before the quit-time install failed:', err);
+      // Same rule as installUpdate(). electron-updater re-reads this flag in its
+      // 'quit' handler (Windows and Linux; Squirrel.Mac already has the update).
+      autoUpdater.autoInstallOnAppQuit = false;
+      console.warn('[updater] backup before the quit-time install failed; quit-time install turned off:', err);
     }
   });
 
@@ -203,7 +206,15 @@ export function checkForUpdates(): Promise<UpdateState> {
   // an unreachable feed used to leave this pending forever (#1666).
   inFlight ??= withCheckTimeout(useAppProxy(), 'applying the update proxy')
     .then(() => withCheckTimeout(autoUpdater.checkForUpdates(), 'checking for updates'))
-    .then(() => state)
+    .then(() => {
+      // Every surface shows 'idle' and 'checking' as a spinner, so a settled
+      // check must not leave the state there (#2168). electron-updater resolves
+      // with null and no event at all when it counts itself inactive.
+      if (state.phase === 'idle' || state.phase === 'checking') {
+        setState({ phase: 'error', during: 'check', message: 'The update check ended without an answer' });
+      }
+      return state;
+    })
     .catch((err) => {
       setState({ phase: 'error', during: 'check', message: message(err) });
       return state;
@@ -242,7 +253,9 @@ export async function installUpdate(): Promise<UpdateState> {
   try {
     backup();
   } catch (err) {
-    // A failed backup must not install over data it could not save.
+    // A failed backup must not install over data it could not save, now or on
+    // the next quit (before-quit skips the backup once the phase is 'error').
+    autoUpdater.autoInstallOnAppQuit = false;
     setState({ phase: 'error', during: 'install', message: `Backup before update failed: ${message(err)}` });
     return state;
   }

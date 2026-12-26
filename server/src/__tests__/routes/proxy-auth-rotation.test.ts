@@ -235,14 +235,15 @@ describe('exhaustion error quality: attempt trail + reset hint + header (item 2)
 
     expect(status).toBe(429);
     expect(body.error.type).toBe('rate_limit_error');
-    // Previously: terse "All models rate-limited after N attempts. Last error: X".
-    expect(body.error.message).toContain('after 2 attempts');
-    expect(body.error.message).toContain('Attempt trail:');
-    expect(body.error.message).toContain(`groq/${s.modelId} key1: rate_limited`);
-    expect(body.error.message).toContain(`groq/${s.modelId} key2: rate_limited`);
-    // The cooldowns just recorded make a soonest-reset hint available.
-    expect(body.error.message).toContain('Soonest cooldown reset');
-    // X-Fallback-Attempts now stamps ERROR responses too (was success-only).
+    expect(body.error.code).toBe('rate_limit_exceeded');
+    expect(body.error.pausedKeyCount).toBe(2);
+    expect(body.error.retryAtMs).toBeGreaterThan(Date.now());
+    expect(body.error.message).toContain('2 keys are paused by provider free limits');
+    expect(body.error.message).toMatch(/comes? back in about/);
+    expect(body.error.message).toContain('Add keys from more providers in Keys.');
+    // Attempt trail and count remain available in response headers for operators.
     expect(headers.get('x-fallback-attempts')).toBe('2');
+    expect(headers.get('x-fallback-trail')).toContain(`groq/${s.modelId} key1=rate_limited`);
+    expect(headers.get('x-fallback-trail')).toContain(`groq/${s.modelId} key2=rate_limited`);
   });
 });

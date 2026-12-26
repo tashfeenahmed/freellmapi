@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow } from 'electron';
 import { platformChrome } from './window-chrome.js';
+import { watchDashboardHealth } from './dashboard-health-host.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,7 +41,11 @@ export function openDashboard(port: number, token: string): void {
     },
   });
 
-  dashboardWindow.loadURL(`http://127.0.0.1:${port}`);
+  // Before loadURL, so the first load is watched too (#2477).
+  watchDashboardHealth(dashboardWindow);
+  dashboardWindow.loadURL(`http://127.0.0.1:${port}`).catch(() => {
+    // did-fail-load already logs the failure and recovers.
+  });
   dashboardWindow.on('closed', () => {
     dashboardWindow = null;
   });

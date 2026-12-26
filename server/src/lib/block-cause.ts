@@ -8,7 +8,7 @@ export interface BlockCauseResult {
   detail?: BaseBlockCause;
 }
 
-const CONFIG_LINE = /no provider registered|no enabled\+healthy key|no usable key|decrypt-error|no-resolved-provider|custom-key-mismatch/;
+const CONFIG_LINE = /no provider registered|no enabled\+healthy key|no usable key|decrypt-error|no-resolved-provider/;
 const REASON_LINE = /^(.+?):\s*\d+\s+key\(s\)\s—\s+(.*)$/;
 const REASON = /^([^:]+):\d+$/;
 
@@ -19,7 +19,7 @@ const KEY_QUOTA_REASONS: ReadonlySet<string> = new Set([
   'rpm/rpd-limit', 'tpm/tpd-limit', 'monthly-budget-cap', 'key-concurrency',
 ]);
 const IGNORED_REASONS: ReadonlySet<string> = new Set([
-  'already-failed-this-request', 'decrypt-error', 'custom-key-mismatch', 'no-resolved-provider', 'no usable key',
+  'already-failed-this-request', 'decrypt-error', 'no-resolved-provider', 'no usable key',
 ]);
 
 type Family = BaseBlockCause | 'other';

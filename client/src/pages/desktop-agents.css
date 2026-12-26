@@ -14,7 +14,7 @@
 #agent-connect-screen .heading p { color: var(--sub); margin-top: 6px; font-size: 14px; }
 #agent-connect-screen button { cursor: pointer; }
 #agent-connect-screen button:disabled { cursor: wait; opacity: .65; }
-#agent-connect-screen button:focus-visible, #agent-connect-screen summary:focus-visible,
+#agent-connect-screen button:focus-visible,
 #agent-connect-screen .find:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 #agent-connect-screen button svg, #agent-connect-screen .find svg { width: 15px; height: 15px; flex: none; }
 #agent-connect-screen .gateway-btn, #agent-connect-screen .subbutton {
@@ -52,8 +52,14 @@
 #agent-connect-screen .detail h4 { font-size: 13px; font-weight: 600; }
 #agent-connect-screen .detail p, #agent-connect-screen .detail ul { margin: 6px 0 10px; color: var(--sub); }
 #agent-connect-screen .detail li { padding: 3px 0; }
-#agent-connect-screen .detail details, #agent-connect-screen .detail .minor { margin-top: 9px; }
-#agent-connect-screen .detail summary { cursor: pointer; }
+#agent-connect-screen .detail .disclosure, #agent-connect-screen .detail .minor { margin-top: 9px; }
+#agent-connect-screen .disclosure > button { display: flex; align-items: center; gap: 6px; border-radius: 5px; cursor: pointer; }
+#agent-connect-screen .disclosure svg { width: 14px; height: 14px; color: var(--sub); transform: rotate(-90deg); transition: transform .22s ease; }
+#agent-connect-screen .disclosure[data-open=true] > button svg { transform: none; }
+#agent-connect-screen .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s ease, opacity .22s ease; }
+#agent-connect-screen .fold > div { min-height: 0; overflow: hidden; }
+#agent-connect-screen .disclosure[data-open=true] > .fold { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #agent-connect-screen .fold, #agent-connect-screen .disclosure svg { transition: none; } }
 #agent-connect-screen .detail a { text-decoration: underline; text-underline-offset: 3px; }
 #agent-connect-screen .detail .minor { display: block; color: var(--sub); font-size: 11px; }
 #agent-connect-screen .detail .value { display: block; border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 5px 7px; margin: 4px 0 8px; user-select: all; }

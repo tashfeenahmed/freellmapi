@@ -572,6 +572,38 @@ describe('Update API', () => {
       expect((await second).body.status).toBe('available');
       expect(fetchMock).toHaveBeenCalledOnce();
     });
+
+    it('bypasses cached unknown and negative-cache TTLs when force=1 is passed (#2208)', async () => {
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(response({ message: 'rate limited' }, 403))
+        .mockResolvedValueOnce(response({
+          tag_name: 'v0.16.56',
+          html_url: 'https://github.com/tashfeenahmed/freellmapi/releases/tag/v0.16.56',
+        }))
+        .mockResolvedValueOnce(response(compareBody('identical')));
+      const { app } = createTestApp({
+        env: { FREELLMAPI_INSTALL_METHOD: 'desktop', FREELLMAPI_COMMIT_SHA: LOCAL_SHA },
+        fetch: fetchMock,
+      });
+
+      const initial = await httpGet(app, '/api/update/check');
+      expect(initial.body).toMatchObject({ status: 'unknown', installation: 'desktop' });
+
+      // Without force=1, the 5-minute result cache keeps returning unknown.
+      const cached = await httpGet(app, '/api/update/check');
+      expect(cached.body).toMatchObject({ status: 'unknown', installation: 'desktop' });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // An immediate retry with force=1 bypasses both cache and releaseFailedAt.
+      const retried = await httpGet(app, '/api/update/check?force=1');
+      expect(retried.body).toMatchObject({ status: 'current', installation: 'desktop' });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      // Subsequent forced checks within the 15s cooldown reuse the cache instead of hitting GitHub.
+      const throttled = await httpGet(app, '/api/update/check?force=1');
+      expect(throttled.body).toMatchObject({ status: 'current', installation: 'desktop' });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
   });
 
   describe('GET /api/update/status', () => {
