@@ -1,12 +1,16 @@
 import { memo, isValidElement, useContext, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
 import { AppWindow, Image as ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CopyButton } from './copy-button'
 import { CodeBlock } from './code-block'
 import { artifactKindOf, type ArtifactKind } from '@/lib/artifacts'
 import { ArtifactHostContext } from '@/lib/artifact-host'
+import { remarkMathDelimiters } from '@/lib/math-markdown'
 import { useI18n } from '@/i18n'
 
 
@@ -172,7 +176,11 @@ interface MarkdownProps {
 function MarkdownInner({ children, className }: MarkdownProps) {
   return (
     <div className={cn('text-sm leading-relaxed', className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkMathDelimiters]}
+        rehypePlugins={[[rehypeKatex, { output: 'htmlAndMathml', throwOnError: false, strict: 'ignore', trust: false }]]}
+        components={components}
+      >
         {children}
       </ReactMarkdown>
     </div>
