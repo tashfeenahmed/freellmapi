@@ -209,6 +209,7 @@ interface KeyRow {
   // Optional JSON array of model_id strings this key may serve; NULL = every
   // model of its platform (#657).
   model_scope_json: string | null;
+  priority: number;
   // Encrypted per-key proxy override (#590); all NULL = no override.
   proxy_encrypted: string | null;
   proxy_iv: string | null;
@@ -1682,7 +1683,7 @@ function orderKeysByScore(entry: ChainRow, keys: KeyRow[]): KeyRow[] | null {
       const spd = speedScore(stats?.tokPerSec ?? 0, stats?.avgTtfbMs ?? null);
       return { k, s: KEY_SCORE_WEIGHTS.reliability * rel + KEY_SCORE_WEIGHTS.speed * spd };
     })
-    .sort((a, b) => b.s - a.s || a.k.id - b.k.id)
+    .sort((a, b) => b.s - a.s || (a.k.priority ?? 0) - (b.k.priority ?? 0) || a.k.id - b.k.id)
     .map(x => x.k);
 }
 
@@ -1857,6 +1858,9 @@ function selectKeyForModel(
   // round-robin slot nor burns an attempt on a guaranteed 403. Parsed once per
   // key row.
   const keys = allKeys.filter(k => scopeAllows(parseModelScope(k.model_scope_json), entry.model_id));
+  // Configured key priority (#2632): lower number = higher priority. Stable
+  // tie-break by row id so equal-priority keys keep insertion order.
+  keys.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0) || a.id - b.id);
   if (keys.length === 0) {
     diag?.push(`${label}: no usable key — ${allKeys.length} key(s) scoped to other models`);
     return null;
@@ -2104,6 +2108,7 @@ export function routableKeyIdsForModel(modelDbId: number): number[] {
   return keys
     .filter(k => !endpointKeyIds || endpointKeyIds.has(k.id))
     .filter(k => scopeAllows(parseModelScope(k.model_scope_json), m.model_id))
+    .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0) || a.id - b.id)
     .map(k => k.id);
 }
 
