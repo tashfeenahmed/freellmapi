@@ -73,6 +73,40 @@ describe('extractThinkFromMessage', () => {
     extractThinkFromMessage(nullContent);
     expect(nullContent.content).toBeNull();
   });
+
+  it('strips an empty leading <think> block without setting reasoning_content', () => {
+    const msg: { content?: unknown; reasoning_content?: string } = { content: '<think></think>\nHello!' };
+    extractThinkFromMessage(msg);
+    expect(msg.content).toBe('Hello!');
+    expect(msg.reasoning_content).toBeUndefined();
+  });
+
+  it('strips an empty leading <think> block while leaving provider reasoning_content intact', () => {
+    const msg = { content: '<think></think>Hello!', reasoning_content: 'native' };
+    extractThinkFromMessage(msg);
+    expect(msg.content).toBe('Hello!');
+    expect(msg.reasoning_content).toBe('native');
+  });
+
+  it('clears content when a message is only an empty or unclosed <think> tag', () => {
+    const emptyBlock: { content?: unknown; reasoning_content?: string } = { content: '<think></think>' };
+    extractThinkFromMessage(emptyBlock);
+    expect(emptyBlock.content).toBe('');
+    expect(emptyBlock.reasoning_content).toBeUndefined();
+
+    const unclosedEmpty: { content?: unknown; reasoning_content?: string } = { content: '<think>' };
+    extractThinkFromMessage(unclosedEmpty);
+    expect(unclosedEmpty.content).toBe('');
+    expect(unclosedEmpty.reasoning_content).toBeUndefined();
+  });
+
+  it('leaves a literal <think> tag quoted mid-message untouched', () => {
+    const text = 'The model emits <think></think>.';
+    const msg: { content?: unknown; reasoning_content?: string } = { content: text };
+    extractThinkFromMessage(msg);
+    expect(msg.content).toBe(text);
+    expect(msg.reasoning_content).toBeUndefined();
+  });
 });
 
 describe('ThinkTagStreamFilter (chunk-boundary handling)', () => {
