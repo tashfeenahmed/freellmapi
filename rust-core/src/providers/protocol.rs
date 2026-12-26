@@ -106,6 +106,37 @@ impl Protocol {
         matches!(self, Self::OpenAiChatCompletions)
     }
 
+    /// The Rust expression that builds this protocol's capabilities.
+    ///
+    /// The catalog generator emits this, so a spec's declared capabilities are
+    /// derived from its protocol rather than hand-written per provider. Without
+    /// it the generator would emit a constant and the two would drift.
+    pub fn capabilities_literal(self) -> &'static str {
+        match self {
+            Self::None | Self::Unknown | Self::Search | Self::DecisionOnly => {
+                "ProviderCapabilities::none()"
+            }
+            Self::Media => {
+                "ProviderCapabilities { media: true, ..ProviderCapabilities::none() }"
+            }
+            Self::Vision => {
+                "ProviderCapabilities { vision: true, ..ProviderCapabilities::none() }"
+            }
+            Self::Pinecone => {
+                "ProviderCapabilities { embeddings: true, ..ProviderCapabilities::none() }"
+            }
+            // Speech has no adapter yet: chat is claimed because the wire
+            // format is conversational, but nothing can serve it today.
+            Self::Speech => {
+                "ProviderCapabilities { chat: true, ..ProviderCapabilities::none() }"
+            }
+            Self::OpenAiChatCompletions => "ProviderCapabilities::openai_compatible()",
+            // The remaining protocols are chat surfaces with the key-management
+            // flags the router depends on.
+            _ => "ProviderCapabilities { chat: true, key_validation: true, key_polling: true, ..ProviderCapabilities::none() }",
+        }
+    }
+
     /// The capabilities a provider speaking this protocol can genuinely offer.
     ///
     /// Derived, not declared. A provider that cannot stream is not given

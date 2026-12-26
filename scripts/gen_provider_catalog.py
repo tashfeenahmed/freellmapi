@@ -194,6 +194,28 @@ def platform_of(args, cls, files, cls_to_stem):
     return None
 
 
+# Mirrors Protocol::capabilities_literal. Kept here so the generated file is
+# self-contained: a catalog entry states its own capabilities rather than
+# calling into the library, which keeps the static data inspectable.
+CAPABILITIES_LITERAL = {
+    "None": "Capabilities::none()",
+    "Unknown": "Capabilities::none()",
+    "Search": "Capabilities::none()",
+    "DecisionOnly": "Capabilities::none()",
+    "Media": "Capabilities { media: true, ..Capabilities::none() }",
+    "Vision": "Capabilities { vision: true, ..Capabilities::none() }",
+    "Pinecone": "Capabilities { embeddings: true, ..Capabilities::none() }",
+    "Speech": "Capabilities { chat: true, ..Capabilities::none() }",
+    "OpenAiChatCompletions": "Capabilities::openai_compatible()",
+}
+# Every other protocol is a chat surface with the key-management flags the
+# router relies on.
+DEFAULT_CAPABILITIES = (
+    "Capabilities { chat: true, key_validation: true, key_polling: true, "
+    "..Capabilities::none() }"
+)
+
+
 CHAT_OVERRIDES = (
     "chatCompletion",
     "chatCompletionInternal",
@@ -333,7 +355,21 @@ def main():
             lines.append(f"        base_url: {rust_str(base_url_of(cls, files, cls_to_stem))},")
             lines.append(f"        protocol: Protocol::{proto},")
             lines.append("        auth: AuthStyle::Bearer,")
-            lines.append("        capabilities: Capabilities::none(),")
+            cap = CAPABILITIES_LITERAL.get(proto, DEFAULT_CAPABILITIES)
+            # rustfmt breaks a struct literal across lines once it does not fit,
+            # so match its layout instead of fighting it.
+            if cap.startswith("Capabilities {"):
+                body = cap[len("Capabilities {") : -1].strip()
+                lines.append("        capabilities: Capabilities {")
+                for field in body.split(","):
+                    if field.strip():
+                        lines.append(f"            {field.strip()},")
+                lines.append("        },")
+            elif len(f"        capabilities: {cap},") > 100:
+                lines.append("        capabilities:")
+                lines.append(f"            {cap},")
+            else:
+                lines.append(f"        capabilities: {cap},")
             lines.append("        timeout_ms: 60_000,")
             lines.append("        extra_headers: &[],")
             lines.append("        validate_url: None,")
@@ -347,7 +383,7 @@ def main():
     lines.append("];")
     lines.append("")
 
-    sys.stdout.write("\n".join(lines) + "\n")
+    sys.stdout.write("\n".join(lines))
 
     # Summary to stderr so it does not pollute the generated file.
     counts = {p: len(v) for p, v in grouped.items()}

@@ -153,6 +153,9 @@ mod tests {
 
     #[test]
     fn capabilities_are_derived_from_the_protocol() {
+        // The generator emits capabilities from protocol.capabilities_literal(),
+        // and protocol.capabilities() is the same table, so the two cannot
+        // disagree without this failing.
         for spec in all_specs() {
             assert_eq!(
                 spec.capabilities,
@@ -160,6 +163,16 @@ mod tests {
                 "{} declares capabilities that do not match its protocol",
                 spec.id
             );
+        }
+    }
+
+    #[test]
+    fn every_protocol_has_a_capabilities_literal() {
+        // A new Protocol variant with no literal would fall back to the chat
+        // default, so this asserts the generator's table stays in step.
+        for spec in all_specs() {
+            let lit = spec.protocol.capabilities_literal();
+            assert!(!lit.is_empty(), "{} has no capabilities literal", spec.protocol.as_str());
         }
     }
 
