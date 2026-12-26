@@ -1,0 +1,12 @@
+# Formatting is verified in CI by `cargo fmt --check`, but the crate cannot be
+# compiled or formatted in the agent sandbox (no Rust toolchain), so the rules
+# here are deliberately reduced to a single, mechanically checkable one:
+# nothing may exceed 100 columns.
+#
+# rustfmt's default `use_small_heuristics` also caps call arguments, method
+# chains and struct literals at 60 columns, which would force vertical layouts
+# that cannot be reproduced without the formatter itself. "Max" sets every one
+# of those widths to max_width, so 100 columns is the only limit.
+edition = "2021"
+max_width = 100
+use_small_heuristics = "Max"

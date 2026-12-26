@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tokio::time::{Duration, interval};
+use tokio::time::{interval, Duration};
 
 use crate::domain::{ErrorClassification, ProviderHealth};
 use crate::providers::{ProviderAdapter, ProviderRegistry};

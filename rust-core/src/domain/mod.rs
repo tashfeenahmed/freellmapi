@@ -22,7 +22,7 @@ pub use model::{
     Model, ModelCapabilities, ModelId, ModelMetadata, ModelSource, ModelState, Pricing,
 };
 pub use provider::{
-    AuthenticationRequirements, AuthType, KeyFormat, KeyValidationResult, Provider,
+    AuthType, AuthenticationRequirements, KeyFormat, KeyValidationResult, Provider,
     ProviderCapabilities, ProviderId,
 };
 pub use quota::{QuotaMetric, QuotaObservation, QuotaSource, QuotaState};

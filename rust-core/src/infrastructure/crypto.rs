@@ -5,9 +5,9 @@
 //! to the database and never returned across an interface boundary.
 
 use aes_gcm::{aead::{Aead, KeyInit}, Aes256Gcm, Key, Nonce};
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use rand::RngCore;
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use rand::rngs::OsRng;
+use rand::RngCore;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 

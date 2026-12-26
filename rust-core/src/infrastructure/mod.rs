@@ -10,5 +10,5 @@ pub mod persistence;
 
 pub use crypto::{EncryptionConfig, EncryptionService};
 pub use http::{HttpClient, HttpConfig};
-pub use logging::{LogConfig, LogFormat, Logger, redact_sensitive};
+pub use logging::{redact_sensitive, LogConfig, LogFormat, Logger};
 pub use persistence::{Database, MigrationRunner};

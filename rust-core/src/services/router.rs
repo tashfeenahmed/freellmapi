@@ -1,8 +1,8 @@
 //! Request routing service
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use crate::domain::{ChatCompletionRequest, ErrorCategory, ErrorClassification, RequestContext};
 use crate::providers::{

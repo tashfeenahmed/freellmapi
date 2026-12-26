@@ -4,7 +4,7 @@
 //! emitted, so API keys and bearer tokens cannot leak into log files.
 
 use tracing::{debug, error, info, trace, warn};
-use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Log configuration
 #[derive(Debug, Clone)]
@@ -34,24 +34,21 @@ impl Default for LogConfig {
 /// Marker strings after which the following token is treated as a secret.
 ///
 /// Compared case-insensitively against the raw bytes.
-const SENSITIVE_MARKERS: &[&str] = &[
-    "bearer ",
-    "authorization:",
-    "authorization=",
-    "api_key:",
-    "api_key=",
-    "apikey:",
-    "apikey=",
-    "x-api-key:",
-    "x-api-key=",
-    "token:",
-    "token=",
-    "secret:",
-    "secret=",
-    "password:",
-    "password=",
-    "access_token:",
-    "access_token=",
+/// Key names whose values are secrets, matched case-insensitively.
+///
+/// The name is matched first and the separator afterwards, so both the bare
+/// form (`token:`) and the JSON form (`"token":`) are recognised. Matching the
+/// whole `token:` string would miss the JSON form, because the key is quoted:
+/// the bytes are `token":`, not `token:`.
+const SENSITIVE_KEYS: &[&str] = &[
+    "authorization",
+    "api_key",
+    "apikey",
+    "x-api-key",
+    "token",
+    "secret",
+    "password",
+    "access_token",
 ];
 
 const REDACTED: &[u8] = b"[REDACTED]";
@@ -73,7 +70,8 @@ fn is_token_byte(b: u8) -> bool {
 /// Replace secret-looking values with `[REDACTED]`.
 ///
 /// Two rules are applied:
-/// 1. the value following a known sensitive marker (`Authorization:`, `api_key=`, …)
+/// 1. the value following a known sensitive key (`Authorization:`, `api_key=`,
+///    `"token":`, `Bearer …`), with surrounding quotes and separators preserved
 /// 2. any bare `sk-…` style key of at least 12 characters
 pub fn redact_sensitive(input: &str) -> String {
     let bytes = input.as_bytes();
@@ -94,44 +92,84 @@ pub fn redact_sensitive(input: &str) -> String {
             }
         }
 
-        // Rule 1: a marker followed by the value to hide.
-        let mut marker_len: Option<usize> = None;
-        for marker in SENSITIVE_MARKERS {
-            if eq_ignore_ascii_case_at(bytes, i, marker.as_bytes()) {
-                marker_len = Some(marker.len());
+        // Rule 1: a key name followed by `:` or `=`, optionally closing a quote.
+        let mut after_separator: Option<usize> = None;
+        for key in SENSITIVE_KEYS {
+            if !eq_ignore_ascii_case_at(bytes, i, key.as_bytes()) {
+                continue;
+            }
+            let mut j = i + key.len();
+            if j < bytes.len() && (bytes[j] == b'"' || bytes[j] == b'\'') {
+                j += 1;
+            }
+            if j < bytes.len() && (bytes[j] == b':' || bytes[j] == b'=') {
+                after_separator = Some(j + 1);
                 break;
             }
         }
 
-        match marker_len {
-            Some(len) => {
-                out.extend_from_slice(&bytes[i..i + len]);
-                i += len;
+        if let Some(end) = after_separator {
+            out.extend_from_slice(&bytes[i..end]);
+            i = end;
+        } else if eq_ignore_ascii_case_at(bytes, i, b"bearer ") {
+            out.extend_from_slice(&bytes[i..i + 7]);
+            i += 7;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+            continue;
+        }
 
-                let value_start = i;
-                while i < bytes.len() {
-                    let b = bytes[i];
-                    if b == b'\n'
-                        || b == b'\r'
-                        || b == b','
-                        || b == b'"'
-                        || b == b'\''
-                        || b == b'}'
-                        || b == b')'
-                        || b == b' '
-                        || b == b'\t'
-                    {
-                        break;
-                    }
-                    i += 1;
-                }
-
-                if i > value_start {
-                    out.extend_from_slice(REDACTED);
-                }
+        // Everything up to here is the marker; from here on the value is hidden.
+        // Separators between marker and value are re-emitted verbatim so the
+        // surrounding structure survives.
+        while i < bytes.len() {
+            let b = bytes[i];
+            if b == b' ' || b == b'\t' || b == b':' || b == b'=' || b == b'>' {
+                out.push(b);
+                i += 1;
+            } else {
+                break;
             }
-            None => {
-                out.push(bytes[i]);
+        }
+
+        // A quoted value: remember the opening quote so it can be re-emitted
+        // around the redaction.
+        let quote = if i < bytes.len() && (bytes[i] == b'"' || bytes[i] == b'\'') {
+            let q = bytes[i];
+            out.push(q);
+            i += 1;
+            Some(q)
+        } else {
+            None
+        };
+
+        let value_start = i;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if b == b'\n'
+                || b == b'\r'
+                || b == b','
+                || b == b'"'
+                || b == b'\''
+                || b == b'}'
+                || b == b')'
+                || b == b';'
+                || b == b' '
+                || b == b'\t'
+            {
+                break;
+            }
+            i += 1;
+        }
+
+        if i > value_start {
+            out.extend_from_slice(REDACTED);
+        }
+
+        if let Some(q) = quote {
+            if i < bytes.len() && bytes[i] == q {
+                out.push(q);
                 i += 1;
             }
         }
