@@ -164,6 +164,7 @@ impl std::fmt::Display for SearchError {
             | Self::NoCredit(m)
             | Self::RateLimited(m)
             | Self::InvalidResponse(m)
+            | Self::MalformedQuery(m)
             | Self::Transport(m)
             | Self::NoProvider(m) => f.write_str(m),
         }

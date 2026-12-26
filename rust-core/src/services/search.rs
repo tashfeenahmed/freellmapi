@@ -42,12 +42,8 @@ pub trait CredentialSource: Send + Sync {
     ///
     /// Returning `None` means the engine has no usable credential left, which
     /// is not an error: the chain moves to the next engine.
-    async fn reserve(
-        &self,
-        platform: &str,
-        engine: &str,
-        skip: &[u64],
-    ) -> Option<SearchCredential>;
+    async fn reserve(&self, platform: &str, engine: &str, skip: &[u64])
+        -> Option<SearchCredential>;
 
     /// Whether any credential exists for this engine at all.
     ///
@@ -225,10 +221,8 @@ impl SearchService {
                     return Err(SearchError::Transport("search cancelled by the client".into()));
                 }
 
-                let Some(credential) = self
-                    .credentials
-                    .reserve(&engine.platform, &engine.engine_id, &tried)
-                    .await
+                let Some(credential) =
+                    self.credentials.reserve(&engine.platform, &engine.engine_id, &tried).await
                 else {
                     break;
                 };
@@ -397,9 +391,9 @@ impl SearchService {
         // means *our* provider key failed, not the caller's, so it must not be
         // reported as an authentication failure.
         match last_error {
-            Some(SearchError::RateLimited(message)) => {
-                Err(SearchError::RateLimited(format!("All search engines failed (last: {message})")))
-            }
+            Some(SearchError::RateLimited(message)) => Err(SearchError::RateLimited(format!(
+                "All search engines failed (last: {message})"
+            ))),
             Some(error) => Err(SearchError::InvalidResponse(format!(
                 "All search engines failed (last: {error})"
             ))),
@@ -429,10 +423,12 @@ mod tests {
             }
         }
 
-        fn with(mut self, platform: &str, ids: &[u64]) -> Self {
+        fn with(self, platform: &str, ids: &[u64]) -> Self {
             self.by_platform.lock().unwrap().insert(
                 platform.to_string(),
-                ids.iter().map(|id| SearchCredential { id: *id, key: format!("key-{id}") }).collect(),
+                ids.iter()
+                    .map(|id| SearchCredential { id: *id, key: format!("key-{id}") })
+                    .collect(),
             );
             self
         }
@@ -450,10 +446,11 @@ mod tests {
             engine: &str,
             skip: &[u64],
         ) -> Option<SearchCredential> {
-            self.reserve_calls
-                .lock()
-                .unwrap()
-                .push((platform.to_string(), engine.to_string(), skip.to_vec()));
+            self.reserve_calls.lock().unwrap().push((
+                platform.to_string(),
+                engine.to_string(),
+                skip.to_vec(),
+            ));
             let pool = self.by_platform.lock().unwrap();
             pool.get(platform)
                 .and_then(|creds| creds.iter().find(|c| !skip.contains(&c.id)))
@@ -547,12 +544,7 @@ mod tests {
     }
 
     fn engine(id: &str, platform: &str, priority: i64) -> SearchEngine {
-        SearchEngine {
-            engine_id: id.into(),
-            platform: platform.into(),
-            enabled: true,
-            priority,
-        }
+        SearchEngine { engine_id: id.into(), platform: platform.into(), enabled: true, priority }
     }
 
     fn service_with(
@@ -579,10 +571,8 @@ mod tests {
         let engines = vec![engine("alpha-search", "alpha", 0), engine("beta-search", "beta", 1)];
         let request = SearchRequest::new("rust");
 
-        let response = service
-            .search(&engines, &request, &SearchCancellation::new())
-            .await
-            .unwrap();
+        let response =
+            service.search(&engines, &request, &SearchCancellation::new()).await.unwrap();
         assert_eq!(response.results[0].title, "first");
         // The second engine must not be called at all.
         assert_eq!(first.calls(), 1);
@@ -592,18 +582,23 @@ mod tests {
     #[tokio::test]
     async fn custom_relays_run_before_catalog_engines() {
         let mut service = SearchService::new(Arc::new(FakeCredentials::new()));
-        service.register("custom", Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("custom")])));
-        service.register("catalog", Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("catalog")])));
+        service.register(
+            "custom",
+            Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("custom")])),
+        );
+        service.register(
+            "catalog",
+            Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("catalog")])),
+        );
 
         // The custom relay has the *worse* priority, which is exactly why the
         // ordering has to be explicit rather than left to priority.
-        let engines = vec![engine("catalog-search", "catalog", 0), engine("my-relay", "custom", 99)];
+        let engines =
+            vec![engine("catalog-search", "catalog", 0), engine("my-relay", "custom", 99)];
         let request = SearchRequest::new("q");
 
-        let response = service
-            .search(&engines, &request, &SearchCancellation::new())
-            .await
-            .unwrap();
+        let response =
+            service.search(&engines, &request, &SearchCancellation::new()).await.unwrap();
         assert_eq!(response.results[0].title, "custom");
     }
 
@@ -613,11 +608,15 @@ mod tests {
             Err(SearchError::BadKey("invalid key".into())),
             ScriptedAdapter::hit("second key"),
         ]));
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new().with("alpha", &[1, 2])));
+        let mut service =
+            SearchService::new(Arc::new(FakeCredentials::new().with("alpha", &[1, 2])));
         service.register("alpha", adapter.clone());
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
-        let response = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap();
+        let response = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap();
 
         assert_eq!(response.results[0].title, "second key");
         // Both keys were tried: the failure of one did not cost the engine.
@@ -638,7 +637,10 @@ mod tests {
         // Bench the only key up front.
         service.record_failure(&engines[0], 1, &SearchError::BadKey("bad".into()));
 
-        let err = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap_err();
+        let err = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap_err();
         assert!(matches!(err, SearchError::RateLimited(_)));
     }
 
@@ -652,7 +654,10 @@ mod tests {
         service.register("alpha", adapter.clone());
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
-        let err = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap_err();
+        let err = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap_err();
         assert!(matches!(err, SearchError::MalformedQuery(_)));
         // A malformed query fails for every key, so the second was not tried.
         assert_eq!(adapter.calls(), 1);
@@ -673,7 +678,10 @@ mod tests {
         service.register("alpha", adapter.clone());
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
-        let err = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap_err();
+        let err = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap_err();
         assert!(matches!(err, SearchError::InvalidResponse(_)));
         assert_eq!(adapter.calls(), 1);
     }
@@ -687,7 +695,10 @@ mod tests {
         let mut disabled = engine("alpha-search", "alpha", 0);
         disabled.enabled = false;
 
-        let err = service.search(&[disabled], &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap_err();
+        let err = service
+            .search(&[disabled], &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap_err();
         // Nothing was attempted and no key was ever tried, so this reads as a
         // configuration problem rather than a rate limit.
         assert!(matches!(err, SearchError::NoProvider(_)));
@@ -717,12 +728,11 @@ mod tests {
 
         let mut disabled = engine("alpha-search", "alpha", 0);
         disabled.enabled = false;
-        let request = SearchRequest { engine: Some("alpha-search".into()), ..SearchRequest::new("q") };
+        let request =
+            SearchRequest { engine: Some("alpha-search".into()), ..SearchRequest::new("q") };
 
-        let err = service
-            .search(&[disabled], &request, &SearchCancellation::new())
-            .await
-            .unwrap_err();
+        let err =
+            service.search(&[disabled], &request, &SearchCancellation::new()).await.unwrap_err();
         assert!(err.to_string().contains("turned off"));
     }
 
@@ -730,36 +740,38 @@ mod tests {
     async fn a_pinned_engine_runs_only_that_engine() {
         let alpha = Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("alpha")]));
         let beta = Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("beta")]));
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new().with("alpha", &[1]).with("beta", &[1])));
+        let mut service = SearchService::new(Arc::new(
+            FakeCredentials::new().with("alpha", &[1]).with("beta", &[1]),
+        ));
         service.register("alpha", alpha.clone());
         service.register("beta", beta.clone());
 
         let engines = vec![engine("alpha-search", "alpha", 0), engine("beta-search", "beta", 1)];
-        let request = SearchRequest { engine: Some("beta-search".into()), ..SearchRequest::new("q") };
+        let request =
+            SearchRequest { engine: Some("beta-search".into()), ..SearchRequest::new("q") };
 
-        let response = service
-            .search(&engines, &request, &SearchCancellation::new())
-            .await
-            .unwrap();
+        let response =
+            service.search(&engines, &request, &SearchCancellation::new()).await.unwrap();
         assert_eq!(response.results[0].title, "beta");
         assert_eq!(alpha.calls(), 0);
     }
 
     #[tokio::test]
     async fn an_auto_pin_runs_the_whole_chain() {
-        let alpha = Arc::new(ScriptedAdapter::new(vec![Err(SearchError::Transport("down".into()))]));
+        let alpha =
+            Arc::new(ScriptedAdapter::new(vec![Err(SearchError::Transport("down".into()))]));
         let beta = Arc::new(ScriptedAdapter::new(vec![ScriptedAdapter::hit("beta")]));
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new().with("alpha", &[1]).with("beta", &[1])));
+        let mut service = SearchService::new(Arc::new(
+            FakeCredentials::new().with("alpha", &[1]).with("beta", &[1]),
+        ));
         service.register("alpha", alpha);
         service.register("beta", beta);
 
         let engines = vec![engine("alpha-search", "alpha", 0), engine("beta-search", "beta", 1)];
         let request = SearchRequest { engine: Some("auto".into()), ..SearchRequest::new("q") };
 
-        let response = service
-            .search(&engines, &request, &SearchCancellation::new())
-            .await
-            .unwrap();
+        let response =
+            service.search(&engines, &request, &SearchCancellation::new()).await.unwrap();
         assert_eq!(response.results[0].title, "beta");
     }
 
@@ -773,7 +785,8 @@ mod tests {
         cancellation.cancel();
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
-        let err = service.search(&engines, &SearchRequest::new("q"), &cancellation).await.unwrap_err();
+        let err =
+            service.search(&engines, &SearchRequest::new("q"), &cancellation).await.unwrap_err();
         assert!(err.to_string().contains("cancelled"));
         // A disconnected client must not leave an upstream request running.
         assert_eq!(adapter.calls(), 0);
@@ -787,7 +800,10 @@ mod tests {
         service.register("beta", adapter);
 
         let engines = vec![engine("alpha-search", "alpha", 0), engine("beta-search", "beta", 1)];
-        let response = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap();
+        let response = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap();
         assert_eq!(response.results[0].title, "served");
     }
 
@@ -805,25 +821,30 @@ mod tests {
         let engines = vec![engine("alpha-search", "alpha", 0)];
 
         // First attempt: rate limited, so the key is cooled down for 60s.
-        let first = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await;
+        let first =
+            service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await;
         assert!(first.is_err());
         assert!(service.is_on_cooldown("alpha", "alpha-search", 1));
 
         // Still inside the window: the key is skipped.
-        let second = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await;
+        let second =
+            service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await;
         assert!(second.is_err());
 
         // Past the window: the same key serves.
         clock.advance(Duration::from_secs(61));
         assert!(!service.is_on_cooldown("alpha", "alpha-search", 1));
-        let third = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap();
+        let third = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap();
         assert_eq!(third.results[0].title, "recovered");
     }
 
     #[tokio::test]
     async fn a_transport_failure_does_not_bench_the_key() {
         // A 5xx says nothing about the credential, so it must not be benched.
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new()));
+        let service = SearchService::new(Arc::new(FakeCredentials::new()));
         let e = engine("alpha-search", "alpha", 0);
         service.record_failure(&e, 1, &SearchError::Transport("upstream 500".into()));
         assert!(!service.is_on_cooldown("alpha", "alpha-search", 1));
@@ -835,7 +856,7 @@ mod tests {
     #[tokio::test]
     async fn each_failure_class_gets_its_own_cooldown() {
         let clock = Arc::new(TestClock::new());
-        let mut service =
+        let service =
             SearchService::new(Arc::new(FakeCredentials::new())).with_clock(clock.clone());
         let e = engine("alpha-search", "alpha", 0);
 
@@ -861,7 +882,7 @@ mod tests {
 
     #[tokio::test]
     async fn clearing_a_cooldown_makes_the_key_usable_again() {
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new()));
+        let service = SearchService::new(Arc::new(FakeCredentials::new()));
         let e = engine("alpha-search", "alpha", 0);
         service.record_failure(&e, 1, &SearchError::BadKey("bad".into()));
         assert!(service.is_on_cooldown("alpha", "alpha-search", 1));
@@ -873,7 +894,7 @@ mod tests {
     #[tokio::test]
     async fn cooldowns_are_scoped_to_one_engine() {
         // The same key id on a different engine is a different credential slot.
-        let mut service = SearchService::new(Arc::new(FakeCredentials::new()));
+        let service = SearchService::new(Arc::new(FakeCredentials::new()));
         let e = engine("alpha-search", "alpha", 0);
         service.record_failure(&e, 1, &SearchError::BadKey("bad".into()));
 
@@ -892,14 +913,21 @@ mod tests {
         service.register("alpha", adapter);
 
         let engines = vec![engine("alpha-search", "alpha", 0)];
-        let err = service.search(&engines, &SearchRequest::new("q"), &SearchCancellation::new()).await.unwrap_err();
+        let err = service
+            .search(&engines, &SearchRequest::new("q"), &SearchCancellation::new())
+            .await
+            .unwrap_err();
         assert!(!err.to_string().contains("key-1"));
     }
 
     #[test]
     fn a_search_adapter_reports_its_own_identity() {
-        let adapter =
-            crate::providers::TavilyShapedAdapter::new("tavily-search", "tavily", "https://api.example.test").unwrap();
+        let adapter = crate::providers::TavilyShapedAdapter::new(
+            "tavily-search",
+            "tavily",
+            "https://api.example.test",
+        )
+        .unwrap();
         assert_eq!(adapter.platform(), "tavily");
         assert_eq!(adapter.engine_id(), "tavily-search");
     }
