@@ -1,8 +1,8 @@
 //! HTTP client infrastructure
 
 use reqwest::Client;
-use std::time::Duration;
 use std::collections::HashMap;
+use std::time::Duration;
 
 /// HTTP configuration
 #[derive(Debug, Clone)]
@@ -46,21 +46,21 @@ impl HttpClient {
 
     pub fn get(&self, url: &str) -> reqwest::RequestBuilder {
         let mut builder = self.client.get(url);
-        
+
         for (key, value) in &self.config.extra_headers {
             builder = builder.header(key.as_str(), value.as_str());
         }
-        
+
         builder
     }
 
     pub fn post(&self, url: &str) -> reqwest::RequestBuilder {
         let mut builder = self.client.post(url);
-        
+
         for (key, value) in &self.config.extra_headers {
             builder = builder.header(key.as_str(), value.as_str());
         }
-        
+
         builder
     }
 

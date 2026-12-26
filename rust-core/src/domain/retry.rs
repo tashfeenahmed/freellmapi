@@ -63,7 +63,7 @@ impl RetryPolicy {
     pub fn delay_for_attempt(&self, attempt: u32) -> u64 {
         let delay = self.initial_delay_ms as f64 * self.backoff_multiplier.powi(attempt as i32 - 1);
         let delay = delay.min(self.max_delay_ms as f64) as u64;
-        
+
         if self.jitter {
             let jitter = (delay as f64 * 0.1) as u64;
             delay - jitter + (rand::random::<u64>() % (jitter * 2 + 1))

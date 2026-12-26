@@ -4,13 +4,10 @@
 //! The key lives only in process memory behind a `RwLock`; it is never written
 //! to the database and never returned across an interface boundary.
 
-use aes_gcm::{
-    aead::{Aead, KeyInit},
-    Aes256Gcm, Key, Nonce,
-};
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use rand::rngs::OsRng;
+use aes_gcm::{aead::{Aead, Aes256Gcm, Key, KeyInit}, Nonce};
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use rand::RngCore;
+use rand::rngs::OsRng;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -76,7 +73,11 @@ impl EncryptionService {
         OsRng.fill_bytes(&mut nonce_bytes);
         let nonce = Nonce::from_slice(&nonce_bytes);
 
-        let ciphertext = cipher.encrypt(nonce, plaintext.as_bytes())?;
+        // aes_gcm::Error implements Display but not std::error::Error, so `?`
+        // cannot box it directly; convert explicitly.
+        let ciphertext = cipher
+            .encrypt(nonce, plaintext.as_bytes())
+            .map_err(|e| format!("encryption failed: {}", e))?;
 
         let mut combined = Vec::with_capacity(NONCE_LEN + ciphertext.len());
         combined.extend_from_slice(&nonce_bytes);
@@ -101,7 +102,9 @@ impl EncryptionService {
         let (nonce_bytes, body) = combined.split_at(NONCE_LEN);
         let nonce = Nonce::from_slice(nonce_bytes);
 
-        let plaintext = cipher.decrypt(nonce, body)?;
+        let plaintext = cipher
+            .decrypt(nonce, body)
+            .map_err(|e| format!("decryption failed: {}", e))?;
         String::from_utf8(plaintext).map_err(Into::into)
     }
 

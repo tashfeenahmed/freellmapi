@@ -91,7 +91,13 @@ impl Database {
         F: FnOnce(&rusqlite::Transaction<'_>) -> Result<T, rusqlite::Error>,
     {
         let mut conn = self.conn.lock().await;
-        conn.transaction(f)
+        // rusqlite has no closure form: it hands back a Transaction that must be
+        // committed explicitly. Returning early from `f` leaves `tx` to be
+        // dropped, which rolls the transaction back.
+        let tx = conn.transaction()?;
+        let result = f(&tx)?;
+        tx.commit()?;
+        Ok(result)
     }
 }
 
@@ -277,7 +283,7 @@ mod tests {
         .expect("creates t");
 
         let result = db
-            .transaction(|tx| {
+            .transaction(|tx| -> Result<(), rusqlite::Error> {
                 tx.execute("INSERT INTO t (id) VALUES (1)", rusqlite::params![])?;
                 Err(rusqlite::Error::InvalidParameterName("boom".to_string()))
             })

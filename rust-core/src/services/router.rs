@@ -1,8 +1,8 @@
 //! Request routing service
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::domain::{ChatCompletionRequest, ErrorCategory, ErrorClassification, RequestContext};
 use crate::providers::{
@@ -166,12 +166,12 @@ pub fn build_orchestrator(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use async_trait::async_trait;
     use crate::domain::{
         ChatCompletionRequest, ChatMessage, ErrorCategory, Provider, ProviderCapabilities,
         ProviderId, RequestContext,
     };
-    use async_trait::async_trait;
+    use super::*;
 
     /// Minimal adapter used to exercise routing without any network access.
     ///
@@ -270,10 +270,12 @@ mod tests {
         let mut registry = ProviderRegistry::new();
         registry.register(non_chat("nochat"));
         let router = Router::new(Arc::new(registry));
-        let err = router
-            .route(request("m"), RequestContext::new())
-            .await
-            .expect_err("no candidates");
+        // `Arc<dyn ProviderAdapter>` is not Debug, so expect_err is unavailable;
+        // match instead.
+        let err = match router.route(request("m"), RequestContext::new()).await {
+            Ok(_) => panic!("expected no provider to serve this model"),
+            Err(e) => e,
+        };
         assert_eq!(err.category, ErrorCategory::NotFound);
     }
 

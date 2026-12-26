@@ -1,9 +1,9 @@
 //! Health management service
 
-use std::sync::Arc;
 use std::collections::HashMap;
+use std::sync::Arc;
 use tokio::sync::RwLock;
-use tokio::time::{interval, Duration};
+use tokio::time::{Duration, interval};
 
 use crate::domain::{ErrorClassification, ProviderHealth};
 use crate::providers::{ProviderAdapter, ProviderRegistry};
@@ -49,10 +49,10 @@ impl HealthService {
     /// Start periodic health checks
     pub async fn start(&self) {
         let mut interval = interval(Duration::from_secs(self.config.check_interval_seconds));
-        
+
         loop {
             interval.tick().await;
-            
+
             if let Err(e) = self.check_all_providers().await {
                 tracing::error!("Health check failed: {}", e);
             }
@@ -62,10 +62,10 @@ impl HealthService {
     /// Check all providers
     pub async fn check_all_providers(&self) -> Result<(), ErrorClassification> {
         let providers = self.registry.all_providers();
-        
+
         for provider in providers {
             let provider_id = provider.provider_id().to_string();
-            
+
             match self.check_provider(&*provider).await {
                 Ok(health) => {
                     let mut health_map = self.health.write().await;
@@ -73,19 +73,19 @@ impl HealthService {
                 }
                 Err(e) => {
                     tracing::warn!("Health check failed for {}: {}", provider_id, e);
-                    
+
                     let mut health_map = self.health.write().await;
                     let health = health_map
                         .entry(provider_id.clone())
                         .or_insert_with(|| ProviderHealth::new(&provider_id))
                         .clone()
                         .unhealthy(e.message.clone());
-                    
+
                     health_map.insert(provider_id, health);
                 }
             }
         }
-        
+
         Ok(())
     }
 
@@ -96,7 +96,7 @@ impl HealthService {
     ) -> Result<ProviderHealth, ErrorClassification> {
         let provider_id = provider.provider_id().to_string();
         let mut health = ProviderHealth::new(&provider_id);
-        
+
         // Validate provider key
         match provider.validate_key("").await {
             Ok(result) => {
@@ -113,7 +113,7 @@ impl HealthService {
                 health = health.unhealthy(e.message);
             }
         }
-        
+
         Ok(health)
     }
 
@@ -137,7 +137,7 @@ impl HealthService {
             .or_insert_with(|| ProviderHealth::new(provider_id))
             .clone()
             .unhealthy(error);
-        
+
         health.insert(provider_id.to_string(), entry);
     }
 
@@ -149,7 +149,7 @@ impl HealthService {
             .or_insert_with(|| ProviderHealth::new(provider_id))
             .clone()
             .healthy();
-        
+
         health.insert(provider_id.to_string(), entry);
     }
 

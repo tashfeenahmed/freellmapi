@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::domain::{ErrorClassification, ErrorCategory, ProviderId};
+use crate::domain::{ErrorCategory, ErrorClassification, ProviderId};
 use crate::providers::ProviderAdapter;
 
 /// Provider registry

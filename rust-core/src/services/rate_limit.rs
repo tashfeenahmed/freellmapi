@@ -1,11 +1,11 @@
 //! Rate limiting service
 
-use std::sync::Arc;
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
-use crate::domain::{ProviderHealth, QuotaState, QuotaMetric};
+use crate::domain::{ProviderHealth, QuotaMetric, QuotaState};
 
 /// Rate limit configuration
 #[derive(Debug, Clone)]
@@ -56,13 +56,13 @@ impl RateLimitEntry {
 
     fn reset_if_needed(&mut self) {
         let now = Instant::now();
-        
+
         // Reset minute counters
         if now.duration_since(self.last_request) > Duration::from_secs(60) {
             self.requests_this_minute = 0;
             self.tokens_this_minute = 0;
         }
-        
+
         // Reset day counters (simplified - would need date tracking in production)
         if now.duration_since(self.last_request) > Duration::from_secs(86400) {
             self.requests_today = 0;
@@ -97,21 +97,21 @@ impl RateLimitService {
     pub async fn check_rate_limit(&self, key_id: &str) -> Result<(), String> {
         let mut entries = self.entries.write().await;
         let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
-        
+
         entry.reset_if_needed();
-        
+
         if entry.is_in_cooldown() {
             return Err("Key is in cooldown".to_string());
         }
-        
+
         if entry.requests_this_minute >= self.config.requests_per_minute {
             return Err("Requests per minute limit exceeded".to_string());
         }
-        
+
         if entry.requests_today >= self.config.requests_per_day {
             return Err("Requests per day limit exceeded".to_string());
         }
-        
+
         Ok(())
     }
 
@@ -119,7 +119,7 @@ impl RateLimitService {
     pub async fn record_request(&self, key_id: &str, tokens: u32) {
         let mut entries = self.entries.write().await;
         let entry = entries.entry(key_id.to_string()).or_insert_with(RateLimitEntry::new);
-        
+
         entry.reset_if_needed();
         entry.requests_this_minute += 1;
         entry.requests_today += 1;
@@ -139,9 +139,9 @@ impl RateLimitService {
     pub async fn get_remaining_quota(&self, key_id: &str) -> QuotaState {
         let entries = self.entries.read().await;
         let entry = entries.get(key_id);
-        
+
         let mut quota = QuotaState::new(QuotaMetric::RequestsPerMinute);
-        
+
         if let Some(entry) = entry {
             let limit = self.config.requests_per_minute as u64;
             let used = entry.requests_this_minute as u64;
@@ -149,7 +149,7 @@ impl RateLimitService {
             // saturating_sub: a burst that overshoots the budget must not panic.
             quota.remaining = Some(limit.saturating_sub(used));
         }
-        
+
         quota
     }
 
@@ -157,9 +157,9 @@ impl RateLimitService {
     pub async fn get_health(&self, key_id: &str) -> ProviderHealth {
         let entries = self.entries.read().await;
         let entry = entries.get(key_id);
-        
+
         let mut health = ProviderHealth::new(key_id);
-        
+
         if let Some(entry) = entry {
             if entry.is_in_cooldown() {
                 health = health.unhealthy("Key is in cooldown");
@@ -167,7 +167,7 @@ impl RateLimitService {
                 health = health.healthy();
             }
         }
-        
+
         health
     }
 }

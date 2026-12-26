@@ -12,10 +12,10 @@
 use std::sync::Arc;
 
 use crate::domain::{ChatCompletionRequest, ProviderHealth, QuotaState};
+use crate::interfaces::EngineApi;
 use crate::interfaces::dto::{
     ErrorDto, HealthDto, ProviderMetadataDto, QuotaDto, ResponseDto, VersionedDto,
 };
-use crate::interfaces::EngineApi;
 use crate::providers::ProviderStream;
 
 /// Tauri adapter - provides Tauri-compatible command handlers

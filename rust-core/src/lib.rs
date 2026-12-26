@@ -15,17 +15,14 @@
 //! ```
 
 pub mod domain;
-pub mod providers;
-pub mod services;
 pub mod infrastructure;
 pub mod interfaces;
+pub mod providers;
+pub mod services;
 
 pub use domain::{
-    ChatMessage, ChatCompletionRequest, ChatCompletionResponse,
-    ChatCompletionChunk, Provider, Model, QuotaState, ProviderHealth,
-    RetryPolicy, ErrorClassification,
+    ChatCompletionChunk, ChatCompletionRequest, ChatCompletionResponse, ChatMessage,
+    ErrorClassification, Model, Provider, ProviderHealth, QuotaState, RetryPolicy,
 };
-pub use providers::{ProviderRegistry, ProviderAdapter, KeyValidationResult};
-pub use services::{
-    Router, FallbackOrchestrator, RateLimitService, QuotaService, HealthService,
-};
+pub use providers::{KeyValidationResult, ProviderAdapter, ProviderRegistry};
+pub use services::{FallbackOrchestrator, HealthService, QuotaService, RateLimitService, Router};

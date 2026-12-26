@@ -105,7 +105,12 @@ impl EngineApi {
         request: ChatCompletionRequest,
     ) -> Result<ChatCompletionResponse, ErrorClassification> {
         let context = request.context.clone().unwrap_or_default();
-        self.fallback.execute(request, context).await
+        // The orchestrator returns the provider envelope; callers of EngineApi
+        // want the normalized completion itself.
+        self.fallback
+            .execute(request, context)
+            .await
+            .map(|response| response.response)
     }
 
     /// Execute a streaming chat completion request.
@@ -166,9 +171,9 @@ impl EngineApi {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::domain::{ChatMessage, ErrorCategory, QuotaMetric, QuotaObservation};
     use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse};
+    use super::*;
 
     struct EchoAdapter;
 

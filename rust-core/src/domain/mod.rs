@@ -4,24 +4,26 @@
 //! services, infrastructure, or interfaces.
 
 pub mod chat;
-pub mod provider;
-pub mod model;
-pub mod quota;
-pub mod health;
 pub mod error;
+pub mod health;
+pub mod model;
+pub mod provider;
+pub mod quota;
 pub mod retry;
 
 pub use chat::{
-    ChatMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk,
-    MessageContent, MessageRole, RequestContext, ToolCall, Usage, Choice, Delta,
-    ChunkChoice, StopSequence, Tool, ToolChoice,
+    ChatCompletionChunk, ChatCompletionRequest, ChatCompletionResponse, ChatMessage, Choice,
+    ChunkChoice, Delta, MessageContent, MessageRole, RequestContext, StopSequence, Tool, ToolCall,
+    ToolChoice, Usage,
+};
+pub use error::{DomainError, ErrorCategory, ErrorClassification, RetryableError};
+pub use health::{HealthStatus, ProviderHealth};
+pub use model::{
+    Model, ModelCapabilities, ModelId, ModelMetadata, ModelSource, ModelState, Pricing,
 };
 pub use provider::{
-    Provider, ProviderCapabilities, AuthenticationRequirements, AuthType,
-    KeyFormat, KeyValidationResult, ProviderId,
+    AuthenticationRequirements, AuthType, KeyFormat, KeyValidationResult, Provider,
+    ProviderCapabilities, ProviderId,
 };
-pub use model::{Model, ModelId, ModelMetadata, ModelCapabilities, ModelState, ModelSource, Pricing};
-pub use quota::{QuotaState, QuotaObservation, QuotaMetric, QuotaSource};
-pub use health::{ProviderHealth, HealthStatus};
-pub use error::{ErrorClassification, ErrorCategory, RetryableError, DomainError};
-pub use retry::{RetryPolicy, RetryConfig};
+pub use quota::{QuotaMetric, QuotaObservation, QuotaSource, QuotaState};
+pub use retry::{RetryConfig, RetryPolicy};

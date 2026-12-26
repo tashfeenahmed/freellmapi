@@ -85,7 +85,7 @@ impl FallbackOrchestrator {
                 Ok(response) => return Ok(response),
                 Err(error) => {
                     last_error = Some(error.clone());
-                    
+
                     // Check if we should retry
                     if !self.should_retry(&error) {
                         return Err(error);
@@ -126,7 +126,7 @@ impl FallbackOrchestrator {
                 Ok(stream) => return Ok(stream),
                 Err(error) => {
                     last_error = Some(error.clone());
-                    
+
                     // Check if we should retry
                     if !self.should_retry(&error) {
                         return Err(error);

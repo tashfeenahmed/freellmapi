@@ -1,9 +1,9 @@
 //! Quota management service
 
-use std::sync::Arc;
-use std::collections::HashMap;
-use tokio::sync::RwLock;
 use chrono::Utc;
+use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 use crate::domain::{QuotaMetric, QuotaObservation, QuotaState};
 
@@ -45,13 +45,13 @@ impl QuotaService {
     pub async fn record_observation(&self, observation: QuotaObservation) {
         let model = observation.model.as_deref().unwrap_or("");
         let key = format!("{}:{}", observation.provider, model);
-        
+
         let mut observations = self.observations.write().await;
         let entry = observations.entry(key).or_insert_with(Vec::new);
-        
+
         // Add new observation
         entry.push(observation);
-        
+
         // Prune old observations
         self.prune_old_observations(entry);
     }
@@ -59,12 +59,12 @@ impl QuotaService {
     /// Get quota state for a provider/model
     pub async fn get_quota_state(&self, provider: &str, model: Option<&str>) -> QuotaState {
         let key = format!("{}:{}", provider, model.unwrap_or(""));
-        
+
         let observations = self.observations.read().await;
         let entry = observations.get(&key);
-        
+
         let mut quota = QuotaState::new(QuotaMetric::RequestsPerMinute);
-        
+
         if let Some(observations) = entry {
             // Get the most recent observation
             if let Some(latest) = observations.last() {
@@ -74,7 +74,7 @@ impl QuotaService {
                 quota.source = latest.source.clone();
             }
         }
-        
+
         quota
     }
 
@@ -82,13 +82,13 @@ impl QuotaService {
     pub async fn get_observations(&self, provider: &str) -> Vec<QuotaObservation> {
         let observations = self.observations.read().await;
         let mut result = Vec::new();
-        
+
         for (key, obs) in observations.iter() {
             if key.starts_with(&format!("{}:", provider)) {
                 result.extend(obs.clone());
             }
         }
-        
+
         result
     }
 
@@ -101,7 +101,7 @@ impl QuotaService {
     /// Prune old observations
     fn prune_old_observations(&self, observations: &mut Vec<QuotaObservation>) {
         let cutoff = Utc::now() - chrono::Duration::hours(self.config.observation_ttl_hours as i64);
-        
+
         observations.retain(|obs| obs.observed_at > cutoff);
     }
 }

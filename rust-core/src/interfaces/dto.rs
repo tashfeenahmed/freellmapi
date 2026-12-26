@@ -257,11 +257,11 @@ impl From<Provider> for ProviderMetadataDto {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::domain::{
         ChatCompletionResponse, ChatMessage, Choice, ErrorCategory, ErrorClassification,
         MessageContent, MessageRole, ProviderCapabilities, QuotaMetric, Usage,
     };
+    use super::*;
 
     #[test]
     fn versioned_dto_defaults_to_v1() {
@@ -419,4 +419,3 @@ mod tests {
         }
     }
 }
-

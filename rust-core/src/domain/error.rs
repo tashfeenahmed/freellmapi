@@ -48,12 +48,16 @@ pub struct ErrorClassification {
 
 impl ErrorClassification {
     pub fn new(category: ErrorCategory, message: impl Into<String>) -> Self {
+        // Computed before the struct literal: `category` is moved into the
+        // field and is not Copy.
+        let retryable = matches!(
+            category,
+            ErrorCategory::ServerError | ErrorCategory::Timeout | ErrorCategory::NetworkError
+        );
+
         Self {
             category,
-            retryable: matches!(
-                category,
-                ErrorCategory::ServerError | ErrorCategory::Timeout | ErrorCategory::NetworkError
-            ),
+            retryable,
             cooldown_ms: None,
             message: message.into(),
             provider_message: None,
@@ -121,22 +125,22 @@ impl RetryableError {
 pub enum DomainError {
     #[error("Provider error: {0}")]
     Provider(#[from] RetryableError),
-    
+
     #[error("Configuration error: {0}")]
     Configuration(String),
-    
+
     #[error("Validation error: {0}")]
     Validation(String),
-    
+
     #[error("Persistence error: {0}")]
     Persistence(String),
-    
+
     #[error("Network error: {0}")]
     Network(String),
-    
+
     #[error("Timeout error: {0}")]
     Timeout(String),
-    
+
     #[error("Internal error: {0}")]
     Internal(String),
 }

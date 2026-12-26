@@ -10,19 +10,16 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State},
-    http::StatusCode,
-    response::IntoResponse,
-    routing::{get, post},
-    Json, Router,
+    extract::{Path, http::StatusCode, Json, post}, Query, response::IntoResponse, Router,
+    routing::{get, State},
 };
 use serde::Deserialize;
 
 use crate::domain::ChatCompletionRequest;
+use crate::interfaces::EngineApi;
 use crate::interfaces::dto::{
     ErrorDto, HealthDto, ProviderMetadataDto, QuotaDto, ResponseDto, VersionedDto,
 };
-use crate::interfaces::EngineApi;
 
 /// Query parameters for the quota endpoint.
 #[derive(Debug, Deserialize)]

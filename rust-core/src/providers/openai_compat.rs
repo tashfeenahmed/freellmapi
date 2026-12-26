@@ -105,13 +105,15 @@ impl OpenAiCompatAdapter {
         if let Some(v) = request.request.top_p {
             body["top_p"] = serde_json::json!(v);
         }
-        if let Some(v) = request.request.stop {
+        // `request` is a shared reference here, so these are serialized by
+        // reference rather than moved out.
+        if let Some(v) = &request.request.stop {
             body["stop"] = serde_json::to_value(v).unwrap_or(serde_json::Value::Null);
         }
-        if let Some(v) = request.request.tools {
+        if let Some(v) = &request.request.tools {
             body["tools"] = serde_json::to_value(v).unwrap_or(serde_json::Value::Null);
         }
-        if let Some(v) = request.request.tool_choice {
+        if let Some(v) = &request.request.tool_choice {
             body["tool_choice"] = serde_json::to_value(v).unwrap_or(serde_json::Value::Null);
         }
         if let Some(v) = request.request.parallel_tool_calls {
@@ -245,8 +247,8 @@ impl OpenAiCompatAdapter {
         .with_source(QuotaSource::ProviderReported)
         .with_status_code(200);
 
-        if let Some(model) = &request.model_id {
-            observation = observation.with_model(model.clone());
+        if !request.model_id.is_empty() {
+            observation = observation.with_model(request.model_id.clone());
         }
         if let Some(limit) = limit {
             observation = observation.with_limit(limit);
@@ -485,8 +487,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use futures::stream;
+    use super::*;
 
     fn bytes_stream(
         chunks: Vec<String>,

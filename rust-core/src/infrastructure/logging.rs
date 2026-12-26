@@ -4,7 +4,7 @@
 //! emitted, so API keys and bearer tokens cannot leak into log files.
 
 use tracing::{debug, error, info, trace, warn};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// Log configuration
 #[derive(Debug, Clone)]
