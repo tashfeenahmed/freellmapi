@@ -166,8 +166,6 @@ mod tests {
         }
     }
 
-
-
     #[test]
     fn a_search_provider_does_not_advertise_chat() {
         let search: Vec<_> = all_specs().filter(|s| s.protocol == Protocol::Search).collect();

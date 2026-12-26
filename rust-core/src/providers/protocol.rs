@@ -79,7 +79,7 @@ impl Protocol {
     }
 
     /// Whether this protocol serves chat completions at all.
-    pub fn is_chat(self) -> bool {
+    pub const fn is_chat(self) -> bool {
         matches!(
             self,
             Self::OpenAiChatCompletions
@@ -141,7 +141,7 @@ impl Protocol {
     ///
     /// Derived, not declared. A provider that cannot stream is not given
     /// `streaming: true` because the protocol does not stream.
-    pub fn capabilities(self) -> ProviderCapabilities {
+    pub const fn capabilities(self) -> ProviderCapabilities {
         let mut caps = ProviderCapabilities::none();
 
         if !self.is_chat() {
