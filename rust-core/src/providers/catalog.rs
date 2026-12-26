@@ -189,22 +189,38 @@ mod tests {
             BraveAdapter, ExaAdapter, FirecrawlAdapter, ParallelAdapter, SearchAdapter,
             SerpApiAdapter, SerpSearchAdapter, TavilyShapedAdapter, TinyFishAdapter,
         };
+        use crate::services::CUSTOM_PLATFORM;
         use std::collections::HashSet;
 
         let adapters: Vec<Arc<dyn SearchAdapter>> = vec![
             Arc::new(
-                TavilyShapedAdapter::new("tavily-search", "tavily", "https://api.tavily.com").unwrap(),
-            ),
-            Arc::new(TavilyShapedAdapter::new("linkup-search", "linkup", "https://api.linkup.so/v1").unwrap()),
-            Arc::new(
-                TavilyShapedAdapter::new("keenable-search", "keenable", "https://api.keenable.ai/v1")
+                TavilyShapedAdapter::new("tavily-search", "tavily", "https://api.tavily.com")
                     .unwrap(),
             ),
             Arc::new(
-                TavilyShapedAdapter::new("outcrawl-search", "outcrawl", "https://api.outcrawl.ai/v1")
+                TavilyShapedAdapter::new("linkup-search", "linkup", "https://api.linkup.so/v1")
                     .unwrap(),
             ),
-            Arc::new(TavilyShapedAdapter::new("custom-search", "custom", "https://relay.example.test").unwrap()),
+            Arc::new(
+                TavilyShapedAdapter::new(
+                    "keenable-search",
+                    "keenable",
+                    "https://api.keenable.ai/v1",
+                )
+                .unwrap(),
+            ),
+            Arc::new(
+                TavilyShapedAdapter::new(
+                    "outcrawl-search",
+                    "outcrawl",
+                    "https://api.outcrawl.ai/v1",
+                )
+                .unwrap(),
+            ),
+            Arc::new(
+                TavilyShapedAdapter::new("custom-search", "custom", "https://relay.example.test")
+                    .unwrap(),
+            ),
             Arc::new(BraveAdapter::new().unwrap()),
             Arc::new(ExaAdapter::new().unwrap()),
             Arc::new(FirecrawlAdapter::new().unwrap()),
@@ -214,8 +230,7 @@ mod tests {
             Arc::new(ParallelAdapter::new().unwrap()),
         ];
 
-        let served: HashSet<String> =
-            adapters.iter().map(|a| a.platform().to_string()).collect();
+        let served: HashSet<String> = adapters.iter().map(|a| a.platform().to_string()).collect();
 
         for spec in all_specs().filter(|s| s.protocol == Protocol::Search) {
             if spec.migration_status.is_usable() {
@@ -229,9 +244,15 @@ mod tests {
 
         // And the reverse: an adapter exists for every search platform in the
         // catalog, so the inventory cannot claim a gap that has been closed.
+        // `custom` is exempt because it is not a catalog row at all: an operator
+        // creates a custom relay at runtime, and the adapter serves whatever
+        // base URL that row carries.
         let catalog_search: HashSet<&str> =
             all_specs().filter(|s| s.protocol == Protocol::Search).map(|s| s.id).collect();
         for platform in &served {
+            if platform == CUSTOM_PLATFORM {
+                continue;
+            }
             assert!(
                 catalog_search.contains(platform.as_str()),
                 "an adapter serves '{platform}' but the catalog has no such search platform"

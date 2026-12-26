@@ -657,7 +657,6 @@ impl SearchAdapter for SerpApiAdapter {
     }
 }
 
-
 /// SerpSearch.
 ///
 /// The search and news endpoints answer differently: `/search` returns an object
@@ -689,7 +688,9 @@ impl SerpSearchAdapter {
             groups.into_iter().flat_map(|g| g.articles).collect::<Vec<_>>()
         } else {
             let parsed: SerpSearchResponse = serde_json::from_str(body).map_err(|_| {
-                SearchError::InvalidResponse("SerpSearch returned invalid search results".to_string())
+                SearchError::InvalidResponse(
+                    "SerpSearch returned invalid search results".to_string(),
+                )
             })?;
             if parsed.error.is_some() {
                 return Err(SearchError::InvalidResponse(
@@ -764,12 +765,7 @@ impl SearchAdapter for SerpSearchAdapter {
         request: &SearchRequest,
     ) -> Result<SearchResponse, SearchError> {
         let path = if request.is_news() { "news" } else { "search" };
-        let url = format!(
-            "{}/{}?query={}",
-            Self::BASE_URL,
-            path,
-            percent_encode(&request.query)
-        );
+        let url = format!("{}/{}?query={}", Self::BASE_URL, path, percent_encode(&request.query));
 
         let response = self
             .client
@@ -780,10 +776,9 @@ impl SearchAdapter for SerpSearchAdapter {
             .map_err(|e| SearchError::Transport(format!("SerpSearch search failed: {e}")))?;
 
         let status = response.status().as_u16();
-        let text = response
-            .text()
-            .await
-            .map_err(|e| SearchError::Transport(format!("SerpSearch response was unreadable: {e}")))?;
+        let text = response.text().await.map_err(|e| {
+            SearchError::Transport(format!("SerpSearch response was unreadable: {e}"))
+        })?;
 
         if !(200..300).contains(&status) {
             return Err(classify_status(status, "SerpSearch"));
@@ -823,8 +818,9 @@ impl TinyFishAdapter {
     }
 
     fn parse(&self, request: &SearchRequest, body: &str) -> Result<SearchResponse, SearchError> {
-        let parsed: TinyFishResponse = serde_json::from_str(body)
-            .map_err(|e| SearchError::InvalidResponse(format!("TinyFish returned an unparseable response: {e}")))?;
+        let parsed: TinyFishResponse = serde_json::from_str(body).map_err(|e| {
+            SearchError::InvalidResponse(format!("TinyFish returned an unparseable response: {e}"))
+        })?;
 
         let limit = request.effective_max_results() as usize;
         let results: Vec<SearchHit> = parsed
@@ -894,10 +890,9 @@ impl SearchAdapter for TinyFishAdapter {
             .map_err(|e| SearchError::Transport(format!("TinyFish search failed: {e}")))?;
 
         let status = response.status().as_u16();
-        let text = response
-            .text()
-            .await
-            .map_err(|e| SearchError::Transport(format!("TinyFish response was unreadable: {e}")))?;
+        let text = response.text().await.map_err(|e| {
+            SearchError::Transport(format!("TinyFish response was unreadable: {e}"))
+        })?;
 
         if !(200..300).contains(&status) {
             return Err(classify_status(status, "TinyFish"));
@@ -955,8 +950,9 @@ impl ParallelAdapter {
     /// Unwrap a JSON-RPC `tools/call` reply into the REST-shaped response it
     /// carries in its text content.
     pub fn unwrap_mcp(rpc: &str) -> Result<serde_json::Value, SearchError> {
-        let parsed: serde_json::Value = serde_json::from_str(rpc)
-            .map_err(|_| SearchError::InvalidResponse("parallel MCP returned non-JSON content".to_string()))?;
+        let parsed: serde_json::Value = serde_json::from_str(rpc).map_err(|_| {
+            SearchError::InvalidResponse("parallel MCP returned non-JSON content".to_string())
+        })?;
 
         // A JSON-RPC error, or a tool result flagged as an error, both mean the
         // call failed. The message decides whether it was a rate limit.
@@ -966,15 +962,17 @@ impl ParallelAdapter {
             .and_then(|m| m.as_str())
             .map(str::to_string)
             .or_else(|| {
-                let is_error = parsed
-                    .pointer("/result/isError")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let is_error =
+                    parsed.pointer("/result/isError").and_then(|v| v.as_bool()).unwrap_or(false);
                 is_error.then(|| {
                     parsed
                         .pointer("/result/content")
                         .and_then(|c| c.as_array())
-                        .and_then(|items| items.iter().find(|i| i.get("type").and_then(|t| t.as_str()) == Some("text")))
+                        .and_then(|items| {
+                            items
+                                .iter()
+                                .find(|i| i.get("type").and_then(|t| t.as_str()) == Some("text"))
+                        })
                         .and_then(|i| i.get("text"))
                         .and_then(|t| t.as_str())
                         .unwrap_or("tool error")
@@ -1010,8 +1008,9 @@ impl ParallelAdapter {
                 SearchError::InvalidResponse("parallel MCP returned no text content".to_string())
             })?;
 
-        serde_json::from_str(text)
-            .map_err(|_| SearchError::InvalidResponse("parallel MCP returned non-JSON content".to_string()))
+        serde_json::from_str(text).map_err(|_| {
+            SearchError::InvalidResponse("parallel MCP returned non-JSON content".to_string())
+        })
     }
 
     fn parse(
@@ -1032,11 +1031,7 @@ impl ParallelAdapter {
                     .get("excerpts")
                     .and_then(|e| e.as_array())
                     .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|i| i.as_str())
-                            .collect::<Vec<_>>()
-                            .join(" … ")
+                        items.iter().filter_map(|i| i.as_str()).collect::<Vec<_>>().join(" … ")
                     })
                     .unwrap_or_default();
                 SearchHit {
@@ -1081,17 +1076,17 @@ impl ParallelAdapter {
             .map_err(|e| SearchError::Transport(format!("Parallel search failed: {e}")))?;
 
         let status = response.status().as_u16();
-        let text = response
-            .text()
-            .await
-            .map_err(|e| SearchError::Transport(format!("Parallel response was unreadable: {e}")))?;
+        let text = response.text().await.map_err(|e| {
+            SearchError::Transport(format!("Parallel response was unreadable: {e}"))
+        })?;
 
         if !(200..300).contains(&status) {
             return Err(classify_status(status, "Parallel"));
         }
 
-        serde_json::from_str(&text)
-            .map_err(|e| SearchError::InvalidResponse(format!("Parallel returned an unparseable response: {e}")))
+        serde_json::from_str(&text).map_err(|e| {
+            SearchError::InvalidResponse(format!("Parallel returned an unparseable response: {e}"))
+        })
     }
 
     async fn search_anonymous(
@@ -1123,10 +1118,9 @@ impl ParallelAdapter {
             .map_err(|e| SearchError::Transport(format!("Parallel MCP search failed: {e}")))?;
 
         let status = response.status().as_u16();
-        let text = response
-            .text()
-            .await
-            .map_err(|e| SearchError::Transport(format!("Parallel MCP response was unreadable: {e}")))?;
+        let text = response.text().await.map_err(|e| {
+            SearchError::Transport(format!("Parallel MCP response was unreadable: {e}"))
+        })?;
 
         if !(200..300).contains(&status) {
             return Err(classify_status(status, "Parallel"));
@@ -1366,9 +1360,8 @@ mod tests {
     #[test]
     fn a_serpsearch_error_field_is_rejected() {
         let adapter = SerpSearchAdapter::new().unwrap();
-        let err = adapter
-            .parse(&SearchRequest::new("q"), r#"{"error":{"code":"bad"}}"#)
-            .unwrap_err();
+        let err =
+            adapter.parse(&SearchRequest::new("q"), r#"{"error":{"code":"bad"}}"#).unwrap_err();
         assert!(matches!(err, SearchError::InvalidResponse(_)));
     }
 
