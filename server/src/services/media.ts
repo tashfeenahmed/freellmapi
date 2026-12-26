@@ -47,7 +47,7 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -655,6 +655,44 @@ async function callImageProvider(
         throw new MediaError('kenari returned no image data', 502);
       }
       return j.data.map(i => ({ b64_json: i.b64_json as string }));
+    }
+    case 'agnes': {
+      // Agnes AI (apihub.agnes-ai.com/v1, OpenAI-compatible) serves
+      // agnes-image-2.0-flash / 2.1-flash / 2.5-flash. It was missing from
+      // MEDIA_PLATFORMS, so catalog sync skipped its image rows (#2676).
+      const r = await mediaFetch('https://apihub.agnes-ai.com/v1/images/generations', 'agnes', 'image', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({
+          model: row.model_id,
+          prompt: p.prompt,
+          n: p.n ?? 1,
+          ...(p.size ? { size: p.size } : {}),
+          return_base64: true,
+          extra_body: { response_format: 'b64_json' },
+        }),
+      });
+      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: { b64_json?: unknown; url?: unknown }[]; error?: unknown } | null;
+      if (j?.error || !Array.isArray(j?.data) || j.data.length !== (p.n ?? 1) ||
+          j.data.some(i => !i || (typeof i.b64_json !== 'string' && typeof i.url !== 'string'))) {
+        throw new MediaError('agnes returned no image data', 502);
+      }
+      const images: Array<{ b64_json?: string; url?: string }> = [];
+      for (const image of j.data) {
+        if (typeof image.b64_json !== 'string') {
+          images.push({ url: image.url as string });
+          continue;
+        }
+        const bytes = Buffer.from(image.b64_json, 'base64');
+        const png = bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+        const jpeg = bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 &&
+          bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
+        const webp = bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+        if (!png && !jpeg && !webp) throw new MediaError('agnes returned an invalid image', 502);
+        images.push({ b64_json: image.b64_json });
+      }
+      return images;
     }
     case 'custom': {
       if (!credential.baseUrl) throw new MediaError('custom image provider is missing base_url', 500);

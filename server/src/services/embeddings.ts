@@ -236,6 +236,11 @@ export const EMBEDDING_PLATFORMS = new Set([
   'freeai',
   'pinecone',
   'gonkabroker',
+  // Added with the catalog rows: OVH AI Endpoints and Mistral both serve
+  // embeddings and were missing here, so a successful sync skipped their
+  // rows (#2676). Agnes is image-only, so it lives in MEDIA_PLATFORMS.
+  'mistral',
+  'ovh',
 ]);
 
 interface ProviderCallResult {
@@ -542,7 +547,58 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
   return { modelDbId: Number(model.lastInsertRowid), created: true };
 }
 
-async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
+/**
+ * Mistral's /v1/embed is not OpenAI-shaped: the request carries `inputs`
+ * (an array of strings) and the response lists {index, embedding} objects.
+ * Kept out of openAiStyleEmbed so the OpenAI path stays byte-identical.
+ * (#2676: the platform was missing from EMBEDDING_PLATFORMS, so catalog
+ * sync skipped its rows entirely.)
+ */
+async function mistralEmbed(
+  row: EmbeddingModelRow,
+  key: string,
+  inputs: string[],
+  dimensions?: number,
+): Promise<ProviderCallResult> {
+  const r = await proxyFetch('https://api.mistral.ai/v1/embed', {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+    body: JSON.stringify({ model: row.model_id, inputs }),
+  }, row.platform, 'embedding', FETCH_TIMEOUT_MS);
+  if (!r.ok) {
+    await r.body?.cancel();
+    throw new EmbeddingsError('Mistral embeddings error (HTTP ' + r.status + ')', r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
+  }
+  const body = await r.json().catch(() => null) as {
+    data?: { index?: number; embedding?: unknown }[];
+    usage?: { prompt_tokens?: number };
+  } | null;
+  if (!body || !Array.isArray(body.data) || body.data.length !== inputs.length) {
+    throw new EmbeddingsError('Mistral returned a malformed embeddings response', 502);
+  }
+  const byIndex = new Map<number, number[]>();
+  for (const item of body.data) {
+    if (!item || !Array.isArray(item.embedding) ||
+        !item.embedding.every(v => typeof v === 'number' && Number.isFinite(v))) {
+      throw new EmbeddingsError('Mistral returned a malformed embedding vector', 502);
+    }
+    byIndex.set(item.index ?? byIndex.size, item.embedding as number[]);
+  }
+  const vectors = inputs.map((_, i) => byIndex.get(i));
+  if (vectors.some(v => !v)) throw new EmbeddingsError('Mistral returned missing embeddings', 502);
+  const expected = dimensions ?? row.dimensions ?? undefined;
+  if (expected !== undefined && vectors[0]!.length !== expected) {
+    throw new EmbeddingsError('Mistral returned an embedding dimension that does not match the model', 502);
+  }
+  const inputTokens = typeof body.usage?.prompt_tokens === 'number' && Number.isSafeInteger(body.usage.prompt_tokens)
+    ? body.usage.prompt_tokens
+    : null;
+  return { vectors: vectors as number[][], inputTokens };
+}
+
+  async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
     case 'apiverve': {
@@ -739,6 +795,17 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       const vectors = Array.isArray(j[0]) ? (j as number[][]) : [j as number[]];
       return { vectors, inputTokens: null };
     }
+    case 'ovh':
+      // OVH AI Endpoints is OpenAI-compatible and ships keyless rows. Its
+      // embedding models were absent from EMBEDDING_PLATFORMS, so catalog sync
+      // skipped them (#2676); the adapter is the plain OpenAI /embeddings call.
+      return openAiStyleEmbed('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
+    case 'mistral':
+      // Mistral's /v1/embed takes `inputs` (an array of strings) and returns
+      // data[] with index/embedding rather than the OpenAI `input` shape.
+      // Without this case the platform was not in EMBEDDING_PLATFORMS and its
+      // catalog rows were skipped (#2676).
+      return mistralEmbed(row, key, inputs, dimensions);
     case 'cohere': {
       const r = await proxyFetch('https://api.cohere.com/v2/embed', {
         method: 'POST',
