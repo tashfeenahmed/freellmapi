@@ -14,9 +14,7 @@ use async_trait::async_trait;
 use reqwest::Client;
 use serde::Deserialize;
 
-use crate::domain::{
-    classify_status, SearchError, SearchHit, SearchRequest, SearchResponse,
-};
+use crate::domain::{classify_status, SearchError, SearchHit, SearchRequest, SearchResponse};
 use crate::providers::spec::ProviderSpec;
 
 /// A search engine.
@@ -50,10 +48,7 @@ pub trait SearchAdapter: Send + Sync {
     /// That is deliberate: a probe that cannot be made must not be reported as
     /// an invalid key, or the health pass benches working credentials.
     async fn validate_key(&self, _api_key: &str) -> Result<(), SearchError> {
-        Err(SearchError::Transport(format!(
-            "{} does not support key validation",
-            self.platform()
-        )))
+        Err(SearchError::Transport(format!("{} does not support key validation", self.platform())))
     }
 }
 
@@ -63,6 +58,7 @@ pub trait SearchAdapter: Send + Sync {
 /// `POST {base}/search` with `{"query", "max_results"}` and answer with
 /// `{"answer", "results": [{"title", "url", "content", "score"}]}`. This adapter
 /// serves all of them; the caller supplies the base URL and the engine id.
+#[derive(Debug)]
 pub struct TavilyShapedAdapter {
     engine_id: String,
     platform: String,
@@ -130,10 +126,7 @@ impl TavilyShapedAdapter {
     /// Build an adapter from a catalog entry.
     pub fn from_spec(spec: &ProviderSpec) -> Result<Self, SearchError> {
         if spec.base_url.is_empty() {
-            return Err(SearchError::InvalidResponse(format!(
-                "{} has no base URL",
-                spec.id
-            )));
+            return Err(SearchError::InvalidResponse(format!("{} has no base URL", spec.id)));
         }
         Self::new(spec.id, spec.id, spec.base_url)
     }
@@ -150,7 +143,10 @@ impl TavilyShapedAdapter {
     /// complete but has unusable entries.
     fn parse(&self, request: &SearchRequest, body: &str) -> Result<SearchResponse, SearchError> {
         let parsed: TavilyResponse = serde_json::from_str(body).map_err(|e| {
-            SearchError::InvalidResponse(format!("{} returned an unparseable response: {e}", self.platform))
+            SearchError::InvalidResponse(format!(
+                "{} returned an unparseable response: {e}",
+                self.platform
+            ))
         })?;
 
         let limit = request.effective_max_results() as usize;
@@ -213,10 +209,9 @@ impl SearchAdapter for TavilyShapedAdapter {
             return Err(classify_status(status, &self.platform));
         }
 
-        let text = response
-            .text()
-            .await
-            .map_err(|e| SearchError::Transport(format!("{} response body was unreadable: {e}", self.platform)))?;
+        let text = response.text().await.map_err(|e| {
+            SearchError::Transport(format!("{} response body was unreadable: {e}", self.platform))
+        })?;
 
         self.parse(request, &text)
     }
@@ -316,10 +311,10 @@ mod tests {
         assert!(matches!(err, SearchError::InvalidResponse(_)));
     }
 
-    #[test]
-    fn the_default_probe_is_inconclusive_rather_than_a_bad_key() {
+    #[tokio::test]
+    async fn the_default_probe_is_inconclusive_rather_than_a_bad_key() {
         // A probe that cannot be made must not be reported as an invalid key.
-        let err = adapter().validate_key("k").unwrap_err();
+        let err = adapter().validate_key("k").await.unwrap_err();
         assert!(matches!(err, SearchError::Transport(_)));
         assert!(!err.benches_key());
     }

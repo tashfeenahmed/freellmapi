@@ -158,9 +158,7 @@ pub fn classify_status(status: u16, provider: &str) -> SearchError {
         )),
         402 => SearchError::NoCredit(format!("{provider} is out of credit (HTTP 402)")),
         429 => SearchError::RateLimited(format!("{provider} is rate limited (HTTP 429)")),
-        500..=599 => {
-            SearchError::Transport(format!("{provider} returned HTTP {status}"))
-        }
+        500..=599 => SearchError::Transport(format!("{provider} returned HTTP {status}")),
         _ => SearchError::InvalidResponse(format!("{provider} returned HTTP {status}")),
     }
 }
@@ -179,9 +177,18 @@ mod tests {
 
     #[test]
     fn zero_and_oversized_counts_are_clamped() {
-        assert_eq!(SearchRequest { max_results: 0, ..SearchRequest::new("q") }.effective_max_results(), DEFAULT_RESULTS);
-        assert_eq!(SearchRequest { max_results: 999, ..SearchRequest::new("q") }.effective_max_results(), MAX_RESULTS);
-        assert_eq!(SearchRequest { max_results: 7, ..SearchRequest::new("q") }.effective_max_results(), 7);
+        assert_eq!(
+            SearchRequest { max_results: 0, ..SearchRequest::new("q") }.effective_max_results(),
+            DEFAULT_RESULTS
+        );
+        assert_eq!(
+            SearchRequest { max_results: 999, ..SearchRequest::new("q") }.effective_max_results(),
+            MAX_RESULTS
+        );
+        assert_eq!(
+            SearchRequest { max_results: 7, ..SearchRequest::new("q") }.effective_max_results(),
+            7
+        );
     }
 
     #[test]

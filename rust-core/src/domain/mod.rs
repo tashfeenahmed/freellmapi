@@ -9,8 +9,8 @@ pub mod health;
 pub mod model;
 pub mod provider;
 pub mod quota;
-pub mod search;
 pub mod retry;
+pub mod search;
 
 pub use chat::{
     ChatCompletionChunk, ChatCompletionRequest, ChatCompletionResponse, ChatMessage, Choice,
@@ -27,8 +27,8 @@ pub use provider::{
     ProviderCapabilities, ProviderId,
 };
 pub use quota::{QuotaMetric, QuotaObservation, QuotaSource, QuotaState};
+pub use retry::{RetryConfig, RetryPolicy};
 pub use search::{
     classify_status, SearchError, SearchHit, SearchRequest, SearchResponse, DEFAULT_RESULTS,
     MAX_RESULTS,
 };
-pub use retry::{RetryConfig, RetryPolicy};
