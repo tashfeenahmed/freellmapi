@@ -70,6 +70,18 @@ describe('provider key commands', () => {
     expect(calls.at(-1)).toMatchObject({ path: '/api/keys/8', init: { method: 'DELETE' } });
   });
 
+  it('tests keys for a platform that starts with a digit', async () => {
+    keys[0].platform = '60db';
+    expect(await main(['keys', 'test', '60db'])).toBe(0);
+    expect(calls.some(c => c.path === '/api/health/check/7')).toBe(true);
+  });
+
+  it('lists keys with their digit-leading platform identifier', async () => {
+    keys[0].platform = '60db';
+    expect(await main(['keys', 'list'])).toBe(0);
+    expect(output).toContain('7\t60db\t0\tenabled\thealthy');
+  });
+
   it('removes a single matching key without touching other providers', async () => {
     keys.push({ ...key, id: 8, platform: 'other' });
     await main(['keys', 'remove', 'groq']);
