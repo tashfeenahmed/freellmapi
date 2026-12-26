@@ -4,12 +4,16 @@ import { getDb, getUnifiedApiKey, getSetting } from '../db/index.js';
 import { extractApiToken, timingSafeStringEqual } from './proxy.js';
 import { runSearch, searchStatus } from '../services/search.js';
 import { buildModelListing } from '../services/model-listing.js';
-import { supportedParametersForPlatforms } from '../lib/sampling-params.js';
+import { REASONING_EFFORTS, samplingParamSchemaFields, supportedParametersForPlatforms } from '../lib/sampling-params.js';
 import { getRoutingScores, getRoutingStrategy, setRoutingStrategy } from '../services/router.js';
 import type { RoutingStrategy } from '../services/scoring.js';
 import { getCacheStats, clearCache } from '../services/cache.js';
 import { getCompressionStats } from '../services/compression/stats.js';
 import { getQuotaOutlook } from '../services/quota-outlook.js';
+import { getSyncState } from '../services/catalog-sync.js';
+import { getAppVersion } from '../lib/app-version.js';
+import { resolveProvider } from '../providers/index.js';
+import type { Platform } from '@freellmapi/shared/types.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { z } from 'zod';
 
@@ -119,10 +123,15 @@ function providerHealth(): unknown {
     GROUP BY m.platform
   `).all() as Array<{ platform: string; n: number }>;
 
-  const byPlatform = new Map<string, { keys: Record<string, number>; active_cooldowns: number; available_models: number }>();
+  const byPlatform = new Map<string, { keys: Record<string, number>; active_cooldowns: number; available_models: number; key_optional: boolean }>();
   const entry = (p: string) => {
     let e = byPlatform.get(p);
-    if (!e) { e = { keys: {}, active_cooldowns: 0, available_models: 0 }; byPlatform.set(p, e); }
+    if (!e) {
+      // key_optional: works without the user's own key, so a row here does not
+      // mean they added one (new installs enable several by themselves).
+      e = { keys: {}, active_cooldowns: 0, available_models: 0, key_optional: resolveProvider(p as Platform)?.keyless === true };
+      byPlatform.set(p, e);
+    }
     return e;
   };
   for (const k of keys) entry(k.platform).keys[k.status] = k.n;
@@ -237,6 +246,8 @@ const askFreeLlmApiSchema = z.object({
   model: z.string().min(1).max(256).optional(),
   temperature: z.number().min(0).max(2).optional(),
   max_tokens: z.number().int().min(1).max(32_768).optional(),
+  // Same lenient rule as the chat route, which normalizes the value.
+  reasoning_effort: samplingParamSchemaFields.reasoning_effort,
   timeout_ms: z.number().int().min(1_000).max(MAX_MCP_INFERENCE_TIMEOUT_MS).optional(),
 }).strict();
 
@@ -317,6 +328,7 @@ async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: R
         stream: false,
         ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
         ...(input.max_tokens === undefined ? {} : { max_tokens: input.max_tokens }),
+        ...(input.reasoning_effort === undefined ? {} : { reasoning_effort: input.reasoning_effort }),
       }),
       signal: controller.signal,
     });
@@ -389,6 +401,10 @@ function healthcheck(): unknown {
     // Separate from inference readiness: models can be ready while search
     // has nothing to run on. Local state only, so no search quota is spent.
     search: searchStatus(),
+    router_version: getAppVersion(),
+    // Which feed the model list comes from: 'monthly' (free) or 'live'
+    // (Premium). Null until the first sync.
+    catalog: { tier: getSyncState().appliedTier, version: getSyncState().appliedVersion },
     checked_at: new Date().toISOString(),
   };
 }
@@ -440,6 +456,7 @@ const TOOLS: Record<string, McpTool> = {
         model: { type: 'string', minLength: 1, maxLength: 256, description: 'Model id, named chain, or auto. Omit to use MCP_INFERENCE_DEFAULT_MODEL.' },
         temperature: { type: 'number', minimum: 0, maximum: 2 },
         max_tokens: { type: 'integer', minimum: 1, maximum: 32_768 },
+        reasoning_effort: { type: 'string', enum: [...REASONING_EFFORTS], description: 'Reasoning effort, for models that support it. Omit for the provider default.' },
         timeout_ms: { type: 'integer', minimum: 1_000, maximum: MAX_MCP_INFERENCE_TIMEOUT_MS, description: 'Optional request timeout. Defaults to MCP_INFERENCE_TIMEOUT_MS or 120000.' },
       },
       required: ['prompt'],

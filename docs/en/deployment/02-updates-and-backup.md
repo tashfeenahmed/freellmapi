@@ -22,15 +22,15 @@ Two invariants across any upgrade:
 1. **Keep the same `.env` `ENCRYPTION_KEY`.** Provider keys are encrypted at rest; a changed key makes every stored key undecryptable. See [02-security-and-keys.md](../env/02-security-and-keys.md).
 2. **Keep the same data volume** (`freellmapi-data` at `/app/server/data`). Migrations run idempotently on boot.
 
-The desktop dashboard's update dialog shows this exact command for Docker installs (see below).
+The dashboard's update dialog shows this exact command for Docker installs (see below).
 
 ## Dashboard update checker (#635 / #703)
 
-Settings carries a single update surface: it reports the running release, lists recent commits, and — when the installation is Docker — prints the `docker compose pull && docker compose up -d` upgrade command. Relevant controls:
+The dashboard has a single update surface, the update dialog (**⋯ → Check for updates**): it reports the running release and whether a newer one exists, and — when the installation is Docker — prints the `docker compose pull && docker compose up -d` upgrade command (or shows **Update now** when the `autoupdate` Compose profile is running). Relevant controls:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FREELLMAPI_UPDATE_CHECK` | Enabled | Set to `off` to hide the checker from Settings and prevent Git discovery or outbound update-check requests. This also switches off the automatic release reminder, a separate dashboard setting (Settings > General) that is off until turned on there. |
+| `FREELLMAPI_UPDATE_CHECK` | Enabled | Set to `off` to switch off the checker and prevent Git discovery or outbound update-check requests. This also switches off the automatic release reminder, a separate dashboard setting (the **Automatic update check** switch in the update dialog) that is off until turned on there. |
 | `FREELLMAPI_UPDATE_GITHUB_TOKEN` | Empty (anonymous checks) | Optional token used only for update checks against GitHub. Use a narrowly scoped token only if higher rate limits are needed; generic `GITHUB_TOKEN` values are intentionally ignored. |
 
 Two build-level facts back the version display: `FREELLMAPI_INSTALL_METHOD=docker` tells the server which upgrade path to suggest, and the runtime image copies `desktop/package.json` — where the release version lives, since `server/package.json` tracks the workspace — as a ~400-byte manifest so a container install can name its own version (#703).
@@ -49,6 +49,8 @@ FREEAPI_DB_BACKUP_TOKEN=optional-bearer-token
 FREEAPI_DB_BACKUP_KEY=64-char-hex-backup-key        # defaults to ENCRYPTION_KEY
 FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 ```
+
+`FREEAPI_DB_BACKUP_TARGET` is a third name for the same setting. It takes a file path or a URL and, if set, wins over `FREEAPI_DB_BACKUP_URL` and `FREEAPI_DB_BACKUP_PATH` (in that order).
 
 Restore semantics: when the configured database file is missing at startup, FreeLLMAPI restores the backup before migrations run; while the server is running it uploads a fresh encrypted backup periodically. On hosts with ephemeral disks this is the primary protection.
 
@@ -93,7 +95,7 @@ For repeatable Docker/server installs, FreeLLMAPI can apply a JSON config on eve
 }
 ```
 
-If two custom endpoints serve the same model id, add `"endpoint"` to a `models` or `fallback` entry to say which one you mean — the endpoint's URL, or the short handle the dashboard shows next to it. Without it, an entry that matches more than one endpoint is rejected rather than applied to an arbitrary one:
+If two custom endpoints serve the same model id, add `"endpoint"` to a `models` or `fallback` entry to say which one you mean — the endpoint's URL, or the short handle the dashboard shows next to it. Without it, an entry that matches more than one endpoint is skipped with a `[config]` warning in the server log, rather than applied to an arbitrary one:
 
 ```json
 {

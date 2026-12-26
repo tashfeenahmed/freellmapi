@@ -42,6 +42,13 @@ describe('settings dialog i18n', () => {
     }
   })
 
+  it('wires the keep-partial-answers switch to its server setting (#2370)', () => {
+    expect(source).toContain("t('settings.keepPartialAnswers')")
+    expect(source).toContain("t('settings.keepPartialAnswersHelp')")
+    expect(source.match(/'\/api\/settings\/graceful-midstream-close'/g)).toHaveLength(2)
+    expect(String(lookup('settings.keepPartialAnswersHelp'))).not.toMatch(/\u2014/)
+  })
+
   it('has a label for every sidebar section', () => {
     const sections = [...source.matchAll(/\{ id: '([^']+)', tKey: '(section[^']+)'/g)]
     expect(sections.map(match => match[1])).toEqual(['general', 'compression', 'advanced', 'preview'])

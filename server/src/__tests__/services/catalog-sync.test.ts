@@ -261,6 +261,14 @@ describe('applyCatalog', () => {
     expect(getDb().prepare("SELECT id FROM models WHERE platform = 'auray'").get()).toBeUndefined();
   });
 
+  it('skips Logfare rows a catalog still carries after Logfare shut down (17 Dec 2026)', () => {
+    const models = existingAsCatalogModels();
+    models.push(baseModel({ platform: 'logfare', modelId: 'gemma-4-26b' }));
+    const counts = applyCatalog(getDb(), catalogOf(models));
+    expect(counts.skippedUnknownPlatform).toBeGreaterThanOrEqual(1);
+    expect(getDb().prepare("SELECT id FROM models WHERE platform = 'logfare'").get()).toBeUndefined();
+  });
+
   it('imports the new chat providers and keeps Speechify exclusively in audio', () => {
     const models = existingAsCatalogModels();
     models.push(baseModel({ platform: 'clod', modelId: 'test-clod' }));
@@ -437,10 +445,26 @@ describe('reapplyCachedCatalog', () => {
       (getDb().prepare('SELECT enabled FROM models WHERE id = ?').get(row.id) as { enabled: number }).enabled,
     ).toBe(1);
 
-    // Same model, still listed enabled, but a catalog the install has not seen.
+    // Same model, still listed enabled, in a catalog the install has not seen:
+    // the catalog can be behind the provider, so the retirement stays.
     const newer = catalogOf(existingAsCatalogModels());
     newer.version = '2099.02.02';
     applyCatalog(getDb(), newer);
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')?.source).toBe('upstream_eol');
+    expect(chainOff()).toBe(0);
+
+    // The catalog lists it disabled (agrees it is gone), then enabled again
+    // (the provider brought it back): only that lifts the retirement.
+    const disabled = catalogOf(existingAsCatalogModels().map((m) =>
+      m.platform === 'groq' && m.modelId === 'replay-retired' ? { ...m, enabled: false } : m));
+    disabled.version = '2099.02.03';
+    applyCatalog(getDb(), disabled);
+    expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')?.source).toBe('upstream_eol');
+
+    const relisted = catalogOf(existingAsCatalogModels().map((m) =>
+      m.platform === 'groq' && m.modelId === 'replay-retired' ? { ...m, enabled: true } : m));
+    relisted.version = '2099.02.04';
+    applyCatalog(getDb(), relisted);
     expect(getCatalogModelTombstone(getDb(), 'chat', 'groq', 'replay-retired')).toBeUndefined();
     expect(chainOff()).toBe(1);
   });

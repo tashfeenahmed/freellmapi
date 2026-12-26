@@ -31,11 +31,11 @@ The tray menu exposes both folders; `openBackupsFolder` resolves to `<userData>/
 
 ### Build identity
 
-`scripts/bundle-server.mjs` `define: { 'process.env.FREELLMAPI_COMMIT_SHA': JSON.stringify(GITHUB_SHA), 'process.env.FREELLMAPI_INSTALL_METHOD': '"desktop"' }` — 40-hex SHA stamped at build, mirrored into live `process.env` in `server-host.ts` so `server/src/routes/update.ts` resolves the running commit vs `GET /api/update` available. `FREEAPI_VERSION` from `app.getVersion()` (`0.9.2`).
+`scripts/bundle-server.mjs` `define: { 'process.env.FREELLMAPI_COMMIT_SHA': JSON.stringify(GITHUB_SHA), 'process.env.FREELLMAPI_INSTALL_METHOD': '"desktop"' }` — 40-hex SHA stamped at build, mirrored into live `process.env` in `server-host.ts` so `server/src/routes/update.ts` resolves the running commit vs `GET /api/update` available. `FREEAPI_VERSION` from `app.getVersion()` (`0.16.62`). Both `define` values are empty strings when `GITHUB_SHA` is not a 40-hex SHA (local builds).
 
 ### In-dashboard checker
 
-The dashboard polls `GET /api/update` (checker #635/#703) — shows banner when `latest > running`, with release notes. Desktop and Docker/Node share the same checker; desktop additionally offers auto-update via Squirrel.
+The dashboard's update dialog asks `GET /api/update/check` (checker #635/#703) on Docker and source installs. In the desktop app the dialog is driven by the in-app updater instead (`desktop/src/updater.ts`, `electron-updater`): check, download, then **Restart to update**, with a database backup before the install. Only the NSIS install, a mac `.app` not running from the DMG, and the AppImage update in-app (`update-support.ts`). A Microsoft Store (MSIX) install never updates itself: the Store ships every update, and the dialog and the tray point to the Store page.
 
 ### macOS signing / notarization
 

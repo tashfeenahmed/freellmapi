@@ -130,13 +130,47 @@ function actionModel(req: Request, suffix: string): string {
   return decodeURIComponent(encoded).replace(/^models\//, '');
 }
 
+const CANONICAL_GEMINI_STATUSES = new Set([
+  'CANCELLED',
+  'INVALID_ARGUMENT',
+  'DEADLINE_EXCEEDED',
+  'NOT_FOUND',
+  'PERMISSION_DENIED',
+  'RESOURCE_EXHAUSTED',
+  'FAILED_PRECONDITION',
+  'UNAUTHENTICATED',
+  'UNAVAILABLE',
+  'INTERNAL',
+]);
+
+function geminiErrorStatus(status: number, code?: string): string {
+  const upper = code?.toUpperCase();
+  if (upper && CANONICAL_GEMINI_STATUSES.has(upper)) return upper;
+  if (status === 400 || status === 413) return 'INVALID_ARGUMENT';
+  if (status === 401) return 'UNAUTHENTICATED';
+  if (status === 403) return 'PERMISSION_DENIED';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 429) return 'RESOURCE_EXHAUSTED';
+  if (status === 504) return 'DEADLINE_EXCEEDED';
+  if (status === 502 || status === 503) return 'UNAVAILABLE';
+  return 'INTERNAL';
+}
+
 function streamWire(altSse: boolean): InboundChatWire {
   let firstJsonChunk = true;
+  let arrayOpened = false;
+  const openArrayIfNeeded = (res: Response) => {
+    if (!altSse && !arrayOpened) {
+      res.write('[');
+      arrayOpened = true;
+    }
+  };
   const write = (res: Response, payload: Record<string, unknown>) => {
     const serialized = JSON.stringify(payload);
     if (altSse) {
       res.write(`data: ${serialized}\n\n`);
     } else {
+      openArrayIfNeeded(res);
       res.write(`${firstJsonChunk ? '' : ','}\n${serialized}`);
       firstJsonChunk = false;
     }
@@ -144,11 +178,25 @@ function streamWire(altSse: boolean): InboundChatWire {
   return {
     sendError,
     sendNonStream: (res, result) => res.json(geminiResponseFromResult(result)),
-    startStream: (res) => {
-      res.setHeader('Content-Type', altSse ? 'text/event-stream' : 'application/json');
-      res.setHeader('Cache-Control', 'no-cache');
-      if (!altSse) res.write('[');
+    flushEarlyHeaders: (res) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', altSse ? 'text/event-stream' : 'application/json');
+        res.setHeader('Cache-Control', 'no-cache');
+        if (!altSse) res.flushHeaders();
+      }
     },
+    startStream: (res) => {
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', altSse ? 'text/event-stream' : 'application/json');
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+      openArrayIfNeeded(res);
+    },
+    ...(altSse ? {
+      sendKeepalive: (res: Response) => {
+        res.write(': keepalive\n\n');
+      },
+    } : {}),
     sendTextDelta: (res, _route, text) => write(res, {
       candidates: [{ content: { role: 'model', parts: [{ text }] }, index: 0 }],
     }),
@@ -181,8 +229,8 @@ function streamWire(altSse: boolean): InboundChatWire {
       if (!altSse) res.write('\n]');
       res.end();
     },
-    sendStreamError: (res, message) => {
-      write(res, { error: { code: 502, message, status: 'UNAVAILABLE' } });
+    sendStreamError: (res, message, status = 502, code?: string) => {
+      write(res, { error: { code: status, message, status: geminiErrorStatus(status, code) } });
       if (!altSse) res.write('\n]');
     },
   };

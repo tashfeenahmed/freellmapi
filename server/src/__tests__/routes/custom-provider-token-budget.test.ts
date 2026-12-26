@@ -201,4 +201,60 @@ describe('Custom provider monthly token budget (#2030)', () => {
     expect(usageAfterDelete.body.totalBudget).toBe(0);
     expect(getDb().prepare("SELECT COUNT(*) as c FROM models WHERE platform = 'custom'").get()).toBeDefined();
   });
+
+  it('cappedUsed excludes usage from unmetered (budget: 0) models', async () => {
+    // Add a custom endpoint with a capped budget (~30M)
+    const capped = await request(app, 'POST', '/api/keys/custom', {
+      baseUrl: 'http://127.0.0.1:18090/v1',
+      models: ['capped-model'],
+      apiKey: 'sk-capped-1',
+      monthlyTokenBudget: '~30M',
+    });
+    expect(capped.status).toBe(201);
+    const cappedModelId = capped.body.models[0].modelDbId;
+
+    // Add an unmetered custom endpoint (no monthlyTokenBudget, no tpdLimit)
+    const unmetered = await request(app, 'POST', '/api/keys/custom', {
+      baseUrl: 'http://127.0.0.1:18091/v1',
+      models: ['unmetered-model'],
+      apiKey: 'sk-unmetered-1',
+    });
+    expect(unmetered.status).toBe(201);
+    const unmeteredModelId = unmetered.body.models[0].modelDbId;
+
+    // Insert usage directly into the database: 1M on capped, 36M on unmetered
+    const db = getDb();
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    db.prepare('INSERT INTO model_monthly_usage (platform, model_id, month, tokens) VALUES (?, ?, ?, ?)')
+      .run('custom', 'capped-model', month, 1_000_000);
+    db.prepare('INSERT INTO model_monthly_usage (platform, model_id, month, tokens) VALUES (?, ?, ?, ?)')
+      .run('custom', 'unmetered-model', month, 36_000_000);
+
+    const usage = await request(app, 'GET', '/api/fallback/token-usage');
+    expect(usage.status).toBe(200);
+
+    const cappedEntry = usage.body.models.find((m: any) => m.modelDbId === cappedModelId);
+    const unmeteredEntry = usage.body.models.find((m: any) => m.modelDbId === unmeteredModelId);
+
+    // Both models should be present
+    expect(cappedEntry).toBeDefined();
+    expect(unmeteredEntry).toBeDefined();
+
+    // Capped model has budget > 0, unmetered has budget = 0
+    expect(cappedEntry.budget).toBe(30_000_000);
+    expect(unmeteredEntry.budget).toBe(0);
+
+    // Usage recorded correctly
+    expect(cappedEntry.used).toBe(1_000_000);
+    expect(unmeteredEntry.used).toBe(36_000_000);
+
+    // totalBudget only includes capped model
+    expect(usage.body.totalBudget).toBe(30_000_000);
+
+    // totalUsed includes ALL usage (for the tooltip)
+    expect(usage.body.totalUsed).toBe(37_000_000);
+
+    // cappedUsed only includes usage from budgeted models
+    expect(usage.body.cappedUsed).toBe(1_000_000);
+  });
 });

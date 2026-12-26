@@ -35,12 +35,15 @@ import {
   type KeySelectionStrategy,
   type Row,
   type TokenUsageData,
+  keyCapChoices,
 } from '@/lib/routing'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogDescription, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { CustomWeightsPopover } from '@/components/custom-weights-popover'
 import { EmptyState } from '@/components/empty-state'
 import { GettingStarted } from '@/components/getting-started'
 import { GroupHeaderCells, ModelTableHead, SortableGroupRow } from '@/components/model-table'
+import { useModelOnSort } from '@/lib/model-sort'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { TokenUsageBar } from '@/components/token-usage-bar'
 import { PageHeader } from '@/components/page-header'
@@ -49,10 +52,12 @@ import { ModelsTabs } from '@/components/models-tabs'
 import { Tooltip } from '@/components/tooltip'
 import { PenaltyInspector } from '@/components/penalty-inspector'
 import { PeakHoursControls } from '@/components/peak-hours-controls'
+import { KeyConcurrencyOverrides } from '@/components/key-concurrency-overrides'
 import { ReliabilityFloorControl } from '@/components/reliability-floor-control'
 import { ProviderMomentControl } from '@/components/provider-moment-control'
 import { DecisionRoutingPopover, DecisionSetupGuide } from '@/components/decision-routing-popover'
 import { ChainManager } from '@/components/chain-manager'
+import { RoutingTiersEditor } from '@/components/routing-tiers-editor'
 
 // `tKey` is the i18n suffix under `strategies.*` (label) and `strategies.*Blurb`.
 // It differs from the routing `key` for Manual, whose strategy id is 'priority'.
@@ -113,6 +118,19 @@ export default function FallbackPage() {
   const [filterTools, setFilterTools] = useState(false)
   const [minContext, setMinContext] = useState(0)
 
+  // Bulk on/off (#2375): the confirm step (kept after close so its text does
+  // not change while it fades out), and the last bulk write with every row's
+  // previous flag, so Undo can put exactly those rows back.
+  const [bulkConfirm, setBulkConfirm] = useState<{ enabled: boolean; count: number; open: boolean }>(
+    { enabled: false, count: 0, open: false },
+  )
+  const [bulkUndo, setBulkUndo] = useState<{
+    profileId: number | null
+    enabled: boolean
+    count: number
+    previous: Map<number, boolean>
+  } | null>(null)
+
   // The table edits the ACTIVE chain, so it is part of this query's identity
   // (#1021): keyed on 'fallback' alone, switching chains in the manager below
   // re-rendered the previous chain's rows from cache, and a save then wrote
@@ -140,6 +158,7 @@ export default function FallbackPage() {
   // unsaved rows over freshly fetched data, with only a refresh clearing them.
   useEffect(() => {
     setStaged(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
+    setBulkUndo(prev => (prev && prev.profileId !== activeProfileId ? null : prev))
   }, [activeProfileId])
 
   const localEntries = staged && staged.profileId === activeProfileId ? staged.entries : null
@@ -173,9 +192,12 @@ export default function FallbackPage() {
     [rateLimitUsage],
   )
 
+  // Pinned to the chain the edits were made against (?profile=), like the
+  // switches below: if another tab or the API activates a different chain while
+  // this page is open, Save must not write this chain's order into that one.
   const saveMutation = useMutation({
-    mutationFn: (data: { modelDbId: number; priority: number; enabled: boolean }[]) =>
-      apiFetch('/api/fallback', { method: 'PUT', body: JSON.stringify(data) }),
+    mutationFn: ({ profileId, items }: { profileId: number | null; items: { modelDbId: number; priority: number; enabled: boolean }[] }) =>
+      apiFetch(profileId != null ? `/api/fallback?profile=${profileId}` : '/api/fallback', { method: 'PUT', body: JSON.stringify(items) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
       setLocalEntries(null)
@@ -226,6 +248,8 @@ export default function FallbackPage() {
       strategy: RoutingStrategy; weights?: RoutingWeights; exploreEnabled?: boolean
       peakHoursAdjust?: boolean; peakStartHour?: number; peakEndHour?: number; peakTimezone?: string
       keySelectionStrategy?: KeySelectionStrategy; cooldownCeilingMs?: number | null
+      maxConcurrencyPerKey?: number | null
+      maxConcurrencyPerKeyOverrides?: Record<string, number | null>
       decisionModel?: string; decisionMinProbability?: number
     }) =>
       apiFetch('/api/fallback/routing', { method: 'PUT', body: JSON.stringify(payload) }),
@@ -233,6 +257,15 @@ export default function FallbackPage() {
   })
 
   const strategy: RoutingStrategy = routing?.strategy ?? 'balanced'
+  // PUT /fallback/routing needs the strategy with every option change. Until
+  // the routing query has answered, the only value at hand is the 'balanced'
+  // placeholder above, and sending it would reset the real strategy (#2384).
+  // So the option controls wait for the real one.
+  const routingLoaded = routing !== undefined
+  const saveOption = (option: Omit<Parameters<typeof strategyMutation.mutate>[0], 'strategy'>) => {
+    if (!routing) return
+    strategyMutation.mutate({ strategy: routing.strategy, ...option })
+  }
   const keySelection: KeySelectionStrategy = routing?.keySelectionStrategy ?? 'auto'
   const isManual = strategy === 'priority'
 
@@ -246,6 +279,12 @@ export default function FallbackPage() {
   )
   const allEntries = useMemo(() => localEntries ?? entries, [localEntries, entries])
   const configured = useMemo(() => allEntries.filter(e => e.keyCount > 0), [allEntries])
+  // Providers with at least one key — the set worth offering a per-provider
+  // concurrency cap for (#2401); a provider with no keys has nothing to queue.
+  const configuredPlatforms = useMemo(
+    () => [...new Set(configured.map(e => e.platform))],
+    [configured],
+  )
   const unconfiguredPlatforms = useMemo(
     () => [...new Set(allEntries.filter(e => e.keyCount === 0).map(e => e.platform))],
     [allEntries],
@@ -264,7 +303,10 @@ export default function FallbackPage() {
   )
 
   function handleSave() {
-    saveMutation.mutate(allEntries.map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled: e.enabled })))
+    saveMutation.mutate({
+      profileId: staged?.profileId ?? activeProfileId,
+      items: allEntries.map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled: e.enabled })),
+    })
   }
 
   function toggleOptions() {
@@ -295,13 +337,17 @@ export default function FallbackPage() {
     if (query && !groupMatchesQuery(g, query)) return false
     return true
   }), [orderedGroups, filterVision, filterTools, minContext, query])
-  const draggable = isManual && !filtersActive
+  // Sorting by the On column (#2162) only reorders the view: ranks and the
+  // saved chain are untouched. Like filtering, it turns drag-to-reorder off,
+  // since dragging within a re-sorted list would not map onto the chain.
+  const { sort: modelSort, toggle: toggleModelSort, sorted: sortedGroups } = useModelOnSort(orderedGroups, visibleGroups)
+  const draggable = isManual && !filtersActive && !modelSort
 
   // Progressive rendering: grow the row budget whenever the sentinel below the
   // table scrolls near the viewport (drag autoscroll extends it too).
   const [renderLimit, setRenderLimit] = useState(RENDER_CHUNK)
-  const renderedGroups = visibleGroups.slice(0, renderLimit)
-  const hasMoreRows = visibleGroups.length > renderLimit
+  const renderedGroups = sortedGroups.slice(0, renderLimit)
+  const hasMoreRows = sortedGroups.length > renderLimit
   const sentinelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!hasMoreRows) return
@@ -324,9 +370,10 @@ export default function FallbackPage() {
     setMinContext(0)
   }
 
-  function handleGroupToggle(memberIds: number[], enabled: boolean) {
-    const ids = new Set(memberIds)
-    const flip = (list: FallbackEntry[]) => list.map(e => (ids.has(e.modelDbId) ? { ...e, enabled } : e))
+  // Write on/off flags for some rows now (#2024): flip them in the cache and in
+  // any staged edit, and send only those rows at their saved priority.
+  function writeSwitches(next: Map<number, boolean>) {
+    const flip = (list: FallbackEntry[]) => list.map(e => (next.has(e.modelDbId) ? { ...e, enabled: next.get(e.modelDbId)! } : e))
     const queryKey = ['fallback', 'chain', activeProfileId]
     // A refetch already in flight would land the pre-click rows over the switch.
     void queryClient.cancelQueries({ queryKey })
@@ -335,23 +382,49 @@ export default function FallbackPage() {
     toggleMutation.mutate({
       profileId: activeProfileId,
       items: entries
-        .filter(e => ids.has(e.modelDbId))
-        .map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled })),
+        .filter(e => next.has(e.modelDbId))
+        .map(e => ({ modelDbId: e.modelDbId, priority: e.priority, enabled: next.get(e.modelDbId)! })),
     })
+  }
+
+  function handleGroupToggle(memberIds: number[], enabled: boolean) {
+    writeSwitches(new Map(memberIds.map(id => [id, enabled])))
   }
 
   // Bulk on/off over what is currently on screen (#895). Curating a chain by
   // hand means turning most of the catalog off, which one row at a time over
   // 200 models nobody does. It deliberately follows the filters: "search groq,
   // disable all" is the useful gesture, and touching hidden rows would be a
-  // surprise. Unlike a single switch (#2024) it stages into localEntries and
-  // waits for Save, so a stray click cannot rewrite the whole chain at once.
-  const visibleMemberIds = visibleGroups.flatMap(g => g.members.map(m => m.modelDbId))
+  // surprise. So the click first asks, naming how many models change and that
+  // only the shown ones do (#2375); then it writes like a switch, and Undo puts
+  // back the previous flag of every row it changed.
   const visibleEnabledCount = visibleGroups.filter(g => g.members.some(m => m.enabled)).length
+  const bulkTargets = (enabled: boolean) => visibleGroups.filter(g => g.members.some(m => m.enabled !== enabled))
+  const bulkEnableCount = bulkTargets(true).length
+  const bulkDisableCount = bulkTargets(false).length
+
+  function askBulkToggle(enabled: boolean) {
+    setBulkConfirm({ enabled, count: enabled ? bulkEnableCount : bulkDisableCount, open: true })
+  }
+
+  function closeBulkConfirm() {
+    setBulkConfirm(prev => ({ ...prev, open: false }))
+  }
 
   function handleBulkToggle(enabled: boolean) {
-    const ids = new Set(visibleMemberIds)
-    setLocalEntries(allEntries.map(e => (ids.has(e.modelDbId) ? { ...e, enabled } : e)))
+    const groups = bulkTargets(enabled)
+    closeBulkConfirm()
+    if (groups.length === 0) return
+    const previous = new Map<number, boolean>()
+    for (const g of groups) for (const m of g.members) if (m.enabled !== enabled) previous.set(m.modelDbId, m.enabled)
+    writeSwitches(new Map([...previous.keys()].map(id => [id, enabled])))
+    setBulkUndo({ profileId: activeProfileId, enabled, count: groups.length, previous })
+  }
+
+  function handleBulkUndo() {
+    if (!bulkUndo || bulkUndo.profileId !== activeProfileId) return
+    writeSwitches(bulkUndo.previous)
+    setBulkUndo(null)
   }
 
   // Serialize the displayed group order (group-major, member-minor) to the flat
@@ -504,8 +577,8 @@ export default function FallbackPage() {
                 <span>{t('strategies.keySelection')}</span>
                 <select
                   value={keySelection}
-                  disabled={strategyMutation.isPending}
-                  onChange={e => strategyMutation.mutate({ strategy, keySelectionStrategy: e.target.value as KeySelectionStrategy })}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ keySelectionStrategy: e.target.value as KeySelectionStrategy })}
                   className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
                 >
                   <option value="auto">{t('strategies.keySelectionAuto')}</option>
@@ -517,16 +590,17 @@ export default function FallbackPage() {
                 </Tooltip>
               </label>
 
-              {/* Cooldown ceiling (#952). Caps the router's OWN bench guesses
-                  (escalation ladder, 402/403 day benches); provider-stated
-                  retry times are never shortened. Shown in every mode: the
-                  ladder runs regardless of how models are ranked. */}
+              {/* Cooldown ceiling (#952). Caps the router's OWN rate-limit
+                  bench guesses (the escalation ladder); provider-stated retry
+                  times and the 402/403 day benches are never shortened
+                  (#2400). Shown in every mode: the ladder runs regardless of
+                  how models are ranked. */}
               <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <span>{t('strategies.cooldownCeiling')}</span>
                 <select
                   value={routing?.cooldownCeilingMs == null ? '' : String(routing.cooldownCeilingMs)}
-                  disabled={strategyMutation.isPending}
-                  onChange={e => strategyMutation.mutate({ strategy, cooldownCeilingMs: e.target.value === '' ? null : Number(e.target.value) })}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ cooldownCeilingMs: e.target.value === '' ? null : Number(e.target.value) })}
                   className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
                 >
                   <option value="">{t('strategies.cooldownCeilingDefault')}</option>
@@ -539,6 +613,38 @@ export default function FallbackPage() {
                 </Tooltip>
               </label>
 
+              {/* Max concurrency per key (#2401): requests over the cap queue for a
+                  slot instead of 429-ing. Shown in every mode: the queue runs
+                  regardless of how models are ranked. 'Default' stores nothing, so the
+                  environment variables still decide; 0 is an explicit unlimited. */}
+              <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{t('strategies.maxConcurrencyPerKey')}</span>
+                <select
+                  value={routing?.maxConcurrencyPerKey == null ? '' : String(routing.maxConcurrencyPerKey)}
+                  disabled={strategyMutation.isPending || !routingLoaded}
+                  onChange={e => saveOption({ maxConcurrencyPerKey: e.target.value === '' ? null : Number(e.target.value) })}
+                  className="rounded-lg border bg-background px-2 py-1.5 text-xs text-foreground"
+                >
+                  <option value="">{t('strategies.maxConcurrencyPerKeyDefault')}</option>
+                  <option value="0">{t('strategies.maxConcurrencyPerKeyUnlimited')}</option>
+                  {keyCapChoices(routing?.maxConcurrencyPerKey).map(cap => (
+                    <option key={cap} value={String(cap)}>{cap}</option>
+                  ))}
+                </select>
+                <Tooltip text={t('strategies.maxConcurrencyPerKeyHint')}>
+                  <span className="cursor-help underline decoration-dotted underline-offset-2">?</span>
+                </Tooltip>
+              </label>
+              {/* The same cap per provider, for the common case where one relay meters
+                  concurrency per account and the rest of the pool does not. */}
+              <KeyConcurrencyOverrides
+                routing={routing}
+                platforms={configuredPlatforms}
+                saving={strategyMutation.isPending ? strategyMutation.variables?.maxConcurrencyPerKeyOverrides : undefined}
+                disabled={strategyMutation.isPending || !routingLoaded}
+                onSave={overrides => saveOption({ maxConcurrencyPerKeyOverrides: overrides })}
+              />
+
               {/* Exploration toggle (#685 follow-up): a niche knob that gives
                   unmeasured models a guaranteed chance to be tried so they build
                   reliability/speed data. Hidden in Manual mode, where
@@ -548,8 +654,8 @@ export default function FallbackPage() {
                   <input
                     type="checkbox"
                     checked={routing?.exploreEnabled ?? false}
-                    disabled={strategyMutation.isPending}
-                    onChange={e => strategyMutation.mutate({ strategy, exploreEnabled: e.target.checked })}
+                    disabled={strategyMutation.isPending || !routingLoaded}
+                    onChange={e => saveOption({ exploreEnabled: e.target.checked })}
                     className="size-3.5 accent-foreground"
                   />
                   <span>{t('strategies.explore')}</span>
@@ -568,7 +674,7 @@ export default function FallbackPage() {
                   routing={routing}
                   strategy={strategy}
                   saving={strategyMutation.isPending}
-                  onSave={p => strategyMutation.mutate({ strategy, ...p })}
+                  onSave={p => saveOption(p)}
                 />
               )}
 
@@ -589,6 +695,10 @@ export default function FallbackPage() {
         {/* Named fallback chains (#960/#895): list/create/activate/delete.
             Activating a chain makes the table below edit that chain. */}
         <ChainManager />
+
+        {/* Optional ordered priority tiers inside the active chain (#2557).
+            With no tiers configured, routing behaves as before. */}
+        <RoutingTiersEditor />
 
         <PenaltyInspector />
 
@@ -658,8 +768,8 @@ export default function FallbackPage() {
                 <div className="inline-flex items-center gap-1 rounded-xl border p-1" role="group" aria-label={t('models.bulkToggle')}>
                   <Tooltip text={t('models.enableAllHint')}>
                     <button
-                      onClick={() => handleBulkToggle(true)}
-                      disabled={visibleEnabledCount === visibleGroups.length}
+                      onClick={() => askBulkToggle(true)}
+                      disabled={bulkEnableCount === 0}
                       className="rounded-lg px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
                     >
                       {t('models.enableAll')}
@@ -667,8 +777,8 @@ export default function FallbackPage() {
                   </Tooltip>
                   <Tooltip text={t('models.disableAllHint')}>
                     <button
-                      onClick={() => handleBulkToggle(false)}
-                      disabled={visibleEnabledCount === 0}
+                      onClick={() => askBulkToggle(false)}
+                      disabled={bulkDisableCount === 0}
                       className="rounded-lg px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
                     >
                       {t('models.disableAll')}
@@ -681,6 +791,37 @@ export default function FallbackPage() {
             <p className="text-xs text-muted-foreground">
               {t('models.enabledOfShown', { enabled: visibleEnabledCount, shown: visibleGroups.length })}
             </p>
+
+            {bulkUndo && (
+              <div role="status" className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1">
+                  {t(bulkUndo.enabled ? 'models.bulkEnabledDone' : 'models.bulkDisabledDone', { count: bulkUndo.count })}
+                </span>
+                <Button variant="ghost" size="xs" className="bg-card hover:bg-card/70" onClick={handleBulkUndo}>{t('common.undo')}</Button>
+                <button
+                  onClick={() => setBulkUndo(null)}
+                  aria-label={t('common.dismiss')}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            )}
+
+            <Dialog open={bulkConfirm.open} onOpenChange={open => { if (!open) closeBulkConfirm() }}>
+              <DialogPopup maxWidth="max-w-sm">
+                <DialogTitle>
+                  {t(bulkConfirm.enabled ? 'models.bulkConfirmEnable' : 'models.bulkConfirmDisable', { count: bulkConfirm.count })}
+                </DialogTitle>
+                <DialogDescription className="mt-2">{t('models.bulkConfirmScope')}</DialogDescription>
+                <div className="mt-5 flex justify-end gap-2">
+                  <Button variant="secondary" size="sm" onClick={closeBulkConfirm}>{t('common.cancel')}</Button>
+                  <Button size="sm" onClick={() => handleBulkToggle(bulkConfirm.enabled)}>
+                    {t(bulkConfirm.enabled ? 'models.enableAll' : 'models.disableAll')}
+                  </Button>
+                </div>
+              </DialogPopup>
+            </Dialog>
 
             {filtersActive && (
               <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -698,38 +839,37 @@ export default function FallbackPage() {
                   <Button variant="outline" size="sm" onClick={clearFilters}>{t('models.clearFilters')}</Button>
                 }
               />
-            ) : draggable ? (
+            ) : (
+              // One wrapper for both modes: the header stays mounted when the On
+              // sort flips `draggable`, so keyboard focus stays on its button.
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupedDragEnd}>
                 <div className="rounded-2xl border overflow-x-auto">
                   <table className="w-full text-sm">
-                    <ModelTableHead />
-                    <SortableContext items={renderedGroups.map(g => `grp:${g.key}`)} strategy={verticalListSortingStrategy}>
+                    <ModelTableHead sort={modelSort} onToggleSort={toggleModelSort} />
+                    {draggable ? (
+                      <SortableContext items={renderedGroups.map(g => `grp:${g.key}`)} strategy={verticalListSortingStrategy}>
+                        <tbody>
+                          {renderedGroups.map(g => (
+                            <SortableGroupRow key={g.key} group={g} rank={rankByKey.get(g.key) ?? 0} editableRank onMoveRank={r => handleMoveGroupRank(g.key, r)} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          ))}
+                        </tbody>
+                      </SortableContext>
+                    ) : (
                       <tbody>
                         {renderedGroups.map(g => (
-                          <SortableGroupRow key={g.key} group={g} rank={rankByKey.get(g.key) ?? 0} editableRank onMoveRank={r => handleMoveGroupRank(g.key, r)} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          <tr
+                            key={g.key}
+                            onClick={() => navigate(`/models/chat/${encodeURIComponent(g.members[0].canonicalId ?? g.members[0].modelId)}`)}
+                            className={`group/row border-b last:border-0 cursor-pointer transition-colors hover:[&>td]:bg-muted/50 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg ${g.members.some(m => m.enabled) ? (isGroupDepleted(g.members, rateUsageByModel) ? 'opacity-60' : '') : 'opacity-50'}`}
+                          >
+                            <GroupHeaderCells group={g} rank={rankByKey.get(g.key) ?? 0} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
+                          </tr>
                         ))}
                       </tbody>
-                    </SortableContext>
+                    )}
                   </table>
                 </div>
               </DndContext>
-            ) : (
-              <div className="rounded-2xl border overflow-x-auto">
-                <table className="w-full text-sm">
-                  <ModelTableHead />
-                  <tbody>
-                    {renderedGroups.map(g => (
-                      <tr
-                        key={g.key}
-                        onClick={() => navigate(`/models/chat/${encodeURIComponent(g.members[0].canonicalId ?? g.members[0].modelId)}`)}
-                        className={`group/row border-b last:border-0 cursor-pointer transition-colors hover:[&>td]:bg-muted/50 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg ${g.members.some(m => m.enabled) ? (isGroupDepleted(g.members, rateUsageByModel) ? 'opacity-60' : '') : 'opacity-50'}`}
-                      >
-                        <GroupHeaderCells group={g} rank={rankByKey.get(g.key) ?? 0} onToggleGroup={handleGroupToggle} allRows={rows} rateUsage={rateUsageByModel} />
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
 
             {/* Invisible sentinel: when it nears the viewport the next row chunk

@@ -27,13 +27,14 @@
 // quota and nothing consumes the labels yet, so the scheduled job only runs
 // with MODEL_PROBE_ENABLED=1. POST /api/health/probe-models always runs a pass.
 
+import { getModelEgress } from './model-egress.js';
 import type { Scheduler } from '../lib/scheduler.js';
 import type { Db } from '../db/types.js';
 import { getDb } from '../db/index.js';
 import { resolveProvider } from '../providers/index.js';
 import { decrypt } from '../lib/crypto.js';
 import { decryptProxyUrl } from '../lib/key-proxy.js';
-import { withKeyProxy } from '../lib/proxy.js';
+import { withKeyProxy, withModelEgress } from '../lib/proxy.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { providerLog } from '../lib/server-logs.js';
 import { inferQuotaPoolKey } from './provider-quota.js';
@@ -155,7 +156,9 @@ async function probeChat(candidate: ProbeCandidate): Promise<void> {
   // Same reasoning as checkKeyHealth (#590): probe through the key's own proxy,
   // or a key only reachable via its proxy would fail the probe while real
   // traffic through the proxy works fine.
-  await withKeyProxy(decryptProxyUrl(row), () => provider.chatCompletion(apiKey, [
+  // #1947: and through the model's own route when it has one, or a VPN-only
+  // model would be probed direct and wrongly marked down.
+  await withModelEgress(getModelEgress(db, candidate.modelDbId), () => withKeyProxy(decryptProxyUrl(row), () => provider.chatCompletion(apiKey, [
     { role: 'user', content: 'Reply with OK' },
   ], candidate.modelId, {
     max_tokens: PROBE_MAX_TOKENS,
@@ -166,7 +169,7 @@ async function probeChat(candidate: ProbeCandidate): Promise<void> {
     quotaPoolKey: inferQuotaPoolKey(candidate.platform as any, null),
     endpoint: 'chat',
     origin: 'probe',
-  } as any));
+  } as any)));
 }
 
 /**

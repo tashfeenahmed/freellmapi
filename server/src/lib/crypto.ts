@@ -1,12 +1,14 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { moveIntoPlace } from './replace-file.js';
 import { restrictToOwner } from './file-permissions.js';
 import type { Db } from '../db/types.js';
 
 const ALGORITHM = 'aes-256-gcm';
 
 let cachedKey: Buffer | null = null;
+let keyLocked = false;
 
 /**
  * AES-256-GCM uses a 32-byte key, hex-encoded as 64 chars.
@@ -75,9 +77,15 @@ function keyFilePathFor(db: Db): string | null {
 function writeKeyFileAtomic(keyFile: string, hex: string): void {
   const dir = path.dirname(keyFile);
   const tmp = path.join(dir, `${KEY_FILE_NAME}.tmp-${crypto.randomBytes(6).toString('hex')}`);
-  fs.writeFileSync(tmp, hex, { mode: 0o600 });
-  restrictToOwner(tmp);
-  fs.renameSync(tmp, keyFile);
+  try {
+    fs.writeFileSync(tmp, hex, { mode: 0o600 });
+    restrictToOwner(tmp);
+    moveIntoPlace(tmp, keyFile, { keepExisting: true });
+  } catch (err) {
+    // A failed start must not leave a stray copy of a key behind.
+    try { fs.rmSync(tmp, { force: true }); } catch { /* best effort */ }
+    throw err;
+  }
   if (!restrictToOwner(keyFile)) {
     console.warn(`[crypto] could not restrict permissions on ${KEY_FILE_NAME} — it may be readable by other local accounts`);
   }
@@ -92,6 +100,8 @@ function writeKeyFileAtomic(keyFile: string, hex: string): void {
  * freshly generated key written to the file.
  */
 export function initEncryptionKey(db: Db): void {
+  if (keyLocked) return;
+
   // 1. Explicit env key always wins.
   const envKey = process.env.ENCRYPTION_KEY;
   if (envKey && envKey !== PLACEHOLDER_KEY) {
@@ -150,6 +160,19 @@ export function initEncryptionKey(db: Db): void {
   cachedKey = crypto.randomBytes(KEY_BYTES);
   writeKeyFileAtomic(keyFile, cachedKey.toString('hex'));
   console.warn(`[crypto] No ENCRYPTION_KEY set — generated a local dev key at ${keyFile}. Set ENCRYPTION_KEY for production.`);
+}
+
+/** Run `fn` with the loaded key held in place. The first migration calls
+ *  initEncryptionKey() for the database it runs on; on a temporary database
+ *  that would load, or generate, a different key for the whole server. */
+export function withLoadedEncryptionKey<T>(fn: () => T): T {
+  const wasLocked = keyLocked;
+  keyLocked = true;
+  try {
+    return fn();
+  } finally {
+    keyLocked = wasLocked;
+  }
 }
 
 function getEncryptionKey(): Buffer {

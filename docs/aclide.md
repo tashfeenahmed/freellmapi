@@ -3,6 +3,10 @@
 Add an ACLIDE key in **Keys**, or import `ACLIDE_API_KEY` from an environment
 file. Keys stay in the local encrypted key store, as with the other providers.
 
+The Keys page no longer offers ACLIDE to new users, because ACLIDE's dashboard
+cannot create new keys (#1565, #1768). An existing key still shows there and
+keeps working.
+
 - API base: `https://aclide.com/v1`
 - Key validation: authenticated `GET /models`
 - Inference: `POST /responses` (ACLIDE does **not** expose Chat Completions)

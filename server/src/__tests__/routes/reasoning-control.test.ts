@@ -160,6 +160,19 @@ describe('request-side reasoning control (end-to-end)', () => {
     expect(JSON.stringify(captured.body)).not.toContain('reasoning');
   });
 
+  it('reasoning:{max_tokens} never leaks to an openai-compat upstream (#2028)', async () => {
+    const captured = mockJson(textCompletion('ok'));
+    const { status } = await request(app, '/v1/chat/completions', {
+      model: 'auto', reasoning_effort: 'high', reasoning: { max_tokens: 12000 },
+      messages: [{ role: 'user', content: 'hi' }],
+    }, openaiHeaders());
+    expect(status).toBe(200);
+    expect(captured.body.reasoning_effort).toBe('high');
+    expect(captured.body).not.toHaveProperty('reasoning');
+    expect(captured.body).not.toHaveProperty('thinking_budget');
+    expect(JSON.stringify(captured.body)).not.toContain('12000');
+  });
+
   it("clamps an off-scale effort to the nearest supported one instead of 400-ing (#619)", async () => {
     const captured = mockJson(textCompletion('ok'));
     const { status } = await request(app, '/v1/chat/completions', {

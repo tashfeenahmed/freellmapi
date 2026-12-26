@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Merge, Save, Split, Trash2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
+import { egressMode, proxyHost, type ModelEgress, type ModelEgressMode } from '@/lib/model-egress'
 import { addAlias, aliasesFor, removeAlias } from '@/lib/alias-merge'
 import { Button } from '@/components/ui/button'
 import { ConfirmButton } from '@/components/confirm-button'
@@ -63,10 +64,21 @@ export default function ModelDetailPage() {
   const canonicalId = id ? decodeURIComponent(id) : ''
   const queryClient = useQueryClient()
 
-  const { data: entries = [], isLoading } = useQuery<FallbackEntry[]>({
-    queryKey: ['fallback'],
-    queryFn: () => apiFetch('/api/fallback'),
+  // Read and write ONE chain: the one active when the page loaded. The id rides
+  // in the request (?profile=), so the on/off switch cannot write into another
+  // chain activated elsewhere while this page is open (#2384). Same cache entry
+  // as the Models table.
+  const { data: active, isPending: activePending } = useQuery<{ activeProfileId: number | null }>({
+    queryKey: ['profiles', 'active'],
+    queryFn: () => apiFetch('/api/profiles/active'),
   })
+  const activeProfileId = active?.activeProfileId ?? null
+  const { data: entries = [], isLoading: entriesLoading } = useQuery<FallbackEntry[]>({
+    queryKey: ['fallback', 'chain', activeProfileId],
+    queryFn: () => apiFetch(activeProfileId != null ? `/api/fallback?profile=${activeProfileId}` : '/api/fallback'),
+    enabled: !activePending,
+  })
+  const isLoading = activePending || entriesLoading
   const { data: routing } = useQuery<RoutingData>({
     queryKey: ['fallback', 'routing'],
     queryFn: () => apiFetch('/api/fallback/routing'),
@@ -75,7 +87,7 @@ export default function ModelDetailPage() {
     queryKey: ['unified-key'],
     queryFn: () => apiFetch('/api/settings/api-key'),
   })
-  const { data: unify } = useQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
+  const { data: unify, isSuccess: unifyLoaded, isError: unifyFailed } = useQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
     queryKey: ['unify'],
     queryFn: () => apiFetch('/api/settings/unify'),
   })
@@ -91,13 +103,30 @@ export default function ModelDetailPage() {
     [rateLimitUsage],
   )
 
-  // Toggling a provider persists immediately (no save bar on this page): send the
-  // full entries list with this one flipped, then refresh.
+  // Toggling a provider persists immediately (no save bar on this page). Only
+  // the toggled row is sent, at its saved priority, pinned to the chain this
+  // page read: PUT /api/fallback upserts row by row, so the rest stays as is.
   const saveMutation = useMutation({
-    mutationFn: (data: { modelDbId: number; priority: number; enabled: boolean }[]) =>
-      apiFetch('/api/fallback', { method: 'PUT', body: JSON.stringify(data) }),
+    mutationFn: ({ profileId, items }: { profileId: number | null; items: { modelDbId: number; priority: number; enabled: boolean }[] }) =>
+      apiFetch(profileId != null ? `/api/fallback?profile=${profileId}` : '/api/fallback', { method: 'PUT', body: JSON.stringify(items) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fallback'] }),
   })
+
+  // PUT /api/settings/unify replaces the whole overrides object. Build the
+  // change on a fresh read, never on a cached copy that may be stale or come
+  // from a failed refetch, or a write here would drop merges and splits made
+  // elsewhere (#2384).
+  async function writeUnify(change: (current: UnifyOverrides) => UnifyOverrides) {
+    const fresh = await queryClient.fetchQuery<{ enabled: boolean; overrides: UnifyOverrides }>({
+      queryKey: ['unify'],
+      queryFn: () => apiFetch('/api/settings/unify'),
+      staleTime: 0,
+    })
+    return apiFetch('/api/settings/unify', {
+      method: 'PUT',
+      body: JSON.stringify({ overrides: change(fresh.overrides) }),
+    })
+  }
   const modelPatchMutation = useMutation({
     mutationFn: ({ modelDbId, patch }: { modelDbId: number; patch: ModelSettingsPatch }) =>
       apiFetch(`/api/models/${modelDbId}`, {
@@ -119,15 +148,11 @@ export default function ModelDetailPage() {
     },
   })
 
-  // Split a provider's copy out of its unified model (or merge it back).
-  // PUT /api/settings/unify replaces the whole overrides object, so send the
-  // current merges untouched with the adjusted splits list.
+  // Split a provider's copy out of its unified model (or merge it back). Only
+  // the splits list changes; the merges are kept as the server has them.
   const splitMutation = useMutation({
-    mutationFn: (splits: UnifyOverrides['splits']) =>
-      apiFetch('/api/settings/unify', {
-        method: 'PUT',
-        body: JSON.stringify({ overrides: { merges: unify?.overrides.merges ?? [], splits } }),
-      }),
+    mutationFn: (changeSplits: (splits: UnifyOverrides['splits']) => UnifyOverrides['splits']) =>
+      writeUnify(current => ({ ...current, splits: changeSplits(current.splits) })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unify'] })
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
@@ -141,11 +166,8 @@ export default function ModelDetailPage() {
   // whole-overrides PUT as splits; only the merges list changes.
   const [aliasInput, setAliasInput] = useState('')
   const mergeMutation = useMutation({
-    mutationFn: (merges: UnifyOverrides['merges']) =>
-      apiFetch('/api/settings/unify', {
-        method: 'PUT',
-        body: JSON.stringify({ overrides: { merges, splits: unify?.overrides.splits ?? [] } }),
-      }),
+    mutationFn: (changeMerges: (merges: UnifyOverrides['merges']) => UnifyOverrides['merges']) =>
+      writeUnify(current => ({ ...current, merges: changeMerges(current.merges) })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unify'] })
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
@@ -168,14 +190,14 @@ export default function ModelDetailPage() {
       return {
         kind: 'undo',
         pending: splitMutation.isPending,
-        onClick: () => splitMutation.mutate(splitsWithoutMember(splits, m)),
+        onClick: () => splitMutation.mutate(current => splitsWithoutMember(current, m)),
       }
     }
     if (memberCount < 2) return undefined
     return {
       kind: 'split',
       pending: splitMutation.isPending,
-      onClick: () => splitMutation.mutate([...splits, { member: memberOverrideKey(m) }]),
+      onClick: () => splitMutation.mutate(current => [...current, { member: memberOverrideKey(m) }]),
     }
   }
 
@@ -194,12 +216,26 @@ export default function ModelDetailPage() {
   // endpoint exactly when two relays collide (#651).
   const siblings: Row[] = entries as Row[]
 
+  // What "inherit" means for one provider today (#1947): the global proxy
+  // unless it is off or the platform bypasses it.
+  const { data: proxy } = useQuery<{ proxyUrl: string; enabled: boolean; bypassPlatforms: string[] }>({
+    queryKey: ['proxy-url'],
+    queryFn: () => apiFetch('/api/settings/proxy'),
+  })
+  function inheritRouteFor(m: Row): string {
+    if (proxy?.enabled && proxy.proxyUrl && !proxy.bypassPlatforms.includes(m.platform)) {
+      return t('models.egressViaProxy', { host: proxyHost(proxy.proxyUrl) })
+    }
+    return t('models.egressDirect')
+  }
+
   function handleToggle(modelDbId: number, enabled: boolean) {
-    saveMutation.mutate(entries.map(e => ({
-      modelDbId: e.modelDbId,
-      priority: e.priority,
-      enabled: e.modelDbId === modelDbId ? enabled : e.enabled,
-    })))
+    const row = entries.find(e => e.modelDbId === modelDbId)
+    if (!row) return
+    saveMutation.mutate({
+      profileId: activeProfileId,
+      items: [{ modelDbId, priority: row.priority, enabled }],
+    })
   }
 
   const label = members[0]?.groupLabel ?? members[0]?.displayName ?? canonicalId
@@ -210,11 +246,11 @@ export default function ModelDetailPage() {
   // #790: the aliases merged INTO this group. Every edit is expressed against
   // the full overrides list (see lib/alias-merge) — the visible rows are only
   // this group's slice, so editing by row position would hit other groups.
-  const merges = useMemo(() => unify?.overrides.merges ?? [], [unify])
-  const groupAliases = useMemo(() => aliasesFor(merges, label), [merges, label])
+  const groupAliases = aliasesFor(unify?.overrides.merges ?? [], label)
   const submitAlias = () => {
-    if (!aliasInput.trim()) return
-    mergeMutation.mutate(addAlias(merges, label, aliasInput))
+    if (!aliasInput.trim() || !unifyLoaded) return
+    const alias = aliasInput
+    mergeMutation.mutate(current => addAlias(current, label, alias))
   }
 
   // A ready-to-run request referencing this model by its unified id, so it fails
@@ -296,6 +332,7 @@ export default function ModelDetailPage() {
                     onSave={(patch) => modelPatchMutation.mutate({ modelDbId: m.modelDbId, patch })}
                     onDelete={() => modelDeleteMutation.mutate(m.modelDbId)}
                     splitAction={splitActionFor(m, members.length)}
+                    inheritRoute={inheritRouteFor(m)}
                   />
                 ))}
               </div>
@@ -334,11 +371,15 @@ export default function ModelDetailPage() {
                   placeholder="custom:my-alias"
                   className="font-mono text-xs"
                   aria-label={t('models.aliasMergeHeading')}
+                  disabled={!unifyLoaded}
                 />
-                <Button type="button" size="sm" disabled={mergeMutation.isPending || !aliasInput.trim()} onClick={submitAlias}>
+                <Button type="button" size="sm" disabled={!unifyLoaded || mergeMutation.isPending || !aliasInput.trim()} onClick={submitAlias}>
                   {t('models.aliasMergeAdd')}
                 </Button>
               </div>
+              {unifyFailed && !unifyLoaded && (
+                <p className="mt-2 text-xs text-destructive">{t('models.aliasMergeLoadFailed')}</p>
+              )}
               {groupAliases.length > 0 && (
                 <div className="mt-3 space-y-1.5">
                   {groupAliases.map(alias => (
@@ -349,8 +390,8 @@ export default function ModelDetailPage() {
                         size="xs"
                         variant="ghost"
                         className="text-muted-foreground"
-                        disabled={mergeMutation.isPending}
-                        onClick={() => mergeMutation.mutate(removeAlias(merges, label, alias))}
+                        disabled={!unifyLoaded || mergeMutation.isPending}
+                        onClick={() => mergeMutation.mutate(current => removeAlias(current, label, alias))}
                       >
                         {t('models.aliasMergeRemove')}
                       </Button>
@@ -375,6 +416,12 @@ export default function ModelDetailPage() {
   )
 }
 
+const EGRESS_MODE_LABEL_KEYS: Record<ModelEgressMode, string> = {
+  inherit: 'models.egressInherit',
+  direct: 'models.egressDirect',
+  proxy: 'models.egressProxy',
+}
+
 function ProviderSettingsRow({
   model,
   endpointLabel,
@@ -384,8 +431,11 @@ function ProviderSettingsRow({
   onSave,
   onDelete,
   splitAction,
+  inheritRoute,
 }: {
   model: Row
+  // What "inherit" resolves to for this provider right now (#1947).
+  inheritRoute: string
   // Which provider this card is for. Carries the endpoint too, but only when
   // two custom endpoints serve the same model id (#651).
   endpointLabel: string
@@ -398,6 +448,28 @@ function ProviderSettingsRow({
   splitAction?: SplitAction
 }) {
   const { t } = useI18n()
+  // Per-model network route (#1947). Saved with the rest of the row.
+  const savedMode = egressMode(model.egress)
+  const savedProxyUrl = model.egress?.proxyUrl ?? ''
+  const [routeMode, setRouteMode] = useState<ModelEgressMode>(savedMode)
+  const [routeProxyUrl, setRouteProxyUrl] = useState(savedProxyUrl)
+  // Collapsed by default: most providers never need their own route.
+  const [routeOpen, setRouteOpen] = useState(false)
+  useEffect(() => {
+    setRouteMode(savedMode)
+    setRouteProxyUrl(savedProxyUrl)
+  }, [model.modelDbId, savedMode, savedProxyUrl])
+  const routeDirty = routeMode !== savedMode || (routeMode === 'proxy' && routeProxyUrl.trim() !== savedProxyUrl)
+  const routeValue: ModelEgress | null = routeMode === 'inherit'
+    ? null
+    : { mode: routeMode, ...(routeMode === 'proxy' && routeProxyUrl.trim() ? { proxyUrl: routeProxyUrl.trim() } : {}) }
+  const testRoute = useMutation({
+    mutationFn: (body: { egress: ModelEgress | null }) =>
+      apiFetch<{ ok: boolean; latencyMs?: number; error?: string }>(`/api/models/${model.modelDbId}/egress/test`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  })
   // `members` is rebuilt on every render, so depend on the model's own values
   // rather than the object identity — otherwise the form resets mid-edit.
   const {
@@ -416,7 +488,7 @@ function ProviderSettingsRow({
     setForm(current => ({ ...current, [key]: value }))
 
   const { patch, invalid, dirty } = reviewModelSettings(source, form)
-  const canSave = dirty && patch !== null && !saving && !deleting
+  const canSave = ((dirty && patch !== null) || routeDirty) && !Object.values(invalid).some(Boolean) && !saving && !deleting
   const sourceLabel = model.source === 'custom'
     ? t('models.customModel')
     // #1348: fetched from the provider's own model list, not the catalog.
@@ -426,8 +498,8 @@ function ProviderSettingsRow({
   const overridden = new Set(model.overrideFields ?? [])
 
   function save() {
-    if (!canSave || !patch) return
-    onSave(patch)
+    if (!canSave) return
+    onSave({ ...(patch ?? {}), ...(routeDirty ? { egress: routeValue } : {}) })
   }
 
   return (
@@ -440,6 +512,11 @@ function ProviderSettingsRow({
         {model.hasOverrides && (
           <span className="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-400">
             {t('models.localOverride')}
+          </span>
+        )}
+        {model.egress?.mode === 'proxy' && (
+          <span className="rounded-full px-1.5 py-0.5 text-[10px] bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+            {t('models.egressBadgeProxy')}
           </span>
         )}
         {splitAction?.kind === 'undo' && (
@@ -587,6 +664,80 @@ function ProviderSettingsRow({
           overridden={overridden.has('tpdLimit')}
           onChange={value => setField('tpdLimit', value)}
         />
+      </div>
+
+      {/* Network route (#1947): send just this provider's model through a
+          VPN/proxy, or force it direct, without touching the key, the
+          platform switch or the global proxy. */}
+      <div className="mt-3 rounded-lg bg-muted/50">
+        <button
+          type="button"
+          onClick={() => setRouteOpen(open => !open)}
+          aria-expanded={routeOpen}
+          className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
+        >
+          <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${routeOpen ? '' : '-rotate-90'}`} />
+          <span>{t('models.egressAccordion')}</span>
+          <span className="truncate font-normal text-muted-foreground">
+            {savedMode === 'proxy'
+              ? t('models.egressViaProxy', { host: proxyHost(savedProxyUrl) || t('models.egressGlobalProxy') })
+              : savedMode === 'direct' ? t('models.egressDirect') : t('models.egressInheritShort', { route: inheritRoute })}
+          </span>
+        </button>
+        {routeOpen && (
+        <div className="px-2.5 pb-2.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <span>{t('models.egressHeading')}</span>
+            <Select value={routeMode} onValueChange={value => { setRouteMode((value ?? 'inherit') as ModelEgressMode); testRoute.reset() }}>
+              <SelectTrigger className="w-44" aria-label={t('models.egressHeading')}>
+                <SelectValue>{(value: string) => t(EGRESS_MODE_LABEL_KEYS[value as ModelEgressMode] ?? 'models.egressInherit')}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inherit" label={t('models.egressInherit')}>{t('models.egressInherit')}</SelectItem>
+                <SelectItem value="direct" label={t('models.egressDirect')}>{t('models.egressDirect')}</SelectItem>
+                <SelectItem value="proxy" label={t('models.egressProxy')}>{t('models.egressProxy')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
+          {routeMode === 'proxy' && (
+            <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+              <span>{t('models.egressProxyUrl')}</span>
+              <Input
+                value={routeProxyUrl}
+                onChange={e => { setRouteProxyUrl(e.target.value); testRoute.reset() }}
+                placeholder="socks5h://127.0.0.1:7890"
+                className="font-mono text-xs text-foreground"
+              />
+            </label>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={testRoute.isPending}
+            onClick={() => testRoute.mutate({ egress: routeValue })}
+          >
+            {testRoute.isPending ? t('keys.testingProxy') : t('models.egressTest')}
+          </Button>
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {routeMode === 'inherit'
+            ? t('models.egressInheritNow', { route: inheritRoute })
+            : routeMode === 'proxy' && !routeProxyUrl.trim()
+              ? t('models.egressProxyEmpty')
+              : t('models.egressHint')}
+        </p>
+        {testRoute.isSuccess && (
+          <p className={`mt-1 text-xs ${testRoute.data.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
+            {testRoute.data.ok
+              ? t('models.egressTestOk', { ms: String(testRoute.data.latencyMs ?? 0) })
+              : t('models.egressTestFail', { reason: testRoute.data.error ?? '' })}
+          </p>
+        )}
+        {testRoute.isError && <p className="mt-1 text-xs text-destructive">{(testRoute.error as Error).message}</p>}
+        </div>
+        )}
       </div>
     </div>
   )

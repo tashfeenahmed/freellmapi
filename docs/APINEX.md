@@ -11,6 +11,9 @@ Add a key in the dashboard or import `APINEX_API_KEY` from an environment file.
   invalid; throttles, outages, and malformed responses remain inconclusive.
 - Responses must identify the requested model. A substituted paid alias or
   malformed response is an error, never a silent success or paid retry.
+- APINex Free needs a daily website check-in. A 402 that says "daily check-in
+  required" benches the key for 15 minutes. Open <https://apinex.bond/>, sign
+  in, then resume the key on the Keys page or wait for the retry.
 
 ## Free eligibility, verified 2026-10-18
 

@@ -46,7 +46,7 @@ interface Catalog {
 | `monthlyTokenBudget` | 字符串标签（如 `"1M"`、`"2x"`）供余量护栏 |
 | `contextWindow` | 最大上下文（词元） |
 | `enabled` | 目录级启用（false 则强制禁用） |
-| `supportsVision` / `supportsTools` | 能力标记 |
+| `supportsVision` / `supportsTools` | 该平台上该模型的能力标记。`true` 或 `false` 为最终值。缺省或 `null` 表示未检查：仅当厂商文档写明该模型具备此能力时，应用才打开该标记（`server/src/lib/model-capabilities.ts`），否则关闭 |
 | `modality` | `'text'`（默认）→ `models` 表；`'image'`/`'audio'` → `media_models` |
 | `mediaNote` | 媒体模型的短显示文案 |
 | `requestStyle` | 适配器风格（如 Cloudflare 图像：`'json'` \| `'multipart'`） |
@@ -86,11 +86,11 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 | 规则 | 行为 |
 |------|---------|
 | 元数据（名、秩、限额、上下文、能力） | 跟目录走，**除非**用户有显式本地覆盖 |
-| `enabled: false` | **强制禁用**（模型上游已死） |
+| `enabled: false` | 仅当这是新变化时才**禁用**：上一次应用的目录将其列为启用，或未列出该模型。如果上一次目录已将其列为禁用，则保留用户自己的开关选择，重启后也是如此 (#2518) |
 | `enabled: true` | **永不重启用**用户关掉的模型 |
 | 用户建行（`source = 'user'`） | **永不更新、永不删除、永不收养** —— `platform:model_id` 撞车时用户行胜、目录条目跳过 |
 | 用户删过的目录模型 | 经**墓碑**（`catalog_model_tombstones` 表）保持删除 |
-| 自动退役（410/寿终） | **禁用、不删** —— 目录里再出现 enabled 就解除退役（#634） |
+| 自动退役（410/寿终） | **禁用、不删**（#634）。较新的目录如果仍以 enabled 列出该模型，**不会**解除退役，因为目录可能落后于提供方。只有在退役之后应用的目录先移除该模型或将其标为 disabled，之后的目录再次以 enabled 列出时，才解除退役（`catalog_model_tombstones.catalog_ack`）。只有被退役关掉的链行（`disabled_by_retirement = 1`）会重新打开；用户自己关掉该模型的链保持关闭（#2240） |
 | 目录里消失的模型 | **删除**（先 fallback_config、FK 顺序） |
 
 ### 来源列（`source`）
@@ -99,7 +99,7 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 
 - `'catalog'` —— 目录同步建的
 - `'user'` —— 声明式配置、管理员添加、自定义端点
-- `'declarative'` —— 来自声明式配置文件
+- `'discovered'`：内置模型发现找到的（#1348）；目录列出时会接管该行，目录开始管理该平台后，平台上其他发现的行会被退役
 
 ---
 
@@ -110,7 +110,7 @@ syncCatalog(force=false)
   ├─ GET /v1/latest?since=<appliedVersion>（有授权则带 Bearer）
   ├─ 304 → up_to_date
   ├─ 验签（Ed25519）
-  ├─ 解析 + 结构校验 (isCatalog)
+  ├─ 解析 + 结构校验 (catalogShapeProblems)
   ├─ version < MIN_CATALOG_VERSION? → skipped_older（会回滚迁移）
   ├─ 同版本+同层已应用? → up_to_date
   ├─ applyCatalog(db, catalog) → 事务性 upsert/insert/delete
@@ -136,7 +136,7 @@ reapplyCachedCatalog()
 
 ## 6. 模型年龄闸（30 天）
 
-`generatedAt` 起算超 30 天的模型从 **Live 层排除**（免费层拖尾快照）。目录服务端强制；客户端只收到该层提供的东西。
+上线不满 30 天的模型从 **Monthly 层排除**（免费安装约 30 天后才收到）。Live（Premium）层立即收到。目录服务端强制；客户端只收到该层提供的东西。
 
 ---
 
@@ -211,7 +211,7 @@ startCatalogSync(scheduler: Scheduler)
 | **版本** | `MIN_CATALOG_VERSION`（日期） | `catalog.version`（日期） |
 | **新模型** | 迁移 PR 加 | 下次目录发布出现 |
 | **限额修正** | 迁移 PR | 从提供方错误学 + 目录更新 |
-| **退役** | 迁移（禁用 + 墓碑） | 目录 `enabled: false` → 强制禁用 |
+| **退役** | 迁移（禁用 + 墓碑） | 目录中新出现的 `enabled: false` → 禁用 |
 | **中继模型** | 不在目录 | 仅自定义端点（用户行） |
 | **回滚保护** | N/A | `version < MIN_CATALOG_VERSION` → 跳过 |
 
@@ -219,10 +219,10 @@ startCatalogSync(scheduler: Scheduler)
 
 - **永不**来自目录。通过下列创建：
   - `POST /api/media/custom`（生成式媒体 / STT）
-  - `POST /api/custom-endpoint`（聊天中继）
+  - `POST /api/keys/custom`（聊天中继）
   - 声明式配置文件
 - 绑定到携带其端点的 `api_keys` 行（`models` 行上 `key_id`）。
-- `endpoint_scope = 'custom:<base_url_hash>'` 区分服务同一 `model_id` 的中继。
+- `endpoint_scope` = 中继规范化后的 `base_url`，区分服务同一 `model_id` 的中继。
 - 目录同步**跳过** `platform = 'custom'` 和未知平台（旧二进制）。
 
 ---
@@ -237,8 +237,7 @@ startCatalogSync(scheduler: Scheduler)
 | `refreshLicenseStatus()` | 对目录服务校验授权 |
 | `getSyncState()` | 仪表盘状态面板 |
 | `startCatalogSync(scheduler)` | 注册 12h 间隔 + 启动延迟 |
-| `isCatalog(value)` | 结构校验（畸形 body 大声报错） |
-| `routableContextWindow(platform, modelId, cw)` | GitHub gpt-4.1 覆盖（8000） |
+| `catalogShapeProblems(value)` | 结构校验（畸形 body 大声报错） |
 
 ---
 

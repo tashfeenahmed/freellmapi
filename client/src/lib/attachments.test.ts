@@ -1,13 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AttachmentError,
   MAX_IMAGE_EDGE,
+  MAX_TEXT_BYTES,
+  attachedTextBytes,
   attachmentImages,
   classifyFile,
   composeText,
   dataUrlBytes,
   fenceLanguage,
   fitWithin,
+  fitsTextBudget,
   inlineTextAttachment,
+  readTextAttachment,
   toMessageContent,
   type Attachment,
 } from './attachments'
@@ -119,5 +124,36 @@ describe('dataUrlBytes', () => {
   it('measures the decoded payload, not the URI', () => {
     // 4 base64 chars per 3 bytes; the "data:...;base64," prefix is excluded.
     expect(dataUrlBytes(`data:image/png;base64,${'A'.repeat(400)}`)).toBe(300)
+  })
+})
+
+describe('text attachment budget (#2167)', () => {
+  const textFile = (name: string, bytes: number) => new File(['a'.repeat(bytes)], name, { type: 'text/plain' })
+  const staged = (name: string, text: string): Attachment => ({ id: name, kind: 'text', name, text })
+
+  it('accepts a text file well past the old 128 KB per-file cap', async () => {
+    expect(MAX_TEXT_BYTES).toBe(512_000)
+    const text = await readTextAttachment(textFile('big.txt', 300_000))
+    expect(text.length).toBe(300_000)
+  })
+
+  it('accepts a single file of exactly the cap and rejects one byte more', async () => {
+    await expect(readTextAttachment(textFile('edge.txt', MAX_TEXT_BYTES))).resolves.toHaveLength(MAX_TEXT_BYTES)
+    await expect(readTextAttachment(textFile('over.txt', MAX_TEXT_BYTES + 1)))
+      .rejects.toMatchObject({ reason: 'too-large' })
+  })
+
+  it('counts text already staged on the message against the same budget', async () => {
+    const used = attachedTextBytes([staged('a.md', 'x'.repeat(400_000)), png()])
+    expect(used).toBe(400_000)
+    expect(fitsTextBudget(100_000, used)).toBe(true)
+    expect(fitsTextBudget(200_000, used)).toBe(false)
+    await expect(readTextAttachment(textFile('b.csv', 200_000), used))
+      .rejects.toBeInstanceOf(AttachmentError)
+  })
+
+  it('measures staged text in UTF-8 bytes, not characters', () => {
+    // "é" is two bytes in UTF-8; a file's size is reported in bytes.
+    expect(attachedTextBytes([staged('fr.txt', 'é'.repeat(10))])).toBe(20)
   })
 })

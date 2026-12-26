@@ -33,6 +33,22 @@ describe('linux chrome-sandbox packaging (#1229)', () => {
     expect(source).toMatch(/0o4755/);
   });
 
+  // The stock postinst probes `unshare --user` as root, which always works, and
+  // then resets the helper to 0755 on distros that block it for normal users.
+  it.each(['deb', 'rpm'] as const)('installs a %s postinst that keeps chrome-sandbox at 4755', (target) => {
+    const config = yaml.load(readFileSync(builderConfigPath, 'utf8')) as Record<string, { afterInstall?: string }>;
+    const script = config[target]?.afterInstall ?? 'node_modules/app-builder-lib/templates/linux/after-install.tpl';
+    const chmods = readFileSync(join(desktopRoot, script), 'utf8').match(/^ *chmod .*/gm);
+    expect(chmods).toEqual(["chmod 4755 '/opt/${sanitizedProductName}/chrome-sandbox' || true"]);
+  });
+
+  it('uses an icon source that electron-builder splits into the sizes icon lookups read', () => {
+    const config = yaml.load(readFileSync(builderConfigPath, 'utf8')) as { linux?: { icon?: string } };
+    // A single PNG only lands in hicolor/<its own size>, here 1024x1024.
+    expect(config.linux?.icon).toBe('assets/icon.icns');
+    expect(existsSync(join(desktopRoot, 'assets/icon.icns'))).toBe(true);
+  });
+
   describe('afterPack helper', () => {
     let directory: string;
 

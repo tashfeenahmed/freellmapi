@@ -6,3 +6,6 @@ export function openUpdates(): void {
 }
 
 export const RELEASES_URL = 'https://github.com/tashfeenahmed/freellmapi/releases/latest'
+
+/** The Microsoft Store listing (product 9PBN6G8K2B7F in desktop/electron-builder.yml). */
+export const STORE_URL = 'https://apps.microsoft.com/detail/9PBN6G8K2B7F'

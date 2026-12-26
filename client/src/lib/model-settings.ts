@@ -5,6 +5,7 @@
 // here instead of being spread through the component. The bounds mirror the
 // Zod schema on PATCH /api/models/:id — the server stays the authority, this
 // just keeps the Save button honest.
+import type { ModelEgress } from './model-egress'
 
 // The fields the model page can override, in the order they are rendered.
 export const RANK_FIELDS = ['intelligenceRank', 'speedRank'] as const
@@ -59,6 +60,8 @@ export type ModelSettingsPatch = {
   supportsVision?: boolean
   supportsTools?: boolean
   fallbackEnabled?: boolean
+  // Per-model network route (#1947); null = inherit.
+  egress?: ModelEgress | null
 }
 
 // The effective (post-override) model as the API reports it.

@@ -11,7 +11,7 @@ Provider contracts: [HAL-X](https://api.hal-x.ai/docs), [AI SENSE](https://www.a
 
 You can also point decisions at your own endpoint instead of a catalog provider. In the dashboard, open **Keys → Add key → Custom provider** and pick **Decision**; or register it with `POST /api/media/custom` and `modality: "decision"`, giving the endpoint's `baseUrl`, a `model` id, and an optional `apiKey` (omit it for a keyless local endpoint). It then appears on the Decision page and in `GET /v1/decisions/models`, and `POST /v1/decisions` runs it like any other decision model.
 
-The endpoint speaks a proposed generic contract — one call per question, since a single decision value cannot answer several distinct questions:
+Each custom decision model has a **Format** (`decisionFormat` in the API, #2148). The default, `decide`, is a proposed generic contract — one call per question, since a single decision value cannot answer several distinct questions:
 
 ```http
 POST {base_url}/decide
@@ -25,7 +25,27 @@ Content-Type: application/json
 {"decision": "code", "confidence": 0.9, "reasoning": "It is a stack trace."}
 ```
 
-`choices` are the question's options (`criteria` keys for a `choice` question, `["yes", "no"]` for `noul`, level indexes `"0"`, `"1"`, … for `score`); `decision` must be one of them, and `confidence` (0–1, defaults to 1 when omitted) is split across the options as the answer's probabilities. A decision outside the options, a missing decision, or a down endpoint is a 502 — the answer is never fabricated, and there is no fallback chain for decisions. This contract is a proposal, not a declared standard: the built-in providers share no wire shape, so if the maintainer settles a different one, this adapter follows it. Outbound URLs go through the same guard as every custom provider endpoint (#440), so cloud metadata addresses stay blocked.
+`choices` are the question's options (`criteria` keys for a `choice` question, `["yes", "no"]` for `noul`, level indexes `"0"`, `"1"`, … for `score`); `decision` must be one of them, and `confidence` (0–1, defaults to 1 when omitted) is split across the options as the answer's probabilities. A decision outside the options, a missing decision, or a down endpoint is a 502 — the answer is never fabricated; with `model` unset or `auto`, the next enabled decision model is tried. This contract is a proposal, not a declared standard: the built-in providers share no wire shape, so if the maintainer settles a different one, this adapter follows it. Outbound URLs go through the same guard as every custom provider endpoint (#440), so cloud metadata addresses stay blocked.
+
+### System One format (#2148)
+
+Set the format to `systemone` for servers that serve decision models at `POST {base_url}/systemone`: llama.cpp server, Ollama 0.35.0 and later, LM Studio, or another FreeLLMAPI. The request is the one `POST /v1/systemone` accepts here, forwarded with every question in one call:
+
+```http
+POST {base_url}/systemone
+Authorization: Bearer <key>
+Content-Type: application/json
+
+{"model": "laya", "state": "I was charged twice.", "questions": {"angry": {"type": "noul", "instructions": "Is the customer angry?"}}}
+```
+
+```json
+{"model": "laya", "answers": {"angry": {"type": "noul", "noul": 0.77}}, "usage": {"input_tokens": 36, "output_tokens": 0}}
+```
+
+Every question needs an answer of its type: a `choice` from the question's `criteria` keys, a `noul` probability from 0 to 1, a numeric `score`; `confidence`, when present, is from 0 to 1. Other answer fields (`probabilities`, `legend`) pass through. The `model` in the reply may differ from the request (llama.cpp reports its own model name) and is not checked.
+
+A reply that does not parse in the chosen format is a 502 that says so, also when the server answered HTTP 200: LM Studio answers a route it does not serve with 200 and an error body, so `/decide` against LM Studio used to look like a working server. The key check sends one `noul` question in the chosen format, unlogged and unbilled, until the endpoint has answered it correctly once (or served a real decision) with that base URL, model and format; after that it is not probed again until the server restarts or the format, model or base URL changes. A failing endpoint is probed on every check, so a fix is noticed. An endpoint that serves only decisions is marked failing with the message; one that also serves chat models keeps its status and shows the message under the key.
 
 ## Clairic (Cloudflare Workers AI)
 

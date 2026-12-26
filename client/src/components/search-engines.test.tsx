@@ -84,6 +84,81 @@ it('promotes an engine to default with priority 0', async () => {
   expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ priority: 0 })
 })
 
+const cards = () => [...container.querySelectorAll('section')]
+  .filter(s => s.querySelector('[role="switch"]')).map(s => s.querySelector('[role="switch"]')!.getAttribute('aria-label'))
+const press = (label: string) => {
+  const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+  expect(button).not.toBeNull()
+  act(() => { button.click() })
+}
+const three = () => [
+  engine({ id: 1 }),
+  engine({ id: 2, platform: 'exa', engineId: 'exa-search', displayName: 'Exa', priority: 1, enabled: false }),
+  engine({ id: 3, platform: 'brave', engineId: 'brave-search', displayName: 'Brave', priority: 2 }),
+]
+
+it('moves an engine one step, counting switched-off engines, and shows it at once (#2631)', async () => {
+  await mount(three())
+  let finish!: () => void
+  vi.mocked(apiFetch).mockImplementation((path: string, init?: RequestInit) =>
+    init?.method === 'PATCH' ? new Promise(resolve => { finish = () => resolve({}) }) : Promise.resolve(path.endsWith('/engines') ? three() : {}))
+  press('Move up: Brave')
+  await flush()
+  // The save has not answered yet, the new order is already on screen.
+  expect(cards()).toEqual(['Tavily', 'Brave', 'Exa'])
+  const patch = vi.mocked(apiFetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
+  expect(patch?.[0]).toBe('/api/search/engines/3')
+  expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ priority: 1 })
+  act(() => finish()); await flush()
+})
+
+it('sends quick moves one at a time and refetches only after the last', async () => {
+  await mount(three())
+  const finish: Array<() => void> = []
+  let reads = 0
+  vi.mocked(apiFetch).mockImplementation((path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') return new Promise(resolve => { finish.push(() => resolve({})) })
+    if (path.endsWith('/engines')) reads++
+    return Promise.resolve(path.endsWith('/engines') ? three() : {})
+  })
+  press('Move up: Brave'); await flush()
+  press('Move up: Brave'); await flush()
+  expect(cards()).toEqual(['Brave', 'Tavily', 'Exa'])
+  expect(finish).toHaveLength(1)
+  act(() => finish[0]()); await flush()
+  expect(finish).toHaveLength(2)
+  expect(reads).toBe(0)
+  expect(cards()).toEqual(['Brave', 'Tavily', 'Exa'])
+  act(() => finish[1]()); await flush()
+  expect(reads).toBe(1)
+})
+
+it('puts the order back when a move cannot be saved', async () => {
+  await mount(three())
+  const answer = vi.mocked(apiFetch).getMockImplementation()!
+  vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') throw new Error('HTTP 500')
+    return answer(path, init)
+  })
+  press('Move down: Tavily'); await flush()
+  expect(cards()).toEqual(['Tavily', 'Exa', 'Brave'])
+})
+
+it('cannot move the first engine up or the last one down', async () => {
+  await mount(three())
+  expect(container.querySelector<HTMLButtonElement>('button[aria-label="Move up: Tavily"]')!.disabled).toBe(true)
+  expect(container.querySelector<HTMLButtonElement>('button[aria-label="Move down: Brave"]')!.disabled).toBe(true)
+})
+
+it('counts healthy keys only where the number says something', async () => {
+  await mount([
+    engine({ id: 1 }),
+    engine({ id: 2, platform: 'exa', engineId: 'exa-search', displayName: 'Exa', priority: 1, keyCount: 3, healthyKeyCount: 2 }),
+    engine({ id: 3, platform: 'brave', engineId: 'brave-search', displayName: 'Brave', priority: 2, keyCount: 0, healthyKeyCount: 0 }),
+  ])
+  expect(container.textContent?.match(/Healthy keys: \d+\/\d+/g)).toEqual(['Healthy keys: 2/3'])
+})
+
 it('tests the selected engine through the search test endpoint', async () => {
   await mount([engine({ id: 7 })])
   const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'Test')!

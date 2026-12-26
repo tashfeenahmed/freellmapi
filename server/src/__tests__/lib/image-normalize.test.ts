@@ -224,4 +224,33 @@ describe('inbound image normalization', () => {
       delete process.env.IMAGE_NORMALIZE;
     }
   });
+
+  // #2270: the pixel limit is checked from the header before any decode, so
+  // an image over it rides through unchanged, like one sharp cannot read.
+  it('leaves an image over maxInputPixels unchanged', async () => {
+    const url = await solidPng(3000, 2000); // 6 MP
+    const messages: ChatMessage[] = [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] } as any];
+    const summary = await normalizeMessageImages(messages, { ...FORCE, maxInputPixels: 5_000_000 });
+    expect(summary.normalized).toBe(0);
+    expect((messages[0].content as any[])[0].image_url.url).toBe(url);
+  });
+
+  it('still normalizes an image at or under maxInputPixels', async () => {
+    const url = await solidPng(3000, 2000);
+    const messages: ChatMessage[] = [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] } as any];
+    const summary = await normalizeMessageImages(messages, { ...FORCE, maxInputPixels: 6_000_000 });
+    expect(summary.normalized).toBe(1);
+  });
+
+  it('reads IMAGE_NORMALIZE_MAX_PIXELS', async () => {
+    process.env.IMAGE_NORMALIZE_MAX_PIXELS = '5000000';
+    try {
+      const url = await solidPng(3000, 2000);
+      const messages: ChatMessage[] = [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] } as any];
+      const summary = await normalizeMessageImages(messages, FORCE);
+      expect(summary.normalized).toBe(0);
+    } finally {
+      delete process.env.IMAGE_NORMALIZE_MAX_PIXELS;
+    }
+  });
 });

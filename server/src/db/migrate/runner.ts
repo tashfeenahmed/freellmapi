@@ -81,6 +81,13 @@ export function runMigrationsSync(
   throw new Error(`Unknown migration direction: ${direction}`);
 }
 
+/** Apply only the named migrations, in their usual order. Builds a database as
+ *  an older release left it. */
+export function applyMigrationsSync(db: Db, filenames: ReadonlySet<string>): void {
+  initializeMigrationTracking(db);
+  runPendingMigrationsSync(db, getDefaultMigrationRecords().filter(record => filenames.has(record.filename)));
+}
+
 export function getMigrationStatuses(
   db: Db,
   options: MigrationRunnerOptions = {},

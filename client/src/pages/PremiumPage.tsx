@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, RefreshCw, Sparkles } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ExternalLink, RefreshCw } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { PageHeader } from '@/components/page-header'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -23,12 +23,20 @@ function fmtDate(iso: string | null): string {
 }
 
 export default function PremiumPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [keyInput, setKeyInput] = useState('')
   const [activateAttempted, setActivateAttempted] = useState(false)
 
   const { data, isLoading, licensed } = usePremium()
+  // The offer stands without this number, so a failure stays silent.
+  const { data: lead } = useQuery<{ newModels: number | null }>({
+    queryKey: ['premium', 'lead'],
+    queryFn: () => apiFetch('/api/premium/lead'),
+    enabled: Boolean(data) && !licensed,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  })
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['premium'] })
@@ -95,6 +103,29 @@ export default function PremiumPage() {
       />
 
       <div className="space-y-8">
+        {!licensed && (
+          <section aria-labelledby="premium-offer" className="rounded-3xl bg-muted p-6 sm:p-8">
+            <h2 id="premium-offer" className="text-lg font-semibold tracking-tight">{t('premium.upsellTitle')}</h2>
+            {Boolean(lead?.newModels) && (
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-4xl font-semibold tracking-tight tabular-nums">{lead!.newModels!.toLocaleString(locale)}</span>
+                <span className="text-sm">{t('premium.aheadLabel')}</span>
+              </p>
+            )}
+            <p className="mt-4 max-w-prose text-sm text-foreground/80">{t('premium.upsellDescription')}</p>
+            <p className="mt-2 max-w-prose text-sm text-foreground/80">{t('premium.ownKeys')}</p>
+            <a
+              className={buttonVariants({ className: 'mt-5' })}
+              href={`${siteUrl}/pricing?utm_source=dashboard&utm_medium=premium_page&utm_campaign=premium`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('premium.goPremium')}
+              <ExternalLink />
+            </a>
+          </section>
+        )}
+
         {/* Catalog feed state */}
         <section>
           <h2 className="text-sm font-medium mb-3">{t('premium.catalogFeed')}</h2>
@@ -217,34 +248,6 @@ export default function PremiumPage() {
             </div>
           )}
         </section>
-
-        {/* Upsell, only when not licensed */}
-        {!licensed && (
-          <section>
-            <div className="rounded-3xl border bg-card p-5 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Sparkles className="size-4 mt-0.5 text-muted-foreground" />
-                <div>
-                  <p className="text-sm font-medium">{t('premium.upsellTitle')}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {t('premium.upsellDescription')}
-                  </p>
-                </div>
-              </div>
-              <a
-                href={`${siteUrl}/#pricing`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0"
-              >
-                <Button size="sm">
-                  {t('premium.goPremium')}
-                  <ExternalLink />
-                </Button>
-              </a>
-            </div>
-          </section>
-        )}
       </div>
     </div>
   )

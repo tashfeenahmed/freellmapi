@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { CopyButton } from '@/components/copy-button'
+import { AllowedWebsitesSection } from '@/components/keys/allowed-websites-section'
+import { RequestLimitSection } from '@/components/keys/request-limit-section'
 
 type GeminiFamily = 'default' | 'pro' | 'flash' | 'flashLite'
 type GeminiMap = Record<GeminiFamily, string>
@@ -188,6 +190,7 @@ export function AgentCompatibilitySection() {
               checked={compatibility?.exposeClaudeDiscoveryAliases ?? false}
               onCheckedChange={checked =>
                 saveCompatibility.mutate({ exposeClaudeDiscoveryAliases: checked })}
+              aria-label={t('keys.claudeAliases')}
             />
           </div>
           <div className="flex items-center justify-between gap-4">
@@ -198,6 +201,7 @@ export function AgentCompatibilitySection() {
             <Switch
               checked={mcp?.enabled ?? false}
               onCheckedChange={checked => saveMcp.mutate(checked)}
+              aria-label={t('keys.mcpServer')}
             />
           </div>
         </div>
@@ -249,6 +253,9 @@ export function AgentCompatibilitySection() {
           ))}
         </div>
       </section>
+
+      <AllowedWebsitesSection />
+      <RequestLimitSection />
     </div>
   )
 }

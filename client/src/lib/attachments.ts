@@ -20,8 +20,16 @@ export const MAX_IMAGE_EDGE = 1024
 export const MAX_IMAGE_BYTES = 1_200_000
 /** Cap for all images on a single message. */
 export const MAX_TOTAL_IMAGE_BYTES = 3_000_000
-/** Cap for one text-like file, before inlining it into the prompt. */
-export const MAX_TEXT_BYTES = 128_000
+/**
+ * Cap for all text-like files on a single message, before inlining them into
+ * the prompt. One file may use all of it. 512 KB is roughly 130k tokens of
+ * English: enough for a long document, still inside the large-context models.
+ * The server stays the authority on fit: auto routing skips models whose
+ * context window cannot hold the request and says so when none can (#507).
+ * It was 128 KB per file, with no message total, so five files could already
+ * add up to 640 KB (#2167).
+ */
+export const MAX_TEXT_BYTES = 512_000
 /** Attachments allowed on a single message. */
 export const MAX_ATTACHMENTS = 5
 
@@ -134,6 +142,17 @@ export function dataUrlBytes(dataUrl: string): number {
   return Math.floor((payload.length * 3) / 4)
 }
 
+/** UTF-8 byte size of the text already staged on a message. */
+export function attachedTextBytes(attachments: Attachment[] = []): number {
+  const encoder = new TextEncoder()
+  return attachments.reduce((sum, a) => (a.kind === 'text' ? sum + encoder.encode(a.text ?? '').length : sum), 0)
+}
+
+/** True when a text file of `fileBytes` still fits beside `usedBytes` of staged text. */
+export function fitsTextBudget(fileBytes: number, usedBytes = 0): boolean {
+  return usedBytes + fileBytes <= MAX_TEXT_BYTES
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes >= 1_000_000) return `${Math.round(bytes / 100_000) / 10} MB`
   return `${Math.round(bytes / 1000)} KB`
@@ -189,9 +208,12 @@ export async function readImageAttachment(file: File): Promise<string> {
   return encode(canvas, (file.type ?? '').toLowerCase())
 }
 
-/** Read a text-like file, rejecting anything over MAX_TEXT_BYTES. */
-export async function readTextAttachment(file: File): Promise<string> {
-  if (file.size > MAX_TEXT_BYTES) throw new AttachmentError('too-large')
+/**
+ * Read a text-like file, rejecting it when it would take the message's text
+ * past MAX_TEXT_BYTES. `usedBytes` is the text already staged on the message.
+ */
+export async function readTextAttachment(file: File, usedBytes = 0): Promise<string> {
+  if (!fitsTextBudget(file.size, usedBytes)) throw new AttachmentError('too-large')
   try {
     return await file.text()
   } catch {

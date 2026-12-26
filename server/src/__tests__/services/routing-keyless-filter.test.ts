@@ -134,11 +134,11 @@ describe('keyless-platform prefilter', () => {
     getDb().prepare('DELETE FROM api_keys').run();
     const err = routeError();
     expect(err.message).toContain('3 models skipped: no key configured for their platform.');
-    // A fully-unconfigured pool must still classify as config (503), which
+    // A fully-unconfigured pool must still classify as config (400), which
     // routingExhaustionBody reads off the diagnostics, not the message.
     expect(err.diagnostics).toEqual([
       '3 model(s) skipped: no enabled+healthy key for platform (cohere, google, mistral)',
     ]);
-    expect(routingExhaustionBody(err).status).toBe(503);
+    expect(routingExhaustionBody(err).status).toBe(400);
   });
 });

@@ -20,4 +20,4 @@ For getting an install running in the first place, see [Install & deploy](../ins
 
 - Variables are loaded by [`server/src/env.ts`](../../../server/src/env.ts) via dotenv; `FREEAPI_ENV_PATH` selects an alternate `.env` location for embedders.
 - Commented lines in `.env.example` are optional; uncommented ones ship active defaults.
-- Where a variable can also be changed at runtime from the dashboard, the runtime settings key is noted and always takes precedence over the environment value.
+- Where a variable can also be changed at runtime from the dashboard, the runtime settings key is noted and takes precedence over the environment value. Exceptions: `PROXY_URL`, `PROXY_MODE` and `FETCH_RELAY_TOKEN` win over the dashboard values (`server/src/lib/proxy.ts`).

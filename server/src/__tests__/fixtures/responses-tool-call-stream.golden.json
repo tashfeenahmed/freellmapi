@@ -1,0 +1,220 @@
+[
+  {
+    "type": "response.created",
+    "sequence_number": 0,
+    "response": {
+      "status": "in_progress",
+      "output": []
+    }
+  },
+  {
+    "type": "response.in_progress",
+    "sequence_number": 1,
+    "response": {
+      "status": "in_progress",
+      "output": []
+    }
+  },
+  {
+    "type": "response.output_item.added",
+    "sequence_number": 2,
+    "output_index": 0,
+    "item": {
+      "id": "msg#1",
+      "type": "message",
+      "status": "in_progress",
+      "role": "assistant",
+      "content": []
+    }
+  },
+  {
+    "type": "response.content_part.added",
+    "sequence_number": 3,
+    "item_id": "msg#1",
+    "output_index": 0,
+    "content_index": 0,
+    "part": {
+      "type": "output_text",
+      "text": "",
+      "annotations": []
+    }
+  },
+  {
+    "type": "response.output_text.delta",
+    "sequence_number": 4,
+    "item_id": "msg#1",
+    "output_index": 0,
+    "content_index": 0,
+    "delta": "Looking now, one moment please while I check."
+  },
+  {
+    "type": "response.output_text.done",
+    "sequence_number": 5,
+    "item_id": "msg#1",
+    "output_index": 0,
+    "content_index": 0,
+    "text": "Looking now, one moment please while I check."
+  },
+  {
+    "type": "response.content_part.done",
+    "sequence_number": 6,
+    "item_id": "msg#1",
+    "output_index": 0,
+    "content_index": 0,
+    "part": {
+      "type": "output_text",
+      "text": "Looking now, one moment please while I check.",
+      "annotations": []
+    }
+  },
+  {
+    "type": "response.output_item.done",
+    "sequence_number": 7,
+    "output_index": 0,
+    "item": {
+      "id": "msg#1",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Looking now, one moment please while I check.",
+          "annotations": []
+        }
+      ]
+    }
+  },
+  {
+    "type": "response.output_item.added",
+    "sequence_number": 8,
+    "output_index": 1,
+    "item": {
+      "id": "fc#2",
+      "type": "function_call",
+      "status": "in_progress",
+      "call_id": "call_a",
+      "name": "read",
+      "arguments": ""
+    }
+  },
+  {
+    "type": "response.output_item.added",
+    "sequence_number": 9,
+    "output_index": 2,
+    "item": {
+      "id": "fc#3",
+      "type": "function_call",
+      "status": "in_progress",
+      "call_id": "call_b",
+      "name": "list",
+      "arguments": ""
+    }
+  },
+  {
+    "type": "response.function_call_arguments.delta",
+    "sequence_number": 10,
+    "item_id": "fc#2",
+    "output_index": 1,
+    "delta": "{\"path\":"
+  },
+  {
+    "type": "response.function_call_arguments.delta",
+    "sequence_number": 11,
+    "item_id": "fc#3",
+    "output_index": 2,
+    "delta": "{\"path\":"
+  },
+  {
+    "type": "response.function_call_arguments.delta",
+    "sequence_number": 12,
+    "item_id": "fc#2",
+    "output_index": 1,
+    "delta": "\"a\"}"
+  },
+  {
+    "type": "response.function_call_arguments.delta",
+    "sequence_number": 13,
+    "item_id": "fc#3",
+    "output_index": 2,
+    "delta": "\"b\"}"
+  },
+  {
+    "type": "response.function_call_arguments.done",
+    "sequence_number": 14,
+    "item_id": "fc#2",
+    "output_index": 1,
+    "arguments": "{\"path\":\"a\"}"
+  },
+  {
+    "type": "response.output_item.done",
+    "sequence_number": 15,
+    "output_index": 1,
+    "item": {
+      "id": "fc#2",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_a",
+      "name": "read",
+      "arguments": "{\"path\":\"a\"}"
+    }
+  },
+  {
+    "type": "response.function_call_arguments.done",
+    "sequence_number": 16,
+    "item_id": "fc#3",
+    "output_index": 2,
+    "arguments": "{\"path\":\"b\"}"
+  },
+  {
+    "type": "response.output_item.done",
+    "sequence_number": 17,
+    "output_index": 2,
+    "item": {
+      "id": "fc#3",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_b",
+      "name": "list",
+      "arguments": "{\"path\":\"b\"}"
+    }
+  },
+  {
+    "type": "response.completed",
+    "sequence_number": 18,
+    "response": {
+      "status": "completed",
+      "output": [
+        {
+          "type": "message",
+          "id": "msg#4",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Looking now, one moment please while I check.",
+              "annotations": []
+            }
+          ]
+        },
+        {
+          "type": "function_call",
+          "id": "fc#5",
+          "call_id": "call_a",
+          "name": "read",
+          "arguments": "{\"path\":\"a\"}",
+          "status": "completed"
+        },
+        {
+          "type": "function_call",
+          "id": "fc#6",
+          "call_id": "call_b",
+          "name": "list",
+          "arguments": "{\"path\":\"b\"}",
+          "status": "completed"
+        }
+      ]
+    }
+  }
+]

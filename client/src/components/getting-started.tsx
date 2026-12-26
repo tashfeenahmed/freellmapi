@@ -126,7 +126,7 @@ export function GettingStarted() {
           title={t('setup.step3Title')}
           description={t('setup.step3Desc')}
           action={
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap gap-2 sm:justify-end">
               <Button
                 variant="outline"
                 size="sm"
@@ -182,7 +182,8 @@ function Step({
         <p className={`text-sm ${collapsed ? 'text-muted-foreground line-through decoration-muted-foreground/40' : 'font-medium'}`}>{title}</p>
         {!collapsed && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
-      {!collapsed && <div className="ml-8 shrink-0 sm:ml-0">{action}</div>}
+      {/* Phone: the action takes its own row under the text, lined up with it. */}
+      {!collapsed && <div className="ml-8 basis-full sm:ml-0 sm:shrink-0 sm:basis-auto">{action}</div>}
     </li>
   )
 }

@@ -1,25 +1,32 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { streamKeepaliveMs, startStreamKeepalive } from '../../lib/stream-keepalive.js';
+import {
+  RECOMMENDED_STREAM_KEEPALIVE_MS,
+  streamKeepaliveMs,
+  startStreamKeepalive,
+} from '../../lib/stream-keepalive.js';
 
-// #1642: SSE keep-alive pings for the uncommitted streaming window. The
+// #1642 / #2217: SSE keep-alive pings for the streaming wait window. The
 // helper carries the env parsing and the timer lifecycle; the route pumps
-// wire it to a real response (covered by proxy-stream-keepalive.test.ts).
+// wire it to real responses (covered by proxy-stream-keepalive.test.ts).
 
-describe('streamKeepaliveMs (#1642)', () => {
-  it('defaults to 0 (feature off) when STREAM_KEEPALIVE_MS is unset or blank', () => {
+describe('streamKeepaliveMs (#1642, #2217)', () => {
+  it('defaults to 0 (off) when STREAM_KEEPALIVE_MS is unset or blank and exports the recommended 10s constant', () => {
+    expect(RECOMMENDED_STREAM_KEEPALIVE_MS).toBe(10_000);
     expect(streamKeepaliveMs({})).toBe(0);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '' })).toBe(0);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '   ' })).toBe(0);
   });
 
-  it('treats 0, negatives, and garbage as off', () => {
+  it('treats 0, negatives, non-numeric, and non-finite values as off', () => {
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '0' })).toBe(0);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '-5' })).toBe(0);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'abc' })).toBe(0);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'Infinity' })).toBe(0);
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: 'NaN' })).toBe(0);
   });
 
   it('accepts a positive interval and floors it at 1s', () => {
+    expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '10000' })).toBe(10000);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '15000' })).toBe(15000);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '1e9' })).toBe(1e9);
     expect(streamKeepaliveMs({ STREAM_KEEPALIVE_MS: '5' })).toBe(1000);

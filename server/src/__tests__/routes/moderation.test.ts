@@ -7,7 +7,7 @@ import { listModerationModels, resolveModel } from '../../services/moderation.js
 import { clearLastHealthyStampState } from '../../services/health.js';
 
 // POST /v1/moderations (#…): OpenAI-compatible content-moderation shim that
-// routes to the first enabled OpenAI/OpenRouter/NVIDIA key and fails over
+// routes to the first enabled OpenAI/Mistral key and fails over
 // across platforms. Covers the model-resolution rules, the failover chain,
 // and the route's auth/validation envelope — without hitting any provider.
 
@@ -47,8 +47,7 @@ function mockModeration(
 ) {
   const urlPatterns: Record<string, string> = {
     openai: 'https://api.openai.com/v1/moderations',
-    openrouter: 'https://openrouter.ai/api/v1/moderations',
-    nvidia: 'https://integrate.api.nvidia.com/v1/moderations',
+    mistral: 'https://api.mistral.ai/v1/moderations',
   };
   const origFetch = global.fetch;
   const calls: string[] = [];
@@ -88,9 +87,9 @@ describe('moderation service — model resolution', () => {
   it('lists one entry per enabled platform, first key per platform', () => {
     insertKey('openai');
     insertKey('openai'); // second openai key must be ignored
-    insertKey('nvidia');
+    insertKey('mistral');
     const models = listModerationModels();
-    expect(models.map(m => m.platform)).toEqual(['openai', 'nvidia']);
+    expect(models.map(m => m.platform)).toEqual(['openai', 'mistral']);
     const openai = models.find(m => m.platform === 'openai')!;
     expect(openai.modelId).toBe('omni-moderation-latest');
     expect(openai.baseUrl).toBe('https://api.openai.com');
@@ -128,7 +127,7 @@ describe('moderation service — model resolution', () => {
 
   it('resolveModel maps OpenAI legacy names and unknown models to the default', () => {
     insertKey('openai');
-    insertKey('nvidia');
+    insertKey('mistral');
     expect(resolveModel(undefined)).toBe('omni-moderation-latest');
     expect(resolveModel('text-moderation-latest')).toBe('omni-moderation-latest');
     expect(resolveModel('text-moderation-stable')).toBe('omni-moderation-latest');
@@ -186,21 +185,41 @@ describe('POST /v1/moderations route', () => {
   });
 
   it('fails over to the next platform when the first errors', async () => {
-    // openai and openrouter share the default 'omni-moderation-latest'
-    // model, so the chain walks openai → openrouter.
     insertKey('openai');
-    insertKey('openrouter');
+    insertKey('mistral');
     const calls = mockModeration([
       { platform: 'openai', response: {}, status: 500 },
-      { platform: 'openrouter', response: { results: [{ flagged: true }] }, status: 200 },
+      { platform: 'mistral', response: { results: [{ categories: { violence_and_threats: true } }] }, status: 200 },
     ]);
     const { status, body } = await postModeration(
       { input: 'flagged content' },
       getUnifiedApiKey(),
     );
     expect(status).toBe(200);
-    expect(body._provider).toBe('openrouter');
-    expect(calls).toEqual(['openai', 'openrouter']);
+    expect(body._provider).toBe('mistral');
+    expect(calls).toEqual(['openai', 'mistral']);
+  });
+
+  it('answers a Mistral result with the OpenAI fields', async () => {
+    insertKey('mistral');
+    mockModeration([{ platform: 'mistral', response: { model: 'mistral-moderation-2603', results: [
+      { categories: { violence_and_threats: true, dangerous: false, criminal: true, pii: false },
+        category_scores: { violence_and_threats: 0.96, dangerous: 0.03, criminal: 0.6, pii: 0.01 } },
+      // Personal data is a topic, not harm: it must not flag the text.
+      { categories: { violence_and_threats: false, pii: true }, category_scores: { violence_and_threats: 0, pii: 0.9 } },
+    ] } }]);
+    const { status, body } = await postModeration({ input: ['a', 'b'] }, getUnifiedApiKey());
+    expect(status).toBe(200);
+    expect(body.results).toEqual([
+      { flagged: true, categories: { violence: true, illicit: true }, category_scores: { violence: 0.96, illicit: 0.6 } },
+      { flagged: false, categories: { violence: false }, category_scores: { violence: 0 } },
+    ]);
+  });
+
+  it('does not offer a provider that has no moderation endpoint', async () => {
+    insertKey('openrouter');
+    insertKey('nvidia');
+    expect((await postModeration({ input: 'x' }, getUnifiedApiKey())).status).toBe(503);
   });
 
   it('returns 503 when no moderation provider has an enabled key', async () => {

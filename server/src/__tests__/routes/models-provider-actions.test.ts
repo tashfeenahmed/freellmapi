@@ -6,6 +6,7 @@ import { encrypt } from '../../lib/crypto.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { getProvider } from '../../providers/index.js';
 import { getCatalogModelTombstone } from '../../services/model-state.js';
+import { setCooldown, clearAllCooldowns } from '../../services/ratelimit.js';
 
 let dashToken = '';
 
@@ -284,7 +285,40 @@ describe('Model Provider Actions API', () => {
       const testRes = await post(app, `/api/models/${id}/test`);
       expect(testRes.status).toBe(200);
       expect(testRes.body.success).toBe(false);
+      expect(testRes.body.reason).toBe('no_key');
       expect(testRes.body.error).toContain('No enabled API key');
+    });
+
+    it('reports paused keys and return time when the model key is on cooldown', async () => {
+      const db = getDb();
+      const modelId = `paused-key-model-${Date.now()}`;
+      const createRes = await post(app, '/api/models', {
+        platform: 'cohere',
+        modelId,
+      });
+      const id = createRes.body.id;
+
+      db.prepare("DELETE FROM api_keys WHERE platform = 'cohere'").run();
+      const enc = encrypt('test-key-cohere-paused');
+      const keyId = Number(db.prepare(`
+        INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, enabled, status)
+        VALUES ('cohere', 'Paused Cohere', ?, ?, ?, 1, 'healthy')
+      `).run(enc.encrypted, enc.iv, enc.authTag).lastInsertRowid);
+      setCooldown('cohere', modelId, keyId, 6 * 60_000);
+
+      try {
+        const testRes = await post(app, `/api/models/${id}/test`);
+        expect(testRes.status).toBe(200);
+        expect(testRes.body.success).toBe(false);
+        expect(testRes.body.reason).toBe('paused');
+        expect(testRes.body.pausedKeyCount).toBe(1);
+        expect(testRes.body.retryAtMs).toBeGreaterThan(Date.now());
+        expect(testRes.body.error).toContain('1 key is paused by provider free limits');
+        expect(testRes.body.error).toContain('in about 6 minutes');
+      } finally {
+        clearAllCooldowns();
+        db.prepare("DELETE FROM api_keys WHERE id = ?").run(keyId);
+      }
     });
 
     it('successfully tests a model, calculates latency, and records usage', async () => {

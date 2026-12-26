@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import { ChevronsUpDown, Check, Search } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Tooltip } from '@/components/tooltip'
@@ -42,6 +42,7 @@ export function ModelCombobox({
   triggerClassName,
   triggerPlaceholder,
   ariaInvalid,
+  keepOpen = false,
 }: {
   value: string
   options: ModelComboOption[]
@@ -59,11 +60,17 @@ export function ModelCombobox({
   triggerPlaceholder?: string
   /** Marks the trigger invalid for assistive tech (the border is a class). */
   ariaInvalid?: boolean
+  /** Stay open after a pick, for a picker that adds several items in a row. */
+  keepOpen?: boolean
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  // Combobox pattern: focus stays in the search box, which points at the
+  // highlighted option with aria-activedescendant.
+  const listId = useId()
+  const optionId = (i: number) => `${listId}-opt-${i}`
 
   const q = query.trim().toLowerCase()
   const filtered = q
@@ -71,8 +78,20 @@ export function ModelCombobox({
     : options
   const triggerLabel = options.find(o => o.value === value)?.label ?? value
 
+  useEffect(() => {
+    if (!open) return
+    document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' })
+    // optionId only depends on listId, which never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, open])
+
   function pick(v: string) {
     onSelect(v)
+    if (keepOpen) {
+      // The picked option usually leaves the list; stay on a valid row.
+      setActive(a => Math.max(0, Math.min(a, filtered.length - 2)))
+      return
+    }
     setOpen(false)
     setQuery('')
   }
@@ -122,11 +141,16 @@ export function ModelCombobox({
             }}
             placeholder={placeholder}
             aria-label={placeholder}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={filtered[active] ? optionId(active) : undefined}
             className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
         {header}
-        <div className="max-h-72 overflow-y-auto p-1">
+        <div id={listId} role="listbox" aria-label={ariaLabel} className="max-h-72 overflow-y-auto p-1">
           {filtered.length === 0 ? (
             <div className="px-2 py-6 text-center text-xs text-muted-foreground">{emptyText}</div>
           ) : (
@@ -139,6 +163,10 @@ export function ModelCombobox({
                 )}
                 <button
                   type="button"
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={o.value === value}
+                  tabIndex={-1}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o.value)}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground ${

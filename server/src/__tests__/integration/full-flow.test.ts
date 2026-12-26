@@ -67,13 +67,12 @@ describe('Full Integration Flow', () => {
     expect(body[0]).toHaveProperty('enabled');
   });
 
-  it('Step 3: Authenticated proxy returns 429 with no keys', async () => {
+  it('Step 3: Authenticated proxy says that no provider key is set up', async () => {
     const { status, body } = await req(app, 'POST', '/v1/chat/completions', {
       messages: [{ role: 'user', content: 'hello' }],
     }, authHeaders());
-    // 429 (all exhausted) or 502 (provider error) or 503 (no route)
-    expect([429, 502, 503]).toContain(status);
-    expect(body.error).toBeDefined();
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('no_providers_configured');
   });
 
   it('Step 4: Add a Groq key', async () => {

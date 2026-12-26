@@ -109,7 +109,9 @@ describe('catalog-managed ElectronHub transcription', () => {
       transcriptionModels: [{ platform: 'electronhub', modelId: model, displayName: model, priority: 1, enabled: true, quotaLabel: 'shared weekly allowance' }] });
   }
   const params = { file: Buffer.from('RIFF-audio-fixture'), filename: 'speech.wav', mimeType: 'audio/wav', language: 'en', prompt: 'Cafe', temperature: 0, responseFormat: 'json' };
-  it.each(['voxtral-mini-2602', 'deepgram-nova-3'])('imports and routes %s through multipart speech, not chat', async model => {
+  it.each(['voxtral-mini-2602', 'deepgram-nova-3', 'whisper-large-v3-turbo', 'distil-whisper-large-v2',
+    'nvidia-parakeet-v3', 'grok-stt', 'assemblyai-universal-3-6-pro', 'deepgram-nova-2',
+    'speechmatics-standard', 'soniox-stt-rt-v4', 'google-latest-long', 'azure-fast'])('imports and routes %s through multipart speech, not chat', async model => {
     seed(model); const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(response({ text: 'What time does the cafe close?', language: 'en', duration: 2.8 }));
     expect(TRANSCRIPTION_PLATFORMS.has('electronhub')).toBe(true);
     expect(await runTranscription(model, params)).toMatchObject({ platform: 'electronhub', modelId: model, text: 'What time does the cafe close?' });

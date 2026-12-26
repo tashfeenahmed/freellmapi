@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ModelCombobox, type ModelComboOption } from '@/components/model-combobox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   SAMPLING_FIELDS,
   SAMPLING_RANGES,
@@ -12,6 +14,13 @@ import {
   type SamplingField,
   type SamplingSettings,
 } from '@/lib/playground-sampling'
+import {
+  DEFAULT_EFFORT,
+  clampBudget,
+  type ReasoningChoice,
+  type ReasoningControl,
+  type ReasoningEffort,
+} from '@/lib/playground-reasoning'
 import { useI18n } from '@/i18n'
 
 // The Playground's right-hand settings rail: everything that shapes the NEXT
@@ -31,6 +40,13 @@ const FIELD_LABEL_KEYS: Record<SamplingField, string> = {
   temperature: 'playground.temperature',
   topP: 'playground.topP',
   maxTokens: 'playground.maxTokens',
+}
+
+const EFFORT_LABEL_KEYS: Record<ReasoningEffort, string> = {
+  none: 'playground.reasoningOff',
+  low: 'playground.reasoningLow',
+  medium: 'playground.reasoningMedium',
+  high: 'playground.reasoningHigh',
 }
 
 // The open panel and the collapsed strip are stacked inside one container whose
@@ -57,6 +73,10 @@ export interface SettingsRailProps {
   onSystemPromptChange: (value: string) => void
   sampling: SamplingSettings
   onSamplingChange: (next: SamplingSettings) => void
+  /** Reasoning knobs the picked model is known to honor (#2028), with its
+   *  remembered choice; null when nothing is known and nothing is sent. */
+  reasoning: { control: ReasoningControl; choice: ReasoningChoice } | null
+  onReasoningChange: (next: ReasoningChoice) => void
   /** Look the question up with POST /v1/search before answering (#1174). */
   webSearch: boolean
   onWebSearchChange: (enabled: boolean) => void
@@ -139,6 +159,119 @@ function SamplingControlRow({
   )
 }
 
+// Effort and thinking budget for the picked model (#2028). Built from the same
+// pieces as the sampling section above: heading and hint, a labelled control,
+// and a label / value / switch row over a number box for the budget. A model
+// with no known support keeps the heading and says so in the hint, so the
+// section does not jump in and out of the rail as you switch models.
+function ReasoningSection({
+  reasoning,
+  onChange,
+}: {
+  reasoning: SettingsRailProps['reasoning']
+  onChange: (next: ReasoningChoice) => void
+}) {
+  const { t } = useI18n()
+  const budgetLabel = t('playground.thinkingBudget')
+  const range = reasoning?.control.thinkingBudget
+  const choice = reasoning?.choice
+  const thinkingOff = choice?.effort === 'none'
+  const [budgetDraft, setBudgetDraft] = useState<string | null>(null)
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-0.5">
+        <span className="block text-xs font-medium">{t('playground.reasoningHeading')}</span>
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          {reasoning ? t('playground.reasoningHelp') : t('playground.reasoningUnsupported')}
+        </p>
+      </div>
+      {reasoning && choice && (
+        <>
+          <div className="space-y-1.5">
+            <span id="playground-reasoning-effort-label" className="block text-xs font-medium">
+              {t('playground.reasoningEffort')}
+            </span>
+            <Select
+              value={choice.effort}
+              onValueChange={value => {
+                if (value) onChange({ ...choice, effort: value as ReasoningEffort })
+              }}
+            >
+              <SelectTrigger
+                aria-labelledby="playground-reasoning-effort-label"
+                className="h-8 w-full px-3 hover:bg-muted/50"
+              >
+                <SelectValue>{(value: string) => t(EFFORT_LABEL_KEYS[value as ReasoningEffort])}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end" alignItemWithTrigger={false}>
+                {reasoning.control.efforts.map(effort => (
+                  <SelectItem key={effort} value={effort} label={t(EFFORT_LABEL_KEYS[effort])}>
+                    {t(EFFORT_LABEL_KEYS[effort])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {range && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="playground-thinking-budget"
+                  className={`flex-1 truncate text-xs font-medium transition-colors ${
+                    choice.budgetOn ? '' : 'text-muted-foreground'
+                  }`}
+                >
+                  {budgetLabel}
+                </label>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {choice.budgetOn ? choice.budget : t('playground.samplingDefault')}
+                </span>
+                <Switch
+                  size="sm"
+                  aria-label={budgetLabel}
+                  checked={choice.budgetOn}
+                  disabled={thinkingOff}
+                  onCheckedChange={budgetOn => onChange({ ...choice, budgetOn })}
+                />
+              </div>
+              <input
+                id="playground-thinking-budget"
+                type="number"
+                inputMode="numeric"
+                min={range.min}
+                max={range.max}
+                step={1}
+                disabled={!choice.budgetOn}
+                // A half-typed number ("4" on the way to 4096) may sit below the
+                // model's minimum, so the box keeps its own text while typing
+                // and only in-range values are saved; leaving it clamps.
+                value={budgetDraft ?? String(choice.budget)}
+                onChange={e => {
+                  const text = e.target.value
+                  setBudgetDraft(text)
+                  const n = Number(text)
+                  if (text !== '' && Number.isInteger(n) && n >= range.min && n <= range.max) {
+                    onChange({ ...choice, budget: n })
+                  }
+                }}
+                onBlur={() => {
+                  if (budgetDraft !== null && budgetDraft.trim() !== '') {
+                    onChange({ ...choice, budget: clampBudget(Number(budgetDraft), range) })
+                  }
+                  setBudgetDraft(null)
+                }}
+                aria-label={budgetLabel}
+                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 font-mono text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
+              />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export function SettingsRail({
   open,
   onToggle,
@@ -154,6 +287,8 @@ export function SettingsRail({
   onSystemPromptChange,
   sampling,
   onSamplingChange,
+  reasoning,
+  onReasoningChange,
   webSearch,
   onWebSearchChange,
   webSearchAvailable,
@@ -162,8 +297,11 @@ export function SettingsRail({
 }: SettingsRailProps) {
   const { t } = useI18n()
   // Anything the collapsed strip should own up to: a system prompt riding on
-  // every request, or a knob overriding the provider's default.
-  const tweaked = samplingActiveCount(sampling) > 0 || systemPrompt.trim().length > 0 || webSearch
+  // every request, or a knob overriding the provider's default. Reasoning
+  // counts once it is moved off the Playground's own starting point.
+  const reasoningTweaked = reasoning !== null
+    && (reasoning.choice.effort !== DEFAULT_EFFORT || reasoning.choice.budgetOn)
+  const tweaked = samplingActiveCount(sampling) > 0 || reasoningTweaked || systemPrompt.trim().length > 0 || webSearch
 
   return (
     <div
@@ -283,6 +421,8 @@ export function SettingsRail({
               />
             ))}
           </div>
+
+          <ReasoningSection reasoning={reasoning} onChange={onReasoningChange} />
 
           <div className="space-y-2">
             <div className="space-y-0.5">

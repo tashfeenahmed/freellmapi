@@ -6,17 +6,22 @@ import process from 'node:process';
 import spawn from 'cross-spawn';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { applyGeneratedFiles, printDryRunDiff } from './config-files.js';
+import { applyGeneratedFiles, printDryRunDiff, type ApplyResult } from './config-files.js';
 import { detectChatGptClient } from './detect.js';
 import { getTool, tools } from './tools.js';
+import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from './opencode-credential.js';
+import { codexHomeDir, undoCodexSetup } from './undo-codex.js';
 import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
-import { keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
+import { gatewayRoot, keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
+import { saveGatewayKey } from './mcp/state.js';
 import { runStatus, statusHelp } from './status.js';
 import { analyticsHelp, runRequests, runUsage } from './analytics.js';
-import type { CatalogModel, ContextWindowChoice, GenerateContext } from './types.js';
+import type { CatalogModel, ContextWindowChoice, GenerateContext, ToolDefinition } from './types.js';
 
 interface CliOptions extends KeyCommandOptions {
+  /** `setup-codex --undo`. */
+  undo?: boolean;
   apiKey?: string;
   profile: string;
   model?: string;
@@ -26,6 +31,18 @@ interface CliOptions extends KeyCommandOptions {
   top?: string;
   limit?: string;
   requestStatus?: string;
+  /** First option this CLI does not own. The launch commands forward it to
+   *  the agent with the other extra arguments; every other command rejects it. */
+  unknownOption?: string;
+}
+
+/** Commands that start an agent and forward extra arguments to it (#2180). */
+const LAUNCH_COMMANDS = new Set(['launch', 'launch-codex']);
+
+/** The arguments this CLI reads itself: everything before a bare `--`. */
+function ownArgs(argv: string[]): string[] {
+  const end = argv.indexOf('--');
+  return end < 0 ? argv : argv.slice(0, end);
 }
 
 // Commands that authenticate with the dashboard session token.
@@ -73,6 +90,12 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
   let command: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    if (arg === '--') {
+      // Everything after a bare `--` is an argument, never one of our options,
+      // so `launch -- --model x` hands `--model x` to the agent.
+      options.args.push(...argv.slice(index + 1));
+      break;
+    }
     if (!arg.startsWith('-') && !command) {
       command = arg;
       continue;
@@ -81,6 +104,7 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       // Collected rather than rejected here so the parser stays generic; the
       // dispatcher rejects extras for commands that take none, which keeps
       // `setup-claude typo` an error instead of a silently ignored word.
+      // The launch commands forward them to the agent.
       options.args.push(arg);
       continue;
     }
@@ -88,8 +112,16 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       options.dryRun = true;
       continue;
     }
-    if (arg === '--json') {
+    // The report flags belong to the dashboard reports; for the launch commands
+    // they stay unknown options and reach the agent (`codex exec --json`).
+    if (arg === '--json' && !LAUNCH_COMMANDS.has(command ?? '')) {
       options.json = true;
+      continue;
+    }
+    // Only setup-codex has one; elsewhere it stays an unknown option, which the
+    // launch commands forward to the agent.
+    if (arg === '--undo' && command === 'setup-codex') {
+      options.undo = true;
       continue;
     }
     const equals = arg.indexOf('=');
@@ -100,7 +132,8 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       flag === '--url' || flag === '--api-key' || flag === '--profile'
       || flag === '--model' || flag === '--timeout' || flag === '--context-window'
       || flag === '--token' || flag === '--key' || flag === '--id'
-      || flag === '--range' || flag === '--top' || flag === '--limit' || flag === '--status'
+      || (!LAUNCH_COMMANDS.has(command ?? '')
+        && (flag === '--range' || flag === '--top' || flag === '--limit' || flag === '--status'))
     ) {
       if (inline === undefined) index += 1;
       if (!value || (inline === undefined && value.startsWith('-'))) {
@@ -126,7 +159,12 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       else options.model = value;
       continue;
     }
-    if (arg !== '--help' && arg !== '-h') throw new Error(`Unknown option: ${arg}`);
+    if (arg !== '--help' && arg !== '-h') {
+      // Kept in order with the positionals so the launch commands can forward
+      // `--sandbox workspace-write` as written; main() rejects it elsewhere.
+      options.unknownOption ??= arg;
+      options.args.push(arg);
+    }
   }
   return { command, options };
 }
@@ -328,7 +366,11 @@ function help(): string {
     '  launch            Run Claude Code with credentials injected into the child environment',
     '                    (setup-claude and launch take --context-window max|TOKENS)',
     '  launch-codex      Run Codex CLI with provider overrides and injected credentials',
+    '                    (both launch commands pass other arguments to the agent;',
+    '                    put them after -- to pass a flag this CLI also uses, e.g. --model)',
     '  list              List supported coding agents',
+    '  mcp               Run the setup MCP server: your agent installs, links and tests FreeLLMAPI',
+    '  mcp-login         Save the unified API key for the MCP server (remote or older routers)',
     '  keys              Add, list, remove, or test provider keys (keys --help)',
     '  status            Gateway reachability, version, keys per platform, enabled models per kind',
     '  usage             Request totals and per-provider split (--range, --top, --json)',
@@ -339,16 +381,28 @@ function help(): string {
   ].join('\n');
 }
 
-async function setup(command: string, options: CliOptions): Promise<void> {
+export interface SetupResult {
+  tool: ToolDefinition;
+  files: ApplyResult[];
+  notes: string[];
+}
+
+/** Everything `setup-*` does except printing, so the MCP server (whose stdout
+ *  is the protocol) can run it too. */
+export async function applySetup(
+  command: string,
+  options: Pick<CliOptions, 'url' | 'profile' | 'model' | 'dryRun' | 'contextWindow'>,
+  apiKey: string,
+  warn?: (message: string) => void,
+): Promise<SetupResult> {
   const tool = getTool(command.replace(/^setup-/, ''));
   if (!tool) throw new Error(`Unknown setup command '${command}'`);
-  const apiKey = options.apiKey ?? await promptForKey();
   const rosters = await catalogs(options.url, apiKey);
   // --model was parsed but never reached the generators, so `setup-x --model y`
   // silently wrote whatever primaryModel() preferred. Validate it against the
   // unfiltered catalog (so an out-of-quota model is not reported as a typo)
   // and thread it through.
-  const requestedModelId = resolvePinnedModel(options.model, rosters)?.id;
+  const requestedModelId = resolvePinnedModel(options.model, rosters, warn)?.id;
   const context: GenerateContext = {
     url: rootUrl(options.url),
     apiKey,
@@ -356,18 +410,45 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     models: rosters.available,
     homeDir: os.homedir(),
     requestedModelId,
+    requestedModel: rosters.full.find(model => model.id === requestedModelId) ?? (requestedModelId
+      // `auto:fast` is served but not listed; `auto` has the window that fits it.
+      ? { ...rosters.full.find(model => model.id === 'auto'), id: requestedModelId }
+      : undefined),
     contextWindow: options.contextWindow,
     detectedClient: detectChatGptClient(),
+    codexHome: process.env.CODEX_HOME || undefined,
   };
   const generation = tool.generate(context);
+  if (generation.files.length === 0) return { tool, files: [], notes: generation.notes };
 
-  if (generation.files.length === 0) {
-    for (const note of generation.notes) process.stdout.write(`${note}\n`);
+  const files = applyGeneratedFiles(generation.files, options.dryRun);
+  const notes = [...generation.notes];
+  if (tool.id === 'opencode' && !options.dryRun) {
+    // A named profile is its own provider id; its run must not rewrite the
+    // default provider's stored key.
+    const providerId = options.profile === 'default'
+      ? 'freellmapi'
+      : `freellmapi-${options.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+    const note = credentialSyncNote(syncOpencodeCredential(
+      opencodeDbPath(context.homeDir),
+      apiKey,
+      await nodeSqliteOpener(),
+      providerId,
+    ));
+    if (note) notes.unshift(note);
+  }
+  return { tool, files, notes };
+}
+
+async function setup(command: string, options: CliOptions): Promise<void> {
+  if (!getTool(command.replace(/^setup-/, ''))) throw new Error(`Unknown setup command '${command}'`);
+  const apiKey = options.apiKey ?? await promptForKey();
+  const { files, notes } = await applySetup(command, options, apiKey);
+  if (files.length === 0) {
+    for (const note of notes) process.stdout.write(`${note}\n`);
     return;
   }
-
-  const results = applyGeneratedFiles(generation.files, options.dryRun);
-  for (const result of results) {
+  for (const result of files) {
     if (options.dryRun && result.changed) {
       process.stdout.write(`${printDryRunDiff(result)}\n`);
     } else if (result.changed) {
@@ -377,7 +458,39 @@ async function setup(command: string, options: CliOptions): Promise<void> {
       process.stdout.write(`Unchanged ${result.path}\n`);
     }
   }
-  for (const note of generation.notes) process.stdout.write(`\n${note}\n`);
+  for (const note of notes) process.stdout.write(`\n${note}\n`);
+}
+
+/** `setup-codex --undo`. Needs no gateway and no key: it must still work after
+ *  FreeLLMAPI itself has been uninstalled. */
+function undoCodex(options: CliOptions): number {
+  const files = undoCodexSetup(codexHomeDir(os.homedir(), process.env.CODEX_HOME || undefined), options.dryRun);
+  if (!files.some(file => file.changed)) {
+    process.stdout.write('Codex does not use FreeLLMAPI. Nothing to undo.\n');
+    return 0;
+  }
+  for (const result of files) {
+    if (options.dryRun) {
+      // The key file is not shown: its lines are the key.
+      process.stdout.write(path.basename(result.path) === '.env' ? `Would update ${result.path}\n` : `${printDryRunDiff(result)}\n`);
+      continue;
+    }
+    process.stdout.write(`Updated ${result.path}\n`);
+    if (result.backupPath) process.stdout.write(`Backup: ${result.backupPath}\n`);
+  }
+  if (!options.dryRun) process.stdout.write('\nCodex no longer uses FreeLLMAPI. Restart Codex and the ChatGPT desktop app if they are open.\n');
+  return 0;
+}
+
+/** Save the unified key for the MCP server, typed in the user's own terminal.
+ *  The way in for routers on another computer or too old to approve a link. */
+async function mcpLogin(options: CliOptions): Promise<number> {
+  const root = gatewayRoot(options.url);
+  const apiKey = options.apiKey ?? await promptForKey();
+  await catalog(root, apiKey, false);
+  const file = saveGatewayKey(root, apiKey);
+  process.stdout.write(`Linked to ${root}. The key is saved in ${file}, readable only by you.\n`);
+  return 0;
 }
 
 // Runs an interactive child with inherited stdio. SIGINT is ignored in the
@@ -468,6 +581,8 @@ export function claudeLaunchEnv(
   return env;
 }
 
+const CLAUDE_ROUTING_NOTE = 'Claude names in the model picker are routing labels. The gateway may select a different model. Check the request log or the response model to see which one answered.\n';
+
 async function launchClaude(options: CliOptions): Promise<number> {
   const apiKey = options.apiKey ?? await promptForKey();
   const rosters = await catalogs(options.url, apiKey);
@@ -479,7 +594,8 @@ async function launchClaude(options: CliOptions): Promise<number> {
   const env = claudeLaunchEnv(
     options, apiKey, rosters.available, process.env, os.homedir(), rosters.full,
   );
-  return runChild('claude', [], env);
+  process.stderr.write(CLAUDE_ROUTING_NOTE);
+  return runChild('claude', options.args, env);
 }
 
 export function codexArgs(url: string, selected: string): string[] {
@@ -502,7 +618,8 @@ async function launchCodex(options: CliOptions): Promise<number> {
     ?? resolveLaunchModel(undefined, rosters.available, rosters.full)
   ).id;
   const env = { ...process.env, FREELLMAPI_API_KEY: apiKey };
-  const args = codexArgs(options.url, selected);
+  // The provider overrides first, then the user's arguments exactly as given.
+  const args = [...codexArgs(options.url, selected), ...options.args];
   return runChild('codex', args, env);
 }
 
@@ -530,11 +647,15 @@ function commandHelp(command: string | undefined): string {
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
   const { command, options } = parseArgs(argv);
-  if (!command || command === 'help' || argv.includes('--help') || argv.includes('-h')) {
+  const own = ownArgs(argv);
+  if (!command || command === 'help' || own.includes('--help') || own.includes('-h')) {
     process.stdout.write(`${commandHelp(command)}\n`);
     return 0;
   }
-  for (const arg of argv) {
+  // Only the launch commands accept options this CLI does not know: they pass
+  // them to the agent (#2180). Everywhere else a typo stays an error.
+  const launching = LAUNCH_COMMANDS.has(command);
+  for (const arg of own) {
     const flag = arg.split('=', 1)[0];
     if (command !== 'keys' && ['--key', '--id'].includes(flag)) {
       throw new Error(`${flag} is only supported by keys`);
@@ -547,22 +668,25 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (!DASHBOARD_COMMANDS.includes(command) && flag === '--token') {
       throw new Error('--token is only supported by keys, status, usage, and requests');
     }
-    if (!['status', 'usage', 'requests'].includes(command) && REPORT_FLAGS.includes(flag)) {
+    if (!['status', 'usage', 'requests'].includes(command) && !launching && REPORT_FLAGS.includes(flag)) {
       throw new Error(`${flag} is only supported by status, usage, and requests`);
     }
     if (DASHBOARD_COMMANDS.includes(command) && ['--api-key', '--profile', '--model'].includes(flag)) {
       throw new Error(`${flag} is not supported by ${command}; use ${command} --help for available options`);
     }
   }
+  if (!launching && options.unknownOption) {
+    throw new Error(`Unknown option: ${options.unknownOption}`);
+  }
   if (command === 'keys') return runKeys(options, () => promptForKey(true));
   if (command === 'status') return runStatus(options);
   if (command === 'usage') return runUsage(options);
   if (command === 'requests') return runRequests(options);
-  // `doctor` and `keys` take positional arguments. Every other
-  // one rejects them here, BEFORE dispatch — checking after the setup-* branch
-  // would let `setup-claude typo` run with the stray word silently ignored,
-  // where it used to be an error.
-  if (command !== 'doctor' && options.args.length) {
+  // `doctor` and `keys` take positional arguments, and the launch commands
+  // forward them. Every other one rejects them here, BEFORE dispatch —
+  // checking after the setup-* branch would let `setup-claude typo` run with
+  // the stray word silently ignored, where it used to be an error.
+  if (command !== 'doctor' && !launching && options.args.length) {
     throw new Error(`Unknown option: ${options.args[0]}`);
   }
   if (command === 'list') {
@@ -571,11 +695,26 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
     return 0;
   }
+  if (options.undo) return undoCodex(options);
   if (command.startsWith('setup-')) {
     await setup(command, options);
+    if (command === 'setup-claude') process.stderr.write(CLAUDE_ROUTING_NOTE);
     return 0;
   }
   if (command === 'doctor') return runDoctor(options);
+  if (command === 'mcp-login') return mcpLogin(options);
+  if (command === 'mcp') {
+    // Loaded only here: no other command needs it.
+    const { runMcpServer } = await import('./mcp/server.js');
+    await runMcpServer({
+      // Only a URL the user gave; the default is a guess the server makes itself.
+      url: own.some(arg => arg.split('=', 1)[0] === '--url') || process.env.FREELLMAPI_URL ? options.url : undefined,
+      apiKey: options.apiKey,
+      applySetup,
+    });
+    // A tool may still hold a request open; the client has already left.
+    process.exit(0);
+  }
   if (command === 'launch') return launchClaude(options);
   if (command === 'launch-codex') return launchCodex(options);
   throw new Error(`Unknown command '${command}'\n\n${help()}`);

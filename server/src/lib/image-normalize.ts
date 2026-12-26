@@ -27,6 +27,9 @@ import type { ChatMessage } from '@freellmapi/shared/types.js';
 //   IMAGE_NORMALIZE_THRESHOLD_KB    raw-bytes floor before touching an image
 //                                   (default 1024 — small images decode-free)
 //   IMAGE_NORMALIZE_QUALITY         JPEG quality, 1-100 (default 90)
+//   IMAGE_NORMALIZE_MAX_PIXELS      largest input (width x height) to decode;
+//                                   larger images ride through unchanged
+//                                   (default 67108864, 64 Mi pixels)
 //
 // Input formats: anything libvips decodes — jpeg, png, webp, gif (first
 // frame only — animation is dropped), tiff (first page), bmp, svg (rasterized
@@ -37,6 +40,10 @@ import type { ChatMessage } from '@freellmapi/shared/types.js';
 const DEFAULT_MAX_DIMENSION = 2048;
 const DEFAULT_THRESHOLD_KB = 1024;
 const DEFAULT_QUALITY = 90;
+// sharp's own default is about 268 megapixels (1 GiB as RGBA). 64 Mi pixels
+// still covers 48-50 MP phone photos and 61 MP camera photos, and caps one
+// decode at 256 MiB.
+const DEFAULT_MAX_INPUT_PIXELS = 64 * 1024 * 1024;
 
 // sharp is a NATIVE module: it ships a prebuilt libvips per platform+arch, and
 // a static `import sharp from 'sharp'` makes a missing or mismatched binary an
@@ -105,6 +112,7 @@ export interface ImageNormalizeOptions {
   maxDimension?: number;
   thresholdBytes?: number;
   quality?: number;
+  maxInputPixels?: number;
 }
 
 interface ResolvedOptions {
@@ -112,6 +120,7 @@ interface ResolvedOptions {
   maxDimension: number;
   thresholdBytes: number;
   quality: number;
+  maxInputPixels: number;
 }
 
 function envFlagOff(raw: string | undefined): boolean {
@@ -138,6 +147,8 @@ function resolveOptions(overrides?: ImageNormalizeOptions): ResolvedOptions {
       ?? envNumber(process.env.IMAGE_NORMALIZE_THRESHOLD_KB, DEFAULT_THRESHOLD_KB, 0) * 1024,
     quality: Math.min(100, overrides?.quality
       ?? envNumber(process.env.IMAGE_NORMALIZE_QUALITY, DEFAULT_QUALITY, 1)),
+    maxInputPixels: overrides?.maxInputPixels
+      ?? envNumber(process.env.IMAGE_NORMALIZE_MAX_PIXELS, DEFAULT_MAX_INPUT_PIXELS, 1),
   };
 }
 
@@ -210,7 +221,11 @@ async function normalizeDataUrl(sharp: Sharp, candidate: Candidate, opts: Resolv
   }
 
   try {
-    const image = sharp(buffer);
+    // limitInputPixels is checked against the header before any decode, so a
+    // small file that declares huge dimensions fails here and rides through
+    // unchanged, like any image sharp cannot read (#2270).
+    const input = { limitInputPixels: opts.maxInputPixels };
+    const image = sharp(buffer, input);
     const meta = await image.metadata();
     const width = meta.width ?? 0;
     const height = meta.height ?? 0;
@@ -238,7 +253,7 @@ async function normalizeDataUrl(sharp: Sharp, candidate: Candidate, opts: Resolv
     let keepAlpha = false;
     if (meta.hasAlpha) {
       try {
-        keepAlpha = (await sharp(buffer).stats()).isOpaque === false;
+        keepAlpha = (await sharp(buffer, input).stats()).isOpaque === false;
       } catch {
         keepAlpha = true; // unknown opacity: stay lossless
       }
