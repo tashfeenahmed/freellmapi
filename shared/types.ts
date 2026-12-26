@@ -435,6 +435,9 @@ export interface ApiKey {
   /** Optional custom-endpoint group label (#1176); null = legacy single
    *  "Custom" group. Only set on platform='custom' rows. */
   groupLabel?: string | null;
+  /** Explicit operator-configured priority within the same provider (#2632).
+   *  Lower values are tried first; defaults to 0. */
+  priority?: number;
   status: KeyStatus;
   enabled: boolean;
   /** This row is the anonymous sentinel of a key-optional platform: there is
