@@ -11,6 +11,7 @@ import type { Scheduler } from '../lib/scheduler.js';
 import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { providerLog } from '../lib/server-logs.js';
 import { triggerBuiltinModelDiscovery } from './builtin-model-discovery.js';
+import { probeCustomDecisionEndpoint } from './decision.js';
 
 const DEFAULT_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 // Floor of 60s: a misconfigured tiny interval turns the health pass into a
@@ -83,6 +84,9 @@ function positiveIntEnv(raw: string | undefined, fallback: number): number {
 
 // Track consecutive failures per key
 const failureCount = new Map<number, number>();
+// #2376: deduplicate repeated preserved-status transport warnings per key so
+// transient probes do not flood server_logs on every health cycle.
+const lastTransportErrorLog = new Map<number, string>();
 
 // #1510: consecutive transport errors per key. A key whose provider has been
 // unreachable (DNS, connection refused, TCP timeout) for this many probes in a
@@ -115,6 +119,7 @@ const transportFailures = new Map<number, number>();
 /** Test seam: drop transport-parking state. */
 export function clearTransportFailureState(): void {
   transportFailures.clear();
+  lastTransportErrorLog.clear();
 }
 
 /** Increment and apply the park rule. A 429 never reaches here — the caller
@@ -318,7 +323,7 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
             : validation.error,
         );
 
-    const status: KeyStatus = isValid ? 'healthy' : 'invalid';
+    let status: KeyStatus = isValid ? 'healthy' : 'invalid';
 
     // #1493: stamp last_healthy_at only on a VALID verdict. A transport error
     // (the catch below) refreshes last_checked_at but records no success, so
@@ -339,6 +344,7 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
       // #1510: the provider answered — whatever unreachable streak this key had
       // is over, so the transport counter starts from zero again.
       transportFailures.delete(keyId);
+      lastTransportErrorLog.delete(keyId);
       // The provider answered again: whatever rate-limit told us to back off
       // is over, so the key rejoins the normal cadence.
       validationRateLimitedAt.delete(keyId);
@@ -353,12 +359,39 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
         void pollKeyQuota(keyId, row, provider).catch(() => {});
       }
     } else {
+      lastTransportErrorLog.delete(keyId);
       providerLog(
         'warn',
         `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) invalid: ${lastError}`,
         { provider: row.platform, event: 'key_invalid' },
       );
       recordInvalidFailure(keyId, row.platform);
+    }
+
+    // #2148: /models proves the server is up, not that it answers decisions in
+    // the format the endpoint is set to. Servers can answer an unknown route
+    // with HTTP 200 (LM Studio), so a custom key with decision rows is also
+    // asked one decision, and only a reply that parses in its format counts.
+    // An endpoint that serves only decisions is marked 'error' (not 'invalid':
+    // the key is fine, so nothing counts toward auto-disable). One that also
+    // serves chat or other models keeps its status, since those still work,
+    // and shows the reason on the key.
+    if (isValid && row.platform === 'custom') {
+      const probe = await withKeyProxy(decryptProxyUrl(row), () => probeCustomDecisionEndpoint(keyId, apiKey, row.base_url));
+      if (probe.checked && probe.error) {
+        const decisionError = sanitizeProviderErrorMessage(probe.error);
+        if (probe.decisionOnly) {
+          status = 'error';
+          db.prepare('UPDATE api_keys SET status = ?, last_health_error = ? WHERE id = ?').run(status, decisionError, keyId);
+        } else {
+          db.prepare('UPDATE api_keys SET last_health_error = ? WHERE id = ?').run(decisionError, keyId);
+        }
+        providerLog(
+          'warn',
+          `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) decision probe failed: ${decisionError}`,
+          { provider: row.platform, event: 'decision_probe_failed' },
+        );
+      }
     }
 
     return status;
@@ -376,10 +409,6 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
     // 5 minutes (#1369). Other transport errors carry no such instruction.
     if (err?.status === 429) recordValidationRateLimited(keyId);
     const lastError = sanitizeProviderErrorMessage(err?.message ?? err);
-    console.error(
-      `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) ` +
-      `transport error: ${lastError} — status preserved as '${row.status}'`,
-    );
     // Do NOT write status='error' on the first transport failure. selectKeyForModel
     // only considers keys with status IN ('healthy','unknown'), so demoting here
     // silently removes the key's capacity for up to a full check interval — and a
@@ -399,6 +428,25 @@ export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
     let parked = false;
     if (err?.status === 429) transportFailures.delete(keyId);
     else parked = recordTransportFailure(keyId, row.platform);
+
+    // #2376: An inconclusive probe that preserves the key's previous status is
+    // benign, not an actionable error. Log at warn level and deduplicate
+    // repeated identical (status, error) pairs per key so steady-state flapping
+    // or 429s do not flood server_logs. The "[Health] Key N (" prefix is kept
+    // verbatim for the 12h watchdog.
+    const logLine =
+      `[Health] Key ${keyId} (${row.platform}, base=${row.base_url ?? 'default'}) ` +
+      `transport error: ${lastError} — status preserved as '${row.status}'`;
+    if (parked) {
+      lastTransportErrorLog.delete(keyId);
+      console.error(logLine);
+    } else {
+      const signature = `${row.status}\0${lastError}`;
+      if (lastTransportErrorLog.get(keyId) !== signature) {
+        lastTransportErrorLog.set(keyId, signature);
+        console.warn(logLine);
+      }
+    }
     db.prepare("UPDATE api_keys SET last_health_error = ?, last_checked_at = datetime('now') WHERE id = ?")
       .run(lastError, keyId);
     return (parked ? 'error' : row.status) as KeyStatus;
@@ -499,6 +547,11 @@ export function markKeyHealthyFromRequest(keyId: number): void {
     // #1510: a served request is the strongest reachability evidence there is —
     // it also ends any transport-error streak, parked or not.
     transportFailures.delete(keyId);
+    // The transport-warning dedup (lastTransportErrorLog) is deliberately left
+    // alone: a served request says nothing new about the probe, and a busy key
+    // whose probe is always inconclusive would otherwise log once per health
+    // cycle again (#2376). A status change here still re-arms it, because the
+    // dedup signature includes the status.
   } catch {
     // Never let health bookkeeping break a request that already succeeded.
   }

@@ -33,6 +33,7 @@ const { initDb, getDb, setSetting, getUnifiedApiKey } = await import('../../db/i
 const { encrypt } = await import('../../lib/crypto.js');
 const { setRoutingStrategy } = await import('../../services/router.js');
 const { TOOL_ARGUMENT_VALIDATION_SETTING } = await import('../../lib/tool-validate.js');
+const { GRACEFUL_MIDSTREAM_CLOSE_SETTING } = await import('../../lib/graceful-midstream.js');
 
 async function post(app: Express, body: Record<string, unknown>, path = '/api/chat', headers: Record<string, string> = {}) {
   const server = app.listen(0, '127.0.0.1');
@@ -210,11 +211,14 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     expect(raw).toContain('event: message_stop');
   });
 
+  // #2519: a committed reasoning-only turn fails over to another model on the
+  // same stream; with every model only reasoning it still ends in an error.
   it('/v1/messages: a committed reasoning-only stream ends with an error event, not a blank success', async () => {
     streamChatCompletion.mockImplementation(() => longReasoning(null));
     const { status, raw } = await post(app(), req, '/v1/messages', auth());
     expect(status).toBe(200);
-    expect(streamChatCompletion).toHaveBeenCalledTimes(1);
+    expect(streamChatCompletion.mock.calls.length).toBeGreaterThan(1);
+    expect(raw.match(/event: message_start/g)).toHaveLength(1);
     expect(raw).toContain('event: error');
     expect(raw).not.toContain('event: message_stop');
   });
@@ -229,13 +233,26 @@ describe('long reasoning commits and keeps the stream alive (#1642)', () => {
     expect(thought).toBeLessThan(raw.indexOf('the answer'));
   });
 
-  it('/v1/chat/completions: a committed reasoning-only stream ends with stream_error', async () => {
+  it('/v1/chat/completions: a committed reasoning-only stream ends with an error frame', async () => {
     streamChatCompletion.mockImplementation(() => longReasoning(null));
     const { status, raw } = await post(app(), req, '/v1/chat/completions', auth());
     expect(status).toBe(200);
-    expect(streamChatCompletion).toHaveBeenCalledTimes(1);
-    expect(raw).toContain('stream_error');
+    expect(streamChatCompletion.mock.calls.length).toBeGreaterThan(1);
+    expect(raw).toContain('data: {"error":');
+    expect(raw).not.toContain('"finish_reason":"stop"');
     expect(raw).toContain('data: [DONE]');
+  });
+
+  it('/v1/chat/completions: graceful close (#2370) never turns a reasoning-only stream into a blank "length" answer', async () => {
+    setSetting(GRACEFUL_MIDSTREAM_CLOSE_SETTING, '1');
+    try {
+      streamChatCompletion.mockImplementation(() => longReasoning(null));
+      const { raw } = await post(app(), req, '/v1/chat/completions', auth());
+      expect(raw).toContain('data: {"error":');
+      expect(raw).not.toContain('"finish_reason":"length"');
+    } finally {
+      getDb().prepare('DELETE FROM settings WHERE key = ?').run(GRACEFUL_MIDSTREAM_CLOSE_SETTING);
+    }
   });
 
   describe('after an early commit', () => {

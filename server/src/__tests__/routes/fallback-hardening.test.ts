@@ -222,8 +222,10 @@ describe('fallback hardening (items 3, 4, 5, 6)', () => {
     // spent budget (#751) — attempt 2 is where the chain stops.
     expect(chatCompletion).toHaveBeenCalledTimes(2);
     expect(body.error.message).toContain('retry time budget');
-    expect(body.error.message).toContain('Attempt trail:');
+    expect(body.error.message).toContain('paused by provider free limits');
+    expect(body.error.message).toContain('Add keys from more providers in Keys.');
     expect(headers.get('x-fallback-attempts')).toBe('2');
+    expect(headers.get('x-fallback-trail')).toContain('rate_limited');
   });
 
   it('item 6: /v1/chat/completions logs estimated tokens when the provider omits usage', async () => {

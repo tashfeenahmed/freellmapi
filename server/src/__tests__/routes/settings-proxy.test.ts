@@ -20,7 +20,9 @@ async function request(app: Express, method: string, path: string, body: any, to
   const addr = server.address() as any;
   const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    // The password the helper account was minted with: a new proxy URL or mode
+    // needs it again (lib/reauth.ts). settings-proxy-reauth.test.ts covers the gate.
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-reauth-password': 'password123' },
     body: JSON.stringify(body),
   });
   const raw = await res.text();
@@ -193,6 +195,28 @@ describe('PUT /api/settings/proxy scheme validation', () => {
       delete process.env.ALL_PROXY;
       applyProxyUrl('');
       await request(app, 'PUT', '/api/settings/proxy', { enabled: true }, token);
+    }
+  });
+
+  // #2384: the effective proxy may come from the environment. The dashboard
+  // needs it apart from what it saved, so a Save does not pin HTTPS_PROXY.
+  it('reports an inherited proxy apart from the stored one', async () => {
+    await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: '', proxyMode: 'forward' }, token);
+    process.env.HTTPS_PROXY = 'http://env-proxy.local:3128';
+    applyProxyUrl('');
+    try {
+      const { status, body } = await request(app, 'GET', '/api/settings/proxy', undefined, token);
+      expect(status).toBe(200);
+      expect(body.proxyUrl).toBe('http://env-proxy.local:3128');
+      expect(body.storedProxyUrl).toBe('');
+      expect(body.proxySource).toBe('HTTPS_PROXY');
+
+      const saved = await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: 'socks5://127.0.0.1:1080' }, token);
+      expect(saved.body.storedProxyUrl).toBe('socks5://127.0.0.1:1080');
+      expect(saved.body.proxySource).toBe('dashboard');
+    } finally {
+      delete process.env.HTTPS_PROXY;
+      await request(app, 'PUT', '/api/settings/proxy', { proxyUrl: '' }, token);
     }
   });
 });

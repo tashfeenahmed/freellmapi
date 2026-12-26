@@ -1,4 +1,6 @@
+import { specialistKeyError } from '../providers/cloudinary-nyckel.js';
 import { speechFlowCredentials } from '../providers/speechflow.js';
+import { jamaiHeaders } from '../providers/jamai.js';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
@@ -10,15 +12,9 @@ import { OpenAICompatProvider, isAnonymousCredential } from '../providers/openai
 import { getSyncState } from '../services/catalog-sync.js';
 import { encrypt, decrypt, maskKey } from '../lib/crypto.js';
 import { parseKeysFromFile, stripJsoncComments, stripTrailingCommas } from '../lib/key-parser.js';
-import { assessProviderUrl } from '../lib/url-guard.js';
+import { assessProviderUrl, assessProxyUrl } from '../lib/url-guard.js';
 import { budgetInputSchema } from '../lib/budget-input.js';
-import {
-  verifyCredentials,
-  recordReauthFailure,
-  clearReauthFailures,
-  isSessionRecentlyReauthenticated,
-  type SessionUser,
-} from '../services/auth.js';
+import { passesReauth } from '../lib/reauth.js';
 import { getActiveCooldownsForKeys, clearCooldownsForKey, clearApinexCheckinCooldownsForKey } from '../services/ratelimit.js';
 import { getMonthlyBudgetCaps, getMonthlyUsage, nextMonthResetAt } from '../services/key-budget.js';
 import { visibleHealthError } from '../services/health.js';
@@ -43,8 +39,7 @@ import {
 import type { Db } from '../db/types.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { parseModelScope } from '../lib/model-scope.js';
-import { KEY_PROXY_URL_ERROR, KEY_PROXY_URL_MAX, decryptProxyUrl, encryptProxyUrl, isValidKeyProxyUrl, maskProxyUrl } from '../lib/key-proxy.js';
-import { isLoopbackRequest } from '../lib/loopback.js';
+import { KEY_PROXY_URL_ERROR, KEY_PROXY_URL_MAX, decryptProxyUrl, encryptProxyUrl, isValidKeyProxyUrl, maskProxyUrl, type EncryptedProxyColumns } from '../lib/key-proxy.js';
 import { availableKeylessProviders, dismissAvailableKeylessProviders, enableAvailableKeylessProviders } from '../services/keyless-defaults.js';
 
 export const keysRouter = Router();
@@ -84,15 +79,32 @@ const PLATFORMS = [
   'nabh',
   'zro',
   'novai',
+  'apify',
+  'hfspaces',
   'varosity',
   'speechflow',
+  'cloudinary',
+  'nyckel',
+  'apiverve',
+  'sttai',
   'meldport',
+  'numes',
+  'pinecone',
+  'mixlayer',
+  'gonkabroker',
+  'nagaai',
+  '60db',
   'rime',
   'typecast',
   'cartesia',
   'silvr',
   'freetts',
+  'replicavox',
   'freeinference',
+  'meganova',
+  'munito',
+  'kado',
+  'voidai',
   'roboflow',
   'freemodel',
   'beatapi',
@@ -103,12 +115,13 @@ const PLATFORMS = [
   'brave',
   'outcrawl',
   'tinyfish',
+  'serpapi',
   'halx',
   'aisense',
   'classifierdev',
   'nutrient', 'tanod',
   'freeai',
-  'google', 'groq', 'cerebras', 'sail', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare', 'bai', 'radeon', 'nvidia', 'mistral',
+  'google', 'groq', 'cerebras', 'sail', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'bai', 'radeon', 'nvidia', 'mistral',
   'openrouter', 'cohere', 'tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'cloudflare', 'zhipu', 'ollama',
   'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'ovh', 'agnes', 'reka', 'siliconflow',
   'routeway', 'bazaarlink', 'ainative', 'aion', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'tokenreply', 'puter', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'modelscope',
@@ -175,13 +188,16 @@ const updateKeySchema = z.object({
   // Monthly budget caps (#1158): 0 clears the cap (unlimited).
   monthlyRequestCap: z.number().int().min(0).max(1_000_000_000).optional(),
   monthlyTokenCap: z.number().int().min(0).max(1_000_000_000_000).optional(),
+  // Provider-wide daily caps (#2307): optional per-key override (0 = use env/default).
+  dailyRequestCap: z.number().int().min(0).max(1_000_000_000).optional(),
+  dailyTokenCap: z.number().int().min(0).max(1_000_000_000_000).optional(),
   // Custom-endpoint group label (#1176): '' clears it back to the single
   // "Custom" group; absent leaves it unchanged. Applies to the whole endpoint.
   groupLabel: z.string().trim().max(80).optional(),
   // An absent credential leaves the encrypted key untouched.
   key: z.string().trim().min(1).optional(),
-}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.groupLabel !== undefined, {
-  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap or groupLabel must be provided',
+}).refine(data => data.enabled !== undefined || data.label !== undefined || data.modelScope !== undefined || data.proxyUrl !== undefined || data.key !== undefined || data.monthlyRequestCap !== undefined || data.monthlyTokenCap !== undefined || data.dailyRequestCap !== undefined || data.dailyTokenCap !== undefined || data.groupLabel !== undefined, {
+  message: 'At least one of enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap or groupLabel must be provided',
 });
 
 const importKeySchema = z.object({
@@ -380,10 +396,22 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
   `).all() as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
   const countsByPlatform = new Map(countRows.map(r => [r.platform, r]));
 
+  const modelRows = db.prepare(`
+    SELECT
+      platform,
+      COUNT(*) AS model_count,
+      MIN(intelligence_rank) AS best_rank
+    FROM models
+    WHERE enabled = 1
+    GROUP BY platform
+  `).all() as Array<{ platform: string; model_count: number; best_rank: number }>;
+  const modelsByPlatform = new Map(modelRows.map(r => [r.platform, r]));
+
   const providers = getAllProviders()
     .filter(p => p.platform !== 'custom')
     .map(p => {
       const counts = countsByPlatform.get(p.platform);
+      const modelStats = modelsByPlatform.get(p.platform);
       const keyCount = counts?.total_keys ?? 0;
       return {
         platform: p.platform,
@@ -391,10 +419,13 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
         // 'search' keys serve /v1/search and the agents' web_search tools,
         // never chat (#1174); the dashboard groups them separately.
         kind: isSearchPlatform(p.platform) ? 'search' as const : 'chat' as const,
+        supportsChat: p.supportsChat !== false,
         keyless: p.keyless,
         configured: keyCount > 0,
         keyCount,
         enabledKeyCount: counts?.enabled_keys ?? 0,
+        modelCount: modelStats?.model_count ?? 0,
+        bestRank: modelStats?.best_rank ?? null,
       };
     })
     .filter(p => p.configured || !UNLISTED_PLATFORMS.has(p.platform))
@@ -519,6 +550,8 @@ keysRouter.get('/', (_req: Request, res: Response) => {
         tokens: monthlyUsage.tokens,
         resetsAt: nextMonthResetAt(),
       },
+      dailyRequestCap: Number(row.daily_request_cap ?? 0),
+      dailyTokenCap: Number(row.daily_token_cap ?? 0),
       status: row.status,
       enabled: row.enabled === 1,
       // `keyOptional`: the platform works with or without a key (Kilo, OVH,
@@ -620,62 +653,6 @@ keysRouter.delete('/:id/cooldowns/checkin', (req: Request, res: Response) => {
 
   res.json({ cleared: clearApinexCheckinCooldownsForKey(id) });
 });
-
-// Is the caller connecting from this machine? The socket peer decides, and a
-// same-host reverse proxy's own X-Forwarded-For hop can withdraw locality but
-// never grant it (lib/loopback.ts, #1884). Reading the socket alone made every
-// request through such a proxy look local.
-const isLoopbackRemote = (req: Request): boolean => isLoopbackRequest(req);
-
-// #786: the desktop build has no user-set password (its machine user's password
-// is random and never shown), so re-verification would lock desktop users out of
-// reading their own keys. The embedder marks the process
-// (desktop/src/server-host.ts) and the two plaintext-key endpoints below skip
-// re-auth for it — but ONLY for a request from this machine. The desktop app can
-// bind 0.0.0.0 through its LAN-access toggle, and a remote viewer on that LAN
-// still has to prove the password before it can lift a key.
-function skipsReauth(req: Request): boolean {
-  return process.env.FREEAPI_DESKTOP === '1' && isLoopbackRemote(req);
-}
-
-// Re-verify the dashboard password for a plaintext-key endpoint (export,
-// reveal). Wrong guesses count toward the shared strike limit, so a stolen
-// session cannot be used to test passwords until one works (#1885): the third
-// wrong password signs the session out. Returns true when the request may go on;
-// otherwise the response has been sent.
-function passesReauth(req: Request, res: Response, action: string): boolean {
-  if (skipsReauth(req)) return true;
-  const user = (req as any).user as SessionUser;
-  // #2008: OIDC sessions can step-up re-authenticate with the IdP (prompt=login,
-  // max_age=60) for a 5-minute window instead of re-entering a local password.
-  if (isSessionRecentlyReauthenticated(user)) return true;
-  if (!user.hasLocalPassword && user.authSource === 'oidc') {
-    res.status(403).json({
-      error: {
-        message: `SSO re-verification required to ${action}`,
-        type: 'oidc_reauth_required',
-      },
-    });
-    return false;
-  }
-  const password = req.headers['x-reauth-password'] as string | undefined;
-  if (!password) {
-    res.status(403).json({ error: { message: `Password verification required to ${action}`, type: 'authentication_error' } });
-    return false;
-  }
-  if (!verifyCredentials(user.email, password)) {
-    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '')
-      ?? (req.headers['x-dashboard-token'] as string | undefined);
-    if (recordReauthFailure(user.userId, token)) {
-      res.status(401).json({ error: { message: 'Too many incorrect attempts. You have been signed out.', type: 'authentication_error' } });
-    } else {
-      res.status(403).json({ error: { message: `Password verification required to ${action}`, type: 'authentication_error' } });
-    }
-    return false;
-  }
-  clearReauthFailures(user.userId);
-  return true;
-}
 
 // Export keys — returns plaintext keys in the requested format.
 // GET /api/keys/export?format=json|env|csv&healthy=true
@@ -837,7 +814,18 @@ keysRouter.post('/keyless-available/dismiss', (_req: Request, res: Response) => 
 });
 
 // Add a key
-keysRouter.post('/', (req: Request, res: Response) => {
+// Refuse a per-key proxy URL whose host is a cloud metadata or link-local
+// address, or loopback/private when FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set.
+// Sends the 400 and returns false when refused.
+async function proxyUrlAllowed(proxyUrl: string, res: Response): Promise<boolean> {
+  if (!proxyUrl) return true;
+  const verdict = await assessProxyUrl(proxyUrl);
+  if (verdict.allowed) return true;
+  res.status(400).json({ error: { message: `proxyUrl is not allowed: ${verdict.reason}` } });
+  return false;
+}
+
+keysRouter.post('/', async (req: Request, res: Response) => {
   const parsed = addKeySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
@@ -849,6 +837,8 @@ keysRouter.post('/', (req: Request, res: Response) => {
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
 
+  const formatError = specialistKeyError(platform, rawKey);
+  if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
   if (platform === 'speechflow' && !speechFlowCredentials(rawKey)) {
     res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
     return;
@@ -864,6 +854,7 @@ keysRouter.post('/', (req: Request, res: Response) => {
   // and sent as the bearer (#1331).
   const keyToStore = isKeyless ? (rawKey || 'no-key') : rawKey;
   const proxyUrl = parsed.data.proxyUrl?.trim() ?? '';
+  if (!(await proxyUrlAllowed(proxyUrl, res))) return;
 
   const db = getDb();
 
@@ -1784,7 +1775,7 @@ keysRouter.post('/preview', (req: Request, res: Response, next: NextFunction) =>
 });
 
 keysRouter.post('/import-selected', async (req: Request, res: Response) => {
-  const parsed = z.object({ keys: z.array(importKeySchema).max(100) }).safeParse(req.body);
+  const parsed = z.object({ keys: z.array(importKeySchema).max(10000) }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
@@ -1985,8 +1976,26 @@ keysRouter.patch('/platform/:platform', (req: Request, res: Response) => {
   res.json({ success: true, enabled, updatedKeys: result.changes });
 });
 
+/**
+ * The JamAI credential a PATCH should store (#2384). JamAI keys are stored as
+ * `proj_…:jamai_pat_…`, but the dashboard's edit dialog has one field and sends
+ * only the PAT; storing that alone left a key that could no longer
+ * authenticate. A bare PAT (no colon: a project id never holds one) therefore
+ * keeps the stored project id. A value that still does not form a complete
+ * credential is refused rather than stored broken.
+ */
+function mergeJamaiKey(key: string, storedKey: string | null): string | null {
+  const complete = (value: string): boolean => {
+    try { jamaiHeaders(value); return true; } catch { return false; }
+  };
+  if (complete(key)) return key;
+  if (key.includes(':') || !storedKey || !complete(storedKey)) return null;
+  const candidate = `${storedKey.slice(0, storedKey.indexOf(':'))}:${key}`;
+  return complete(candidate) ? candidate : null;
+}
+
 // Update key (toggle enable/disable or edit label)
-keysRouter.patch('/:id', (req: Request, res: Response) => {
+keysRouter.patch('/:id', async (req: Request, res: Response) => {
   const id = parseInt(req.params.id as string, 10);
   if (isNaN(id)) {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
@@ -1999,10 +2008,30 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
     return;
   }
 
-  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, groupLabel } = parsed.data;
+  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, dailyRequestCap, dailyTokenCap, groupLabel } = parsed.data;
+
+  // A per-key proxy sees every request this key makes. Pointing a STORED key
+  // at a new proxy needs the password, like reading the key does: a stolen
+  // session must not route the key somewhere it can read it. Clearing the
+  // override, or keeping the same URL, needs nothing.
+  if (proxyUrl !== undefined && proxyUrl.trim() !== '') {
+    const row = getDb().prepare('SELECT proxy_encrypted, proxy_iv, proxy_auth_tag FROM api_keys WHERE id = ?')
+      .get(id) as EncryptedProxyColumns | undefined;
+    if (!row) {
+      res.status(404).json({ error: { message: 'Key not found' } });
+      return;
+    }
+    let current = '';
+    try { current = decryptProxyUrl(row); } catch { current = ''; }
+    if (proxyUrl.trim() !== current) {
+      if (!(await proxyUrlAllowed(proxyUrl.trim(), res))) return;
+      if (!passesReauth(req, res, 'change the proxy of a stored key')) return;
+    }
+  }
   const updates: string[] = [];
   const values: (string | number | null)[] = [];
   let changedKey: string | undefined;
+  let finalKey: string | undefined;
 
   if (key !== undefined) {
     const db = getDb();
@@ -2015,6 +2044,8 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
     // Key-optional platforms (Kilo, OVH, AI Horde) accept a real key here like
     // any other provider: it replaces the anonymous sentinel (#1331).
 
+    const formatError = specialistKeyError(stored.platform, key);
+    if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
     if (stored.platform === 'speechflow' && !speechFlowCredentials(key)) {
       res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
       return;
@@ -2027,12 +2058,23 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
       }
     }
 
+    let storedKey: string | null = null;
     try {
-      if (decrypt(stored.encrypted_key, stored.iv, stored.auth_tag) !== key) changedKey = key;
+      storedKey = decrypt(stored.encrypted_key, stored.iv, stored.auth_tag);
     } catch {
       // An undecryptable old credential is still replaceable.
-      changedKey = key;
     }
+
+    finalKey = key;
+    if (stored.platform === 'jamai') {
+      const merged = mergeJamaiKey(key, storedKey);
+      if (merged === null) {
+        res.status(400).json({ error: { message: 'JamAI key must be "project_id:PAT" (proj_…:jamai_pat_…), or a PAT alone to keep the saved project ID' } });
+        return;
+      }
+      finalKey = merged;
+    }
+    if (storedKey !== finalKey) changedKey = finalKey;
   }
 
   if (enabled !== undefined) {
@@ -2067,6 +2109,15 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   if (monthlyTokenCap !== undefined) {
     updates.push('monthly_token_cap = ?');
     values.push(monthlyTokenCap);
+  }
+  // Provider-wide daily caps (#2307): 0 = no per-key override (use env/default).
+  if (dailyRequestCap !== undefined) {
+    updates.push('daily_request_cap = ?');
+    values.push(dailyRequestCap);
+  }
+  if (dailyTokenCap !== undefined) {
+    updates.push('daily_token_cap = ?');
+    values.push(dailyTokenCap);
   }
   // Custom-endpoint group label (#1176) is written below, across the
   // endpoint's whole key pool rather than this one row.
@@ -2112,7 +2163,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   if (enabled !== undefined) response.enabled = enabled;
   if (label !== undefined) response.label = label;
   if (proxyUrl !== undefined) response.maskedProxyUrl = maskProxyUrl(proxyUrl);
-  if (key !== undefined) response.maskedKey = maskKey(key);
+  if (finalKey !== undefined) response.maskedKey = maskKey(finalKey);
   if (modelScope !== undefined) response.modelScope = scopeIds.length > 0 ? scopeIds : null;
   if (groupLabel !== undefined) response.groupLabel = normalizeGroupLabel(groupLabel);
   res.json(response);

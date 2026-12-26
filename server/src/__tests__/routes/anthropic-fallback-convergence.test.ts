@@ -350,6 +350,39 @@ describe('/v1/messages shared-loop convergence', () => {
       expect(r.stop).toBe('tool_use');
     });
 
+    // #2241: delta shapes from lib/tool-call-accumulator.ts.
+    it('two complete calls packed in one delta with a repeated index stay separate calls', async () => {
+      const r = await run([chunk({ tool_calls: [
+        { index: 0, id: 'call_a', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Paris"}' } },
+        { index: 0, id: 'call_b', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Rome"}' } },
+      ] })]);
+      expect(r.tools.map(t => t.id)).toEqual(['call_a', 'call_b']);
+      expect(r.args).toEqual([{ city: 'Paris' }, { city: 'Rome' }]);
+      expect(r.stop).toBe('tool_use');
+    });
+
+    it('two complete calls packed in one delta with no index and no id stay separate calls', async () => {
+      const r = await run([chunk({ tool_calls: [
+        { type: 'function', function: { name: 'get_weather', arguments: '{"city":"Paris"}' } },
+        { type: 'function', function: { name: 'get_weather', arguments: '{"city":"Rome"}' } },
+      ] })]);
+      expect(r.tools.map(t => t.name)).toEqual(['get_weather', 'get_weather']);
+      expect(r.args).toEqual([{ city: 'Paris' }, { city: 'Rome' }]);
+    });
+
+    it('well-indexed fragments of two interleaved calls still merge by index', async () => {
+      const r = await run([
+        chunk({ tool_calls: [{ index: 0, id: 'call_a', type: 'function', function: { name: 'get_weather', arguments: '' } }] }),
+        chunk({ tool_calls: [{ index: 1, id: 'call_b', type: 'function', function: { name: 'get_weather', arguments: '' } }] }),
+        chunk({ tool_calls: [{ index: 0, function: { arguments: '{"city":' } }] }),
+        chunk({ tool_calls: [{ index: 1, function: { arguments: '{"city":' } }] }),
+        chunk({ tool_calls: [{ index: 0, function: { arguments: '"Paris"}' } }] }),
+        chunk({ tool_calls: [{ index: 1, function: { arguments: '"Rome"}' } }] }),
+      ]);
+      expect(r.tools.map(t => t.id)).toEqual(['call_a', 'call_b']);
+      expect(r.args).toEqual([{ city: 'Paris' }, { city: 'Rome' }]);
+    });
+
     it('prose followed by an unparseable block is still delivered as text (no error after commit)', async () => {
       const r = await run([chunk({ content: 'Example: ' }), chunk({ content: '<tool_call>not json</tool_call> done.' })]);
       expect(r.status).toBe(200);

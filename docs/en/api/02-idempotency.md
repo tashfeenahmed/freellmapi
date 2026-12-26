@@ -2,7 +2,7 @@
 
 # Idempotency-Key — Safe Retries for Non-Streaming Chat Completions
 
-> **Sources:** `server/src/services/idempotency.ts`, `server/src/routes/proxy.ts:1793-1835` (entry) + `2640-2656` (persist), `server/src/db/migrations/20260901_000001_idempotency_claims.ts`, commit `36b877d` (feature), `95bc46f` (in-flight clarification), env `IDEMPOTENCY_TTL_MS` documented in [`docs/en/env/01-variables.md#idempotency`](../env/01-variables.md#idempotency).
+> **Sources:** `server/src/services/idempotency.ts`, `server/src/routes/proxy.ts:2488-2533` (entry) + `3461-3477` (persist), `server/src/db/migrations/20260901_000001_idempotency_claims.ts`, commit `36b877d` (feature), `95bc46f` (in-flight clarification), env `IDEMPOTENCY_TTL_MS` documented in [`docs/en/env/01-variables.md#idempotency`](../env/01-variables.md#idempotency).
 
 Non-streaming `POST /v1/chat/completions` supports an opt-in `Idempotency-Key` header so a client that times out and retries does not burn a second free-tier slot for an answer it already received. When the same key + same request content is seen again inside the replay window the gateway replays the stored response at **zero provider cost**; the same key with different content is a `409` rather than a silent wrong answer.
 
@@ -16,7 +16,7 @@ Send `Idempotency-Key` (case-insensitive — Express lower-cases to `idempotency
 Idempotency-Key: <opaque client token>
 ```
 
-Normalization (`normalizeIdempotencyKey` in `server/src/services/idempotency.ts:176-182`):
+Normalization (`normalizeIdempotencyKey` in `server/src/services/idempotency.ts:177-184`):
 
 - Trim surrounding whitespace; empty after trim → ignored (no idempotency).
 - Must be `≤ 255` UTF-8 bytes (`Buffer.byteLength(..., 'utf8')`); longer → ignored.
@@ -24,19 +24,19 @@ Normalization (`normalizeIdempotencyKey` in `server/src/services/idempotency.ts:
 
 Only a `SHA-256 hex` of the key is stored (`hashIdempotencyKey`) — the raw key never touches SQLite, mirroring how admin/runtime tokens are handled.
 
-Streaming requests (`stream: true`) **always bypass** idempotency (`const idemKey = !stream ? normalize... : null` in `proxy.ts:1805`). A stream cannot be replayed as a unit for a *retry* and the open connection is itself the retry signal. (The response cache no longer follows this policy: it does replay streams, keyed on request content rather than a caller-supplied key.)
+Streaming requests (`stream: true`) **always bypass** idempotency (`const idemKey = !stream ? normalize... : null` in `proxy.ts:2497`). A stream cannot be replayed as a unit for a *retry* and the open connection is itself the retry signal. (The response cache no longer follows this policy: it does replay streams, keyed on request content rather than a caller-supplied key.)
 
 ---
 
 ## 2. States — `miss` / `replay` / `409 conflict`
 
-`lookupIdempotencyReplay(keyHash, fingerprint)` in `server/src/services/idempotency.ts:91-119` queries the `idempotency_claims` table for an **unexpired** row with the same `key_hash` and compares its stored `request_fingerprint`:
+`lookupIdempotencyReplay(keyHash, fingerprint)` in `server/src/services/idempotency.ts:93-121` queries the `idempotency_claims` table for an **unexpired** row with the same `key_hash` and compares its stored `request_fingerprint`:
 
 | Result | Condition | Gateway behavior |
 |--------|-----------|-----------------|
 | `miss` | No row `WHERE key_hash = ? AND expires_at_ms > now`, or corrupt stored body, or DB unavailable | Proceed normally; if the upstream later succeeds with `finish_reason !== 'length'`, persist the result for future replays. |
 | `replay` | Row exists **and** `request_fingerprint` matches | `X-Routed-Via: idempotency`, replay stored `response_status` + `response_body` verbatim. **No provider quota is consumed** — same zero-cost rationale as a `HIT` from the response cache, so request/usage bookkeeping is skipped. |
-| `conflict` | Row exists but fingerprints differ | `409` with `idempotency_key_conflict` (see §6) — the caller reused a key with different content. |
+| `conflict` | Row exists but fingerprints differ | `409` with `idempotency_key_conflict` (see §7) — the caller reused a key with different content. |
 
 Expired rows are treated as `miss`; a new successful completion with the same key **replaces** the previous claim (`INSERT ... ON CONFLICT(key_hash) DO UPDATE` in `storeIdempotencyResult`).
 
@@ -47,13 +47,13 @@ DB failures degrade to `miss` — idempotency is best-effort and never fails the
 ## 3. Non-streaming only
 
 - Applies **only** to `POST /v1/chat/completions` with `stream` falsy. Streaming, `/v1/responses`, `/v1/messages` (Anthropic), `/v1/completions`, `/v1/embeddings`, and media endpoints are not covered.
-- A truncated turn (`finish_reason === 'length'`) is **not stored** and not replayed — replaying a cut-off answer would be worse than regenerating. This matches the response-cache policy (`proxy.ts:2644-2648` guards `result.choices?.[0]?.finish_reason !== 'length'`).
+- A truncated turn (`finish_reason === 'length'`) is **not stored** and not replayed — replaying a cut-off answer would be worse than regenerating. This matches the response-cache policy (`proxy.ts:3466-3469` guards `result.choices?.[0]?.finish_reason !== 'length'`).
 
 ---
 
 ## 4. Fingerprint composition
 
-`computeIdempotencyFingerprint` (`server/src/services/idempotency.ts:51-70`) builds a canonical `SHA-256` over the JSON serialization of exactly these fields:
+`computeIdempotencyFingerprint` (`server/src/services/idempotency.ts:51-72`) builds a canonical `SHA-256` over the JSON serialization of exactly these fields:
 
 ```typescript
 {
@@ -64,12 +64,13 @@ DB failures degrade to `miss` — idempotency is best-effort and never fails the
   max_tokens:  input.max_tokens ?? null,
   tools:       input.tools ?? null,
   tool_choice: input.tool_choice ?? null,
+  generationOptions: input.generationOptions,  // { stop, parallel_tool_calls, ...other sampling params }
 }
 ```
 
-`model` comes from the client's `model` field as-is (e.g. `auto`, `auto:fast`, `gemini-2.5-flash`); `messages` is the full OpenAI-shaped array after `developer`→`system` normalization. `tools`/`tool_choice` include their schemas so a retry that changes a tool binding correctly conflicts.
+`model` comes from the client's `model` field as-is (e.g. `auto`, `auto:fast`, `gemini-2.5-flash`), except that a Claude alias such as `claude-sonnet-4-5` counts as the model or `auto` it maps to; `messages` is the full OpenAI-shaped array after `developer`→`system` normalization. `tools`/`tool_choice` include their schemas so a retry that changes a tool binding correctly conflicts.
 
-Default-valued sampling params are canonicalized (`null` when absent) so `top_p: 1` and omitting `top_p` do not create two fingerprints for the same logical request — consistent with cache key `v4`.
+Absent fields become `null`. A default value is not canonicalized, so `top_p: 1` and an omitted `top_p` give two different fingerprints. Send the same body on a retry.
 
 ---
 
@@ -107,7 +108,8 @@ Content-Type: application/json
   "error": {
     "message": "idempotency_key_conflict",
     "type": "invalid_request_error"
-  }
+  },
+  "execution_id": "<id of this request>"
 }
 ```
 
@@ -116,7 +118,7 @@ Client recovery:
 1. Generate a **new** `Idempotency-Key` for genuinely new content, or
 2. Resend the **original** body byte-for-byte to get the replay.
 
-No provider quota is spent on the `409` — it is returned directly from the lookup (`proxy.ts:1827-1835`). Treat it as a programmer error, not a retryable status.
+No provider quota is spent on the `409` — it is returned directly from the lookup (`proxy.ts:2520-2530`). Treat it as a programmer error, not a retryable status.
 
 ---
 
@@ -145,6 +147,7 @@ curl -i http://localhost:3001/v1/chat/completions \
   }'
 # Response headers include: X-Routed-Via: idempotency
 # Body is the exact JSON from the first success, including usage/model fields.
+# Only execution_id changes: it names this request.
 
 # 3. Same key with DIFFERENT content → 409
 curl -i http://localhost:3001/v1/chat/completions \

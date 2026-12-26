@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildBudgetLegend, sortByIntelligence, type LegendModel } from './budget-legend'
+import { buildBudgetLegend, sortByIntelligence, summarizeBudget, type LegendModel } from './budget-legend'
 
 function model(platform: string, modelId: string, intelligenceRank: number | undefined, budget: number, used = 0): LegendModel {
   return { displayName: `${platform}/${modelId}`, platform, modelId, intelligenceRank, budget, used }
@@ -72,5 +72,64 @@ describe('buildBudgetLegend', () => {
   it('never divides by a zero budget', () => {
     const legend = buildBudgetLegend([model('groq', 'x', 1, 10)], 0)
     expect(legend.rows[0].widthPct).toBe(0)
+  })
+})
+
+// #2226: the issue's numbers. 535M of published quota; 0.9M used on Gemini;
+// 40.7M on models with no published quota (36M of it NVIDIA NIM).
+const issueModels = [
+  model('google', 'gemini-3.6-flash', 1, 3_000_000, 800_000),
+  model('google', 'gemini-flash-lite', 2, 3_000_000, 100_000),
+  model('groq', 'llama-70b', 3, 529_000_000, 0),
+  model('nvidia', 'nim-big', 4, 0, 36_000_000),
+  model('pollinations', 'openai', 5, 0, 4_700_000),
+]
+
+describe('summarizeBudget', () => {
+  it('does not take usage on models with no published quota off the pool (#2226)', () => {
+    const s = summarizeBudget({ totalUsed: 41_600_000, cappedUsed: 900_000, models: issueModels } as never)
+    expect(s.totalBudget).toBe(535_000_000)
+    expect(s.remaining).toBe(534_100_000)
+    expect(s.used).toBe(900_000)
+    expect(s.remaining + s.used).toBe(s.totalBudget)
+    expect(s.allModelsUsed).toBe(41_600_000)
+    expect(s.unpublishedCount).toBe(2)
+    const barPct = s.rows.reduce((t, r) => t + r.widthPct, 0) + s.usedPct
+    expect(barPct).toBeCloseTo(100, 9)
+  })
+
+  it('counts a model over its own budget only up to that budget', () => {
+    const s = summarizeBudget({
+      totalUsed: 9_000_000,
+      models: [
+        model('groq', 'over', 1, 1_000_000, 5_000_000),
+        model('google', 'fine', 2, 3_000_000, 1_000_000),
+        model('nvidia', 'nim', 3, 0, 3_000_000),
+      ],
+    })
+    expect(s.totalBudget).toBe(4_000_000)
+    // The over-budget row is clamped at 0; the other row keeps its 2M.
+    expect(s.rows.map(r => r.remainingTokens)).toEqual([0, 2_000_000])
+    expect(s.remaining).toBe(2_000_000)
+    expect(s.used).toBe(2_000_000)
+    const barPct = s.rows.reduce((t, r) => t + r.widthPct, 0) + s.usedPct
+    expect(barPct).toBeCloseTo(100, 9)
+    expect(s.usedPct).toBeLessThanOrEqual(100)
+  })
+
+  it('handles usage only on models with no published quota (no budget anywhere)', () => {
+    const s = summarizeBudget({
+      totalUsed: 36_000_000,
+      models: [model('nvidia', 'nim', 1, 0, 36_000_000), model('llm7', 'gpt', 2, 0, 0)],
+    })
+    expect(s).toMatchObject({ totalBudget: 0, remaining: 0, used: 0, usedPct: 0, allModelsUsed: 36_000_000, unpublishedCount: 2 })
+    expect(s.rows).toEqual([])
+    expect(Number.isFinite(s.usedPct)).toBe(true)
+  })
+
+  it('gives the same result against an older API without cappedUsed or totalUsed', () => {
+    const newer = summarizeBudget({ totalUsed: 41_600_000, cappedUsed: 900_000, models: issueModels } as never)
+    const older = summarizeBudget({ models: issueModels })
+    expect(older).toEqual(newer)
   })
 })

@@ -2,7 +2,7 @@
 
 # 使用 OpenID Connect (OIDC) 进行控制台单点登录
 
-FreeLLMAPI 支持为控制台启用可选的 **OpenID Connect (OIDC)** 单点登录，采用标准的 **Authorization Code + PKCE (S256)** 流程（基于 `openid-client` v6）。兼容 **Authentik**、**Authelia**、**Pocket ID**、**Keycloak** 等自托管身份提供商，也支持 **Okta**、**Microsoft Entra ID**、**Google** 等托管 IdP。
+FreeLLMAPI 支持为控制台启用可选的 **OpenID Connect (OIDC)** 单点登录，采用标准的 **Authorization Code + PKCE (S256)** 流程（基于 `openid-client` v6）。兼容 **Authentik**、**Authelia**、**Pocket ID**、**Keycloak** 等自托管身份提供方，也支持 **Okta**、**Microsoft Entra ID**、**Google** 等托管 IdP。
 
 OIDC 完全是**可选功能**。未配置 `OIDC_ISSUER_URL` 与 `OIDC_CLIENT_ID` 时，本地、Docker 与桌面端安装的行为与此前完全一致，不会发起任何外部请求。
 
@@ -10,12 +10,12 @@ OIDC 完全是**可选功能**。未配置 `OIDC_ISSUER_URL` 与 `OIDC_CLIENT_ID
 
 ## 工作方式
 
-- **控制台登录：** 启用 OIDC 后，登录页会显示 **使用 \<提供商\> 登录** 按钮，默认与邮箱密码登录并存；若设置 `OIDC_DISABLE_PASSWORD_LOGIN=true`，则会隐藏并禁用本地密码登录。
+- **控制台登录：** 启用 OIDC 后，登录页会显示 **使用 \<提供方\> 登录** 按钮，默认与邮箱密码登录并存；若设置 `OIDC_DISABLE_PASSWORD_LOGIN=true`，则会隐藏并禁用本地密码登录。
 - **API 密钥不受影响：** OIDC 仅用于控制台登录。`/v1/*`、`/v1beta/*`、`/mcp` 与 Ollama 接口仍继续使用你的 FreeLLMAPI API 密钥鉴权。
 - **默认拒绝（Fail-Closed）访问控制：** 控制台内的每个用户都拥有全部上游 API 密钥的完整管理权限。因此，除非配置了 `OIDC_ALLOWED_EMAILS` / `OIDC_ALLOWED_GROUPS`，或显式设置 `OIDC_ALLOW_ANY_USER=true`（由 IdP 侧控制应用访问权限），否则默认拒绝自动创建新账号。
 - **已有本地账号关联：** 若已存在本地控制台账号，通过 OIDC 使用相同且已验证的邮箱登录时，系统会自动关联你的 `(issuer, sub)` 身份。你可以保留密码登录作为备用，也可以用 `OIDC_DISABLE_PASSWORD_LOGIN=true` 仅允许 SSO。
-- **敏感操作（查看/导出密钥）：** 通过 OIDC 自动创建的无密码账号在查看或导出上游密钥时无法输入本地密码。弹窗会显示 **通过 \<提供商\> 重新验证** 按钮，触发一次即时 OIDC 校验（`prompt=login`、`max_age=60`），验证通过后 5 分钟内允许查看或导出密钥。
-- **应急恢复：** 如果 IdP 不可用且开启了 `OIDC_DISABLE_PASSWORD_LOGIN=true`，取消该环境变量（或运行 `npm run reset-password -w server`）即可恢复本地密码登录。
+- **敏感操作（查看/导出密钥）：** 通过 OIDC 自动创建的无密码账号在查看或导出上游密钥时无法输入本地密码。弹窗会显示 **使用 \<提供方\> 重新验证** 按钮，触发一次即时 OIDC 校验（`prompt=login`、`max_age=60`），验证通过后 5 分钟内允许查看或导出密钥。
+- **应急恢复：** 如果 IdP 不可用且开启了 `OIDC_DISABLE_PASSWORD_LOGIN=true`，取消该环境变量即可恢复本地密码登录。
 
 ---
 
@@ -30,7 +30,7 @@ OIDC 完全是**可选功能**。未配置 `OIDC_ISSUER_URL` 与 `OIDC_CLIENT_ID
 | `OIDC_CLIENT_SECRET` | *(未设置)* | 可选。机密客户端的 Client Secret；纯 PKCE 公开客户端（如 Pocket ID）可留空。 |
 | `OIDC_REDIRECT_URI` | *(自动推导)* | 显式回调地址（`https://你的域名/api/auth/oidc/callback`）。**位于反向代理后强烈建议设置。** |
 | `OIDC_SCOPES` | `openid email profile` | 空格分隔的 OIDC Scope。若 IdP 将用户组放在 `groups` Scope 中，请将其加入。 |
-| `OIDC_PROVIDER_NAME` | `SSO` | 控制台登录按钮显示的名称。 |
+| `OIDC_PROVIDER_NAME` | `SSO` | 控制台登录按钮显示的名称（`Sign in with <name>`，即「使用 <name> 登录」）。 |
 | `OIDC_ALLOWED_EMAILS` | *(未设置)* | 逗号分隔的允许邮箱白名单（不区分大小写）。 |
 | `OIDC_ALLOWED_GROUPS` | *(未设置)* | 逗号分隔的允许用户组白名单，匹配 `OIDC_GROUPS_CLAIM`（同时检查 ID Token 与 UserInfo）。 |
 | `OIDC_GROUPS_CLAIM` | `groups` | 携带用户组列表的 Claim 名称。 |
@@ -40,9 +40,9 @@ OIDC 完全是**可选功能**。未配置 `OIDC_ISSUER_URL` 与 `OIDC_CLIENT_ID
 | `OIDC_AUTO_REDIRECT` | `false` | 未登录访问控制台时直接跳转到 IdP（出错时停止自动跳转，避免死循环）。 |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | `true` | 要求 IdP 返回 `email_verified: true` 后才允许关联或创建账号。 |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | *(未设置)* | 若已设置且 IdP 支持 `end_session_endpoint`，退出登录时会同时跳转至 IdP 端登出。 |
-| `OIDC_ALLOW_INSECURE_HTTP` | `false` | 允许访问非本机的明文 `http://` 局域网 Issuer（`http://localhost` / `127.0.0.1` 始终自动允许）。 |
+| `OIDC_ALLOW_INSECURE_HTTP` | `false` | 允许对非环回的局域网 Issuer 发起明文 `http://` 的发现与令牌请求（`http://localhost` / `127.0.0.1` 始终允许，便于本地开发）。 |
 
-> **位于反向代理后（Caddy / Nginx / Traefik）：** 请同时配置 `TRUST_PROXY=1` 与 `OIDC_REDIRECT_URI=https://llm.example.com/api/auth/oidc/callback`，确保回调地址与 IdP 中的注册值完全一致。
+> **位于反向代理后（Caddy / Nginx / Traefik）：** 请同时配置 `TRUST_PROXY=1` 与 `OIDC_REDIRECT_URI=https://llm.example.com/api/auth/oidc/callback`。显式设置 `OIDC_REDIRECT_URI` 可以确保回调地址始终与 IdP 中的注册值一致。
 
 ---
 
@@ -77,8 +77,9 @@ https://<你的-freellmapi-域名>/api/auth/oidc/callback
 
 ### Authentik
 
-1. 在 Authentik 中创建 **OAuth2/OpenID Provider**（`Client type: Confidential`，重定向 URI 填 `https://llm.example.com/api/auth/oidc/callback`），并绑定到新的 **Application**（如 slug 为 `freellmapi`）。
-2. 配置 FreeLLMAPI：
+1. 在 Authentik 中创建 **OAuth2/OpenID Provider**（`Client type: Confidential`，`Signing Key: authentik Self-signed Certificate`，`Redirect URI: https://llm.example.com/api/auth/oidc/callback`）。
+2. 将其绑定到新的 **Application**（如 slug 为 `freellmapi`）。
+3. 配置 FreeLLMAPI：
 
 ```env
 TRUST_PROXY=1
@@ -90,6 +91,8 @@ OIDC_PROVIDER_NAME=Authentik
 OIDC_SCOPES=openid email profile
 OIDC_ALLOWED_GROUPS=freellmapi-admins
 ```
+
+*（Authentik 默认的 `profile` Scope 已包含 `groups`；若使用自定义的用户组过滤，请检查你的属性映射。）*
 
 ### Authelia
 
@@ -144,7 +147,7 @@ OIDC_ALLOWED_EMAILS=you@example.com
 ### Keycloak
 
 1. 在目标 Realm（如 `myrealm`）中创建 **OpenID Connect** 客户端，开启 **Client authentication** 与 **Standard flow**，PKCE 方法设为 **S256**，回调地址填 `https://llm.example.com/api/auth/oidc/callback`。
-2. 如需按组授权，请添加 **Group Membership** Mapper，Token Claim Name 设为 `groups`。
+2. 如需使用 `OIDC_ALLOWED_GROUPS`，请添加 **Group Membership** 类型的客户端 Scope Mapper，Token Claim Name 设为 `groups`（若要匹配不带路径的组名，请关闭 **Full group path**）。
 3. 配置 FreeLLMAPI：
 
 ```env

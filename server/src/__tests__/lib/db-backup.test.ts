@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { _resetDbBackupStateForTesting, backupDbNow, parseHuggingFaceTarget, restoreDbBackupIfNeeded } from '../../lib/db-backup.js';
+import { _renameRetry, _resetDbBackupStateForTesting, backupDbNow, parseHuggingFaceTarget, restoreDbBackupIfNeeded } from '../../lib/db-backup.js';
 import { aclEntries } from '../helpers/acl.js';
 
 const ORIGINAL_BACKUP_PATH = process.env.FREEAPI_DB_BACKUP_PATH;
@@ -335,5 +335,146 @@ describe('Hugging Face backup target', () => {
     expect(init.method).toBe('PUT');
     expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/octet-stream');
     expect(Buffer.isBuffer(init.body)).toBe(true);
+  });
+});
+
+describe('atomic backup file write (#2239)', () => {
+  afterEach(() => {
+    restoreEnv();
+    vi.restoreAllMocks();
+  });
+
+  function setup() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freeapi-backup-atomic-'));
+    const dbPath = path.join(dir, 'freeapi.db');
+    const backupPath = path.join(dir, 'backup.bin');
+    process.env.ENCRYPTION_KEY = 'a'.repeat(64);
+    process.env.FREEAPI_DB_BACKUP_PATH = backupPath;
+    const db = new Database(dbPath);
+    db.exec("CREATE TABLE items (name TEXT NOT NULL); INSERT INTO items (name) VALUES ('first')");
+    return { dir, dbPath, backupPath, db };
+  }
+
+  const leftovers = (dir: string) => fs.readdirSync(dir).filter(name => name.includes('.tmp'));
+
+  it('keeps the previous backup whole when the disk fills mid-write', async () => {
+    const { dir, dbPath, backupPath, db } = setup();
+    try {
+      expect((await backupDbNow(db, dbPath)).ok).toBe(true);
+      const good = fs.readFileSync(backupPath);
+      db.exec("INSERT INTO items (name) VALUES ('second')");
+
+      // Half the bytes land, then ENOSPC: on main this left a truncated blob
+      // as the only copy.
+      const realWrite = fs.writeSync;
+      vi.spyOn(fs, 'writeSync').mockImplementationOnce(((fd: number, buf: Buffer, offset: number, length: number) => {
+        realWrite(fd, buf, offset, Math.floor(length / 2));
+        throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
+      }) as typeof fs.writeSync);
+
+      await expect(backupDbNow(db, dbPath)).rejects.toThrow(/ENOSPC/);
+      expect(fs.readFileSync(backupPath).equals(good)).toBe(true);
+      expect(leftovers(dir)).toEqual([]);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('writes the data to a temp file beside the target, fsyncs it, then renames it into place', async () => {
+    const { dir, dbPath, backupPath, db } = setup();
+    try {
+      const fsync = vi.spyOn(fs, 'fsyncSync');
+      const rename = vi.spyOn(fs, 'renameSync');
+      expect((await backupDbNow(db, dbPath)).ok).toBe(true);
+
+      expect(rename).toHaveBeenCalledTimes(1);
+      const [from, to] = rename.mock.calls[0] as [string, string];
+      expect(to).toBe(backupPath);
+      expect(path.dirname(String(from))).toBe(path.dirname(path.resolve(backupPath)));
+      expect(fsync.mock.invocationCallOrder[0]).toBeLessThan(rename.mock.invocationCallOrder[0]);
+      expect(leftovers(dir)).toEqual([]);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('retries a rename that a short-lived lock refuses (Windows antivirus)', async () => {
+    const { dir, dbPath, backupPath, db } = setup();
+    try {
+      vi.spyOn(_renameRetry, 'delay').mockResolvedValue();
+      const realRename = fs.renameSync;
+      let refusals = 0;
+      vi.spyOn(fs, 'renameSync').mockImplementation(((from: fs.PathLike, to: fs.PathLike) => {
+        if (refusals < 2) {
+          refusals++;
+          throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+        }
+        realRename(from, to);
+      }) as typeof fs.renameSync);
+
+      expect((await backupDbNow(db, dbPath)).ok).toBe(true);
+      expect(refusals).toBe(2);
+      expect(fs.existsSync(backupPath)).toBe(true);
+      expect(leftovers(dir)).toEqual([]);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('gives up on a lock that does not clear, keeps the old backup and removes the temp file', async () => {
+    const { dir, dbPath, backupPath, db } = setup();
+    try {
+      expect((await backupDbNow(db, dbPath)).ok).toBe(true);
+      const good = fs.readFileSync(backupPath);
+      vi.spyOn(_renameRetry, 'delay').mockResolvedValue();
+      const rename = vi.spyOn(fs, 'renameSync').mockImplementation((() => {
+        throw Object.assign(new Error('EBUSY: resource busy or locked, rename'), { code: 'EBUSY' });
+      }) as typeof fs.renameSync);
+
+      await expect(backupDbNow(db, dbPath)).rejects.toThrow(/EBUSY/);
+      expect(rename).toHaveBeenCalledTimes(5);
+      expect(fs.readFileSync(backupPath).equals(good)).toBe(true);
+      expect(leftovers(dir)).toEqual([]);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not retry a rename error that is not a lock', async () => {
+    const { dir, dbPath, db } = setup();
+    try {
+      const rename = vi.spyOn(fs, 'renameSync').mockImplementation((() => {
+        throw Object.assign(new Error('EXDEV: cross-device link not permitted'), { code: 'EXDEV' });
+      }) as typeof fs.renameSync);
+      await expect(backupDbNow(db, dbPath)).rejects.toThrow(/EXDEV/);
+      expect(rename).toHaveBeenCalledTimes(1);
+      expect(leftovers(dir)).toEqual([]);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('a truncated backup stops the restore with an error instead of starting on an empty database', async () => {
+    // Documents the boot policy the reporter asked about: when the local
+    // database is missing and the backup cannot be decrypted, restore throws
+    // (index.ts then exits) rather than silently starting empty.
+    const { dir, dbPath, backupPath, db } = setup();
+    try {
+      expect((await backupDbNow(db, dbPath)).ok).toBe(true);
+      db.close();
+      const blob = fs.readFileSync(backupPath);
+      fs.writeFileSync(backupPath, blob.subarray(0, Math.floor(blob.length / 2)));
+      fs.rmSync(dbPath);
+
+      await expect(restoreDbBackupIfNeeded(dbPath)).rejects.toThrow(/could not restore SQLite backup/);
+      expect(fs.existsSync(dbPath)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

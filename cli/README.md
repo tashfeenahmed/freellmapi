@@ -11,6 +11,20 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <your-key>
 No install step, no account. The unified API key comes from your FreeLLMAPI
 dashboard (or the tray popover in the desktop app).
 
+## Let your agent set it up (MCP)
+
+`npx -y freellmapi mcp` is an MCP server that installs FreeLLMAPI, links your agent to it, helps
+you add free provider keys, tests them, and then sends tasks to free models. It works before the
+router is installed.
+
+```bash
+claude mcp add --scope user freellmapi -- npx -y freellmapi mcp
+codex mcp add freellmapi -- npx -y freellmapi mcp
+```
+
+Then say "Set up FreeLLMAPI for me". Your keys never go into the chat.
+[Other agents, all tools and security →](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/03-setup-mcp.md)
+
 ## Commands
 
 | Command | Tool |
@@ -35,10 +49,13 @@ dashboard (or the tray popover in the desktop app).
 | `setup-reasonix` | Reasonix (`reasonix`) |
 | `setup-zcode` | ZCode (`zcode`) |
 | `setup-zero` | Zero (`zero`) |
+| `setup-dyad` | Dyad (prints the custom provider values) |
 | `setup-cursor` | Cursor |
 | `setup-generic` | Any OpenAI-compatible client |
 | `launch` | Run Claude Code with credentials injected into the child process |
 | `launch-codex` | Run Codex the same way |
+| `mcp` | The setup MCP server, started by your agent |
+| `mcp-login` | Save the unified key for the MCP server (remote or older routers) |
 | `list` | Print the supported tools and their base URLs |
 | `keys` | Add, list, remove, test, enable, or disable provider keys (`keys --help`) |
 | `models` | List models of any kind, enable or disable them, add chat models from a file (`models --help`) |
@@ -55,10 +72,21 @@ dashboard (or the tray popover in the desktop app).
 | `--url URL` | Gateway base URL (default `http://localhost:3001`) |
 | `--api-key KEY` | Unified API key |
 | `--profile NAME` | Name the generated profile/provider entry |
-| `--model ID` | Pin a specific model instead of the catalog default |
+| `--model ID` | Pin a specific model, a routing strategy such as `auto:fast`, or a named chain (`auto:<profile>`) instead of the catalog default |
 | `--dry-run` | Print the diff and write nothing |
+| `--undo` | `setup-codex` only: take FreeLLMAPI back out of Codex and restore your earlier model settings |
 
 `FREELLMAPI_URL` and `FREELLMAPI_API_KEY` work in place of `--url` / `--api-key`.
+
+`launch` and `launch-codex` pass every other argument to the agent, in order:
+
+```bash
+npx freellmapi launch-codex --yolo
+npx freellmapi launch -p "fix the failing tests"
+npx freellmapi launch -- --help   # after --, flags this CLI also uses (--help, --model...) go to the agent
+```
+
+Other commands reject options they do not know.
 
 ## Provider keys
 
@@ -199,6 +227,11 @@ Output never includes provider keys, masked keys, or the dashboard token.
 Every generator is non-destructive: it merges into your existing configuration
 rather than replacing it, and takes a timestamped backup before touching a file
 that already exists. `--dry-run` shows the exact diff first.
+
+Codex and the ChatGPT desktop app read the same settings file, so `setup-codex`
+switches both. `npx freellmapi setup-codex --undo` puts your earlier settings
+back and keeps everything Codex added since. It needs no running gateway, so it
+also works after you uninstall FreeLLMAPI.
 
 The two `launch` commands never write credentials to disk at all — they inject
 them into the child process environment for that run only.

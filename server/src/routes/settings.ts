@@ -1,13 +1,18 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getUnifiedApiKey, regenerateUnifiedKey, getSetting, setSetting, getDb } from '../db/index.js';
-import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
+import { applyProxyUrl, applyProxyMode, applyProxyEnabled, applyProxyBypass, applyFetchRelayToken, encodeFetchRelayToken, isProxyActive, getProxyUrl, getProxyUrlSource, getProxyMode, getFetchRelayToken, isProxyEnabled, getProxyBypassPlatforms, probeProxyUrl, fetchRelayUrlError, DEFAULT_PROXY_PROBE_TARGET, PROXY_MODES, PROXY_SCHEMES } from '../lib/proxy.js';
 import { getProvider } from '../providers/index.js';
+import { allowedOriginsSchema, getAllowedOrigins, setAllowedOrigins } from '../lib/allowed-origins.js';
+import { getSavedProxyRateLimit, proxyRateLimitSchema, saveProxyRateLimit } from '../middleware/rateLimit.js';
+import { loadConfig } from '../lib/config.js';
+import { passesReauth } from '../lib/reauth.js';
+import { assessProxyUrl } from '../lib/url-guard.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import type { ProxyMode } from '@freellmapi/shared/types.js';
 import { getSavedFusionConfig, setSavedFusionConfig, savedFusionConfigSchema, getFusionMaxK } from '../services/fusion.js';
 import { isUnifyEnabled, setUnifyEnabled, getUnifyOverrides, setUnifyOverrides, unifyOverridesSchema } from '../services/model-groups.js';
-import { getClaudeModelMap, setClaudeModelMap } from '../services/anthropic-map.js';
+import { getClaudeModelMap, refusesUnmappedClaudeNames, setClaudeModelMap, setRefusesUnmappedClaudeNames } from '../services/anthropic-map.js';
 import { getGeminiModelMap, setGeminiModelMap } from '../services/gemini-map.js';
 import { getOllamaEmulationMode } from './ollama.js';
 import { MIN_CONTEXT_WINDOW_SETTING, MIN_CONTEXT_WINDOW_PRESETS } from '../lib/min-context-window.js';
@@ -16,8 +21,12 @@ import { listUrlTokens, mintUrlToken, revokeUrlToken } from '../services/url-tok
 import {
   getRequestMaxTokensBudget,
   getMaxConsecutiveUpstreamFails,
+  getFallbackMaxAttempts,
   REQUEST_MAX_TOKENS_BUDGET_SETTING,
   MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_SETTING,
+  FALLBACK_MAX_ATTEMPTS_MIN,
+  FALLBACK_MAX_ATTEMPTS_MAX,
 } from '../lib/guardrails.js';
 import {
   compressionUpdateSchema,
@@ -38,6 +47,13 @@ import {
   getSystemDateMode,
   setSystemDateMode,
 } from '../lib/system-date.js';
+import {
+  isModelsReadyOnlyDefault,
+  setModelsReadyOnlyDefault,
+  isModelsProviderQualifiedEnabled,
+  setModelsProviderQualifiedEnabled,
+} from '../services/model-listing.js';
+import { isGracefulMidstreamCloseEnabled, setGracefulMidstreamClose } from '../lib/graceful-midstream.js';
 
 export const settingsRouter = Router();
 
@@ -73,6 +89,76 @@ settingsRouter.put('/update-check', (req: Request, res: Response) => {
   }
   setSetting(UPDATE_CHECK_SETTING, parsed.data.enabled ? '1' : '0');
   res.json({ enabled: isAutoUpdateCheckEnabled() });
+});
+
+// Ready-only default for GET /v1/models (#2051). Off unless the operator turns
+// it on, so the full catalog (#289) stays the default for new installations.
+// When on, a listing request that names no filter of its own gets only what
+// can take a request right now; see services/model-listing.ts.
+const modelsReadyOnlySchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-ready-only', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsReadyOnlyDefault() });
+});
+
+settingsRouter.put('/models-ready-only', (req: Request, res: Response) => {
+  const parsed = modelsReadyOnlySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid ready-only models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsReadyOnlyDefault(parsed.data.enabled) });
+});
+
+// Opt-in provider-qualified discovery ids on GET /v1/models (#2634). Off by
+// default so the unified catalog and routing behavior stay unchanged.
+const modelsProviderQualifiedSchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/models-provider-qualified', (_req: Request, res: Response) => {
+  res.json({ enabled: isModelsProviderQualifiedEnabled() });
+});
+
+settingsRouter.put('/models-provider-qualified', (req: Request, res: Response) => {
+  const parsed = modelsProviderQualifiedSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid provider-qualified models setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setModelsProviderQualifiedEnabled(parsed.data.enabled) });
+});
+
+// Opt-in graceful mid-stream close for /v1/chat/completions (#2370). Off
+// unless the operator turns it on: see lib/graceful-midstream.ts. A stored
+// value wins over FREELLMAPI_GRACEFUL_MIDSTREAM_CLOSE, so the desktop app,
+// which inherits no shell environment, can still turn it on.
+const gracefulMidstreamCloseSchema = z.object({ enabled: z.boolean() }).strict();
+
+settingsRouter.get('/graceful-midstream-close', (_req: Request, res: Response) => {
+  res.json({ enabled: isGracefulMidstreamCloseEnabled() });
+});
+
+settingsRouter.put('/graceful-midstream-close', (req: Request, res: Response) => {
+  const parsed = gracefulMidstreamCloseSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: {
+        message: `Invalid graceful mid-stream close setting: ${parsed.error.issues.map(error => error.message).join(', ')}`,
+        type: 'invalid_request_error',
+      },
+    });
+    return;
+  }
+  res.json({ enabled: setGracefulMidstreamClose(parsed.data.enabled) });
 });
 
 // Opt-in system-date injection into outbound system prompts (#1931).
@@ -184,11 +270,41 @@ settingsRouter.put('/enable-mcp', (req: Request, res: Response) => {
   res.json({ enabled: parsed.data.enabled });
 });
 
+// Websites that may call /v1 from a browser (#2502).
+settingsRouter.get('/allowed-origins', (_req: Request, res: Response) => {
+  res.json({ origins: getAllowedOrigins() });
+});
+
+settingsRouter.put('/allowed-origins', (req: Request, res: Response) => {
+  const parsed = allowedOriginsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: parsed.error.issues[0]!.message, type: 'invalid_request_error' } });
+    return;
+  }
+  res.json({ origins: setAllowedOrigins(parsed.data.origins) });
+});
+
+// Requests per minute that one IP address may send to the model API (#2575).
+// `rpm: null` means the default: PROXY_RATE_LIMIT_RPM, or 120.
+settingsRouter.get('/rate-limit', (_req: Request, res: Response) => {
+  res.json({ rpm: getSavedProxyRateLimit(), defaultRpm: loadConfig().proxyRateLimitRpm });
+});
+
+settingsRouter.put('/rate-limit', (req: Request, res: Response) => {
+  const parsed = proxyRateLimitSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { message: 'Enter a whole number, or 0 for no limit.', type: 'invalid_request_error' } });
+    return;
+  }
+  saveProxyRateLimit(parsed.data.rpm);
+  res.json({ rpm: parsed.data.rpm, defaultRpm: loadConfig().proxyRateLimitRpm });
+});
+
 // Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).
 // Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
 // model names against the free pool.
 settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
-  res.json({ map: getClaudeModelMap() });
+  res.json({ map: getClaudeModelMap(), refuseUnmapped: refusesUnmappedClaudeNames() });
 });
 
 // Update the Claude Code model map. Partial: send just the families you want to
@@ -197,7 +313,10 @@ settingsRouter.get('/anthropic-map', (_req: Request, res: Response) => {
 // capability tier instead of one model.
 settingsRouter.put('/anthropic-map', (req: Request, res: Response) => {
   try {
-    res.json({ map: setClaudeModelMap(req.body) });
+    const { refuseUnmapped, ...families } = z.object({ refuseUnmapped: z.boolean().optional() }).loose().parse(req.body);
+    const map = setClaudeModelMap(families);
+    if (refuseUnmapped !== undefined) setRefusesUnmappedClaudeNames(refuseUnmapped);
+    res.json({ map, refuseUnmapped: refusesUnmappedClaudeNames() });
   } catch (err: any) {
     const detail = err?.issues
       ? err.issues.map((e: any) => (e.path?.length ? `${e.path.join('.')}: ${e.message}` : e.message)).slice(0, 5).join(', ')
@@ -356,17 +475,20 @@ settingsRouter.put('/min-context-window', (req: Request, res: Response) => {
 });
 
 // Get the request guardrails (per-request token budget + failover circuit
-// breaker). Both default to 0 = disabled; see lib/guardrails.ts.
+// breaker + failover hop cap). The first two default to 0 = disabled; the
+// hop cap defaults to 20 and is validated to [1, 100]; see lib/guardrails.ts.
 settingsRouter.get('/guardrails', (_req: Request, res: Response) => {
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 
 const guardrailsPutSchema = z.object({
   requestMaxTokensBudget: z.number().int().min(0).optional(),
   maxConsecutiveUpstreamFails: z.number().int().min(0).optional(),
+  fallbackMaxAttempts: z.number().int().min(FALLBACK_MAX_ATTEMPTS_MIN).max(FALLBACK_MAX_ATTEMPTS_MAX).optional(),
 });
 
 // Get the headroom guardrail thresholds (#899): the remaining-budget fraction
@@ -483,7 +605,8 @@ settingsRouter.put('/provider-moment-attribution', (req: Request, res: Response)
 });
 
 // Update the guardrails. Partial: send just the knob you want to change.
-// Takes effect on the next request — no restart needed. 0 disables a knob.
+// Takes effect on the next request — no restart needed. 0 disables the
+// token-budget/breaker knobs; the hop cap must stay within [1, 100].
 settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   const parsed = guardrailsPutSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -497,9 +620,13 @@ settingsRouter.put('/guardrails', (req: Request, res: Response) => {
   if (parsed.data.maxConsecutiveUpstreamFails !== undefined) {
     setSetting(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, String(parsed.data.maxConsecutiveUpstreamFails));
   }
+  if (parsed.data.fallbackMaxAttempts !== undefined) {
+    setSetting(FALLBACK_MAX_ATTEMPTS_SETTING, String(parsed.data.fallbackMaxAttempts));
+  }
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
+    fallbackMaxAttempts: getFallbackMaxAttempts(),
   });
 });
 
@@ -514,16 +641,27 @@ settingsRouter.post('/api-key/regenerate', (_req: Request, res: Response) => {
   res.json({ apiKey: newKey });
 });
 
-// Get the proxy settings
-settingsRouter.get('/proxy', (_req: Request, res: Response) => {
-  res.json({
+// The proxy settings as the dashboard shows them. `proxyUrl` is the proxy in
+// effect (kept for older clients); `storedProxyUrl` is only what the dashboard
+// saved, and `proxySource` says where the effective one comes from. A form
+// that saved `proxyUrl` back would pin an inherited HTTPS_PROXY, ALL_PROXY or
+// OS proxy as the dashboard setting (#2384).
+function proxySettingsBody() {
+  return {
     proxyUrl: getProxyUrl(),
+    storedProxyUrl: (getSetting('proxy_url') ?? '').trim(),
+    proxySource: getProxyUrlSource(),
     proxyMode: getProxyMode(),
     fetchRelayTokenConfigured: Boolean(getFetchRelayToken()),
     enabled: isProxyEnabled(),
     bypassPlatforms: getProxyBypassPlatforms(),
     active: isProxyActive(),
-  });
+  };
+}
+
+// Get the proxy settings
+settingsRouter.get('/proxy', (_req: Request, res: Response) => {
+  res.json(proxySettingsBody());
 });
 
 // A forward proxy only tunnels the TLS session, so plain http to the proxy is
@@ -546,7 +684,18 @@ function proxyUrlError(proxyUrl: string, proxyMode: ProxyMode): string | undefin
 }
 
 // Set the proxy settings. Accepts partial updates.
-settingsRouter.put('/proxy', (req: Request, res: Response) => {
+// Refuse a dashboard-supplied proxy or relay URL on a blocked address class
+// (cloud metadata, link-local; loopback/private when
+// FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set). Sends the 400 and returns false.
+async function proxyAddressAllowed(proxyUrl: string, res: Response): Promise<boolean> {
+  if (!proxyUrl) return true;
+  const verdict = await assessProxyUrl(proxyUrl);
+  if (verdict.allowed) return true;
+  res.status(400).json({ error: { message: `Proxy URL is not allowed: ${verdict.reason}`, type: 'invalid_request_error' } });
+  return false;
+}
+
+settingsRouter.put('/proxy', async (req: Request, res: Response) => {
   const { proxyUrl, proxyMode, fetchRelayToken, enabled, bypassPlatforms } = req.body as {
     proxyUrl?: string;
     proxyMode?: ProxyMode;
@@ -573,6 +722,19 @@ settingsRouter.put('/proxy', (req: Request, res: Response) => {
     if (urlError) {
       res.status(400).json({ error: { message: urlError, type: 'invalid_request_error' } });
       return;
+    }
+
+    // A new proxy URL or mode decides where every provider request, with its
+    // API key, goes next. In fetch-relay mode the relay reads the key in the
+    // clear. So this needs the password, like a key export does: a stolen
+    // session must not be able to point the keys at its own relay. Saving the
+    // same URL and mode again (the form sends both), or clearing the URL,
+    // needs nothing.
+    const urlChanges = typeof proxyUrl === 'string' && nextUrl !== '' && nextUrl !== getProxyUrl();
+    const modeChanges = proxyMode !== undefined && proxyMode !== getProxyMode();
+    if (urlChanges || modeChanges) {
+      if (typeof proxyUrl === 'string' && !(await proxyAddressAllowed(nextUrl, res))) return;
+      if (!passesReauth(req, res, 'change the proxy')) return;
     }
   }
 
@@ -611,14 +773,7 @@ settingsRouter.put('/proxy', (req: Request, res: Response) => {
     applyProxyBypass(csv);
   }
 
-  res.json({
-    proxyUrl: getProxyUrl(),
-    proxyMode: getProxyMode(),
-    fetchRelayTokenConfigured: Boolean(getFetchRelayToken()),
-    enabled: isProxyEnabled(),
-    bypassPlatforms: getProxyBypassPlatforms(),
-    active: isProxyActive(),
-  });
+  res.json(proxySettingsBody());
 });
 
 // Test proxy connectivity WITHOUT saving (#863). The dashboard's "Test" button
@@ -681,6 +836,10 @@ settingsRouter.post('/proxy/test', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: urlError, type: 'invalid_request_error' } });
     return;
   }
+  // The probe reports reachability and latency for the host it is given, so a
+  // draft URL gets the same address policy as a saved one. The saved or
+  // env-inherited proxy (no draft in the body) is the operator's own setting.
+  if ((proxyUrl ?? '').trim() && !(await proxyAddressAllowed(url, res))) return;
   const result = await probeProxyUrl(proxyUrl, {
     targetUrl: proxyProbeTarget(),
     mode,

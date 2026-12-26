@@ -31,15 +31,15 @@ installFileLogger(); // 在 createApp / 服务端启动之前
 
 ### 构建标识
 
-`scripts/bundle-server.mjs` `define: { 'process.env.FREELLMAPI_COMMIT_SHA': JSON.stringify(GITHUB_SHA), 'process.env.FREELLMAPI_INSTALL_METHOD': '"desktop"' }` —— 构建时戳记的 40 位十六进制 SHA，在 `server-host.ts` 中镜像进运行时的 `process.env`，以便 `server/src/routes/update.ts` 解析运行中提交 vs `GET /api/update` 可用版本。`FREEAPI_VERSION` 取自 `app.getVersion()`（`0.9.2`）。
+`scripts/bundle-server.mjs` `define: { 'process.env.FREELLMAPI_COMMIT_SHA': JSON.stringify(GITHUB_SHA), 'process.env.FREELLMAPI_INSTALL_METHOD': '"desktop"' }` —— 构建时戳记的 40 位十六进制 SHA，在 `server-host.ts` 中镜像进运行时的 `process.env`，以便 `server/src/routes/update.ts` 解析运行中提交 vs `GET /api/update` 可用版本。`FREEAPI_VERSION` 取自 `app.getVersion()`（`0.16.62`）。当 `GITHUB_SHA` 不是 40 位十六进制 SHA 时（本地构建），两个 `define` 值都是空字符串。
 
 ### 仪表盘内检查器
 
-仪表盘轮询 `GET /api/update`（检查器 #635/#703）—— 当 `latest > running` 时展示横幅及发行说明。桌面端与 Docker/Node 共享同一检查器；桌面端额外经 Squirrel 提供自动更新。
+在 Docker 与源码安装上，仪表盘的更新对话框请求 `GET /api/update/check`（检查器 #635/#703）。桌面应用中，该对话框改由应用内更新器驱动（`desktop/src/updater.ts`，`electron-updater`）：检查、下载，然后 **重启以更新**，安装前先备份数据库。只有 NSIS 安装版、不在 DMG 中运行的 mac `.app` 和 AppImage 能在应用内更新（`update-support.ts`）。Microsoft Store（MSIX）安装从不自行更新：每次更新都由 Store 分发，对话框和托盘都会指向 Store 页面。
 
 ### macOS 签名 / 公证
 
-经 `electron-builder` 签名 + 公证（#373/#1035）：`CSC_*`、`APPLE_ID` 密钥位于 `desktop-release.yml`。票据钉装后经 `scripts/refresh-mac-update-metadata.mjs` 对 DMG 重戳（`latest-mac.yml` 的 `sha512` 必须匹配已钉装的 DMG，而非钉装前）。
+经 `electron-builder` 签名 + 公证（#373/#1035）：`CSC_*`、`APPLE_ID` 密钥位于 `desktop-release.yml`。票据钉装后经 `scripts/refresh-mac-update-metadata.mjs` 对 DMG 重戳（`latest-mac.yml` 的 `sha512` 必须匹配已钉装的 DMG，而非钉装前）。Linux `rpm` 自 `d8fae97` 起与 `deb` 并列。
 
 ### 为何未签名构建无法自动更新
 

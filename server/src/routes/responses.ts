@@ -11,6 +11,8 @@ import type {
 } from '@freellmapi/shared/types.js';
 import { routeRequest, hasEnabledToolsModel, resolveStickyPreference, routingReserveTokens, resolveModelGroupCandidates, resolveRoutingChain, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
 import { getDb } from '../db/index.js';
+import { retiredUpstreamSwitchedOffSql } from '../services/model-state.js';
+import { getActiveProfileId } from '../services/profile-models.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
@@ -39,7 +41,7 @@ import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { samplingParamSchemaFields, pickSamplingParams, type ResponseFormat } from '../lib/sampling-params.js';
 import { enforceJsonContent } from '../lib/structured-output.js';
-import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -54,6 +56,8 @@ import {
 } from '../services/fusion.js';
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
 import { resolveListedClaudeAlias } from '../services/anthropic-map.js';
+import { ToolCallAccumulator, type ToolCallAcc } from '../lib/tool-call-accumulator.js';
+import { emptyCompletionError } from '../lib/empty-turn.js';
 
 export const responsesRouter = Router();
 
@@ -84,7 +88,6 @@ function isAutoModel(modelId: string | undefined): boolean {
 // over invisibly).
 // ─────────────────────────────────────────────────────────────────────────
 
-const MAX_RETRIES = 20;
 
 function newId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(18).toString('hex')}`;
@@ -848,6 +851,10 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // GET /v1/models routes through the Claude family map instead (a pinned
   // model, auto, or a tier pool), the same as on /v1/messages.
   const claudeAlias = resolveListedClaudeAlias(reqData.model);
+  if (claudeAlias?.kind === 'refused') {
+    res.status(400).json({ error: { message: claudeAlias.message, type: 'invalid_request_error', code: 'model_not_found', param: 'model' } });
+    return;
+  }
   const routedModel = claudeAlias?.kind === 'model' ? claudeAlias.modelId : claudeAlias ? 'auto' : requestedModelLabel;
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
 
@@ -897,7 +904,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       groupChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
       if (groupChain.length === 0) {
         const placeholders = members.map(() => '?').join(',');
-        const anyEnabled = db.prepare(`SELECT 1 FROM models WHERE id IN (${placeholders}) AND enabled = 1 LIMIT 1`).get(...members);
+        const anyEnabled = db.prepare(`SELECT 1 FROM models m WHERE m.id IN (${placeholders}) AND m.enabled = 1 AND NOT ${retiredUpstreamSwitchedOffSql(getActiveProfileId(db))} LIMIT 1`).get(...members);
         const reason = anyEnabled ? 'has no providers with an enabled key' : 'is disabled';
         res.status(400).json({
           error: {
@@ -969,7 +976,9 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // `let`: abortInFlight aborts only the in-flight attempt and replaces the
   // controller, so a silent-window failover gets a fresh signal (#1960).
   let hedgeAbort = new AbortController();
+  let stopKeepalive = () => {};
   res.on('close', () => {
+    stopKeepalive();
     if (!res.writableEnded) {
       clientGone = true;
       clientAbort.abort(newClientAbortError());
@@ -1214,6 +1223,67 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     res.write(`data: ${JSON.stringify({ type: event, sequence_number: seq++, ...payload })}\n\n`);
   };
 
+  // Request-scoped pre-content SSE keep-alive (#1642, #2217): started BEFORE
+  // decision routing so slow pre-routing waits are covered too. Flushes early
+  // 200 SSE headers and emits `: keepalive` comments until `response.created`
+  // commits, without blocking failover before content starts.
+  let requestSettled = false;
+  let contentCommitted = false;
+  let sseHeadersFlushed = false;
+  const flushEarlySseHeaders = () => {
+    if (sseHeadersFlushed || res.headersSent) {
+      sseHeadersFlushed = true;
+      return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    sseHeadersFlushed = true;
+  };
+  const emitResponsesFailure = (error: { message: string; type?: string; code?: string; [k: string]: unknown }, model?: string) => {
+    const createdAt = nowUnix();
+    const responseModel = model ?? requestedModelLabel ?? 'auto';
+    const skeleton = {
+      id: responseId,
+      object: 'response',
+      created_at: createdAt,
+      status: 'in_progress',
+      model: responseModel,
+      output: [],
+      output_text: '',
+    };
+    const normalizedError = {
+      code: error.code ?? error.type ?? 'server_error',
+      ...error,
+    };
+    try {
+      if (!streamStarted) {
+        sse('response.created', { response: skeleton });
+        sse('response.in_progress', { response: skeleton });
+        streamStarted = true;
+      }
+      sse('response.failed', {
+        response: {
+          ...skeleton,
+          status: 'failed',
+          error: normalizedError,
+        },
+      });
+    } catch { /* socket gone */ }
+    try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
+  };
+  if (stream) {
+    stopKeepalive = startStreamKeepalive(
+      streamKeepaliveMs(),
+      () => requestSettled || contentCommitted || clientGone || res.writableEnded || res.destroyed,
+      () => {
+        flushEarlySseHeaders();
+        res.write(': keepalive\n\n');
+      },
+    );
+  }
+
+  try {
   // Decision routing (#1354): with the 'decision' strategy on, a decision
   // model picks which preset (Smartest / Fastest / Balanced / Most reliable)
   // this turn routes with. Skipped when the client pinned a model or the
@@ -1222,7 +1292,6 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,
@@ -1237,7 +1306,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // size latched onto state so the existing size gates in router.ts skip
       // low-TPM / small-context models on retry.
       const routingTotal = fallbackRoutingTokens(state, estimatedTotal, outputReserve);
-      return routeRequest(routingTotal, state.skipKeys.size > 0 ? state.skipKeys : undefined, preferredModel, hasImage, wantsTools, state.skipModels.size > 0 ? state.skipModels : undefined, groupChain ?? resolvedChain?.chain, completionOpts.response_format !== undefined, state.skipPlatforms.size > 0 ? state.skipPlatforms : undefined, outputReserve, taskType, resolvedChain?.strategyOverride);
+      return routeRequest(routingTotal, state.skipKeys.size > 0 ? state.skipKeys : undefined, preferredModel, hasImage, wantsTools, state.skipModels.size > 0 ? state.skipModels : undefined, groupChain ?? resolvedChain?.chain, completionOpts.response_format !== undefined, state.skipPlatforms.size > 0 ? state.skipPlatforms : undefined, outputReserve, taskType, resolvedChain?.strategyOverride, routedModel);
     },
     dispatch: async (route, attempt, ctx) => {
       const contextBudget = routeOutputBudget(route, estimatedInputTokens);
@@ -1263,13 +1332,19 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         let msgText = '';
         // output_index of the open text item (valid while msgItemId !== null).
         let textOutputIndex = 0;
-        // tool-call accumulator keyed by the provider's tool_call index
-        const toolAcc = new Map<number, { outputIndex: number; itemId: string; callId: string; name: string; args: string }>();
+        // function_call output items, in the order they were opened. Streamed
+        // calls are keyed by their ToolCallAccumulator entry (#2241: routing by
+        // `index ?? 0` welded packed parallel calls into one item); rescued
+        // inline calls by a synthetic number.
+        const toolCallRouter = new ToolCallAccumulator();
+        const toolAcc = new Map<ToolCallAcc | number, { outputIndex: number; itemId: string; callId: string; name: string; args: string }>();
         let totalOutputTokens = 0;
         // #764: thinking tokens are tracked separately so the final Response
         // object can report `output_tokens_details.reasoning_tokens` truthfully
         // instead of a hardcoded 0.
         let totalReasoningTokens = 0;
+        // Thinking seen before any answer: decides a reasoning-only empty turn (#2519).
+        let reasoningBeforeAnswer = '';
         // #764: ttfb = first token of ANY kind (content or reasoning), recorded
         // in the pump loop; commit() only backfills streams that never produced
         // one. This path previously logged no ttfb at all, so Analytics showed
@@ -1294,6 +1369,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         const commit = () => {
           if (streamStarted) return;
           if (ttfbMs === null) ttfbMs = Date.now() - start;
+          contentCommitted = true;
+          stopKeepalive();
           sendSseHeaders();
           const skeleton = {
             id: responseId, object: 'response', created_at: nowUnix(),
@@ -1307,33 +1384,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           ctx.disarmHedge();
         };
 
-        // Send the SSE headers once. Split out of commit so the #1642
-        // keep-alive can commit the response with a content-free ping while
-        // the hold window is still open, without sending the event skeleton
-        // early.
-        let headersSentEarly = false;
         const sendSseHeaders = () => {
-          if (headersSentEarly) return;
+          if (sseHeadersFlushed || res.headersSent) {
+            sseHeadersFlushed = true;
+            return;
+          }
           res.setHeader('Content-Type', 'text/event-stream');
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Connection', 'keep-alive');
           res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
           setFallbackHeaders(res, attempt, attemptLog);
-          headersSentEarly = true;
+          sseHeadersFlushed = true;
         };
-
-        // #1642: optional heartbeat for the silent reasoning window. A bare
-        // SSE comment resets client idle watchdogs without committing content.
-        let streamSettled = false;
-        const keepaliveStop = startStreamKeepalive(streamKeepaliveMs(),
-          () => streamSettled,
-          () => {
-            sendSseHeaders();
-            // Bytes on the wire = the response can no longer fail over
-            // invisibly; stop the retry budget from cancelling it.
-            ctx.disarmHedge();
-            res.write(': keepalive\n\n');
-          });
 
         // Open the text output item and stream `text` as its first delta.
         // The text item takes the next free output index (it is NOT always 0 —
@@ -1395,6 +1457,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             // reflects the real head-of-stream, and count thinking tokens as
             // real output consumption.
             const reasoning = streamReasoningText(chunk);
+            if (msgText.length === 0 && reasoning.length > 0) reasoningBeforeAnswer += reasoning;
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
             }
@@ -1428,8 +1491,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
 
             // Tool-call deltas → function_call item + argument deltas.
             for (const tc of delta.tool_calls ?? []) {
-              const idx = (tc as any).index ?? 0;
-              let acc = toolAcc.get(idx);
+              const call = toolCallRouter.add(tc);
+              let acc = toolAcc.get(call);
               if (!acc) {
                 // First time we see this tool call: open a new output item.
                 commit();
@@ -1440,15 +1503,15 @@ export async function handleResponses(req: Request, res: Response): Promise<void
                   sse('response.output_item.done', { output_index: textOutputIndex, item: { id: msgItemId, type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: msgText, annotations: [] }] } });
                   msgItemId = null;
                 }
-                acc = { outputIndex: outputIndex++, itemId: newId('fc'), callId: tc.id || newId('call'), name: tc.function?.name ?? '', args: '' };
-                toolAcc.set(idx, acc);
+                acc = { outputIndex: outputIndex++, itemId: newId('fc'), callId: tc.id || newId('call'), name: call.name, args: '' };
+                toolAcc.set(call, acc);
                 sse('response.output_item.added', {
                   output_index: acc.outputIndex,
                   item: { id: acc.itemId, type: 'function_call', status: 'in_progress', call_id: acc.callId, name: acc.name, arguments: '' },
                 });
               }
               const argFrag = tc.function?.arguments ?? '';
-              if (tc.function?.name && !acc.name) acc.name = tc.function.name;
+              acc.name = call.name;
               if (argFrag) {
                 acc.args += argFrag;
                 sse('response.function_call_arguments.delta', { item_id: acc.itemId, output_index: acc.outputIndex, delta: argFrag });
@@ -1522,10 +1585,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             // finish_reason 'length' = the model spent the whole output budget
             // on hidden reasoning before any visible text: fail over, but skip
             // the cooldown/penalty (not a provider-health signal).
-            throw Object.assign(
-              new Error(`empty completion from ${route.displayName}`),
-              upstreamFinish === 'length' ? { skipBench: true } : {},
-            );
+            // Reasoning-only skips the model for this request (#2519).
+            throw emptyCompletionError(route.displayName, { reasoning: reasoningBeforeAnswer, finishReason: upstreamFinish });
           }
 
           // A truncated or filtered turn ends as `incomplete`, not `completed`,
@@ -1595,13 +1656,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           // client-abort branch stops the ladder without benching or an
           // error log row (the socket is gone; nothing to render).
           if (isClientAbortError(streamErr)) throw streamErr;
-          // A committed stream can't fail over (bytes already sent) — surface a
-          // response.failed event honestly and stop. A pre-commit failure throws
-          // through to the shared loop for cooldown + failover.
-          // streamStarted = real events went out. headersSentEarly also counts:
-          // a #1642 keep-alive ping flushed the SSE headers, so this attempt is
-          // on the wire and can no longer fail over invisibly.
-          if (streamStarted || headersSentEarly) {
+          // A committed stream (response.created already sent) can't fail over
+          // — surface a response.failed event honestly and stop. If only early
+          // keep-alive headers + comments went out, throw so the shared loop
+          // can still fail over to the next provider (#2217).
+          if (streamStarted) {
             const safe = sanitizeProviderErrorMessage(streamErr.message);
             traceRouteEvent('Responses', {
               event: 'fail',
@@ -1613,16 +1672,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
               error: safe,
             });
             logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, Date.now() - start, safe, ttfbMs, null, null, 'http', failureAttributionFor(streamErr));
-            sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: `Provider error (${route.displayName}): stream interrupted`, type: 'stream_error' } } });
-            res.end();
+            try { sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: { message: midStreamErrorMessage(route.displayName, streamErr), type: 'stream_error' } } }); } catch { /* socket gone */ }
+            try { if (!res.writableEnded) res.end(); } catch { /* socket gone */ }
             return 'committed';
           }
           throw streamErr;
-        } finally {
-          // #1642: this attempt is over whichever path it left by — the
-          // keep-alive interval must not outlive it.
-          streamSettled = true;
-          keepaliveStop();
         }
       }
 
@@ -1679,10 +1733,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // Empty completion → fail over via the shared loop (see the streaming
       // path); finish_reason 'length' skips the cooldown/penalty.
       if (!text && toolCalls.length === 0) {
-        throw Object.assign(
-          new Error(`empty completion from ${route.displayName}`),
-          result.choices[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-        );
+        throw emptyCompletionError(route.displayName, { reasoning: completionReasoningText(result), finishReason: result.choices[0]?.finish_reason });
       }
       // #809 / quota notices: an upstream classification word or a relay
       // quota notice in place of the reply is a dead turn — fail over.
@@ -1755,15 +1806,19 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, latency, safeError, null, null, null, 'http', failureAttributionFor(err));
     },
     onFatal: (route, err, attempt) => {
+      const error = { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' };
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        emitResponsesFailure(error, route.modelId);
+        return;
+      }
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' } });
+      res.status(502).json({ error });
     },
     onRoutingExhausted: (lastError, routeErr, exhaustion, info) => {
-      if (streamStarted) {
-        // Headers are already on the wire — the honest status/Retry-After can
-        // only travel in the failed-event payload.
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        // Headers are already on the wire — emit created/in_progress skeleton
+        // first if not started so SDK stream helpers surface the error cleanly.
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1771,11 +1826,11 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
     onExhausted: (exhaustion, info) => {
-      // The streaming skeleton may already be on the wire — close the SSE stream
-      // with a failed event instead of writing JSON onto a committed response.
-      if (streamStarted) {
-        sse('response.failed', { response: { id: responseId, object: 'response', status: 'failed', error: exhaustionErrorPayload(exhaustion) } });
-        res.end();
+      // Early keep-alive headers or the streaming skeleton may already be on
+      // the wire — close the SSE stream with a failed event instead of writing
+      // JSON onto a committed response.
+      if (streamStarted || sseHeadersFlushed || res.headersSent) {
+        emitResponsesFailure(exhaustionErrorPayload(exhaustion));
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
@@ -1783,4 +1838,18 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       }
     },
   });
+  } catch (err: any) {
+    if (stream && (streamStarted || sseHeadersFlushed || res.headersSent) && !res.writableEnded && !clientGone) {
+      console.error('[Responses] Unexpected error after SSE headers flushed:', err);
+      const message = (process.env.NODE_ENV ?? 'development') === 'production'
+        ? 'Internal server error'
+        : sanitizeProviderErrorMessage(err?.message ?? 'Internal server error');
+      emitResponsesFailure({ message, type: 'server_error', code: 'server_error' });
+      return;
+    }
+    throw err;
+  } finally {
+    requestSettled = true;
+    stopKeepalive();
+  }
 }

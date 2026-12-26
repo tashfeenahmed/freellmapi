@@ -15,7 +15,7 @@ OIDC is **completely opt-in**. When `OIDC_ISSUER_URL` and `OIDC_CLIENT_ID` are n
 - **Fail-closed access control:** Every dashboard user has full admin access to stored provider keys. Auto-provisioning new users is therefore **refused** unless you configure `OIDC_ALLOWED_EMAILS` / `OIDC_ALLOWED_GROUPS` or explicitly set `OIDC_ALLOW_ANY_USER=true` (when access is already enforced at your IdP).
 - **Existing accounts:** If you already created a local dashboard account, signing in via OIDC with the same verified email links your `(issuer, sub)` identity automatically. You can keep password login as a fallback or disable it with `OIDC_DISABLE_PASSWORD_LOGIN=true`.
 - **Sensitive actions (reveal/export keys):** Passwordless OIDC accounts cannot enter a local password when revealing or exporting provider keys. Instead, the dialog shows a **Re-verify with \<Provider\>** button that runs a fresh OIDC check (`prompt=login`, `max_age=60`) and unlocks key reveal/export for 5 minutes.
-- **Emergency recovery:** If your IdP is unavailable and `OIDC_DISABLE_PASSWORD_LOGIN=true`, unset `OIDC_DISABLE_PASSWORD_LOGIN` (or run `npm run reset-password -w server`) to restore local password sign-in.
+- **Emergency recovery:** If your IdP is unavailable and `OIDC_DISABLE_PASSWORD_LOGIN=true`, unset `OIDC_DISABLE_PASSWORD_LOGIN` to restore local password sign-in.
 
 ---
 

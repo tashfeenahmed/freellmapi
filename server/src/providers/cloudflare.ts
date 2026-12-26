@@ -25,6 +25,21 @@ import { startCloudflareCall, type CloudflareNeuronCall } from '../services/clou
 const CHAT_TIMEOUT_MS = providerTimeoutMs('cloudflare', 60_000);
 const GLM_47_FLASH_TIMEOUT_MS = 200_000;
 
+// Workers AI's OpenAI-compatible endpoint sends a token that is a bare number
+// as a JSON number: a streamed "2024" arrives as `"delta":{"content":2}`,
+// `{"content":0}`, `{"content":2}`, `{"content":4}` (seen live 18 Dec 2026 on
+// @cf/qwen/qwen2.5-coder-32b-instruct). The OpenAI contract, and every reader
+// downstream (Playground, Anthropic and Responses translation, proxy text
+// capture), expects a string, so those digits were dropped and maths or code
+// came out wrong. Turn number and boolean content back into its text here, at
+// the one place Cloudflare chunks enter the gateway.
+function textifyScalarContent(m: { content?: unknown; reasoning_content?: unknown }): void {
+  for (const field of ['content', 'reasoning_content'] as const) {
+    const v = m[field];
+    if (typeof v === 'number' || typeof v === 'boolean') m[field] = String(v);
+  }
+}
+
 export class CloudflareProvider extends BaseProvider {
   readonly platform = 'cloudflare' as const;
   readonly name = 'Cloudflare Workers AI';
@@ -126,7 +141,9 @@ export class CloudflareProvider extends BaseProvider {
     // as a leading `<think>…</think>` block in content; move it to
     // reasoning_content (no-op for messages without the tag).
     for (const choice of data.choices ?? []) {
-      if (choice?.message) extractThinkFromMessage(choice.message);
+      if (!choice?.message) continue;
+      textifyScalarContent(choice.message);
+      extractThinkFromMessage(choice.message);
     }
     data._routed_via = { platform: 'cloudflare', model: modelId };
     return data;
@@ -197,6 +214,7 @@ export class CloudflareProvider extends BaseProvider {
         for (const choice of chunk.choices ?? []) {
           const d = choice?.delta;
           if (!d) continue;
+          textifyScalarContent(d);
           chars += (d.content?.length ?? 0) + (d.reasoning_content?.length ?? 0);
           for (const call of d.tool_calls ?? []) chars += (call.function?.name?.length ?? 0) + (call.function?.arguments?.length ?? 0);
         }

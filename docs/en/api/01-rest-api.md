@@ -111,6 +111,42 @@ curl "http://localhost:3001/v1/models?execution_status=ready" \
   -H "Authorization: Bearer freellmapi-your-unified-key"
 ```
 
+### Filtering by capability
+
+These filters combine with each other and with the ones above:
+
+| Parameter | Keeps catalog rows |
+|---|---|
+| `min_context=<tokens>` | whose `context_window` is at least this large; a row with an unknown window is left out |
+| `supports_tools=true\|false` | that do or do not support tool calls |
+| `supports_vision=true\|false` | that do or do not accept images |
+| `platform=<slug>` | that this provider serves, for example `groq` |
+
+Each catalog entry carries the values they match on: `context_window`, `supports_tools`, `supports_vision` and `platforms`. A malformed value, such as `min_context=200k`, returns a `400` that names the parameter. The router entries are listed as described above.
+
+```bash
+curl "http://localhost:3001/v1/models?execution_status=ready&supports_tools=true&min_context=200000" \
+  -H "Authorization: Bearer freellmapi-your-unified-key"
+```
+
+### Listing only ready models by default
+
+Some clients, such as Open WebUI, fetch `/v1/models` with no query parameters, so they cannot ask for `ready` themselves. Turn on **Settings > General > Only list models that can run now** to make that the default for every listing request that names no filter (`execution_status`, `available`, `connected` or `ready`). It is off on new installations. With it on:
+
+- Catalog rows are the `ready` ones, minus any model retired upstream whose switch is still off. A model comes back on the next refresh after its cooldown ends; there is no cache.
+- `auto` and `fusion` are listed only while the active chain has a ready model, and each `auto:<profile>` only while that chain has one.
+- The Claude-family aliases (`claude-sonnet-4-5`, `claude-haiku-4-5`, ...) keep their usual rule and stay listed while any model has a key, because Claude Desktop and Claude Code discover the gateway through them. They route like `auto`.
+- When no model has a key at all, the list is empty.
+- The Anthropic-shaped list (requests with an `anthropic-version` header) follows the same rules. `GET /v1/models/{id}`, `/v1/codex/models`, the Ollama and Gemini lists and the dashboard are not affected.
+
+A request can still choose its own filter. `?execution_status=all` (or any value that is not a status) returns the full catalog with the setting on. The capability filters do not count as such a filter: with the setting on, `?supports_tools=true` lists the ready models that support tools.
+
+### Listing each provider separately
+
+One name such as `llama-3.3-70b` covers every provider that serves the model. Clients that show a flat list, such as Open WebUI or Hermes, then have no way to choose a provider. Turn on **Settings > General > List models per provider** to add one more row per provider, for example `groq:llama-3.3-70b` and `openrouter:llama-3.3-70b`. A custom endpoint gets its handle too: `custom:llama-3.3-70b#relay-a.example.com-v1`. It is off on new installations.
+
+A request for one of these names goes to that provider only and does not fail over to another one. The normal rows stay in the list, and every filter above applies to the new rows too. `?provider_qualified=true` or `?provider_qualified=false` chooses for a single request, whatever the setting is. The Anthropic, Gemini, Ollama and Codex lists are not affected.
+
 ## Streaming
 
 ```python
@@ -120,8 +156,12 @@ stream = client.chat.completions.create(
     stream=True,
 )
 for chunk in stream:
+    if not chunk.choices:  # the last chunk carries only `usage`
+        continue
     print(chunk.choices[0].delta.content or "", end="", flush=True)
 ```
+
+Every stream ends with one usage chunk that has `choices: []`, also when the request does not set `stream_options.include_usage`. Skip chunks with an empty `choices` list, as above, or read `chunk.usage` from them.
 
 ## Tool calling
 
@@ -183,6 +223,17 @@ print(resp.choices[0].message.content)
 `POST /v1/search` runs a query through the enabled search engines (for example Tavily, Exa, Brave Search, Outcrawl or TinyFish) and returns `{ query, results, provider, engine }`. `GET /v1/search/engines` lists them and whether each is usable.
 
 **Custom search relays (#1777).** You can point search at your own relay instead of a catalog engine: in the dashboard, open **Keys → Add key → Custom provider** and pick **Web search**, or register it with `POST /api/media/custom` and `modality: "search"`, giving the relay's `baseUrl`, a `model` id, and an optional `apiKey` (omit it for a keyless local relay). The relay speaks the Tavily wire shape — `POST {base_url}/search` with `{ query, max_results }` — and returns `{ results: [{ title, url, content, score? }] }`. Registered relays are tried before every catalog engine, so a working relay always answers first; a down relay fails over to the catalog engines the same way any engine failure does.
+
+## Decisions (`POST /v1/decisions`, `POST /v1/systemone`)
+
+Decision models answer typed questions about a `state` instead of generating text. Send `{ model?, state, questions: { <id>: { type, instructions, criteria? } } }`, where `type` is `choice`, `noul` (yes/no) or `score`. The reply is `{ object: "decision", model, provider, answers: { <id>: … }, usage }`. `/v1/systemone` is the same endpoint under the System One name. `GET /v1/decisions/models` lists the models.
+
+**Custom decision endpoints (#1777, #2148).** You can point decisions at your own server: in the dashboard, open **Keys → Add key → Custom provider**, pick **Decision**, and set **Format**; or register it with `POST /api/media/custom`, `modality: "decision"`, the server's `baseUrl`, a `model` id, an optional `apiKey`, and `decisionFormat`:
+
+- `"decide"` (the default, and what every endpoint added before #2148 uses): `POST {base_url}/decide` with `{ model, prompt, choices, context }`, one call per question, answered with `{ decision, confidence?, reasoning? }`.
+- `"systemone"`: `POST {base_url}/systemone` with `{ model, state, questions }`, every question in one call, answered with `{ model?, answers, usage? }` in the same shape this endpoint returns. Use it for llama.cpp server, Ollama (0.35.0 and later) and LM Studio decision models, or to chain to another FreeLLMAPI. For LM Studio, the base URL is `http://localhost:1234/v1`.
+
+A reply counts only if it parses as a decision in the chosen format. An HTTP 200 with anything else (LM Studio answers a route it does not serve with 200 and an error body) fails over to the next decision model, and the error says to check the base URL or switch the format. The key check sends the same one-question decision: an endpoint that serves only decisions shows as failing with that message; one that also serves chat models keeps its status and shows the message under the key. A form submitted without `decisionFormat` keeps the stored format of a model already on record. See [Keyless decisions and typed extraction](../../decision-extraction.md) for the `/decide` details.
 
 ## Native Gemini API
 
@@ -252,7 +303,7 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
-If no vision-capable model is enabled in your Fallback Chain, an image request returns a clear `422` (`code: "no_vision_model"`) rather than silently dropping the image. (Image input on `/v1/responses` isn't supported yet — use `/v1/chat/completions`.)
+If no vision-capable model is enabled in your Fallback Chain, an image request returns a clear `422` (`code: "no_vision_model"`) rather than silently dropping the image. `/v1/responses` accepts images too, as `input_image` parts with an `image_url` (an https URL or a base64 data URL). A Files API `file_id` reference returns `422` (`code: "unsupported_image_input"`).
 
 ## Document attachments
 
@@ -273,9 +324,32 @@ Anthropic's `document` content blocks are accepted on `/v1/messages` when their 
 
 `POST /v1/images/generations`, `POST /v1/videos/generations`, and `POST /v1/audio/speech` route across the providers that serve media models. Images and speech also accept custom OpenAI-compatible media endpoints; video does not. Browse and toggle them on the dashboard's **Models → Image / Video / Audio** tabs.
 
-Video generation is served by two platforms — **`pollinations`** and **`huggingface`** (`VIDEO_PLATFORMS`). It accepts a JSON body with `prompt`, optional `model` (`auto` by default), and provider-dependent `duration`, `aspect_ratio`, `image`, `seed`, and `audio` options. A video job runs for minutes, so the whole surface is **bounded to a 5-minute timeout** (`VIDEO_FETCH_TIMEOUT_MS`); if the provider hasn't finished by then the request returns `504`. A client that hangs up mid-generation is detected via the socket `close` event, which aborts the work so the gateway does not keep polling (and fail over to a second provider) for a response nobody is waiting for.
+Image generation also edits images. Send an `image` field with the prompt: one string, or an array of 1 to 4 strings. Each string is a base64 image, a `data:` URL, or an `https://` URL. This is an extension of the generations endpoint. The gateway does not have OpenAI's multipart `POST /v1/images/edits`, so the OpenAI SDK's `images.edit()` does not work; send JSON to `/v1/images/generations` instead:
 
-HuggingFace models route through the **fal queue** (`router.huggingface.co/fal-ai/…`): the request is submitted as a queued job, polled every 500 ms until `COMPLETED`, and the resulting video URL is fetched and streamed back. Pollinations models are requested directly. Both return the generated video as binary MP4 data with `X-Provider` and `X-Model` response headers:
+```bash
+curl http://localhost:3001/v1/images/generations \
+  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"make the sky orange","image":"https://example.com/photo.png","response_format":"b64_json"}'
+```
+
+- Only providers that accept a source image get an edit request: Cloudflare FLUX.2 models (up to 4 images, each 512x512 or smaller, sent as `input_image_0` to `input_image_3`) and AI Horde (1 image, sent as `source_image` with `source_processing: "img2img"`). The gateway never sends an edit to a text-to-image provider, because that provider would ignore the image.
+- The image must be PNG, JPEG or WebP. The gateway reads the type from the bytes, not from the `data:` URL or the `Content-Type` header. The limit is 8 MB for each image and 16 MB for all images together.
+- An `https://` URL is downloaded by the gateway. The URL is checked on every redirect, and loopback, private, link-local and cloud metadata addresses are refused, also when `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` is not set. `http://` URLs are refused.
+- A `mask` field (one string, same accepted forms as `image`) inpaints: only the masked areas are repainted. `mask` requires `image`, and only AI Horde accepts a mask (sent as `source_mask` with `source_processing: "inpainting"`); a masked request never goes to a text-to-image or unmasked-edit provider. In the mask, white areas are repainted and black areas are kept. AI Horde is a volunteer queue, so a masked request can take up to 20 minutes: raise the timeout of your client, and add a free AI Horde key for a better place in the queue.
+- Errors: a bad image, a refused or failed download, a `mask` without `image`, or a pinned `model` that cannot edit returns `400`. When no provider that can edit has a usable key, the response is `503`.
+- `response_format` works the same for edits as for generation.
+
+Image generation accepts `response_format`, and each item in `data` always has the field you ask for:
+
+- `"b64_json"`: every item has `b64_json`. When a provider returns only a URL, the gateway downloads the image (URL check on every redirect, 16 MB limit, 60-second timeout) and encodes it. If the download fails, the next provider is tried.
+- `"url"`, or no `response_format` (the OpenAI default): every item has `url`. When a provider returns only base64, `url` is a `data:image/png;base64,...` URL (the MIME type comes from the image bytes). A provider URL is sent as it is. Provider URLs can expire, so ask for `b64_json` when you need to keep the image.
+
+The gateway does not remove a field that the provider returned. An item can have both `url` and `b64_json`; a base64 image sent as `url` makes the response approximately two times larger.
+
+Video generation is served by the platforms in `VIDEO_PLATFORMS`: **`pollinations`**, **`huggingface`**, **`novai`**, **`varosity`** and **`apify`**. It accepts a JSON body with `prompt`, optional `model` (`auto` by default), and provider-dependent `duration`, `aspect_ratio`, `image`, `seed`, and `audio` options. A video job runs for minutes, so the whole surface is **bounded to a 5-minute timeout** (`VIDEO_FETCH_TIMEOUT_MS`); if the provider hasn't finished by then the request returns `504`. A client that hangs up mid-generation is detected via the socket `close` event, which aborts the work so the gateway does not keep polling (and fail over to a second provider) for a response nobody is waiting for.
+
+HuggingFace models route through the **fal queue** (`router.huggingface.co/fal-ai/…`): the request is submitted as a queued job, polled every 500 ms until `COMPLETED`, and the resulting video URL is fetched and streamed back. Pollinations models are requested directly. The response is the generated video as binary data (MP4 by default) with `X-Provider` and `X-Model` response headers:
 
 ```bash
 curl http://localhost:3001/v1/videos/generations \
@@ -288,6 +362,16 @@ curl http://localhost:3001/v1/videos/generations \
 ## Fusion (multi-model synthesis)
 
 Request the virtual `fusion` model and the router fans your prompt out to a panel of diverse free models in parallel, then a judge model synthesizes one answer from the drafts. Panel, judge, and strategy are configurable on the dashboard's **Fusion** page or per request via the `fusion` field; each sub-call goes through normal routing, quotas, and analytics.
+
+`fusion.quorum` stops the wait for slow models. With `{"model": "fusion", "fusion": {"k": 3, "quorum": 2}}` the router asks three models, uses the first two good answers and cancels the third, which is reported with the status `aborted`. Without it, Fusion waits for all of them. Requests with tools ignore it.
+
+The judge never fails the request. A pinned judge is tried first; if it fails or is slow, the judge continues on the normal fallback chain. Each judge attempt has a short time limit, so a slow model is skipped quickly. If no judge answers in time, you get the best single panel answer. The limits are settings keys, in milliseconds:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `fusion_judge_first_token_ms` | `30000` | A streamed judge attempt that sends nothing for this long is skipped. After the answer starts, a stream that stops for this long ends with the text it sent. |
+| `fusion_judge_attempt_ms` | `60000` | A non-streamed judge attempt must finish in this time. |
+| `fusion_judge_budget_ms` | `90000` | Total time for all judge attempts before the first text. After this, the best panel answer is returned. |
 
 ## Response headers
 
@@ -352,6 +436,8 @@ curl http://localhost:3001/v1/embeddings \
 | `llama-nemotron-embed-vl-1b-v2` | 2048 | NVIDIA → OpenRouter |
 | `embeddinggemma-300m` | 768 | Cloudflare |
 
+`input_type` is optional. Asymmetric models (NVIDIA NeMo Retriever, a custom endpoint registered with an input type) embed queries and documents in different spaces: send `"input_type": "passage"` when you index documents and `"query"` when you search. `search_query` maps to `query`; `document` and `search_document` map to `passage`. Other values are ignored, and symmetric models never receive the field. Without it, NVIDIA gets `query` and a custom endpoint gets its stored value.
+
 The default family, per-provider toggles, and priorities live on the dashboard's **Models → Embeddings** page. Pick your family once and stick with it for a given vector store — that's the whole point of the family model.
 
 ## Anthropic / Claude clients
@@ -375,6 +461,8 @@ A **client-profile key** (`sk-cp-…`, see the dashboard's Profiles page) authen
 caller's `system` turn, exactly as on `/v1/chat/completions`.
 
 Claude model names map to your free pool on the **Keys → Anthropic** tab: each family (`default`, `opus`, `sonnet`, `haiku`) routes to `auto` (the router picks a free model) or a model you pin. `POST /v1/messages/count_tokens` and a content-negotiated `GET /v1/models` (Anthropic shape when `anthropic-version` is sent) are implemented too. Streaming, system prompts, tool use, and image input all translate across the same router as the OpenAI endpoints.
+
+> **Claude model names are routing aliases, not model guarantees.** The request may use a name such as `claude-fable-5-2` or `claude-sonnet-4-5`, but that name only selects the configured family mapping. With the default settings, a free model from your pool writes the answer, not a Claude model from Anthropic. You get a real Claude model only if you add a provider that serves one and pin a family to it on the **Keys → Anthropic** tab. The Anthropic response `model` field reports the actual successful upstream model ID. The `X-Routed-Via` response header reports `<provider>/<actual-model-id>` and remains useful for identifying the provider. On streamed responses with `STREAM_KEEPALIVE_MS` enabled, early ping events may flush headers before a route is selected, so the header may be absent; the `message_start.message.model` field still identifies the actual model. **Recent calls** on the **Analytics** page also records the provider and model.
 
 **Claude Code auto mode (#1589, #2011).** In auto mode, Claude Code asks the server to review tool calls: it sends a `safeguards` request field (type `dangerous_tool_use`) with an `anthropic-beta` value, and reads `safeguard_results` from the reply. Anthropic's server runs that review. FreeLLMAPI routes to non-Anthropic models, so the review cannot run here, and FreeLLMAPI does not invent verdicts.
 
@@ -432,6 +520,7 @@ curl http://localhost:3001/v1/usage -H "Authorization: Bearer $FREELLMAPI_KEY"
 
 ```json
 {
+  "object": "usage",
   "month": "2026-10",
   "resetsAt": "2026-11-01T00:00:00.000Z",
   "requests": 152,
@@ -450,7 +539,7 @@ agent config ate the month while the rest of the pool is untouched. `requestCap`
 (`null` = unlimited); spend is **not** clamped at the cap, so a key can report
 above it — that is what trips the next request to `429`. Keys deleted since the
 month began report under platform `removed` with no caps. Only the **unified**
-proxy key may call this route; client-profile keys get `403`.
+proxy key may call this route; client-profile keys and URL tokens get `403`.
 
 ## Free-tier budget API
 
@@ -467,7 +556,7 @@ proxy key may call this route; client-profile keys get `403`.
   },
   "pools": [
     {
-      "poolKey": "google",
+      "poolKey": "google::project",
       "platform": "google",
       "memberModelIds": ["gemini-3.0-flash", "gemini-2.5-flash"],
       "modelCount": 2,
@@ -488,14 +577,14 @@ proxy key may call this route; client-profile keys get `403`.
 
 ## Backups API
 
-`GET /api/backups` lists the encrypted database snapshots the gateway has taken (scheduled or manual via `POST /api/backups`). Each backup is an SQL dump with a header carrying its **sha256 key fingerprint** — `restore` refuses a dump written under a different `ENCRYPTION_KEY` (reports `backup: <fingerprint>; server: <fingerprint>`). The on-disk layout is versioned with `DUMP_FORMAT = 1`; a dump of a different format is rejected with `409`.
+`GET /api/backups` lists the database snapshots the gateway has taken (scheduled or manual via `POST /api/backups`). Each backup is a plain SQL dump; the stored provider keys in it stay encrypted under `ENCRYPTION_KEY`. Its header carries a **sha256 key fingerprint** — `restore` refuses a dump written under a different `ENCRYPTION_KEY` (reports `backup: <fingerprint>; server: <fingerprint>`). The on-disk layout is versioned with `DUMP_FORMAT = 1`; a dump of a different format or a different key is rejected with `409`. A dump from an earlier release is brought up to date before it is restored: it is loaded into a temporary database next to the dumps, the migrations released since then run on it, and the result replaces the live rows. A dump from a newer release is rejected with `409`.
 
 ```json
 {
   "items": [
     {
       "id": 14,
-      "filename": "freellmapi-20260825-040000-enc.sql",
+      "filename": "auto-backup-20260825-040000-a1b2c3.sql",
       "filesize": 2418688,
       "isFull": true,
       "source": "scheduled",
@@ -513,8 +602,8 @@ Endpoints (all behind `requireAuth`):
 | --- | --- | --- |
 | `GET` | `/api/backups` | Paginated listing (`?page=&pageSize=`, max 200) |
 | `POST` | `/api/backups` | Create now; optional `tables` whitelist (≤ 500 names) |
-| `GET` | `/api/backups/:id/download` | Download the encrypted dump |
-| `POST` | `/api/backups/:id/restore` | Restore into the live DB (refuses mismatched key / format) |
+| `GET` | `/api/backups/:id/download` | Download the SQL dump |
+| `POST` | `/api/backups/:id/restore` | Restore into the live DB (refuses a mismatched key or format, or a dump from a newer release) |
 | `DELETE` | `/api/backups/:id` | Delete one backup |
 | `GET` | `/api/backups/tables` | Tables a dump may contain |
 | `GET` / `PUT` | `/api/backups/schedule` | Read / write the backup schedule (HH:mm, interval days, path) |
@@ -532,6 +621,11 @@ ledger. Request-log cleanup does not clear this ledger. Existing retained reques
 history is backfilled during upgrade; usage already pruned before the upgrade
 cannot be reconstructed. In-flight requests reserve capacity until completion,
 including long-running streams. Failed attempts release their reservation.
+
+`dailyRequestCap` and `dailyTokenCap` set one daily limit for the chat and
+embeddings requests of the key, over all its models. The count resets at 00:00
+UTC. Image, audio and search requests do not count. They replace the built-in or
+`PROVIDER_DAILY_*_CAP_<PLATFORM>` limit for that key; `0` goes back to it.
 
 Token reservations use routing estimates. Actual provider token usage can differ,
 so the final response can take recorded usage above the configured token cap;
@@ -561,5 +655,6 @@ Embeddings additionally relay the upstream providers' own back-off. A provider
 that answers `429` is simply skipped for the next one in the family; only when
 every provider in the family was rate limited and each stated a `Retry-After`
 does the gateway's `429` carry one: the soonest of them, in whole seconds
-(clamped to 24h). A chain that also hit a non-rate-limit failure returns `502`
-without `Retry-After`, since waiting would not be a promise.
+(clamped to 24h). A chain that also hit a non-rate-limit failure gets no
+`Retry-After`, since waiting would not be a promise. Its status is `502`, or
+`429` when the last failure was a rate limit.

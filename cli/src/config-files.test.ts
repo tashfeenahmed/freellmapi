@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse } from 'jsonc-parser';
+import { parse as parseYaml } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyGeneratedFile, applyGeneratedFiles, renderFile } from './config-files.js';
 
@@ -176,6 +177,176 @@ describe('safe config writes', () => {
     expect(first).toContain('  - name: FreeLLMAPI');
     expect(first).toContain('rules:\n  - Keep this rule');
     expect(first.match(/^models:$/gm)).toHaveLength(1);
+  });
+
+  it.each([
+    ['a list written flush with the key', ['models:', '- name: Existing', '  provider: ollama']],
+    ['a list indented four spaces', ['models:', '    - name: Existing', '      provider: ollama']],
+    ['an empty flow list', ['models: []']],
+  ])('keeps a Continue config with %s valid after the merge', (_label, modelsLines) => {
+    const existing = ['name: Personal', 'version: 2.0.0', 'schema: v1', ...modelsLines, ''].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const file = { path: '/unused', format: 'yaml' as const, content: generated };
+    const first = renderFile(file, existing);
+    const parsed = parseYaml(first) as { models: Array<{ name: string; model?: string }> };
+    const expected = modelsLines.some(line => line.includes('Existing')) ? ['Existing', 'FreeLLMAPI'] : ['FreeLLMAPI'];
+    expect(parsed.models.map(model => model.name)).toEqual(expected);
+    expect(parsed.models.at(-1)?.model).toBe('coder');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
+  it.each([
+    ['on one line', ['models: [{name: Existing, provider: ollama}]']],
+    ['over several lines', ['models: [', '  {name: Existing, provider: ollama},', ']']],
+  ])('leaves a Continue config alone when its models are an inline list %s', (_label, modelsLines) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-inline-models-'));
+    const target = path.join(dir, 'config.yaml');
+    const existing = ['name: Personal', 'version: 2.0.0', 'schema: v1', ...modelsLines, ''].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    try {
+      fs.writeFileSync(target, existing);
+      expect(() => applyGeneratedFile({ path: target, format: 'yaml', content: generated }, false))
+        .toThrow(/models list is written inline/);
+      expect(fs.readFileSync(target, 'utf8')).toBe(existing);
+      expect(fs.readdirSync(dir)).toEqual(['config.yaml']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('updates an existing Continue entry in a flush list instead of adding a second one', () => {
+    const existing = [
+      'name: Personal',
+      'version: 2.0.0',
+      'schema: v1',
+      'models:',
+      '- name: FreeLLMAPI',
+      '  provider: openai',
+      '  model: old',
+      '- name: Existing',
+      '  provider: ollama',
+      '',
+    ].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: current',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const rendered = renderFile({ path: '/unused', format: 'yaml', content: generated }, existing);
+    const parsed = parseYaml(rendered) as { models: Array<{ name: string; model?: string }> };
+    expect(parsed.models).toEqual([
+      { name: 'FreeLLMAPI', provider: 'openai', model: 'current' },
+      { name: 'Existing', provider: 'ollama' },
+    ]);
+  });
+
+  it('merges a named Continue profile beside the default entry and re-runs idempotently', () => {
+    const generated = [
+      '# freellmapi:start',
+      'name: "FreeLLMAPI (work)"',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: "FreeLLMAPI (work)"',
+      '    provider: openai',
+      '    model: coder',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const existing = [
+      'name: FreeLLMAPI',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: FreeLLMAPI',
+      '    provider: openai',
+      '    model: coder',
+      '',
+    ].join('\n');
+    const first = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, existing);
+    const second = renderFile({
+      path: '/unused',
+      format: 'yaml',
+      content: generated,
+    }, first);
+    expect(second).toBe(first);
+    // The named entry is added beside, never in place of, the default one.
+    expect(first).toContain('  - name: FreeLLMAPI\n    provider: openai\n    model: coder');
+    expect(first).toContain('  - name: "FreeLLMAPI (work)"\n    provider: openai\n    model: coder');
+    expect(first.match(/^models:$/gm)).toHaveLength(1);
+  });
+
+  it('updates a named Continue profile in a flush list without touching the default entry', () => {
+    const existing = [
+      'name: Personal',
+      'version: 2.0.0',
+      'schema: v1',
+      'models:',
+      '- name: FreeLLMAPI',
+      '  provider: openai',
+      '  model: default-model',
+      '- name: "FreeLLMAPI (work)"',
+      '  provider: openai',
+      '  model: old',
+      '- name: Existing',
+      '  provider: ollama',
+      '',
+    ].join('\n');
+    const generated = [
+      '# freellmapi:start',
+      'name: "FreeLLMAPI (work)"',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: "FreeLLMAPI (work)"',
+      '    provider: openai',
+      '    model: current',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const file = { path: '/unused', format: 'yaml' as const, content: generated };
+    const rendered = renderFile(file, existing);
+    const parsed = parseYaml(rendered) as { name: string; models: Array<{ name: string; model?: string }> };
+    expect(parsed.name).toBe('Personal');
+    expect(parsed.models).toEqual([
+      { name: 'FreeLLMAPI', provider: 'openai', model: 'default-model' },
+      { name: 'FreeLLMAPI (work)', provider: 'openai', model: 'current' },
+      { name: 'Existing', provider: 'ollama' },
+    ]);
+    expect(renderFile(file, rendered)).toBe(rendered);
   });
 
   it('upgrades a previously marked Continue block without leaving duplicate keys', () => {
@@ -441,6 +612,96 @@ describe('safe config writes', () => {
     expect(first).toContain('name = "my personal codex"');
     expect(first.match(/^model =/gm)).toHaveLength(1);
     expect(first).toContain('model = "coder"');
+  });
+
+  describe('a generated TOML table the user has edited (#2386)', () => {
+    const generated = [
+      '# freellmapi:start',
+      'model = "coder"',
+      'model_provider = "freellmapi"',
+      '',
+      '[model_providers.freellmapi]',
+      'name = "FreeLLMAPI"',
+      'base_url = "http://localhost:3000/v1"',
+      'env_key = "FREELLMAPI_API_KEY"',
+      '# freellmapi:end',
+      '',
+    ].join('\n');
+    const render = (existing: string, content = generated) => (
+      renderFile({ path: '/unused', format: 'toml', content }, existing)
+    );
+
+    it('updates our keys and keeps the user\'s keys, comments and nested tables', () => {
+      const existing = [
+        '[model_providers.freellmapi] # gateway',
+        'name = "Old"',
+        '# my catalog',
+        'model_catalog_url = "http://localhost:3000/v1/codex/models"',
+        'base_url = "http://old.invalid/v1" # home server',
+        'query_params = { a = "#1", b = "]" }',
+        '',
+        '# headers for the proxy',
+        '[model_providers.freellmapi.http_headers]',
+        'X-Team = "mine"',
+        '',
+        '# other tools',
+        '[mcp_servers.personal]',
+        'command = "keep-me"',
+        '',
+      ].join('\n');
+      const first = render(existing);
+      expect(first).toBe([
+        '# freellmapi:start',
+        'model = "coder"',
+        'model_provider = "freellmapi"',
+        '# freellmapi:end',
+        '',
+        '# headers for the proxy',
+        '[model_providers.freellmapi.http_headers]',
+        'X-Team = "mine"',
+        '',
+        '# other tools',
+        '[mcp_servers.personal]',
+        'command = "keep-me"',
+        '',
+        '# freellmapi:start',
+        '[model_providers.freellmapi] # gateway',
+        'name = "FreeLLMAPI"',
+        '# my catalog',
+        'model_catalog_url = "http://localhost:3000/v1/codex/models"',
+        'base_url = "http://localhost:3000/v1" # home server',
+        'query_params = { a = "#1", b = "]" }',
+        'env_key = "FREELLMAPI_API_KEY"',
+        '# freellmapi:end',
+        '',
+      ].join('\n'));
+      expect(render(first)).toBe(first);
+    });
+
+    it('keeps values written over several lines whole', () => {
+      const userKeys = [
+        'args = [',
+        '  "a", # ]',
+        '  ["nested"]',
+        ']',
+        'note = """',
+        'base_url = "not a key"',
+        '[not.a.table]',
+        '"""',
+      ];
+      const first = render(['notify = [', '["x"]', ']', '', '[model_providers.freellmapi]', ...userKeys, 'name = "Old"', ''].join('\n'));
+      expect(first).toContain(userKeys.join('\n'));
+      expect(first).toContain('notify = [\n["x"]\n]');
+      expect(first.match(/^base_url = "http/gm)).toHaveLength(1);
+      expect(render(first)).toBe(first);
+    });
+
+    it('keeps keys added to a named profile table', () => {
+      const profile = '[profiles.work]\nmodel = "coder"\nmodel_provider = "freellmapi"\n';
+      const first = render('[profiles.work]\nmodel = "old"\nmodel_reasoning_effort = "high"\n', profile);
+      expect(first).toContain('[profiles.work]\nmodel = "coder"\nmodel_reasoning_effort = "high"\nmodel_provider = "freellmapi"');
+      expect(render(first, profile)).toBe(first);
+    });
   });
 
   it('does not write any file when a later file in the batch fails to merge', () => {

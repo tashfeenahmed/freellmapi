@@ -9,7 +9,7 @@ import type { QueryClient } from '@tanstack/react-query'
 // Mirrors SEARCH_PLATFORMS in shared/types.ts. The client only imports types
 // from shared, so the list is repeated here; the two assertions below fail the
 // typecheck if either side gains a platform the other lacks.
-export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish'] as const
+export const SEARCH_PLATFORMS = ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'serpsearch', 'keenable', 'brave', 'outcrawl', 'tinyfish', 'serpapi'] as const
 export type SearchPlatform = (typeof SEARCH_PLATFORMS)[number]
 const sharedCoversClient: SharedSearchPlatform = '' as SearchPlatform
 const clientCoversShared: SearchPlatform = '' as SharedSearchPlatform
@@ -34,6 +34,7 @@ export const SEARCH_PROVIDERS: { value: SearchPlatform; label: string; url: stri
   { value: 'brave', label: 'Brave Search (free monthly credits)', url: 'https://api-dashboard.search.brave.com/app/keys' },
   { value: 'outcrawl', label: 'Outcrawl (1,000 credits/month)', url: 'https://outcrawl.ai/console/keys' },
   { value: 'tinyfish', label: 'TinyFish (free, 500 searches/hour)', url: 'https://agent.tinyfish.ai/api-keys' },
+  { value: 'serpapi', label: 'SerpApi (250 searches/month)', url: 'https://serpapi.com/manage-api-key' },
 ]
 
 /** Short provider name for chips and badges ("Tavily", not the full label). */
@@ -126,12 +127,23 @@ export function freeFromDate(premiumSince: string | null, now: number = Date.now
   return freeAt > now ? new Date(freeAt) : null
 }
 
-/** Enabled engines in failover order, for the "Auto (Tavily → Exa)" line. */
+/** Enabled engines in failover order (ties keep the server's order), for the "Auto (Tavily → Exa)" line. */
 export function engineChain(engines: SearchEngine[]): SearchEngine[] {
   return engines
     .filter(e => e.enabled)
     .slice()
-    .sort((a, b) => a.priority - b.priority || a.displayName.localeCompare(b.displayName))
+    .sort((a, b) => a.priority - b.priority)
+}
+
+/** The list after `id` moves to `index`, renumbered 0..n-1: the same move the
+ * server makes for PATCH { priority }, so the page can show it at once. */
+export function moveEngine(engines: SearchEngine[], id: number, index: number): SearchEngine[] {
+  const ordered = engines.slice().sort((a, b) => a.priority - b.priority)
+  const target = ordered.find(e => e.id === id)
+  if (!target) return engines
+  const rest = ordered.filter(e => e.id !== id)
+  rest.splice(Math.max(0, Math.min(index, rest.length)), 0, target)
+  return rest.map((e, priority) => ({ ...e, priority }))
 }
 
 export function hostOf(url: string): string {

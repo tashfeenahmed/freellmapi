@@ -68,10 +68,22 @@ describe('buildModelListing execution_status (#1100)', () => {
     expect(statusFor('mixed-model')).toBe('ready');
   });
 
-  it('marks a disabled model needsKey regardless of keys', () => {
+  // #2376: a disabled model cannot be routed, so it is not listed at all.
+  it('leaves a disabled model out of the listing regardless of keys', () => {
     seedModel('groq', 'disabled-model', 0);
     seedKey('groq', 'healthy');
-    expect(statusFor('disabled-model')).toBe('needsKey');
+    expect(buildModelListing().models.some(m => m.id === 'disabled-model')).toBe(false);
+  });
+
+  it('lists a model id through its enabled row when another row with the same id is disabled', () => {
+    seedModel('groq', 'shared-model', 0);
+    seedModel('cerebras', 'shared-model');
+    seedKey('groq', 'healthy');
+    const entry = buildModelListing().models.find(m => m.id === 'shared-model');
+    // The only enabled row has no key: the disabled groq row must not lend it
+    // groq's key and make it look ready.
+    expect(entry).toMatchObject({ platforms: ['cerebras'], available: 0, executionStatus: 'needsKey' });
+    expect(entry!.dbIds).toHaveLength(1);
   });
 
   // A live 429 never writes api_keys.status: it writes a per-key cooldown row.

@@ -4,6 +4,7 @@ import {
   freeFromDate,
   hostOf,
   isSearchPlatform,
+  moveEngine,
   searchContextMessage,
   searchProviderName,
   searchReadinessHint,
@@ -92,6 +93,18 @@ describe('engineChain', () => {
       engine({ id: 1, displayName: 'Tavily', priority: 0 }),
     ])
     expect(chain.map(e => e.displayName)).toEqual(['Tavily', 'Exa'])
+  })
+})
+
+describe('moveEngine', () => {
+  const list = [engine({ id: 1, priority: 0 }), engine({ id: 2, priority: 1 }), engine({ id: 3, priority: 1 })]
+  it('moves to an index, renumbers, and keeps the server order for ties', () => {
+    expect(moveEngine(list, 1, 1).map(e => [e.id, e.priority])).toEqual([[2, 0], [1, 1], [3, 2]])
+    expect(moveEngine(list, 3, 0).map(e => e.id)).toEqual([3, 1, 2])
+  })
+  it('clamps the index and ignores an unknown id', () => {
+    expect(moveEngine(list, 1, 99).map(e => e.id)).toEqual([2, 3, 1])
+    expect(moveEngine(list, 9, 0)).toBe(list)
   })
 })
 

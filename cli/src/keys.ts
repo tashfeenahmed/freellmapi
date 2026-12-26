@@ -1,5 +1,7 @@
 import { dashboardClient } from './dashboard.js';
 
+export { gatewayRoot } from './dashboard.js';
+
 export interface KeyCommandOptions {
   url: string;
   args: string[];

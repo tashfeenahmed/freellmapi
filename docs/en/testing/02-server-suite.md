@@ -13,8 +13,8 @@ All server tests live under [`server/src/__tests__/`](../../../server/src/__test
 | `providers/` | Per-adapter tests: google (params/auth-header/schema), openai-compat, cohere, cloudflare, zhipu, aihorde, modelscope, pollinations, cn-providers batch, plus cross-cutting behaviors — abort signals, reasoning timeouts, stream first-byte, stated-retry parsing (#798), max-token caps. |
 | `routes/` | HTTP surface tests: proxy/retry/fallback, anthropic messages shim, gemini `/v1beta`, ollama emulation, url-tokens, auth, analytics, custom providers/endpoints, compression/CSP security headers. |
 | `services/` | Router/scoring/fusion, health (scheduler, pacing, error/log/transport), cooldown-probe, catalog-sync (scheduler/source), key concurrency, learn-limits, degradation, embeddings/media/transcription. |
-| `integration/` | `full-flow.test.ts` — request lifecycle through the assembled app. |
-| `helpers/` | Shared test utilities (`auth.ts`, `acl.ts`). |
+| `integration/` | `full-flow.test.ts` — request lifecycle through the assembled app; `bare-v1-post.test.ts`. |
+| `helpers/` | Shared test utilities (`auth.ts`, `acl.ts`, `chain.ts`, `decision-models.ts`, `dns.ts`, `search-engines.ts`). |
 | `fixtures/` | Golden files (e.g. `compression-golden.json`). |
 
 ## Serial forked execution
@@ -24,7 +24,7 @@ All server tests live under [`server/src/__tests__/`](../../../server/src/__test
 - **`--pool=forks`** isolates each test file in a fresh process. The suite manipulates real state — better-sqlite3 databases, `process.env`, module-level caches (cooldown maps, health schedulers) — that must not leak between files.
 - **`--fileParallelism=false`** serializes files so shared resources (ports, temp data dirs) cannot collide across concurrently executing files.
 
-The tradeoff is wall-clock time; the payoff is that the ~2300-test suite is deterministic. The client workspace does not need this: its [standalone vitest config](../../../client/vitest.config.ts) exists mainly to avoid loading the React/Tailwind vite plugins, and its tests are plain TypeScript in the default node environment.
+The tradeoff is wall-clock time; the payoff is that the suite of more than 4,800 tests is deterministic. The client workspace does not need this: its [standalone vitest config](../../../client/vitest.config.ts) exists mainly to avoid loading the React/Tailwind vite plugins, and its tests are plain TypeScript in the default node environment.
 
 ## Pure-lib import guard (#858)
 

@@ -59,10 +59,15 @@ export function CommandPalette() {
   const openRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  // Whatever had focus before the palette opened gets it back on close.
+  const returnFocusRef = useRef<HTMLElement | null>(null)
 
   // Reset happens on show (not in an effect watching `open`): the palette
   // always opens blank with the first row active.
   const show = useCallback(() => {
+    if (!openRef.current && document.activeElement instanceof HTMLElement) {
+      returnFocusRef.current = document.activeElement
+    }
     openRef.current = true
     setQuery('')
     setActive(0)
@@ -70,9 +75,14 @@ export function CommandPalette() {
     // Focus after the overlay paints.
     requestAnimationFrame(() => inputRef.current?.focus())
   }, [])
+  // Focus goes back before a command runs, so a command that opens a dialog
+  // or moves focus itself still wins.
   const hide = useCallback(() => {
     openRef.current = false
     setOpen(false)
+    const back = returnFocusRef.current
+    returnFocusRef.current = null
+    if (back?.isConnected) back.focus()
   }, [])
 
   useEffect(() => {
@@ -206,6 +216,10 @@ export function CommandPalette() {
     } else if (e.key === 'Enter' && filtered[active]) {
       e.preventDefault()
       runCommand(filtered[active])
+    } else if (e.key === 'Tab') {
+      // Modal: keep focus in the search box. Rows are picked with the arrows.
+      e.preventDefault()
+      inputRef.current?.focus()
     }
   }
 
@@ -274,6 +288,7 @@ export function CommandPalette() {
                       type="button"
                       role="option"
                       aria-selected={isActive}
+                      tabIndex={-1}
                       data-index={index}
                       onMouseEnter={() => setActive(index)}
                       onClick={() => runCommand(cmd)}

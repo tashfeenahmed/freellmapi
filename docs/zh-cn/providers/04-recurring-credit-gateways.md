@@ -20,3 +20,20 @@ Experiential 的兼容子类会针对拒绝相应参数的特定 Claude 路由�
 适配器不会更改提供方的计费设置。它们依据共享额度池和提供方响应头处理额度，不会自行假定每个模型有独立的积分或词元额度。启用付费充值或自带提供方密钥的路由前，请先在提供方处设置支出控制。
 
 来源：[ElectronHub 额度](https://docs.electronhub.ai/billing/credits)、[模型访问](https://docs.electronhub.ai/billing/model-access)、[账户 API](https://docs.electronhub.ai/api-reference/usage)、[Experiential 定价](https://www.experientiallabs.ai/pricing)、[计费](https://platform.experientiallabs.ai/docs/billing)、[API 参考](https://platform.experientiallabs.ai/docs/reference)。
+
+## Inferbase 和 SimpleLLM
+
+2026 年 10 月 9 日加入。这两个适配器的模型行同样只通过经过签名的目录下发；添加密钥不会发现或预置更大范围的付费模型列表。
+
+| 提供方 | API 基础 URL | 只读密钥校验 | 共享免费额度 |
+| --- | --- | --- | --- |
+| `inferbase` | `https://api.inferbase.ai/v1` | `GET https://api.inferbase.ai/api/v1/inference/credits` | 每月 5,000 次请求，另有每日上限：100 次托管请求、$0.50 模型用量；无需信用卡 |
+| `simplellm` | `https://api.simplellm.eu/v1` | `GET /v1/rate-limit` | 免费模型按小时/按天计的请求数和词元数，由账户 API 报告；不是每月的美元额度 |
+
+导入 `INFERBASE_API_KEY` 或 `SIMPLELLM_API_KEY`，或在密钥页选择对应的提供方。购买余额为零的密钥同样有效。鉴权失败会与临时的额度或服务器故障区分开。会检查模型的确切身份；SimpleLLM 经过测试的两个免费别名可能报告其已知的底层模型名。两个适配器都不会开启计费、购买额度，也不会自动回退到付费模型。提供方一侧的支出控制仍然适用。
+
+Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出词元。适配器遵守这个上游输出上限，不会另加 FreeLLMAPI 自己的请求额度。SimpleLLM 会把标量形式的 stop 字符串归一化为数组。
+
+ElectronHub 的嵌入使用 `/v1/embeddings`，编码为 float，与聊天共用同一个每周钱包。接受向量之前，会检查返回的模型 ID、维度、向量值是否有限以及批次索引。迁移中不附带任何嵌入模型行。
+
+来源：[Inferbase 定价](https://inferbase.ai/pricing)、[SimpleLLM API](https://simplellm.eu/docs/)、[SimpleLLM 限额](https://simplellm.eu/docs/reference/getRateLimit.html)、[ElectronHub 嵌入](https://docs.electronhub.ai/api-reference/embeddings)。

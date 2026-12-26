@@ -4,14 +4,18 @@ import { encrypt } from '../../lib/crypto.js';
 
 // Mock the providers module BEFORE importing the service so the test never
 // hits the network. Hoisting is handled by vi.mock at module level.
+const validateKeyMock = vi.fn<() => Promise<boolean>>(async () => {
+  throw new Error('mocked transport failure');
+});
+
 vi.mock('../../providers/index.js', () => ({
   resolveProvider: () => ({
-    validateKey: async () => { throw new Error('mocked transport failure'); },
+    validateKey: validateKeyMock,
   }),
 }));
 
 // Imported lazily so the mock above is wired first.
-const { checkKeyHealth } = await import('../../services/health.js');
+const { checkKeyHealth, markKeyHealthyFromRequest, clearLastHealthyStampState } = await import('../../services/health.js');
 
 // The crash watchdog (cron bff5ae167d28, every 12h) greps /tmp/freellmapi.log for
 // "[Health] Key N (... transport error" to attribute transport failures to the
@@ -30,14 +34,21 @@ beforeAll(() => {
 
 describe('checkKeyHealth transport-error log format', () => {
   let consoleSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
   let lastKeyId = 1000;
 
   beforeEach(() => {
-    consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    validateKeyMock.mockReset();
+    validateKeyMock.mockImplementation(async () => {
+      throw new Error('mocked transport failure');
+    });
+    consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     consoleSpy.mockRestore();
+    errorSpy.mockRestore();
     vi.restoreAllMocks();
   });
 
@@ -71,6 +82,7 @@ describe('checkKeyHealth transport-error log format', () => {
     expect(persisted.status).toBe('healthy');
 
     expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
     const line = firstLine();
     expect(line).toMatch(ERROR_RE);
     const m = line.match(ERROR_RE)!;
@@ -100,5 +112,71 @@ describe('checkKeyHealth transport-error log format', () => {
     const line = firstLine();
     // The cron regex in scripts/freellmapi-watchdog.sh is anchored on this prefix.
     expect(line.startsWith(`[Health] Key ${id} (`)).toBe(true);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates repeated identical preserved-status warnings and logs again after recovery or error change', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+
+    // First transient failure logs once at warn level.
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // Repeated identical failure while preserving status is suppressed.
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // A different error message logs once.
+    validateKeyMock.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('HTTP 429 rate limited'), { status: 429 });
+    });
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(2);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // After recovery, the original error logs again if it recurs.
+    validateKeyMock.mockResolvedValueOnce(true);
+    expect(await checkKeyHealth(id)).toBe('healthy');
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(3);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  // #2376 follow-up: a key whose probe is always inconclusive (Typhoon, Router9
+  // on a 429) usually still serves traffic. A served request between two probes
+  // says nothing new about the probe, so it must not re-arm the warning, or a
+  // busy key writes one row per health cycle again.
+  it('keeps the warning suppressed when the key serves a request between identical probes', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+
+    clearLastHealthyStampState();
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('logs again when a served request changes the key status', async () => {
+    const id = seedKey('openai-compat', 'https://api.example.com/v1');
+    getDb().prepare("UPDATE api_keys SET status = 'unknown' WHERE id = ?").run(id);
+
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(firstLine()).toContain("status preserved as 'unknown'");
+
+    // The request promotes 'unknown' to 'healthy': a new state, so the next
+    // inconclusive probe is reported once more.
+    markKeyHealthyFromRequest(id);
+    await checkKeyHealth(id);
+    expect(consoleSpy).toHaveBeenCalledTimes(2);
+    expect(String(consoleSpy.mock.calls[1]![0])).toContain("status preserved as 'healthy'");
   });
 });

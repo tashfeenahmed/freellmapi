@@ -4,7 +4,8 @@ set -e
 # PaaS runtimes (Railway, Render, ...) bind-mount the persistent volume at
 # /app/server/data with root ownership, while the image runs as USER node.
 # Chown the data dir before starting so better-sqlite3 can create the DB
-# there, then drop back to the unprivileged user.
+# there, then drop back to the unprivileged user. Started as node (--user
+# node), it skips the repair and runs the command directly.
 
 # Best effort by design: chown fails legitimately under --cap-drop=CHOWN and on
 # CIFS/NFS mounts that pin ownership. Startup must not abort over it — the app
@@ -43,8 +44,8 @@ if [ "$(id -u)" = "0" ]; then
     ensure_owned "$(dirname "$FREEAPI_DB_BACKUP_PATH")"
   fi
 
-  # setpriv ships in util-linux on node:24-bookworm-slim, so it is always
-  # present; exec'ing it keeps node as PID 1 so signals reach the server.
+  # setpriv is installed in the runtime image; exec keeps node as PID 1 so
+  # signals reach the server.
   exec setpriv --reuid=node --regid=node --init-groups -- "$@"
 fi
 

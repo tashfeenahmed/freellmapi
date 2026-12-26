@@ -193,8 +193,10 @@ export const FALLBACK_OUTPUT_PER_M = 0.80;
 
 /**
  * Adds the pricing columns (idempotent) and refreshes prices for every
- * known model. Runs on every boot — it's ~100 UPDATEs in one transaction
- * and keeps prices current when this map is updated in a release.
+ * known model. Called by the legacy baseline migration (which adds the
+ * columns on old databases) and again by initDb() on every boot, so prices
+ * stay current when this map is updated in a release (#2243). It's ~100
+ * UPDATEs in one transaction and only touches rows the map lists.
  */
 export function applyModelPricing(db: Db): void {
   const columns = db.prepare('PRAGMA table_info(models)').all() as { name: string }[];
