@@ -346,7 +346,6 @@ impl SearchAdapter for ExaAdapter {
     }
 }
 
-
 /// Firecrawl search.
 ///
 /// Firecrawl v2 groups hits by source inside a `data` object, while v1 returns a
@@ -426,7 +425,8 @@ impl FirecrawlResponse {
                 .collect(),
             // v2: grouped by source, so prefer the requested one.
             serde_json::Value::Object(map) => {
-                let chosen = map.get(source).or_else(|| map.get("web")).or_else(|| map.get("results"));
+                let chosen =
+                    map.get(source).or_else(|| map.get("web")).or_else(|| map.get("results"));
                 let Some(value) = chosen else {
                     return Vec::new();
                 };
@@ -541,8 +541,9 @@ impl SerpApiAdapter {
     }
 
     fn parse(&self, request: &SearchRequest, body: &str) -> Result<SearchResponse, SearchError> {
-        let parsed: SerpApiResponse = serde_json::from_str(body)
-            .map_err(|e| SearchError::InvalidResponse(format!("SerpApi returned an unparseable response: {e}")))?;
+        let parsed: SerpApiResponse = serde_json::from_str(body).map_err(|e| {
+            SearchError::InvalidResponse(format!("SerpApi returned an unparseable response: {e}"))
+        })?;
 
         let rows: &[SerpApiResult] = if request.is_news() {
             parsed.news_results.as_deref().unwrap_or(&[])
