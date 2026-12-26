@@ -52,6 +52,12 @@ pub struct SearchRequest {
     pub include_answer: bool,
     /// Maximum results to return.
     pub max_results: u32,
+    /// Pin the search to one engine id. `None` walks the whole chain.
+    ///
+    /// Pinning is not a preference: an unknown or disabled engine is an error,
+    /// because silently falling back to another engine would hide a
+    /// misconfiguration from the caller.
+    pub engine: Option<String>,
 }
 
 /// Ceilings on a single request. The engine may return fewer.
@@ -66,6 +72,7 @@ impl SearchRequest {
             topic: None,
             include_answer: false,
             max_results: DEFAULT_RESULTS,
+            engine: None,
         }
     }
 
@@ -101,6 +108,12 @@ pub enum SearchError {
     RateLimited(String),
     /// The engine answered, but not in a shape that can be used.
     InvalidResponse(String),
+    /// The engine rejected the query itself.
+    ///
+    /// This is the caller's fault, not the credential's: another key of the
+    /// same engine would be rejected identically, so the chain moves to the
+    /// next engine instead of retrying.
+    MalformedQuery(String),
     /// The engine is unreachable or timed out.
     Transport(String),
     /// Nothing served the query.
@@ -115,6 +128,7 @@ impl SearchError {
             Self::NoCredit(_) => 402,
             Self::RateLimited(_) => 429,
             Self::InvalidResponse(_) => 502,
+            Self::MalformedQuery(_) => 400,
             Self::Transport(_) => 502,
             Self::NoProvider(_) => 503,
         }
@@ -127,7 +141,19 @@ impl SearchError {
 
     /// Whether trying the next engine in the chain can help.
     pub const fn try_next_engine(&self) -> bool {
-        matches!(self, Self::RateLimited(_) | Self::NoCredit(_) | Self::Transport(_))
+        matches!(
+            self,
+            Self::RateLimited(_) | Self::NoCredit(_) | Self::Transport(_) | Self::MalformedQuery(_)
+        )
+    }
+
+    /// Whether the chain should abandon this engine's remaining keys.
+    ///
+    /// A malformed query fails for every key of the engine, so retrying them is
+    /// wasted work. A bad key, by contrast, is specific to that credential and
+    /// the next key may well work.
+    pub const fn abandons_engine(&self) -> bool {
+        matches!(self, Self::MalformedQuery(_))
     }
 }
 
