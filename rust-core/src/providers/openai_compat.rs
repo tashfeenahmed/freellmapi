@@ -14,12 +14,12 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use crate::domain::{
-    AuthType, ChatCompletionChunk, ChatCompletionResponse, ErrorCategory, ErrorClassification,
-    KeyValidationResult, Provider, ProviderCapabilities, ProviderId, QuotaMetric, QuotaObservation,
-    QuotaSource,
+    AuthType, AuthenticationRequirements, ChatCompletionChunk, ChatCompletionResponse,
+    ErrorCategory, ErrorClassification, KeyValidationResult, Provider, ProviderCapabilities,
+    ProviderId, QuotaMetric, QuotaObservation, QuotaSource,
 };
-use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse, ProviderStream};
 use crate::providers::spec::{AuthStyle, ProviderSpec};
+use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse, ProviderStream};
 
 /// OpenAI-compatible provider adapter
 pub struct OpenAiCompatAdapter {
@@ -111,18 +111,10 @@ impl OpenAiCompatAdapter {
             .build()
             .map_err(|e| format!("failed to build HTTP client for {}: {e}", spec.base_url))?;
 
-        let extra_headers = spec
-            .extra_headers
-            .iter()
-            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
-            .collect();
+        let extra_headers =
+            spec.extra_headers.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect();
 
-        Ok(Self {
-            provider,
-            client,
-            base_url: spec.base_url.to_string(),
-            extra_headers,
-        })
+        Ok(Self { provider, client, base_url: spec.base_url.to_string(), extra_headers })
     }
 
     /// Add a static header sent on every request (e.g. `HTTP-Referer` for OpenRouter).

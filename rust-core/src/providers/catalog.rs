@@ -22,9 +22,7 @@ use crate::domain::{Provider, ProviderCapabilities, ProviderId};
 
 /// Every provider the engine knows about, migrated or not.
 pub fn all_specs() -> impl Iterator<Item = &'static ProviderSpec> {
-    super::catalog_data::OPENAI_COMPAT_SPECS
-        .iter()
-        .chain(super::catalog_data::OTHER_SPECS.iter())
+    super::catalog_data::OPENAI_COMPAT_SPECS.iter().chain(super::catalog_data::OTHER_SPECS.iter())
 }
 
 /// The providers the Rust core can actually serve today.
@@ -130,11 +128,7 @@ mod tests {
                 spec.id,
                 spec.protocol
             );
-            assert!(
-                !spec.base_url.is_empty(),
-                "{} is registerable with no base URL",
-                spec.id
-            );
+            assert!(!spec.base_url.is_empty(), "{} is registerable with no base URL", spec.id);
         }
     }
 
@@ -165,9 +159,7 @@ mod tests {
 
     #[test]
     fn a_search_provider_does_not_advertise_chat() {
-        let search: Vec<_> = all_specs()
-            .filter(|s| s.protocol == Protocol::Search)
-            .collect();
+        let search: Vec<_> = all_specs().filter(|s| s.protocol == Protocol::Search).collect();
         assert!(!search.is_empty(), "the catalog should contain search providers");
         for spec in search {
             assert!(

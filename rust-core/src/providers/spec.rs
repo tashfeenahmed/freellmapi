@@ -116,9 +116,6 @@ impl ProviderSpec {
 
     /// Look a static header up.
     pub fn extra_header(&self, name: &str) -> Option<&'static str> {
-        self.extra_headers
-            .iter()
-            .find(|(k, _)| *k == name)
-            .map(|(_, v)| *v)
+        self.extra_headers.iter().find(|(k, _)| *k == name).map(|(_, v)| *v)
     }
 }

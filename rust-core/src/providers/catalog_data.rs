@@ -1977,4 +1977,3 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
 ];
-
