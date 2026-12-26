@@ -10,8 +10,8 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, http::StatusCode, Json, post}, Query, response::IntoResponse, Router,
-    routing::{get, State},
+    extract::{Path, Query, State}, http::StatusCode, Json, response::IntoResponse, Router,
+    routing::{get, post},
 };
 use serde::Deserialize;
 
