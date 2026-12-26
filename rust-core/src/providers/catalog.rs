@@ -272,8 +272,7 @@ mod tests {
             Box::new(CartesiaAdapter::new().unwrap()),
             Box::new(TypecastAdapter::new().unwrap()),
         ];
-        let served: HashSet<String> =
-            adapters.iter().map(|a| a.platform().to_string()).collect();
+        let served: HashSet<String> = adapters.iter().map(|a| a.platform().to_string()).collect();
 
         for spec in all_specs().filter(|s| s.protocol == Protocol::Speech) {
             if spec.migration_status.is_usable() {
