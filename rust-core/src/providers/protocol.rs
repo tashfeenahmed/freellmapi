@@ -139,7 +139,10 @@ impl Protocol {
         );
 
         caps.embeddings = matches!(self, Self::Pinecone);
-        caps.vision = matches!(self, Self::Vision | Self::OpenAiChatCompletions);
+        // Vision is deliberately not claimed for OpenAI-compatible endpoints:
+        // whether a request can carry images depends on the model, not the
+        // provider, so the adapter decides that per request instead.
+        caps.vision = matches!(self, Self::Vision);
         caps.media = matches!(self, Self::Media);
         caps.quota_probe = matches!(self, Self::OpenAiChatCompletions);
 

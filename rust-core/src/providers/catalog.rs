@@ -95,6 +95,12 @@ pub fn build_registry() -> Result<ProviderRegistry, Box<dyn std::error::Error>> 
     let mut registry = ProviderRegistry::new();
 
     for spec in registerable_specs() {
+        // One adapter per platform id. The registry maps an id to a single
+        // adapter, so a second entry for the same id would be dropped silently;
+        // skip it here so the count stays exact.
+        if registry.has_provider(spec.id) {
+            continue;
+        }
         let adapter = super::openai_compat::OpenAiCompatAdapter::from_spec(spec)?;
         registry.register(Arc::new(adapter));
     }

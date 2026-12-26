@@ -645,8 +645,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
     },
     // --- DecisionOnly ---
     ProviderSpec {
-        id: "KeylessDecisionProvider",
-        name: "KeylessDecision",
+        id: "aisense",
+        name: "AI SENSE",
         base_url: "",
         protocol: Protocol::DecisionOnly,
         auth: AuthStyle::Bearer,
@@ -661,8 +661,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "KeylessDecisionProvider",
-        name: "KeylessDecision",
+        id: "classifierdev",
+        name: "classifier.dev",
         base_url: "",
         protocol: Protocol::DecisionOnly,
         auth: AuthStyle::Bearer,
@@ -677,8 +677,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "KeylessDecisionProvider",
-        name: "KeylessDecision",
+        id: "halx",
+        name: "HAL-X",
         base_url: "",
         protocol: Protocol::DecisionOnly,
         auth: AuthStyle::Bearer,
@@ -693,8 +693,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "KeylessDecisionProvider",
-        name: "KeylessDecision",
+        id: "tanod",
+        name: "Tanod",
         base_url: "",
         protocol: Protocol::DecisionOnly,
         auth: AuthStyle::Bearer,
@@ -777,8 +777,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "SpecialistProvider",
-        name: "Specialist",
+        id: "apiverve",
+        name: "APIVerve",
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
@@ -793,8 +793,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "SpecialistProvider",
-        name: "Specialist",
+        id: "cloudinary",
+        name: "Cloudinary",
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
@@ -809,8 +809,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "SpecialistProvider",
-        name: "Specialist",
+        id: "nyckel",
+        name: "Nyckel",
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
@@ -825,8 +825,8 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
     ProviderSpec {
-        id: "SpecialistProvider",
-        name: "Specialist",
+        id: "replicavox",
+        name: "Replicavox",
         base_url: "",
         protocol: Protocol::Media,
         auth: AuthStyle::Bearer,
@@ -971,7 +971,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::PartiallyMigrated,
     },
     ProviderSpec {
-        id: "DailyGateway",
+        id: "kado",
         name: "DailyGateway",
         base_url: "https://api.meganova.ai/v1",
         protocol: Protocol::OpenAiChatCompletions,
@@ -987,7 +987,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::PartiallyMigrated,
     },
     ProviderSpec {
-        id: "DailyGateway",
+        id: "meganova",
         name: "DailyGateway",
         base_url: "https://api.meganova.ai/v1",
         protocol: Protocol::OpenAiChatCompletions,
@@ -1003,7 +1003,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::PartiallyMigrated,
     },
     ProviderSpec {
-        id: "DailyGateway",
+        id: "munito",
         name: "DailyGateway",
         base_url: "https://api.meganova.ai/v1",
         protocol: Protocol::OpenAiChatCompletions,
@@ -1019,7 +1019,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::PartiallyMigrated,
     },
     ProviderSpec {
-        id: "DailyGateway",
+        id: "voidai",
         name: "DailyGateway",
         base_url: "https://api.meganova.ai/v1",
         protocol: Protocol::OpenAiChatCompletions,
@@ -1130,7 +1130,7 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
     },
     ProviderSpec {
         id: "mixlayer",
-        name: "FreeRoute",
+        name: "Mixlayer",
         base_url: "",
         protocol: Protocol::OpenAiChatCompletions,
         auth: AuthStyle::Bearer,
@@ -1977,3 +1977,4 @@ pub static OTHER_SPECS: &[ProviderSpec] = &[
         migration_status: MigrationStatus::NotMigrated,
     },
 ];
+

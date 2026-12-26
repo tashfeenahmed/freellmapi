@@ -179,6 +179,11 @@ def platform_of(args, cls, files, cls_to_stem):
     m = re.search(r"platform:\s*['\"]([^'\"]+)['\"]", args)
     if m:
         return m.group(1)
+
+    # register(new DailyGateway('meganova')) -> the bare string is the platform.
+    m = re.match(r"^\s*['\"]([a-z0-9][a-z0-9_-]{1,40})['\"]", args)
+    if m:
+        return m.group(1)
     text = files.get(cls_to_stem.get(cls, ""), "")
     m = re.search(r"readonly platform(?::\s*Platform)?\s*=\s*['\"]([^'\"]+)['\"]", text)
     if m:
@@ -198,6 +203,19 @@ CHAT_OVERRIDES = (
     "fetchQuota",
     "fetchModelCatalog",
 )
+
+
+def name_of(args, cls, files, cls_to_stem):
+    """The display name: the explicit name, else a second positional string,
+    else the class name with the Provider suffix removed."""
+    m = re.search(r"name:\s*['\"]([^'\"]+)['\"]", args)
+    if m:
+        return m.group(1)
+    # register(new KeylessDecisionProvider('halx', 'HAL-X')) -> 'HAL-X'.
+    m = re.match(r"^\s*['\"][^'\"]+['\"]\s*,\s*['\"]([^'\"]+)['\"]", args)
+    if m:
+        return m.group(1)
+    return cls.replace("Provider", "")
 
 
 def overrides_chat(cls, files, cls_to_stem):
@@ -292,7 +310,7 @@ def main():
         root = root_base(cls, extends)
         proto = EXPLICIT_PROTOCOL.get(cls) or PROTOCOL_BY_ROOT.get(root, "Unknown")
         assert proto in PROTOCOL_VARIANTS, f"{cls} maps to unknown protocol {proto}"
-        grouped[proto].append((cls, platform_of(reg["args"], cls, files, cls_to_stem) or cls, root))
+        grouped[proto].append((cls, reg["args"], platform_of(reg["args"], cls, files, cls_to_stem) or cls, root))
 
     lines.append("/// Providers registered through their own class rather than the shared")
     lines.append("/// OpenAI-compatible adapter. Protocol is derived from the class hierarchy")
@@ -300,7 +318,7 @@ def main():
     lines.append("pub static OTHER_SPECS: &[ProviderSpec] = &[")
     for proto in sorted(grouped):
         lines.append(f"    // --- {proto} ---")
-        for cls, platform, root in sorted(grouped[proto]):
+        for cls, args, platform, root in sorted(grouped[proto]):
             overridden = overrides_chat(cls, files, cls_to_stem)
             if proto != "OpenAiChatCompletions":
                 status = "MigrationStatus::NotMigrated"
@@ -311,7 +329,7 @@ def main():
                 status = "MigrationStatus::MigratedWithLimitations"
             lines.append("    ProviderSpec {")
             lines.append(f"        id: {rust_str(platform)},")
-            lines.append(f"        name: {rust_str(cls.replace('Provider', ''))},")
+            lines.append(f"        name: {rust_str(name_of(args, cls, files, cls_to_stem))},")
             lines.append(f"        base_url: {rust_str(base_url_of(cls, files, cls_to_stem))},")
             lines.append(f"        protocol: Protocol::{proto},")
             lines.append("        auth: AuthStyle::Bearer,")
