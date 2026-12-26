@@ -1567,6 +1567,10 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
+        : row.model_id === 'fishaudio-s3-pro' ? 'adrian'
+        : row.model_id === 'soniox-tts-rt-v2' ? 'aarav'
+        : row.model_id === 'inworld-tts2' ? 'ashley'
+        : row.model_id === 'google-gemini-2.5-flash-lite-preview-tts' ? 'kore'
         : ['inworld-mini', 'inworld-max'].includes(row.model_id) ? 'Ashley'
         : row.model_id === 'xai-tts' ? 'eve'
         : ['google-gemini-3.1-flash-tts-preview', 'google-gemini-2.5-flash-tts', 'google-gemini-2.5-pro-tts'].includes(row.model_id) ? 'Kore'
