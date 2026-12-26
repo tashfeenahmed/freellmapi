@@ -664,14 +664,24 @@ mod tests {
             ),
             Err(SpeechError::InvalidRequest(_))
         ));
-        assert!(matches!(
-            validate_transcription(
-                &TranscriptionRequest { language: Some("EN".into()), ..base.clone() },
-                models,
-                false
-            ),
-            Err(SpeechError::InvalidRequest(_))
-        ));
+        // The contract is /^[a-z]{2}$/i, so case is not significant.
+        assert!(validate_transcription(
+            &TranscriptionRequest { language: Some("EN".into()), ..base.clone() },
+            models,
+            false
+        )
+        .is_ok());
+        // But a single letter, a digit and a full name are all rejected.
+        for bad in ["e", "e1", "english"] {
+            assert!(matches!(
+                validate_transcription(
+                    &TranscriptionRequest { language: Some(bad.into()), ..base.clone() },
+                    models,
+                    false
+                ),
+                Err(SpeechError::InvalidRequest(_))
+            ));
+        }
         assert!(validate_transcription(
             &TranscriptionRequest { language: Some("en".into()), ..base },
             models,
