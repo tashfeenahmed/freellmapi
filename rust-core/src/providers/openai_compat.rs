@@ -19,6 +19,7 @@ use crate::domain::{
     QuotaSource,
 };
 use crate::providers::{ProviderAdapter, ProviderRequest, ProviderResponse, ProviderStream};
+use crate::providers::spec::{AuthStyle, ProviderSpec};
 
 /// OpenAI-compatible provider adapter
 pub struct OpenAiCompatAdapter {
@@ -64,6 +65,64 @@ impl OpenAiCompatAdapter {
             .map_err(|e| format!("failed to build HTTP client for {base_url}: {e}"))?;
 
         Ok(Self { provider, client, base_url, extra_headers: HashMap::new() })
+    }
+
+    /// Build an adapter from a catalog entry.
+    ///
+    /// Everything the adapter needs comes from the spec: capabilities, timeout,
+    /// static headers and authentication style. Nothing is hardcoded here, so a
+    /// provider cannot silently acquire capabilities its protocol does not have.
+    pub fn from_spec(spec: &ProviderSpec) -> Result<Self, Box<dyn std::error::Error>> {
+        let auth = match spec.auth {
+            AuthStyle::Keyless => AuthenticationRequirements {
+                auth_type: AuthType::None,
+                required: false,
+                header_name: None,
+                key_format: None,
+            },
+            AuthStyle::ApiKeyHeader => AuthenticationRequirements {
+                auth_type: AuthType::ApiKey,
+                required: true,
+                header_name: Some("x-api-key".to_string()),
+                key_format: None,
+            },
+            AuthStyle::XGoogApiKey => AuthenticationRequirements {
+                auth_type: AuthType::ApiKey,
+                required: true,
+                header_name: Some("x-goog-api-key".to_string()),
+                key_format: None,
+            },
+            AuthStyle::Bearer | AuthStyle::Custom => AuthenticationRequirements {
+                auth_type: AuthType::Bearer,
+                required: !spec.keyless,
+                header_name: None,
+                key_format: None,
+            },
+        };
+
+        let provider = Provider::new(ProviderId::Custom(spec.id.to_string()), spec.name)
+            .with_capabilities(spec.capabilities)
+            .with_base_url(spec.base_url.to_string())
+            .with_timeout(spec.timeout_ms)
+            .with_auth(auth);
+
+        let client = Client::builder()
+            .timeout(Duration::from_millis(provider.timeout_ms))
+            .build()
+            .map_err(|e| format!("failed to build HTTP client for {}: {e}", spec.base_url))?;
+
+        let extra_headers = spec
+            .extra_headers
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect();
+
+        Ok(Self {
+            provider,
+            client,
+            base_url: spec.base_url.to_string(),
+            extra_headers,
+        })
     }
 
     /// Add a static header sent on every request (e.g. `HTTP-Referer` for OpenRouter).

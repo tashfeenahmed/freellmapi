@@ -4,14 +4,21 @@
 //! rest of the engine never depends on a specific vendor's wire format.
 
 pub mod adapter;
+pub mod catalog;
+pub mod catalog_data;
 pub mod openai_compat;
+pub mod protocol;
 pub mod registry;
+pub mod spec;
 
 pub use adapter::{
     ProviderAdapter, ProviderRequest, ProviderRequestBuilder, ProviderResponse, ProviderStream,
 };
+pub use catalog::{all_specs, build_registry, find, registerable_specs, status_counts};
 pub use openai_compat::OpenAiCompatAdapter;
+pub use protocol::Protocol;
 pub use registry::ProviderRegistry;
+pub use spec::{AuthStyle, MigrationStatus, ProviderSpec};
 
 // Re-exported for convenience so callers can name the validation result
 // without reaching into the domain layer.

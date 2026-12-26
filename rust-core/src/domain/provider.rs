@@ -78,6 +78,46 @@ pub struct ProviderCapabilities {
     pub key_polling: bool,
 }
 
+impl ProviderCapabilities {
+    /// No capabilities at all. The honest default for an unmigrated provider:
+    /// declaring chat support that is not implemented is how a registry comes
+    /// to promise things the engine cannot deliver.
+    pub const fn none() -> Self {
+        Self {
+            chat: false,
+            streaming: false,
+            tools: false,
+            vision: false,
+            embeddings: false,
+            media: false,
+            keyless: false,
+            quota_probe: false,
+            key_validation: false,
+            key_polling: false,
+        }
+    }
+
+    /// What an OpenAI-compatible endpoint can serve.
+    ///
+    /// Chat, streaming and tool calling are part of the `/chat/completions`
+    /// contract. Vision and embeddings are model-dependent rather than
+    /// protocol-dependent, so they are left off and set per model.
+    pub const fn openai_compatible() -> Self {
+        Self {
+            chat: true,
+            streaming: true,
+            tools: true,
+            vision: false,
+            embeddings: false,
+            media: false,
+            keyless: false,
+            quota_probe: true,
+            key_validation: true,
+            key_polling: true,
+        }
+    }
+}
+
 /// Authentication requirements
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthenticationRequirements {
@@ -143,6 +183,12 @@ impl Provider {
 
     pub fn with_base_url(mut self, url: impl Into<String>) -> Self {
         self.base_url = Some(url.into());
+        self
+    }
+
+    /// Set the authentication requirements.
+    pub fn with_auth(mut self, auth: AuthenticationRequirements) -> Self {
+        self.auth = auth;
         self
     }
 

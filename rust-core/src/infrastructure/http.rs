@@ -120,7 +120,7 @@ impl UrlPolicy {
         let url = reqwest::Url::parse(raw).map_err(|_| UrlRejection::Malformed)?;
 
         let scheme = url.scheme().to_ascii_lowercase();
-        if !self.allowed_schemes.iter().any(|s| *s == scheme) {
+        if !self.allowed_schemes.contains(&scheme) {
             return Err(UrlRejection::Scheme(scheme));
         }
 

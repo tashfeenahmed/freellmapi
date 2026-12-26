@@ -365,10 +365,7 @@ mod tests {
         );
 
         // And the budget is still spent afterwards.
-        assert_eq!(
-            svc.try_acquire("k", 1).await.unwrap_err(),
-            RateLimitDenial::TokensPerMinute
-        );
+        assert_eq!(svc.try_acquire("k", 1).await.unwrap_err(), RateLimitDenial::TokensPerMinute);
     }
 
     #[tokio::test]
