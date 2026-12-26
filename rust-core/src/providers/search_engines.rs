@@ -41,8 +41,9 @@ impl BraveAdapter {
 
     /// Whether the response is a non-Search-plan echo rather than a search.
     ///
-    /// The echo carries only `type` and `query`, so any other key means it was
-    /// a real search — including a genuine search that returned no hits.
+    /// The echo carries only `type` and `query`, so a body with any of `web`,
+    /// `mixed` or `results` was a real search — including a genuine search that
+    /// returned no hits.
     pub fn is_plan_mismatch(body: &BraveBody) -> bool {
         body.web.is_none() && body.mixed.is_none() && body.results.is_none()
     }
@@ -59,10 +60,15 @@ impl BraveAdapter {
             return Err(SearchError::BadKey(message.to_string()));
         }
 
+        let empty: &[BraveResult] = &[];
         let rows: &[BraveResult] = if request.is_news() {
-            parsed.results.as_deref().unwrap_or(&[])
+            parsed.results.as_deref().unwrap_or(empty)
         } else {
-            parsed.web.as_deref().unwrap_or(&[])
+            parsed
+                .web
+                .as_ref()
+                .and_then(|web| web.results.as_deref())
+                .unwrap_or(empty)
         };
 
         let limit = request.effective_max_results() as usize;
@@ -96,11 +102,21 @@ impl Default for BraveAdapter {
 
 /// The fields Brave can answer with.
 #[derive(Debug, Deserialize)]
-struct BraveBody {
+pub struct BraveBody {
+    /// The web block, whose `results` array holds the hits. `mixed` is present
+    /// on every Search-plan response, including one with no hits, which is what
+    /// distinguishes it from a non-Search-plan echo.
     #[serde(default)]
-    web: Option<Vec<BraveResult>>,
+    web: Option<BraveWeb>,
     #[serde(default)]
     mixed: Option<serde_json::Value>,
+    /// News responses carry results at the top level instead.
+    #[serde(default)]
+    results: Option<Vec<BraveResult>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BraveWeb {
     #[serde(default)]
     results: Option<Vec<BraveResult>>,
 }
