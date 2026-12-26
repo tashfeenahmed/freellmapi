@@ -34,11 +34,17 @@ understates the migration work by 41 instances.
 | Status | Providers | Meaning |
 |---|---:|---|
 | Migrated and tested | **0** | No live credential exists in this environment |
-| Migrated with limitations | 40 | OpenAI-compatible adapter, unit-tested, never called live |
+| Migrated with limitations | 51 | Real adapter, unit-tested, never called live |
 | Partially migrated | 42 | Subclass overrides part of the chat path |
-| Not migrated | 40 | No adapter exists for the protocol |
+| Not migrated | 29 | No adapter exists for the protocol |
 | Blocked by missing evidence | 0 | |
 | **total** | **122** | |
+
+As of mission 008E. The 40 OpenAI-compatible providers plus the 11 search engines
+account for the 51 migrated-with-limitations; the remaining 29 have no adapter
+for their protocol (Speech 8, Media 5, DecisionOnly 4, Vision 2, and one each of
+AnthropicMessages, CohereChat, GoogleGenerateContent, WorkersAi, ModelScope,
+AIHorde, HFSpaces, Apify, Puter, Pinecone, Jamai).
 
 ### Why 42 are only partially migrated
 
@@ -102,9 +108,9 @@ are `const` for that reason.
 
 ## Mission 008E — search protocol
 
-**Commit:** `a47e97218f0aaccc2d78f33f9193e5108b2161a2`
-**CI:** run `52001682026`, all three jobs green. The crate now has **144 tests**
-(up from 122 before 008D).
+**Commits:** `a47e9721` → `0ba6e279` → `1c971b40` → `8b868102` → `9246742f` → `1862d901`
+**CI:** run `52005151858`, all three jobs green. The crate now has **184 tests**
+(up from 122 before 008D, 144 after the first search increment).
 
 Search was the largest gap by instance count (11 providers) and the one that
 could not be served by the chat trait at all: a search engine has no chat
@@ -125,6 +131,8 @@ New layers:
 
 ### Engine coverage
 
+All eleven search engines have a real adapter.
+
 | Engine | Adapter | Notes |
 |---|---|---|
 | Tavily | `TavilyShapedAdapter` | the shared shape |
@@ -136,9 +144,39 @@ New layers:
 | Brave | `BraveAdapter` | `X-Subscription-Token`, plan detection |
 | Exa | `ExaAdapter` | returns page text, capped at 1,500 chars |
 | SerpApi | `SerpApiAdapter` | key travels in the URL, so it is redacted |
-| Parallel | **not migrated** | keyless MCP path and REST path differ |
-| SerpSearch | **not migrated** | news shape flattens `groups[].articles` |
-| TinyFish | **not migrated** | base URL has a trailing slash |
+| SerpSearch | `SerpSearchAdapter` | news flattens `groups[].articles` |
+| TinyFish | `TinyFishAdapter` | base URL has a trailing slash |
+| Parallel | `ParallelAdapter` | keyless MCP path and REST path differ |
+
+### Routing service
+
+`services/search.rs` turns the adapters into a working chain:
+
+- **Order.** Operator-supplied custom relays run first, because they are an
+  explicit choice, then catalog engines by priority.
+- **Key rotation.** Within one engine, a failing credential is cooled down and
+  the engine's *next* key is tried before the chain moves on, so one exhausted
+  key does not cost the whole engine.
+- **Classified cooldowns.** A rejected key waits an hour, spent credit waits
+  twelve, a burst waits a minute. Benching a key for a burst would take a working
+  engine offline for an hour; treating spent credit as a bad key would bench a
+  credential whose account resets on its own cycle.
+- **Malformed queries abandon the engine.** They would fail identically for every
+  key, so trying the rest is wasted work. A bad key does not abandon it, because
+  the next key may well work.
+- **Empty results are failures.** An engine that answers with nothing citable is
+  not reported as having served the search.
+- **Cancellation** is checked before every attempt, so a disconnected client does
+  not leave an upstream request running that the vendor would still bill.
+- **Nothing attempted** distinguishes "every key is cooling down" (429,
+  retryable) from "nothing is configured" (503, a setup problem).
+- **Actionable statuses pass through.** An upstream 401 means *our* provider key
+  failed, not the caller's, so it is reported as 502. A malformed query stays 400
+  because the caller can fix it.
+
+The credential source and the clock are injected, which is what makes the routing
+testable without a key pool or a real wait: 21 tests cover chain order, key
+rotation, cooldown expiry, pinning, cancellation and credential secrecy.
 
 ### Defects found while porting
 
@@ -156,16 +194,45 @@ to parse, which also broke rustfmt.
 any error that echoes it. `redact_key` replaces every occurrence, including the
 percent-encoded form, and every error path in the adapter runs through it.
 
+**4. `chain_exhausted` collapsed a 400 into a 502.** A malformed query is the
+caller's own fault and is fixable; reporting it as a generic upstream failure
+hid what they did wrong.
+
+**5. `SearchError::Display` was missing the new variant.** The match is
+exhaustive, so the crate did not compile. The patch that was meant to add the arm
+silently did not apply, because the match arms are piped and the pattern omitted
+the leading `|`.
+
+**6. The adapter drift check flagged `custom`.** It was right to: custom is not a
+catalog row at all. An operator creates a custom relay at runtime with its own
+base URL, and the Tavily-shaped adapter serves whatever that row carries.
+Requiring a catalog entry for it would have been wrong, so the check exempts it
+explicitly and states why.
+
+### Migration status is now verified, not asserted
+
+The generator marks a search engine migrated only when a real adapter implements
+its wire format. Two tests in `catalog.rs` verify the claim by instantiating
+every adapter and asking which platform it serves, in both directions:
+
+- no platform can be marked migrated without an adapter that serves it;
+- no adapter can exist for a platform the catalog does not know.
+
+That is what stops the inventory from claiming a gap that has been closed, or
+claiming support that was never written.
+
 ### What is still not done
 
-- Parallel, SerpSearch and TinyFish have no adapter.
-- Nothing routes between engines yet. The chain logic — custom endpoints first,
-  then catalog priority, then healthy keys, with per-engine cooldowns — is the
-  next increment and lives in the service layer, not here.
+- Nothing routes search through the HTTP layer yet: `POST /v1/search` and the
+  dashboard's Search page are still TypeScript. The Rust service is the
+  replacement, not a parallel implementation.
 - No live search has been made. Every adapter is unit-tested against recorded
-  shapes, which is not the same as a credential working.
+  response shapes, which is not the same as a credential working. This is why no
+  provider is marked `MigratedAndTested`.
+- The key pool, cooldown persistence and per-key monthly budgets live in
+  TypeScript. `CredentialSource` is the seam; the implementation is 008K.
 
-## Remaining work for 008E–G
+## Remaining work for 008F–G
 
 - 40 providers have no adapter at all. The highest-value gaps by instance count
   are `Search` (11), `Speech` (8) and `Media` (5).
