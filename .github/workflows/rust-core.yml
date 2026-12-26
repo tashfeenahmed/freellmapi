@@ -1,0 +1,94 @@
+name: Rust core
+
+# Validation path for the rust-core/ crate.
+#
+# The crate cannot be compiled in the agent sandbox (no rustup/cargo and no
+# egress to static.rust-lang.org), so this workflow is the authoritative,
+# reproducible check for formatting, compilation, tests and lints.
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'rust-core/**'
+      - '.github/workflows/rust-core.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rust-core/**'
+      - '.github/workflows/rust-core.yml'
+  workflow_dispatch:
+
+# Least privilege: this workflow only reads the repository and runs the Rust
+# toolchain. It never writes, so contents:read is sufficient.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: rust-core
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  fmt:
+    name: rustfmt --check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  check:
+    name: check, test and clippy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+          components: clippy
+
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        with:
+          workspaces: rust-core
+
+      # Compilation gate: lib, bin, unit tests, integration tests and examples.
+      - name: cargo check
+        run: cargo check --all-targets --all-features
+
+      - name: cargo test
+        run: cargo test --all-targets --all-features
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+  windows:
+    name: Windows check and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        with:
+          workspaces: rust-core
+
+      # rusqlite's bundled SQLite builds from source with MSVC here, so this
+      # leg proves the crate compiles on the Windows target BQP ships.
+      - name: cargo check
+        run: cargo check --all-targets
+
+      - name: cargo test
+        run: cargo test --all-targets
