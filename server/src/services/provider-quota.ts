@@ -122,9 +122,6 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';
-  // onomeo: one 30-calls/5-hour account allowance across every free model,
-  // so one pool (issue #1460).
-  if (platform === 'onomeo') return 'onomeo::five-hour-free';
   // IteraCompute: accounts that keep a monthly allowance share it across
   // models, so one pool (issue #1649).
   if (platform === 'iteracompute') return 'iteracompute::monthly-free';
@@ -206,7 +203,6 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'freetts' || platform === 'replicavox') return true;
   if (platform === 'freemodel') return true;
   if (platform === 'apinex') return true;
-  if (platform === 'onomeo') return true;
   if (platform === 'iteracompute') return true;
   if (platform === 'aclide') return true;
   if (platform === 'speka' || platform === 'roboflow') return true;
