@@ -14,6 +14,10 @@ export interface ClientContext {
   /** The caller's X-Request-Id, or a generated one. Also stamped on every log
    *  line that this request writes (#2601). */
   requestId?: string;
+  /** The client profile (#411) the request authenticated as, or null/unset for
+   *  the unified key. Set by resolveAuth() once the key is resolved, so every
+   *  logRequest() row of the request can name which client sent it. */
+  clientProfileId?: number | null;
 }
 
 // Request-scoped caller identity, readable from anywhere below the middleware
@@ -70,4 +74,13 @@ export function getClientContext(): ClientContext {
 export function setRequestRoutingStrategy(strategy: PresetStrategy | undefined): void {
   const store = storage.getStore();
   if (store) store.routingStrategy = strategy;
+}
+
+/** Record which client profile authenticated this request, for the request
+ *  log. A no-op outside a request scope (tests, background work). Stored even
+ *  when REQUEST_ANALYTICS_LOG_CLIENT=false: it is the operator's own key id,
+ *  not caller network data. */
+export function setRequestClientProfile(profileId: number | null): void {
+  const store = storage.getStore();
+  if (store) store.clientProfileId = profileId;
 }

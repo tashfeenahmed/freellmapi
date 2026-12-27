@@ -152,4 +152,32 @@ describe('GET /api/analytics/requests', () => {
     const row = getDb().prepare('SELECT client_ip, client_user_agent FROM requests ORDER BY id DESC LIMIT 1').get() as any;
     expect(row).toEqual({ client_ip: '192.168.0.99', client_user_agent: 'vitest-client/1.0' });
   });
+  it('names the client profile a call authenticated as, in the list and the detail', async () => {
+    const db = getDb();
+    const profileId = Number(db.prepare(`
+      INSERT INTO client_profiles (name, token_hash, encrypted_key, iv, auth_tag, system_prompt, enabled)
+      VALUES ('seat-a', 'hash-seat-a', 'x', 'x', 'x', NULL, 1)
+    `).run().lastInsertRowid);
+    const ts = recentUtcTimestamp(9).sql;
+    db.prepare(`
+      INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, error, created_at, client_ip, client_user_agent, client_profile_id)
+      VALUES ('test', 'test-model', 'success', 1, 1, 1, NULL, ?, '10.0.0.1', 'ua', ?)
+    `).run(ts, profileId);
+    insertCall(recentUtcTimestamp(8).sql, '10.0.0.2', 'ua');
+
+    const list = await request(app, '/api/analytics/requests?range=7d');
+    expect(list.status).toBe(200);
+    const [withProfile, unified] = list.body.rows;
+    expect(withProfile).toMatchObject({ clientProfileId: profileId, clientProfileName: 'seat-a' });
+    expect(unified).toMatchObject({ clientProfileId: null, clientProfileName: null });
+
+    const detail = await request(app, `/api/analytics/requests/${withProfile.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({ clientProfileId: profileId, clientProfileName: 'seat-a' });
+
+    // A deleted profile keeps the id on old rows; the name goes null.
+    db.prepare('DELETE FROM client_profiles WHERE id = ?').run(profileId);
+    const after = await request(app, `/api/analytics/requests/${withProfile.id}`);
+    expect(after.body).toMatchObject({ clientProfileId: profileId, clientProfileName: null });
+  });
 });

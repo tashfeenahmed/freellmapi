@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type { ChatMessage } from '@freellmapi/shared/types.js';
 import { getDb, getUnifiedApiKey } from '../db/index.js';
+import { setRequestClientProfile } from './client-context.js';
 
 // Per-client API keys with server-enforced system prompts (#411). A client
 // profile is a second kind of inference credential: it authenticates ONLY the
@@ -69,6 +70,9 @@ export function invalidApiKeyMessage(token: string | undefined): string {
 }
 
 export function resolveAuth(token: string | undefined): ResolvedAuth | null {
+  // Clear first, so a rejected key never inherits an earlier resolution's
+  // profile id; the last resolution in a request is the one its rows carry.
+  setRequestClientProfile(null);
   if (!token) return null;
   if (timingSafeStringEqual(token, getUnifiedApiKey())) {
     return { kind: 'unified', systemPrompt: null };
@@ -81,6 +85,7 @@ export function resolveAuth(token: string | undefined): ResolvedAuth | null {
   const prompt = row.system_prompt != null && row.system_prompt.trim().length > 0
     ? row.system_prompt
     : null;
+  setRequestClientProfile(row.id);
   return { kind: 'profile', profileId: row.id, name: row.name, systemPrompt: prompt };
 }
 
