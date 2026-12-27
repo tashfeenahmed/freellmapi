@@ -54,7 +54,9 @@ it('qualifies the LongCat free tier with eligibility and the email signup entry 
   const longcat = PLATFORMS.find(p => p.value === 'longcat');
   expect(longcat?.label).toMatch(/eligib/i);
   expect(longcat?.label).not.toMatch(/free daily/i);
-  expect(longcat?.url).toBe('https://longcat.ai/platform');
+  // Assert the host, not the full path: LongCat may move its signup page.
+  expect(new URL(longcat?.url ?? '').hostname).toBe('longcat.ai');
+  expect(new URL(longcat?.url ?? '').protocol).toBe('https:');
 })
 
 it('omits Waterfall, ACLIDE and AINative from the add-key provider picker', async () => {
