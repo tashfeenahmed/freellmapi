@@ -527,6 +527,7 @@ export const platformColors: Record<string, string> = {
   cheapllm:    '#c8102e',
   llmkiwi:     '#7cb518',
   tokenreply:  '#5b5bd6',
+  vaaya:       '#225c3c',
   modelscope:  '#624aff',
   aihorde:     '#dc2626',
   qianfan:     '#2932e1',
