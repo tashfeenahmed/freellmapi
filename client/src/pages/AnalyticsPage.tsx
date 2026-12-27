@@ -1214,6 +1214,24 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="lg:col-span-2">
+            <Panel icon={Layers} title={t('analytics.usageByModel')}>
+              {byModel.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">{t('common.noData')}</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={byModel} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="displayName" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="requests" name={t('analytics.requests')} fill="var(--primary)" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </Panel>
+          </div>
+
+          <div className="lg:col-span-2">
             <Panel icon={Layers} title={t('analytics.perModelBreakdown')}>
               {byModel.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">{t('common.noData')}</p>
