@@ -287,7 +287,17 @@ function pruneMap<T extends { expiresAtMs: number }>(map: Map<string, T>, now: n
 function safeReturnPath(raw: string | undefined): string {
   if (!raw) return '/';
   // Strictly allow local relative paths (never protocol-relative //evil.com).
+  // The one-time login code is appended to this path, so it must stay on this
+  // site as a BROWSER reads it: browsers take a backslash for "/" and drop
+  // tabs and line breaks, which turns "/\evil.com" into "//evil.com".
   if (!raw.startsWith('/') || raw.startsWith('//')) return '/';
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return '/';
+  try {
+    if (new URL(raw, 'http://return-path.invalid').origin !== 'http://return-path.invalid') return '/';
+  } catch {
+    return '/';
+  }
   return raw.split('#')[0] || '/';
 }
 

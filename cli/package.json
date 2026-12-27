@@ -1,6 +1,7 @@
 {
   "name": "freellmapi",
-  "version": "0.8.7",
+  "mcpName": "io.github.tashfeenahmed/freellmapi",
+  "version": "0.10.0",
   "description": "Set up coding agents to use a FreeLLMAPI gateway",
   "license": "MIT",
   "repository": {
@@ -44,6 +45,7 @@
     "dist/doctor.d.ts",
     "dist/keys.js",
     "dist/keys.d.ts",
+    "dist/mcp",
     "dist/models.js",
     "dist/models.d.ts",
     "dist/opencode-credential.js",
@@ -52,6 +54,8 @@
     "dist/tools.d.ts",
     "dist/types.js",
     "dist/types.d.ts",
+    "dist/undo-codex.js",
+    "dist/undo-codex.d.ts",
     "tools.json"
   ],
   "scripts": {

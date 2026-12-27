@@ -7,6 +7,10 @@ const ROOT_POST_PATHS = /^\/(?:chat\/completions|completions|embeddings|response
 // that carries an API credential and is not a browser page navigation.
 const ROOT_MODELS_PATH = /^\/models(?:\/[^?]*)?(?:\?|$)/;
 
+// The Google library calls `/v1/models/<id>:generateContent` since version 3;
+// the Gemini routes live under /v1beta, and no OpenAI call looks like this.
+const GEMINI_V1_POST_PATH = /^\/v1(?=\/models\/[^?]+:(?:generateContent|streamGenerateContent|countTokens)(?:\?|$))/;
+
 function hasApiCredential(req: Request): boolean {
   return Boolean(req.headers.authorization || req.headers['x-api-key']);
 }
@@ -24,7 +28,15 @@ function hasApiCredential(req: Request): boolean {
  * request gets the same body limits, rate limiting and auth as `/v1/...`.
  */
 export function addMissingV1Prefix(req: Request, _res: Response, next: NextFunction): void {
-  if (req.method === 'POST' && ROOT_POST_PATHS.test(req.url)) {
+  // A browser asks first, without the credential, whether the website may make
+  // the call; it must get the answer of the path the call will go to.
+  const preflightFor = req.method === 'OPTIONS' ? req.headers['access-control-request-method'] : undefined;
+  if ((req.method === 'POST' || preflightFor === 'POST') && GEMINI_V1_POST_PATH.test(req.url)) {
+    req.url = req.url.replace(GEMINI_V1_POST_PATH, '/v1beta');
+  } else if ((preflightFor === 'POST' && ROOT_POST_PATHS.test(req.url))
+      || (preflightFor === 'GET' && ROOT_MODELS_PATH.test(req.url))) {
+    req.url = `/v1${req.url}`;
+  } else if (req.method === 'POST' && ROOT_POST_PATHS.test(req.url)) {
     req.url = `/v1${req.url}`;
   } else if (
     (req.method === 'GET' || req.method === 'HEAD')

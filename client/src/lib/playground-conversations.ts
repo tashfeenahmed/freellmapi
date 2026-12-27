@@ -14,7 +14,7 @@ import { toImageRefs } from './playground-attachments'
 export interface FusionPanelEntry {
   platform: string
   model: string
-  status?: 'ok' | 'failed'
+  status?: 'ok' | 'failed' | 'aborted'
   content?: string
   error?: string
 }
@@ -128,14 +128,14 @@ export function autoTitle(messages: ChatMessage[]): string {
  * Drop the in-flight-only fields before a save. `streaming` marks a bubble the
  * reader is still filling in; storing it would restore a transcript frozen
  * mid-answer, and the same goes for the fusion trace's own streaming flag.
- * Images the server already stores go as their reference, not their bytes.
+ * Images chat `chatId` already has on the server go as their reference, not their bytes.
  */
-export function toStoredMessages(messages: ChatMessage[]): ChatMessage[] {
+export function toStoredMessages(messages: ChatMessage[], chatId: number | null = null): ChatMessage[] {
   return messages.map(message => {
     const stored: ChatMessage = { ...message }
     delete stored.streaming
     delete stored.pauseInfo
-    if (stored.images) stored.images = toImageRefs(stored.images)
+    if (stored.images) stored.images = toImageRefs(chatId, stored.images)
     if (stored.meta && stored.meta.fusionStreaming !== undefined) {
       stored.meta = { ...stored.meta }
       delete stored.meta.fusionStreaming
@@ -230,7 +230,10 @@ export function createConversation(patch: ConversationPatch): Promise<Conversati
   })
 }
 
-export function updateConversation(id: number, patch: ConversationPatch): Promise<Conversation> {
+export function updateConversation(
+  id: number,
+  patch: ConversationPatch,
+): Promise<Conversation & { missingImages?: string[] }> {
   return apiFetch<Conversation>(`/api/conversations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(patch),

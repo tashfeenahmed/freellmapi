@@ -91,6 +91,7 @@ abortInFlight: () => hedgeAbort.abort(newHedgeAbortError())
 ### Circuit Breaker Guardrail
 
 - `max_consecutive_upstream_fails` (setting `max_consecutive_upstream_fails`, default 0 = disabled).
+- Hop cap: `fallback_max_attempts` (setting `fallback_max_attempts` / env `FALLBACK_MAX_ATTEMPTS`, default 20, validated to [1, 100], #2494). The wall-clock budget above remains the real time bound.
 - Counts consecutive retryable upstream failures across the attempt loop.
 - Trips → `breakerFails` in `ExhaustionContext` → **503 service_unavailable** with "upstream_unhealthy" code.
 - "The enabled pool looks unhealthy right now, so the remaining candidates were skipped instead of burning quota on them."
@@ -178,7 +179,7 @@ if (isUpstreamClassificationOutput(text, route.platform)) {
 
 ```typescript
 interface FallbackHooks {
-  maxRetries?: number;              // default 20
+  maxRetries?: number;              // default getFallbackMaxAttempts() (20)
   timeBudgetMs?: number;            // default getFallbackTimeBudgetMs()
   breakerLimit?: number;            // default getMaxConsecutiveUpstreamFails()
   attemptLog?: AttemptRecord[];     // mutated, used for X-Fallback-Trail
@@ -202,11 +203,12 @@ interface FallbackHooks {
 | 402 payment required (also an empty wallet sent as 429/403) | **key, every model of the platform** (#1239) | 24h | no (#2271) | no |
 | 403 account suspended | **key, every model of the platform**; platform for this request | 24h | no (#2271) | no |
 | 403 model forbidden | **model** | 24h | light (1)\* | no |
+| streak of 402s or of bare 403s on one key (#2490, #2429) | **key, every model of the platform** | 24h | same as the single failure | no |
 | 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | **heavy (3)**\* | yes |
 | 429 transient (rpm/tpm) | key | 90s / ladder | heavy (3)\* | yes |
 | 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1)\* | no |
-| empty completion (reasoning) | key | exempt (until 3 in a row) | no | no |
-| context too large | model | — | no | yes (context window) |
+| empty completion (reasoning only) | **model** (#2519) | exempt when `finish_reason=length` (until 3 in a row) | no | no |
+| context too large (also a free-model input cap, #2520) | model | — | no | yes (context window) |
 | response_format ignored | model | — | no | no |
 | invalid tool arguments | key | — | no | no |
 
@@ -243,7 +245,7 @@ interface FallbackHooks {
 9. **Mixed/other** → 502 `provider_error` (`upstream_failed`) — never 500 (our bugs). The message carries a per-class tally (`provider_bad_request ×5, out_of_credits ×3`) and only says "not a problem with your request" when no hop was a provider-side request rejection.
 
 **Synchronous exhaustion (zero attempts):** `routingExhaustionBody(routeErr)` maps diagnostics to same taxonomy:
-- All config (no key, no provider) → 503 `no_providers_configured`
+- All config (no key, no provider) → 400 `no_providers_configured`, because agents resend a 503 many times before they show it; 503 while an enabled key is only failing its health check
 - All too_large (+ config) → 413 `context_length_exceeded`
 - Some time_bound, rest config/too_large → 429 with `retryAtMs`
 - Else → 429 `routing_exhausted`

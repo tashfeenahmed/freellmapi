@@ -21,24 +21,25 @@ import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
 import { invalidToolArgumentsError, invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
 import { rescueInlineToolCalls, startsWithDialectMarker, couldBecomeDialectMarker, containsDialectMarker, startsWithJsonToolCallShape, couldBecomeJsonToolCallShape, indexOfDialectMarker, partialDialectMarkerTail } from '../lib/tool-call-rescue.js';
 import { ToolCallAccumulator, type ToolCallAcc } from '../lib/tool-call-accumulator.js';
-import { sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
+import { midStreamErrorMessage, sanitizeProviderErrorMessage } from '../lib/error-redaction.js';
 import { convertDocumentBlock, documentRejectionMessage } from '../lib/anthropic-documents.js';
 import { isClientAbortError, newClientAbortError, newHedgeAbortError, isUpstreamClassificationOutput } from '../lib/error-classify.js';
 import { logRequest } from '../lib/request-log.js';
-import { extractApiToken, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages } from './proxy.js';
+import { extractApiToken, getRequestGroupId, getStickyModel, setStickyModel, providerSafeStop, sessionIdentityMessages } from './proxy.js';
 import { runFallbackLoop, newFallbackState, fallbackRoutingTokens, recordUpstreamSuccess, type ExhaustionBody, setFallbackHeaders, setExhaustionHeaders, type AttemptRecord, type FallbackState, REASONING_HOLD_MAX_MS } from '../lib/fallback-loop.js';
 import { routedViaValue, safeHeaderValue } from '../lib/header-value.js';
 import { isFusionModel, runFusion, fusionConfigSchema, FusionError, FUSION_MODEL_ID, type FusionConfig } from '../services/fusion.js';
 import type { CompletionOptions } from '../providers/base.js';
 import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive.js';
 import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
-import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries } from '../services/anthropic-map.js';
+import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries, unmappedClaudeNameError } from '../services/anthropic-map.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
 import type { ReasoningEffort } from '../lib/sampling-params.js';
 import { buildModelListing, readyNowFilter, wantsReadyOnlyListing } from '../services/model-listing.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { maybeServeAnthropicWebSearch, serverToolUseToText, webSearchResultToText } from '../lib/anthropic-web-search.js';
+import { emptyCompletionError, isReasoningOnlyEmptyCompletion } from '../lib/empty-turn.js';
 import { applyDecisionRouting, routingStrategyHeader } from '../services/routing-decision.js';
 
 // Anthropic-compatible Messages API (`POST /v1/messages`). This is a thin
@@ -63,7 +64,6 @@ function isAutoModel(modelId: string | undefined): boolean {
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
 }
 
-const MAX_RETRIES = 20;
 // Anthropic requires `max_tokens`; mirror the OpenAI route's routing-budget
 // default when a client somehow omits it.
 const DEFAULT_MAX_TOKENS = 1024;
@@ -757,6 +757,11 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   // Resolve the model through the operator's Claude-family map (opus/sonnet/
   // haiku/default → auto | a pinned catalog model). A concrete catalog id pins
   // directly. `pinned` drives the analytics requested-model label.
+  const refusedName = unmappedClaudeNameError(routedModel);
+  if (refusedName) {
+    sendError(res, 404, 'not_found_error', refusedName);
+    return;
+  }
   const resolved = resolveAnthropicModel(routedModel);
 
   // A non-Claude id that resolveAnthropicModel could not pin to an enabled
@@ -910,6 +915,9 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   let requestSettled = false;
   let contentCommitted = false;
   let sseHeadersFlushed = false;
+  // Request-scoped: a reasoning-only turn after a #1642 commit fails over on
+  // the same stream (#2519), and the next attempt must not send a second one.
+  const messageStart = { sent: false };
   const flushEarlySseHeaders = () => {
     if (sseHeadersFlushed || res.headersSent) {
       sseHeadersFlushed = true;
@@ -940,11 +948,10 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   if (routingPick && !res.headersSent) res.setHeader('X-FreeLLM-Routing-Strategy', routingStrategyHeader(routingPick));
 
   await runFallbackLoop({
-    maxRetries: MAX_RETRIES,
     state,
     attemptLog,
     requireVision: hasImage,
-    logIdentity: { surface: 'anthropic messages', requestedModel },
+    logIdentity: { surface: 'anthropic messages', requestId: getRequestGroupId(req), requestedModel },
     clientGone: () => clientGone,
     abortInFlight: () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
     streaming: stream === true,
@@ -967,6 +974,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
             start, attempt, attemptLog, clientGone: () => clientGone, estimatedInputTokens, tools, pinnedModelId,
             sessionId, sessionMessages, pinned: resolved.pinned, stickyScope, strategyKey, disarmHedge: dispatchCtx.disarmHedge, state, clientMaxTokens,
             onCommit: () => { contentCommitted = true; stopKeepalive(); },
+            messageStart,
           });
           return 'done';
         } catch (err: any) {
@@ -987,10 +995,11 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       // hidden reasoning) skips the cooldown/penalty.
       if (!respText && respToolCalls.length === 0
         && !clippedByProbeBudget(result.choices?.[0]?.finish_reason, clientMaxTokens)) {
-        throw Object.assign(
-          new Error(`empty completion from ${route.displayName}`),
-          result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-        );
+        // Reasoning-only skips the model for this request (#2519).
+        throw emptyCompletionError(route.displayName, {
+          reasoning: (respMsg as any)?.reasoning_content ?? (respMsg as any)?.reasoning,
+          finishReason: result.choices?.[0]?.finish_reason,
+        });
       }
       // #809: bare "safe"/"unsafe" classification output from a relay is an
       // upstream filter, not the requested model — fail over like an empty
@@ -1313,6 +1322,8 @@ interface StreamCtx {
   clientMaxTokens?: number;
   /** Stop the pre-content keep-alive interval the moment message_start commits. */
   onCommit?: () => void;
+  /** Request-scoped: message_start already went out on this response (#2519). */
+  messageStart?: { sent: boolean };
 }
 
 // Consume the provider's OpenAI-style stream and re-emit it as the Anthropic
@@ -1371,14 +1382,18 @@ async function streamCompletion(
     // Committed: the answer is on its way, so the retry budget must no longer
     // cancel this attempt (it could not fail over now anyway).
     ctx.disarmHedge();
-    writeSse(res, 'message_start', {
-      type: 'message_start',
-      message: {
-        id: newMessageId(), type: 'message', role: 'assistant', model: route.modelId,
-        content: [], stop_reason: null, stop_sequence: null,
-        usage: { input_tokens: ctx.estimatedInputTokens, output_tokens: 0 },
-      },
-    });
+    // An earlier reasoning-only attempt may have sent it already (#2519).
+    if (!ctx.messageStart?.sent) {
+      writeSse(res, 'message_start', {
+        type: 'message_start',
+        message: {
+          id: newMessageId(), type: 'message', role: 'assistant', model: route.modelId,
+          content: [], stop_reason: null, stop_sequence: null,
+          usage: { input_tokens: ctx.estimatedInputTokens, output_tokens: 0 },
+        },
+      });
+      if (ctx.messageStart) ctx.messageStart.sent = true;
+    }
     messageStarted = true;
   };
 
@@ -1590,11 +1605,10 @@ async function streamCompletion(
       // hidden reasoning before any visible text: fail over, but skip the
       // cooldown/penalty (not a provider-health signal). A probe-sized budget
       // is the exception: the clip is the answer (#2163).
+      // Reasoning-only skips the model for this request and may fail over
+      // even after a #1642 commit: the thinking was never sent (#2519).
       if (!clippedByProbeBudget(upstreamFinish, ctx.clientMaxTokens)) {
-        throw Object.assign(
-          new Error(`empty completion from ${route.displayName} (stream produced no content and no tool calls)`),
-          upstreamFinish === 'length' ? { skipBench: true } : {},
-        );
+        throw emptyCompletionError(route.displayName, { reasoning: reasoningBuf, finishReason: upstreamFinish, detail: 'stream produced no content and no tool calls' });
       }
     }
 
@@ -1662,11 +1676,13 @@ async function streamCompletion(
     if (isClientAbortError(err)) throw err;
     // messageStarted = real message_start went out. If only early keep-alive
     // headers + ping events went out, throw so the outer loop can still fail
-    // over to the next provider on the same open SSE stream (#2217).
-    if (messageStarted) {
+    // over to the next provider on the same open SSE stream (#2217). After a
+    // #1642 commit a reasoning-only turn sent message_start and pings only,
+    // never a content block, so it fails over on this stream too (#2519).
+    if (messageStarted && !isReasoningOnlyEmptyCompletion(err)) {
       // Real payload already reached the client — finish the SSE response
       // honestly instead of leaving Claude Code hanging, and stop the retry loop.
-      writeSse(res, 'error', { type: 'error', error: { type: 'api_error', message: `Provider error (${route.displayName}): stream interrupted` } });
+      writeSse(res, 'error', { type: 'error', error: { type: 'api_error', message: midStreamErrorMessage(route.displayName, err) } });
       try { res.end(); } catch { /* socket gone */ }
       logRequest(route.platform, route.modelId, route.keyId, 'error', ctx.estimatedInputTokens, outputChars, Date.now() - ctx.start, sanitizeProviderErrorMessage(err.message), null, ctx.pinnedModelId, null, 'http', failureAttributionFor(err));
       throw new StreamAlreadyStarted();

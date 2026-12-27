@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 import { ensureAllModelsInProfiles, ensureModelInProfiles } from '../../services/profile-models.js';
 import { resolveRoutingChain } from '../../services/router.js';
-import { retireCatalogModelUpstream, reinstateUpstreamRetiredCatalogModel } from '../../services/model-state.js';
+import { retireCatalogModelUpstream, reinstateUpstreamRetiredCatalogModel, acknowledgeUpstreamRetirements } from '../../services/model-state.js';
 
 // Named fallback chains you build by hand (#895). Two things have to hold for
 // a curated chain to survive: creating one must not dump the whole catalog
@@ -373,7 +373,9 @@ describe('named fallback chains', () => {
     expect(enabledIn(fromGlobal.id)).toBe(0);
     expect(enabledIn(fromChain.id)).toBe(0);
 
-    reinstateUpstreamRetiredCatalogModel(db, model.platform, model.model_id);
+    // A lift needs a catalog that agreed the model was gone first (catalog_ack).
+    acknowledgeUpstreamRetirements(db, new Set());
+    expect(reinstateUpstreamRetiredCatalogModel(db, model.platform, model.model_id)).toBe(true);
     expect(enabledIn(fromGlobal.id)).toBe(1);
     expect(enabledIn(fromChain.id)).toBe(1);
   });

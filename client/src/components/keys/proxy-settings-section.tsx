@@ -14,6 +14,7 @@ import type { ApiKey } from '../../../../shared/types'
 import type { ProxyMode } from '../../../../shared/types'
 import { proxyHost } from '@/lib/model-egress'
 import { providerLabel, type FallbackEntry } from '@/lib/routing'
+import { ReauthDialog, needsReauth, reauthHeaders } from './reauth-dialog'
 
 interface ProxySettings {
   /** The proxy in effect, which may come from the environment or the OS. */
@@ -31,6 +32,8 @@ interface ProxySettings {
 
 /** The value the URL field edits: the saved setting, never an inherited proxy.
  *  An older server sends only the effective URL, which is the best there is. */
+type ProxyBody = { proxyUrl?: string; proxyMode?: ProxyMode; fetchRelayToken?: string; enabled?: boolean; bypassPlatforms?: string[] }
+
 function storedUrl(settings: ProxySettings): string {
   return settings.storedProxyUrl ?? settings.proxyUrl
 }
@@ -87,10 +90,17 @@ export function ProxySettingsSection() {
     }
   }, [data?.proxyUrl, data?.storedProxyUrl, data?.proxyMode])
 
+  // A new proxy URL or mode needs the password again (the server answers 403):
+  // the change is held here while the password dialog is open.
+  const [reauthBody, setReauthBody] = useState<ProxyBody | null>(null)
+
   const saveProxy = useMutation({
     meta: { silenceToast: true },
-    mutationFn: (body: { proxyUrl?: string; proxyMode?: ProxyMode; fetchRelayToken?: string; enabled?: boolean; bypassPlatforms?: string[] }) =>
-      apiFetch<ProxySettings>('/api/settings/proxy', { method: 'PUT', body: JSON.stringify(body) }),
+    mutationFn: ({ body, password }: { body: ProxyBody; password?: string }) =>
+      apiFetch<ProxySettings>('/api/settings/proxy', { method: 'PUT', body: JSON.stringify(body), headers: reauthHeaders(password) }),
+    onError: (err, { body, password }) => {
+      if (needsReauth(err) && password === undefined) setReauthBody(body)
+    },
     onSuccess: (result: ProxySettings) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-url'] })
       setProxyUrl(storedUrl(result))
@@ -114,11 +124,11 @@ export function ProxySettingsSection() {
     // Send only what the person changed. Sending the field back unchanged
     // would turn an inherited HTTPS_PROXY, ALL_PROXY or OS proxy into the
     // saved dashboard setting, which then outranks the environment (#2384).
-    saveProxy.mutate({
+    saveProxy.mutate({ body: {
       ...(proxyUrl.trim() !== storedUrl(data) ? { proxyUrl } : {}),
       ...(proxyMode !== data.proxyMode ? { proxyMode } : {}),
       ...(fetchRelayTokenChanged ? { fetchRelayToken } : {}),
-    })
+    } })
   }
 
   // A proxy in use that the dashboard did not save: show it as a hint, not as
@@ -143,7 +153,7 @@ export function ProxySettingsSection() {
       if (routed) next.delete(platform.value)
       else next.add(platform.value)
     }
-    saveProxy.mutate({ bypassPlatforms: [...next] })
+    saveProxy.mutate({ body: { bypassPlatforms: [...next] } })
   }
 
   return (
@@ -161,8 +171,9 @@ export function ProxySettingsSection() {
         <div className="flex items-center gap-2">
           <Switch
             checked={enabled}
-            onCheckedChange={(checked) => saveProxy.mutate({ enabled: checked })}
+            onCheckedChange={(checked) => saveProxy.mutate({ body: { enabled: checked } })}
             disabled={saveProxy.isPending || !data}
+            aria-label={t('keys.outboundProxy')}
           />
           {active && enabled && (
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
@@ -258,8 +269,16 @@ export function ProxySettingsSection() {
         <p className="text-destructive text-xs mt-2">{(testProxy.error as Error).message}</p>
       )}
 
-      {saveProxy.isError && (
+      {saveProxy.isError && !needsReauth(saveProxy.error) && (
         <p className="text-destructive text-xs mt-2">{(saveProxy.error as Error).message}</p>
+      )}
+
+      {reauthBody && (
+        <ReauthDialog
+          title={t('auth.reauthProxyTitle')}
+          onConfirm={async password => { await saveProxy.mutateAsync({ body: reauthBody, password: password ?? '' }) }}
+          onOpenChange={open => { if (!open) setReauthBody(null) }}
+        />
       )}
 
       {/* #825: visible per-platform route-via-proxy switches, one per platform
@@ -304,7 +323,7 @@ export function ProxySettingsSection() {
                       const next = checked
                         ? (data?.bypassPlatforms ?? []).filter(x => x !== p.value)
                         : [...(data?.bypassPlatforms ?? []), p.value]
-                      saveProxy.mutate({ bypassPlatforms: next })
+                      saveProxy.mutate({ body: { bypassPlatforms: next } })
                     }}
                   />
                   <span className="min-w-0 truncate">{p.label}</span>

@@ -40,7 +40,7 @@ O script cria o diretório `~/freellmapi`, gera uma chave de criptografia e inic
 
 ### Desenvolvimento local no Windows
 
-Requisitos: Node.js >= 20.18 e < 25, e npm >= 10.
+Requisitos: Node.js >= 20.18 e npm >= 10.
 
 ```powershell
 git clone https://github.com/tashfeenahmed/freellmapi.git

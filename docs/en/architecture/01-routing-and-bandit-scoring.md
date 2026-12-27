@@ -201,7 +201,7 @@ Returns `null` (fall back to round-robin) when the model has fewer than 2 keys o
 
 The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, legacy `/completions`):
 
-- **Max 20 attempts** per request (`FALLBACK_MAX_RETRIES`, fixed).
+- **Max attempts** per request: default 20 (`FALLBACK_MAX_RETRIES`), operator-tunable via the `fallback_max_attempts` setting / `FALLBACK_MAX_ATTEMPTS` env var, validated to [1, 100] (#2494).
 - **Wall-clock retry budget** (default 45s, setting `fallback_time_budget_ms`). Stops starting new attempts after budget; first retry always allowed.
 - **Hedging** (1d2226a): when budget expires mid-attempt, `abortInFlight()` cancels the upstream fetch instead of waiting for a stall.
 - **Circuit breaker**: `max_consecutive_upstream_fails` (default 0 = off) stops the loop with 503 when the pool looks unhealthy.
@@ -215,17 +215,19 @@ The shared loop (`lib/fallback-loop.ts`) drives every surface (`/v1/chat/complet
 | 401 invalid key (also a 403 that says the API key is invalid) | key only | 5 min (health cycle) | no | no |
 | 402 payment required (also an empty wallet sent as 429/403) | key only | 24h | no (#2271) | no |
 | 403 account suspended | key on every model of the platform; platform for this request | 24h | no (#2271) | no |
-| 403 model forbidden | model | 24h | light (1)\* | no |
+| 403 model forbidden | model | 24h (see the key streak rule below) | light (1)\* | no |
 | 429 daily exhausted | model+key | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, never shorter) | heavy (3)\* | yes |
 | 429 transient (rpm/tpm) | key only | 90s / escalation ladder | heavy (3)\* | yes |
 | 5xx / timeout / transport | **platform** (#788) | 90s / ladder | light (1)\* | no |
-| empty completion (reasoning) | key only | **exempt** (until 3 in a row) | no | no |
-| context too large | model | — | no | yes (context window) |
+| empty completion (reasoning only) | model (#2519) | **exempt** when `finish_reason=length` (until 3 in a row) | no | no |
+| context too large (also a free-model input cap, #2520) | model | — | no | yes (context window) |
 | response_format ignored | model | — | no | no |
 
 \* Only when no other usable key of the model remains. With provider-moment attribution on (`routing_provider_moment_attribution`), 429 / 5xx / timeout / transport failures get no model penalty.
 
 - **Model-level failure benching** (#806): 3 retryable failures across keys within 15 min → bench model on **all its keys** for 10 min (heuristic, probe-eligible). Key- and account-scoped failures (401, 402, account suspended) and APINex check-in do not count (#2271).
+- **Key-level streak benching** (#2490, #2429): 5 failures on at least 3 models of one key, spread over at least 10 min and within 1 h → bench the key on **every model of the platform** for 24 h. 402s and bare 403s (the provider gives no reason) are counted in separate streaks. Any success on the key resets both.
+- **Size rejections** (#2520): an attempt refused because the request is too large is logged as `failure_attribution = 'request_size'` and does not count against the reliability of the model or the key.
 - **Empty-completion streak limit** (#751): 3 consecutive reasoning-truncated completions on same model+key lifts the exemption.
 
 ---

@@ -68,10 +68,6 @@ export function getAttachment(db: Db, sha: string): { mime: string; data: Buffer
   return row ? { mime: row.mime, data: Buffer.from(row.data) } : undefined;
 }
 
-function attachmentExists(db: Db, sha: string): boolean {
-  return db.prepare('SELECT 1 FROM playground_attachments WHERE sha256 = ?').get(sha) !== undefined;
-}
-
 export class AttachmentError extends Error {
   constructor(message: string, readonly status: 400 | 413 = 400) {
     super(message);
@@ -85,20 +81,16 @@ interface MessageWithImages {
 /**
  * Move every inline image out of a validated transcript into
  * playground_attachments and return the transcript with references in their
- * place. References the client sends back are kept, after checking they point
- * at a stored image. Throws AttachmentError on anything else: an unknown
- * reference, a malformed or non-image data URI, or an image over the cap.
+ * place. References the client sends back are kept, even when the image is gone:
+ * one missing picture must not cost the user the chat. Throws AttachmentError on
+ * a malformed or non-image data URI, or an image over the cap.
  * Call inside the same transaction as the row write.
  */
 export function externaliseImages<T extends MessageWithImages>(db: Db, messages: T[], now = Date.now()): T[] {
   return messages.map(message => {
     if (!message.images || message.images.length === 0) return message;
     const images = message.images.map(image => {
-      const sha = refSha(image);
-      if (sha !== null) {
-        if (!attachmentExists(db, sha)) throw new AttachmentError('Unknown image attachment');
-        return image;
-      }
+      if (refSha(image) !== null) return image;
       const parsed = parseDataUri(image);
       if (!parsed || !(ATTACHMENT_MIME_TYPES as readonly string[]).includes(parsed.mime)) {
         throw new AttachmentError('Images must be PNG, JPEG, WebP or GIF data URIs, or stored attachment references');
@@ -129,4 +121,41 @@ export function deleteOrphanAttachments(db: Db): number {
      )
   `).run();
   return info.changes;
+}
+
+/** The references in these images that the server no longer has an image for. */
+export function missingImages(db: Db, images: unknown[]): string[] {
+  const stored = db.prepare('SELECT 1 FROM playground_attachments WHERE sha256 = ?');
+  return [...new Set(images)].filter((image): image is string => {
+    const sha = typeof image === 'string' ? refSha(image) : null;
+    return sha !== null && !stored.get(sha);
+  });
+}
+
+/** Stored images put into one model request: about 20 MB as base64, the most a provider accepts. */
+export const MAX_EXPANDED_IMAGE_BYTES = 15 * 1024 * 1024;
+
+/**
+ * The Playground sends "attachment:<sha256>" for an image this server already
+ * stores, so a long chat does not upload every screenshot again with each
+ * message. Put the images back, newest first; one that is gone or no longer
+ * fits becomes a short note, so the model knows it was there. Edits in place.
+ */
+export function expandStoredImages(db: Db, messages: { content?: unknown }[]): void {
+  let left = MAX_EXPANDED_IMAGE_BYTES;
+  for (const message of [...messages].reverse()) {
+    if (!Array.isArray(message.content)) continue;
+    message.content = message.content.map((block: { type?: string; image_url?: { url?: unknown } }) => {
+      const url = block?.type === 'image_url' ? block.image_url?.url : undefined;
+      const sha = typeof url === 'string' ? refSha(url) : null;
+      if (sha === null) return block;
+      const image = getAttachment(db, sha);
+      if (!image || image.data.length > left) {
+        left = image ? 0 : left;
+        return { type: 'text', text: '[An earlier image is not included.]' };
+      }
+      left -= image.data.length;
+      return { ...block, image_url: { ...block.image_url, url: `data:${image.mime};base64,${image.data.toString('base64')}` } };
+    });
+  }
 }

@@ -8,9 +8,12 @@ export function isTerminalAgent(id: string): id is TerminalAgent {
 
 export interface SetupFile { path: string; changed?: boolean; backupPath?: string }
 export type SetupError = 'gateway' | 'catalog' | 'permission' | 'config' | 'missing' | 'terminal';
-export type SetupResult = { ok: true; files: SetupFile[] } | { ok: false; error: SetupError };
+/** `connected`: the agent's own settings name FreeLLMAPI right now, so undo has something to do. */
+export type SetupResult = { ok: true; files: SetupFile[]; connected?: boolean } | { ok: false; error: SetupError };
 export interface AgentSetupBridge {
   details(id: string): Promise<SetupResult>;
   connect(id: string): Promise<SetupResult>;
   launch(id: string): Promise<SetupResult>;
+  /** Codex only: take FreeLLMAPI back out of its settings. */
+  undo(id: string): Promise<SetupResult>;
 }

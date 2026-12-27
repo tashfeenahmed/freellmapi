@@ -4,10 +4,9 @@
 //
 //   * render: fetch a reference's bytes (the dashboard session is a Bearer
 //     header, so a bare <img src> cannot load them) and hand back an object URL;
-//   * send to a model: turn references back into data URIs, so /v1 requests
-//     look exactly as they always did;
-//   * save: send the reference, not the data URI, for an image the server
-//     already has, so each PUT stays small however many screenshots the chat holds.
+//   * save, and send to a model: use the reference, not the data URI, for an
+//     image this chat already has on the server, so each request stays small
+//     however many screenshots the chat holds.
 
 // Relative, not the `@/` alias: the unit tests run under the standalone
 // vitest config, which does not carry the app's path aliases.
@@ -30,8 +29,10 @@ export function attachmentPath(sha: string): string {
 const blobs = new Map<string, Promise<Blob>>()
 const dataUrls = new Map<string, Promise<string>>()
 const objectUrls = new Map<string, Promise<string>>()
-// data URI -> its stored reference, learned from save responses.
-const refsByDataUrl = new Map<string, string>()
+// Per conversation: data URI -> its stored reference, learned from save
+// responses. Not shared between chats: the server deletes an image with the
+// last chat that uses it.
+const refsByChat = new Map<number, Map<string, string>>()
 
 function cached<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key)
@@ -70,15 +71,16 @@ export function attachmentObjectUrl(sha: string): Promise<string> {
   return cached(objectUrls, sha, async () => URL.createObjectURL(await fetchAttachment(sha)))
 }
 
-/** The data URI a model request needs for one image: references are fetched, data URIs pass through. */
-export function resolveImageForRequest(src: string): Promise<string> {
+/** One image as a data URI: references are fetched, data URIs pass through. */
+export function resolveImage(src: string): Promise<string> {
   const sha = attachmentSha(src)
   if (sha === null) return Promise.resolve(src)
   return cached(dataUrls, sha, async () => blobToDataUrl(await fetchAttachment(sha)))
 }
 
-export function resolveImagesForRequest(images: string[] = []): Promise<string[]> {
-  return Promise.all(images.map(resolveImageForRequest))
+/** Images for a chat that must be stored again: one that is gone keeps its reference. */
+export function resolveImages(images: string[] = []): Promise<string[]> {
+  return Promise.all(images.map(src => resolveImage(src).catch(() => src)))
 }
 
 interface WithImages {
@@ -87,11 +89,12 @@ interface WithImages {
 
 /**
  * Learn which stored reference each freshly sent data URI became, from a save
- * response laid out like the transcript that was sent. Later saves then send
- * the reference, and a later model request reuses the data URI already in
- * memory instead of fetching it back.
+ * response laid out like the transcript that was sent. Later saves and model
+ * requests of that chat then send the reference.
  */
-export function rememberStoredImages(sent: WithImages[], saved: WithImages[]): void {
+export function rememberStoredImages(chatId: number, sent: WithImages[], saved: WithImages[]): void {
+  const refs = refsByChat.get(chatId) ?? new Map<string, string>()
+  refsByChat.set(chatId, refs)
   sent.forEach((message, i) => {
     const savedImages = saved[i]?.images
     if (!message.images || !savedImages) return
@@ -99,15 +102,30 @@ export function rememberStoredImages(sent: WithImages[], saved: WithImages[]): v
       const ref = savedImages[j]
       const sha = ref ? attachmentSha(ref) : null
       if (sha === null || attachmentSha(src) !== null) return
-      refsByDataUrl.set(src, ref)
+      refs.set(src, ref)
       if (!dataUrls.has(sha)) dataUrls.set(sha, Promise.resolve(src))
     })
   })
 }
 
-/** Swap each data URI the server already stores for its reference. */
-export function toImageRefs(images: string[]): string[] {
-  return images.map(src => refsByDataUrl.get(src) ?? src)
+/** Swap each data URI this chat already has on the server for its reference. */
+export function toImageRefs(chatId: number | null, images: string[] = []): string[] {
+  const refs = chatId === null ? undefined : refsByChat.get(chatId)
+  return images.map(src => refs?.get(src) ?? src)
+}
+
+/**
+ * Images of a chat after the server said that it lost some of them: each lost
+ * one comes back as a data URI if this page still has it, so it is stored again.
+ */
+export function restoreImages(chatId: number | null, images: string[], missing: string[]): Promise<string[]> {
+  const refs = chatId === null ? undefined : refsByChat.get(chatId)
+  refs?.forEach((ref, src) => {
+    if (missing.includes(ref)) refs.delete(src)
+  })
+  return Promise.all(images.map(src => (
+    missing.includes(src) ? resolveImage(src).catch(() => src) : src
+  )))
 }
 
 /** Test hook: forget everything cached. */
@@ -115,5 +133,5 @@ export function resetAttachmentCaches(): void {
   blobs.clear()
   dataUrls.clear()
   objectUrls.clear()
-  refsByDataUrl.clear()
+  refsByChat.clear()
 }

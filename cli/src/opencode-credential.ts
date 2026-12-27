@@ -33,16 +33,21 @@ export type CredentialSync =
   | { status: 'unchanged' | 'no-database' | 'no-table' | 'no-row'; dbPath: string }
   | { status: 'unavailable' | 'failed'; dbPath: string; error?: string };
 
-const PROVIDER_ID = 'freellmapi';
 
 export function opencodeDbPath(homeDir: string): string {
   const dataHome = process.env.XDG_DATA_HOME?.trim() || path.join(homeDir, '.local', 'share');
   return path.join(dataHome, 'opencode', 'opencode.db');
 }
 
-/** Point OpenCode's stored freellmapi credential at `key`. `open` is null
- *  when the host has no SQLite driver. */
-export function syncOpencodeCredential(dbPath: string, key: string, open: OpenSqlite | null): CredentialSync {
+/** Point OpenCode's stored credential for `providerId` (freellmapi, or a
+ *  named profile's freellmapi-<name>) at `key`. `open` is null when the host
+ *  has no SQLite driver. */
+export function syncOpencodeCredential(
+  dbPath: string,
+  key: string,
+  open: OpenSqlite | null,
+  providerId = 'freellmapi',
+): CredentialSync {
   if (!existsSync(dbPath)) return { status: 'no-database', dbPath };
   if (!open) return { status: 'unavailable', dbPath };
   let db: SqliteLike | undefined;
@@ -52,7 +57,7 @@ export function syncOpencodeCredential(dbPath: string, key: string, open: OpenSq
     db.exec('PRAGMA busy_timeout = 3000');
     const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'credential'").all();
     if (table.length === 0) return { status: 'no-table', dbPath };
-    const rows = db.prepare('SELECT id, value FROM credential WHERE integration_id = ?').all(PROVIDER_ID) as Array<{ id: string; value: string }>;
+    const rows = db.prepare('SELECT id, value FROM credential WHERE integration_id = ?').all(providerId) as Array<{ id: string; value: string }>;
     if (rows.length === 0) return { status: 'no-row', dbPath };
     const update = db.prepare('UPDATE credential SET value = ?, time_updated = ? WHERE id = ?');
     let changed = 0;

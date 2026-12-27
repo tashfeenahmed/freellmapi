@@ -32,6 +32,10 @@ import { cloudflareAccountId, benchCloudflareAccountId } from './cloudflare-dail
 
 export const DEFAULT_CLOUDFLARE_DAILY_NEURON_CAP = 9_000;
 
+/** Steps sent with every FLUX.2 dev call (Cloudflare's own example). It is
+ *  billed per step, so the meter must know the count. */
+export const FLUX_2_DEV_STEPS = 25;
+
 /** Workers AI bills $0.011 per 1,000 neurons, so one USD buys this many. */
 const NEURONS_PER_USD = 1000 / 0.011;
 
@@ -44,6 +48,10 @@ export interface CloudflarePrice {
   perRequest?: number;
   perStep?: number;
   perTile?: number;
+  /** Per source image; the FLUX.2 adapter sends at most four, 512x512 each. */
+  perInputImage?: number;
+  /** Output megapixels (four 512x512 tiles), rounded up. */
+  perMegapixel?: number;
   perAudioMinute?: number;
   per1kChars?: number;
 }
@@ -56,6 +64,14 @@ export const CLOUDFLARE_PRICES: Record<string, CloudflarePrice> = {
   '@cf/baai/bge-m3': { inputPerM: 0.0118 },
   '@cf/baai/bge-reranker-base': { inputPerM: 0.00311 },
   '@cf/baai/bge-small-en-v1.5': { inputPerM: 0.0202 },
+  // FLUX prices are from the Workers AI pricing page (2026-12-14). Per-step
+  // prices are multiplied out here by the step count each call runs with.
+  '@cf/black-forest-labs/flux-1-schnell': { perTile: 0.0000528, perRequest: 4 * 0.0001056 }, // sends no steps; default 4
+  // FLUX.2 dev's default step count is undocumented, so the adapter sends this one.
+  '@cf/black-forest-labs/flux-2-dev': { perTile: FLUX_2_DEV_STEPS * 0.00041, perInputImage: FLUX_2_DEV_STEPS * 0.00021 },
+  '@cf/black-forest-labs/flux-2-klein-4b': { perTile: 0.000287, perInputImage: 0.000059 },
+  // $0.015 for the first megapixel, $0.002 for each one after it.
+  '@cf/black-forest-labs/flux-2-klein-9b': { perRequest: 0.013, perMegapixel: 0.002, perInputImage: 0.002 },
   '@cf/bytedance/stable-diffusion-xl-lightning': { perStep: 0 },
   '@cf/cloudflare/clairic': { inputPerM: 0.1 },
   '@cf/cloudflare/clef': { inputPerM: 0.24 },
@@ -123,6 +139,7 @@ export interface NeuronUsage {
   outputTokens?: number;
   steps?: number;
   tiles?: number;
+  inputImages?: number;
   audioMinutes?: number;
   characters?: number;
 }
@@ -141,6 +158,8 @@ export function neuronsFor(modelId: string, usage: NeuronUsage): number {
   usd += price.perRequest ?? 0;
   if (price.perStep !== undefined) usd += (usage.steps ?? DEFAULT_IMAGE_STEPS) * price.perStep;
   if (price.perTile !== undefined) usd += (usage.tiles ?? DEFAULT_IMAGE_TILES) * price.perTile;
+  if (price.perMegapixel !== undefined) usd += Math.ceil((usage.tiles ?? DEFAULT_IMAGE_TILES) / 4) * price.perMegapixel;
+  usd += n(usage.inputImages) * (price.perInputImage ?? 0);
   if (price.perAudioMinute !== undefined) usd += (usage.audioMinutes ?? DEFAULT_AUDIO_MINUTES) * price.perAudioMinute;
   if (price.per1kChars !== undefined) usd += (n(usage.characters) / 1000) * price.per1kChars;
   return usd * NEURONS_PER_USD;
@@ -370,7 +389,9 @@ export function startCloudflareCall(
     // this model. Without the second test an account a few neurons short of
     // the cap was never benched: every call was refused one by one, each a
     // wasted failover hop, until midnight.
-    const smallestNeurons = neuronsFor(modelId, smallest);
+    // Capped: one dear image (FLUX.2 dev, ~3,700) not fitting must not bench
+    // the account while cheaper models still have room.
+    const smallestNeurons = Math.min(neuronsFor(modelId, smallest), UNKNOWN_CALL_NEURONS);
     const committed = Math.max(
       localNeuronsToday(account, now) - (inFlight.get(`${day}|${account}`) ?? 0),
       remoteNeuronsToday(account, now) ?? 0,

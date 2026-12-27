@@ -25,6 +25,8 @@ PROXY_URL → dashboard setting (proxy_url) → ALL_PROXY → HTTPS_PROXY → HT
 
 `PROXY_URL` 始终最高；仪表盘设置胜过通用的环境变量；最后的回退是系统自动检测（提交 `86368ac`，关闭 #353/#1069）——读取操作系统范围的代理，这样应用无需重复一份系统配置即可工作。它不会按请求执行：只在启动时和 `PUT /api/settings/proxy` 时求值一次，`restoreProxySettings()` 时再求值一次。尽力而为且从不抛错——失败时直接落到直连。
 
+在仪表盘中把提供方密钥指向新位置的更改（`PUT /api/settings/proxy` 中新的代理 URL 或新的代理模式，或 `PATCH /api/keys/:id` 中新的单个密钥 `proxyUrl`），需要在 `x-reauth-password` 请求头中再次提供仪表盘密码，与密钥导出和显示相同（`server/src/lib/reauth.ts`）。再次保存相同的值、清空 URL、开关和绕过列表不需要密码。仪表盘中的代理、Relay 和探测 URL 也遵循 `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` 的地址规则（`server/src/lib/url-guard.ts` 中的 `assessProxyUrl`）；通过环境变量设置的代理不受检查。
+
 标准变量的全小写拼写同样会被读取（`all_proxy`、`https_proxy`、`http_proxy`），经由 `readEnv()`（`server/src/lib/proxy.ts:130-132`）。
 
 | 变量 | 在链中的角色 |

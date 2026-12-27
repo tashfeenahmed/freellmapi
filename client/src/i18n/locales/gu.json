@@ -70,9 +70,11 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "સર્વર સુધી પહોંચી શકાતું નથી. આ પેજ પરનું તમારું કામ સચવાય છે."
+    "serverUnreachableNotice": "સર્વર સુધી પહોંચી શકાતું નથી. આ પેજ પરનું તમારું કામ સચવાય છે.",
+    "reauthProxyTitle": "પ્રોક્સી બદલવા માટે તમારો પાસવર્ડ દાખલ કરો"
   },
   "common": {
+    "add": "ઉમેરો",
     "save": "સાચવો",
     "saving": "સાચવી રહ્યું છે...",
     "cancel": "રદ કરો",
@@ -102,6 +104,7 @@
     "success": "સફળતા",
     "failures": "નિષ્ફળતાઓ",
     "dismiss": "કાઢી નાખો",
+    "undo": "Undo",
     "status": "સ્થિતિ"
   },
   "settings": {
@@ -188,6 +191,10 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "હમણાં ચાલી શકે તેવા મોડેલ જ બતાવો",
     "readyOnlyModelsHelp": "મોડેલની યાદી લોડ કરતી એપ્સ, જેમ કે Open WebUI, ફક્ત એવા મોડેલ જુએ છે જે અત્યારે વિનંતી લઈ શકે છે. મોડેલ તૈયાર થતાં જ ફરી દેખાય છે. એપ હજુ પણ સંપૂર્ણ યાદી માંગી શકે છે.",
+    "providerModels": "દરેક પ્રદાતાના મોડેલ અલગથી બતાવો",
+    "providerModelsHelp": "મોડેલ સૂચિ લોડ કરતી એપ્સ, જેમ કે Open WebUI, groq:llama-3.3-70b જેવા નામ પણ જુએ છે. ફક્ત તે પ્રદાતાનો ઉપયોગ કરવા આવું નામ પસંદ કરો. સામાન્ય નામ સૂચિમાં રહે છે.",
+    "keepPartialAnswers": "અધૂરા જવાબ રાખો",
+    "keepPartialAnswersHelp": "સ્ટ્રીમ થતા ચેટ જવાબ દરમિયાન પ્રદાતા નિષ્ફળ જાય, તો જવાબ ભૂલને બદલે અત્યાર સુધીના લખાણ સાથે પૂરો થાય છે. ફક્ત /v1/chat/completions માટે.",
     "updateNowSlow": "સામાન્ય કરતાં વધુ સમય લાગી રહ્યો છે. પૂરું થતાં પેજ ફરી લોડ થશે."
   },
   "models": {
@@ -308,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "નેટવર્ક રૂટ",
     "egressInherit": "ડિફોલ્ટ",
     "egressDirect": "સીધું જોડાણ",
@@ -343,6 +355,11 @@
     "cooldownCeiling10m": "10 મિનિટ",
     "cooldownCeiling1h": "1 કલાક",
     "cooldownCeiling6h": "6 કલાક",
+    "maxConcurrencyPerKey": "કી દીઠ એકસાથે મહત્તમ વિનંતીઓ",
+    "maxConcurrencyPerKeyHint": "એક કી એકસાથે કેટલી વિનંતીઓ ચલાવી શકે. કી વ્યસ્ત હોય તો બીજું ખાલી મોડેલ જવાબ આપે છે. કોઈ ખાલી ન હોય તો વિનંતી 30 સેકન્ડ સુધી રાહ જુએ છે.",
+    "maxConcurrencyPerKeyDefault": "ડિફોલ્ટ",
+    "maxConcurrencyPerKeyUnlimited": "અમર્યાદિત",
+    "maxConcurrencyPerKeyAdd": "એક પ્રદાતાને મર્યાદિત કરો",
     "moreOptions": "વધુ વિકલ્પો",
     "peakActive": "(વ્યસ્ત સમય)",
     "peakActiveHint": "વ્યસ્ત-સમય સમાયોજન અત્યારે સક્રિય છે, તેથી આ પ્રીસેટના પોતાના વજન નથી: ઝડપના વજનનો 60% વિશ્વસનીયતા પર ખસેડાયો છે.",
@@ -465,6 +482,8 @@
     "anthropicSave": "મેપિંગ સાચવો",
     "anthropicSaved": "સાચવેલ",
     "anthropicNote": "Anthropic ક્લાયન્ટ્સ તેમના બિલ્ટ-ઇન Claude મોડેલ નામો રાખે છે; ઉપરોક્ત મેપિંગ નક્કી કરે છે કે દરેક તમારા પૂલમાં કેવી રીતે જાય છે.",
+    "anthropicRefuse": "મૉડલ વિનાના Claude નામ નકારો",
+    "anthropicRefuseHint": "ઉપરનું કોઈ કુટુંબ ઑટો પર હોય ત્યારે બીજા મૉડલના જવાબને બદલે ભૂલ પરત કરો.",
     "familyDefault": "ડિફૉલ્ટ",
     "familyOpus": "ઓપસ",
     "familySonnet": "સૉનેટ",
@@ -653,6 +672,10 @@
     "ollamaKeyRequired": "API કી જરૂરી છે",
     "claudeAliases": "Claude Code શોધ ઉપનામો",
     "claudeAliasesHint": "ગેટવેનું મોડેલ પસંદગીકાર કેટલોગની યાદી બતાવી શકે તે માટે claude/<model> ઉપનામો ખુલ્લા કરો.",
+    "allowedWebsitesTitle": "મંજૂર વેબસાઇટ્સ",
+    "allowedWebsitesDesc": "આ વેબસાઇટ્સ બ્રાઉઝરથી આ સર્વરને કૉલ કરી શકે છે. તેમને હજી પણ તમારી API કી જોઈએ.",
+    "requestLimitTitle": "વિનંતી મર્યાદા",
+    "requestLimitDesc": "એક IP સરનામાંથી પ્રતિ મિનિટ વિનંતીઓ. 0 એટલે કોઈ મર્યાદા નહીં.",
     "mcpServer": "MCP સર્વર",
     "mcpServerHint": "એજન્ટ ક્લાયન્ટ માટે /mcp એન્ડપોઇન્ટ ખુલ્લું કરે છે. નવા ઇન્સ્ટોલમાં તે બંધ રહે છે.",
     "urlTokensTitle": "રદ કરી શકાય તેવા URL ટોકન્સ",
@@ -768,6 +791,8 @@
     "testThrottled": "કૃપા કરીને આ મોડેલનું ફરીથી પરીક્ષણ કરતા પહેલા {seconds} સેકન્ડ રાહ જુઓ.",
     "noModelsForProvider": "આ પ્રદાતા માટે કોઈ મોડેલો રૂપરેખાંકિત નથી.",
     "testModels": "મોડેલ્સનું પરીક્ષણ કરો",
+    "dailyRequestCapLabel": "દૈનિક વિનંતી મર્યાદા",
+    "dailyTokenCapLabel": "દૈનિક ટોકન મર્યાદા",
     "monthlyRequestCapLabel": "માસિક વિનંતી મર્યાદા",
     "monthlyTokenCapLabel": "માસિક ટોકન મર્યાદા",
     "capUnlimitedPlaceholder": "અમર્યાદિત",
@@ -1171,8 +1196,10 @@
     "activating": "સક્રિય કરી રહ્યું છે...",
     "keyHint": "તમારી કી તમારા ખરીદીના ઈમેલમાં અને પોસ્ટ-ચેકઆઉટ પેજ પર છે. તે ગુમાવ્યું?",
     "recoverKey": "વેબસાઇટ પર તેને પુનઃપ્રાપ્ત કરો",
-    "upsellTitle": "દર વર્ષે $19 માં લાઇવ થાઓ",
+    "upsellTitle": "FreeLLMAPI Premium: વર્ષે $19",
     "upsellDescription": "નવા મફત મૉડલ 30 દિવસ પછીના બદલે, તેઓ અસ્તિત્વમાં છે. એક કી, દરેક ઉપકરણ. કોઈપણ સમયે રદ કરો; રાઉટર કાયમ માટે મફત રહે છે.",
+    "aheadLabel": "લાઇવ ફીડમાં નવા મોડેલ જે હજી મફત કેટલોગમાં નથી",
+    "ownKeys": "વિનંતીઓ હજી પણ તમારી પોતાની પ્રદાતા કી અને પ્રદાતાઓની મફત મર્યાદાઓ વાપરે છે.",
     "goPremium": "પ્રીમિયમ પર જાઓ",
     "bundled": "બંડલ",
     "planGeneric": "પ્રીમિયમ"
@@ -1237,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "કંઈક ખોટું થયું",
@@ -1314,7 +1342,9 @@
       "intro": "જનરેટ કરેલી, બેકઅપ-સુરક્ષિત ગોઠવણી સાથે કોડિંગ ટૂલ્સને એક ફ્રી-મોડેલ ગેટવે સાથે જોડો.",
       "all": "એજન્ટ્સ",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ડેસ્કટૉપ ઍપ પણ આ જ સેટિંગ્સ વાપરે છે, તેથી તે પણ FreeLLMAPI પર જશે. તમે આને અહીં ગમે ત્યારે પૂર્વવત્ કરી શકો છો.",
+      "undone": "તમારી અગાઉની સેટિંગ્સ પાછી આવી ગઈ છે. {name} અને ChatGPT ડેસ્કટૉપ ઍપ ખુલ્લી હોય તો ફરી શરૂ કરો."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1444,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "ચાલુ કી: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1513,5 +1544,29 @@
     "keyPausedUntil": "{time} સુધી થોભેલું",
     "keyPaused": "મફત મર્યાદાથી થોભેલું",
     "groupPaused": "{count} થોભેલી"
+  },
+  "agentLink": {
+    "title": "એજન્ટ કનેક્ટ કરો",
+    "body": "આ કમ્પ્યુટર પરનું {client} તમારું FreeLLMAPI રાઉટર વાપરવા માંગે છે.",
+    "code": "તમારો એજન્ટ એ જ કોડ બતાવે છે તે તપાસો:",
+    "access": "મંજૂરી આપવાથી તેને તમારી એકીકૃત API કી મળે છે અને MCP સર્વર ચાલુ થાય છે. તે તમારી પ્રોવાઇડર કી જોઈ શકતું નથી.",
+    "approve": "મંજૂર કરો",
+    "deny": "નકારો",
+    "approved": "કનેક્ટ થયું. આગળ વધવા તમારા એજન્ટ પર પાછા જાઓ.",
+    "denied": "વિનંતી નકારી. કંઈ શેર થયું નથી.",
+    "expired": "આ વિનંતીની મુદત પૂરી થઈ છે અથવા તે પહેલેથી વપરાઈ ગઈ છે. તમારા એજન્ટને ફરી કનેક્ટ થવા કહો."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

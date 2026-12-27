@@ -98,12 +98,38 @@ jobs:
           npm install "$RUNNER_TEMP/$TARBALL" >/dev/null
           npx freellmapi --help
           npx freellmapi list >/dev/null
+          # The MCP server is loaded on demand, so --help cannot catch a missing file.
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npx freellmapi mcp | grep -q '"setup_status"'
 
       # No NODE_AUTH_TOKEN: the OIDC credential comes from id-token: write.
       # Provenance is attached automatically under trusted publishing.
       - name: Publish
         if: steps.version.outputs.should-publish == 'true'
         run: npm publish --access public -w cli
+
+      # Lists `npx freellmapi mcp` in the official MCP registry (cli/server.json).
+      # Checked against the registry, not npm, so a failed listing can be retried
+      # by running the workflow again. Login is the same OIDC credential.
+      - name: List in the MCP registry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISHER_VERSION: v1.8.41
+          PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+        run: |
+          set -euo pipefail
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.tashfeenahmed%2Ffreellmapi/versions/$VERSION")
+          if [ "$STATUS" = 200 ]; then echo "$VERSION is already listed."; exit 0; fi
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz" -o publisher.tar.gz
+          echo "$PUBLISHER_SHA256  publisher.tar.gz" | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
+          # The registry reads mcpName from npm, which can lag a new version.
+          for _ in $(seq 1 20); do
+            npm view "freellmapi@$VERSION" version >/dev/null 2>&1 && break
+            sleep 6
+          done
+          ./mcp-publisher login github-oidc
+          cd "$GITHUB_WORKSPACE/cli" && "$RUNNER_TEMP/mcp-publisher" publish
 
       - name: Summary
         if: always()

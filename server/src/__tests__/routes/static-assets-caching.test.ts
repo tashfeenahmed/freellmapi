@@ -41,6 +41,7 @@ const BIG_JS = '// hashed bundle fixture\n' + 'export const chunk = 1;\n'.repeat
 const BIG_CSS = '/* hashed styles fixture */\n' + '.cls { color: #123456; }\n'.repeat(200);
 
 describe('static SPA: gzip compression + asset cache headers', () => {
+  let rootDir: string;
   let tmpDir: string;
   let server: Server;
   let port: number;
@@ -49,7 +50,10 @@ describe('static SPA: gzip compression + asset cache headers', () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
     initDb(':memory:');
 
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'freeapi-static-cache-'));
+    // The build sits under a folder that starts with a dot (#2067): `send`
+    // treats a dot segment in an absolute path as a dotfile and returns 404.
+    rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'freeapi-static-cache-'));
+    tmpDir = path.join(rootDir, '.hidden', 'dist');
     fs.mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
     fs.writeFileSync(
       path.join(tmpDir, 'index.html'),
@@ -69,7 +73,7 @@ describe('static SPA: gzip compression + asset cache headers', () => {
   afterAll(() => {
     server.close();
     delete process.env.CLIENT_DIST;
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(rootDir, { recursive: true, force: true });
   });
 
   it('gzips a static asset when the client accepts gzip', async () => {

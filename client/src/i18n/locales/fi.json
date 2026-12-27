@@ -70,9 +70,11 @@
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
     "oidcErrorFailed": "Single sign-on failed. Please try again.",
-    "serverUnreachableNotice": "Palvelimeen ei saada yhteyttä. Työsi tällä sivulla säilyy."
+    "serverUnreachableNotice": "Palvelimeen ei saada yhteyttä. Työsi tällä sivulla säilyy.",
+    "reauthProxyTitle": "Anna salasanasi vaihtaaksesi välityspalvelimen"
   },
   "common": {
+    "add": "Lisää",
     "save": "Tallenna",
     "saving": "Säästäminen...",
     "cancel": "Peruuta",
@@ -102,6 +104,7 @@
     "success": "Menestys",
     "failures": "Epäonnistumiset",
     "dismiss": "Hylkäys",
+    "undo": "Undo",
     "status": "Tila"
   },
   "settings": {
@@ -188,6 +191,10 @@
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Näytä vain mallit, jotka voivat toimia nyt",
     "readyOnlyModelsHelp": "Mallilistan lataavat sovellukset, kuten Open WebUI, näkevät vain mallit, jotka voivat ottaa pyynnön vastaan juuri nyt. Malli näkyy taas heti, kun se on mahdollista. Sovellus voi yhä pyytää koko listan.",
+    "providerModels": "Näytä kunkin palveluntarjoajan mallit erikseen",
+    "providerModelsHelp": "Malliluettelon lataavat sovellukset, kuten Open WebUI, näkevät myös nimet kuten groq:llama-3.3-70b. Valitse sellainen, jos haluat käyttää vain kyseistä palveluntarjoajaa. Tavalliset nimet pysyvät luettelossa.",
+    "keepPartialAnswers": "Säilytä osittaiset vastaukset",
+    "keepPartialAnswersHelp": "Jos palveluntarjoaja epäonnistuu suoratoistetun chat-vastauksen aikana, vastaus päättyy tähänastiseen tekstiin virheen sijaan. Vain /v1/chat/completions.",
     "updateNowSlow": "Tämä kestää tavallista kauemmin. Sivu latautuu uudelleen, kun valmista."
   },
   "models": {
@@ -308,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Verkkoreitti",
     "egressInherit": "Peri",
     "egressDirect": "Suora yhteys",
@@ -343,6 +355,11 @@
     "cooldownCeiling10m": "10 minuuttia",
     "cooldownCeiling1h": "1 tunti",
     "cooldownCeiling6h": "6 tuntia",
+    "maxConcurrencyPerKey": "Samanaikaisten pyyntöjen enimmäismäärä avaimella",
+    "maxConcurrencyPerKeyHint": "Kuinka monta pyyntöä yksi avain saa suorittaa samaan aikaan. Jos avain on varattu, toinen vapaa malli vastaa. Jos mikään ei ole vapaana, pyyntö odottaa enintään 30 sekuntia.",
+    "maxConcurrencyPerKeyDefault": "Oletus",
+    "maxConcurrencyPerKeyUnlimited": "Rajoittamaton",
+    "maxConcurrencyPerKeyAdd": "Rajoita yhtä palveluntarjoajaa",
     "moreOptions": "Lisäasetukset",
     "peakActive": "(ruuhka-aika)",
     "peakActiveHint": "Ruuhka-ajan säätö on nyt käytössä, joten nämä eivät ole esiasetuksen omat painot: 60 % nopeuden painosta on siirretty luotettavuudelle.",
@@ -465,6 +482,8 @@
     "anthropicSave": "Tallenna kartoitus",
     "anthropicSaved": "Pelastettu",
     "anthropicNote": "Anthropic asiakkaat säilyttävät sisäänrakennetut Claude mallinimensä; Yllä oleva kartta määrittää, miten kukin reitittää altaaseen.",
+    "anthropicRefuse": "Hylkää Claude-nimet ilman mallia",
+    "anthropicRefuseHint": "Kun yllä oleva perhe on Automaattinen, palautetaan virhe toisen mallin vastauksen sijaan.",
     "familyDefault": "Oletus",
     "familyOpus": "Opus",
     "familySonnet": "Sonetti",
@@ -653,6 +672,10 @@
     "ollamaKeyRequired": "API-avain vaaditaan",
     "claudeAliases": "Claude Coden löytämisaliakset",
     "claudeAliasesHint": "Julkaise claude/<model>-aliakset, jotta yhdyskäytävän mallivalitsin voi listata katalogin.",
+    "allowedWebsitesTitle": "Sallitut sivustot",
+    "allowedWebsitesDesc": "Nämä sivustot voivat kutsua tätä palvelinta selaimesta. Ne tarvitsevat silti API-avaimesi.",
+    "requestLimitTitle": "Pyyntöraja",
+    "requestLimitDesc": "Pyyntöjä minuutissa yhdestä IP-osoitteesta. 0 tarkoittaa, ettei rajaa ole.",
     "mcpServer": "MCP-palvelin",
     "mcpServerHint": "Julkaisee /mcp-päätepisteen agenttiasiakkaille. Uusissa asennuksissa se on aluksi pois päältä.",
     "urlTokensTitle": "Peruutettavat URL-tokenit",
@@ -768,6 +791,8 @@
     "testThrottled": "Odota {seconds}s ennen kuin testaat tätä mallia uudelleen.",
     "noModelsForProvider": "Tälle palveluntarjoajalle ei ole määritetty malleja.",
     "testModels": "Testaa malleja",
+    "dailyRequestCapLabel": "Päivittäinen pyyntöraja",
+    "dailyTokenCapLabel": "Päivittäinen tokenraja",
     "monthlyRequestCapLabel": "Kuukausittainen pyyntöraja",
     "monthlyTokenCapLabel": "Kuukausittainen tokenraja",
     "capUnlimitedPlaceholder": "Rajoittamaton",
@@ -1171,8 +1196,10 @@
     "activating": "Aktivoidaan...",
     "keyHint": "Avaimesi löytyy ostosähköpostistasi ja jälkikassasivulta. Kadotitko sen?",
     "recoverKey": "Palauta se verkkosivuilta",
-    "upsellTitle": "Mene elämään 19 dollarilla vuodessa",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ vuodessa",
     "upsellDescription": "Uusia ilmaisia malleja heti kun ne ovat olemassa, eivätkä 30 päivän päästä. Yksi avain, jokainen laite. Peruuta milloin tahansa; Reititin pysyy vapaana ikuisesti.",
+    "aheadLabel": "Uudet mallit live-syötteessä, eivät vielä ilmaisessa luettelossa",
+    "ownKeys": "Pyynnöt käyttävät edelleen omia palveluntarjoaja-avaimiasi ja palveluntarjoajien ilmaisia rajoja.",
     "goPremium": "Go Premium",
     "bundled": "niputettu",
     "planGeneric": "Premium"
@@ -1237,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Jokin meni pieleen",
@@ -1314,7 +1342,9 @@
       "intro": "Yhdistä koodaustyökalut yhteen ilmaisten mallien yhdyskäytävään generoidulla, varmuuskopiot turvaavalla kokoonpanolla.",
       "all": "Agentit",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT-työpöytäsovellus käyttää samoja asetuksia, joten sekin siirtyy FreeLLMAPIin. Voit kumota tämän täällä milloin tahansa.",
+      "undone": "Aiemmat asetuksesi on palautettu. Käynnistä {name} ja ChatGPT-työpöytäsovellus uudelleen, jos ne ovat auki."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1444,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Toimivat avaimet: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1513,5 +1544,29 @@
     "keyPausedUntil": "Tauolla klo {time} asti",
     "keyPaused": "Tauolla kiintiön vuoksi",
     "groupPaused": "{count} tauolla"
+  },
+  "agentLink": {
+    "title": "Yhdistä agentti",
+    "body": "{client} tällä tietokoneella haluaa käyttää FreeLLMAPI-reititintäsi.",
+    "code": "Tarkista, että agenttisi näyttää saman koodin:",
+    "access": "Hyväksyminen antaa sille yhtenäisen API-avaimesi ja kytkee MCP-palvelimen päälle. Se ei näe palveluntarjoajien avaimiasi.",
+    "approve": "Hyväksy",
+    "deny": "Hylkää",
+    "approved": "Yhdistetty. Palaa agenttiisi jatkaaksesi.",
+    "denied": "Pyyntö hylättiin. Mitään ei jaettu.",
+    "expired": "Tämä pyyntö on vanhentunut tai jo käytetty. Pyydä agenttiasi yhdistämään uudelleen."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

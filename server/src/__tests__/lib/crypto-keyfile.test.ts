@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import os from 'os';
@@ -45,6 +45,50 @@ describe('initEncryptionKey — key file (dev fallback)', () => {
     for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });
     tempDirs.length = 0;
     restoreEnv();
+  });
+
+  describe('when the folder refuses a rename (Microsoft Store build, #2560)', () => {
+    const refuseRename = () => vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw Object.assign(new Error('EXDEV: cross-device link not permitted, rename'), { code: 'EXDEV' });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('still starts, and the next start reads the same key', () => {
+      const { db, keyFile } = fileDb();
+      const rename = refuseRename();
+      initEncryptionKey(db);
+      expect(rename).toHaveBeenCalled();
+      const key = fs.readFileSync(keyFile, 'utf8');
+      expect(key).toMatch(/^[0-9a-f]{64}$/);
+      if (process.platform !== 'win32') expect(fs.statSync(keyFile).mode & 0o777).toBe(0o600);
+      expect(fs.readdirSync(path.dirname(keyFile)).filter(name => name.includes('.tmp-'))).toEqual([]);
+
+      const enc = encrypt('hello');
+      initEncryptionKey(db);
+      expect(fs.readFileSync(keyFile, 'utf8')).toBe(key);
+      expect(decrypt(enc.encrypted, enc.iv, enc.authTag)).toBe('hello');
+    });
+
+    it('never writes over a key that appeared in the meantime', () => {
+      const { db, keyFile } = fileDb();
+      const other = 'ab'.repeat(32);
+      vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+        fs.writeFileSync(keyFile, other);
+        throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+      });
+      expect(() => initEncryptionKey(db)).toThrow(/EEXIST/);
+      expect(fs.readFileSync(keyFile, 'utf8')).toBe(other);
+      expect(fs.readdirSync(path.dirname(keyFile)).filter(name => name.includes('.tmp-'))).toEqual([]);
+    });
+
+    it('does not hide any other rename failure', () => {
+      const { db, keyFile } = fileDb();
+      vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+        throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+      });
+      expect(() => initEncryptionKey(db)).toThrow('EPERM');
+      expect(fs.existsSync(keyFile)).toBe(false);
+    });
   });
 
   it('generates a fresh key into a file next to the DB, not the settings table', () => {

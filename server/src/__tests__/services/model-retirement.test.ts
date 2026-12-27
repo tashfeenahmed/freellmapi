@@ -239,18 +239,54 @@ describe('catalog sync vs. upstream retirement (#634)', () => {
     } as unknown as Parameters<typeof applyCatalog>[1];
   }
 
-  it('re-enables an auto-retired model when a later catalog still lists it', () => {
+  it('keeps an auto-retired model off when a newer catalog still lists it enabled', () => {
+    // The catalog can be behind the provider: NVIDIA rows stayed listed for
+    // weeks after their 410 end of life (December 2026), and every publish
+    // switched them back on across every install.
     resetModelRetirementObservations();
     const id = seedModel('eol-test-relisted');
     noteModelRetirementSignal(routeFor(id, 'eol-test-relisted'), NVIDIA_EOL, {});
     expect(isRoutable(id)).toBe(false);
 
-    applyCatalog(getDb(), catalogWith('eol-test-relisted', true));
+    applyCatalog(getDb(), { ...catalogWith('eol-test-relisted', true), version: '2099.01.02' });
+    applyCatalog(getDb(), { ...catalogWith('eol-test-relisted', true), version: '2099.01.03' });
 
-    expect(isRoutable(id)).toBe(true);
-    expect(getCatalogModelTombstone(getDb(), 'chat', PLATFORM, 'eol-test-relisted')).toBeUndefined();
-    expect(getDb().prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
-      .get(PLATFORM, 'eol-test-relisted')).toBeDefined();
+    expect(isRoutable(id)).toBe(false);
+    expect(getCatalogModelTombstone(getDb(), 'chat', PLATFORM, 'eol-test-relisted')?.source).toBe('upstream_eol');
+  });
+
+  it('lifts the retirement when the catalog drops the model and later lists it again', () => {
+    resetModelRetirementObservations();
+    const id = seedModel('eol-test-back');
+    noteModelRetirementSignal(routeFor(id, 'eol-test-back'), NVIDIA_EOL, {});
+    expect(isRoutable(id)).toBe(false);
+
+    // A newer catalog leaves it out: the catalog agrees it is gone.
+    applyCatalog(getDb(), { ...catalogWith('eol-test-other', true), version: '2099.01.04' });
+    expect(getCatalogModelTombstone(getDb(), 'chat', PLATFORM, 'eol-test-back')?.source).toBe('upstream_eol');
+
+    // A later catalog lists it again: the provider brought it back.
+    applyCatalog(getDb(), { ...catalogWith('eol-test-back', true), version: '2099.01.05' });
+    expect(getCatalogModelTombstone(getDb(), 'chat', PLATFORM, 'eol-test-back')).toBeUndefined();
+    const row = getDb().prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
+      .get(PLATFORM, 'eol-test-back') as { id: number };
+    expect(isRoutable(row.id)).toBe(true);
+  });
+
+  it('a new 410 after a lift needs a fresh catalog acknowledgement', () => {
+    resetModelRetirementObservations();
+    const id = seedModel('eol-test-again');
+    noteModelRetirementSignal(routeFor(id, 'eol-test-again'), NVIDIA_EOL, {});
+    applyCatalog(getDb(), { ...catalogWith('eol-test-other', true), version: '2099.01.06' });
+    applyCatalog(getDb(), { ...catalogWith('eol-test-again', true), version: '2099.01.07' });
+    const row = getDb().prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
+      .get(PLATFORM, 'eol-test-again') as { id: number };
+    expect(isRoutable(row.id)).toBe(true);
+
+    resetModelRetirementObservations();
+    noteModelRetirementSignal(routeFor(row.id, 'eol-test-again'), NVIDIA_EOL, {});
+    applyCatalog(getDb(), { ...catalogWith('eol-test-again', true), version: '2099.01.08' });
+    expect(isRoutable(row.id)).toBe(false);
   });
 
   it('still deletes models the USER tombstoned (unchanged behavior)', () => {

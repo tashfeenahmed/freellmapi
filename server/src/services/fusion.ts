@@ -2,18 +2,19 @@ import { z } from 'zod';
 import type { ChatMessage, ChatCompletionChoice, ChatCompletionResponse, ChatToolCall, TokenUsage } from '@freellmapi/shared/types.js';
 import {
   routePinnedModel, routeRequest, getOrderedFusionChain, resolveFusionCandidate,
-  pinnedModelFitsRequestSize,
+  pinnedModelFitsRequestSize, NO_KEY_QUEUE,
   recordRateLimitHit, recordSuccess, failureAttributionFor, type RouteResult, type FusionCandidate,
 } from './router.js';
+import { withKeyProxy, withModelEgress } from '../lib/proxy.js';
 import {
   recordRequest, recordTokens, setCooldown, getCooldownDurationForLimit,
   learnLimitFromError, learnContextWindowFromError,
 } from './ratelimit.js';
 import { logRequest } from '../lib/request-log.js';
-import { applyCooldownForError } from '../lib/fallback-loop.js';
+import { applyCooldownForError, clearKeyStreaks } from '../lib/fallback-loop.js';
 import {
   isRetryableError, isRateLimitSignal, isPaymentRequiredError,
-  isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure,
+  isModelNotFoundError, isModelAccessForbiddenError, isKeyScopedFailure, isAccountScopedModelNotFound,
   isContextTooLargeError, isDailyQuotaExhaustedError, isClientAbortError,
 } from '../lib/error-classify.js';
 import { contentToString, stripImagesFromMessages } from '../lib/content.js';
@@ -136,6 +137,25 @@ class JudgeTimeoutError extends Error {
   readonly judgeTimeout = true;
 }
 
+// Sentinel abort reason used exclusively when fusion reaches its quorum
+// target and cancels slower in-flight panel stragglers (#2211). Keeps
+// quorum cancellations distinct from tool-call timeouts and client aborts.
+class QuorumCancelledError extends Error {
+  constructor() {
+    super('cancelled after quorum reached');
+  }
+}
+
+/** The model's own network route and the key's proxy, as in the fallback loop:
+ *  a "proxy only" model must never quietly go out direct. */
+function onItsRoute<T>(route: RouteResult, call: () => T): T {
+  return withModelEgress(route.egress, () => withKeyProxy(route.proxyUrl, call));
+}
+
+function isQuorumCancel(sig?: AbortSignal, err?: unknown): boolean {
+  return sig?.reason instanceof QuorumCancelledError || err instanceof QuorumCancelledError;
+}
+
 /**
  * Watchdog for ONE judge attempt. `signal` (the caller's disconnect signal
  * plus this attempt's own abort) goes to the provider so a real upstream fetch
@@ -188,6 +208,10 @@ export const fusionConfigSchema = z.object({
   models: z.array(z.string().min(1)).optional(),
   // Auto-panel size when `models` is omitted. Clamped to [1, fusion_max_k].
   k: z.number().int().positive().optional(),
+  // Quorum completion target (#2211): stop waiting and cancel remaining
+  // in-flight panel members once this many successful answers have landed.
+  // Clamped to [1, panel.length]. Omit → wait for all dispatched members.
+  quorum: z.number().int().positive().optional(),
   // Judge/synthesizer model id. Omit → the top-ranked available model.
   judge: z.string().min(1).optional(),
   // 'synthesize' (default): one blended answer. 'best_of': skip the judge,
@@ -216,6 +240,7 @@ export const savedFusionConfigSchema = z.object({
   models: z.array(z.string().min(1)).default([]),
   judge: z.string().min(1).nullable().default(null),
   k: z.number().int().positive(),
+  quorum: z.number().int().positive().nullable().optional().default(null),
   strategy: z.enum(['synthesize', 'best_of']),
   expose_panel: z.boolean(),
 });
@@ -223,7 +248,7 @@ export const savedFusionConfigSchema = z.object({
 export type SavedFusionConfig = z.infer<typeof savedFusionConfigSchema>;
 
 function defaultSavedConfig(): SavedFusionConfig {
-  return { mode: 'auto', models: [], judge: null, k: panelDefaultK(), strategy: 'synthesize', expose_panel: false };
+  return { mode: 'auto', models: [], judge: null, k: panelDefaultK(), quorum: null, strategy: 'synthesize', expose_panel: false };
 }
 
 export function getSavedFusionConfig(): SavedFusionConfig {
@@ -245,6 +270,7 @@ export function setSavedFusionConfig(input: SavedFusionConfig): SavedFusionConfi
     models: [...new Set(input.models)].slice(0, maxK),
     judge: input.judge && input.judge.trim() ? input.judge.trim() : null,
     k: Math.min(Math.max(input.k, 1), maxK),
+    quorum: input.quorum != null ? Math.min(Math.max(input.quorum, 1), maxK) : null,
     strategy: input.strategy,
     expose_panel: input.expose_panel,
   };
@@ -286,6 +312,7 @@ export function resolveEffectiveConfig(req: FusionConfig): FusionConfig {
   return {
     models,
     k: req.k ?? saved.k,
+    quorum: req.quorum ?? saved.quorum ?? undefined,
     judge: req.judge ?? saved.judge ?? undefined,
     strategy: req.strategy ?? saved.strategy,
     expose_panel: req.expose_panel ?? saved.expose_panel,
@@ -298,7 +325,7 @@ interface PanelAnswer {
   platform: string;
   modelId: string;
   displayName: string;
-  status: 'ok' | 'failed';
+  status: 'ok' | 'failed' | 'aborted';
   content?: string;
   toolCalls?: ChatToolCall[];
   rawChoice?: ChatCompletionChoice;
@@ -314,6 +341,7 @@ type CallFailure = 'context_too_large' | 'rate_limited' | 'error';
 
 interface CallOutcome {
   ok: boolean;
+  aborted?: boolean;
   route?: RouteResult;
   text?: string;
   toolCalls?: ChatToolCall[];
@@ -380,12 +408,16 @@ export async function runModelCall(
   // instead of ending the call (the judge must never sink the request).
   judge?: JudgeLimits,
 ): Promise<CallOutcome> {
-  const skipKeys = new Set<string>();
+  // A panel slot whose key is busy is dropped, not queued: the others answer.
+  const skipKeys = new Set<string>([NO_KEY_QUEUE]);
   const skipModels = new Set<number>();
   let lastError: string | undefined;
   let failure: CallFailure | undefined;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (!judge && isQuorumCancel(options.signal)) {
+      return { ok: false, aborted: true, error: 'cancelled after quorum reached' };
+    }
     if (judge) {
       if (options.signal?.aborted) break;
       if (Date.now() >= judge.deadlineAt) {
@@ -410,11 +442,33 @@ export async function runModelCall(
       break;
     }
 
+    let routeReleased = false;
+    const releaseRoute = () => {
+      if (routeReleased) return;
+      routeReleased = true;
+      route.release?.();
+    };
+    const onQuorumAbort = () => {
+      if (isQuorumCancel(options.signal)) {
+        releaseRoute();
+      }
+    };
+    if (!judge && options.signal) {
+      if (options.signal.aborted) {
+        onQuorumAbort();
+        if (isQuorumCancel(options.signal)) {
+          return { ok: false, aborted: true, error: 'cancelled after quorum reached' };
+        }
+      } else {
+        options.signal.addEventListener('abort', onQuorumAbort, { once: true });
+      }
+    }
+
     const startedAt = Date.now();
     const guard = judge ? newJudgeAttemptGuard(options.signal) : null;
     try {
       const routeOpts: CompletionOptions = { ...options, contextBudget: routeOutputBudget(route, estimatedTokens) };
-      let pending = route.provider.chatCompletion(route.apiKey, messages, route.modelId, guard ? { ...routeOpts, signal: guard.signal } : routeOpts);
+      let pending = onItsRoute(route, () => route.provider.chatCompletion(route.apiKey, messages, route.modelId, guard ? { ...routeOpts, signal: guard.signal } : routeOpts));
       if (guard && judge) {
         const waitMs = Math.min(judge.attemptMs, judge.deadlineAt - Date.now());
         guard.arm(waitMs, `fusion judge ${route.displayName}: no answer within ${Math.max(1, waitMs)}ms (judge timeout)`);
@@ -426,6 +480,9 @@ export async function runModelCall(
       const toolCalls = choice?.message?.tool_calls;
       const hasToolCalls = Array.isArray(toolCalls) && toolCalls.length > 0;
 
+      if (!text && !hasToolCalls && !judge && isQuorumCancel(options.signal)) {
+        return { ok: false, aborted: true, error: 'cancelled after quorum reached' };
+      }
       if (!text && !hasToolCalls) {
         // Empty completion — fail over like the main proxy path does.
         logRequest(route.platform, route.modelId, route.keyId, 'error', 0, 0, Date.now() - startedAt, 'empty completion (fusion)', null, FUSION_TAG, null, 'http');
@@ -441,6 +498,7 @@ export async function runModelCall(
       recordRequest(route.platform, route.modelId, route.keyId);
       recordTokens(route.platform, route.modelId, route.keyId, usage.total_tokens);
       recordSuccess(route.modelDbId);
+      clearKeyStreaks(route.keyId);
       logRequest(route.platform, route.modelId, route.keyId, 'success', usage.prompt_tokens ?? 0, usage.completion_tokens ?? 0, Date.now() - startedAt, null, null, FUSION_TAG, null, 'http');
       return {
         ok: true,
@@ -457,6 +515,11 @@ export async function runModelCall(
       const err = guard?.timedOut ?? caught;
       if (guard?.timedOut) skipModels.add(route.modelDbId);
       if (judge && isClientAbortError(err)) break;
+      // Quorum cancelled this panel slot: do not log an upstream error, cool
+      // down the key, or penalize the model for being slow (#2211).
+      if (!judge && isQuorumCancel(options.signal, caught)) {
+        return { ok: false, aborted: true, error: 'cancelled after quorum reached' };
+      }
       const safe = sanitizeProviderErrorMessage(err?.message);
       // #1347: mirror the fallback loop — with provider-moment attribution on,
       // a 429/5xx/timeout/transport failure on a fusion panel slot is the
@@ -473,7 +536,7 @@ export async function runModelCall(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
+        if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         // An adapter's own capability/allow-list rejection is request-specific,
         // not evidence that the key hit a rate limit.
@@ -499,11 +562,14 @@ export async function runModelCall(
       }
       break;
     } finally {
+      if (!judge && options.signal) {
+        options.signal.removeEventListener('abort', onQuorumAbort);
+      }
       guard?.dispose();
       // Panel slots run concurrently, so a leaked lease here would starve the
       // rest of the panel of its own keys' concurrency budget. The route object
       // stays usable as a data carrier after release.
-      route.release?.();
+      releaseRoute();
     }
   }
 
@@ -539,7 +605,7 @@ async function runJudgeStreaming(
   cb: { onStart?: (r: { platform: string; model: string }) => void; onDelta?: (t: string) => void },
   limits: JudgeLimits,
 ): Promise<CallOutcome> {
-  const skipKeys = new Set<string>();
+  const skipKeys = new Set<string>([NO_KEY_QUEUE]);
   const skipModels = new Set<number>();
   let lastError: string | undefined;
 
@@ -579,7 +645,8 @@ async function runJudgeStreaming(
       armWatchdog();
       iterator = route.provider.streamChatCompletion(route.apiKey, messages, route.modelId, routeOpts)[Symbol.asyncIterator]();
       while (true) {
-        const step = await guard.race(iterator.next());
+        // The generator opens its connection on the first next().
+        const step = await guard.race(onItsRoute(route, () => iterator!.next()));
         if (step.done) { finished = true; break; }
         const delta = (step.value as any)?.choices?.[0]?.delta?.content;
         if (typeof delta === 'string' && delta.length > 0) {
@@ -603,6 +670,7 @@ async function runJudgeStreaming(
       recordRequest(route.platform, route.modelId, route.keyId);
       recordTokens(route.platform, route.modelId, route.keyId, usage.total_tokens);
       recordSuccess(route.modelDbId);
+      clearKeyStreaks(route.keyId);
       logRequest(route.platform, route.modelId, route.keyId, 'success', estimatedTokens, out, Date.now() - startedAt, null, null, FUSION_TAG, null, 'http');
       return { ok: true, route, text, usage };
     } catch (caught: any) {
@@ -630,7 +698,7 @@ async function runJudgeStreaming(
         continue;
       }
       if (isRetryableError(err)) {
-        if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
+        if ((isModelNotFoundError(err) && !isAccountScopedModelNotFound(err)) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err))) skipModels.add(route.modelDbId);
         skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
         if (err?.providerRejection === 'request' || err?.providerRejection === 'model') {
           skipModels.add(route.modelDbId);
@@ -855,7 +923,7 @@ function truncateReason(reason: string | undefined): string {
 // settles and when the judge succeeds, so a client (the Playground) can show the
 // panel answers arriving and the judge kicking in before the final answer.
 export interface FusionHooks {
-  onPanel?: (a: { platform: string; model: string; status: 'ok' | 'failed'; content?: string; tool_calls?: ChatToolCall[]; error?: string }) => void;
+  onPanel?: (a: { platform: string; model: string; status: 'ok' | 'failed' | 'aborted'; content?: string; tool_calls?: ChatToolCall[]; error?: string }) => void;
   onJudge?: (j: { platform: string; model: string }) => void;
   // When set, the judge STREAMS: onJudge fires at the first token (so the trace
   // shows the judge model) and onJudgeDelta fires for each token, so the final
@@ -909,12 +977,22 @@ export async function runFusion(params: {
   // model's keys (so a key 429 doesn't collapse the slot onto a duplicate
   // backend — issue #326). Returns its answer and fires onPanel the moment it
   // settles so a streaming client sees answers arrive one by one.
-  const runSlot = (cand: FusionCandidate, slotOptions: CompletionOptions = options): Promise<PanelAnswer> =>
+  const runSlot = (cand: FusionCandidate, slotOptions: CompletionOptions = options, emitHook = true): Promise<PanelAnswer> =>
     runModelCall(
       (skipKeys) => routePinnedModel(cand.modelDbId, estimatedTokens, skipKeys),
       messages, slotOptions, estimatedTokens, MAX_SLOT_ATTEMPTS,
       () => pinnedModelFitsRequestSize(cand.modelDbId, estimatedTokens) ? 'rate_limited' : 'context_too_large',
     ).then((outcome): PanelAnswer => {
+      if (outcome.aborted) {
+        return {
+          modelDbId: cand.modelDbId,
+          platform: cand.platform,
+          modelId: cand.modelId,
+          displayName: cand.displayName,
+          status: 'aborted',
+          error: 'cancelled after quorum reached',
+        };
+      }
       const returnedToolCalls = outcome.toolCalls;
       const forbiddenToolCall = options.tool_choice === 'none' && !!returnedToolCalls?.length;
       const wrongNamedTool = !!requiredToolName
@@ -945,7 +1023,9 @@ export async function runFusion(params: {
               : outcome.error,
             failure: outcome.ok ? 'error' : outcome.failure,
           };
-      hooks?.onPanel?.({ platform: answer.platform, model: answer.modelId, status: answer.status, content: answer.content, tool_calls: answer.toolCalls, error: answer.error });
+      if (emitHook) {
+        hooks?.onPanel?.({ platform: answer.platform, model: answer.modelId, status: answer.status, content: answer.content, tool_calls: answer.toolCalls, error: answer.error });
+      }
       return answer;
     });
 
@@ -956,7 +1036,14 @@ export async function runFusion(params: {
   // substituted mid-model — we move to a DIFFERENT chain model — so diversity
   // holds while transient failures don't shrink the panel. Bounded by the
   // candidate pool (≤ 2K dispatches), so it can't sweep the whole catalog.
+  //
+  // When `config.quorum` is set below `panel.length` (#2211), all panel members
+  // still launch in parallel, but the moment `quorumTarget` usable answers land
+  // we abort remaining in-flight stragglers and proceed directly to synthesis.
   const target = panel.length;
+  const quorumTarget = config.quorum != null
+    ? Math.min(Math.max(config.quorum, 1), panel.length)
+    : panel.length;
   const candidates = [...panel, ...overflow];
   const answers: PanelAnswer[] = [];
   let okCount = 0;
@@ -987,6 +1074,88 @@ export async function runFusion(params: {
         if (!acceptsToolCall || (!requiresToolCall && okCount >= target)) break;
       }
     }
+  } else if (quorumTarget < panel.length) {
+    const quorumController = new AbortController();
+    const quorumSignal = options.signal
+      ? AbortSignal.any([options.signal, quorumController.signal])
+      : quorumController.signal;
+    const quorumSlotOptions: CompletionOptions = { ...options, signal: quorumSignal };
+
+    await new Promise<void>((resolveQuorum) => {
+      const inFlight = new Map<number, FusionCandidate>();
+      let nextSlotId = 0;
+      let done = false;
+
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolveQuorum();
+      };
+
+      const launch = (cand: FusionCandidate) => {
+        const slotId = nextSlotId++;
+        inFlight.set(slotId, cand);
+        void runSlot(cand, quorumSlotOptions, false).then(
+          (answer) => {
+            if (done) return;
+            inFlight.delete(slotId);
+            answers.push(answer);
+            hooks?.onPanel?.({ platform: answer.platform, model: answer.modelId, status: answer.status, content: answer.content, tool_calls: answer.toolCalls, error: answer.error });
+            const usable = answer.status === 'ok' && (answer.content || (answer.toolCalls?.length ?? 0) > 0);
+            if (usable) {
+              okCount++;
+              if (okCount >= quorumTarget) {
+                quorumController.abort(new QuorumCancelledError());
+                for (const pendingCand of inFlight.values()) {
+                  const abortedAnswer: PanelAnswer = {
+                    modelDbId: pendingCand.modelDbId,
+                    platform: pendingCand.platform,
+                    modelId: pendingCand.modelId,
+                    displayName: pendingCand.displayName,
+                    status: 'aborted',
+                    error: 'cancelled after quorum reached',
+                  };
+                  answers.push(abortedAnswer);
+                  hooks?.onPanel?.({ platform: abortedAnswer.platform, model: abortedAnswer.modelId, status: 'aborted', error: abortedAnswer.error });
+                }
+                inFlight.clear();
+                finish();
+                return;
+              }
+            } else if (!options.signal?.aborted && okCount + inFlight.size < target && cursor < candidates.length) {
+              // Refill failed slots from overflow so a slow straggler cannot
+              // defeat quorum when another panel member fails fast.
+              launch(candidates[cursor++]);
+            }
+            if (inFlight.size === 0) finish();
+          },
+          (reason) => {
+            if (done) return;
+            inFlight.delete(slotId);
+            const failedAnswer: PanelAnswer = {
+              modelDbId: cand.modelDbId,
+              platform: cand.platform,
+              modelId: cand.modelId,
+              displayName: cand.displayName,
+              status: 'failed',
+              error: sanitizeProviderErrorMessage(reason?.message),
+              failure: 'error',
+            };
+            answers.push(failedAnswer);
+            hooks?.onPanel?.({ platform: failedAnswer.platform, model: failedAnswer.modelId, status: 'failed', error: failedAnswer.error });
+            if (!options.signal?.aborted && okCount + inFlight.size < target && cursor < candidates.length) {
+              launch(candidates[cursor++]);
+            }
+            if (inFlight.size === 0) finish();
+          },
+        );
+      };
+
+      const initialWave = candidates.slice(0, panel.length);
+      cursor = initialWave.length;
+      for (const cand of initialWave) launch(cand);
+      if (inFlight.size === 0) finish();
+    });
   } else {
     while (okCount < target && cursor < candidates.length) {
       const wave = candidates.slice(cursor, cursor + (target - okCount));
@@ -1181,6 +1350,7 @@ export async function runFusion(params: {
       strategy,
       synthesized,
       judge: judgeModelLabel,
+      ...(!requireTools && config.quorum != null ? { quorum: quorumTarget } : {}),
       // Why the answer is best-of although synthesis was asked for.
       ...(judgeError ? { judge_error: truncateReason(judgeError) } : {}),
       panel_requested: panel.map(p => p.modelId),

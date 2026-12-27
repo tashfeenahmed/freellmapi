@@ -242,7 +242,7 @@ describe('Keys API', () => {
     expect(status).toBe(400);
   });
 
-  it.each(['varosity', 'freeinference', 'novai', 'nabh', 'freeai', 'inferbase', 'simplellm', 'aclide', 'speka', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'])('accepts a %s key without seeding gated model rows', async platform => {
+  it.each(['varosity', 'freeinference', 'novai', 'nabh', 'freeai', 'inferbase', 'simplellm', 'aclide', 'speka', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall'])('accepts a %s key without seeding gated model rows', async platform => {
     const { status, body } = await request(app, 'POST', '/api/keys', {
       platform, key: 'not-a-real-test-key-12345', label: 'Gateway test',
     });
@@ -601,6 +601,29 @@ describe('Keys API', () => {
 
       const { body: keys } = await request(app, 'GET', '/api/keys');
       expect(keys.map((key: any) => key.platform).sort()).toEqual(['groq', 'mistral']);
+    });
+
+    it('imports more than 100 selected rows (#2628)', async () => {
+      const keys = Array.from({ length: 101 }, (_, i) => ({
+        keyName: `GROQ_KEY_${i}`,
+        keyValue: `gsk_bulk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ imported: 101, skipped: [], errors: [], total: 101 });
+    });
+
+    it('rejects more than 10000 selected rows', async () => {
+      const keys = Array.from({ length: 10001 }, (_, i) => ({
+        keyValue: `gsk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(400);
+      expect(body.error.message).toContain('<=10000');
     });
 
     it('auto-imports recognized keys from one file and skips unknown providers', async () => {

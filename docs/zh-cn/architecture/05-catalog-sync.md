@@ -86,11 +86,11 @@ const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(sign
 | 规则 | 行为 |
 |------|---------|
 | 元数据（名、秩、限额、上下文、能力） | 跟目录走，**除非**用户有显式本地覆盖 |
-| `enabled: false` | **强制禁用**（模型上游已死） |
+| `enabled: false` | 仅当这是新变化时才**禁用**：上一次应用的目录将其列为启用，或未列出该模型。如果上一次目录已将其列为禁用，则保留用户自己的开关选择，重启后也是如此 (#2518) |
 | `enabled: true` | **永不重启用**用户关掉的模型 |
 | 用户建行（`source = 'user'`） | **永不更新、永不删除、永不收养** —— `platform:model_id` 撞车时用户行胜、目录条目跳过 |
 | 用户删过的目录模型 | 经**墓碑**（`catalog_model_tombstones` 表）保持删除 |
-| 自动退役（410/寿终） | **禁用、不删** —— 目录里再出现 enabled 就解除退役（#634）。只有被退役关掉的链行（`disabled_by_retirement = 1`）会重新打开；用户自己关掉该模型的链保持关闭（#2240） |
+| 自动退役（410/寿终） | **禁用、不删**（#634）。较新的目录如果仍以 enabled 列出该模型，**不会**解除退役，因为目录可能落后于提供方。只有在退役之后应用的目录先移除该模型或将其标为 disabled，之后的目录再次以 enabled 列出时，才解除退役（`catalog_model_tombstones.catalog_ack`）。只有被退役关掉的链行（`disabled_by_retirement = 1`）会重新打开；用户自己关掉该模型的链保持关闭（#2240） |
 | 目录里消失的模型 | **删除**（先 fallback_config、FK 顺序） |
 
 ### 来源列（`source`）
@@ -211,7 +211,7 @@ startCatalogSync(scheduler: Scheduler)
 | **版本** | `MIN_CATALOG_VERSION`（日期） | `catalog.version`（日期） |
 | **新模型** | 迁移 PR 加 | 下次目录发布出现 |
 | **限额修正** | 迁移 PR | 从提供方错误学 + 目录更新 |
-| **退役** | 迁移（禁用 + 墓碑） | 目录 `enabled: false` → 强制禁用 |
+| **退役** | 迁移（禁用 + 墓碑） | 目录中新出现的 `enabled: false` → 禁用 |
 | **中继模型** | 不在目录 | 仅自定义端点（用户行） |
 | **回滚保护** | N/A | `version < MIN_CATALOG_VERSION` → 跳过 |
 

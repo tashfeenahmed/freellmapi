@@ -201,7 +201,7 @@ Thin adapter over shared fallback loop:
 | In-band `{error}` frame | Throw → failover | Write error frame + `[DONE]` → `committed` |
 | Client disconnect | `clientGone` → abort in-flight, no bench | `clientGone` → stop pulling, `committed` |
 | Hedge abort (budget expiry) | `abortInFlight()` → `HedgeAbortError` → loop stops, `timedOut` exhaustion | Same |
-| Empty completion (no text, no tools) | Throw `empty completion` → failover | N/A (would have flushed) |
+| Empty completion (no text, no tools) | Throw `empty completion` → failover | Only reasoning was sent: fail over to a different model on the same stream (#2519) |
 | Upstream classification output ("safe"/"unsafe") | Throw → failover (a961d93) | N/A |
 | Tool dialect detected | Buffer → rescue at end or failover | N/A |
 

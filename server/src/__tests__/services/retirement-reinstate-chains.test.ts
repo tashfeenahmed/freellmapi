@@ -3,6 +3,7 @@ import { initDb, getDb } from '../../db/index.js';
 import {
   retireCatalogModelUpstream,
   reinstateUpstreamRetiredCatalogModel,
+  acknowledgeUpstreamRetirements,
 } from '../../services/model-state.js';
 import * as retirementMark from '../../db/migrations/20261203_000001_chain_retirement_mark.js';
 
@@ -48,6 +49,12 @@ function setChainEnabled(profileId: number, modelDbId: number, enabled: 0 | 1): 
     .run(enabled, profileId, modelDbId);
 }
 
+// A lift needs a catalog that agreed the model was gone first (catalog_ack).
+function ackAndReinstate(platform: string, modelId: string): boolean {
+  acknowledgeUpstreamRetirements(getDb(), new Set());
+  return reinstateUpstreamRetiredCatalogModel(getDb(), platform, modelId);
+}
+
 describe('lifting an upstream retirement (#2240)', () => {
   beforeEach(() => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -64,7 +71,7 @@ describe('lifting an upstream retirement (#2240)', () => {
     expect(chainEnabled(offByHand, id)).toBe(0);
     expect(globalEnabled(id)).toBe(0);
 
-    expect(reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-a')).toBe(true);
+    expect(ackAndReinstate(PLATFORM, 'retire-a')).toBe(true);
     expect(chainEnabled(on, id)).toBe(1);
     expect(chainEnabled(offByHand, id)).toBe(0);
     expect(globalEnabled(id)).toBe(1);
@@ -75,7 +82,7 @@ describe('lifting an upstream retirement (#2240)', () => {
     getDb().prepare('UPDATE fallback_config SET enabled = 0 WHERE model_db_id = ?').run(id);
 
     retireCatalogModelUpstream(getDb(), id, PLATFORM, 'retire-b', 'gone');
-    reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-b');
+    ackAndReinstate(PLATFORM, 'retire-b');
 
     expect(globalEnabled(id)).toBe(0);
   });
@@ -89,7 +96,7 @@ describe('lifting an upstream retirement (#2240)', () => {
     setChainEnabled(chain, id, 1);
     setChainEnabled(chain, id, 0);
 
-    reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-c');
+    ackAndReinstate(PLATFORM, 'retire-c');
     expect(chainEnabled(chain, id)).toBe(0);
   });
 
@@ -103,7 +110,7 @@ describe('lifting an upstream retirement (#2240)', () => {
     expect(retireCatalogModelUpstream(getDb(), id, PLATFORM, 'retire-d', 'gone')).toBe(false);
     expect(chainEnabled(chain, id)).toBe(0);
 
-    reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-d');
+    ackAndReinstate(PLATFORM, 'retire-d');
     expect(chainEnabled(chain, id)).toBe(1);
   });
 
@@ -127,7 +134,7 @@ describe('lifting an upstream retirement (#2240)', () => {
     expect(marked('profile_models', live)).toBe(0);
 
     // A false retirement that is lifted must not leave the model off (#2242).
-    reinstateUpstreamRetiredCatalogModel(getDb(), PLATFORM, 'retire-f');
+    ackAndReinstate(PLATFORM, 'retire-f');
     expect(chainEnabled(chain, id)).toBe(1);
     expect(globalEnabled(id)).toBe(1);
     expect(chainEnabled(liveChain, live)).toBe(0);

@@ -22,7 +22,7 @@ Per-model windows cannot see account-level ceilings: OpenRouter meters `:free` r
 ## Concurrency leases
 
 - **Leases** make in-flight requests visible: every dispatched attempt acquires a lease and releases it after the attempt settles (idempotent release; leaked leases are pruned by age). Without leases, counters are only written *after* the awaited provider call, so parallel streams would sail through the limit and collect real 429s.
-- **Opt-in concurrency caps**: most free tiers meter requests-per-minute, not parallelism, so capping by default would serialize providers for no benefit. `MAX_CONCURRENT_REQUESTS_PER_KEY_<PLATFORM>` (per platform) or `MAX_CONCURRENT_REQUESTS_PER_KEY` (fallback) enables a per-key cap checked against live lease counts. There is deliberately no built-in per-platform table: the providers that behave this way are not documented precisely enough to assert numbers for.
+- **Opt-in concurrency caps**: set in the dashboard (Models, More options), for every key or for one provider; a saved value wins over the environment variables below. When a key is at its cap, another free key or model answers. If nothing is free, the request waits up to 30 seconds for a slot instead of failing. Why it is off by default: most free tiers meter requests-per-minute, not parallelism, so capping by default would serialize providers for no benefit. `MAX_CONCURRENT_REQUESTS_PER_KEY_<PLATFORM>` (per platform) or `MAX_CONCURRENT_REQUESTS_PER_KEY` (fallback) enables a per-key cap checked against live lease counts. There is deliberately no built-in per-platform table: the providers that behave this way are not documented precisely enough to assert numbers for.
 
 ## Cooldowns
 

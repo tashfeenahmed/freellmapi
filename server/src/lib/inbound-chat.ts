@@ -22,6 +22,7 @@ import {
 import {
   fallbackRoutingTokens,
   newFallbackState,
+  noProviderKeyError,
   recordUpstreamSuccess,
   runFallbackLoop,
   setExhaustionHeaders,
@@ -54,6 +55,7 @@ import { startStreamKeepalive, streamKeepaliveMs } from './stream-keepalive.js';
 import { getStickyModel, setStickyModel } from '../routes/proxy.js';
 import type { CompletionOptions } from '../providers/base.js';
 import { ToolCallAccumulator, type ToolCallAcc } from './tool-call-accumulator.js';
+import { emptyCompletionError, isReasoningOnlyEmptyCompletion } from './empty-turn.js';
 
 export interface InboundChatRequest {
   model?: string;
@@ -125,8 +127,9 @@ function resolvePin(model: string | undefined, messages: ChatMessage[], sessionI
     const strictChain = resolveModelGroupCandidates(members, resolved!.demotedDbIds);
     if (strictChain.length === 0) {
       const err = new Error(`Model '${requested}' has no enabled provider with a usable key`) as Error & { status?: number; code?: string };
-      err.status = 503;
-      err.code = 'no_providers_configured';
+      const { status, code } = noProviderKeyError();
+      err.status = status;
+      err.code = code;
       throw err;
     }
     const sticky = getStickyModel(messages, sessionId, requested);
@@ -310,11 +313,9 @@ export async function runInboundChat(
         // Reasoning-only is an empty turn to the caller — coding agents stall
         // on a blank reply — so it fails over like an empty completion,
         // mirroring the Anthropic surface's non-streaming check (#1184).
+        // Reasoning-only skips the model for this request (#2519).
         if (!text && toolCalls.length === 0) {
-          throw Object.assign(
-            new Error(`empty completion from ${route.displayName}`),
-            result.choices?.[0]?.finish_reason === 'length' ? { skipBench: true } : {},
-          );
+          throw emptyCompletionError(route.displayName, { reasoning, finishReason: result.choices?.[0]?.finish_reason });
         }
         // #809: a bare "safe"/"unsafe" classification word from a relay is an
         // upstream filter, not the requested model — fail over like an empty
@@ -557,10 +558,7 @@ export async function runInboundChat(
         // hop is invisible to the client.
         if (!text && toolCalls.length === 0) {
           if (clientGone) return 'committed';
-          throw Object.assign(
-            new Error(`empty completion from ${route.displayName}`),
-            finishReason === 'length' ? { skipBench: true } : {},
-          );
+          throw emptyCompletionError(route.displayName, { reasoning, finishReason });
         }
         // #809: bare "safe"/"unsafe" classification output from a relay is an
         // upstream filter, not the requested model — fail over like an empty
@@ -603,7 +601,9 @@ export async function runInboundChat(
         );
         return 'done';
       } catch (error: any) {
-        if (!committed) throw error;
+        // After a #1642 commit a reasoning-only turn sent thinking, never an
+        // answer: the next model answers on this stream (#2519).
+        if (!committed || isReasoningOnlyEmptyCompletion(error)) throw error;
         wire.sendStreamError?.(res, sanitizeProviderErrorMessage(error.message));
         if (!res.writableEnded) res.end();
         logRequest(

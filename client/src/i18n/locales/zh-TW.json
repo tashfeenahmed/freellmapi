@@ -70,9 +70,11 @@
     "oidcErrorUnverifiedEmail": "登入前，身分提供者必須先驗證你的電子郵件地址。",
     "oidcErrorNoAccount": "沒有相符的帳號，且自動建立帳號已停用。",
     "oidcErrorFailed": "單一登入失敗，請再試一次。",
-    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。"
+    "serverUnreachableNotice": "無法連線到伺服器。此頁上的內容會保留。",
+    "reauthProxyTitle": "輸入密碼以變更代理伺服器"
   },
   "common": {
+    "add": "新增",
     "save": "儲存",
     "saving": "儲存中...",
     "cancel": "取消",
@@ -102,6 +104,7 @@
     "success": "成功",
     "failures": "失敗",
     "dismiss": "關閉",
+    "undo": "復原",
     "status": "狀態"
   },
   "settings": {
@@ -188,6 +191,10 @@
     "injectSystemDateAlways": "始終",
     "readyOnlyModels": "只列出目前可用的模型",
     "readyOnlyModelsHelp": "載入模型清單的應用程式（例如 Open WebUI）只會看到此刻能接收請求的模型。模型一可用就會重新出現。應用程式仍可要求完整清單。",
+    "providerModels": "分別列出每個供應商的模型",
+    "providerModelsHelp": "載入模型清單的應用程式（如 Open WebUI）還會看到 groq:llama-3.3-70b 這樣的名稱。選擇它就只使用該供應商。一般名稱仍保留在清單中。",
+    "keepPartialAnswers": "保留部分回答",
+    "keepPartialAnswersHelp": "串流聊天回覆中途供應商出錯時，以已收到的文字結束回覆，而不是報錯。僅適用於 /v1/chat/completions。",
     "updateNowSlow": "耗時比平常久。完成後頁面會重新載入。"
   },
   "models": {
@@ -308,9 +315,14 @@
     "bulkToggle": "啟用或停用所有顯示的模型",
     "enableAll": "全部啟用",
     "disableAll": "全部停用",
-    "enableAllHint": "啟用所有顯示的模型，然後儲存",
-    "disableAllHint": "停用所有顯示的模型，然後儲存",
+    "enableAllHint": "啟用所有顯示的模型",
+    "disableAllHint": "停用所有顯示的模型",
     "enabledOfShown": "顯示的 {shown} 個模型中有 {enabled} 個在鏈中",
+    "bulkConfirmEnable": "啟用顯示的 {count} 個模型？",
+    "bulkConfirmDisable": "停用顯示的 {count} 個模型？",
+    "bulkConfirmScope": "只有清單中顯示的模型會改變，其他模型保持不變。",
+    "bulkEnabledDone": "已啟用 {count} 個模型。",
+    "bulkDisabledDone": "已停用 {count} 個模型。",
     "egressHeading": "網路路由",
     "egressInherit": "繼承",
     "egressDirect": "直接連線",
@@ -343,6 +355,11 @@
     "cooldownCeiling10m": "10 分鐘",
     "cooldownCeiling1h": "1 小時",
     "cooldownCeiling6h": "6 小時",
+    "maxConcurrencyPerKey": "每個金鑰的最大處理中請求數",
+    "maxConcurrencyPerKeyHint": "一個金鑰可同時處理的請求數。金鑰已滿時，由其他閒置模型回答；如果都不閒置，請求最多等待 30 秒。",
+    "maxConcurrencyPerKeyDefault": "預設",
+    "maxConcurrencyPerKeyUnlimited": "無限制",
+    "maxConcurrencyPerKeyAdd": "限制某個供應商",
     "moreOptions": "更多選項",
     "peakActive": "（尖峰時段）",
     "peakActiveHint": "尖峰時段調整目前已生效，因此這些不是預設本身的權重：60% 的速度權重已轉移到可靠性上。",
@@ -465,6 +482,8 @@
     "anthropicSave": "儲存對應",
     "anthropicSaved": "已儲存",
     "anthropicNote": "Anthropic 用戶端會保留其內建的 Claude 模型名稱；上方的對應決定每個名稱如何路由到您的資源池。",
+    "anthropicRefuse": "拒絕未指定模型的 Claude 名稱",
+    "anthropicRefuseHint": "當上方的某個系列設為「自動」時，傳回錯誤，而不是由其他模型回答。",
     "familyDefault": "預設",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -657,6 +676,10 @@
     "ollamaKeyRequired": "需要 API 金鑰",
     "claudeAliases": "Claude Code 探索別名",
     "claudeAliasesHint": "公開 claude/<model> 別名，讓閘道的模型選擇器能列出目錄。",
+    "allowedWebsitesTitle": "允許的網站",
+    "allowedWebsitesDesc": "這些網站可以從瀏覽器呼叫此伺服器。它們仍然需要您的 API 金鑰。",
+    "requestLimitTitle": "請求限制",
+    "requestLimitDesc": "單一 IP 位址每分鐘的請求數。0 表示不限制。",
     "mcpServer": "MCP 伺服器",
     "mcpServerHint": "向代理客戶端開放 /mcp 端點。新安裝預設關閉。",
     "urlTokensTitle": "可撤銷的 URL Token",
@@ -768,6 +791,8 @@
     "testThrottled": "請等待 {seconds} 秒後再測試此模型。",
     "noModelsForProvider": "此提供商尚未設定任何模型。",
     "testModels": "測試模型",
+    "dailyRequestCapLabel": "每日請求上限",
+    "dailyTokenCapLabel": "每日 Token 上限",
     "monthlyRequestCapLabel": "每月請求上限",
     "monthlyTokenCapLabel": "每月 Token 上限",
     "capUnlimitedPlaceholder": "無限制",
@@ -1171,8 +1196,10 @@
     "activating": "啟用中...",
     "keyHint": "您的金鑰可在購買郵件與結帳後頁面找到。遺失了？",
     "recoverKey": "在官方網站找回",
-    "upsellTitle": "升級為每年 19 美元的即時版",
+    "upsellTitle": "FreeLLMAPI Premium: 每年 $19",
     "upsellDescription": "新免費模型上線即用，無需等待 30 天。一個金鑰，所有裝置。隨時取消，路由器永久免費。",
+    "aheadLabel": "即時來源中已有、免費目錄中尚無的新模型",
+    "ownKeys": "請求仍使用您自己的供應商金鑰和供應商的免費額度。",
     "goPremium": "升級到高級版",
     "bundled": "內含",
     "planGeneric": "高級版"
@@ -1237,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "發生錯誤",
@@ -1314,7 +1342,9 @@
       "intro": "透過產生的、可安全備份的設定，將程式開發工具連接到一個免費模型閘道。",
       "all": "代理程式",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT 桌面應用程式使用同一份設定，因此也會切換到 FreeLLMAPI。你可以隨時在這裡復原。",
+      "undone": "先前的設定已還原。如果 {name} 和 ChatGPT 桌面應用程式正在執行，請重新啟動。"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1444,6 +1474,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "正常金鑰：{healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1513,5 +1544,29 @@
     "keyPausedUntil": "暫停至 {time}",
     "keyPaused": "因免費額度暫停",
     "groupPaused": "{count} 個已暫停"
+  },
+  "agentLink": {
+    "title": "連接代理程式",
+    "body": "這台電腦上的 {client} 想使用您的 FreeLLMAPI 路由器。",
+    "code": "請確認您的代理程式顯示相同的代碼：",
+    "access": "核准後，它會取得您的統一 API 金鑰，並開啟 MCP 伺服器。它無法查看您的供應商金鑰。",
+    "approve": "核准",
+    "deny": "拒絕",
+    "approved": "已連接。請返回您的代理程式繼續操作。",
+    "denied": "已拒絕請求。未分享任何內容。",
+    "expired": "此請求已過期或已被使用。請讓您的代理程式重新連接。"
+  },
+  "tiers": {
+    "title": "優先順序層",
+    "description": "為這條鏈中的模型分組設定可選的嚴格順序。未設定層級時，路由行為與現在相同。",
+    "count": "{count} 個層級",
+    "add": "新增層級",
+    "defaultName": "層級 {n}",
+    "namePlaceholder": "層級名稱",
+    "nameRequired": "每個層級都需要名稱。",
+    "untieredHint": "層級之後：其他 {count} 個模型，依路由策略排序。",
+    "delete": "刪除層級",
+    "saveFailed": "無法儲存層級。",
+    "loadFailed": "無法載入層級。"
   }
 }

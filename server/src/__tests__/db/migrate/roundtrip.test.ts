@@ -66,6 +66,11 @@ const CHAIN_RETIREMENT_MARK_FILENAME = '20261203_000001_chain_retirement_mark.ts
 const CHAIN_KEYWORD_RULES_FILENAME = '20261209_000001_chain_keyword_rules.ts';
 const MODEL_EGRESS_FILENAME = '20261209_000002_model_egress.ts';
 const PLAYGROUND_ATTACHMENTS_FILENAME = '20261211_000001_playground_attachments.ts';
+const TOMBSTONE_CATALOG_ACK_FILENAME = '20261216_000001_tombstone_catalog_ack.ts';
+const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
+const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
+const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
+const REMOVE_ONOMEO_PROVIDER_FILENAME = '20261227_000001_remove_onomeo_provider.ts';
 
 interface SchemaRow {
   type: string;
@@ -179,6 +184,11 @@ describe('migration round trip', () => {
         CHAIN_KEYWORD_RULES_FILENAME,
         MODEL_EGRESS_FILENAME,
         PLAYGROUND_ATTACHMENTS_FILENAME,
+        TOMBSTONE_CATALOG_ACK_FILENAME,
+        PROVIDER_DAILY_CAPS_FILENAME,
+        ROUTING_TIERS_FILENAME,
+        REMOVE_LOGFARE_PROVIDER_FILENAME,
+        REMOVE_ONOMEO_PROVIDER_FILENAME,
       ]);
     } finally {
       db.close();

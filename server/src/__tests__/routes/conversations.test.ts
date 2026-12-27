@@ -4,7 +4,6 @@ import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 import { createHash } from 'node:crypto';
-import { MAX_MESSAGES_BYTES } from '../../routes/conversations.js';
 import { MAX_ATTACHMENT_BYTES } from '../../services/playground-attachments.js';
 
 // Playground conversation storage: the sidebar's list/load/save/delete surface.
@@ -237,28 +236,27 @@ describe('playground conversations', () => {
       expect(status).toBe(400);
     });
 
-    it('413s an oversized transcript with a clear error instead of truncating', async () => {
-      const messages = [{ role: 'user', content: 'x'.repeat(MAX_MESSAGES_BYTES + 1024) }];
-      const created = await create({ messages: [USER_TURN] });
-
-      const post = await request(app, 'POST', '/api/conversations', { token: dashToken, body: { messages } });
-      expect(post.status).toBe(413);
-      expect(post.body.error.type).toBe('conversation_too_large');
-      expect(post.body.error.message).toMatch(/too large/i);
-
-      const put = await request(app, 'PUT', `/api/conversations/${created.id}`, { token: dashToken, body: { messages } });
-      expect(put.status).toBe(413);
-
-      // The refused write left the stored conversation exactly as it was.
-      const fetched = await request(app, 'GET', `/api/conversations/${created.id}`, { token: dashToken });
-      expect(fetched.body.messages).toEqual([USER_TURN]);
+    it('saves a chat far over the old 20 MB limit', async () => {
+      const messages = [{ role: 'user', content: 'x'.repeat(26 * 1024 * 1024) }];
+      const { status, body } = await request(app, 'POST', '/api/conversations', { token: dashToken, body: { messages } });
+      expect(status).toBe(201);
+      expect(body.messages[0].content.length).toBe(messages[0].content.length);
     });
 
-    it('accepts a transcript just under the cap', async () => {
-      // JSON overhead around the one message is ~40 bytes; stay clear of it.
-      const messages = [{ role: 'user', content: 'x'.repeat(MAX_MESSAGES_BYTES - 1024) }];
-      const { status } = await request(app, 'POST', '/api/conversations', { token: dashToken, body: { messages } });
-      expect(status).toBe(201);
+    it('a long system prompt, long source or odd routing detail never blocks a save', async () => {
+      const source = { title: 't'.repeat(2000), url: `https://example.com/?q=${'x'.repeat(8000)}` };
+      const created = await create({
+        systemPrompt: 'p'.repeat(100_000),
+        messages: [
+          USER_TURN,
+          { role: 'assistant', content: 'a', meta: { webSearch: { sources: [source] } } },
+          { role: 'assistant', content: 'b', meta: { latency: 'soon' } },
+        ],
+      });
+      expect(created.systemPrompt).toHaveLength(100_000);
+      expect(created.messages[1].meta.webSearch.sources).toEqual([source]);
+      expect(created.messages[2].content).toBe('b');
+      expect(created.messages[2].meta).toBeUndefined();
     });
   });
 
@@ -291,19 +289,39 @@ describe('playground conversations', () => {
       expect(attachmentCount()).toBe(2);
     });
 
-    it('400s an unknown reference and leaves the conversation untouched', async () => {
+    it('saves the chat when one of its images is gone', async () => {
+      const gone = `attachment:${'a'.repeat(64)}`;
+      const created = await create({ messages: [{ ...USER_TURN, images: [gone] }, ASSISTANT_TURN] });
+      expect(created.messages).toHaveLength(2);
+      expect(created.messages[0].images).toEqual([gone]);
+    });
+
+    it('names the lost images, and stores them when they come again', async () => {
       const created = await create({ messages: [USER_TURN] });
-      const unknown = `attachment:${'a'.repeat(64)}`;
-      const put = await request(app, 'PUT', `/api/conversations/${created.id}`, {
-        token: dashToken, body: { messages: [{ ...USER_TURN, images: [unknown] }] },
+      const put = (image: string) => request(app, 'PUT', `/api/conversations/${created.id}`, {
+        token: dashToken, body: { messages: [{ ...USER_TURN, images: [image] }] },
       });
-      expect(put.status).toBe(400);
-      const post = await request(app, 'POST', '/api/conversations', {
-        token: dashToken, body: { messages: [{ ...USER_TURN, images: [unknown] }] },
-      });
-      expect(post.status).toBe(400);
-      const fetched = await request(app, 'GET', `/api/conversations/${created.id}`, { token: dashToken });
-      expect(fetched.body.messages).toEqual([USER_TURN]);
+      expect((await put(PNG_REF)).body.missingImages).toEqual([PNG_REF]);
+      expect((await put(PNG_URI)).body.missingImages).toEqual([]);
+      expect(attachmentCount()).toBe(1);
+    });
+
+    it('a chat request can ask to hear about a lost image instead of going without it', async () => {
+      const server = app.listen(0, '127.0.0.1');
+      if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
+      const ask = async (headers: Record<string, string>) => {
+        const res = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/v1/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${unifiedKey}`, ...headers },
+          body: JSON.stringify({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: PNG_REF } }] }] }),
+        });
+        return { status: res.status, body: await res.json() };
+      };
+      const refused = await ask({ 'X-Stored-Images': 'required' });
+      expect(refused.status).toBe(409);
+      expect(refused.body.error).toMatchObject({ code: 'stored_images_missing', missing: [PNG_REF] });
+      expect((await ask({})).status).not.toBe(409);
+      server.close();
     });
 
     it('400s anything that is neither an image data URI nor a reference', async () => {

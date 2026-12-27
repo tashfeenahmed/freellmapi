@@ -6,7 +6,7 @@ import type {
   ChatToolCall,
   Platform,
 } from '@freellmapi/shared/types.js';
-import { BaseProvider, providerHttpError, type CompletionOptions, type KeyValidationResult } from './base.js';
+import { BaseProvider, providerHttpError, readErrorBody, type CompletionOptions, type KeyValidationResult } from './base.js';
 import { extendedBodyParams, resolveMaxTokens } from '../lib/sampling-params.js';
 import { rescueInlineToolCalls } from '../lib/tool-call-rescue.js';
 import { extractThinkFromMessage } from '../lib/think-tags.js';
@@ -65,6 +65,29 @@ export function isOpencodeEndpoint(baseUrl: string): boolean {
     return false;
   }
   return OPENCODE_HOST_SUFFIXES.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/** Hosts that ARE Nous Research's inference API (inference-api.nousresearch.com). */
+const NOUS_HOST_SUFFIXES = ['nousresearch.com'];
+
+/**
+ * Whether a base URL points at Nous Research's inference API. Nous rejects every
+ * chat completion that does not carry a `tags` array holding one `user=<tag>`
+ * entry — no `tags` answers 400 "Additional info: missing tags", `[]` and
+ * `["free"]` answer 400 "missing user tag", and an object answers 500 — and the
+ * requirement is absent from its published OpenAPI spec. There is no `nous`
+ * platform (it is reached as a `custom` endpoint, like every other
+ * OpenAI-compatible host), so the field is gated on the endpoint host, the same
+ * way isMoonshotEndpoint gates the `partial` flag. (#2598)
+ */
+export function isNousEndpoint(baseUrl: string): boolean {
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return NOUS_HOST_SUFFIXES.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
 /** Hosts that ARE Anthropic's own API. */
@@ -364,12 +387,21 @@ export class OpenAICompatProvider extends BaseProvider {
    * at error.message, but NVIDIA NIM answers RFC7807-style ({"title": ...,
    * "detail": "Function id '...': DEGRADED function cannot be invoked"}) — the
    * old error.message-only read collapsed that to "Bad Request", so neither the
-   * logs nor the error classifier could ever see the DEGRADED marker (#522). */
+   * logs nor the error classifier could ever see the DEGRADED marker (#522).
+   *
+   * Nous answers at neither place: it puts the reason at the body's top level
+   * ({"status":400,"message":"... Additional info: missing tags"}), so a body
+   * that is not OpenAI-shaped still has to be read. Without it the whole class
+   * of Nous request-shape rejections reached the operator as
+   * "Nous API error 400: Bad Request" — the one string that says what to fix
+   * was the one dropped (#2598). */
   private upstreamErrorText(errBody: unknown, res: Response): string {
-    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown };
+    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown; message?: unknown; msg?: unknown };
     if (typeof e?.error?.message === 'string' && e.error.message) return e.error.message;
     if (typeof e?.detail === 'string' && e.detail) return e.detail;
     if (typeof e?.title === 'string' && e.title) return e.title;
+    if (typeof e?.message === 'string' && e.message) return e.message;
+    if (typeof e?.msg === 'string' && e.msg) return e.msg;
     return res.statusText;
   }
 
@@ -385,11 +417,21 @@ export class OpenAICompatProvider extends BaseProvider {
     return bearerAuthHeader(apiKey);
   }
 
+  /** Body fields the endpoint requires for request attribution. Nous rejects any
+   * chat completion without a `user=<tag>` entry in `tags` (#2598), so its free
+   * models were a guaranteed 400 through this adapter. The tag is harmless where
+   * the upstream ignores it. Empty for every other endpoint.
+   *
+   * Typed `unknown` rather than `string`: `tags` is an array, and `stop`/`tools`
+   * in the same body are arrays too. */
+  protected requestIdentity(_options?: CompletionOptions): Record<string, unknown> {
+    if (!isNousEndpoint(this.baseUrl)) return {};
+    return { tags: [`user=${process.env.NOUS_USER_TAG?.trim() || 'freellmapi'}`] };
+  }
+
   /** Requesty's Leanstral route rejects greedy sampling when temperature=0.
    * Omitting that value and supplying a neutral top_p keeps the caller's intent
    * deterministic enough while using the provider's supported sampling path. */
-  protected requestIdentity(_options?: CompletionOptions): Record<string, string> { return {}; }
-
   protected samplingForModel(modelId: string, options?: CompletionOptions): {
     temperature: number | undefined;
     topP: number | undefined;
@@ -558,7 +600,7 @@ export class OpenAICompatProvider extends BaseProvider {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await readErrorBody(res);
       const rescued = this.rescueFailedGeneration(err, options);
       if (rescued) {
         console.log(`[${this.name}] Rescued ${rescued.length} inline tool call(s) from a ${res.status} tool_use_failed (#264)`);
@@ -728,7 +770,7 @@ export class OpenAICompatProvider extends BaseProvider {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await readErrorBody(res);
       const rescued = this.rescueFailedGeneration(err, options);
       if (rescued) {
         console.log(`[${this.name}] Rescued ${rescued.length} inline tool call(s) from a ${res.status} tool_use_failed (stream, #264)`);
@@ -983,15 +1025,18 @@ function normalizeChoices(data: ChatCompletionResponse): void {
     // below: a leading think block moves out of content into
     // reasoning_content. Runs before the fold so a think-only message (no
     // answer after the block) still folds back into content and is never
-    // returned as an empty assistant message.
+    // returned as an empty assistant message (except when cut off by length).
     extractThinkFromMessage(msg);
     // Fold reasoning into content if content is empty AND there are no
     // tool_calls. With tool_calls present, content=null is the correct OpenAI
     // shape; folding reasoning would confuse clients that branch on content.
     // Field naming varies by provider: Z.ai uses `reasoning_content`, Ollama
     // uses `reasoning`. Prefer `reasoning_content` when both are set.
+    // Not on finish_reason 'length': the budget ran out mid-thought, so the
+    // reasoning is a cut-off thinking trace, not an answer. Content stays
+    // empty and the route fails the turn over to another model (#2519).
     const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
-    if (!hasToolCalls && (msg.content === '' || msg.content == null)) {
+    if (!hasToolCalls && choice.finish_reason !== 'length' && (msg.content === '' || msg.content == null)) {
       const fold = (typeof msg.reasoning_content === 'string' && msg.reasoning_content.length > 0)
         ? msg.reasoning_content
         : (typeof msg.reasoning === 'string' && msg.reasoning.length > 0 ? msg.reasoning : null);

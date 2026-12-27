@@ -319,6 +319,49 @@ describe('Rate Limiter', () => {
     });
   });
 
+  describe('per-key provider-wide daily cap override (#2307)', () => {
+    beforeEach(() => {
+      process.env.ENCRYPTION_KEY = '0'.repeat(64);
+      initDb(':memory:');
+      getDb().prepare('DELETE FROM rate_limit_usage').run();
+      getDb().prepare('DELETE FROM api_keys').run();
+      delete process.env.PROVIDER_DAILY_REQUEST_CAP_OPENROUTER;
+      delete process.env.PROVIDER_DAILY_TOKEN_CAP_NAVY;
+    });
+
+    it('uses a per-key request cap when configured, sharing across models', () => {
+      const info = getDb().prepare(`
+        INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, daily_request_cap)
+        VALUES ('openrouter', 'test', 'x', 'x', 'x', 'healthy', 1, 2)
+      `).run();
+      const keyId = Number(info.lastInsertRowid);
+
+      recordRequest('openrouter', 'model-a', keyId);
+      expect(canUseProvider('openrouter', keyId)).toBe(true);
+      recordRequest('openrouter', 'model-b', keyId);
+      expect(canUseProvider('openrouter', keyId)).toBe(false);
+    });
+
+    it('uses a per-key token cap when configured, sharing across models', () => {
+      const info = getDb().prepare(`
+        INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, daily_token_cap)
+        VALUES ('navy', 'test', 'x', 'x', 'x', 'healthy', 1, 1000)
+      `).run();
+      const keyId = Number(info.lastInsertRowid);
+      getDb().prepare(`
+        INSERT INTO models (
+          platform, model_id, display_name, intelligence_rank, speed_rank,
+          size_label, rpm_limit, rpd_limit, tpm_limit, tpd_limit,
+          monthly_token_budget, context_window, enabled, supports_vision, supports_tools
+        ) VALUES ('navy','m1','M1',1,1,'L',20,NULL,NULL,NULL,'',NULL,1,0,1)
+      `).run();
+
+      recordTokens('navy', 'm1', keyId, 800);
+      expect(canUseProviderTokens('navy', keyId, 'm1', 100)).toBe(true);
+      expect(canUseProviderTokens('navy', keyId, 'm1', 300)).toBe(false);
+    });
+  });
+
   describe('provider-wide daily token cap (NavyAI)', () => {
     const ENV = 'PROVIDER_DAILY_TOKEN_CAP_NAVY';
     let original: string | undefined;

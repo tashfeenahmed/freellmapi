@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { I18nProvider } from '@/i18n'
 import type { DesktopUpdateState } from '@/lib/desktop-updater'
+import { OPEN_UPDATES_EVENT } from '@/lib/updates'
 import { UpdateReminder } from './update-reminder'
 
 const shell = window as Window & { __FREEAPI_UPDATER__?: unknown; __FREEAPI_VERSION__?: string | null }
@@ -79,5 +80,20 @@ describe('UpdateReminder', () => {
       root.render(<I18nProvider initialLocale="en"><UpdateReminder /></I18nProvider>)
     })
     expect(document.body.textContent).toContain('v0.16.60')
+  })
+
+  // #2388: the dismiss X used to be a span role="button" nested inside the
+  // pill's <button>, which is invalid and hides it from assistive tech.
+  it('puts open and dismiss in two sibling buttons, none nested', async () => {
+    const opened = vi.fn()
+    window.addEventListener(OPEN_UPDATES_EVENT, opened)
+    await render(null)
+    expect(document.querySelector('button button, button [role="button"]')).toBeNull()
+    const dismiss = document.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!
+    expect(dismiss).not.toBeNull()
+    act(() => { dismiss.click() })
+    expect(opened).not.toHaveBeenCalled()
+    expect(document.body.textContent).not.toContain('v0.16.60')
+    window.removeEventListener(OPEN_UPDATES_EVENT, opened)
   })
 })

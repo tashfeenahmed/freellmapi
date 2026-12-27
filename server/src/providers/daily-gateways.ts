@@ -21,6 +21,8 @@ export const embeddingWidths = {
 const chatModels: Record<Gateway, ReadonlySet<string>> = {
   kado: new Set(['kado']),
   munito: new Set([
+    'deepseek-ai/deepseek-v4.1-flash-1214',
+    'qwen/qwen4-35b-a3b',
     'deepseek-ai/deepseek-v4.1-flash-1017',
     'zai-org/glm-5.3-flash',
     'deepseek-ai/deepseek-v4-flash',
@@ -44,9 +46,11 @@ const chatModels: Record<Gateway, ReadonlySet<string>> = {
   voidai: new Set([
     'deepseek-v3.2',
     'deepseek-v4-flash',
+    'deepseek-v4-flash-0731',
     'deepseek-v4-pro',
     'deepseek-v4-pro-0813',
     'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash-1214',
     'gemini-2.5-flash',
     'gemini-3-flash-preview',
     'gemini-3.1-flash-lite',
@@ -80,8 +84,11 @@ const chatModels: Record<Gateway, ReadonlySet<string>> = {
     'gpt-oss-20b',
     'kimi-k2.5',
     'kimi-k2.6',
+    'kimi-k2.7-code',
     'kimi-k3',
     'kimi-k3.1-pro',
+    'qwen3.8-27b',
+    'qwen3.8-2.4t-a95b',
     'sonar',
     'sonar-pro',
     'sonar-reasoning-pro',
@@ -114,7 +121,7 @@ export class DailyGateway extends OpenAICompatProvider {
     if (!this.supportsKeyValidation) throw new Error(this.name+' model discovery is public; validate with a real request');
     return super.validateKey(key, ctx);
   }
-  protected override requestIdentity(options?: CompletionOptions): Record<string, string> {
+  protected override requestIdentity(options?: CompletionOptions): Record<string, unknown> {
     if (this.gateway !== 'kado') return {};
     if (!options?.kadoSubject || !/^[a-f0-9]{64}$/.test(options.kadoSubject)) {
       throw providerRequestError('Kado requires explicitly selected, authenticated interactive chat', 'model');

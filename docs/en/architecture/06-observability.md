@@ -257,6 +257,7 @@ interface AttemptTraceRecord {
 | `REQUEST_MAX_TOKENS_BUDGET` | `0` (off) | Per-request token ceiling |
 | `FALLBACK_TIME_BUDGET_MS` | `45000` | Retry budget (affects exhaustion) |
 | `MAX_CONSECUTIVE_UPSTREAM_FAILS` | `0` (off) | Circuit breaker threshold |
+| `FALLBACK_MAX_ATTEMPTS` | `20` | Failover hop cap (1–100; setting `fallback_max_attempts` wins) |
 | `FALLBACK_DETAIL_HEADER` | `0` | Opt-in X-Fallback-Detail |
 | `COOLDOWN_PROBE_DISABLED` | `0` | Kill switch for probe job |
 

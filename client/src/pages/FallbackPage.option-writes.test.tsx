@@ -117,9 +117,19 @@ describe('FallbackPage writes (#2384)', () => {
 
   it('pins Save to the chain the page loaded', async () => {
     await mount()
-    const disableAll = [...container.querySelectorAll('button')].find(b => b.textContent === 'Disable all')
-    expect(disableAll).toBeDefined()
-    await act(async () => { disableAll!.click() })
+    await act(async () => { resolveRouting!({ strategy: 'priority', scores: [], keySelectionStrategy: 'auto', exploreEnabled: false }) })
+    await flush()
+    // Stage a reorder (jump-to-rank, #1317): move the second model to rank 1.
+    const rankButton = [...container.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Jump to rank' && b.textContent === '2')
+    expect(rankButton).toBeDefined()
+    await act(async () => { rankButton!.click() })
+    const input = container.querySelector('input[type="number"]') as HTMLInputElement
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      setValue.call(input, '1')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
     await flush()
     const save = [...container.querySelectorAll('button')].find(b => b.textContent === 'Save changes')
     expect(save).toBeDefined()
