@@ -9,6 +9,8 @@ const defaults = [
   ['google-gemini-3.1-flash-tts-preview', 'Kore'], ['inworld-mini', 'Ashley'],
   ['google-gemini-2.5-flash-tts', 'Kore'], ['google-gemini-2.5-pro-tts', 'Kore'],
   ['xai-tts', 'eve'], ['inworld-max', 'Ashley'],
+  ['fishaudio-drama-3', 'adrian'], ['resemble-urdu', 'ayesha'],
+  ['resemble-pro', 'aaron-en-us'], ['resemble-turbo', 'aaron-en-us'],
   ['fishaudio-s3-pro', 'adrian'], ['soniox-tts-rt-v2', 'aarav'],
   ['inworld-tts2', 'ashley'], ['google-gemini-2.5-flash-lite-preview-tts', 'kore'],
   ['gemini-3.8-flash-tts', 'Kore'], ['gemini-3.8-flash-lite-tts', 'Kore'],
