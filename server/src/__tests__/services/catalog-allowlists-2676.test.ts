@@ -148,11 +148,35 @@ describe('catalog allowlists for platforms that serve embeddings/images (#2676)'
     expect(result.vectors[1][0]).toBe(0.3);
   });
 
-  it('rejects a Mistral response with missing or out-of-order vectors', async () => {
+  it('rejects a Mistral response that omits vectors for some inputs', async () => {
     seedEmbedding('mistral', 'mistral-embed', 1024);
     vi.spyOn(global, 'fetch').mockResolvedValue(json({
       data: [{ index: 0, embedding: Array(1024).fill(0.1) }],
       usage: { prompt_tokens: 1 },
+    }));
+    await expect(runEmbeddings('mistral-test', ['first', 'second'])).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('rejects a Mistral response with duplicate indices', async () => {
+    seedEmbedding('mistral', 'mistral-embed', 1024);
+    vi.spyOn(global, 'fetch').mockResolvedValue(json({
+      data: [
+        { index: 0, embedding: Array(1024).fill(0.1) },
+        { index: 0, embedding: Array(1024).fill(0.2) },
+      ],
+      usage: { prompt_tokens: 2 },
+    }));
+    await expect(runEmbeddings('mistral-test', ['first', 'second'])).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('rejects a Mistral response whose vectors disagree on dimension', async () => {
+    seedEmbedding('mistral', 'mistral-embed', 1024);
+    vi.spyOn(global, 'fetch').mockResolvedValue(json({
+      data: [
+        { index: 0, embedding: Array(1024).fill(0.1) },
+        { index: 1, embedding: Array(512).fill(0.2) },
+      ],
+      usage: { prompt_tokens: 2 },
     }));
     await expect(runEmbeddings('mistral-test', ['first', 'second'])).rejects.toMatchObject({ status: 502 });
   });

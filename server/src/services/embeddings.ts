@@ -580,16 +580,22 @@ async function mistralEmbed(
   }
   const byIndex = new Map<number, number[]>();
   for (const item of body.data) {
-    if (!item || !Array.isArray(item.embedding) ||
+    if (!item || !Number.isInteger(item.index) || (item.index as number) < 0 ||
+        !Array.isArray(item.embedding) ||
         !item.embedding.every(v => typeof v === 'number' && Number.isFinite(v))) {
       throw new EmbeddingsError('Mistral returned a malformed embedding vector', 502);
     }
-    byIndex.set(item.index ?? byIndex.size, item.embedding as number[]);
+    // Duplicates would silently overwrite one vector and misalign the rest;
+    // a non-integer or missing index would do the same through the map key.
+    if (byIndex.has(item.index as number)) throw new EmbeddingsError('Mistral returned duplicate embedding indices', 502);
+    byIndex.set(item.index as number, item.embedding as number[]);
   }
   const vectors = inputs.map((_, i) => byIndex.get(i));
   if (vectors.some(v => !v)) throw new EmbeddingsError('Mistral returned missing embeddings', 502);
   const expected = dimensions ?? row.dimensions ?? undefined;
-  if (expected !== undefined && vectors[0]!.length !== expected) {
+  // Every vector, not just the first: a mixed-length response would otherwise
+  // pass and poison the embedding family with ragged rows.
+  if (expected !== undefined && vectors.some(v => v!.length !== expected)) {
     throw new EmbeddingsError('Mistral returned an embedding dimension that does not match the model', 502);
   }
   const inputTokens = typeof body.usage?.prompt_tokens === 'number' && Number.isSafeInteger(body.usage.prompt_tokens)
@@ -598,7 +604,7 @@ async function mistralEmbed(
   return { vectors: vectors as number[][], inputTokens };
 }
 
-  async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
+async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
     case 'apiverve': {
