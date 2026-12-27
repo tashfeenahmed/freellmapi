@@ -16,8 +16,7 @@ import { LlmKiwiProvider } from './llmkiwi.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
 import { AIHordeProvider } from './aihorde.js';
-import { ModelScopeProvider } from './modelscope.js';
-import { ModelScopeIntlProvider } from './modelscope-intl.js';
+import { ModelScopeIntlProvider, ModelScopeProvider } from './modelscope.js';
 import { PollinationsProvider } from './pollinations.js';
 import { ZhipuProvider } from './zhipu.js';
 import { PuterProvider } from './puter.js';
@@ -696,9 +695,11 @@ register(new OpenAICompatProvider({
 // provider-quota.ts keys on response headers, never on that message text.
 register(new ModelScopeProvider());
 
-// ModelScope International (modelscope.ai) — international sister site of
-// modelscope.cn with key prefix 'ms-' and base URL api-inference.modelscope.ai/v1.
-// Reuses ModelScope validation logic (chat completion probe) against intl endpoint.
+// ModelScope International (modelscope.ai): separate accounts, host and model
+// ids from modelscope.cn, so it is its own platform (#2325). Free per its docs
+// (2026-12-27): 200 Magicubes for the daily login + 50 for a linked Alibaba
+// Cloud account, 0.5 to 2 per call, for the whole account. The Alibaba Cloud
+// account must pass identity verification. Non-commercial, no SLA.
 register(new ModelScopeIntlProvider());
 
 // ── Chinese domestic providers (#922/#923/#924) ─────────────────────────────
