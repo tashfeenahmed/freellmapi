@@ -5,6 +5,7 @@ import { startHealthChecker, checkAllKeys } from './services/health.js';
 import { restoreProxySettings, flushProxyCache } from './lib/proxy.js';
 import { startWakeDetect } from './lib/wake-detect.js';
 import { startCatalogSync } from './services/catalog-sync.js';
+import { syncArtificialAnalysisScores } from './services/intelligence-index.js';
 import { startCooldownProbe } from './services/cooldown-probe.js';
 import { startModelProbe } from './services/model-probe.js';
 import { startCustomModelSync } from './services/custom-model-sync.js';
@@ -85,6 +86,7 @@ async function main() {
     console.log(`Proxy endpoint: http://${display}:${PORT}/v1/chat/completions`);
     startHealthChecker(scheduler);
     startCatalogSync(scheduler);
+    void syncArtificialAnalysisScores();
     startCooldownProbe(scheduler);
     startModelProbe(scheduler);
     startDbBackupPump(getDb(), scheduler, config.dbPath ?? undefined);
