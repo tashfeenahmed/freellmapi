@@ -291,6 +291,10 @@ export type Platform =
   // every call 401s. Catalog rows land after community testing confirms
   // per-model behavior (#581).
   | 'modelscope'
+  // ModelScope International (modelscope.ai): separate accounts, host and model
+  // ids from modelscope.cn (#2325). Same daily credits; the linked Alibaba Cloud
+  // account must pass identity verification.
+  | 'modelscopeintl'
   // ── Chinese domestic providers (#922/#923/#924) ────────────────────────────
   // All four need Chinese real-name verification (实名认证) on the cloud account
   // before a key will serve traffic, the same wall ModelScope hits above.

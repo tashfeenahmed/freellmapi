@@ -160,6 +160,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.
   { value: 'tokenreply', label: 'TokenReply (free models)', url: 'https://www.tokenreply.com/console/token' },
   { value: 'modelscope', label: 'ModelScope (free key, needs Aliyun cn binding)', url: 'https://modelscope.cn/my/myaccesstoken' },
+  { value: 'modelscopeintl', label: 'ModelScope Intl (needs Alibaba ID)', url: 'https://modelscope.ai/my/myaccesstoken' },
   { value: 'aihorde', label: 'AI Horde (no key needed, slow)', url: 'https://aihorde.net/register', keyless: true },
   // Chinese domestic providers. All four gate API access behind real-name
   // verification on the cloud account, so the label says so up front rather
