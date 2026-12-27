@@ -109,7 +109,6 @@ const PLATFORMS = [
   'freemodel',
   'beatapi',
   'apinex',
-  'onomeo',
   'iteracompute',
   'serpsearch',
   'brave',

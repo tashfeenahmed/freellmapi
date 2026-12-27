@@ -547,7 +547,6 @@ export const platformColors: Record<string, string> = {
   serpapi:     '#4f63d2',
   beatapi:     '#8b5cf6',
   apinex:      '#06b6d4',
-  onomeo:      '#f97316',
   iteracompute:'#f59e0b',
 }
 

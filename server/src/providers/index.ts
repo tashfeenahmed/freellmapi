@@ -73,7 +73,6 @@ import { DreamPromptingProvider } from './dreamprompting.js';
 import { WaterfallProvider } from './waterfall.js';
 import { BeatApiProvider } from './beatapi.js';
 import { ApinexProvider } from './apinex.js';
-import { OnomeoProvider } from './onomeo.js';
 import { IteraComputeProvider } from './iteracompute.js';
 import { SerpSearchProvider } from './serpsearch.js';
 import { BraveProvider } from './brave.js';
@@ -142,7 +141,6 @@ register(new DailyGateway('kado'));
 register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());
-register(new OnomeoProvider());
 // IteraCompute (#1649): keep the adapter registered for existing keys;
 // its former monthly free promotion is retired (#2619; see adapter docs).
 register(new IteraComputeProvider());

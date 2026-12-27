@@ -75,9 +75,6 @@ export type Platform =
   | 'beatapi'
   // Free-category chat and decisions share one weighted daily allowance.
   | 'apinex'
-  // OpenAI-compatible gateway; free models share a 30-calls/5-hour account
-  // allowance on top of a site-wide pool (issue #1460).
-  | 'onomeo'
   // OpenAI-compatible gateway (#1649). The free monthly token allowance ended;
   // kept for saved keys (#2619).
   | 'iteracompute'
