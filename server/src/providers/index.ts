@@ -570,9 +570,9 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.ainative.studio/api/v1',
 }));
 
-// Aion Labs — OpenAI-compatible aggregator (api.aionlabs.ai/v1). Free key from
-// aionlabs.ai (no card); recurring free availability is catalog-managed so
-// premium users see rows immediately and free users get them after 30 days.
+// Aion Labs — OpenAI-compatible aggregator (api.aionlabs.ai/v1). The free tier
+// requires card verification. Premium users see catalog rows immediately
+// and free users get them after 30 days.
 register(new OpenAICompatProvider({
   platform: 'aion',
   name: 'Aion Labs',

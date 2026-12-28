@@ -44,7 +44,7 @@ import { availableKeylessProviders, dismissAvailableKeylessProviders, enableAvai
 
 export const keysRouter = Router();
 
-// Providers whose free signup/key creation is unavailable keep their adapter
+// Providers without a usable no-card free tier keep their adapter
 // and catalog models so existing keys continue working. The setup
 // checklist stops suggesting them to anyone who has no key yet; the dashboard
 // pickers hide them through `hidden` in client/src/components/keys/shared.tsx.
@@ -54,7 +54,8 @@ export const keysRouter = Router();
 // public site/models endpoint does not establish that key creation works.
 // AINative Studio: no free tier — its pricing page lists paid plans only
 // (#2019). Existing keys keep working.
-const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative']);
+// Aion Labs requires card verification to activate the free tier (#2702).
+const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative', 'aion']);
 
 // Active providers — must match providers/index.ts registrations + shared/types.ts Platform.
 // Moonshot and MiniMax direct integrations were dropped in V4. HuggingFace
