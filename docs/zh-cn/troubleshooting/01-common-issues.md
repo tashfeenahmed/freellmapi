@@ -52,11 +52,11 @@
 
 ## Windows：启用 BBR / BBR2 时 localhost 连接停滞
 
-**现象：** 桌面服务器已经运行，但仪表盘或本地 API 客户端连接到 `127.0.0.1` / `localhost` 时超时、卡住或不再继续传输。
+**现象：** FreeLLMAPI 正在运行，但同一台电脑上的编程工具或其他客户端连接 `127.0.0.1` / `localhost` 时卡住或超时，回答在第一个词之后就停止。在 0.16.90 之前的桌面版中，仪表盘窗口也可能一直是黑的。
 
-**可能原因：** 有多个独立报告指出，在 Windows 11 中将 BBR/BBR2 配置为 TCP 拥塞控制提供程序时，localhost 连接可能出现问题。部分报告还指出 IPv4/IPv6 的环回 Large MTU 设置与此现象有关。一个公开的复现项目描述了小型环回 TCP 传输：数据载荷已经到达，但连接关闭通知（FIN）被延迟。这属于操作系统/网络栈兼容性报告，并不能证明每一次 FreeLLMAPI 卡顿都由此导致。
+**原因：** 当两个设置同时存在时，Windows 11（26100 及相近版本）会丢失电脑内部的消息：BBR2 拥塞控制提供程序（一些“网络优化”工具和教程会开启它），以及默认开启的环回 Large MTU。连接上的第一条小消息能送达，下一条则不会。所有使用 localhost 的程序都会受影响，不只是 FreeLLMAPI。
 
-**检查配置（只读）：** 打开 PowerShell 并运行：
+**检查：** 打开托盘菜单 → `Open Logs Folder`，在 `freeapi.log` 中查找 `[loopback]`。桌面应用每次启动都会做这项测试。也可以在 PowerShell 中查看设置：
 
 ```powershell
 Get-NetTCPSetting | Format-Table SettingName, CongestionProvider -AutoSize
@@ -64,25 +64,24 @@ netsh int ipv4 show global
 netsh int ipv6 show global
 ```
 
-检查 TCP 模板中是否配置了 `BBR` / `BBR2`，并查看每个 IP 协议族的 `Loopback Large MTU` 状态。FreeLLMAPI 的仪表盘监控检测到加载停滞后，可能会在日志中记录这些配置。匹配到该组合只能作为线索，不能证明它就是超时原因。
+第一个列表中出现 `BBR2`，并且 `Loopback Large Mtu : enabled`，就是有问题的组合。
 
-**可选测试性解决方法：** 只有在记录了 IPv4/IPv6 当前值并确认环境与上述情况相符后，管理员才可以临时关闭受影响环回协议族的 Large MTU：
-
-```powershell
-netsh int ipv4 set global loopbacklargemtu=disable
-netsh int ipv6 set global loopbacklargemtu=disable
-```
-
-然后再次测试 localhost 连接。测试结束后，将每项设置恢复为测试前记录的值。例如，如果两项原本均为 enabled：
+**修复：** 以管理员身份打开 PowerShell，关闭环回 Large MTU。立即生效，无需重启，BBR2 可以保留：
 
 ```powershell
-netsh int ipv4 set global loopbacklargemtu=enable
-netsh int ipv6 set global loopbacklargemtu=enable
+netsh int ipv4 set global loopbacklargemtu=disabled
+netsh int ipv6 set global loopbacklargemtu=disabled
 ```
 
-这些命令会修改整台计算机的 Windows 网络配置，需要在管理员终端中运行。不要盲目执行，也不要假定所有计算机都应该恢复为 `enabled`。微软的环回性能指南指出，不同 Windows 版本的默认值可能不同，并建议不要更改普通 Windows 计算机上的默认设置；请仅将此方法作为有针对性的故障排查实验。FreeLLMAPI 不会自动修改这些设置。
+要恢复，请在同样的两条命令中使用 `enabled`。该设置对整台电脑生效，但只影响电脑内部的流量。FreeLLMAPI 不会替你修改它。
 
-**参考资料：** [Microsoft Q&A：Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11)、[Microsoft：TCP/IP performance known issues](https://learn.microsoft.com/troubleshoot/windows-server/networking/tcpip-performance-known-issues)，以及社区维护的 [Windows BBR2 环回复现项目](https://github.com/sentinelb51/win-bbr)。
+也可以改为关闭 BBR2。请修改所有显示 BBR2 的模板，只改 `Internet` 模板是不够的：
+
+```powershell
+foreach ($t in 'Internet','InternetCustom','Datacenter','DatacenterCustom','Compat') { netsh int tcp set supplemental template=$t congestionprovider=cubic }
+```
+
+**参考资料：** [Microsoft Q&A：Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11)、[Windows BBR2 环回复现项目](https://github.com/sentinelb51/win-bbr)。
 
 ## Windows：「智能应用控制阻止了可能不安全的应用」
 

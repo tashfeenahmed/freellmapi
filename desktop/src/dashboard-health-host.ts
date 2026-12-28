@@ -6,7 +6,6 @@ import { loadConfig } from './config.js';
 import { restartWithoutGpu } from './gpu-recovery-host.js';
 import { dt, normalizeLocale } from './i18n.js';
 import { logFilePath, openLogsFolder } from './logger.js';
-import { inspectWindowsLoopbackCompatibility, hasPotentialBbrLoopbackIssue } from './windows-loopback-diagnostics.js';
 import {
   BOOT_PROBE_DELAY_MS,
   LOAD_DEADLINE_MS,
@@ -83,35 +82,8 @@ export function watchDashboardHealth(win: BrowserWindow): void {
   let committed = false;
   let loadFinished = false;
   let notResponding = false;
-  let loopbackDiagnosticsStarted = false;
 
   const alive = () => !win.isDestroyed() && !wc.isDestroyed();
-
-  // A stuck dashboard load can be caused by the host's TCP loopback path.
-  // Read the relevant Windows settings once, only after a load failure; never
-  // change OS networking configuration from the application.
-  function reportWindowsLoopbackDiagnostics(): void {
-    if (process.platform !== 'win32' || loopbackDiagnosticsStarted) return;
-    loopbackDiagnosticsStarted = true;
-    void inspectWindowsLoopbackCompatibility().then((snapshot) => {
-      if (!snapshot) return;
-      console.log(
-        '[network] Windows TCP snapshot after dashboard load stall: ' +
-          `congestion_providers=${snapshot.congestionProviders.join(',') || 'unknown'}, ` +
-          `ipv4_loopback_large_mtu=${snapshot.ipv4LoopbackLargeMtu}, ` +
-          `ipv6_loopback_large_mtu=${snapshot.ipv6LoopbackLargeMtu}`,
-      );
-      if (hasPotentialBbrLoopbackIssue(snapshot)) {
-        console.warn(
-          '[network] possible Windows BBR/BBR2 + loopback Large MTU compatibility condition; ' +
-            'this is not proof of cause and FreeLLMAPI has not changed any system settings. ' +
-            'See the Windows localhost troubleshooting guide.',
-        );
-      }
-    }).catch(() => {
-      console.warn('[network] could not inspect Windows TCP loopback settings');
-    });
-  }
 
   async function clearCachesAndReload(): Promise<void> {
     try {
@@ -165,7 +137,6 @@ export function watchDashboardHealth(win: BrowserWindow): void {
   function recover(why: string, kind?: Problem['kind']): void {
     if (!alive() || recoveredSeq === loadSeq) return;
     recoveredSeq = loadSeq;
-    reportWindowsLoopbackDiagnostics();
     const action = nextRecovery(attempts);
     attempts += 1;
     notResponding = kind === 'not-responding';

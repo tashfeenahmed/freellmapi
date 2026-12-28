@@ -52,11 +52,11 @@
 
 ## Windows: localhost connections stall with BBR / BBR2
 
-**Symptom:** The desktop server is running, but the dashboard or a local API client times out, stalls, or stops making progress when connecting to `127.0.0.1` / `localhost`.
+**Symptom:** FreeLLMAPI runs, but coding tools and other clients on the same computer hang or time out on `127.0.0.1` / `localhost`. Answers stop after the first word. In desktop versions before 0.16.90 the dashboard window can also stay black.
 
-**Possible cause:** There are independent reports of Windows 11 localhost connectivity problems when BBR/BBR2 is configured as a TCP congestion provider. Some reports also identify the IPv4/IPv6 loopback Large MTU setting as part of the condition. A public reproduction describes small loopback TCP transfers whose payload arrives but whose connection-close notification (FIN) is delayed. This is an operating-system/network-stack compatibility report, not proof that every FreeLLMAPI hang has this cause.
+**Cause:** Windows 11 (build 26100 and similar) loses messages inside the computer when two settings come together: the BBR2 congestion provider, which some "network optimiser" tools and guides turn on, and the large loopback MTU, which is on by default. The first small message on a connection arrives and the next one does not. All programs that use localhost are affected, not only FreeLLMAPI.
 
-**Check the configuration (read-only):** Open PowerShell and run:
+**Check:** Open the tray menu, then `Open Logs Folder`, and look for `[loopback]` in `freeapi.log`. The desktop app tests this at each start. Or look at the settings in PowerShell:
 
 ```powershell
 Get-NetTCPSetting | Format-Table SettingName, CongestionProvider -AutoSize
@@ -64,25 +64,24 @@ netsh int ipv4 show global
 netsh int ipv6 show global
 ```
 
-Look for a `BBR` / `BBR2` congestion provider in the TCP templates and the `Loopback Large MTU` state for each IP family. FreeLLMAPI may log this configuration snapshot after its dashboard monitor detects a stuck load. A match is a clue only; it does not establish the cause of the timeout.
+`BBR2` in the first list together with `Loopback Large Mtu : enabled` is the bad combination.
 
-**Optional workaround to test:** Only after recording the current IPv4/IPv6 values and confirming that this configuration matches your environment, an administrator can temporarily disable Large MTU for the affected loopback family:
-
-```powershell
-netsh int ipv4 set global loopbacklargemtu=disable
-netsh int ipv6 set global loopbacklargemtu=disable
-```
-
-Test localhost connectivity again. Restore each setting to the value you recorded before the test. For example, if both were originally enabled:
+**Fix:** Open PowerShell as administrator and turn off the large loopback MTU. It works at once, without a restart, and you can keep BBR2:
 
 ```powershell
-netsh int ipv4 set global loopbacklargemtu=enable
-netsh int ipv6 set global loopbacklargemtu=enable
+netsh int ipv4 set global loopbacklargemtu=disabled
+netsh int ipv6 set global loopbacklargemtu=disabled
 ```
 
-These commands change machine-wide Windows networking configuration and require an elevated terminal. Do not apply them blindly or assume that `enabled` is the right restoration value for your machine. Microsoft's loopback performance guidance says the defaults can vary by Windows version and advises against changing defaults on general-purpose Windows computers; treat this only as a targeted troubleshooting experiment. FreeLLMAPI never changes these settings automatically.
+To go back, use `enabled` in the same two commands. The setting is for the whole computer and only affects traffic inside it. FreeLLMAPI never changes it for you.
 
-**References:** [Microsoft Q&A: Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11), [Microsoft: TCP/IP performance known issues](https://learn.microsoft.com/troubleshoot/windows-server/networking/tcpip-performance-known-issues), and the community [Windows BBR2 loopback reproduction](https://github.com/sentinelb51/win-bbr).
+You can also turn BBR2 off instead. Change all the templates that show it, because the `Internet` template alone is not enough:
+
+```powershell
+foreach ($t in 'Internet','InternetCustom','Datacenter','DatacenterCustom','Compat') { netsh int tcp set supplemental template=$t congestionprovider=cubic }
+```
+
+**References:** [Microsoft Q&A: Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11), [Windows BBR2 loopback reproduction](https://github.com/sentinelb51/win-bbr).
 
 ## Windows: "Smart App Control blocked an app that may be unsafe"
 

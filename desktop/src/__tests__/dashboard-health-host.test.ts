@@ -11,13 +11,6 @@ vi.mock('electron', () => ({
   shell: {},
 }));
 
-// Do not inspect the host machine's TCP configuration from simulated dashboard
-// recovery tests. The diagnostic module has its own platform-independent tests.
-vi.mock('../windows-loopback-diagnostics.js', () => ({
-  inspectWindowsLoopbackCompatibility: vi.fn(async () => null),
-  hasPotentialBbrLoopbackIssue: vi.fn(() => false),
-}));
-
 const { watchDashboardHealth } = await import('../dashboard-health-host.js');
 const { BOOT_PROBE_DELAY_MS, LOAD_DEADLINE_MS, PROBE_TIMEOUT_MS, RELOAD_DEADLINE_MS } = await import('../dashboard-health.js');
 
