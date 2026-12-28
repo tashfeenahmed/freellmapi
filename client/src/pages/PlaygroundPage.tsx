@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, CircleAlert, FileText, Globe, X } from 'lucide-react'
 import { apiFetch, type ApiError } from '@/lib/api'
+import { cancellableFetch } from '@/lib/cancellable-fetch'
 import { buildModelOptions } from '@/lib/model-groups'
 import type { Chain } from '@/components/chain-manager'
 import { Markdown } from '@/components/markdown'
@@ -981,7 +982,7 @@ export default function PlaygroundPage() {
       if (webSearchOn && text) {
         const searchStart = Date.now()
         try {
-          const res = await fetch(`${base}/v1/search`, {
+          const res = await cancellableFetch(`${base}/v1/search`, {
             method: 'POST',
             headers,
             body: JSON.stringify({ query: text, max_results: 5 }),
@@ -1036,7 +1037,7 @@ export default function PlaygroundPage() {
       body.stream = true
 
       const start = Date.now()
-      const ask = (extra: Record<string, string> = {}) => fetch(`${base}/v1/chat/completions`, {
+      const ask = (extra: Record<string, string> = {}) => cancellableFetch(`${base}/v1/chat/completions`, {
         method: 'POST',
         headers: { ...headers, ...extra },
         body: JSON.stringify(body),

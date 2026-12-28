@@ -9,6 +9,7 @@ import { trayIsInMenuBar } from './tray-visibility.js';
 import { shouldOpenDashboardOnLaunch } from './tray-platform.js';
 import { registerAgentSetup } from './agent-setup.js';
 import { getDashboardWindow, openDashboard } from './window.js';
+import { serveDashboardInProcess, usesInProcessDashboard } from './dashboard-transport.js';
 import { todayStats, hourlyRequests, successRateToday } from './stats.js';
 import { normalizeLocale, nativeStrings, type NativeLocale } from './i18n.js';
 import { installGpuRecovery } from './gpu-recovery-host.js';
@@ -334,13 +335,15 @@ if (!app.requestSingleInstanceLock()) {
     setCatalogFallbackFetch((input, init) => net.fetch(String(input), init));
 
     try {
-      const { port } = await startServer({
+      const { server, port } = await startServer({
         dbPath,
         clientDist,
         host,
         preferredPort: cfg.port ?? DEFAULT_PORT,
       });
       resolvedPort = port;
+      // Before the first window opens: Windows' loopback can be broken (#2660).
+      if (usesInProcessDashboard(process.platform)) serveDashboardInProcess(server, port);
       saveConfig({ ...cfg, port });
       sessionToken = ensureSessionToken();
       // The server is already up, so a tray that fails to build must not take

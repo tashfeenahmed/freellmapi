@@ -1,9 +1,20 @@
 import { createHash } from 'node:crypto';
 import { OpenAICompatProvider } from './openai-compat.js';
-import type { KeyValidationResult } from './base.js';
+import type { CompletionOptions, KeyValidationResult } from './base.js';
+import type { ChatCompletionChunk, ChatCompletionResponse, ChatMessage } from '@freellmapi/shared/types.js';
 import { recordQuotaObservationsFromResponse, type QuotaObservationContext } from '../services/provider-quota.js';
 
 const MODELSCOPE_BASE_URL = 'https://api-inference.modelscope.cn/v1';
+const MODELSCOPE_INTL_BASE_URL = 'https://api-inference.modelscope.ai/v1';
+
+/** ModelScope checks the token before the model: a bad token gets "Authentication
+ *  failed" for every model id, even an invented one (modelscope.ai, 2026-12-27).
+ *  So this wording, sent as a 401 or a 403 (#2325), is about one model and
+ *  proves that the token itself was accepted. */
+const MODEL_ACCESS_DENIED = /\bdo(?:es)? not have access to\b/i;
+
+/** How many listed models a key check may try. Refused models cost nothing. */
+const MAX_PROBE_MODELS = 5;
 
 // A successful validation is cached per key for this long. The 5-minute
 // health pass would otherwise burn ~288 paid 1-token completions per key
@@ -59,6 +70,9 @@ function modelscopeValidateCacheMs(): number {
  * Cloud CHINA-site account fails every call with that message. It flows
  * through validationResult() into the health error verbatim so users see the
  * actionable reason instead of a generic "invalid key". See issue #581.
+ *
+ * modelscope.ai is the international site: same API and same traps, but its own
+ * accounts, host and model ids (#2325). ModelScopeIntlProvider below covers it.
  */
 export class ModelScopeProvider extends OpenAICompatProvider {
   /** key-material fingerprint → last successful validation wall-clock (ms).
@@ -66,17 +80,39 @@ export class ModelScopeProvider extends OpenAICompatProvider {
    *  re-probes instead of inheriting the old token's verdict. */
   private readonly lastValidatedAt = new Map<string, number>();
 
-  constructor() {
+  constructor(site: { platform: 'modelscope' | 'modelscopeintl'; name: string; baseUrl: string } = {
+    platform: 'modelscope', name: 'ModelScope', baseUrl: MODELSCOPE_BASE_URL,
+  }) {
     super({
-      platform: 'modelscope',
-      name: 'ModelScope',
+      ...site,
       // Serves large reasoning models (DeepSeek-V4, Qwen3 Thinking variants)
       // from cn-region infrastructure; cross-region TTFB plus buffered
       // reasoning phases blow the 60s default. 90s matches NVIDIA NIM's
       // allowance for the same model class.
-      baseUrl: MODELSCOPE_BASE_URL,
       timeoutMs: 90_000,
     });
+  }
+
+  override async chatCompletion(
+    apiKey: string, messages: ChatMessage[], modelId: string,
+    options?: CompletionOptions, quotaContext?: QuotaObservationContext,
+  ): Promise<ChatCompletionResponse> {
+    try {
+      return await super.chatCompletion(apiKey, messages, modelId, options, quotaContext);
+    } catch (err) {
+      throw asModelAccessError(err);
+    }
+  }
+
+  override async *streamChatCompletion(
+    apiKey: string, messages: ChatMessage[], modelId: string,
+    options?: CompletionOptions, quotaContext?: QuotaObservationContext,
+  ): AsyncGenerator<ChatCompletionChunk> {
+    try {
+      yield* super.streamChatCompletion(apiKey, messages, modelId, options, quotaContext);
+    } catch (err) {
+      throw asModelAccessError(err);
+    }
   }
 
   override async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
@@ -102,52 +138,80 @@ export class ModelScopeProvider extends OpenAICompatProvider {
     // Step 1: pick a live model id for the auth probe. This call is NOT the
     // validation (it answers 200 for any token, see class comment) — it only
     // keeps the probe's model id in sync with the churning roster.
-    const modelsRes = await this.fetchWithTimeout(`${MODELSCOPE_BASE_URL}/models`, {
+    const modelsRes = await this.fetchWithTimeout(`${this.apiBaseUrl}/models`, {
       method: 'GET',
       headers: { 'Authorization': `Bearer ${apiKey}` },
     }, 30000, { timeoutBounds: 'request' });
     if (!modelsRes.ok) {
       // Auth failures cannot happen here (endpoint is unauthenticated); treat
       // any non-200 as an upstream outage → status='error', never 'invalid'.
-      throw new Error(`ModelScope /models returned HTTP ${modelsRes.status} while picking a validation probe model`);
+      throw new Error(`${this.name} /models returned HTTP ${modelsRes.status} while picking a validation probe model`);
     }
     const roster = await modelsRes.json().catch(() => null) as { data?: Array<{ id?: string }> } | null;
-    const probeModel = roster?.data?.[0]?.id;
-    if (!probeModel) {
-      throw new Error('ModelScope /models returned no models to probe key validity against');
+    const probeModels = (roster?.data ?? []).flatMap(m => m?.id ? [m.id] : []).slice(0, MAX_PROBE_MODELS);
+    if (probeModels.length === 0) {
+      throw new Error(`${this.name} /models returned no models to probe key validity against`);
     }
 
-    // Step 2: the actual auth check — a minimal 1-token completion.
-    const res = await this.fetchWithTimeout(`${MODELSCOPE_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: probeModel,
-        messages: [{ role: 'user', content: 'ping' }],
-        max_tokens: 1,
-      }),
-    }, 30000, { timeoutBounds: 'request' });
+    // Step 2: the actual auth check, a minimal 1-token completion. The list also
+    // holds models this account may not use and models nobody serves right now
+    // (#2325). Those answers say nothing bad about the key, so ask the next one.
+    let result: KeyValidationResult = true;
+    for (const probeModel of probeModels) {
+      const res = await this.fetchWithTimeout(`${this.apiBaseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: probeModel,
+          messages: [{ role: 'user', content: 'ping' }],
+          max_tokens: 1,
+        }),
+      }, 30000, { timeoutBounds: 'request' });
 
-    recordQuotaObservationsFromResponse(res, {
-      platform: this.platform,
-      keyId: quotaContext?.keyId,
-      providerAccountId: quotaContext?.providerAccountId,
-      modelId: probeModel,
-      quotaPoolKey: quotaContext?.quotaPoolKey,
-      endpoint: 'chat/completions',
-    });
+      recordQuotaObservationsFromResponse(res, {
+        platform: this.platform,
+        keyId: quotaContext?.keyId,
+        providerAccountId: quotaContext?.providerAccountId,
+        modelId: probeModel,
+        quotaPoolKey: quotaContext?.quotaPoolKey,
+        endpoint: 'chat/completions',
+      });
 
-    // validationResult: 401/403 → {valid:false, error:<upstream message>}
-    // (surfaces the alibaba-binding reason); everything else — 200, but also
-    // 400/404 (probe model quirk), 429 (quota) — proves the token
-    // authenticated and returns true.
-    const result = await this.validationResult(res);
+      // validationResult: 401/403 → {valid:false, error:<upstream message>}
+      // (surfaces the alibaba-binding reason); everything else, such as 200 or
+      // 429 (quota), proves the token authenticated and returns true.
+      result = await this.validationResult(res);
+      if (typeof result === 'object' && MODEL_ACCESS_DENIED.test(result.error ?? '')) {
+        result = true;
+        continue;
+      }
+      if (res.status !== 400 && res.status !== 404) break;
+    }
     if (result === true && cacheMs > 0) {
       this.lastValidatedAt.set(fingerprint, Date.now());
     }
     return result;
+  }
+}
+
+/** A 401 about one model would bench the whole key as invalid. Report it as the
+ *  403 it means, so only that model is skipped. */
+function asModelAccessError(err: unknown): unknown {
+  const e = err as { status?: number; message?: string; forbiddenReason?: boolean } | null;
+  if (e?.status === 401 && MODEL_ACCESS_DENIED.test(e.message ?? '')) {
+    e.status = 403;
+    e.forbiddenReason = true;
+  }
+  return err;
+}
+
+/** ModelScope International (modelscope.ai). Needs a linked Alibaba Cloud account
+ *  that passed identity verification. */
+export class ModelScopeIntlProvider extends ModelScopeProvider {
+  constructor() {
+    super({ platform: 'modelscopeintl', name: 'ModelScope International', baseUrl: MODELSCOPE_INTL_BASE_URL });
   }
 }

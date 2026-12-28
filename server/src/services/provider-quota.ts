@@ -115,6 +115,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'typecast') return 'typecast::monthly-credit';
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
+  if (platform === 'toshiv') return 'toshiv::monthly-images';
   if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
   if (platform === 'voidai') return 'voidai::daily-credits';
@@ -122,9 +123,6 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'freeinference') return 'freeinference::daily-free';
   if (platform === 'freemodel') return 'freemodel::account-free';
   if (platform === 'apinex') return 'apinex::daily-free';
-  // onomeo: one 30-calls/5-hour account allowance across every free model,
-  // so one pool (issue #1460).
-  if (platform === 'onomeo') return 'onomeo::five-hour-free';
   // IteraCompute: accounts that keep a monthly allowance share it across
   // models, so one pool (issue #1649).
   if (platform === 'iteracompute') return 'iteracompute::monthly-free';
@@ -194,6 +192,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   // metering since 2026-08, about 125 requests/day; the router caps it at 100,
   // DEFAULT_PROVIDER_DAILY_REQUEST_CAPS in ratelimit.ts).
   if (platform === 'modelscope') return 'modelscope::account';
+  if (platform === 'modelscopeintl') return 'modelscopeintl::account';
   if (platform === 'gonkabroker') return 'gonkabroker::monthly-free';
   if (platform === 'nagaai') return 'nagaai::daily-free';
   return normalizedModelId ? `${platform}::${normalizedModelId}` : `${platform}::account`;
@@ -206,14 +205,13 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'freetts' || platform === 'replicavox') return true;
   if (platform === 'freemodel') return true;
   if (platform === 'apinex') return true;
-  if (platform === 'onomeo') return true;
   if (platform === 'iteracompute') return true;
   if (platform === 'aclide') return true;
   if (platform === 'speka' || platform === 'roboflow') return true;
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'gonkabroker', 'nagaai'].includes(platform)) return true;
-  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'aihorde'].includes(platform);
+  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'modelscopeintl', 'aihorde'].includes(platform);
 }
 
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };
