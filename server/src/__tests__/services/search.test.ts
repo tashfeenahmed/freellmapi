@@ -563,6 +563,18 @@ describe('search service', () => {
       expect(out.results.map(h => 'host' in h)).toEqual([false, true, false]);
     });
 
+    it('leaves inline images out of the hits', async () => {
+      addKey('searchapi');
+      const image = 'data:image/png;base64,iVBORw0KGgo=';
+      mockFetch(() => json({
+        knowledge_graph: { image },
+        organic_results: [{ title: 'A', link: 'https://a', snippet: 'alpha', favicon: image, thumbnail: image, images: [{ image }] }],
+      }));
+      const out = await runSearch('q', { engine: 'searchapi-google' });
+      expect(out.results).toEqual([{ title: 'A', url: 'https://a', content: 'alpha', score: 1 }]);
+      expect(JSON.stringify(out)).not.toContain('data:image');
+    });
+
     it('cuts the page to the requested count', async () => {
       addKey('searchapi');
       mockFetch(() => json({
