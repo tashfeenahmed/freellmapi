@@ -896,6 +896,8 @@ const DEFAULT_PROVIDER_DAILY_REQUEST_CAPS: Record<string, number> = {
   // ≈ 125 requests/day. 100 leaves margin for validation probes and for drift
   // between our ledger and the provider's own daily boundary (#581).
   modelscope: 100,
+  // The international site publishes the same credits and prices (2026-12-27).
+  modelscopeintl: 100,
   // Requesty's free tier is 200 requests/day per account, shared by every free
   // model (requesty.ai/free-models, no card). The catalog rows each carry
   // rpd 200, so without this gate the router could spend 200 per model. 180

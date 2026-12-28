@@ -924,6 +924,7 @@ describe('OpenAICompatProvider - platform instances', () => {
     // modelscope registers a ModelScopeProvider subclass (custom validateKey,
     // see providers/modelscope.test.ts) but chat routing is stock openai-compat.
     { platform: 'modelscope', name: 'ModelScope',    baseUrl: 'https://api-inference.modelscope.cn/v1' },
+    { platform: 'modelscopeintl', name: 'ModelScope International', baseUrl: 'https://api-inference.modelscope.ai/v1' },
   ] as const;
 
   for (const p of platforms) {
