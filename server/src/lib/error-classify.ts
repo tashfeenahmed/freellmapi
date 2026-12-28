@@ -816,38 +816,79 @@ export function isAccountSuspendedError(err: any): boolean {
   return false;
 }
 
-// #2706: a 403 that refuses the ACCOUNT until Discord / email verification is
-// complete (VoidAI: linked Discord ≥90 days old with verified email; TokenReply:
-// linked Discord on some free ids). Distinct from a model-tier 403 (waiting a
-// day does not help) and from a spent daily allocation. Status-gated to 403
-// (or a status-less message that names one) so provider wording on a 429/402
-// can never steal a quota signal.
-const ACCOUNT_VERIFICATION_ANY = new RegExp(
-  String.raw`\bdiscord\b.{0,120}\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible|account)\b` +
-  String.raw`|\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible)\b.{0,120}\bdiscord\b` +
-  String.raw`|\baccount verification\b` +
-  String.raw`|\bverify (?:your )?(?:discord )?account\b` +
-  String.raw`|\bverify (?:your )?email\b` +
-  String.raw`|\bverified email\b`,
-);
+// #2706: a 403 that refuses the ACCOUNT or its PLAN and says why: link a Discord
+// account, verify an e-mail address, add a payment card, buy a plan. Waiting
+// never helps, so it must not end as a 429 with a return time.
+//
+// Judged on status and text alone: the requests that follow during the bench
+// read the text back from the request log (getAccountRefusal in
+// services/ratelimit.ts) and must reach the same verdict. An allowlist on
+// purpose: a 403 worded in another way keeps the handling it had.
+const ACCOUNT_GATE = new RegExp([
+  // Discord (VoidAI, TokenReply), e-mail, phone, identity, card (Aion).
+  String.raw`\bdiscord\b.{0,120}\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible|account)\b`,
+  String.raw`\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible)\b.{0,120}\bdiscord\b`,
+  String.raw`\b(?:account|e-?mail|phone|identity) verification\b|\brequires? (?:\w+ )?verification\b`,
+  String.raw`\bverif(?:y|ied)\b.{0,30}\b(?:account|e-?mail|phone|identity|(?:payment|credit|debit) (?:card|method))\b`,
+  String.raw`\b(?:account|e-?mail(?: address)?|phone(?: number)?|identity) (?:is |has |must |needs? |to |be |been |not )+verified\b`,
+  String.raw`\b(?:add|link|requires?|needs?|without|missing)\b.{0,40}\b(?:(?:payment|credit|debit) (?:card|method)|billing (?:account|details|information))\b`,
+  String.raw`\baccount\b.{0,30}\bat least \d+ (?:days?|weeks?|months?)\b`,
+  String.raw`\b(?:accept|agree to)\b.{0,60}\b(?:terms|licen[cs]e|agreement|conditions)\b`,
+].join('|'));
+const PLAN_NAME = String.raw`(?:plan|tier|subscription|membership|premium|paid|pro|plus)`;
+const PLAN_GATE = new RegExp([
+  // "requires a Plus subscription" (TokenReply), "upgrade to Pro".
+  String.raw`\b(?:requires?|needs?|upgrade)\b.{0,40}\b${PLAN_NAME}\b`,
+  String.raw`\b(?:subscription|membership|paid (?:plan|account|tier|access))\b.{0,20}\b(?:required|needed)\b`,
+  // "for paying callers" (DreamPrompting), "only for premium members".
+  String.raw`\b(?:paying|paid|premium|subscribed) (?:callers?|customers?|users?|members?|accounts?|subscribers?)\b`,
+  // "not available on the free tier", "not included in your plan".
+  String.raw`\b(?:not (?:available|included|supported|accessible|enabled)|unavailable)\b.{0,30}\b(?:plan|tier|subscription)\b`,
+  String.raw`\bsubscribe to\b`,
+].join('|'));
+// A 403 that also says one of these is about something else: a spent allowance
+// or a temporary block (it ends by itself), the caller's region, the content of
+// the request, or an edge block page.
+const NOT_A_REFUSAL = new RegExp([
+  String.raw`\bquota\b|\brate.?limit|too many requests|\bexhausted\b|\bused up\b`,
+  String.raw`\blimits? (?:is |was |has been |have been )?(?:reached|exceeded|hit)\b|\b(?:reached|exceeded|hit)\b.{0,40}\blimits?\b`,
+  String.raw`\btemporar(?:y|ily)\b|\btry again (?:later|in|after)\b|\bretry (?:in|after)\b`,
+  String.raw`\b(?:regions?|country|countries|territory|territories|location|jurisdiction)\b`,
+  String.raw`\bpolic(?:y|ies)\b|\bmoderat|\bflagged\b|\bsafety\b|\bguardrail|\bviolat`,
+  String.raw`<(?:!doctype|html|head|body|title)\b|just a moment|\bcaptcha\b|\bchallenge\b|\bwaf\b`,
+].join('|'));
 
+/** The text of a 403 that may be an account or plan refusal; null for every
+ *  other status and for the 403 families that have their own handling. */
+function refusalCandidateText(err: any): string | null {
+  const msg = String(err?.message ?? '').toLowerCase().replace(/\s+/g, ' ');
+  const stated = msg.match(STATED_STATUS);
+  const statuses = [err?.status, stated && Number(stated[1] ?? stated[2])].filter(s => typeof s === 'number' && s !== 0);
+  if (statuses.length === 0 || statuses.some(s => s !== 403)) return null;
+  if (isKeyAuthError(err) || isPaymentRequiredError(err) || isAccountSuspendedError(err)
+    || isModelNotFoundError(err) || isDailyQuotaExhaustedError(err)) return null;
+  return NOT_A_REFUSAL.test(msg) ? null : msg;
+}
+
+/** The ACCOUNT behind the key has to do something first. Another key is another
+ *  account and may serve the same model. */
 export function isAccountVerificationError(err: any): boolean {
-  let status = typeof err?.status === 'number' ? err.status : 0;
-  const msg = String(err?.message ?? '').toLowerCase();
-  if (status === 0) {
-    const stated = msg.match(STATED_STATUS);
-    if (stated) status = Number(stated[1] ?? stated[2]);
-    else if (msg.includes('403')) status = 403;
-  }
-  return status === 403 && ACCOUNT_VERIFICATION_ANY.test(msg);
+  const msg = refusalCandidateText(err);
+  return msg !== null && ACCOUNT_GATE.test(msg);
+}
+
+/** The provider refuses the account or its plan and says why (#2706). */
+export function isAccountRefusalError(err: any): boolean {
+  const msg = refusalCandidateText(err);
+  return msg !== null && (ACCOUNT_GATE.test(msg) || PLAN_GATE.test(msg));
 }
 
 // #2271: failures that are evidence about the KEY or its ACCOUNT, never about
 // the model: an empty wallet (402, or the same verdict worded under a 429 or
-// 403), a suspended plan, an invalid credential, an unmet Discord / account-
-// verification gate (#2706). A sibling key is a different account and may
-// serve the same model fine, so these must stay out of the model's books
-// (the model-level failure window and the scorer penalties).
+// 403), a suspended plan, an invalid credential, an account that is not
+// verified yet (#2706). A sibling key is a different account and may serve the
+// same model fine, so these must stay out of the model's books (the model-level
+// failure window and the scorer penalties).
 // A 403 that forbids the MODEL for this tier is not here: it is model evidence.
 export function isKeyScopedFailure(err: any): boolean {
   return isPaymentRequiredError(err) || isAccountSuspendedError(err) || isKeyAuthError(err) ||
