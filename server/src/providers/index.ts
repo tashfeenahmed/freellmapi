@@ -16,7 +16,7 @@ import { LlmKiwiProvider } from './llmkiwi.js';
 import { KeylessDecisionProvider } from './decision-only.js';
 import { CloudflareProvider } from './cloudflare.js';
 import { AIHordeProvider } from './aihorde.js';
-import { ModelScopeProvider } from './modelscope.js';
+import { ModelScopeIntlProvider, ModelScopeProvider } from './modelscope.js';
 import { PollinationsProvider } from './pollinations.js';
 import { ZhipuProvider } from './zhipu.js';
 import { PuterProvider } from './puter.js';
@@ -73,7 +73,6 @@ import { DreamPromptingProvider } from './dreamprompting.js';
 import { WaterfallProvider } from './waterfall.js';
 import { BeatApiProvider } from './beatapi.js';
 import { ApinexProvider } from './apinex.js';
-import { OnomeoProvider } from './onomeo.js';
 import { IteraComputeProvider } from './iteracompute.js';
 import { SerpSearchProvider } from './serpsearch.js';
 import { BraveProvider } from './brave.js';
@@ -142,7 +141,6 @@ register(new DailyGateway('kado'));
 register(new FreeModelProvider());
 register(new BeatApiProvider());
 register(new ApinexProvider());
-register(new OnomeoProvider());
 // IteraCompute (#1649): keep the adapter registered for existing keys;
 // its former monthly free promotion is retired (#2619; see adapter docs).
 register(new IteraComputeProvider());
@@ -166,6 +164,7 @@ register(new SpeechFlowProvider());
 register(new SpecialistProvider('cloudinary', 'Cloudinary'));
 register(new SpecialistProvider('nyckel', 'Nyckel'));
 register(new SpecialistProvider('apiverve', 'APIVerve'));
+register(new SpecialistProvider('toshiv', 'Toshiv'));
 register(new SpecialistProvider('replicavox', 'Replicavox'));
 register(new SttAiProvider());
 register(new MeldportProvider());
@@ -696,6 +695,13 @@ register(new OpenAICompatProvider({
 // retired ids out of the catalog instead; the quota-header path in
 // provider-quota.ts keys on response headers, never on that message text.
 register(new ModelScopeProvider());
+
+// ModelScope International (modelscope.ai): separate accounts, host and model
+// ids from modelscope.cn, so it is its own platform (#2325). Free per its docs
+// (2026-12-27): 200 Magicubes for the daily login + 50 for a linked Alibaba
+// Cloud account, 0.5 to 2 per call, for the whole account. The Alibaba Cloud
+// account must pass identity verification. Non-commercial, no SLA.
+register(new ModelScopeIntlProvider());
 
 // ── Chinese domestic providers (#922/#923/#924) ─────────────────────────────
 // Plain OpenAI-compatible Bearer endpoints, so no dedicated provider class is

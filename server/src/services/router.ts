@@ -2752,6 +2752,10 @@ function walkChain(estimatedTokens = 1000, skipKeys?: Set<string>, preferredMode
   const toolDeferred: ChainRow[] = [];
   for (const e of routableChain) {
     // Personal interaction only: a sticky choice or preset is not an explicit request.
+    // These contributor routes can retain user data. Never infer consent from
+    // a bare ID shared with other providers, a group, or a previous selection.
+    if (e.platform === 'kilo' && ['reflection/beam-contributor', 'liquid/lfm-3-1.7b:free'].includes(e.model_id)
+      && explicitModel !== 'kilo:' + e.model_id) continue;
     if ((e.platform === 'meganova' || e.platform === 'kado') && explicitModel !== e.model_id) continue;
     if (requireTools && e.model_db_id !== preferredModelDbId && isToolBenched(e.platform, e.model_id, e.endpoint_scope)) {
       toolDeferred.push(e);

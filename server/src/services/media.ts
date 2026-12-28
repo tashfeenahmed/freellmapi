@@ -47,7 +47,7 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -306,7 +306,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
+    if (platform === 'toshiv' || platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -554,6 +554,46 @@ async function resolveImageInputs(
   return out;
 }
 
+async function toshivImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
+  if (!key) throw new MediaError('Toshiv API key required', 401);
+  const [width, height] = parseSize(p.size);
+  if (model !== 'toshiv-v1' || (p.n ?? 1) !== 1 || (p.size && p.size !== width + 'x' + height)
+    || [width, height].some(n => n < 256 || n > 1024 || n % 16)) {
+    throw new MediaError('Toshiv Starter accepts one image, 256–1024 pixels per side in multiples of 16', 400);
+  }
+  if (!cpuCanRunSharp()) throw new MediaError('Toshiv requires a compatible image decoder', 502);
+  const sharp = (await import('sharp')).default;
+  const headers = bearerAuthHeader(key);
+  const usage = await mediaFetch('https://toshiv.com/v1/usage', 'toshiv', 'image',
+    { headers, redirect: 'error' }, 15_000, signal);
+  const plan = await boundedMediaJson(usage, 32_768) as { plan?: string; credits_remaining?: number };
+  if (plan?.plan !== 'starter') throw new MediaError('Toshiv requires the free Starter plan', 403);
+  if (typeof plan.credits_remaining !== 'number' || plan.credits_remaining < 1) throw new MediaError('No free Toshiv credit available', 429);
+  const response = await mediaFetch('https://toshiv.com/v1/images/generate', 'toshiv', 'image', {
+    method: 'POST', redirect: 'error', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: p.prompt, width, height }),
+  }, 120_000, signal);
+  const job = await boundedMediaJson(response, 65_536) as {
+    model?: string; status?: string; url?: string; credits_used?: number; error?: unknown;
+  };
+  if (job?.error || job?.status !== 'succeeded' || job.model !== model || job.credits_used !== 1 ||
+      typeof job.url !== 'string' || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/sign\/generations\//.test(job.url)) {
+    throw new MediaError('Invalid Toshiv image response', 502);
+  }
+  // The download URL is a short-lived credential. Do not log, return, or attach the API key to it.
+  try {
+    const asset = await mediaFetch(job.url, 'toshiv', 'image', { redirect: 'error' }, 30_000, signal);
+    const bytes = await boundedMediaBody(asset, MAX_IMAGE_DOWNLOAD_BYTES);
+    const image = sharp(bytes, { limitInputPixels: 1024 * 1024, failOn: 'warning' });
+    const meta = await image.metadata();
+    if (meta.width !== width || meta.height !== height || !['jpeg','png','webp'].includes(meta.format)) throw new Error();
+    await image.stats();
+    return [{ b64_json: bytes.toString('base64') }];
+  } catch {
+    throw new MediaError('Could not decode the requested Toshiv image', 502);
+  }
+}
+
 async function callImageProvider(
   row: MediaModelRow,
   credential: ProviderCredential,
@@ -564,6 +604,8 @@ async function callImageProvider(
   const key = credential.key;
   const [w, h] = parseSize(p.size);
   switch (row.platform) {
+    case 'toshiv':
+      return toshivImage(row.model_id, key, p, clientSignal);
     case 'aihorde':
     case 'xkiro':
       return queuedImage(row.platform, row.model_id, key, p, pinned, clientSignal);
@@ -577,7 +619,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast', 'flux-2-klein-9b', 'flux-schnell', 'flux-2-klein-9b-kv', 'z-image-turbo'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1605,7 +1647,13 @@ async function callSpeechProvider(
         throw new MediaError('ElectronHub speech supports mp3 and wav output through this adapter', 400);
       }
       const defaultVoice = row.model_id === 'humain-tts' ? 'sara'
-        : row.model_id === 'fishaudio-s3-pro' ? 'adrian'
+        : ['fishaudio-s3-pro', 'fishaudio-drama-3', 'fish-audio-s2-pro', 'fish-audio-s2.1-pro'].includes(row.model_id) ? 'adrian'
+        : ['minimax-speech-02-turbo', 'minimax-speech-2.6-turbo', 'minimax-speech-2.8-turbo'].includes(row.model_id) ? 'ambitious-woman'
+        : row.model_id === 'telnyx-bayan-tts' ? 'amanda'
+        : row.model_id === 'telnyx-sukhan-tts' ? 'male-narrator'
+        : row.model_id === 'telnyx-ultra-tts' ? 'adrian-explorer'
+        : ['resemble-pro', 'resemble-turbo'].includes(row.model_id) ? 'aaron-en-us'
+        : row.model_id === 'resemble-urdu' ? 'ayesha'
         : row.model_id === 'soniox-tts-rt-v2' ? 'aarav'
         : row.model_id === 'inworld-tts2' ? 'ashley'
         : row.model_id === 'google-gemini-2.5-flash-lite-preview-tts' ? 'kore'
@@ -1887,8 +1935,12 @@ export async function runImageGeneration(
   params: ImageParams,
   clientSignal?: AbortSignal,
   responseFormat?: ImageResponseFormat,
+  localOwner = false,
 ): Promise<ImageResult> {
-  const all = resolveMediaChain(model, 'image');
+  const personal = model === 'toshiv-v1';
+  if (personal && !localOwner) throw new MediaError('Toshiv requires direct localhost access with your unified key', 403);
+  const all = resolveMediaChain(model, 'image').filter(row => (row.platform === 'toshiv') === personal);
+  if (!all.length) throw new MediaError('No eligible image models. Toshiv requires explicit local selection.', 503);
   // Editing requests only reach adapters that accept source images; the rest
   // would 400 one by one anyway, so the chain is trimmed up front.
   let chain = all;
