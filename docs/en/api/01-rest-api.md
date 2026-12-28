@@ -436,6 +436,11 @@ curl http://localhost:3001/v1/embeddings \
 | `llama-nemotron-embed-vl-1b-v2` | 2048 | NVIDIA → OpenRouter |
 | `embeddinggemma-300m` | 768 | Cloudflare |
 
+The synced catalog adds more models and providers to this list. Two of them reuse a key you may already have for chat:
+
+- **Mistral**: `mistral-embed` (1024) and `codestral-embed` (1536). `codestral-embed` also accepts `dimensions`, for example `"dimensions": 512`; `mistral-embed` has one size.
+- **OVH AI Endpoints**: `bge-m3` (1024), `Qwen3-Embedding-8B` (4096) and `bge-multilingual-gemma2` (3584), each in its native size only. Add an OVH key for regular use: without one, OVH answered one embedding call per model and calendar year for an IP address, then `429` (checked 28 December 2026).
+
 `input_type` is optional. Asymmetric models (NVIDIA NeMo Retriever, a custom endpoint registered with an input type) embed queries and documents in different spaces: send `"input_type": "passage"` when you index documents and `"query"` when you search. `search_query` maps to `query`; `document` and `search_document` map to `passage`. Other values are ignored, and symmetric models never receive the field. Without it, NVIDIA gets `query` and a custom endpoint gets its stored value.
 
 The default family, per-provider toggles, and priorities live on the dashboard's **Models → Embeddings** page. Pick your family once and stick with it for a given vector store — that's the whole point of the family model.

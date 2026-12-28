@@ -410,6 +410,11 @@ curl http://localhost:3001/v1/embeddings \
 | `llama-nemotron-embed-vl-1b-v2` | 2048 | NVIDIA → OpenRouter |
 | `embeddinggemma-300m` | 768 | Cloudflare |
 
+同步的目录会为这份列表增加更多模型和提供方，其中两家可以直接使用你已有的聊天密钥：
+
+- **Mistral**：`mistral-embed`（1024）和 `codestral-embed`（1536）。`codestral-embed` 还接受 `dimensions`，例如 `"dimensions": 512`；`mistral-embed` 只有一种尺寸。
+- **OVH AI Endpoints**：`bge-m3`（1024）、`Qwen3-Embedding-8B`（4096）和 `bge-multilingual-gemma2`（3584），都只提供原生尺寸。经常使用请添加 OVH 密钥：没有密钥时，OVH 对同一 IP 地址每个模型每个自然年只响应一次嵌入调用，之后返回 `429`（2026 年 12 月 28 日核实）。
+
 `input_type` 是可选字段。非对称模型（NVIDIA NeMo Retriever，以及注册时设置了 input type 的自定义端点）把查询和文档嵌入到不同的空间：索引文档时发送 `"input_type": "passage"`，搜索时发送 `"query"`。`search_query` 会映射为 `query`，`document` 和 `search_document` 会映射为 `passage`。其他值会被忽略，对称模型永远收不到这个字段。不发送时，NVIDIA 使用 `query`，自定义端点使用注册时保存的值。
 
 默认系列、各提供方的开关和优先级都在仪表盘的 **模型 → 嵌入** 页。为某个向量库选定一个系列之后就别再换了，这正是「系列」这个设计存在的意义。

@@ -699,41 +699,21 @@ async function callImageProvider(
       return j.data.map(i => ({ b64_json: i.b64_json as string }));
     }
     case 'agnes': {
-      // Agnes AI (apihub.agnes-ai.com/v1, OpenAI-compatible) serves
-      // agnes-image-2.0-flash / 2.1-flash / 2.5-flash. It was missing from
-      // MEDIA_PLATFORMS, so catalog sync skipped its image rows (#2676).
       const r = await mediaFetch('https://apihub.agnes-ai.com/v1/images/generations', 'agnes', 'image', {
         method: 'POST',
         redirect: 'error',
         headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-        body: JSON.stringify({
-          model: row.model_id,
-          prompt: p.prompt,
-          n: p.n ?? 1,
-          ...(p.size ? { size: p.size } : {}),
-          return_base64: true,
-          extra_body: { response_format: 'b64_json' },
-        }),
-      });
-      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: { b64_json?: unknown; url?: unknown }[]; error?: unknown } | null;
-      if (j?.error || !Array.isArray(j?.data) || j.data.length !== (p.n ?? 1) ||
-          j.data.some(i => !i || (typeof i.b64_json !== 'string' && typeof i.url !== 'string'))) {
-        throw new MediaError('agnes returned no image data', 502);
-      }
-      const images: Array<{ b64_json?: string; url?: string }> = [];
-      for (const image of j.data) {
-        if (typeof image.b64_json !== 'string') {
-          images.push({ url: image.url as string });
-          continue;
-        }
-        const bytes = Buffer.from(image.b64_json, 'base64');
-        const png = bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-        const jpeg = bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 &&
-          bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
-        const webp = bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
-        if (!png && !jpeg && !webp) throw new MediaError('agnes returned an invalid image', 502);
-        images.push({ b64_json: image.b64_json });
-      }
+        body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1, size: `${w}x${h}`,
+          return_base64: true, extra_body: { response_format: 'b64_json' } }),
+      }, FETCH_TIMEOUT_MS, clientSignal);
+      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: ({ b64_json?: unknown; url?: unknown } | null)[]; error?: unknown } | null;
+      // Agnes keeps the b64_json key and leaves it empty when it sends only a
+      // URL, so an empty or unreadable value must fall back to the URL.
+      const images = (!j?.error && Array.isArray(j?.data) ? j.data : []).map(i => ({
+        ...(typeof i?.b64_json === 'string' && sniffImageMime(Buffer.from(i.b64_json.slice(0, 24), 'base64')) ? { b64_json: i.b64_json } : {}),
+        ...(typeof i?.url === 'string' && i.url ? { url: i.url } : {}),
+      }));
+      if (!images.length || images.some(i => !i.b64_json && !i.url)) throw new MediaError('agnes returned no image data', 502);
       return images;
     }
     case 'custom': {

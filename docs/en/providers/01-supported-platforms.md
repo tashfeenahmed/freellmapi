@@ -30,7 +30,7 @@ Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of the
 | `tokenreply` | TokenReply | Keyed | OpenAI-compat | Relay whose one roster mixes free, trial and paid models; only live-verified free ids are catalog rows ([free models](https://www.tokenreply.com/guides/free-ai-api), checked live 2026-11-23). Some free ids need a linked Discord account (403 otherwise). No published rate limit and no rate headers. 60s timeout for reasoning routes. Catalog-only rows. |
 | `radeon` | AMD Radeon Cloud TokenFactory | Keyed | OpenAI-compat | Shared Model API at `developer.amd.com.cn/radeon/api/v1`; public models are free without consuming instance credits and use a rotating experimental roster. Current per-account limits are read from response headers rather than hard-coded. Parallel tool calls are disabled and the adapter allows the documented ten-minute generation window. |
 | `nvidia` | NVIDIA NIM | Keyed | OpenAI-compat | `parallel_tool_calls` pinned false (#255); 180s timeout doubles as streaming first-byte grace (#584). |
-| `mistral` | Mistral | Keyed | OpenAI-compat | `api.mistral.ai/v1`. |
+| `mistral` | Mistral | Keyed | OpenAI-compat | `api.mistral.ai/v1`. Also serves embeddings (`/v1/embeddings`). |
 | `sambanova` | SambaNova | Retired (V23) | Not registered | Free tier permanently gone; kept in the type union for historical key rows. |
 | `openrouter` | OpenRouter | Keyed | OpenAI-compat | Sends `HTTP-Referer`/`X-Title` headers; `:free` model suffix marks zero-cost routes. |
 | `cohere` | Cohere | Keyed | Native (`CohereProvider`) | Uses Cohere's OpenAI-compatible endpoint. |
@@ -42,8 +42,8 @@ Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of the
 | `llm7` | LLM7.io | Keyed (anonymous works for basic models) | OpenAI-compat | 100 req/hr free tier. |
 | `huggingface` | Hugging Face Router | Keyed | OpenAI-compat | `router.huggingface.co` meta-router (re-added V13); recurring $0.10/mo router credit on the free tier. |
 | `opencode` | OpenCode Zen | Keyed | OpenAI-compat | Free roster is locked to the OpenCode client since 2026-09 (403 FreeTierError, #1249) and disabled in the catalog; paid models only. |
-| `ovh` | OVHcloud AI Endpoints | Keyless | OpenAI-compat | Anonymous tier: 2 req/min per IP per model (observed stricter); authenticated tier requires a Public Cloud project with payment method on file (`migrateModelsV26`). |
-| `agnes` | Agnes AI | Keyed | OpenAI-compat | Proprietary models served at $0/token promotionally; ~30 concurrent requests before 429s; 60s timeout for reasoning TTFB. |
+| `ovh` | OVHcloud AI Endpoints | Keyless | OpenAI-compat | Anonymous tier: 2 req/min per IP per model (observed stricter); authenticated tier requires a Public Cloud project with payment method on file (`migrateModelsV26`). Also serves embeddings, where the anonymous tier is one call per model and calendar year. |
+| `agnes` | Agnes AI | Keyed | OpenAI-compat | Proprietary models served at $0/token promotionally; ~30 concurrent requests before 429s; 60s timeout for reasoning TTFB. Also generates images (`/v1/images/generations`). |
 | `reka` | Reka | Keyed | OpenAI-compat | No free tier for new accounts since 2026-09: prepaid credits required (#1202). Accounts that still hold credit keep working; balance dashboard-only. |
 | `siliconflow` | SiliconFlow | Keyed | OpenAI-compat | Registered mainly for generative-media models (FLUX.1-schnell image, CosyVoice2 TTS) routed via `services/media.ts`. Billed per use. |
 | `routeway` | Routeway | Keyed | OpenAI-compat | Requires browser-style User-Agent (Cloudflare rejects others with error 1010); free pool observed stricter (~5 rpm) than the documented 20 rpm / 200 rpd. |

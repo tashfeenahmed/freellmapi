@@ -236,12 +236,17 @@ export const EMBEDDING_PLATFORMS = new Set([
   'freeai',
   'pinecone',
   'gonkabroker',
-  // Added with the catalog rows: OVH AI Endpoints and Mistral both serve
-  // embeddings and were missing here, so a successful sync skipped their
-  // rows (#2676). Agnes is image-only, so it lives in MEDIA_PLATFORMS.
   'mistral',
   'ovh',
 ]);
+
+/** Vector widths measured on the live endpoints. They win over the catalog's
+ *  `dimensions`, so a wrong number there cannot reject every good answer; a
+ *  model not listed here is checked against its catalog row. */
+const NATIVE_EMBEDDING_WIDTHS = {
+  ovh: new Map([['bge-m3', 1024], ['bge-multilingual-gemma2', 3584], ['Qwen3-Embedding-8B', 4096]]),
+  mistral: new Map([['mistral-embed', 1024], ['codestral-embed', 1536]]),
+};
 
 interface ProviderCallResult {
   vectors: number[][];
@@ -292,8 +297,11 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker'].includes(platform) && (
-    j?.model !== modelId || data.length !== inputs.length ||
+  // The model name in an OVH or Mistral reply is not compared: codestral-embed
+  // is an alias, and an alias may be answered with its dated name.
+  const nameMayDiffer = platform === 'ovh' || platform === 'mistral';
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker', 'ovh', 'mistral'].includes(platform) && (
+    (!nameMayDiffer && j?.model !== modelId) || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
       d.embedding.some(value => typeof value !== 'number' || !Number.isFinite(value)) ||
@@ -301,7 +309,7 @@ async function openAiStyleEmbed(
   )) {
     // A successful HTTP response is not enough: wrong model/dimension or
     // malformed vectors would corrupt the caller's embedding family.
-    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : 'Inferbase';
+    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : platform === 'ovh' ? 'OVH' : platform === 'mistral' ? 'Mistral' : 'Inferbase';
     throw new EmbeddingsError(`${provider} returned mismatched or malformed embeddings`, 502);
   }
   return {
@@ -547,63 +555,6 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
   return { modelDbId: Number(model.lastInsertRowid), created: true };
 }
 
-/**
- * Mistral's /v1/embed is not OpenAI-shaped: the request carries `inputs`
- * (an array of strings) and the response lists {index, embedding} objects.
- * Kept out of openAiStyleEmbed so the OpenAI path stays byte-identical.
- * (#2676: the platform was missing from EMBEDDING_PLATFORMS, so catalog
- * sync skipped its rows entirely.)
- */
-async function mistralEmbed(
-  row: EmbeddingModelRow,
-  key: string,
-  inputs: string[],
-  dimensions?: number,
-): Promise<ProviderCallResult> {
-  const r = await proxyFetch('https://api.mistral.ai/v1/embed', {
-    method: 'POST',
-    redirect: 'error',
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    body: JSON.stringify({ model: row.model_id, inputs }),
-  }, row.platform, 'embedding', FETCH_TIMEOUT_MS);
-  if (!r.ok) {
-    await r.body?.cancel();
-    throw new EmbeddingsError('Mistral embeddings error (HTTP ' + r.status + ')', r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
-  }
-  const body = await r.json().catch(() => null) as {
-    data?: { index?: number; embedding?: unknown }[];
-    usage?: { prompt_tokens?: number };
-  } | null;
-  if (!body || !Array.isArray(body.data) || body.data.length !== inputs.length) {
-    throw new EmbeddingsError('Mistral returned a malformed embeddings response', 502);
-  }
-  const byIndex = new Map<number, number[]>();
-  for (const item of body.data) {
-    if (!item || !Number.isInteger(item.index) || (item.index as number) < 0 ||
-        !Array.isArray(item.embedding) ||
-        !item.embedding.every(v => typeof v === 'number' && Number.isFinite(v))) {
-      throw new EmbeddingsError('Mistral returned a malformed embedding vector', 502);
-    }
-    // Duplicates would silently overwrite one vector and misalign the rest;
-    // a non-integer or missing index would do the same through the map key.
-    if (byIndex.has(item.index as number)) throw new EmbeddingsError('Mistral returned duplicate embedding indices', 502);
-    byIndex.set(item.index as number, item.embedding as number[]);
-  }
-  const vectors = inputs.map((_, i) => byIndex.get(i));
-  if (vectors.some(v => !v)) throw new EmbeddingsError('Mistral returned missing embeddings', 502);
-  const expected = dimensions ?? row.dimensions ?? undefined;
-  // Every vector, not just the first: a mixed-length response would otherwise
-  // pass and poison the embedding family with ragged rows.
-  if (expected !== undefined && vectors.some(v => v!.length !== expected)) {
-    throw new EmbeddingsError('Mistral returned an embedding dimension that does not match the model', 502);
-  }
-  const inputTokens = typeof body.usage?.prompt_tokens === 'number' && Number.isSafeInteger(body.usage.prompt_tokens)
-    ? body.usage.prompt_tokens
-    : null;
-  return { vectors: vectors as number[][], inputTokens };
-}
-
 async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
@@ -801,17 +752,20 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       const vectors = Array.isArray(j[0]) ? (j as number[][]) : [j as number[]];
       return { vectors, inputTokens: null };
     }
-    case 'ovh':
-      // OVH AI Endpoints is OpenAI-compatible and ships keyless rows. Its
-      // embedding models were absent from EMBEDDING_PLATFORMS, so catalog sync
-      // skipped them (#2676); the adapter is the plain OpenAI /embeddings call.
-      return openAiStyleEmbed('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings', row.platform, key, row.model_id, inputs, {}, dimensions);
-    case 'mistral':
-      // Mistral's /v1/embed takes `inputs` (an array of strings) and returns
-      // data[] with index/embedding rather than the OpenAI `input` shape.
-      // Without this case the platform was not in EMBEDDING_PLATFORMS and its
-      // catalog rows were skipped (#2676).
-      return mistralEmbed(row, key, inputs, dimensions);
+    case 'ovh': {
+      const width = NATIVE_EMBEDDING_WIDTHS.ovh.get(row.model_id) ?? row.dimensions;
+      if (dimensions !== undefined && dimensions !== width) throw new EmbeddingsError('OVH does not support an embedding dimension override', 400);
+      return openAiStyleEmbed('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
+    case 'mistral': {
+      // Mistral names the override `output_dimension`, and only codestral-embed
+      // takes it: mistral-embed has one size.
+      const width = NATIVE_EMBEDDING_WIDTHS.mistral.get(row.model_id) ?? row.dimensions;
+      const override = dimensions !== undefined && dimensions !== width;
+      if (override && row.model_id !== 'codestral-embed') throw new EmbeddingsError(`Mistral ${row.model_id} does not support an embedding dimension override`, 400);
+      return openAiStyleEmbed('https://api.mistral.ai/v1/embeddings', row.platform, key, row.model_id, inputs,
+        override ? { output_dimension: dimensions } : {}, undefined, dimensions ?? width);
+    }
     case 'cohere': {
       const r = await proxyFetch('https://api.cohere.com/v2/embed', {
         method: 'POST',
@@ -917,6 +871,10 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
     // existed.
     const limits = { rpm: row.rpm_limit, rpd: row.rpd_limit, tpm: row.tpm_limit, tpd: row.tpd_limit };
     const ledgerModelId = embeddingRateLimitModelId(row.model_id);
+    // Without a key, OVH serves one embedding call per model and calendar year,
+    // then answers 429 with a Retry-After of days (headers of 2026-12-28): bench
+    // it instead of asking again on every request.
+    const benchOn429 = row.platform === 'custom' || row.platform === 'ovh';
     let retryKey = false;
     do {
       retryKey = false;
@@ -927,7 +885,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         // the chat router does. Without this the cap cannot see embedding
         // traffic at all and the family keeps dispatching until the provider
         // answers 429.
-        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true });
+        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true, honorCooldown: benchOn429 });
       if (!credential) {
         if (budgetBlocked) {
           budgetExhausted = true;
@@ -1018,7 +976,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         sawUpstreamFailure = true;
         const e = err instanceof EmbeddingsError ? err : new EmbeddingsError(String(err?.message ?? err), 502);
         logEmbeddingRequest(row, credential.id, 'error', 0, Date.now() - started, e.message.slice(0, 300));
-        if (row.platform === 'custom' && e.status === 429) {
+        if (benchOn429 && e.status === 429) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;
