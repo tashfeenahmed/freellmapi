@@ -47,7 +47,7 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai']);
+export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -697,6 +697,24 @@ async function callImageProvider(
         throw new MediaError('kenari returned no image data', 502);
       }
       return j.data.map(i => ({ b64_json: i.b64_json as string }));
+    }
+    case 'agnes': {
+      const r = await mediaFetch('https://apihub.agnes-ai.com/v1/images/generations', 'agnes', 'image', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
+        body: JSON.stringify({ model: row.model_id, prompt: p.prompt, n: p.n ?? 1, size: `${w}x${h}`,
+          return_base64: true, extra_body: { response_format: 'b64_json' } }),
+      }, FETCH_TIMEOUT_MS, clientSignal);
+      const j = await boundedMediaJson(r, MAX_IMAGE_JSON_BYTES) as { data?: ({ b64_json?: unknown; url?: unknown } | null)[]; error?: unknown } | null;
+      // Agnes keeps the b64_json key and leaves it empty when it sends only a
+      // URL, so an empty or unreadable value must fall back to the URL.
+      const images = (!j?.error && Array.isArray(j?.data) ? j.data : []).map(i => ({
+        ...(typeof i?.b64_json === 'string' && sniffImageMime(Buffer.from(i.b64_json.slice(0, 24), 'base64')) ? { b64_json: i.b64_json } : {}),
+        ...(typeof i?.url === 'string' && i.url ? { url: i.url } : {}),
+      }));
+      if (!images.length || images.some(i => !i.b64_json && !i.url)) throw new MediaError('agnes returned no image data', 502);
+      return images;
     }
     case 'custom': {
       if (!credential.baseUrl) throw new MediaError('custom image provider is missing base_url', 500);

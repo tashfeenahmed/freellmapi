@@ -39,6 +39,8 @@ export interface ProviderCredentialOptions {
    * account budget with chat opt in.
    */
   providerMinuteCap?: boolean;
+  /** Skip a key that is benched for this model. Custom endpoints always do. */
+  honorCooldown?: boolean;
 }
 
 /** Select and reserve a credential for the independent embeddings/media routers.
@@ -74,13 +76,14 @@ export function reserveProviderCredential(
   let cooldownBlocked = false;
   let providerMinuteBlocked = false;
   const cooldownHints = new RetryHintTracker();
-  const cooldowns = customEndpoint && row.model_id
+  const honorCooldown = customEndpoint || options.honorCooldown === true;
+  const cooldowns = honorCooldown && row.model_id
     ? getActiveCooldownsForKeys(keys.map(key => key.id))
     : null;
   for (const keyRow of keys) {
     if (skip(keyRow.id)) continue;
     if (customEndpoint && row.model_id && !scopeAllows(parseModelScope(keyRow.model_scope_json), row.model_id)) continue;
-    if (customEndpoint && row.model_id && isOnCooldown(row.platform, row.model_id, keyRow.id)) {
+    if (honorCooldown && row.model_id && isOnCooldown(row.platform, row.model_id, keyRow.id)) {
       cooldownBlocked = true;
       const cooldown = cooldowns?.get(keyRow.id)?.find(c => c.platform === row.platform && c.modelId === row.model_id);
       cooldownHints.record(429, cooldown?.remainingMs);

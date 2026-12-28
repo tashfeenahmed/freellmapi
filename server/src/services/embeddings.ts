@@ -236,7 +236,17 @@ export const EMBEDDING_PLATFORMS = new Set([
   'freeai',
   'pinecone',
   'gonkabroker',
+  'mistral',
+  'ovh',
 ]);
+
+/** Vector widths measured on the live endpoints. They win over the catalog's
+ *  `dimensions`, so a wrong number there cannot reject every good answer; a
+ *  model not listed here is checked against its catalog row. */
+const NATIVE_EMBEDDING_WIDTHS = {
+  ovh: new Map([['bge-m3', 1024], ['bge-multilingual-gemma2', 3584], ['Qwen3-Embedding-8B', 4096]]),
+  mistral: new Map([['mistral-embed', 1024], ['codestral-embed', 1536]]),
+};
 
 interface ProviderCallResult {
   vectors: number[][];
@@ -287,8 +297,11 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker'].includes(platform) && (
-    j?.model !== modelId || data.length !== inputs.length ||
+  // The model name in an OVH or Mistral reply is not compared: codestral-embed
+  // is an alias, and an alias may be answered with its dated name.
+  const nameMayDiffer = platform === 'ovh' || platform === 'mistral';
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker', 'ovh', 'mistral'].includes(platform) && (
+    (!nameMayDiffer && j?.model !== modelId) || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
       d.embedding.some(value => typeof value !== 'number' || !Number.isFinite(value)) ||
@@ -296,7 +309,7 @@ async function openAiStyleEmbed(
   )) {
     // A successful HTTP response is not enough: wrong model/dimension or
     // malformed vectors would corrupt the caller's embedding family.
-    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : 'Inferbase';
+    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : platform === 'ovh' ? 'OVH' : platform === 'mistral' ? 'Mistral' : 'Inferbase';
     throw new EmbeddingsError(`${provider} returned mismatched or malformed embeddings`, 502);
   }
   return {
@@ -739,6 +752,20 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       const vectors = Array.isArray(j[0]) ? (j as number[][]) : [j as number[]];
       return { vectors, inputTokens: null };
     }
+    case 'ovh': {
+      const width = NATIVE_EMBEDDING_WIDTHS.ovh.get(row.model_id) ?? row.dimensions;
+      if (dimensions !== undefined && dimensions !== width) throw new EmbeddingsError('OVH does not support an embedding dimension override', 400);
+      return openAiStyleEmbed('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
+    case 'mistral': {
+      // Mistral names the override `output_dimension`, and only codestral-embed
+      // takes it: mistral-embed has one size.
+      const width = NATIVE_EMBEDDING_WIDTHS.mistral.get(row.model_id) ?? row.dimensions;
+      const override = dimensions !== undefined && dimensions !== width;
+      if (override && row.model_id !== 'codestral-embed') throw new EmbeddingsError(`Mistral ${row.model_id} does not support an embedding dimension override`, 400);
+      return openAiStyleEmbed('https://api.mistral.ai/v1/embeddings', row.platform, key, row.model_id, inputs,
+        override ? { output_dimension: dimensions } : {}, undefined, dimensions ?? width);
+    }
     case 'cohere': {
       const r = await proxyFetch('https://api.cohere.com/v2/embed', {
         method: 'POST',
@@ -844,6 +871,10 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
     // existed.
     const limits = { rpm: row.rpm_limit, rpd: row.rpd_limit, tpm: row.tpm_limit, tpd: row.tpd_limit };
     const ledgerModelId = embeddingRateLimitModelId(row.model_id);
+    // Without a key, OVH serves one embedding call per model and calendar year,
+    // then answers 429 with a Retry-After of days (headers of 2026-12-28): bench
+    // it instead of asking again on every request.
+    const benchOn429 = row.platform === 'custom' || row.platform === 'ovh';
     let retryKey = false;
     do {
       retryKey = false;
@@ -854,7 +885,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         // the chat router does. Without this the cap cannot see embedding
         // traffic at all and the family keeps dispatching until the provider
         // answers 429.
-        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true });
+        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true, honorCooldown: benchOn429 });
       if (!credential) {
         if (budgetBlocked) {
           budgetExhausted = true;
@@ -945,7 +976,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         sawUpstreamFailure = true;
         const e = err instanceof EmbeddingsError ? err : new EmbeddingsError(String(err?.message ?? err), 502);
         logEmbeddingRequest(row, credential.id, 'error', 0, Date.now() - started, e.message.slice(0, 300));
-        if (row.platform === 'custom' && e.status === 429) {
+        if (benchOn429 && e.status === 429) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;
