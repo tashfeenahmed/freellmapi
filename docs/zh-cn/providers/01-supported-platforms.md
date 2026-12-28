@@ -19,8 +19,8 @@
 | `cerebras` | Cerebras | 带密钥 | OpenAI 兼容 | `api.cerebras.ai/v1`。 |
 | `zro` | Zro (MoonMath.ai) | 带密钥 | OpenAI 兼容子类 | 指定路由共享每日免费用量，并非每月现金赠金；不推断任何数值额度。密钥校验为需鉴权的只读请求，按文档对别名做身份检查，模型行仅在托管目录中。[设置与额度说明](zro.md)。 |
 | `electronhub` | ElectronHub | 带密钥 | OpenAI 兼容子类 | 共享的每周额度池；对 `/v1/user/me` 校验密钥，拒绝 HTTP 200 的代理错误横幅。[额度与集成说明](04-recurring-credit-gateways.md)。 |
-| `experiential` | Experiential Labs | 带密钥 | OpenAI 兼容子类 | 共享的每月额度池；需鉴权的 `/v1/models`，按模型处理 Claude 采样参数兼容。[额度与账户验证说明](04-recurring-credit-gateways.md)。 |
-| `sail` | Sail Research | 带密钥（循环额度需要绑定支付方式） | 原生（`SailProvider`） | 稳定的 `/v1/responses` 集成：提交后台任务并轮询到完成；每个任务都使用 `flex` 完成窗口，因为 Sail 对后台任务拒绝 `asap`。绑定支付方式期间 Sail 每月发放 $5 额度，超出部分按用量收费。 |
+| `experiential` | Experiential Labs | 带密钥 | OpenAI 兼容子类 | 共享的每月额度池；需鉴权的 `/v1/models`，按模型处理 Claude 采样参数兼容。[额度与账户验证说明](04-recurring-credit-gateways.md)。因为需要验证银行卡，新用户的设置清单不再推荐。 |
+| `sail` | Sail Research | 带密钥（循环额度需要绑定支付方式） | 原生（`SailProvider`） | 稳定的 `/v1/responses` 集成：提交后台任务并轮询到完成；每个任务都使用 `flex` 完成窗口，因为 Sail 对后台任务拒绝 `asap`。绑定支付方式期间 Sail 每月发放 $5 额度，超出部分按用量收费。因为需要绑定支付方式，新用户的设置清单不再推荐。 |
 | `bai` | B.AI | 带密钥 | OpenAI 兼容 | #918 加入的网关；目录里唯一的一行是限时 0 额度促销，保留在托管目录中。 |
 | `anyapi` | AnyAPI | 带密钥 | OpenAI 兼容 | 免费档 $0 / 无需信用卡 / 循环发放，上限为「免费和基础」模型每日 10 万词元；未公布 RPM/RPD（#772）。模型 id 经由目录同步送达，绝不盲目播种。 |
 | `powertokens` | PowerTokens | 带密钥 | OpenAI 兼容 | 免费模型 `glm-4.7-flash`（Models 详情：$0 / 1M 输入+输出，0 Credits）；2026-11-10 复测 chat 与流式均 200（约 3 秒）。上游高负载时返回 429（代码 `1305`），由常规冷却处理。限定了其他模型的密钥会返回 403 `token_model_forbidden`。模型行仅托管目录（RPM/RPD 未公布）：付费版即时获得，免费版 30 天后获得。 |
