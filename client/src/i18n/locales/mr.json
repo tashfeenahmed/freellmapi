@@ -1555,5 +1555,18 @@
     "approved": "कनेक्ट झाले. पुढे जाण्यासाठी तुमच्या एजंटकडे परत जा.",
     "denied": "विनंती नाकारली. काहीही शेअर केले नाही.",
     "expired": "ही विनंती कालबाह्य झाली आहे किंवा आधीच वापरली गेली आहे. तुमच्या एजंटला पुन्हा कनेक्ट करायला सांगा."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

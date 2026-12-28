@@ -26,6 +26,12 @@ export function SpecialistKeyHelp({ platform }: { platform: string }) {
   if (platform === 'cloudinary') return <p className="text-xs text-muted-foreground">
     Enable the free Image Generation add-on, then paste cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Use a free environment without paid overages. 50 credits/month shared across image models.
   </p>
+  if (platform === 'toshiv') return <p className="text-xs text-muted-foreground">
+    Personal, non-commercial images only. Select toshiv-v1 explicitly on localhost with your unified key. Starter includes 50 images per month.
+  </p>
+  if (platform === 'kilo') return <p className="text-xs text-muted-foreground">
+    Beam Contributor and LFM3 1.7B may use prompts and outputs for training. To opt in, request the exact ID prefixed with kilo: (no automatic fallback to these models).
+  </p>
   if (platform === 'replicavox') return <p className="text-xs text-muted-foreground">
     Use only your own Free key for personal, non-commercial speech. Select replicavox-signature-v1 explicitly on localhost with your unified key. No shared access or automatic fallback.
   </p>;
@@ -59,7 +65,6 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'tanod', label: 'Tanod (keyless, shared daily calls)', url: 'https://tanod.dev/pricing/', keyless: true },
   { value: 'nutrient', label: 'Nutrient (use Free with paid overages off)', url: 'https://dashboard.nutrient.io' },
   { value: 'apinex', label: 'APINex (shared daily free chat and decisions)', url: 'https://apinex.bond/keys' },
-  { value: 'onomeo', label: 'onomeo (30 free calls / 5 hours, shared)', url: 'https://onomeo.com/dashboard' },
   { value: 'iteracompute', label: 'IteraCompute (free offer ended)', url: 'https://iteracompute.com/free/', hidden: true },
   { value: 'typhoon', label: 'Typhoon (free research API)', url: 'https://playground.opentyphoon.ai' },
   { value: 'plugsky', label: 'Plugsky (free chat aliases)', url: 'https://plugsky.com/dashboard' },
@@ -91,6 +96,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },
   { value: 'silvr', label: 'SilvR AI ($3.50 shared daily allowance)', url: 'https://dashboard.silvrai.net' },
+  { value: 'toshiv', label: 'Toshiv (personal images only; local, explicit model)', url: 'https://toshiv.com/developers' },
   { value: 'replicavox', label: 'Replicavox (personal TTS only; local, explicit model)', url: 'https://www.replicavox.com/' },
   { value: 'freetts', label: 'FreeTTS (personal use only; watermarked TTS)', url: 'https://freetts.org/dashboard?section=api-keys' },
   { value: 'voidai', label: 'VoidAI (daily credits; verified Discord required)', url: 'https://voidai.app/dashboard/settings' },
@@ -161,6 +167,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.
   { value: 'tokenreply', label: 'TokenReply (free models)', url: 'https://www.tokenreply.com/console/token' },
   { value: 'modelscope', label: 'ModelScope (free key, needs Aliyun cn binding)', url: 'https://modelscope.cn/my/myaccesstoken' },
+  { value: 'modelscopeintl', label: 'ModelScope Intl (needs Alibaba ID)', url: 'https://modelscope.ai/my/myaccesstoken' },
   { value: 'aihorde', label: 'AI Horde (no key needed, slow)', url: 'https://aihorde.net/register', keyless: true },
   // Chinese domestic providers. All four gate API access behind real-name
   // verification on the cloud account, so the label says so up front rather

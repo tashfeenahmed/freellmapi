@@ -329,8 +329,30 @@ function sentimentQuestion(body: DecisionRequest, name: string) {
   return { id, labels, text: body.state };
 }
 
+const EH_MODERATION = 'omni-moderation-2024-09-26';
+const isModeration = (row: DecisionModelRow) => row.platform === 'electronhub' && row.model_id === EH_MODERATION;
+
 const ADAPTERS: Record<string, Adapter> = {
   electronhub: async (cred, model, body, signal) => {
+    if (model === EH_MODERATION) {
+      const entries = Object.entries(body.questions);
+      const [id, question] = entries[0] ?? [];
+      const criteria = question?.criteria;
+      if (typeof body.state !== 'string' || !body.state.trim() || !id || entries.length !== 1 ||
+          question?.type !== 'choice' || question.instructions !== 'Moderate text' ||
+          !criteria || typeof criteria !== 'object' || Array.isArray(criteria) ||
+          Object.keys(criteria).length !== 2 || !Object.entries(criteria).every(([k,v]) => ['flagged', 'unflagged'].includes(k) && v === null)) {
+        throw new DecisionError('Send text and one "Moderate text" choice with flagged and unflagged set to null', 400);
+      }
+      const result = await upstream(`${ELECTRONHUB_BASE_URL}/moderations`, 'electronhub', {
+        method: 'POST', redirect: 'error',
+        headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, input: body.state }),
+      }, signal) as { error?: unknown; model?: string; results?: {flagged?: boolean}[] };
+      if (result?.error || result?.model !== model || !Array.isArray(result.results) || result.results.length !== 1 ||
+          typeof result.results[0]?.flagged !== 'boolean') throw new DecisionError('Invalid ElectronHub moderation response', 502);
+      return { answers: { [id]: { type: 'choice', choice: result.results[0].flagged ? 'flagged' : 'unflagged' } }, usage: usageOf(null) };
+    }
     if (model !== 'jev') throw new DecisionError('Unsupported ElectronHub decision model', 400);
     const json = await upstream(`${ELECTRONHUB_BASE_URL}/decisions`, 'electronhub', {
       method: 'POST', redirect: 'error',
@@ -977,7 +999,7 @@ function hasUsableKey(platform: string): boolean {
  *  any key of platform 'custom', so it checks that key specifically. */
 export function decisionsAvailable(): boolean {
   return allDecisionRows().some(r => {
-    if (r.enabled !== 1 || r.platform === 'nyckel' || r.platform === 'apiverve' || r.platform === 'pinecone' || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
+    if (r.enabled !== 1 || isModeration(r) || r.platform === 'nyckel' || r.platform === 'apiverve' || r.platform === 'pinecone' || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
     if (r.platform === 'custom') {
       if (r.key_id == null) return false;
       return !!getDb()
@@ -1079,7 +1101,7 @@ function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<st
     if (!pinned) throw new DecisionError('Decision model is unavailable or turned off', 400);
     return [pinned];
   }
-  if (!model || model === 'auto') return enabled.filter(r => r.platform !== 'nyckel' && r.platform !== 'apiverve' && r.platform !== 'meganova' && r.platform !== 'pinecone' && !skipPlatforms?.has(r.platform));
+  if (!model || model === 'auto') return enabled.filter(r => !isModeration(r) && r.platform !== 'nyckel' && r.platform !== 'apiverve' && r.platform !== 'meganova' && r.platform !== 'pinecone' && !skipPlatforms?.has(r.platform));
   const pinned = enabled.filter(r => r.model_id === model);
   if (pinned.length === 0) {
     const known = allDecisionRows().some(r => r.model_id === model);

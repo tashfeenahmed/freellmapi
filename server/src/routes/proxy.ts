@@ -1278,8 +1278,15 @@ function mediaErrorType(status: number): string {
   return 'server_error';
 }
 
+function isDirectOwner(req: Request, auth: ResolvedAuth) {
+  return auth.kind === 'unified' && isLoopbackRequest(req)
+    && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.headers.host ?? '')
+    && !Object.keys(req.headers).some(h => /^(?:forwarded|x-forwarded-.*|x-real-ip|via|cf-connecting-ip|true-client-ip)$/i.test(h));
+}
+
 proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
-  if (!requireInferenceAuth(req, res)) return;
+  const auth = requireInferenceAuth(req, res);
+  if (!auth) return;
   const parsed = ImageBody.safeParse(req.body);
   if (!parsed.success) {
     const message = parsed.error.issues.some(i => i.path[0] === 'image' || i.path[0] === 'mask')
@@ -1296,7 +1303,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
       prompt: parsed.data.prompt, n: parsed.data.n, size: parsed.data.size,
       image: parsed.data.image === undefined ? undefined : [parsed.data.image].flat(),
       mask: parsed.data.mask,
-    }, clientAbort.signal, parsed.data.response_format ?? 'url');
+    }, clientAbort.signal, parsed.data.response_format ?? 'url', isDirectOwner(req, auth));
     res.json({
       created: Math.floor(Date.now() / 1000),
       data: result.images,
@@ -1391,9 +1398,7 @@ proxyRouter.post('/audio/speech', async (req: Request, res: Response) => {
   }
   try {
     // Never let a profile, forwarded request, or user-supplied body flag opt in.
-    const personal = auth.kind === 'unified' && isLoopbackRequest(req)
-      && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.headers.host ?? '')
-      && !Object.keys(req.headers).some(h => /^(?:forwarded|x-forwarded-.*|x-real-ip|via|cf-connecting-ip|true-client-ip)$/i.test(h));
+    const personal = isDirectOwner(req, auth);
     const result = await runSpeech(parsed.data.model, {
       input: parsed.data.input, voice: parsed.data.voice, format: parsed.data.response_format,
     }, personal);

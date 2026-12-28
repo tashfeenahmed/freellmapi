@@ -269,6 +269,14 @@ describe('applyCatalog', () => {
     expect(getDb().prepare("SELECT id FROM models WHERE platform = 'logfare'").get()).toBeUndefined();
   });
 
+  it('skips Onomeo rows a catalog still carries after the provider was removed (#1460)', () => {
+    const models = existingAsCatalogModels();
+    models.push(baseModel({ platform: 'onomeo', modelId: 'gpt-oss-20b' }));
+    const counts = applyCatalog(getDb(), catalogOf(models));
+    expect(counts.skippedUnknownPlatform).toBeGreaterThanOrEqual(1);
+    expect(getDb().prepare("SELECT id FROM models WHERE platform = 'onomeo'").get()).toBeUndefined();
+  });
+
   it('imports the new chat providers and keeps Speechify exclusively in audio', () => {
     const models = existingAsCatalogModels();
     models.push(baseModel({ platform: 'clod', modelId: 'test-clod' }));

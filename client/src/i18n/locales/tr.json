@@ -1555,5 +1555,18 @@
     "approved": "Bağlandı. Devam etmek için ajanınıza dönün.",
     "denied": "İstek reddedildi. Hiçbir şey paylaşılmadı.",
     "expired": "Bu isteğin süresi doldu veya istek zaten kullanıldı. Ajanınızdan yeniden bağlanmasını isteyin."
+  },
+  "tiers": {
+    "title": "Öncelik katmanları",
+    "description": "Bu zincirdeki model grupları için isteğe bağlı kesin sıra. Katman yoksa yönlendirme bugünkü gibi çalışır.",
+    "count": "{count} katman",
+    "add": "Katman ekle",
+    "defaultName": "Katman {n}",
+    "namePlaceholder": "Katman adı",
+    "nameRequired": "Her katmanın bir adı olmalıdır.",
+    "untieredHint": "Katmanlardan sonra: yönlendirme stratejisine göre sıralanan {count} model daha.",
+    "delete": "Katmanı sil",
+    "saveFailed": "Katmanlar kaydedilemedi.",
+    "loadFailed": "Katmanlar yüklenemedi."
   }
 }

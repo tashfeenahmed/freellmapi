@@ -1555,5 +1555,18 @@
     "approved": "Collegato. Torna al tuo agente per continuare.",
     "denied": "Richiesta rifiutata. Non è stato condiviso nulla.",
     "expired": "Questa richiesta è scaduta o è già stata usata. Chiedi al tuo agente di collegarsi di nuovo."
+  },
+  "tiers": {
+    "title": "Livelli di priorità",
+    "description": "Ordine rigido facoltativo per gruppi di modelli in questa catena. Senza livelli, il routing funziona come oggi.",
+    "count": "{count} livelli",
+    "add": "Aggiungi livello",
+    "defaultName": "Livello {n}",
+    "namePlaceholder": "Nome del livello",
+    "nameRequired": "Ogni livello deve avere un nome.",
+    "untieredHint": "Dopo i livelli: altri {count} modelli, ordinati dalla strategia di routing.",
+    "delete": "Elimina livello",
+    "saveFailed": "Impossibile salvare i livelli.",
+    "loadFailed": "Impossibile caricare i livelli."
   }
 }
