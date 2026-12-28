@@ -10,6 +10,7 @@ import { shouldOpenDashboardOnLaunch } from './tray-platform.js';
 import { registerAgentSetup } from './agent-setup.js';
 import { getDashboardWindow, openDashboard } from './window.js';
 import { serveDashboardInProcess, usesInProcessDashboard } from './dashboard-transport.js';
+import { logLoopbackState } from './loopback-check.js';
 import { todayStats, hourlyRequests, successRateToday } from './stats.js';
 import { normalizeLocale, nativeStrings, type NativeLocale } from './i18n.js';
 import { installGpuRecovery } from './gpu-recovery-host.js';
@@ -344,6 +345,7 @@ if (!app.requestSingleInstanceLock()) {
       resolvedPort = port;
       // Before the first window opens: Windows' loopback can be broken (#2660).
       if (usesInProcessDashboard(process.platform)) serveDashboardInProcess(server, port);
+      if (process.platform === 'win32') void logLoopbackState();
       saveConfig({ ...cfg, port });
       sessionToken = ensureSessionToken();
       // The server is already up, so a tray that fails to build must not take
