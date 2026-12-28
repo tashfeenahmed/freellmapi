@@ -101,13 +101,17 @@ describe('/v1/responses shared-loop convergence', () => {
   it('day-benches a 403 model-not-on-tier (drift #2 — fell through to 90s transient before)', async () => {
     const err = Object.assign(new Error('GitHub Models API error 403: Model not available on your plan'), { status: 403 });
     mockRouteRequest.mockImplementation((_estimated: number, skipKeys?: Set<string>) => {
-      if (skipKeys?.size) throw Object.assign(new Error('All models exhausted'), { status: 429 });
+      if (skipKeys?.size) {
+        throw Object.assign(new Error('All models exhausted'), {
+          status: 429, diagnostics: ['fake/fake-model: ruled out earlier this request'], pausedRoutes: [],
+        });
+      }
       return fakeRoute(throwingProvider(err));
     });
 
     const before = Date.now();
     const { status } = await post(app, '/v1/responses', { input: 'hi', stream: false }, key);
-    expect(status).toBe(429);
+    expect(status).toBe(400); // a plan refusal does not end by waiting (#2706)
 
     const expiry = cooldownExpiry();
     expect(expiry).not.toBeNull();

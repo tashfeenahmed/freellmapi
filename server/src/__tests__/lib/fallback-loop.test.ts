@@ -558,7 +558,7 @@ describe('a 403 that says the API key is invalid is key-auth, not model-forbidde
     ]) {
       expect(isKeyAuthError(Object.assign(new Error(msg), { status: 403 })), msg).toBe(false);
     }
-    expect(classifyAttemptError(Object.assign(new Error('API error 403: model is not available on the free tier'), { status: 403 }))).toBe('forbidden');
+    expect(classifyAttemptError(Object.assign(new Error('API error 403: model is not available on the free tier'), { status: 403 }))).toBe('account_refused');
   });
 
   it('rotates to a sibling key on the SAME model instead of skipping the model', async () => {
