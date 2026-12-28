@@ -896,6 +896,8 @@ const DEFAULT_PROVIDER_DAILY_REQUEST_CAPS: Record<string, number> = {
   // ≈ 125 requests/day. 100 leaves margin for validation probes and for drift
   // between our ledger and the provider's own daily boundary (#581).
   modelscope: 100,
+  // The international site publishes the same credits and prices (2026-12-27).
+  modelscopeintl: 100,
   // Requesty's free tier is 200 requests/day per account, shared by every free
   // model (requesty.ai/free-models, no card). The catalog rows each carry
   // rpd 200, so without this gate the router could spend 200 per model. 180
@@ -2063,6 +2065,41 @@ export function getPausedKeysSummary(
       allReturnSameMinute,
     };
   }) ?? { pausedKeyCount: 0, soonestResumeAtMs: null, allReturnSameMinute: true };
+}
+
+/** One model on one key: the unit a cooldown applies to. */
+export interface PausedRoute {
+  platform: string;
+  modelId: string;
+  keyId: number;
+}
+
+/**
+ * The same summary as getPausedKeysSummary, for the routes ONE request could
+ * have used. The global count includes keys that cannot serve the request (a
+ * text-only provider on an image request), and their return time told the client
+ * to retry long before anything useful was back (#2653). Routes that are not on
+ * a cooldown, or are benched for a website check-in, are ignored.
+ */
+export function summarizePausedRoutes(routes: readonly PausedRoute[], now = Date.now()): PausedKeysSummary {
+  const soonestByKey = new Map<number, number>();
+  for (const { platform, modelId, keyId } of routes) {
+    const expiry = persistedCooldownExpiry(platform, modelId, keyId)
+      ?? cooldowns.get(`${platform}:${modelId}:${keyId}:cooldown`);
+    if (!expiry || expiry <= now) continue;
+    const known = soonestByKey.get(keyId);
+    if (known !== undefined && known <= expiry) continue;
+    if (getCooldownSource(platform, modelId, keyId) === 'checkin') continue;
+    soonestByKey.set(keyId, expiry);
+  }
+  const returns = [...soonestByKey.values()];
+  const soonest = returns.length > 0 ? Math.min(...returns) : null;
+  return {
+    pausedKeyCount: returns.length,
+    soonestResumeAtMs: soonest,
+    allReturnSameMinute: soonest === null
+      || Math.floor(soonest / 60_000) === Math.floor(Math.max(...returns) / 60_000),
+  };
 }
 
 export function getRateLimitStatus(

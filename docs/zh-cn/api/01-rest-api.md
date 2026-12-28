@@ -539,7 +539,7 @@ curl http://localhost:3001/v1/usage -H "Authorization: Bearer $FREELLMAPI_KEY"
 
 ## 备份 API
 
-`GET /api/backups` 列出网关生成的数据库快照（定时生成，或通过 `POST /api/backups` 手动生成）。每个备份都是一份普通的 SQL 转储；其中保存的提供方密钥仍以 `ENCRYPTION_KEY` 加密。转储头部带有一个 **sha256 密钥指纹**：`restore` 会拒绝在另一个 `ENCRYPTION_KEY` 下写出的转储（报告 `backup: <fingerprint>; server: <fingerprint>`）。磁盘上的布局以 `DUMP_FORMAT = 1` 标记版本；格式不同、schema 版本不同或密钥不同的转储会以 `409` 拒绝。
+`GET /api/backups` 列出网关生成的数据库快照（定时生成，或通过 `POST /api/backups` 手动生成）。每个备份都是一份普通的 SQL 转储；其中保存的提供方密钥仍以 `ENCRYPTION_KEY` 加密。转储头部带有一个 **sha256 密钥指纹**：`restore` 会拒绝在另一个 `ENCRYPTION_KEY` 下写出的转储（报告 `backup: <fingerprint>; server: <fingerprint>`）。磁盘上的布局以 `DUMP_FORMAT = 1` 标记版本；格式不同或密钥不同的转储会以 `409` 拒绝。来自较早版本的转储会先升级再恢复：先载入转储旁边的一个临时数据库，运行此后发布的迁移，再用结果替换当前数据。来自更新版本的转储会以 `409` 拒绝。
 
 ```json
 {
@@ -565,7 +565,7 @@ curl http://localhost:3001/v1/usage -H "Authorization: Bearer $FREELLMAPI_KEY"
 | `GET` | `/api/backups` | 分页列表（`?page=&pageSize=`，最大 200） |
 | `POST` | `/api/backups` | 立即创建；可选的 `tables` 白名单（≤ 500 个表名） |
 | `GET` | `/api/backups/:id/download` | 下载 SQL 转储 |
-| `POST` | `/api/backups/:id/restore` | 恢复到正在使用的数据库（密钥、格式或 schema 不匹配时拒绝） |
+| `POST` | `/api/backups/:id/restore` | 恢复到正在使用的数据库（密钥或格式不匹配，或转储来自更新版本时拒绝） |
 | `DELETE` | `/api/backups/:id` | 删除一个备份 |
 | `GET` | `/api/backups/tables` | 转储可以包含的表 |
 | `GET` / `PUT` | `/api/backups/schedule` | 读取 / 写入备份计划（HH:mm、间隔天数、路径） |

@@ -12,6 +12,7 @@ type NodeSqliteStatement = {
   run(...params: unknown[]): NodeSqliteRunResult;
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
+  iterate(...params: unknown[]): Iterable<unknown>;
 };
 
 type NodeSqliteDatabase = {
@@ -47,6 +48,7 @@ function wrapStatement(statement: NodeSqliteStatement): DbStatement {
   return {
     get: (...params) => statement.get(...params),
     all: (...params) => statement.all(...params),
+    iterate: (...params) => statement.iterate(...params),
     run: (...params) => {
       const result = statement.run(...params);
       return {

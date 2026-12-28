@@ -1555,5 +1555,18 @@
     "approved": "Nakakonekta na. Bumalik sa iyong agent para magpatuloy.",
     "denied": "Tinanggihan ang kahilingan. Walang ibinahagi.",
     "expired": "Nag-expire na o nagamit na ang kahilingang ito. Hilingin sa iyong agent na kumonekta muli."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }

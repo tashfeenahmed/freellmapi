@@ -8,6 +8,7 @@ import type { Db } from '../db/types.js';
 const ALGORITHM = 'aes-256-gcm';
 
 let cachedKey: Buffer | null = null;
+let keyLocked = false;
 
 /**
  * AES-256-GCM uses a 32-byte key, hex-encoded as 64 chars.
@@ -99,6 +100,8 @@ function writeKeyFileAtomic(keyFile: string, hex: string): void {
  * freshly generated key written to the file.
  */
 export function initEncryptionKey(db: Db): void {
+  if (keyLocked) return;
+
   // 1. Explicit env key always wins.
   const envKey = process.env.ENCRYPTION_KEY;
   if (envKey && envKey !== PLACEHOLDER_KEY) {
@@ -157,6 +160,19 @@ export function initEncryptionKey(db: Db): void {
   cachedKey = crypto.randomBytes(KEY_BYTES);
   writeKeyFileAtomic(keyFile, cachedKey.toString('hex'));
   console.warn(`[crypto] No ENCRYPTION_KEY set — generated a local dev key at ${keyFile}. Set ENCRYPTION_KEY for production.`);
+}
+
+/** Run `fn` with the loaded key held in place. The first migration calls
+ *  initEncryptionKey() for the database it runs on; on a temporary database
+ *  that would load, or generate, a different key for the whole server. */
+export function withLoadedEncryptionKey<T>(fn: () => T): T {
+  const wasLocked = keyLocked;
+  keyLocked = true;
+  try {
+    return fn();
+  } finally {
+    keyLocked = wasLocked;
+  }
 }
 
 function getEncryptionKey(): Buffer {

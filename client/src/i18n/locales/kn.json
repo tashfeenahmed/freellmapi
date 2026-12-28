@@ -1555,5 +1555,18 @@
     "approved": "ಸಂಪರ್ಕಗೊಂಡಿದೆ. ಮುಂದುವರಿಸಲು ನಿಮ್ಮ ಏಜೆಂಟ್‌ಗೆ ಹಿಂತಿರುಗಿ.",
     "denied": "ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ. ಏನನ್ನೂ ಹಂಚಿಕೊಂಡಿಲ್ಲ.",
     "expired": "ಈ ವಿನಂತಿಯ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. ಮತ್ತೆ ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ ಏಜೆಂಟ್‌ಗೆ ಹೇಳಿ."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   }
 }
