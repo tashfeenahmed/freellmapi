@@ -572,9 +572,11 @@ analyticsRouter.get('/error-distribution', (req: Request, res: Response) => {
         WHEN lower(error) LIKE '%401%' OR lower(error) LIKE '%unauthorized%' OR lower(error) LIKE '%invalid api key%' OR lower(error) LIKE '%invalid_api_key%' OR lower(error) LIKE '%incorrect api key%' THEN 'Auth Error (401)'
         WHEN lower(error) LIKE '%403%' OR lower(error) LIKE '%forbidden%' THEN 'Forbidden (403)'
         WHEN lower(error) LIKE '%404%' OR lower(error) LIKE '%not found%' THEN 'Not Found (404)'
-        WHEN lower(error) LIKE '%timeout%' OR lower(error) LIKE '%timed out%' OR lower(error) LIKE '%etimedout%' OR lower(error) LIKE '%econnrefused%' THEN 'Timeout/Connection'
+        WHEN lower(error) LIKE '%502%' OR lower(error) LIKE '%bad gateway%' THEN 'Bad Gateway (502)'
+        WHEN lower(error) LIKE '%504%' OR lower(error) LIKE '%gateway timeout%' THEN 'Gateway Timeout (504)'
+        WHEN lower(error) LIKE '%503%' OR lower(error) LIKE '%service unavailable%' THEN 'Unavailable (503)'
         WHEN lower(error) LIKE '%500%' OR lower(error) LIKE '%internal server%' THEN 'Server Error (500)'
-        WHEN lower(error) LIKE '%503%' OR lower(error) LIKE '%unavailable%' THEN 'Unavailable (503)'
+        WHEN lower(error) LIKE '%timeout%' OR lower(error) LIKE '%timed out%' OR lower(error) LIKE '%etimedout%' OR lower(error) LIKE '%econnrefused%' OR lower(error) LIKE '%econnreset%' THEN 'Timeout/Connection'
         ELSE 'Other'
       END as error_category,
       COUNT(*) as count
@@ -592,9 +594,11 @@ analyticsRouter.get('/error-distribution', (req: Request, res: Response) => {
         WHEN lower(error) LIKE '%401%' OR lower(error) LIKE '%unauthorized%' OR lower(error) LIKE '%invalid api key%' OR lower(error) LIKE '%invalid_api_key%' OR lower(error) LIKE '%incorrect api key%' THEN 'Auth Error (401)'
         WHEN lower(error) LIKE '%403%' OR lower(error) LIKE '%forbidden%' THEN 'Forbidden (403)'
         WHEN lower(error) LIKE '%404%' OR lower(error) LIKE '%not found%' THEN 'Not Found (404)'
-        WHEN lower(error) LIKE '%timeout%' OR lower(error) LIKE '%timed out%' OR lower(error) LIKE '%etimedout%' OR lower(error) LIKE '%econnrefused%' THEN 'Timeout/Connection'
+        WHEN lower(error) LIKE '%502%' OR lower(error) LIKE '%bad gateway%' THEN 'Bad Gateway (502)'
+        WHEN lower(error) LIKE '%504%' OR lower(error) LIKE '%gateway timeout%' THEN 'Gateway Timeout (504)'
+        WHEN lower(error) LIKE '%503%' OR lower(error) LIKE '%service unavailable%' THEN 'Unavailable (503)'
         WHEN lower(error) LIKE '%500%' OR lower(error) LIKE '%internal server%' THEN 'Server Error (500)'
-        WHEN lower(error) LIKE '%503%' OR lower(error) LIKE '%unavailable%' THEN 'Unavailable (503)'
+        WHEN lower(error) LIKE '%timeout%' OR lower(error) LIKE '%timed out%' OR lower(error) LIKE '%etimedout%' OR lower(error) LIKE '%econnrefused%' OR lower(error) LIKE '%econnreset%' THEN 'Timeout/Connection'
         ELSE 'Other'
       END as category,
       COUNT(*) as count

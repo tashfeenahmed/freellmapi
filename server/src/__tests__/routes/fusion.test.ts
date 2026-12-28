@@ -655,7 +655,7 @@ describe('fusion route (/v1/chat/completions, model: "fusion")', () => {
 
   it('times out a stalled tool candidate before falling back sequentially', async () => {
     // Keep the unit test fast while exercising the same AbortSignal path used
-    // by the hosted 12s tool deadline. The first provider never answers; the
+    // by the hosted 60s tool deadline. The first provider never answers; the
     // second returns a valid structured call and must be reached without a
     // parallel in-flight request.
     getDb().prepare("INSERT INTO settings (key, value) VALUES ('fusion_tool_timeout_ms', '20') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();

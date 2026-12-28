@@ -720,6 +720,54 @@ export default function PlaygroundPage() {
       })
   }
 
+  const handleExportConversation = async (id: number, format: 'markdown' | 'json') => {
+    try {
+      const conversation = await getConversation(id)
+      const safeTitle = (conversation.title || `conversation-${id}`)
+        .replace(/[^a-z0-9-_]+/gi, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80) || `conversation-${id}`
+      let contents: string
+      let mime: string
+      let extension: string
+
+      if (format === 'json') {
+        contents = JSON.stringify(conversation, null, 2)
+        mime = 'application/json;charset=utf-8'
+        extension = 'json'
+      } else {
+        const date = new Date(conversation.createdAt).toLocaleString()
+        const transcript = conversation.messages.map(message => {
+          const heading = message.role === 'user' ? '## You' : message.isError ? '## Error' : '## Assistant'
+          const details = [
+            message.meta?.platform ? `> Provider: ${message.meta.platform}` : '',
+            message.meta?.model ? `> Model: ${message.meta.model}` : '',
+            message.meta?.latency != null ? `> Latency: ${message.meta.latency} ms` : '',
+            message.images?.length ? `> Image attachments: ${message.images.length} (image bytes are not embedded in this export)` : '',
+          ].filter(Boolean).join('\n')
+          return [heading, details, message.content || (message.images?.length ? '[Image attachment]' : '')].filter(Boolean).join('\n\n')
+        }).join('\n\n---\n\n')
+        contents = `# ${conversation.title || 'Untitled conversation'}\n\nExported: ${new Date().toLocaleString()}\nCreated: ${date}\nModel: ${conversation.model || 'Auto'}\n\n${transcript}\n`
+        mime = 'text/markdown;charset=utf-8'
+        extension = 'md'
+      }
+
+      const blob = new Blob([contents], { type: mime })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${safeTitle}.${extension}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      toast.success(`Conversation exported as .${extension}`)
+    } catch (err) {
+      console.error('[playground] could not export conversation', err)
+      toast.error('Could not export this conversation')
+    }
+  }
+
   const handleDeleteConversation = (id: number) => {
     deleteConversation(id)
       .then(() => {
@@ -1219,6 +1267,7 @@ export default function PlaygroundPage() {
         onSelect={handleSelectConversation}
         onRename={handleRenameConversation}
         onDelete={handleDeleteConversation}
+        onExport={handleExportConversation}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

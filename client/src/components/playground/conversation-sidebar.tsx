@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronsLeft, ChevronsRight, MoreHorizontal, Pencil, SquarePen, Trash2 } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, Download, FileJson, MoreHorizontal, Pencil, SquarePen, Trash2 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -39,6 +39,7 @@ export function ConversationSidebar({
   onSelect,
   onRename,
   onDelete,
+  onExport,
 }: {
   conversations: ConversationSummary[]
   activeId: number | null
@@ -48,6 +49,7 @@ export function ConversationSidebar({
   onSelect: (id: number) => void
   onRename: (id: number, title: string) => void
   onDelete: (id: number) => void
+  onExport: (id: number, format: 'markdown' | 'json') => void
 }) {
   const { t } = useI18n()
   const [renamingId, setRenamingId] = useState<number | null>(null)
@@ -199,6 +201,14 @@ export function ConversationSidebar({
                             <MoreHorizontal className="size-3.5" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
+                            <DropdownMenuItem onClick={() => onExport(conversation.id, 'markdown')}>
+                              <Download />
+                              Export as Markdown
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onExport(conversation.id, 'json')}>
+                              <FileJson />
+                              Export as JSON
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => startRename(conversation)}>
                               <Pencil />
                               {t('playgroundSessions.rename')}

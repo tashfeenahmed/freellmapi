@@ -58,7 +58,11 @@ const MAX_JUDGE_ATTEMPTS = 6;
 // Keep each sequential candidate bounded well below the provider's generous
 // cold-start timeout; a slower candidate can still be reached through the
 // normal ordered fallback list after this one is abandoned.
-const DEFAULT_TOOL_CALL_TIMEOUT_MS = 12_000;
+// Tool-capable free gateways frequently need more than 12s to produce their
+// first structured response. Keep a bounded per-candidate timeout, but leave
+// enough room for the slow tail seen in provider TTFT/P95 analytics before
+// abandoning a healthy route and moving to the next model.
+const DEFAULT_TOOL_CALL_TIMEOUT_MS = 60_000;
 const MAX_TOOL_CALL_TIMEOUT_MS = 120_000;
 // Judge time limits. Without them one slow judge model held the whole request
 // for the provider's own first-byte window (max(chat timeout, 90s stall)) or

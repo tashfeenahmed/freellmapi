@@ -50,6 +50,7 @@ import { useI18n } from '@/i18n'
 import type { SearchAnalytics } from '@/lib/search'
 
 type TimeRange = '24h' | '7d' | '30d' | '90d' | 'all'
+type TokenRange = 'hours' | 'days' | 'months'
 
 const TIME_RANGES: TimeRange[] = ['24h', '7d', '30d', '90d', 'all']
 
@@ -564,6 +565,7 @@ const chartVars = `
 export default function AnalyticsPage() {
   const { t } = useI18n()
   const [range, setRange] = useState<TimeRange>(storedRange)
+  const [tokenRange, setTokenRange] = useState<TokenRange>('hours')
   const [wrappedOpen, setWrappedOpen] = useState(false)
   // The 2026 Wrapped button shows in December only (server decides).
   const { data: wrappedStatus } = useQuery({
@@ -614,6 +616,16 @@ export default function AnalyticsPage() {
   const { data: timeline = [], isLoadingError: timelineFailed } = useQuery({
     queryKey: ['analytics', 'timeline', range, tzOffset],
     queryFn: () => apiFetch<TimelineBucket[]>(`/api/analytics/timeline?range=${range}&tzOffset=${tzOffset}`),
+  })
+
+  const tokenTimelineRange: Record<TokenRange, TimeRange> = {
+    hours: '24h',
+    days: '7d',
+    months: '30d',
+  }
+  const { data: tokenTimeline = [], isLoadingError: tokenTimelineFailed } = useQuery({
+    queryKey: ['analytics', 'token-timeline', tokenRange, tzOffset],
+    queryFn: () => apiFetch<TimelineBucket[]>(`/api/analytics/timeline?range=${tokenTimelineRange[tokenRange]}&tzOffset=${tzOffset}`),
   })
 
   const { data: byModel = [], isLoadingError: byModelFailed } = useQuery({
@@ -667,7 +679,7 @@ export default function AnalyticsPage() {
   // A query that failed before it ever answered has no data, and the panels
   // would read that as an empty install ($0.00, 0%, "No data"). Say it failed.
   const queryClient = useQueryClient()
-  const coreLoadFailed = summaryFailed || byPlatformFailed || byClientFailed || timelineFailed || byModelFailed || byKeyFailed || errorsFailed || errorDistFailed || recentCallsFailed
+  const coreLoadFailed = summaryFailed || byPlatformFailed || byClientFailed || timelineFailed || tokenTimelineFailed || byModelFailed || byKeyFailed || errorsFailed || errorDistFailed || recentCallsFailed
   const [retrying, setRetrying] = useState(false)
   async function retryLoad() {
     setRetrying(true)
@@ -856,12 +868,27 @@ export default function AnalyticsPage() {
 
           {/* Tokens over time: input vs output, one axis, two-series legend. */}
           <div className="lg:col-span-2">
-            <Panel icon={Coins} title={t('analytics.tokensOverTime')}>
-              {timeline.length === 0 ? (
+            <Panel
+              icon={Coins}
+              title={t('analytics.tokensOverTime')}
+              actions={
+                <SegmentedControl
+                  value={tokenRange}
+                  onValueChange={setTokenRange}
+                  ariaLabel={t('analytics.tokensOverTime')}
+                  options={[
+                    { value: 'hours', label: t('analytics.range24h') },
+                    { value: 'days', label: t('analytics.range7d') },
+                    { value: 'months', label: t('analytics.range30d') },
+                  ]}
+                />
+              }
+            >
+              {tokenTimeline.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">{t('common.noData')}</p>
               ) : (
                 <ResponsiveContainer width="100%" height={240}>
-                  <LineChart data={timeline} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+                  <LineChart data={tokenTimeline} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="2 4" stroke={gridStyle} />
                     <XAxis dataKey="timestamp" tick={axisStyle} tickLine={false} axisLine={{ stroke: gridStyle }} tickFormatter={formatTimelineTick} />
                     <YAxis tick={axisStyle} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatTokens(v)} />
@@ -1209,6 +1236,24 @@ export default function AnalyticsPage() {
                     </TableBody>
                   </Table>
                 </div>
+              )}
+            </Panel>
+          </div>
+
+          <div className="lg:col-span-2">
+            <Panel icon={Layers} title={t('analytics.usageByModel')}>
+              {byModel.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">{t('common.noData')}</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={byModel} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="displayName" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="requests" name={t('analytics.requests')} fill="var(--primary)" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               )}
             </Panel>
           </div>
