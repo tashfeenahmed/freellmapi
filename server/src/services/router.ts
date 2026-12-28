@@ -1647,16 +1647,32 @@ export function resolveRoutingChain(modelString: string | undefined): ResolvedCh
     return { chain: activeChainOrThrow(db), strategyKey: 'auto' };
   }
 
+  // A named profile wins over a sort alias so `auto:reliable` (and
+  // `auto:fast`, `auto:smart`, …) can address a chain of that name — the
+  // alias table used to short-circuit first and skip the chain's models,
+  // priorities, and routing tiers (#2699). No matching profile: fall
+  // through to GLOBAL_SORT_ALIASES as before.
+  const chain = getChainByProfileName(db, suffix);
+  if (chain) {
+    const enabledModels = chain.filter(e => e.enabled);
+    if (enabledModels.length === 0) {
+      const err = new Error(`Profile '${suffix}' has no enabled models. Add models to this profile in the dashboard.`) as any;
+      err.status = 400;
+      throw err;
+    }
+    return { chain, strategyKey: `auto:${suffix}` };
+  }
+
   const globalAxis = GLOBAL_SORT_ALIASES[suffix];
   if (globalAxis) {
-    const chain = getChainByGlobalSort(db, globalAxis);
-    if (chain.length === 0) {
+    const sorted = getChainByGlobalSort(db, globalAxis);
+    if (sorted.length === 0) {
       const err = new Error(`No enabled models available for global sort '${suffix}'`) as any;
       err.status = 400;
       throw err;
     }
     return {
-      chain,
+      chain: sorted,
       strategyKey: `auto:${globalAxis}`,
       // The caller must score this chain under the alias's preset, not the
       // global one — see ResolvedChain.strategyOverride (#1628).
@@ -1664,21 +1680,9 @@ export function resolveRoutingChain(modelString: string | undefined): ResolvedCh
     };
   }
 
-  const chain = getChainByProfileName(db, suffix);
-  if (!chain) {
-    const err = new Error(`Profile '${suffix}' not found. Use 'auto' for the default profile, or call /v1/models for available options.`) as any;
-    err.status = 400;
-    throw err;
-  }
-
-  const enabledModels = chain.filter(e => e.enabled);
-  if (enabledModels.length === 0) {
-    const err = new Error(`Profile '${suffix}' has no enabled models. Add models to this profile in the dashboard.`) as any;
-    err.status = 400;
-    throw err;
-  }
-
-  return { chain, strategyKey: `auto:${suffix}` };
+  const err = new Error(`Profile '${suffix}' not found. Use 'auto' for the default profile, or call /v1/models for available options.`) as any;
+  err.status = 400;
+  throw err;
 }
 
 // Weights for the in-model key score (#580). Reliability dominates: the point
