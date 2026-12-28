@@ -816,15 +816,42 @@ export function isAccountSuspendedError(err: any): boolean {
   return false;
 }
 
+// #2706: a 403 that refuses the ACCOUNT until Discord / email verification is
+// complete (VoidAI: linked Discord ≥90 days old with verified email; TokenReply:
+// linked Discord on some free ids). Distinct from a model-tier 403 (waiting a
+// day does not help) and from a spent daily allocation. Status-gated to 403
+// (or a status-less message that names one) so provider wording on a 429/402
+// can never steal a quota signal.
+const ACCOUNT_VERIFICATION_ANY = new RegExp(
+  String.raw`\bdiscord\b.{0,120}\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible|account)\b` +
+  String.raw`|\b(?:link|linked|connect|connected|verify|verified|verification|eligibility|eligible)\b.{0,120}\bdiscord\b` +
+  String.raw`|\baccount verification\b` +
+  String.raw`|\bverify (?:your )?(?:discord )?account\b` +
+  String.raw`|\bverify (?:your )?email\b` +
+  String.raw`|\bverified email\b`,
+);
+
+export function isAccountVerificationError(err: any): boolean {
+  let status = typeof err?.status === 'number' ? err.status : 0;
+  const msg = String(err?.message ?? '').toLowerCase();
+  if (status === 0) {
+    const stated = msg.match(STATED_STATUS);
+    if (stated) status = Number(stated[1] ?? stated[2]);
+    else if (msg.includes('403')) status = 403;
+  }
+  return status === 403 && ACCOUNT_VERIFICATION_ANY.test(msg);
+}
+
 // #2271: failures that are evidence about the KEY or its ACCOUNT, never about
 // the model: an empty wallet (402, or the same verdict worded under a 429 or
-// 403), a suspended plan, an invalid credential. A sibling key is a different
-// account and may serve the same model fine, so these must stay out of the
-// model's books (the model-level failure window and the scorer penalties).
+// 403), a suspended plan, an invalid credential, an unmet Discord / account-
+// verification gate (#2706). A sibling key is a different account and may
+// serve the same model fine, so these must stay out of the model's books
+// (the model-level failure window and the scorer penalties).
 // A 403 that forbids the MODEL for this tier is not here: it is model evidence.
 export function isKeyScopedFailure(err: any): boolean {
   return isPaymentRequiredError(err) || isAccountSuspendedError(err) || isKeyAuthError(err) ||
-    isAccountScopedModelNotFound(err);
+    isAccountScopedModelNotFound(err) || isAccountVerificationError(err);
 }
 
 // #2466: Google still serves gemini-2.5-flash-lite to projects that used

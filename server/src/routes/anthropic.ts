@@ -270,12 +270,14 @@ function sendError(res: Response, status: number, errorType: string, message: st
 // them onto Anthropic's vocabulary via the body's coarse `kind` so this
 // surface stays wire-correct: auth/upstream failures → 'api_error', pool
 // unavailability → 'overloaded_error', context exhaustion → Anthropic's 413
-// 'request_too_large', model-gone → 'not_found_error'.
+// 'request_too_large', model-gone → 'not_found_error', account-verification
+// 403s → 'permission_error'.
 function anthropicErrorType(body: ExhaustionBody): string {
   if (body.kind === 'auth' || body.kind === 'upstream') return 'api_error';
   if (body.kind === 'unavailable') return 'overloaded_error';
   if (body.kind === 'context_too_large') return 'request_too_large';
   if (body.kind === 'model_not_found') return 'not_found_error';
+  if (body.kind === 'forbidden') return 'permission_error';
   return body.type;
 }
 

@@ -66,6 +66,7 @@ import {
   isModelAccessForbiddenError,
   isBareForbiddenError,
   isAccountSuspendedError,
+  isAccountVerificationError,
   isProviderBadRequestError,
   isProviderDegradedError,
   isProviderLevelError,
@@ -280,6 +281,9 @@ export function resetKeyStreaks(): void {
  * the decision so the caller can reuse its duration and provenance.
  */
 export function applyCooldownForError(route: RouteResult, err: any, skipKeys: Set<string>, now: number = Date.now()): CooldownDecision {
+  // Discord / account-verification 403s (#2706) are not a quota or tier window:
+  // waiting a day cannot complete the prerequisite, so do not persist a cooldown.
+  if (isAccountVerificationError(err)) return { durationMs: 0, source: 'heuristic' };
   const decision = cooldownDecisionForError(route, err);
   setCooldown(route.platform, route.modelId, route.keyId, decision.durationMs, decision.source);
   // Workers AI's daily neurons pool is per ACCOUNT: bench every model on every
@@ -518,6 +522,11 @@ export const APINEX_CHECKIN_MESSAGE =
   `APINex Free requires a daily website visit. Open ${APINEX_CHECKIN_URL} and sign in to claim the daily check-in. ` +
   'FreeLLMAPI will retry after a short cooldown, or you can resume the APINex key in the Keys dashboard after visiting.';
 
+export const ACCOUNT_VERIFICATION_MESSAGE =
+  'The provider rejected this request because the account has not completed Discord / account verification ' +
+  '(a linked Discord account at least 90 days old with a verified email). Complete that in the provider dashboard. ' +
+  'This is not a depleted daily quota; waiting for the next reset will not grant access.';
+
 /** HTTP 402 on APINex Free can mean a missing website check-in, not empty credits. */
 export function isApinexCheckinRequired(platform: string, err: any): boolean {
   return platform === 'apinex' && err?.status === 402 &&
@@ -539,6 +548,9 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
   // it is the KEY that is out, for as long as an empty balance would be, and
   // likewise not capped by the operator ceiling (#2400).
   if (isAccountSuspendedError(err)) return { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' };
+  // Before the model-forbidden check: a Discord / account-verification 403
+  // (#2706) is an unmet prerequisite, not a tier or daily-quota window.
+  if (isAccountVerificationError(err)) return { durationMs: 0, source: 'heuristic' };
   if (isModelAccessForbiddenError(err)) return { durationMs: getModelForbiddenCooldownMs(), source: 'tier' };
   if (isDailyQuotaExhaustedError(err)) {
     if (route.platform === 'google') {
@@ -1111,6 +1123,7 @@ export type AttemptErrorClass =
   | 'daily_quota_exhausted'
   | 'model_not_found'
   | 'forbidden'
+  | 'account_verification'
   | 'context_too_large'
   | 'provider_bad_request'
   | 'method_not_allowed'
@@ -1137,6 +1150,7 @@ export function classifyAttemptError(err: any): AttemptErrorClass {
   // 400, and booking it as provider_bad_request would blame the caller's
   // request and mark the model as unable to take tools.
   if (isAccountSuspendedError(err)) return 'forbidden';
+  if (isAccountVerificationError(err)) return 'account_verification';
   if (isDailyQuotaExhaustedError(err)) return 'daily_quota_exhausted';
   if (isModelNotFoundError(err)) return 'model_not_found';
   if (isModelAccessForbiddenError(err)) return 'forbidden';
@@ -1294,7 +1308,7 @@ export interface ExhaustionBody {
   // 'unavailable' → 'overloaded_error', 'context_too_large' →
   // 'request_too_large', 'model_not_found' → 'not_found_error', 'upstream' →
   // 'api_error').
-  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream';
+  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream' | 'forbidden';
   // Machine-readable code for the OpenAI-compatible error object.
   code?: string;
   // 429 exhaustions only: epoch ms of the earliest moment any benched candidate
@@ -1471,6 +1485,19 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
       message: `Every routed provider reports the model as not found or removed upstream (${attempts.length} attempt(s))` +
         `${budgetNote}. The catalog entry looks stale; pick another model or call /v1/models for the available list.` +
         `${trail} Last error: ${safeLastError}`,
+    };
+  }
+
+  // Discord / account-verification 403 (#2706): waiting for a daily quota
+  // reset cannot complete the prerequisite, so this is a 403 with an
+  // actionable message, never a 429 key_quota / 24h retry.
+  if ((attempts.length === 0 && isAccountVerificationError(lastError)) || everyAttempt('account_verification')) {
+    return {
+      kind: 'forbidden',
+      status: 403,
+      type: 'permission_error',
+      code: 'provider_account_verification_required',
+      message: `${ACCOUNT_VERIFICATION_MESSAGE}${budgetNote}${trail} Last error: ${safeLastError}`,
     };
   }
 
