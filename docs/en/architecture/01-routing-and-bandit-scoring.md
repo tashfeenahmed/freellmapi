@@ -25,8 +25,8 @@ The enabled fallback chain is sourced from (in priority order):
 
 1. **Active profile** (`profile_models` table) — named chains like "coding", "long-context"
 2. **Global fallback_config** — the legacy single chain
-3. **Global sort alias** — `auto:smart`, `auto:fast`, `auto:cheap`, `auto:reliable`, `auto:balanced`
-4. **Profile by name** — `auto:my-profile`
+3. **Profile by name** — `auto:my-profile`
+4. **Global sort alias** — `auto:smart`, `auto:fast`, `auto:cheap`, `auto:reliable`, `auto:balanced`, when no profile has that name
 
 Each chain row (`ChainRow`) carries the model's static metadata (`intelligence_rank`, `size_label`, `monthly_token_budget`, rate limits, capabilities) plus the **endpoint scope** (`''` for catalog models, the relay's normalized `base_url` for relay models) so two relays serving the same `model_id` are scored and rate-limited independently.
 

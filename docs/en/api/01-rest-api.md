@@ -92,7 +92,7 @@ curl http://localhost:3001/v1/chat/completions \
   }'
 ```
 
-An unknown profile name returns a clear `400` rather than silently falling back. Profiles are named fallback chains (see [Features](../../../README.md#features)) — create and switch them from the dashboard; whichever is active is what plain `auto` uses.
+An unknown profile name returns a clear `400` rather than silently falling back. A profile named after a strategy above wins over it: with a profile called `reliable`, `auto:reliable` uses that profile. Profiles are named fallback chains (see [Features](../../../README.md#features)) — create and switch them from the dashboard; whichever is active is what plain `auto` uses.
 
 ## Model listing
 

@@ -25,8 +25,8 @@ effective = base × headroomFactor × rateLimitFactor               （护栏乘
 
 1. **活跃配置档**（`profile_models` 表）——命名链如 "coding"、"long-context"
 2. **全局 fallback_config**——旧版单链
-3. **全局排序别名**——`auto:smart`、`auto:fast`、`auto:cheap`、`auto:reliable`、`auto:balanced`
-4. **按名配置档**——`auto:my-profile`
+3. **按名配置档**——`auto:my-profile`
+4. **全局排序别名**——`auto:smart`、`auto:fast`、`auto:cheap`、`auto:reliable`、`auto:balanced`（没有同名配置档时）
 
 每个链行（`ChainRow`）携带模型的静态元数据（`intelligence_rank`、`size_label`、`monthly_token_budget`、限流、能力）加上**端点作用域**（目录模型为 `''`，中继模型为该中继规范化后的 `base_url`），这样服务同一 `model_id` 的两个中继能独立评分、独立限流。
 
