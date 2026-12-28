@@ -49,7 +49,7 @@ Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of the
 | `routeway` | Routeway | Keyed | OpenAI-compat | Requires browser-style User-Agent (Cloudflare rejects others with error 1010); free pool observed stricter (~5 rpm) than the documented 20 rpm / 200 rpd. |
 | `bazaarlink` | BazaarLink | Keyed | OpenAI-compat | Only the `auto:free` route is cataloged — direct model ids are paid (#385). |
 | `ainative` | AINative Studio | Keyed | OpenAI-compat | Paid plans only (Pro/Business/Enterprise, no free tier as of 2026-11, #2019); hidden from the setup checklist for new users, existing keys keep working. |
-| `aion` | Aion Labs | Keyed | OpenAI-compat | No-card free key; availability catalog-managed behind the 30-day age gate. |
+| `aion` | Aion Labs | Keyed | OpenAI-compat | The free tier requires [card verification](https://www.aionlabs.ai/pricing/) (#2702). Hidden from new-user setup. Existing keys and models are preserved. |
 | `requesty` | Requesty | Keyed | OpenAI-compat | Router endpoint at `router.requesty.ai/v1`; free rows age into the monthly catalog; the free tier is 200 requests/day shared across all free models. |
 | `navy` | NavyAI | Keyed | OpenAI-compat | Free plan: 150K tokens/day and 20 RPM; live smoke tests require an explicit User-Agent header. |
 | `nara` | NaraRouter | Keyed | OpenAI-compat | Free plan additionally requires Telegram channel/link verification; live-probed 2026-07-09. |

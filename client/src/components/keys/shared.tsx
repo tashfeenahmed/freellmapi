@@ -48,7 +48,7 @@ export function SpecialistKeyHelp({ platform }: { platform: string }) {
 // one (#1331): the key field is optional, a blank submit stores a sentinel so
 // routing treats the platform as configured and calls go out anonymously, and
 // a real key is stored and sent like any other.
-// `hidden: true` providers have unavailable free signup/key creation: they are
+// `hidden: true` providers are still supported for saved keys. They are
 // not offered to new users (add/import/add-model pickers, setup checklist), but an
 // existing key still shows with its label so it can be edited or removed.
 export const PLATFORMS: { value: Platform; label: string; url: string; keyless?: boolean; hidden?: boolean }[] = [
@@ -144,7 +144,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'routeway', label: 'Routeway (free key)', url: 'https://routeway.ai' },
   { value: 'bazaarlink', label: 'BazaarLink (free key)', url: 'https://bazaarlink.ai' },
   { value: 'ainative', label: 'AINative Studio (paid credits)', url: 'https://ainative.studio', hidden: true },
-  { value: 'aion', label: 'Aion Labs (free key)', url: 'https://www.aionlabs.ai' },
+  { value: 'aion', label: 'Aion Labs (free tier requires card verification)', url: 'https://www.aionlabs.ai', hidden: true },
   { value: 'requesty', label: 'Requesty (free key)', url: 'https://www.requesty.ai' },
   { value: 'navy', label: 'NavyAI (free key)', url: 'https://api.navy' },
   { value: 'nara', label: 'NaraRouter (free key)', url: 'https://router.bynara.id' },
