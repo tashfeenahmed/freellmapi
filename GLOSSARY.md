@@ -34,10 +34,10 @@ dive wins; fix this file.
 
 - **Chain**: the ordered list of model rows tried for one request.
   Source, in priority order: active profile → global fallback config →
-  `auto:` sort alias → profile by name.
+  profile by name → `auto:` sort alias.
 - **`auto:<name>`**: a model name that picks the chain: a named profile
   (`auto:coding`) or a sort alias (`auto:fast`, `auto:smart`, …) that
-  ranks every enabled model.
+  ranks every enabled model. A profile with the same name as an alias wins.
 - **Profile**: a named chain saved in the `profile_models` table
   (e.g. "coding", "long-context").
 - **Pool key**: the shared quota bucket keys draw from
