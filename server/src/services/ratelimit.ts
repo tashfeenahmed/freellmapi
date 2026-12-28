@@ -2196,6 +2196,14 @@ const CONTEXT_WINDOW_PATTERNS: RegExp[] = [
   // A relay's free tier (#2520): "too long for a free model (limit 8000 input
   // tokens)". Never followed by "per minute": that is a throughput limit.
   INPUT_TOKEN_CAP,
+  // Cerebras: "Current length is 70000 while limit is 65536"
+  /current length is [\d,]+ while limit is ([\d,]+)/i,
+  // vLLM: "The decoder prompt (length 40000) is longer than the maximum model
+  // length of 32768", or "the model's context length is only 202752 tokens"
+  /longer than the maximum model length of ([\d,]+)/i,
+  /context length is only ([\d,]+)/i,
+  // LM Studio: "loaded with context length of only 4096 tokens"
+  /context length of only ([\d,]+)/i,
 ];
 // A window below this is almost certainly a misread, and a wrong low value
 // would size the model out of nearly every request until the next catalog sync.
@@ -2207,10 +2215,15 @@ export const MIN_LEARNED_CONTEXT_WINDOW = 1024;
 const UNKNOWN_WINDOW_FRACTION = 0.9;
 // Per-minute / per-day wording marks a throughput ceiling, not a window.
 const THROUGHPUT_REJECTION = /per (minute|day)|\btp[md]\b|rate.?limit/i;
+// "Please reduce the length of the messages or completion" (Groq): prompt plus
+// max_tokens was refused, and the caller's size counts at most
+// OUTPUT_RESERVE_CAP of max_tokens. Without a named limit, the size of the
+// prompt says nothing about the window.
+const COMPLETION_COUNTED = /\bcompletion\b|\bmax_(?:completion_|output_|new_)?tokens\b/i;
 
 function windowFromRefusedSize(message: string | undefined | null, requestTokens: number | undefined): number | null {
   if (requestTokens == null || !Number.isFinite(requestTokens)) return null;
-  if (message && THROUGHPUT_REJECTION.test(message)) return null;
+  if (message && (THROUGHPUT_REJECTION.test(message) || COMPLETION_COUNTED.test(message))) return null;
   // A byte cap on the HTTP body ("Request body exceeds 512KB") is the relay's
   // limit, not the model's: the model never read the prompt (#2489).
   if (isBodySizeLimitMessage(message)) return null;
@@ -2245,7 +2258,7 @@ export function parseProviderContextWindow(message: string | undefined | null): 
  * elsewhere instead of being re-shipped to it. Throughput rejections (Groq's
  * per-minute "Request too large ... TPM") are a tpm_limit, not a window, and
  * are left to learnLimitFromError. A byte cap on the request body teaches no
- * window either (#2489).
+ * window either (#2489), nor does a refusal that counts the completion too.
  */
 export function learnContextWindowFromError(
   modelDbId: number,

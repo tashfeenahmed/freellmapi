@@ -1851,3 +1851,33 @@ describe('upstream error text for a top-level message body (#2598)', () => {
     await expect(provider().chatCompletion('key', messages, 'm')).rejects.toThrow('inner is the OpenAI field');
   });
 });
+
+// LM Studio's error is the text itself, so an over-long prompt surfaced as
+// "Bad Request" and could not be told from any other 400.
+describe('upstream error text when `error` is a string', () => {
+  const provider = () => new OpenAICompatProvider({ platform: 'custom', name: 'LM Studio', baseUrl: 'https://lm-studio.example/v1' });
+  const messages = [{ role: 'user' as const, content: 'hi' }];
+  const TOO_LONG = 'The number of tokens to keep from the initial prompt is greater than the context length.';
+  const refuseWith = (body: unknown) => vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+    ok: false, status: 400, statusText: 'Bad Request',
+    json: () => Promise.resolve(body),
+  } as unknown as Response);
+
+  it('non-stream: keeps the text', async () => {
+    refuseWith({ error: TOO_LONG });
+    await expect(provider().chatCompletion('key', messages, 'qwen3:4b')).rejects.toThrow(TOO_LONG);
+  });
+
+  it('stream: keeps the text', async () => {
+    refuseWith({ error: TOO_LONG });
+    const drain = async () => {
+      for await (const _ of provider().streamChatCompletion('key', messages, 'qwen3:4b')) { /* drain */ }
+    };
+    await expect(drain()).rejects.toThrow(TOO_LONG);
+  });
+
+  it('still prefers a message beside it', async () => {
+    refuseWith({ statusCode: 400, message: 'temperature must be a number', error: 'Bad Request' });
+    await expect(provider().chatCompletion('key', messages, 'qwen3:4b')).rejects.toThrow('temperature must be a number');
+  });
+});
