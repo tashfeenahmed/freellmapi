@@ -569,6 +569,68 @@ describe('GoogleProvider', () => {
     expect(capturedBody.contents[3]).toEqual({ role: 'user', parts: [{ text: 'Which is warmer?' }] });
   });
 
+  describe('tool results in the Gemini history', () => {
+    const call = (id: string, city: string) => (
+      { id, type: 'function' as const, function: { name: 'get_weather', arguments: JSON.stringify({ city }) } });
+    const result = (id: string, temp: number) => ({ role: 'tool' as const, tool_call_id: id, content: JSON.stringify({ temp }) });
+    // Each turn as its role plus what it holds: "user:r1,r2" is one user turn with two results.
+    async function turns(messages: any[], model = 'gemini-2.5-pro'): Promise<string[]> {
+      let body: any;
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        body = JSON.parse((init as any).body);
+        return {
+          ok: true,
+          json: () => Promise.resolve({ candidates: [{ content: { parts: [{ text: 'done' }] }, finishReason: 'STOP' }] }),
+        } as any;
+      });
+      await provider.chatCompletion('test-key', messages, model);
+      return body.contents.map((c: any) => `${c.role}:${c.parts.map((p: any) =>
+        p.functionResponse?.id ?? (p.functionCall ? `call ${p.functionCall.id}` : p.inlineData ? 'image' : p.text)).join(',')}`);
+    }
+
+    it('keeps two rounds of parallel calls apart, also when the client reuses ids', async () => {
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Rome'), call('c1', 'Oslo')] },
+        result('c0', 25), result('c1', 3),
+      ])).toEqual(['user:go', 'model:call c0,call c1', 'user:c0,c1', 'model:call c0,call c1', 'user:c0,c1']);
+    });
+
+    it('does not add a result nobody asked for, or a repeated one, to the turn that answers the calls', async () => {
+      // Gemini counts responses against calls, so an extra part would break a turn that was right.
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin')] },
+        result('c0', 14), result('gone', 1), result('c0', 14),
+      ])).toEqual(['user:go', 'model:call c0', 'user:c0', 'user:gone', 'user:c0']);
+    });
+
+    it('leaves results alone when the call turn was cut from the history', async () => {
+      expect(await turns([result('x0', 1), result('x1', 2), { role: 'user', content: 'go' }]))
+        .toEqual(['user:x0', 'user:x1', 'user:go']);
+    });
+
+    it('keeps an image that came with the results in its own user turn after them', async () => {
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+        { role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } }] },
+      ])).toEqual(['user:go', 'model:call c0,call c1', 'user:c0,c1', 'user:image']);
+    });
+
+    it('keeps the folded Gemma system prompt out of the results turn', async () => {
+      expect(await turns([
+        { role: 'system', content: 'be brief' },
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+      ], 'gemma-4-31b-it')).toEqual(['user:be brief', 'user:go', 'model:call c0,call c1', 'user:c0,c1']);
+    });
+  });
+
   it('does not expose Gemini thought parts as visible content (#539)', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
