@@ -201,7 +201,8 @@ interface FallbackHooks {
 | 401 无效密钥（也包括说明 API 密钥无效的 403） | 密钥 | 5 min | 否 | 否 |
 | 402 需付款（也包括以 429/403 返回的余额不足） | **密钥，覆盖该平台全部模型** (#1239) | 24h | 否 (#2271) | 否 |
 | 403 账号被停用 | **密钥，覆盖该平台全部模型**；本次请求跳过该平台 | 24h | 否 (#2271) | 否 |
-| 403 模型被禁 | **模型** | 24h | 轻 (1)\* | 否 |
+| 403 模型被禁，或套餐不包含该模型 | **模型** | 24h | 轻 (1)\* | 否 |
+| 403 账号需要先完成某个步骤：绑定 Discord、验证邮箱、添加银行卡 (#2706) | 密钥 | 24h | 否 | 否 |
 | 同一密钥连续 402 或不带原因的 403 (#2490、#2429) | **密钥，覆盖该平台全部模型** | 24h | 与单次失败相同 | 否 |
 | 429 每日耗尽 | 模型+密钥 | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，不会更短） | **重 (3)**\* | 是 |
 | 429 瞬时 (rpm/tpm) | 密钥 | 90s / 阶梯 | 重 (3)\* | 是 |
@@ -242,6 +243,8 @@ interface FallbackHooks {
 7. **断路器** → 503 `service_unavailable` (`upstream_unhealthy`)。
 8. **全 UNAVAILABLE_UNTIL_KNOWN_TIME**（rate_limited、daily_quota_exhausted、out_of_credits、forbidden） → 429 `rate_limit_error` (`rate_limit_exceeded`) 带 `retryAtMs` + `Retry-After`。
 9. **混合/其他** → 502 `provider_error` (`upstream_failed`) —— 绝不 500（那是我们的 bug）。消息带有按类别的计数（`provider_bad_request ×5, out_of_credits ×3`），并且只有在没有任何一跳是提供方侧的请求拒绝时，才会说“not a problem with your request”。
+
+**账号或套餐被拒绝 (#2706)：** 如果每条路由上唯一的障碍都是说明了用户该做什么的 403，则返回 400 `permission_error` (`provider_account_action_required`)，引用提供方的原文，不带 `Retry-After`。24h 停用期间的请求得到相同的回答：`getAccountRefusal` 从请求日志中读回原因。之所以用 400，是因为编程代理会把 403 当作自己的登录问题。混合链路仍按第 8、9 条处理，429 只统计其他路由。
 
 **同步耗尽（零尝试）：** `routingExhaustionBody(routeErr)` 把 diagnostics 映射到同一分类：
 - 全配置（无密钥、无提供方） → 400 `no_providers_configured`，因为编程代理会多次重发 503 才显示错误；若有已启用的密钥只是健康检查失败，则仍为 503

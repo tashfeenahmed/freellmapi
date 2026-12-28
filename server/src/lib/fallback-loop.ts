@@ -38,6 +38,7 @@ import {
   recordTokens,
   setCooldown,
   capCooldownMs,
+  getAccountRefusal,
   getActiveCooldownsForKeys,
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
@@ -66,6 +67,7 @@ import {
   isModelAccessForbiddenError,
   isBareForbiddenError,
   isAccountSuspendedError,
+  isAccountRefusalError,
   isProviderBadRequestError,
   isProviderDegradedError,
   isProviderLevelError,
@@ -1111,6 +1113,7 @@ export type AttemptErrorClass =
   | 'daily_quota_exhausted'
   | 'model_not_found'
   | 'forbidden'
+  | 'account_refused'
   | 'context_too_large'
   | 'provider_bad_request'
   | 'method_not_allowed'
@@ -1137,6 +1140,9 @@ export function classifyAttemptError(err: any): AttemptErrorClass {
   // 400, and booking it as provider_bad_request would blame the caller's
   // request and mark the model as unable to take tools.
   if (isAccountSuspendedError(err)) return 'forbidden';
+  // On the text the request log keeps, so that the next request, which reads it
+  // from there (getAccountRefusal), reaches the same verdict.
+  if (isAccountRefusalError({ status: err?.status, message: sanitizeProviderErrorMessage(err?.message) })) return 'account_refused';
   if (isDailyQuotaExhaustedError(err)) return 'daily_quota_exhausted';
   if (isModelNotFoundError(err)) return 'model_not_found';
   if (isModelAccessForbiddenError(err)) return 'forbidden';
@@ -1294,7 +1300,7 @@ export interface ExhaustionBody {
   // 'unavailable' → 'overloaded_error', 'context_too_large' →
   // 'request_too_large', 'model_not_found' → 'not_found_error', 'upstream' →
   // 'api_error').
-  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream';
+  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream' | 'account_refused';
   // Machine-readable code for the OpenAI-compatible error object.
   code?: string;
   // 429 exhaustions only: epoch ms of the earliest moment any benched candidate
@@ -1382,12 +1388,15 @@ function pausedKeysFor(routes: readonly PausedRoute[] | undefined): { paused: Pa
 // this family the pool recovers by itself, so the honest exhaustion is a 429
 // with a concrete retry time. Anything else in the mix (a 5xx, a timeout, a
 // vanished model) means waiting is not a promise, so the mixed case renders a
-// 502 instead.
+// 502 instead. A refused account or plan (#2706) is in the set only for a mixed
+// chain, where waiting for the others does help; on its own it never recovers
+// and gets its own answer (accountRefusedBody).
 const UNAVAILABLE_UNTIL_KNOWN_TIME: ReadonlySet<AttemptErrorClass> = new Set([
   'rate_limited',
   'daily_quota_exhausted',
   'out_of_credits',
   'forbidden',
+  'account_refused',
 ]);
 
 /**
@@ -1544,7 +1553,11 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
 
   // 429 only when EVERY candidate is unavailable until a known time (or the
   // caller gave us no per-attempt classes to aggregate — the legacy shape).
-  if (attempts.length === 0 || everyAttempt(UNAVAILABLE_UNTIL_KNOWN_TIME)) {
+  // Refused accounts alone never recover by waiting (#2706). They get here only
+  // when the attempt cap or the time budget stopped the loop with candidates
+  // left, which is the mixed 502 below: the next request goes on from there.
+  const stoppedAmongRefusals = everyAttempt('account_refused') && !ctx?.pausedRoutes;
+  if (attempts.length === 0 || (everyAttempt(UNAVAILABLE_UNTIL_KNOWN_TIME) && !stoppedAmongRefusals)) {
     const { paused, retryAtMs } = pausedKeysFor(ctx?.pausedRoutes);
     const message = formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
       timedOut: ctx?.timedOut,
@@ -1597,6 +1610,78 @@ function formatClassBreakdown(attempts: readonly AttemptRecord[]): string {
     .sort((a, b) => b[1] - a[1])
     .map(([cls, n]) => `${cls} ×${n}`);
   return ` (${parts.join(', ')})`;
+}
+
+// ── Refused accounts and plans (#2706) ───────────────────────────────────────
+// Aion wants a verified card, TokenReply a Plus plan, VoidAI a linked Discord
+// account. The user has to act, so the answer names the provider and quotes it.
+//
+// 400 and not 403, although the type says permission_error: coding agents read a
+// 403 as a problem with their OWN login. Claude Code answers "Please run /login",
+// and Codex resends it five times before it shows the message. A 400 is final for
+// both and is shown as it is (same choice as noProviderKeyError, #2569).
+const ACCOUNT_REFUSED_STATUS = 400;
+const REFUSALS_MAX_SHOWN = 3;
+
+export function accountRefusedBody(refusals: readonly string[]): ExhaustionBody {
+  const quotes = refusals.slice(0, REFUSALS_MAX_SHOWN).map(text => {
+    const [, provider, reason] = /^(.{1,60}?) API error \d{3}: (.+)$/.exec(text) ?? [undefined, 'The provider', text];
+    return `${provider} says: "${reason}"`;
+  });
+  const extra = refusals.length - quotes.length;
+  return {
+    kind: 'account_refused',
+    status: ACCOUNT_REFUSED_STATUS,
+    type: 'permission_error',
+    code: 'provider_account_action_required',
+    message: `The provider refuses this account or plan, so a retry does not help. ${quotes.join(' ')}` +
+      `${extra > 0 ? ` (+${extra} more)` : ''} Do what the provider asks, then reset the cooldown under ` +
+      'Router pressure on the Models page to use the model at once, or pick another model.',
+  };
+}
+
+/** One refused attempt of the current request, with the provider's (redacted) words. */
+interface RefusedAttempt {
+  modelDbId: number;
+  route: PausedRoute;
+  reason: string;
+}
+
+const routeKey = (r: PausedRoute): string => `${r.platform}:${r.modelId}:${r.keyId}`;
+
+/** A diagnostics line that waiting cannot change, as long as its cooldowns turn
+ *  out to be refusals. Our own rate windows and caps never pass. */
+function hasNothingToWaitFor(line: string): boolean {
+  if (line.endsWith(': ruled out earlier this request')) return true;
+  const reasons = /key\(s\) — (.*)$/.exec(line)?.[1];
+  if (reasons?.split(', ').every(r => /^(?:cooldown|already-failed-this-request|no-resolved-provider|decrypt-error):\d+$/.test(r))) return true;
+  return ['config', 'too_large', 'no_vision', 'no_tools', 'no_structured'].includes(classifyRoutingDiagLine(line));
+}
+
+/**
+ * The refusals behind a routing dead end, when they are the only thing in the
+ * way; null when any candidate could still serve this request later, so that a
+ * rate limit in the chain keeps its 429. Works the same for the request that was
+ * refused (`attempts`) and for those that find the bench already in place.
+ */
+function refusalsBehindDeadEnd(routeErr: any, attempts: readonly RefusedAttempt[]): string[] | null {
+  if (!Array.isArray(routeErr?.diagnostics) || !routeErr.diagnostics.every(hasNothingToWaitFor)) return null;
+  const known = new Map(attempts.map(a => [routeKey(a.route), a.reason]));
+  const routes: PausedRoute[] = [
+    ...attempts.map(a => a.route),
+    // A plan refusal rules the model out without a look at its other keys, and
+    // one of those may be on a better plan.
+    ...attempts.flatMap(({ modelDbId, route }) =>
+      routableKeyIdsForModel(modelDbId).map(keyId => ({ platform: route.platform, modelId: route.modelId, keyId }))),
+    ...(routeErr.pausedRoutes ?? []),
+  ];
+  const reasons = new Set<string>();
+  for (const route of routes) {
+    const reason = known.get(routeKey(route)) ?? getAccountRefusal(route.platform, route.modelId, route.keyId);
+    if (reason === null) return null;
+    reasons.add(reason);
+  }
+  return reasons.size > 0 ? [...reasons] : null;
 }
 
 // ── Routing exhaustion (zero attempts ran) ───────────────────────────────────
@@ -2015,6 +2100,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
   const startedAt = Date.now();
   const attempts: AttemptRecord[] = hooks.attemptLog ?? [];
   const attemptedRoutes: PausedRoute[] = [];
+  const refusedAttempts: RefusedAttempt[] = [];
   const keyOrdinals = new Map<string, number>();
   const keyOrdinal = (route: RouteResult): number => {
     const key = `${route.platform}:${route.keyId}`;
@@ -2090,8 +2176,12 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         );
         return;
       }
-      let exhaustion = lastError
-        ? exhaustedRetryError(lastError, undefined, {
+      const refusals = attempts.every(a => a.errorClass === 'account_refused')
+        ? refusalsBehindDeadEnd(routeErr, refusedAttempts)
+        : null;
+      let exhaustion = refusals
+        ? accountRefusedBody(refusals)
+        : lastError ? exhaustedRetryError(lastError, undefined, {
             attempts,
             pausedRoutes: Array.isArray((routeErr as any)?.pausedRoutes)
               ? [...attemptedRoutes, ...(routeErr as any).pausedRoutes]
@@ -2103,7 +2193,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       // For rate-limit exhaustions, the concise paused-keys message already
       // explains why nothing else ran (avoid appending "N models skipped" noise),
       // so only add the pinned-model note when relevant.
-      if (lastError) {
+      if (lastError && !refusals) {
         const base = exhaustion.message.trimEnd();
         const sep = /[.!?]$/.test(base) ? '' : '.';
         if (exhaustion.kind === 'rate_limit') {
@@ -2402,6 +2492,13 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
           console.warn(`[FallbackLoop] ${route.platform}/${route.modelId}: in-band provider error after ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s silent — benching the route ${Math.round(TRUNCATION_BENCH_MS / 1000)}s (#1218 Gap 3)`);
         }
         const errorClass = classifyAttemptError(err);
+        if (errorClass === 'account_refused') {
+          refusedAttempts.push({
+            modelDbId: route.modelDbId,
+            route: { platform: route.platform, modelId: route.modelId, keyId: route.keyId },
+            reason: sanitizeProviderErrorMessage(err?.message),
+          });
+        }
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass });
         traceAttempt(errorClass, err);
         lastError = err;

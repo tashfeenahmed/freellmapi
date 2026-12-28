@@ -4,7 +4,7 @@ import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isLoopbackOrPrivateUrl } from '../lib/url-guard.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { providerTimeoutMs } from '../lib/provider-timeout.js';
-import { INPUT_TOKEN_CAP, isBodySizeLimitMessage } from '../lib/error-classify.js';
+import { INPUT_TOKEN_CAP, isAccountRefusalError, isBodySizeLimitMessage } from '../lib/error-classify.js';
 
 interface Window {
   timestamps: number[];
@@ -1769,6 +1769,42 @@ export function getCooldownSource(platform: string, modelId: string, keyId: numb
   }) ?? null;
 }
 
+// How far around the start of a bench its request-log row is looked for. The row
+// is written just before the bench, in the same tick; created_at has whole
+// seconds, and a slow disk may put a moment between the two.
+const REFUSAL_LOG_BEFORE_MS = 10_000;
+const REFUSAL_LOG_AFTER_MS = 1_000;
+
+/**
+ * The provider's own words when an active bench stands for a refused account or
+ * plan (#2706), else null. No request is sent while the bench lasts, so the
+ * reason comes from the request-log row of the failure that set it: that row is
+ * persisted like the bench is, and already redacted. When the row is gone
+ * (pruned), the bench reads as an ordinary cooldown.
+ */
+export function getAccountRefusal(platform: string, modelId: string, keyId: number, now = Date.now()): string | null {
+  return withDb(db => {
+    const bench = db.prepare(`
+      SELECT set_at_ms FROM rate_limit_cooldowns
+       WHERE platform = ? AND model_id = ? AND key_id = ? AND expires_at_ms > ? AND source = 'tier'
+    `).get(platform, modelId, keyId, now) as { set_at_ms: number | null } | undefined;
+    if (bench?.set_at_ms == null) return null;
+    const logTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+    // The unary + keeps SQLite on the created_at index: the window is a few
+    // rows, a key's or a platform's whole history is not.
+    const rows = db.prepare(`
+      SELECT error FROM requests
+       WHERE created_at BETWEEN ? AND ?
+         AND +platform = ? AND model_id = ? AND +key_id = ? AND status = 'error'
+       ORDER BY id DESC
+    `).all(
+      logTime(bench.set_at_ms - REFUSAL_LOG_BEFORE_MS), logTime(bench.set_at_ms + REFUSAL_LOG_AFTER_MS),
+      platform, modelId, keyId,
+    ) as { error: string | null }[];
+    return rows.find(row => isAccountRefusalError({ status: 403, message: row.error }))?.error ?? null;
+  }) ?? null;
+}
+
 export interface ActiveCooldown {
   source: CooldownSource;
   platform: string;
@@ -2054,7 +2090,8 @@ export interface PausedRoute {
  * have used. The global count includes keys that cannot serve the request (a
  * text-only provider on an image request), and their return time told the client
  * to retry long before anything useful was back (#2653). Routes that are not on
- * a cooldown, or are benched for a website check-in, are ignored.
+ * a cooldown, or are benched for a website check-in, are ignored, and so are
+ * refused accounts (#2706): the end of that bench brings nothing back.
  */
 export function summarizePausedRoutes(routes: readonly PausedRoute[], now = Date.now()): PausedKeysSummary {
   const soonestByKey = new Map<number, number>();
@@ -2065,6 +2102,7 @@ export function summarizePausedRoutes(routes: readonly PausedRoute[], now = Date
     const known = soonestByKey.get(keyId);
     if (known !== undefined && known <= expiry) continue;
     if (getCooldownSource(platform, modelId, keyId) === 'checkin') continue;
+    if (getAccountRefusal(platform, modelId, keyId, now) !== null) continue;
     soonestByKey.set(keyId, expiry);
   }
   const returns = [...soonestByKey.values()];
