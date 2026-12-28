@@ -317,7 +317,9 @@ export type Platform =
   // surface at /anthropic. Free tier is daily; the figure quoted at platform
   // launch was 100K tokens/day. Meituan has ANNOUNCED a 50M tokens/day
   // Flash-Lite free tier but it was described as a future plan, so it is not
-  // treated as live here.
+  // treated as live here. Eligibility is not universal: new/international
+  // accounts can get HTTP 402 (#2680); signup accepts an overseas email at
+  // https://longcat.ai/platform.
   | 'longcat'
   // iFlytek Spark (讯飞星火) — OpenAI-compatible
   // (https://spark-api-open.xf-yun.com/v1), Bearer auth using the console's

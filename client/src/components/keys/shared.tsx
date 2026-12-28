@@ -175,7 +175,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   // lesson, #581). LongCat is the one that takes an overseas email signup.
   { value: 'qianfan', label: 'Baidu Qianfan (paid, needs cn real-name)', url: 'https://console.bce.baidu.com/qianfan/overview' },
   { value: 'volcengine', label: 'Volcengine Ark (free daily, needs cn real-name)', url: 'https://console.volcengine.com/ark' },
-  { value: 'longcat', label: 'LongCat (free daily, email signup ok)', url: 'https://longcat.chat/platform' },
+  { value: 'longcat', label: 'LongCat (free tier, eligibility varies; email signup)', url: 'https://longcat.ai/platform' },
   { value: 'xfyun', label: 'iFlytek Spark (free Lite, needs cn real-name)', url: 'https://console.xfyun.cn' },
 ]
 
