@@ -117,6 +117,47 @@ describe('context_too_large wordings', () => {
     expect(cooldown).toBeUndefined();
   });
 
+  // Prompt plus max_tokens is what these refuse, and the size the loop knows
+  // counts at most 2000 tokens of max_tokens (OUTPUT_RESERVE_CAP). 0.9 x that
+  // size would teach a 131k model a window below prompts it serves every day.
+  it.each([
+    ['a short prompt', 2_100],
+    ['a mid-size prompt', 32_000],
+  ])('learns no window when a big max_tokens on %s may be the cause', (_name, estimated) => {
+    const id = addModel('wordings-completion');
+    getDb().prepare('UPDATE models SET context_window = 131072 WHERE id = ?').run(id);
+    const state = newFallbackState();
+    state.estimatedTotalTokens = estimated;
+    const err = refusal('Groq API error 400: Please reduce the length of the messages or completion.');
+
+    expect(classifyAttemptError(err)).toBe('context_too_large');
+    recordRetryableFailure(routeFor(id, 'wordings-completion'), err, state);
+
+    expect(state.skipModels.has(id)).toBe(true);
+    expect(windowOf(id)).toBe(131_072);
+  });
+
+  it.each([
+    ['Cerebras', 'Cerebras API error 400: Please reduce the length of the messages or completion. Current length is 128100 while limit is 65536', 65536],
+    ['vLLM', "Custom (OpenAI-compatible) API error 400: You passed 100 input tokens and requested 128000 output tokens. However, the model's context length is only 32768 tokens, resulting in a maximum input length of 0 tokens.", 32768],
+  ])('%s: a named limit is still learned when max_tokens is the big part', (_name, message, window) => {
+    const id = addModel('wordings-named');
+    const state = newFallbackState();
+    state.estimatedTotalTokens = 2_100;
+    recordRetryableFailure(routeFor(id, 'wordings-named'), refusal(message), state);
+    expect(windowOf(id)).toBe(window);
+  });
+
+  it('does not take a max_tokens or a throughput rejection for a long prompt', () => {
+    const maxTokens = refusal('API error 400: max_tokens (128000) is greater than the context length of this model');
+    expect(classifyAttemptError(maxTokens)).toBe('provider_bad_request');
+    const perMinute = Object.assign(
+      new Error('API error 429: Rate limit reached on tokens per minute. Please reduce the length of the messages or try again in 20s.'),
+      { status: 429 },
+    );
+    expect(classifyAttemptError(perMinute)).toBe('rate_limited');
+  });
+
   it('leaves an output cap and a rate limit as they were', () => {
     const outputCap = refusal('API error 400: max_tokens is too large: 131072. This model supports at most 128000 completion tokens, whereas you provided 131072.');
     expect(classifyAttemptError(outputCap)).toBe('provider_bad_request');

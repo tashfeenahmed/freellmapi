@@ -2215,10 +2215,15 @@ export const MIN_LEARNED_CONTEXT_WINDOW = 1024;
 const UNKNOWN_WINDOW_FRACTION = 0.9;
 // Per-minute / per-day wording marks a throughput ceiling, not a window.
 const THROUGHPUT_REJECTION = /per (minute|day)|\btp[md]\b|rate.?limit/i;
+// "Please reduce the length of the messages or completion" (Groq): prompt plus
+// max_tokens was refused, and the caller's size counts at most
+// OUTPUT_RESERVE_CAP of max_tokens. Without a named limit, the size of the
+// prompt says nothing about the window.
+const COMPLETION_COUNTED = /\bcompletion\b|\bmax_(?:completion_|output_|new_)?tokens\b/i;
 
 function windowFromRefusedSize(message: string | undefined | null, requestTokens: number | undefined): number | null {
   if (requestTokens == null || !Number.isFinite(requestTokens)) return null;
-  if (message && THROUGHPUT_REJECTION.test(message)) return null;
+  if (message && (THROUGHPUT_REJECTION.test(message) || COMPLETION_COUNTED.test(message))) return null;
   // A byte cap on the HTTP body ("Request body exceeds 512KB") is the relay's
   // limit, not the model's: the model never read the prompt (#2489).
   if (isBodySizeLimitMessage(message)) return null;
@@ -2253,7 +2258,7 @@ export function parseProviderContextWindow(message: string | undefined | null): 
  * elsewhere instead of being re-shipped to it. Throughput rejections (Groq's
  * per-minute "Request too large ... TPM") are a tpm_limit, not a window, and
  * are left to learnLimitFromError. A byte cap on the request body teaches no
- * window either (#2489).
+ * window either (#2489), nor does a refusal that counts the completion too.
  */
 export function learnContextWindowFromError(
   modelDbId: number,

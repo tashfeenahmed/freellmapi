@@ -640,8 +640,12 @@ export function isContextTooLargeError(err: any): boolean {
     // (limit 8000 input tokens)" (#2520). The "limit N input tokens" form
     // names a window only when no throughput wording sits next to it: "limit
     // 8000 input tokens per minute" is a rate limit, not a size.
+    // The same goes for the advice Groq and Cerebras give: "Please reduce the
+    // length of the messages or completion", with or without "Current length
+    // is 70000 while limit is 65536" behind it.
     || (!INPUT_THROUGHPUT_WORDING.test(msg)
-      && (msg.includes('request is too long') || INPUT_TOKEN_CAP.test(msg)))
+      && (msg.includes('request is too long') || msg.includes('reduce the length of the messages')
+        || INPUT_TOKEN_CAP.test(msg)))
     || msg.includes('payload too large')
     || msg.includes('request entity too large')
     || msg.includes('request body too large')
@@ -653,15 +657,12 @@ export function isContextTooLargeError(err: any): boolean {
     // Ollama Cloud 400: "prompt too long; exceeded max context length by N
     // tokens".
     || msg.includes('exceeded max context length')
-    // Cerebras 400: "Please reduce the length of the messages or completion.
-    // Current length is 70000 while limit is 65536".
-    || msg.includes('reduce the length of the messages')
     // Local servers behind a custom provider. LM Studio: "The number of tokens
     // to keep from the initial prompt is greater than the context length", or
     // "Trying to keep the first N tokens when context the overflows" (sic).
     // vLLM: "The decoder prompt (length N) is longer than the maximum model
     // length of M", or "the model's context length is only N tokens".
-    || msg.includes('greater than the context length')
+    || msg.includes('prompt is greater than the context length')
     || msg.includes('when context the overflows')
     || msg.includes('longer than the maximum model length')
     || msg.includes('context length is only')
