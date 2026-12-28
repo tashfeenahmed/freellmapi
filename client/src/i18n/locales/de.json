@@ -1555,5 +1555,18 @@
     "approved": "Verbunden. Kehren Sie zu Ihrem Agenten zurück, um fortzufahren.",
     "denied": "Anfrage abgelehnt. Es wurde nichts geteilt.",
     "expired": "Diese Anfrage ist abgelaufen oder wurde bereits verwendet. Bitten Sie Ihren Agenten, sich erneut zu verbinden."
+  },
+  "tiers": {
+    "title": "Prioritätsstufen",
+    "description": "Optionale feste Reihenfolge für Modellgruppen in dieser Kette. Ohne Stufen verhält sich das Routing wie bisher.",
+    "count": "{count} Stufen",
+    "add": "Stufe hinzufügen",
+    "defaultName": "Stufe {n}",
+    "namePlaceholder": "Stufenname",
+    "nameRequired": "Jede Stufe braucht einen Namen.",
+    "untieredHint": "Nach den Stufen: {count} weitere Modelle, sortiert nach der Routing-Strategie.",
+    "delete": "Stufe löschen",
+    "saveFailed": "Die Stufen konnten nicht gespeichert werden.",
+    "loadFailed": "Die Stufen konnten nicht geladen werden."
   }
 }

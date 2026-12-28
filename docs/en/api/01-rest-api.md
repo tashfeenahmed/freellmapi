@@ -577,7 +577,7 @@ proxy key may call this route; client-profile keys and URL tokens get `403`.
 
 ## Backups API
 
-`GET /api/backups` lists the database snapshots the gateway has taken (scheduled or manual via `POST /api/backups`). Each backup is a plain SQL dump; the stored provider keys in it stay encrypted under `ENCRYPTION_KEY`. Its header carries a **sha256 key fingerprint** — `restore` refuses a dump written under a different `ENCRYPTION_KEY` (reports `backup: <fingerprint>; server: <fingerprint>`). The on-disk layout is versioned with `DUMP_FORMAT = 1`; a dump of a different format, a different schema version or a different key is rejected with `409`.
+`GET /api/backups` lists the database snapshots the gateway has taken (scheduled or manual via `POST /api/backups`). Each backup is a plain SQL dump; the stored provider keys in it stay encrypted under `ENCRYPTION_KEY`. Its header carries a **sha256 key fingerprint** — `restore` refuses a dump written under a different `ENCRYPTION_KEY` (reports `backup: <fingerprint>; server: <fingerprint>`). The on-disk layout is versioned with `DUMP_FORMAT = 1`; a dump of a different format or a different key is rejected with `409`. A dump from an earlier release is brought up to date before it is restored: it is loaded into a temporary database next to the dumps, the migrations released since then run on it, and the result replaces the live rows. A dump from a newer release is rejected with `409`.
 
 ```json
 {
@@ -603,7 +603,7 @@ Endpoints (all behind `requireAuth`):
 | `GET` | `/api/backups` | Paginated listing (`?page=&pageSize=`, max 200) |
 | `POST` | `/api/backups` | Create now; optional `tables` whitelist (≤ 500 names) |
 | `GET` | `/api/backups/:id/download` | Download the SQL dump |
-| `POST` | `/api/backups/:id/restore` | Restore into the live DB (refuses mismatched key / format / schema) |
+| `POST` | `/api/backups/:id/restore` | Restore into the live DB (refuses a mismatched key or format, or a dump from a newer release) |
 | `DELETE` | `/api/backups/:id` | Delete one backup |
 | `GET` | `/api/backups/tables` | Tables a dump may contain |
 | `GET` / `PUT` | `/api/backups/schedule` | Read / write the backup schedule (HH:mm, interval days, path) |

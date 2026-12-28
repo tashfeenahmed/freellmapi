@@ -1,6 +1,9 @@
 export interface DbStatement {
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
+  /** Rows one at a time, for a result that may be too large to hold at once.
+   *  The connection must not write until the loop has ended. */
+  iterate(...params: unknown[]): Iterable<unknown>;
   run(...params: unknown[]): { lastInsertRowid?: number | bigint; changes: number };
 }
 

@@ -42,6 +42,7 @@ export function ModelCombobox({
   triggerClassName,
   triggerPlaceholder,
   ariaInvalid,
+  keepOpen = false,
 }: {
   value: string
   options: ModelComboOption[]
@@ -59,6 +60,8 @@ export function ModelCombobox({
   triggerPlaceholder?: string
   /** Marks the trigger invalid for assistive tech (the border is a class). */
   ariaInvalid?: boolean
+  /** Stay open after a pick, for a picker that adds several items in a row. */
+  keepOpen?: boolean
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -84,6 +87,11 @@ export function ModelCombobox({
 
   function pick(v: string) {
     onSelect(v)
+    if (keepOpen) {
+      // The picked option usually leaves the list; stay on a valid row.
+      setActive(a => Math.max(0, Math.min(a, filtered.length - 2)))
+      return
+    }
     setOpen(false)
     setQuery('')
   }

@@ -1555,5 +1555,18 @@
     "approved": "Terhubung. Kembali ke agen Anda untuk melanjutkan.",
     "denied": "Permintaan ditolak. Tidak ada yang dibagikan.",
     "expired": "Permintaan ini kedaluwarsa atau sudah digunakan. Minta agen Anda untuk menghubungkan lagi."
+  },
+  "tiers": {
+    "title": "Tingkat prioritas",
+    "description": "Urutan ketat opsional untuk kelompok model dalam rantai ini. Tanpa tingkat, perutean berjalan seperti biasa.",
+    "count": "{count} tingkat",
+    "add": "Tambah tingkat",
+    "defaultName": "Tingkat {n}",
+    "namePlaceholder": "Nama tingkat",
+    "nameRequired": "Setiap tingkat harus punya nama.",
+    "untieredHint": "Setelah semua tingkat: {count} model lain, diurutkan menurut strategi perutean.",
+    "delete": "Hapus tingkat",
+    "saveFailed": "Tingkat tidak dapat disimpan.",
+    "loadFailed": "Tingkat tidak dapat dimuat."
   }
 }

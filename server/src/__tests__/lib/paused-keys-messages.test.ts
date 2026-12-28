@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, beforeEach } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
 import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
@@ -278,6 +278,68 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
     expect(upstream.message).toContain('provider-side failure');
     expect(upstream.message).not.toContain('paused by provider free limits');
     expect(upstream.message).not.toContain('—');
+  });
+
+  // #2653: an image request counted every paused key and promised the return
+  // time of a text-only one, so the client came back too early and failed again.
+  describe('image requests count only the keys that can serve them', () => {
+    const imageTurn = [
+      { role: 'user', content: [
+        { type: 'text', text: 'look' },
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' } },
+      ] },
+      { role: 'assistant', content: [{ type: 'text', text: 'A pixel.' }] },
+      { role: 'user', content: 'now fix the css' },
+    ];
+    const ask = (tools?: unknown[]) => request(app, 'POST', '/v1/messages', {
+      headers: { 'x-api-key': unifiedKey, 'anthropic-version': '2023-06-01' },
+      body: { model: 'auto', max_tokens: 64, messages: imageTurn, ...(tools ? { tools } : {}) },
+    });
+    let flags: { id: number; supports_vision: number; supports_tools: number }[];
+
+    beforeEach(() => {
+      const db = getDb();
+      flags = db.prepare('SELECT id, supports_vision, supports_tools FROM models').all() as typeof flags;
+      db.prepare("UPDATE models SET supports_vision = 0 WHERE platform IN ('groq', 'nvidia')").run();
+      db.prepare("UPDATE models SET supports_vision = 1, supports_tools = 1 WHERE platform = 'google'").run();
+      // Google holds the vision models and is back in an hour; Groq is text-only and back in two minutes.
+      pauseAllModelsForPlatform('google', insertKey('google', 'Vision'), 60 * 60_000);
+      pauseAllModelsForPlatform('groq', insertKey('groq', 'Text'), 2 * 60_000);
+    });
+    afterEach(() => {
+      const restore = getDb().prepare('UPDATE models SET supports_vision = ?, supports_tools = ? WHERE id = ?');
+      for (const f of flags) restore.run(f.supports_vision, f.supports_tools, f.id);
+    });
+
+    it('leaves a paused text-only key out of the count and the retry time', async () => {
+      const res = await ask();
+      expect(res.status).toBe(429);
+      expect(res.body.error.pausedKeyCount).toBe(1);
+      expect(res.body.error.message).toBe('All vision-capable models are rate-limited: 1 key is paused by provider free limits and comes back in about 60 minutes. Add keys from more providers in Keys.');
+      expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(3500);
+    });
+
+    it('names a vision model with a healthy key that was skipped for having no tool support', async () => {
+      insertKey('nvidia', 'Healthy');
+      getDb().prepare("UPDATE models SET supports_vision = 1, supports_tools = 0 WHERE id = (SELECT id FROM models WHERE platform = 'nvidia' AND enabled = 1 LIMIT 1)").run();
+      const res = await ask([{ name: 'Read', description: 'x', input_schema: { type: 'object', properties: {} } }]);
+      expect(res.status).toBe(429);
+      expect(res.body.error.pausedKeyCount).toBe(1);
+      expect(res.body.error.message).toBe('The vision-capable models that fit this request are rate-limited: 1 key is paused by provider free limits and comes back in about 60 minutes. 1 other vision model was skipped: 1 without tool support. Add keys from more providers in Keys.');
+    });
+  });
+
+  it('a request that failed on its last key counts that key, not an unrelated paused one (#2653)', async () => {
+    const tried = insertKey('google', 'Tried');
+    setCooldown('groq', 'unrelated', insertKey('groq', 'Other'), 2 * 60_000);
+    const route = { platform: 'google', modelId: 'vision-model', keyId: tried };
+    setCooldown(route.platform, route.modelId, route.keyId, 60 * 60_000);
+    const attempts = record(['rate_limited']);
+    const scoped = exhaustedRetryError(new Error('429'), undefined, { attempts, pausedRoutes: [route, route] });
+    expect(scoped.pausedKeyCount).toBe(1);
+    expect(scoped.message).toContain('in about 60 minutes');
+    // Without the routes (the loop stopped early) every paused key still counts.
+    expect(exhaustedRetryError(new Error('429'), undefined, { attempts }).pausedKeyCount).toBe(2);
   });
 
   it('diagnosePinnedModelUnavailable distinguishes paused keys from missing keys', () => {
