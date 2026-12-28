@@ -22,13 +22,21 @@ describe('renewing BYOK gateways',()=>{
     expect(inferPoolForPlatform('voidai','a')).toBe(inferPoolForPlatform('voidai','b'));
     expect(inferPoolForPlatform('meganova','a')).not.toBe(inferPoolForPlatform('meganova','b'));
   });
-  it.each([['meganova','meganova-ai/manta-mini-1.0'],['kado','kado']])('keeps %s out of auto and sticky fallback, but honors an explicit pin',(platform,model)=>{
+  it.each([['meganova','meganova-ai/manta-mini-1.0'],['kado','kado'],
+    ['kilo','reflection/beam-contributor'],['kilo','liquid/lfm-3-1.7b:free']])('keeps %s out of auto and sticky fallback, but honors an explicit pin',(platform,model)=>{
     const db=getDb(),e=encrypt('synthetic');
+    // Kilo has unrelated seeded routes; only the row under test should be available.
+    db.prepare('UPDATE models SET enabled=0').run();
     const row=db.prepare("SELECT id FROM models WHERE platform='google' LIMIT 1").get() as {id:number};
     db.prepare("UPDATE models SET platform=?, model_id=?, enabled=1 WHERE id=?").run(platform,model,row.id);
     db.prepare("INSERT INTO api_keys(platform,label,encrypted_key,iv,auth_tag,status,enabled) VALUES(?,'test',?,?,?,'healthy',1)").run(platform,e.encrypted,e.iv,e.authTag);
     expect(()=>routeRequest(10,undefined,row.id)).toThrow();
-    expect(routeRequest(10,undefined,row.id,false,false,undefined,undefined,false,undefined,0,undefined,undefined,model).modelId).toBe(model);
+    const pinned = (name: string) => routeRequest(10,undefined,row.id,false,false,undefined,undefined,false,undefined,0,undefined,undefined,name);
+    if (platform === 'kilo') {
+      expect(() => pinned(model)).toThrow();
+      expect(() => pinned('openrouter:' + model)).toThrow();
+    }
+    expect(pinned(platform === 'kilo' ? 'kilo:' + model : model).modelId).toBe(model);
   });
   it('rejects unknown IDs without spending credits or treating public discovery as auth',async()=>{
     const fetch=vi.spyOn(global,'fetch');const api=new DailyGateway('meganova');

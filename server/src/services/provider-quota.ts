@@ -115,6 +115,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'typecast') return 'typecast::monthly-credit';
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
+  if (platform === 'toshiv') return 'toshiv::monthly-images';
   if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
   if (platform === 'voidai') return 'voidai::daily-credits';
