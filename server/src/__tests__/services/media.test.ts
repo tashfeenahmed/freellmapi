@@ -1028,6 +1028,19 @@ describe('media service', () => {
       expect(String(fetchMock.mock.calls[0][0])).not.toContain('gemini-3.8-live');
     });
 
+    it.each(['auto', undefined])(
+      'Gemini Live: %s speech request with only Live rows enabled returns a clear 503 (#2674)',
+      async model => {
+        addMedia('google', 'gemini-3.8-live', 'audio');
+        addKey('google');
+        const fetchMock = vi.fn(async () => jsonResponse({}));
+        globalThis.fetch = fetchMock as any;
+        await expect(runSpeech(model, { input: 'Hello world.' }))
+          .rejects.toMatchObject({ status: 503, message: expect.stringContaining('Google Live model') });
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
     it('Gemini Live guard boundaries: non-Google live, live-tts and alive models still reach upstream (#2674)', async () => {
       addMedia('pollinations', 'live-voice', 'audio', 1);
       addMedia('google', 'gemini-live-tts', 'audio', 2);

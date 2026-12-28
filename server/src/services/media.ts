@@ -2504,7 +2504,12 @@ export async function runSpeech(model: string | undefined, params: SpeechParams,
   // request for one locally instead of relaying an upstream HTTP 400.
   const chain = requested.filter(row => !isGoogleLiveOnlySpeechModel(row));
   if (!chain.length) {
-    if (requested.length && model && model !== 'auto') throw googleLiveSpeechError(model);
+    // requested non-empty here means every requested row was a Live row the
+    // filter above removed — say so instead of blaming Replicavox selection.
+    if (requested.length) {
+      throw model && model !== 'auto' ? googleLiveSpeechError(model)
+        : new MediaError('Every model eligible for this request is a Google Live model, which cannot serve /v1/audio/speech. Enable a TTS model.', 503);
+    }
     throw new MediaError('No eligible speech models. Replicavox requires explicit local selection.', 503);
   }
   let lastError: MediaError | null = null;
