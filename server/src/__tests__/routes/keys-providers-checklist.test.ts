@@ -86,7 +86,7 @@ describe('GET /api/keys/providers — provider checklist (#543)', () => {
   });
 
   // Unlisting a provider must not remove existing keys or catalog models.
-  it.each(['aclide', 'waterfall', 'ainative', 'aion'])('hides unconfigured %s but preserves configured keys and models (#1768, #2019, #2702)', async platform => {
+  it.each(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential'])('hides unconfigured %s but preserves configured keys and models (#1768, #2019, #2702)', async platform => {
     const db = getDb();
     db.prepare('INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, enabled) VALUES (?, ?, ?, 1, 1, 1)')
       .run(platform, 'existing-test-model', 'Existing model');

@@ -54,8 +54,9 @@ export const keysRouter = Router();
 // public site/models endpoint does not establish that key creation works.
 // AINative Studio: no free tier — its pricing page lists paid plans only
 // (#2019). Existing keys keep working.
-// Aion Labs requires card verification to activate the free tier (#2702).
-const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative', 'aion']);
+// Aion Labs requires card verification to activate the free tier (#2702). Sail
+// needs a payment method and Experiential Labs a $1 card check.
+const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential']);
 
 // Active providers — must match providers/index.ts registrations + shared/types.ts Platform.
 // Moonshot and MiniMax direct integrations were dropped in V4. HuggingFace
