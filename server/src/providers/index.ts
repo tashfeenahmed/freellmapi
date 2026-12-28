@@ -164,6 +164,7 @@ register(new SpeechFlowProvider());
 register(new SpecialistProvider('cloudinary', 'Cloudinary'));
 register(new SpecialistProvider('nyckel', 'Nyckel'));
 register(new SpecialistProvider('apiverve', 'APIVerve'));
+register(new SpecialistProvider('toshiv', 'Toshiv'));
 register(new SpecialistProvider('replicavox', 'Replicavox'));
 register(new SttAiProvider());
 register(new MeldportProvider());
