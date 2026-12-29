@@ -56,7 +56,9 @@ export const keysRouter = Router();
 // (#2019). Existing keys keep working.
 // Aion Labs requires card verification to activate the free tier (#2702). Sail
 // needs a payment method and Experiential Labs a $1 card check.
-const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential']);
+// Inferbase managed inference is a 10-day trial, then HTTP 402 until a
+// minimum $10 credit purchase (#2614). Existing keys remain manageable.
+const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential', 'inferbase']);
 
 // Active providers — must match providers/index.ts registrations + shared/types.ts Platform.
 // Moonshot and MiniMax direct integrations were dropped in V4. HuggingFace

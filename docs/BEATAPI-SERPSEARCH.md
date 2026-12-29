@@ -14,9 +14,9 @@ release-gate changes are included.
   and `score`. It does not expose chat or JEV image-box questions.
 - Validation uses authenticated `GET /v1/models`, never inference.
 - `jev-1.13-free` and `jev-1.14-free` returned valid decisions in live tests on
-  October 18, 2026. They are **temporary free offers**, not recurring monthly
-  credits. Before any top-up they share one successful request/minute/account.
-  The catalog carries these terms; a paid top-up is not required to use them.
+  October 18, 2026. BeatAPI retired the free JEV offer on November 5, 2026;
+  requests after the trial return HTTP 402 until a paid top-up. The catalog can
+  still carry these IDs, but they no longer represent free access (#2614).
 - Response model identity and typed answers are checked. HTTP rate limits and
   stated retry hints use the existing decision router's cooldown/failover.
 
