@@ -54,10 +54,12 @@ export function trayMenuOffersPopover(platform: NodeJS.Platform): boolean {
 // the user sees the app is up; after that the tray is the way in. A tray that
 // failed to build leaves no other visible entry point, so that case opens it
 // on every platform and every launch.
+// Linux is like Windows here: GNOME shows no tray icons without an extension,
+// and Electron builds the tray without an error either way (#1229).
 export function shouldOpenDashboardOnLaunch(
   platform: NodeJS.Platform,
   opts: { trayBuilt: boolean; welcomedBefore: boolean },
 ): boolean {
   if (!opts.trayBuilt) return true;
-  return platform === 'win32' && !opts.welcomedBefore;
+  return platform !== 'darwin' && !opts.welcomedBefore;
 }

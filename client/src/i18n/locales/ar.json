@@ -4,7 +4,7 @@
     "playground": "ملعب",
     "keys": "مفاتيح",
     "analytics": "التحليلات",
-    "premium": "قسط",
+    "premium": "Premium",
     "upgrade": "ترقية",
     "settings": "الإعدادات",
     "signOut": "تسجيل الخروج",
@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "حسابك غير مصرح له بتسجيل الدخول إلى لوحة التحكم هذه.",
     "oidcErrorUnverifiedEmail": "يجب أن يتحقق موفر الهوية من بريدك الإلكتروني قبل تسجيل الدخول.",
     "oidcErrorNoAccount": "لا يوجد حساب مطابق والإنشاء التلقائي للحسابات معطّل.",
-    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى."
+    "oidcErrorFailed": "فشل تسجيل الدخول الموحد. يرجى المحاولة مرة أخرى.",
+    "serverUnreachableNotice": "تعذّر الوصول إلى الخادم. يبقى عملك في هذه الصفحة محفوظًا.",
+    "reauthProxyTitle": "أدخل كلمة المرور لتغيير الوكيل"
   },
   "common": {
+    "add": "إضافة",
     "save": "حفظ",
     "saving": "جارٍ الحفظ…",
     "cancel": "إلغاء",
@@ -101,6 +104,7 @@
     "success": "النجاح",
     "failures": "الفشل",
     "dismiss": "استبعاد",
+    "undo": "تراجع",
     "status": "الحالة"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "حدّث الآن",
     "updatingContainer": "جارٍ سحب الصورة الجديدة وإعادة التشغيل. ستُعاد تحميل هذه الصفحة عند عودة FreeLLMAPI.",
     "updateNowFailed": "لم يقبل المحدِّث الطلب. تحقّق من أن حاوية watchtower تعمل.",
-    "updateNowTimeout": "لم يُعد FreeLLMAPI التشغيل بعد 5 دقائق. راجع سجلات حاوية watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "عرض النماذج الجاهزة الآن فقط",
-    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة."
+    "readyOnlyModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى فقط النماذج التي يمكنها استقبال طلب الآن. يظهر النموذج مجددًا فور أن يصبح جاهزًا. ولا يزال بإمكان التطبيق طلب القائمة الكاملة.",
+    "providerModels": "عرض نماذج كل مزود على حدة",
+    "providerModelsHelp": "التطبيقات التي تحمّل قائمة النماذج، مثل Open WebUI، ترى أيضًا أسماء مثل groq:llama-3.3-70b. اختر أحدها لاستخدام ذلك المزود فقط. تبقى الأسماء العادية في القائمة.",
+    "keepPartialAnswers": "الاحتفاظ بالإجابات الجزئية",
+    "keepPartialAnswersHelp": "إذا فشل مزوّد أثناء رد محادثة متدفق، ينتهي الرد بالنص الذي وصل حتى الآن بدلًا من خطأ. فقط لـ /v1/chat/completions.",
+    "updateNowSlow": "يستغرق وقتًا أطول من المعتاد. ستُعاد تحميل الصفحة عند الانتهاء."
   },
   "models": {
     "title": "نماذج",
@@ -307,9 +315,14 @@
     "bulkToggle": "تفعيل أو تعطيل كل النماذج المعروضة",
     "enableAll": "تفعيل الكل",
     "disableAll": "تعطيل الكل",
-    "enableAllHint": "فعّل كل النماذج المعروضة ثم احفظ",
-    "disableAllHint": "عطّل كل النماذج المعروضة ثم احفظ",
+    "enableAllHint": "فعّل كل النماذج المعروضة",
+    "disableAllHint": "عطّل كل النماذج المعروضة",
     "enabledOfShown": "{enabled} من {shown} من النماذج المعروضة داخل السلسلة",
+    "bulkConfirmEnable": "تفعيل {count} من النماذج المعروضة؟",
+    "bulkConfirmDisable": "تعطيل {count} من النماذج المعروضة؟",
+    "bulkConfirmScope": "تتغير النماذج المعروضة في القائمة فقط. تبقى كل النماذج الأخرى كما هي.",
+    "bulkEnabledDone": "تم تفعيل {count} من النماذج.",
+    "bulkDisabledDone": "تم تعطيل {count} من النماذج.",
     "egressHeading": "مسار الشبكة",
     "egressInherit": "الافتراضي",
     "egressDirect": "اتصال مباشر",
@@ -325,7 +338,8 @@
     "egressTestFail": "تعذر الوصول إلى المزود: {reason}",
     "egressBadgeProxy": "وكيل",
     "egressAccordion": "إعدادات الوكيل",
-    "egressInheritShort": "الافتراضي ({route})"
+    "egressInheritShort": "الافتراضي ({route})",
+    "aliasMergeLoadFailed": "تعذّر تحميل الأسماء المستعارة المحفوظة. أعد التحميل لتعديلها."
   },
   "strategies": {
     "explore": "استكشاف النماذج غير المقيسة",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "بالتناوب",
     "keySelectionHint": "كيفية الاختيار بين عدة مفاتيح لنفس المزوّد. \"تلقائي\" يبقي التناوب الحالي؛ و\"الأقل تبقياً\" يرتّب المفاتيح حسب الحصة المرصودة ويجرّب أولاً المفتاح الذي تبقّى له أكثر. \"بالتناوب\" يستخدم المفاتيح بدورها، طلباً واحداً لكل مفتاح.",
     "cooldownCeiling": "أطول تهدئة تلقائية",
-    "cooldownCeilingHint": "يحدّ من المدة التي يمكن فيها لتخمينات الموجّه نفسه إيقاف زوج مفتاح ونموذج فاشل. يرتفع السلّم عادةً إلى 2 د، 10 د، ساعة، 24 ساعة، وتوقف أخطاء الرصيد أو المستوى ليوم كامل. لا تُقصَّر أبدًا أوقات إعادة المحاولة التي يحددها المزوّد.",
+    "cooldownCeilingHint": "ينطبق على فترات التوقف بسبب حدود المعدل فقط. يحدّ من المدة التي يمكن فيها لتخمينات الموجّه نفسه إيقاف زوج مفتاح ونموذج فاشل. يرتفع السلّم عادةً إلى 2 د، 10 د، ساعة، 24 ساعة، وتوقف أخطاء الرصيد أو المستوى ليوم كامل. لا تُقصَّر أبدًا أوقات إعادة المحاولة التي يحددها المزوّد.",
     "cooldownCeilingDefault": "افتراضي (حتى 24 ساعة)",
     "cooldownCeiling10m": "10 دقائق",
     "cooldownCeiling1h": "ساعة واحدة",
     "cooldownCeiling6h": "6 ساعات",
+    "maxConcurrencyPerKey": "أقصى عدد طلبات متزامنة لكل مفتاح",
+    "maxConcurrencyPerKeyHint": "عدد الطلبات التي يمكن لمفتاح واحد تنفيذها في الوقت نفسه. إذا كان المفتاح مشغولاً يجيب نموذج آخر متاح. وإذا لم يتوفر أي نموذج ينتظر الطلب حتى 30 ثانية.",
+    "maxConcurrencyPerKeyDefault": "افتراضية",
+    "maxConcurrencyPerKeyUnlimited": "غير محدود",
+    "maxConcurrencyPerKeyAdd": "تحديد مزوّد واحد",
     "moreOptions": "المزيد من الخيارات",
     "peakActive": "(ساعات الذروة)",
     "peakActiveHint": "تعديل ساعات الذروة مفعّل الآن، لذا هذه ليست أوزان الإعداد المسبق نفسه: نُقل 60% من وزن السرعة إلى الموثوقية.",
@@ -463,6 +482,8 @@
     "anthropicSave": "حفظ الخرائط",
     "anthropicSaved": "تم الحفظ",
     "anthropicNote": "يحتفظ عملاء Anthropic بأسماء طرازات Claude المدمجة الخاصة بهم؛ يحدد التعيين أعلاه كيفية توجيه كل واحد إلى حمام السباحة الخاص بك.",
+    "anthropicRefuse": "رفض أسماء Claude التي ليس لها نموذج",
+    "anthropicRefuseHint": "عندما تكون إحدى العائلات أعلاه على الوضع التلقائي، يُرجع خطأ بدلًا من إجابة من نموذج آخر.",
     "familyDefault": "الافتراضي",
     "familyOpus": "التأليف",
     "familySonnet": "السوناتة",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "مفتاح API مطلوب",
     "claudeAliases": "أسماء بديلة لاكتشاف Claude Code",
     "claudeAliasesHint": "اعرض أسماء بديلة بصيغة claude/<model> ليتمكن منتقي النماذج في البوابة من عرض الكتالوج.",
+    "allowedWebsitesTitle": "المواقع المسموح بها",
+    "allowedWebsitesDesc": "يمكن لهذه المواقع استدعاء هذا الخادم من المتصفح. وما زالت تحتاج إلى مفتاح API الخاص بك.",
+    "requestLimitTitle": "حد الطلبات",
+    "requestLimitDesc": "عدد الطلبات في الدقيقة من عنوان IP واحد. 0 يعني بلا حد.",
     "mcpServer": "خادم MCP",
     "mcpServerHint": "يتيح نقطة النهاية /mcp لعملاء الوكلاء. التثبيتات الجديدة تبدأ وهو معطَّل.",
     "urlTokensTitle": "رموز URL قابلة للإلغاء",
@@ -766,6 +791,8 @@
     "testThrottled": "يرجى الانتظار {seconds} ثانية قبل اختبار هذا النموذج مرة أخرى.",
     "noModelsForProvider": "لا توجد نماذج مهيأة لهذا المزود.",
     "testModels": "اختبار النماذج",
+    "dailyRequestCapLabel": "الحد اليومي للطلبات",
+    "dailyTokenCapLabel": "الحد اليومي للرموز",
     "monthlyRequestCapLabel": "الحد الشهري للطلبات",
     "monthlyTokenCapLabel": "الحد الشهري للرموز",
     "capUnlimitedPlaceholder": "غير محدود",
@@ -790,7 +817,9 @@
     "modelRoutes": "نماذج لها مسار خاص",
     "modelRoutesHint": "تتجاهل هذه النماذج الإعدادات أعلاه. غيّر أيًا منها في صفحة النموذج.",
     "modelRoutesReset": "إعادة تعيين",
-    "modelRoutesResetAll": "إعادة تعيين الكل"
+    "modelRoutesResetAll": "إعادة تعيين الكل",
+    "proxyInherited": "قيد الاستخدام من {source}. اترك الحقل فارغًا للإبقاء عليه.",
+    "proxyFromEnvLocked": "{source} مضبوط على الخادم وله الأولوية على هذا الحقل."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "كثير من الناس يُنشئون Wrapped الآن. حاول مرة أخرى بعد بضع دقائق.",
         "errorSend": "تعذّر الوصول إلى خدمة Wrapped. تحقق من اتصالك وحاول مرة أخرى."
       }
-    }
+    },
+    "loadFailedTitle": "تعذّر تحميل التحليلات",
+    "loadFailedDescription": "لم يستجب الخادم. بياناتك آمنة."
   },
   "logs": {
     "title": "السجلات",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "مرتفع",
     "thinkingBudget": "ميزانية التفكير",
     "errorTitle": "فشل الطلب",
+    "saveFailed": "تعذّر حفظ هذه المحادثة.",
     "attach": "إرفاق الملفات",
     "addMenu": "Add files and tools",
     "attachTooMany": "يمكنك إرفاق ما يصل إلى {count} ملفات لكل رسالة.",
@@ -1127,10 +1159,13 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "غير متاحة الآن",
+    "unavailableHint": "متوقفة أو بلا مفتاح أو جزء من نموذج موحّد. يتخطاها Fusion.",
+    "removeMember": "إزالة"
   },
   "premium": {
-    "title": "قسط",
+    "title": "Premium",
     "description": "كتالوج النماذج الحية، على كل جهاز.",
     "loading": "جارٍ التحميل…",
     "checkForUpdates": "التحقق من وجود تحديثات",
@@ -1143,8 +1178,8 @@
     "snapshotDescription": "الطبقة المجانية: يتم تحديث الكتالوج من خلال لقطة شهرية، ويتم فحصه تلقائيًا مرتين يوميًا. يقوم Premium بتحويل هذا إلى البث المباشر، الذي يتم تحديثه كل 2-3 أيام.",
     "lastSyncProblem": "مشكلة المزامنة الأخيرة: {error}",
     "license": "الترخيص",
-    "planAnnual": "قسط سنوي",
-    "planLifetime": "قسط مدى الحياة",
+    "planAnnual": "Premium سنوي",
+    "planLifetime": "Premium مدى الحياة",
     "expired": "انتهت صلاحيتها",
     "inactive": "غير نشط",
     "lifetimeNote": "ترخيص مدى الحياة: لا تنتهي صلاحيته أبدًا.",
@@ -1161,11 +1196,13 @@
     "activating": "جارٍ التنشيط…",
     "keyHint": "مفتاحك موجود في البريد الإلكتروني الخاص بالشراء وفي صفحة ما بعد الخروج. فقدت ذلك؟",
     "recoverKey": "استعادتها على الموقع",
-    "upsellTitle": "ابدأ البث المباشر مقابل 19 دولارًا سنويًا",
+    "upsellTitle": "FreeLLMAPI Premium: 19 دولارًا في السنة",
     "upsellDescription": "نماذج مجانية جديدة فور وجودها، بدلاً من مرور 30 يومًا. مفتاح واحد لكل جهاز. إلغاء في أي وقت؛ يبقى جهاز التوجيه مجانيًا إلى الأبد.",
+    "aheadLabel": "نماذج جديدة في التغذية الحية وليست بعد في الكتالوج المجاني",
+    "ownKeys": "تظل الطلبات تستخدم مفاتيح المزوّدين الخاصة بك وحدود المزوّدين المجانية.",
     "goPremium": "اذهب إلى الإصدار المميز",
     "bundled": "المجمعة",
-    "planGeneric": "قسط"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "حدث خطأ ما",
@@ -1304,7 +1342,9 @@
       "intro": "اربط أدوات البرمجة ببوابة واحدة للنماذج المجانية مع تكوين مُنشأ تلقائيًا وآمن للنسخ الاحتياطي.",
       "all": "الوكلاء",
       "find": "Search",
-      "cursor": "المحرّر القائم على الذكاء الاصطناعي؛ يمرّ عبر سحابة Cursor، لذا يحتاج عنوان URL عامًا."
+      "cursor": "المحرّر القائم على الذكاء الاصطناعي؛ يمرّ عبر سحابة Cursor، لذا يحتاج عنوان URL عامًا.",
+      "shared": "يستخدم تطبيق ChatGPT لسطح المكتب الإعدادات نفسها، لذلك سينتقل هو أيضًا إلى FreeLLMAPI. يمكنك التراجع من هنا في أي وقت.",
+      "undone": "عادت إعداداتك السابقة. أعد تشغيل {name} وتطبيق ChatGPT لسطح المكتب إذا كانا مفتوحين."
     },
     "descriptions": {
       "claude": "وكيل الطرفية من Anthropic: يخطط ويعدّل الملفات وينفّذ الأوامر داخل مستودعك.",
@@ -1422,7 +1462,10 @@
     "offline": "تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.",
     "storeTitle": "تصل التحديثات من Microsoft Store",
     "storeDetail": "لا تستخدم ملف التثبيت ‎.exe. فهو يثبّت تطبيقًا ثانيًا ببيانات منفصلة.",
-    "openStore": "فتح المتجر"
+    "openStore": "فتح المتجر",
+    "checksOffTitle": "التحقق من التحديثات متوقف",
+    "checksOffDetail": "الخادم مضبوط على FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "أوقفه إعداد الخادم."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "المفاتيح السليمة: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "متوقف حتى {time}",
     "keyPaused": "متوقف بسبب الحدود المجانية",
     "groupPaused": "{count} متوقف"
+  },
+  "agentLink": {
+    "title": "ربط وكيل",
+    "body": "يريد {client} على هذا الكمبيوتر استخدام موجّه FreeLLMAPI الخاص بك.",
+    "code": "تأكد من أن وكيلك يعرض الرمز نفسه:",
+    "access": "الموافقة تمنحه مفتاح API الموحد الخاص بك وتشغّل خادم MCP. لا يمكنه رؤية مفاتيح المزوّدين.",
+    "approve": "موافقة",
+    "deny": "رفض",
+    "approved": "تم الاتصال. عُد إلى وكيلك للمتابعة.",
+    "denied": "تم رفض الطلب. لم تتم مشاركة أي شيء.",
+    "expired": "انتهت صلاحية هذا الطلب أو سبق استخدامه. اطلب من وكيلك الاتصال مرة أخرى."
+  },
+  "tiers": {
+    "title": "مستويات الأولوية",
+    "description": "ترتيب صارم اختياري لمجموعات النماذج في هذه السلسلة. بدون مستويات، يعمل التوجيه كما هو اليوم.",
+    "count": "المستويات: {count}",
+    "add": "إضافة مستوى",
+    "defaultName": "المستوى {n}",
+    "namePlaceholder": "اسم المستوى",
+    "nameRequired": "يجب أن يكون لكل مستوى اسم.",
+    "untieredHint": "بعد المستويات: النماذج الأخرى ({count})، مرتبة حسب استراتيجية التوجيه.",
+    "delete": "حذف المستوى",
+    "saveFailed": "تعذّر حفظ المستويات.",
+    "loadFailed": "تعذّر تحميل المستويات."
   },
   "workbench": {
     "sessions": "الجلسات",

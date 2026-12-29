@@ -155,6 +155,23 @@ describe('tool generators', () => {
     expect(JSON.stringify(claude.files)).toContain('benched-model');
   });
 
+  it('sizes Claude and Codex to a pinned model the available-roster does not carry', () => {
+    const pinned = {
+      ...context,
+      requestedModelId: 'benched-model',
+      requestedModel: { id: 'benched-model', context_window: 262_144, available: false },
+    };
+    const generate = (id: string, ctx: typeof context) => tools.find(tool => tool.id === id)!.generate(ctx);
+    const claudeWindow = (ctx: typeof context) => (generate('claude', ctx).files[0].value as { env: Record<string, string> })
+      .env.CLAUDE_CODE_AUTO_COMPACT_WINDOW;
+    expect(claudeWindow(pinned)).toBe('262144');
+    expect(generate('codex', pinned).files[0].content).toContain('model_context_window = 262144');
+    // No catalog entry at all: the fallback window stays.
+    const unknown = { ...pinned, requestedModel: undefined };
+    expect(claudeWindow(unknown)).toBe('128000');
+    expect(generate('codex', unknown).files[0].content).toContain('model_context_window = 128000');
+  });
+
   it('setup-codex with a named profile has stable golden output', () => {
     const generation = tools.find(tool => tool.id === 'codex')!
       .generate({ ...context, profile: 'work' });
@@ -240,6 +257,18 @@ describe('tool generators', () => {
     });
   });
 
+  it('adds a named Cline profile as a second provider without moving lastUsedProvider', () => {
+    const state = tools.find(tool => tool.id === 'cline')!
+      .generate({ ...context, profile: 'Work' }).files[0].value as any;
+    expect(state.lastUsedProvider).toBeUndefined();
+    expect(Object.keys(state.providers)).toEqual(['freellmapi-work']);
+    expect(state.providers['freellmapi-work'].settings).toMatchObject({
+      provider: 'freellmapi-work',
+      model: 'fast-coder',
+      baseUrl: 'http://localhost:3000/v1',
+    });
+  });
+
   it('generates a complete Continue v1 config with Agent tool support', () => {
     const config = tools.find(tool => tool.id === 'continue')!
       .generate(context).files[0].content!;
@@ -248,6 +277,23 @@ describe('tool generators', () => {
     expect(config).toContain('schema: v1');
     expect(config).toContain('      - tool_use');
     expect(config).toContain('    apiKey: ${{ secrets.FREELLMAPI_API_KEY }}');
+  });
+
+  it('adds a named Continue profile as a quoted second entry instead of claiming the config', () => {
+    const config = tools.find(tool => tool.id === 'continue')!
+      .generate({ ...context, profile: 'work' }).files[0].content!;
+    expect(config).toContain('name: "FreeLLMAPI (work)"');
+    // Only the default keeps the unquoted literal its merge matches on.
+    expect(config).not.toMatch(/^name: FreeLLMAPI$/m);
+  });
+
+  it('gives a named Aider profile its own config file, launched with --config', () => {
+    const generation = tools.find(tool => tool.id === 'aider')!.generate({ ...context, profile: 'Work' });
+    const file = generation.files[0];
+    expect(asPosix(file.path)).toBe('/home/tester/.aider.work.conf.yml');
+    expect(file.content).toContain('openai-api-base: "http://localhost:3000/v1"');
+    expect(file.content).toContain('model: "openai/fast-coder"');
+    expect(generation.notes.join('\n')).toContain('aider --config /home/tester/.aider.work.conf.yml');
   });
 
   it('generates Goose custom-provider registration without persisting the key', () => {
@@ -270,20 +316,65 @@ describe('tool generators', () => {
     expect(JSON.stringify(generation)).not.toContain('freellmapi-test-key');
   });
 
+  it('adds a named Goose profile as a second custom-provider file without claiming config.yaml', () => {
+    const generation = tools.find(tool => tool.id === 'goose')!.generate({ ...context, profile: 'Work' });
+    const provider = generation.files[0].value as any;
+    expect(asPosix(generation.files[0].path)).toBe('/home/tester/.config/goose/custom_providers/freellmapi-work.json');
+    expect(provider).toMatchObject({
+      name: 'freellmapi-work',
+      display_name: 'FreeLLMAPI (Work)',
+      api_key_env: 'FREELLMAPI_API_KEY',
+    });
+    // GOOSE_PROVIDER/GOOSE_MODEL name the default; a named profile only adds
+    // an entry `goose configure` can switch to.
+    expect(generation.files).toHaveLength(1);
+  });
+
   it('generates Qwen Code provider catalogs using a supported auth type', () => {
     const generation = tools.find(tool => tool.id === 'qwen')!.generate(context);
     const settings = generation.files.find(file => file.path.endsWith('settings.json'))!.value as any;
     expect(settings.security.auth.selectedType).toBe('openai');
     expect(settings.model).toEqual({ name: 'fast-coder' });
-    expect(settings.modelProviders.openai.protocol).toBe('openai');
-    expect(settings.modelProviders.openai.models).toHaveLength(2);
-    expect(settings.modelProviders.openai.models[0]).toMatchObject({
+    expect(settings.modelProviders.openai).toHaveLength(2);
+    expect(settings.modelProviders.openai[0]).toMatchObject({
       id: 'fast-coder',
       envKey: 'FREELLMAPI_API_KEY',
       baseUrl: 'http://localhost:3000/v1',
       generationConfig: { contextWindowSize: 131072 },
     });
     expect(settings.modelProviders).not.toHaveProperty('freellmapi');
+  });
+
+  it('moves an old wrapped Qwen Code entry to the plain list and keeps the user\'s models', () => {
+    const mine = { id: 'mine', envKey: 'MY_KEY', baseUrl: 'http://other.invalid/v1' };
+    const stale = { id: 'gone', envKey: 'FREELLMAPI_API_KEY', baseUrl: 'http://old.invalid/v1' };
+    const file = tools.find(tool => tool.id === 'qwen')!.generate(context).files[0];
+    for (const openai of [{ protocol: 'openai', models: [mine, stale] }, [mine, stale]]) {
+      const first = renderFile(file, JSON.stringify({
+        $version: 4, modelProviders: { openai, anthropic: [{ id: 'claude' }] },
+      }));
+      const { modelProviders } = JSON.parse(first);
+      expect(modelProviders.openai.map((model: { id: string }) => model.id)).toEqual(['mine', 'fast-coder', 'reasoning-model']);
+      expect(modelProviders.openai[0]).toEqual(mine);
+      expect(modelProviders.anthropic).toEqual([{ id: 'claude' }]);
+      expect(renderFile(file, first)).toBe(first);
+    }
+  });
+
+  it('adds a named Qwen Code profile as a second modelProviders entry without claiming the default model', () => {
+    const generation = tools.find(tool => tool.id === 'qwen')!.generate({ ...context, profile: 'Work' });
+    const settings = generation.files.find(file => file.path.endsWith('settings.json'))!.value as any;
+    expect(settings.model).toBeUndefined();
+    expect(settings.security).toBeUndefined();
+    const provider = settings.modelProviders['freellmapi-work'];
+    // Qwen Code ignores an id of our own that has no protocol mapping.
+    expect(settings.providerProtocol).toEqual({ 'freellmapi-work': 'openai' });
+    expect(provider[0]).toMatchObject({
+      id: 'fast-coder',
+      envKey: 'FREELLMAPI_API_KEY',
+      baseUrl: 'http://localhost:3000/v1',
+    });
+    expect(settings.modelProviders).not.toHaveProperty('openai');
   });
 
   it('wraps Roo Code imports in the documented provider profile envelope', () => {
@@ -296,6 +387,20 @@ describe('tool generators', () => {
       openAiModelId: 'fast-coder',
     });
     expect(config.globalSettings).toEqual({});
+  });
+
+  it('adds a named Roo Code profile as its own import pair beside the default files', () => {
+    const generation = tools.find(tool => tool.id === 'roo')!.generate({ ...context, profile: 'Work' });
+    const [config, cli] = generation.files;
+    expect(asPosix(config.path)).toBe('/home/tester/.roo/freellmapi-work.json');
+    expect(asPosix(cli.path)).toBe('/home/tester/.roo/freellmapi-work-cli.json');
+    const profiles = (config.value as any).providerProfiles;
+    // Roo rejects an import file without currentApiConfigName.
+    expect(profiles.currentApiConfigName).toBe('freellmapi-work');
+    expect(Object.keys(profiles.apiConfigs)).toEqual(['freellmapi-work', 'freellmapi-work-cli']);
+    expect((cli.value as any).providerProfiles.currentApiConfigName).toBe('freellmapi-work-cli');
+    // The CLI defaults file keeps its model selection for the default setup.
+    expect((generation.files[2].value as any).model).toBeUndefined();
   });
 
   it('writes Kilo trusted global config with every catalog model', () => {
@@ -317,6 +422,20 @@ describe('tool generators', () => {
       limit: { context: 131072, output: 8192 },
     });
     expect(JSON.stringify(config)).not.toContain('freellmapi-test-key');
+  });
+
+  it('adds a named Kilo profile as a second provider without claiming the default model', () => {
+    const config = tools.find(tool => tool.id === 'kilo')!
+      .generate({ ...context, profile: 'Work' }).files[0].value as any;
+    expect(config.model).toBeUndefined();
+    const provider = config.provider['freellmapi-work'];
+    // A custom provider id is resolved through the AI SDK package.
+    expect(provider.npm).toBe('@ai-sdk/openai-compatible');
+    expect(provider.options).toEqual({
+      apiKey: '{env:FREELLMAPI_API_KEY}',
+      baseURL: 'http://localhost:3000/v1',
+    });
+    expect(config.provider).not.toHaveProperty('openai-compatible');
   });
 
   it('uses Crush openai-compat schema, lists every catalog model, and selects the default', () => {
@@ -344,6 +463,18 @@ describe('tool generators', () => {
         supports_attachments: false,
       });
     }
+  });
+
+  it('adds a named Crush profile as a second provider without claiming the large/small slots', () => {
+    const config = tools.find(tool => tool.id === 'crush')!
+      .generate({ ...context, profile: 'Work' }).files[0].value as any;
+    expect(config.models).toBeUndefined();
+    expect(config.providers['freellmapi-work']).toMatchObject({
+      name: 'FreeLLMAPI (Work)',
+      type: 'openai-compat',
+      base_url: 'http://localhost:3000/v1',
+    });
+    expect(config.providers).not.toHaveProperty('freellmapi');
   });
 
   it('stores the OpenCode key as a literal in the config and in auth.json, never as an env placeholder', () => {
@@ -426,6 +557,19 @@ describe('tool generators', () => {
     ]);
   });
 
+  it('adds a named OpenCode profile as a second provider, keyed by its id everywhere', () => {
+    const { files } = tools.find(tool => tool.id === 'opencode')!
+      .generate({ ...context, profile: 'Work' });
+    const [config, auth] = files;
+    expect(asPosix(config.path)).toBe('/home/tester/.config/opencode/opencode.json');
+    const value = config.value as any;
+    // No top-level `model`: the default setup keeps the selection.
+    expect(value.model).toBeUndefined();
+    expect(Object.keys(value.provider)).toEqual(['freellmapi-work']);
+    expect(value.provider['freellmapi-work'].name).toBe('FreeLLMAPI (Work)');
+    expect((auth.value as any)['freellmapi-work']).toEqual({ type: 'api', key: 'freellmapi-test-key' });
+  });
+
   it('keeps `auto` in the OpenCode, Crush and Goose rosters when it is the default', () => {
     // OpenCode resolves `freellmapi/auto` only if `auto` is a declared model,
     // and Crush's `models.large` must name a listed model; with `auto` in the
@@ -446,7 +590,7 @@ describe('tool generators', () => {
     // Qwen Code silently falls back to the first listed model when the selected
     // one is missing (it picked `fusion`); Kilo refuses to start outright.
     const qwen = tools.find(tool => tool.id === 'qwen')!.generate(liveContext).files[0].value as any;
-    expect(qwen.modelProviders.openai.models[0].id).toBe('auto');
+    expect(qwen.modelProviders.openai[0].id).toBe('auto');
     const kilo = tools.find(tool => tool.id === 'kilo')!.generate(liveContext).files[0].value as any;
     expect(kilo.model).toBe('openai-compatible/auto');
     expect(Object.keys(kilo.provider['openai-compatible'].models)[0]).toBe('auto');
@@ -580,6 +724,15 @@ describe('tool generators', () => {
       };
     expect(value.model).toBe('freellmapi/auto');
     expect(Object.keys(value.provider.freellmapi.models)).toContain('auto');
+  });
+
+  it('adds a named MiMo Code profile as a second provider without claiming the default model', () => {
+    const config = tools.find(tool => tool.id === 'mimo')!
+      .generate({ ...context, profile: 'Work' }).files[0].value as any;
+    expect(config.model).toBeUndefined();
+    expect(Object.keys(config.provider)).toEqual(['freellmapi-work']);
+    expect(config.provider['freellmapi-work'].name).toBe('FreeLLMAPI (Work)');
+    expect(config.provider['freellmapi-work'].npm).toBe('@ai-sdk/openai-compatible');
   });
 
   it('writes OpenClaw as a custom provider plus the default model ref, key via its own .env', () => {
@@ -888,6 +1041,17 @@ describe('tool generators', () => {
     expect(lines).toContain('model = "fast-coder"');
     expect(lines).toContain('context_window = 131072');
     expect(config.content).not.toContain('default_provider');
+  });
+
+  it('adds a named AtomCode profile as a second account without claiming default_model', () => {
+    const [config] = tools.find(tool => tool.id === 'atomcode')!
+      .generate({ ...context, profile: 'Work' }).files;
+    const lines = (config.content ?? '').split('\n');
+    expect(config.content).not.toContain('default_model');
+    expect(lines).toContain('[provider_accounts.freellmapi-work]');
+    expect(lines).toContain('[models.freellmapi-work]');
+    expect(lines).toContain('account = "freellmapi-work"');
+    expect(lines).toContain('model = "fast-coder"');
   });
 
   it('switches an existing AtomCode default without removing unrelated configuration', () => {

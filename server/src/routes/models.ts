@@ -576,6 +576,10 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
 modelsRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
   const activeProfileId = getActiveProfileId(db);
+  // With a chain active, auto routing walks that chain's rows only
+  // (profile_models): a model the chain does not hold is off for it. So the
+  // flag comes from profile_models alone, as the router and GET /api/fallback
+  // read it (#2375); fallback_config only orders the rows the chain lacks.
   const models = activeProfileId == null ? db.prepare(`
     SELECT m.*, fc.priority, fc.enabled as fallback_enabled,
            mo.overrides_json IS NOT NULL AS has_overrides, mo.overrides_json,
@@ -587,7 +591,7 @@ modelsRouter.get('/', (_req: Request, res: Response) => {
     ORDER BY COALESCE(fc.priority, m.intelligence_rank) ASC
   `).all() as any[] : db.prepare(`
     SELECT m.*, COALESCE(pm.priority, fc.priority) AS priority,
-           COALESCE(pm.enabled, fc.enabled) AS fallback_enabled,
+           COALESCE(pm.enabled, 0) AS fallback_enabled,
            mo.overrides_json IS NOT NULL AS has_overrides, mo.overrides_json,
            ak.label AS key_label
     FROM models m
@@ -598,11 +602,13 @@ modelsRouter.get('/', (_req: Request, res: Response) => {
     ORDER BY COALESCE(pm.priority, fc.priority, m.intelligence_rank) ASC
   `).all(activeProfileId) as any[];
 
-  // Count keys per platform
+  // Count usable keys per platform: enabled AND healthy/unknown, the key set
+  // the router picks from (and GET /api/fallback counts, #456). A disabled or
+  // invalid key cannot serve this model, so it adds nothing (#2375).
   const keyCounts = db.prepare(`
     SELECT platform, COUNT(*) as count
     FROM api_keys
-    WHERE enabled = 1
+    WHERE enabled = 1 AND status IN ('healthy', 'unknown')
     GROUP BY platform
   `).all() as { platform: string; count: number }[];
 

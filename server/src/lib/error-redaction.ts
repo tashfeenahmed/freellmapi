@@ -33,6 +33,22 @@ export function sanitizeProviderErrorMessage(message: unknown): string {
   return sanitized;
 }
 
+/**
+ * The client-facing message for a stream that failed after real content went
+ * out (#2370). It carries the real cause (for example "NVIDIA NIM stream
+ * stalled: no data for 90000ms (timeout)") instead of a generic "stream
+ * interrupted", so a client can tell a timeout from other failures and retry
+ * when it should. Same redactions as sanitizeProviderErrorMessage: keys,
+ * tokens and every URL are removed. Falls back to "stream interrupted" when
+ * the error carries no message.
+ */
+export function midStreamErrorMessage(displayName: string, err: unknown): string {
+  const raw = (err as { message?: unknown } | null | undefined)?.message;
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  const cause = text ? sanitizeProviderErrorMessage(text) : 'stream interrupted';
+  return `Provider error (${displayName}): ${cause}`;
+}
+
 // Cap for the per-hop `request_attempts.error_summary` column: one short line
 // per failover attempt, tighter than the parent row's error text.
 const MAX_ATTEMPT_ERROR_SUMMARY_LENGTH = 200;

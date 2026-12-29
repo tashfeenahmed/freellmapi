@@ -22,6 +22,7 @@ interface SavedFusionConfig {
   models: string[]
   judge: string | null
   k: number
+  quorum?: number | null
   strategy: Strategy
   expose_panel: boolean
 }
@@ -36,6 +37,7 @@ interface FallbackEntry {
   platform: string
   modelId: string
   displayName: string
+  canonicalId?: string
   enabled: boolean
   keyCount: number
 }
@@ -51,12 +53,12 @@ export default function FusionPage() {
     queryKey: ['fusion-config'],
     queryFn: () => apiFetch('/api/settings/fusion'),
   })
-  const { data: fallbackEntries = [] } = useQuery<FallbackEntry[]>({
+  const { data: fallbackEntries = [], isSuccess: fallbackLoaded } = useQuery<FallbackEntry[]>({
     queryKey: ['fallback'],
     queryFn: () => apiFetch('/api/fallback'),
   })
 
-  const { data: unify } = useQuery<{ enabled: boolean }>({
+  const { data: unify, isSuccess: unifyLoaded } = useQuery<{ enabled: boolean }>({
     queryKey: ['unify'],
     queryFn: () => apiFetch('/api/settings/unify'),
   })
@@ -113,14 +115,32 @@ export default function FusionPage() {
     models,
     judge: judge === JUDGE_AUTO ? null : judge,
     k: Math.min(Math.max(k || 1, 1), maxK),
+    quorum: data?.config.quorum ?? null,
     strategy,
     expose_panel: exposePanel,
   }
 
   const hasChanges = !!data && JSON.stringify({
-    ...data.config,
+    mode: data.config.mode,
+    models: data.config.models,
     judge: data.config.judge ?? null,
+    k: data.config.k,
+    quorum: data.config.quorum ?? null,
+    strategy: data.config.strategy,
+    expose_panel: data.config.expose_panel,
   }) !== JSON.stringify(draft)
+
+  // Saved panel members the picker no longer lists: the model was turned off,
+  // lost its key, or is now part of a unified model. They stay in the saved
+  // panel and the list has no row to untick, so show them on their own with a
+  // way to remove them (#2384). Only once the lists have loaded, or every
+  // member would look missing.
+  const optionValues = useMemo(() => new Set(modelOptions.map(o => o.value)), [modelOptions])
+  const unavailableModels = fallbackLoaded && unifyLoaded
+    ? models.filter(m => !optionValues.has(m))
+    : []
+  const unavailableLabel = (id: string) =>
+    fallbackEntries.find(e => e.modelId === id || e.canonicalId === id)?.displayName ?? id
 
   const toggleModel = (modelId: string) => {
     setModels(prev => prev.includes(modelId)
@@ -174,6 +194,25 @@ export default function FusionPage() {
                 <h2 className="text-sm font-medium">{t('fusion.panelModels')}</h2>
                 <span className="text-xs text-muted-foreground">{t('fusion.selectedCount', { count: models.length, max: maxK })}</span>
               </div>
+              {unavailableModels.length > 0 && (
+                <div className="rounded-xl bg-amber-500/10 px-3 py-2.5">
+                  <p className="text-xs font-medium">{t('fusion.unavailableTitle')}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t('fusion.unavailableHint')}</p>
+                  <div className="mt-2 space-y-1">
+                    {unavailableModels.map(id => (
+                      <div key={id} className="flex items-center gap-3 text-xs">
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="font-medium">{unavailableLabel(id)}</span>
+                          {unavailableLabel(id) !== id && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{id}</span>}
+                        </span>
+                        <Button type="button" size="xs" variant="ghost" className="shrink-0" onClick={() => toggleModel(id)}>
+                          {t('fusion.removeMember')}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {modelOptions.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{t('fusion.noModels')}</p>
               ) : (
@@ -303,7 +342,7 @@ export default function FusionPage() {
               <h2 className="text-sm font-medium">{t('fusion.exposePanel')}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{t('fusion.exposePanelHelp')}</p>
             </div>
-            <Switch checked={exposePanel} onCheckedChange={setExposePanel} />
+            <Switch checked={exposePanel} onCheckedChange={setExposePanel} aria-label={t('fusion.exposePanel')} />
           </section>
 
           {/* Usage hint */}

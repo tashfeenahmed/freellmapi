@@ -335,6 +335,7 @@ describe('media service', () => {
       expect(form.get('prompt')).toBe('a small blue square');
       expect(form.get('width')).toBe('512');
       expect(form.get('height')).toBe('512');
+      expect(form.get('steps')).toBeNull();
       // Content-Type must stay unset so fetch supplies the multipart boundary.
       expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
     });

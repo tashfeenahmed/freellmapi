@@ -217,6 +217,100 @@ describe('codex precedence', () => {
     expect(layers[0]?.value).toBe('http://override:2/v1');
   });
 
+  it('ignores a model_provider inside a [profiles.NAME] table (#2386)', () => {
+    // What `setup-codex --profile work` writes. Plain `codex` does not read the
+    // profile table, so nothing selects the gateway.
+    const home = tempHome();
+    writeCodexConfig(home, [
+      '[model_providers.freellmapi]',
+      'base_url = "http://localhost:3000/v1"',
+      '',
+      '[profiles.work]',
+      'model = "some-model"',
+      'model_provider = "freellmapi"',
+    ].join('\n'));
+    expect(codexLayers({}, home)).toEqual([]);
+  });
+
+  it('keeps the root model_provider when a profile table names another', () => {
+    const home = tempHome();
+    writeCodexConfig(home, [
+      'model_provider = "other"',
+      '',
+      '[model_providers.other]',
+      'base_url = "http://other:9999/v1"',
+      '',
+      '[model_providers.freellmapi]',
+      'base_url = "http://localhost:3000/v1"',
+      '',
+      '[profiles.work]',
+      'model_provider = "freellmapi"',
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]).toMatchObject({
+      value: 'http://other:9999/v1',
+      effective: true,
+    });
+  });
+
+  it('uses the provider of the profile the root profile key selects', () => {
+    const home = tempHome();
+    const providers = [
+      '[model_providers.other]',
+      'base_url = "http://other:9999/v1"',
+      '',
+      '[model_providers.freellmapi]',
+      'base_url = "http://localhost:3000/v1"',
+    ];
+    writeCodexConfig(home, [
+      'profile = "work"',
+      'model_provider = "other"',
+      '',
+      ...providers,
+      '',
+      '[profiles.work]',
+      'model_provider = "freellmapi"',
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]).toMatchObject({
+      value: 'http://localhost:3000/v1',
+      source: expect.stringContaining('profile "work"'),
+    });
+
+    // The dotted spelling, and a quoted table name for a profile with a dot.
+    writeCodexConfig(home, [
+      'profile = "work"',
+      'profiles.work.model_provider = "freellmapi"',
+      '',
+      ...providers,
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]?.value).toBe('http://localhost:3000/v1');
+
+    writeCodexConfig(home, [
+      'profile = "team.work"',
+      'model_provider = "other"',
+      '',
+      ...providers,
+      '',
+      '[profiles."team.work"]',
+      'model_provider = "freellmapi"',
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]?.value).toBe('http://localhost:3000/v1');
+  });
+
+  it('falls back to the root model_provider when the selected profile names none', () => {
+    const home = tempHome();
+    writeCodexConfig(home, [
+      'profile = "work"',
+      'model_provider = "freellmapi"',
+      '',
+      '[model_providers.freellmapi]',
+      'base_url = "http://localhost:3000/v1"',
+      '',
+      '[profiles.work]',
+      'model = "some-model"',
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]?.value).toBe('http://localhost:3000/v1');
+  });
+
   it('records a selected provider that names no base_url instead of skipping it', () => {
     const home = tempHome();
     writeCodexConfig(home, 'model_provider = "freellmapi"\n');

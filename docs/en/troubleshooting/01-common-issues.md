@@ -50,6 +50,39 @@
 
 **Fix:** Open tray → `Open Logs Folder` → `freeapi.log` (`desktop/src/logger.ts` tee, `installFileLogger` before server boot). Or use `docker logs`.
 
+## Windows: localhost connections stall with BBR / BBR2
+
+**Symptom:** FreeLLMAPI runs, but coding tools and other clients on the same computer hang or time out on `127.0.0.1` / `localhost`. Answers stop after the first word. In desktop versions before 0.16.90 the dashboard window can also stay black.
+
+**Cause:** Windows 11 (build 26100 and similar) loses messages inside the computer when two settings come together: the BBR2 congestion provider, which some "network optimiser" tools and guides turn on, and the large loopback MTU, which is on by default. The first small message on a connection arrives and the next one does not. All programs that use localhost are affected, not only FreeLLMAPI.
+
+**Check:** Open the tray menu, then `Open Logs Folder`, and look for `[loopback]` in `freeapi.log`. The desktop app tests this at each start. Or look at the settings in PowerShell:
+
+```powershell
+Get-NetTCPSetting | Format-Table SettingName, CongestionProvider -AutoSize
+netsh int ipv4 show global
+netsh int ipv6 show global
+```
+
+`BBR2` in the first list together with `Loopback Large Mtu : enabled` is the bad combination.
+
+**Fix:** Open PowerShell as administrator and turn off the large loopback MTU. It works at once, without a restart, and you can keep BBR2:
+
+```powershell
+netsh int ipv4 set global loopbacklargemtu=disabled
+netsh int ipv6 set global loopbacklargemtu=disabled
+```
+
+To go back, use `enabled` in the same two commands. The setting is for the whole computer and only affects traffic inside it. FreeLLMAPI never changes it for you.
+
+You can also turn BBR2 off instead. Change all the templates that show it, because the `Internet` template alone is not enough:
+
+```powershell
+foreach ($t in 'Internet','InternetCustom','Datacenter','DatacenterCustom','Compat') { netsh int tcp set supplemental template=$t congestionprovider=cubic }
+```
+
+**References:** [Microsoft Q&A: Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11), [Windows BBR2 loopback reproduction](https://github.com/sentinelb51/win-bbr).
+
 ## Windows: "Smart App Control blocked an app that may be unsafe"
 
 **Symptom:** On Windows 11 with Smart App Control on, the `FreeLLMAPI-Setup-*.exe` installer (or the app it installs) is blocked with "could not verify the publisher" and there is no "Run anyway" button (#1933).

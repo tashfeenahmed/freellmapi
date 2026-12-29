@@ -242,7 +242,7 @@ describe('Keys API', () => {
     expect(status).toBe(400);
   });
 
-  it.each(['varosity', 'freeinference', 'novai', 'nabh', 'freeai', 'inferbase', 'simplellm', 'aclide', 'speka', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'])('accepts a %s key without seeding gated model rows', async platform => {
+  it.each(['varosity', 'freeinference', 'novai', 'nabh', 'freeai', 'inferbase', 'simplellm', 'aclide', 'speka', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall'])('accepts a %s key without seeding gated model rows', async platform => {
     const { status, body } = await request(app, 'POST', '/api/keys', {
       platform, key: 'not-a-real-test-key-12345', label: 'Gateway test',
     });
@@ -405,6 +405,50 @@ describe('Keys API', () => {
     expect(decrypt(updated.encrypted_key, updated.iv, updated.auth_tag)).toBe('new-account:new-token');
   });
 
+  // #2384: the dashboard's edit dialog sends only the JamAI PAT. The stored
+  // project id must survive, or the saved key can no longer authenticate.
+  it('PATCH /api/keys/:id keeps the JamAI project id when only a new PAT is sent', async () => {
+    const { body: created } = await request(app, 'POST', '/api/keys', {
+      platform: 'jamai', key: 'proj_alpha123:jamai_pat_oldsecret456',
+    });
+    const read = () => {
+      const row = getDb().prepare('SELECT * FROM api_keys WHERE id = ?').get(created.id) as any;
+      return decrypt(row.encrypted_key, row.iv, row.auth_tag);
+    };
+
+    const patOnly = await request(app, 'PATCH', `/api/keys/${created.id}`, { key: 'jamai_pat_newsecret789' });
+    expect(patOnly.status).toBe(200);
+    expect(read()).toBe('proj_alpha123:jamai_pat_newsecret789');
+    expect(patOnly.body.maskedKey).not.toContain('newsecret789');
+
+    // A complete credential is stored as sent, project id included.
+    const full = await request(app, 'PATCH', `/api/keys/${created.id}`, { key: 'proj_beta456:jamai_pat_other000' });
+    expect(full.status).toBe(200);
+    expect(read()).toBe('proj_beta456:jamai_pat_other000');
+  });
+
+  it('PATCH /api/keys/:id refuses an incomplete JamAI key instead of storing it broken', async () => {
+    const { body: created } = await request(app, 'POST', '/api/keys', {
+      platform: 'jamai', key: 'proj_alpha123:jamai_pat_oldsecret456', label: 'Original',
+    });
+    for (const key of ['proj_only999', 'proj_alpha123:', ':jamai_pat_x', 'not-a-pat']) {
+      const { status, body } = await request(app, 'PATCH', `/api/keys/${created.id}`, { key, label: 'Changed' });
+      expect(status).toBe(400);
+      expect(body.error.message).toContain('JamAI');
+    }
+    const row = getDb().prepare('SELECT * FROM api_keys WHERE id = ?').get(created.id) as any;
+    expect(decrypt(row.encrypted_key, row.iv, row.auth_tag)).toBe('proj_alpha123:jamai_pat_oldsecret456');
+    expect(row.label).toBe('Original');
+
+    // A stored value with no project id (saved by the old bug) has nothing to
+    // keep, so a bare PAT is refused with the format, not stored broken again.
+    const { body: broken } = await request(app, 'POST', '/api/keys', { platform: 'jamai', key: 'jamai_pat_lonely111' });
+    const retry = await request(app, 'PATCH', `/api/keys/${broken.id}`, { key: 'jamai_pat_lonely222' });
+    expect(retry.status).toBe(400);
+    const fixed = await request(app, 'PATCH', `/api/keys/${broken.id}`, { key: 'proj_gamma789:jamai_pat_lonely222' });
+    expect(fixed.status).toBe(200);
+  });
+
   it('PATCH /api/keys/:id leaves health state alone when the submitted key is unchanged', async () => {
     const { body: created } = await request(app, 'POST', '/api/keys', {
       platform: 'groq',
@@ -557,6 +601,29 @@ describe('Keys API', () => {
 
       const { body: keys } = await request(app, 'GET', '/api/keys');
       expect(keys.map((key: any) => key.platform).sort()).toEqual(['groq', 'mistral']);
+    });
+
+    it('imports more than 100 selected rows (#2628)', async () => {
+      const keys = Array.from({ length: 101 }, (_, i) => ({
+        keyName: `GROQ_KEY_${i}`,
+        keyValue: `gsk_bulk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ imported: 101, skipped: [], errors: [], total: 101 });
+    });
+
+    it('rejects more than 10000 selected rows', async () => {
+      const keys = Array.from({ length: 10001 }, (_, i) => ({
+        keyValue: `gsk_${i}`,
+        platform: 'groq',
+      }));
+      const { status, body } = await request(app, 'POST', '/api/keys/import-selected', { keys });
+
+      expect(status).toBe(400);
+      expect(body.error.message).toContain('<=10000');
     });
 
     it('auto-imports recognized keys from one file and skips unknown providers', async () => {

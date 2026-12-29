@@ -250,8 +250,9 @@ describe('GET /v1/models ready-only default (#2051)', () => {
     const db = getDb();
     const retiredId = seedModel('groq', 'retired-model');
     retireCatalogModelUpstream(db, retiredId, 'groq', 'retired-model', '410 model_decommissioned');
-    // It still has a healthy key, so execution_status alone calls it ready.
-    expect(await ids('/v1/models?execution_status=ready')).toContain('retired-model');
+    // #2376: the router will not dispatch to it, so no listing offers it.
+    expect(await ids()).not.toContain('retired-model');
+    expect(await ids('/v1/models?execution_status=ready')).not.toContain('retired-model');
 
     await setReadyOnly(true);
     expect(await ids()).not.toContain('retired-model');
@@ -271,7 +272,7 @@ describe('GET /v1/models ready-only default (#2051)', () => {
 
     await setReadyOnly(true);
     const after = await ids('/v1/models', anthropic());
-    expect(after).toEqual(['auto', ...CLAUDE_ALIASES, 'ready-model']);
+    expect(after).toEqual(['auto', 'fusion', ...CLAUDE_ALIASES, 'ready-model']);
     expect(await ids('/v1/models?execution_status=all', anthropic())).toEqual(before);
   });
 

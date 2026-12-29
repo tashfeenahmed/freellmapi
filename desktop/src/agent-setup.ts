@@ -2,9 +2,10 @@ import os from 'node:os';
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { getTool } from '../../cli/src/tools.js';
 import { applyGeneratedFiles } from '../../cli/src/config-files.js';
+import { codexHomeDir, isCodexConnected, undoCodexSetup } from '../../cli/src/undo-codex.js';
 import type { CatalogModel } from '../../cli/src/types.js';
 import { nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from '../../cli/src/opencode-credential.js';
-import { isTerminalAgent, type AgentSetupBridge, type SetupResult } from '../../shared/agent-setup.js';
+import { isTerminalAgent, type AgentSetupBridge, type SetupError, type SetupResult } from '../../shared/agent-setup.js';
 import { gatewayBaseUrl } from './base-urls.js';
 import { findAgentExecutable, launchAgent } from './agent-terminal.js';
 
@@ -14,6 +15,11 @@ interface SetupHost {
   dashboard(): BrowserWindow | null;
   home?: string;
   launch?: typeof launchAgent;
+}
+
+function writeError(err: unknown): SetupError {
+  const code = (err as NodeJS.ErrnoException).code;
+  return code === 'EACCES' || code === 'EPERM' || code === 'EROFS' ? 'permission' : 'config';
 }
 
 export function registerAgentSetup(host: SetupHost): void {
@@ -38,6 +44,14 @@ export function registerAgentSetup(host: SetupHost): void {
         return { ok: true, files: [] };
       } catch { return { ok: false, error: 'terminal' }; }
     }
+    if (action === 'undo') {
+      if (tool.id !== 'codex') return { ok: false, error: 'config' };
+      try {
+        const undone = undoCodexSetup(codexHomeDir(homeDir), false);
+        configured.delete(tool.id);
+        return { ok: true, connected: false, files: undone.map(({ path, changed, backupPath }) => ({ path, changed, backupPath })) };
+      } catch (err) { return { ok: false, error: writeError(err) }; }
+    }
     if (tool.configType === 'guide') return { ok: true, files: [] };
     const ctx = { url, homeDir, profile: 'default', apiKey: '', models: [] as CatalogModel[] };
     if (action === 'connect') {
@@ -56,18 +70,23 @@ export function registerAgentSetup(host: SetupHost): void {
     }
     try {
       const { files } = tool.generate(ctx);
-      if (action === 'details') return { ok: true, files: files.map(({ path }) => ({ path })) };
+      if (action === 'details') {
+        return {
+          ok: true,
+          files: files.map(({ path }) => ({ path })),
+          ...(tool.id === 'codex' ? { connected: isCodexConnected(codexHomeDir(homeDir)) } : {}),
+        };
+      }
       const written = applyGeneratedFiles(files, false);
       // OpenCode 2.4+ keeps its own stored copy of the key, which beats the files.
       if (tool.id === 'opencode') syncOpencodeCredential(opencodeDbPath(homeDir), ctx.apiKey, await nodeSqliteOpener());
       configured.add(tool.id);
       return { ok: true, files: written.map(({ path, changed, backupPath }) => ({ path, changed, backupPath })) };
     } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      return { ok: false, error: code === 'EACCES' || code === 'EPERM' || code === 'EROFS' ? 'permission' : 'config' };
+      return { ok: false, error: writeError(err) };
     }
   }
-  for (const action of ['details', 'connect', 'launch'] as const) {
+  for (const action of ['details', 'connect', 'launch', 'undo'] as const) {
     ipcMain.handle('freeapi:agent-' + action, (event, id: unknown) => handle(action, event, id));
   }
 }

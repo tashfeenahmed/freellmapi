@@ -4,7 +4,7 @@
     "playground": "የመጫወቻ ሜዳ",
     "keys": "ቁልፎች",
     "analytics": "የአፈጻጸም",
-    "premium": "ከፍተኛ",
+    "premium": "Premium",
     "upgrade": "አሻሽል",
     "settings": "ማሰናጃዎች",
     "signOut": "ዝውጡ",
@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ሰርቨሩን ማግኘት አልተቻለም። በዚህ ገጽ ላይ ያለው ሥራዎ ይቆያል።",
+    "reauthProxyTitle": "ፕሮክሲውን ለመቀየር የይለፍ ቃልዎን ያስገቡ"
   },
   "common": {
+    "add": "አክል",
     "save": "አስቀምጥ",
     "saving": "በማስቀመጥ ላይ...",
     "cancel": "ተወው",
@@ -101,6 +104,7 @@
     "success": "ስኬት",
     "failures": "ውድቀቶች",
     "dismiss": "አሰናብት",
+    "undo": "Undo",
     "status": "ሁኔታ"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "አሁን አዘምን",
     "updatingContainer": "አዲሱን ምስል እያወረደ እንደገና በመጀመር ላይ። FreeLLMAPI ሲመለስ ይህ ገጽ እንደገና ይጫናል።",
     "updateNowFailed": "አዘማኙ ጥያቄውን አልተቀበለም። የwatchtower ኮንቴይነር እየሰራ መሆኑን ያረጋግጡ።",
-    "updateNowTimeout": "FreeLLMAPI ከ5 ደቂቃ በኋላም እንደገና አልጀመረም። የwatchtower ኮንቴይነርን ምዝግብ ማስታወሻዎች ይመልከቱ።",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "አሁን መስራት የሚችሉ ሞዴሎችን ብቻ ዘርዝር",
-    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።"
+    "readyOnlyModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ አሁን ጥያቄ መቀበል የሚችሉ ሞዴሎችን ብቻ ያያሉ። ሞዴሉ እንደቻለ ወዲያው ተመልሶ ይታያል። መተግበሪያ አሁንም ሙሉውን ዝርዝር መጠየቅ ይችላል።",
+    "providerModels": "የእያንዳንዱን አቅራቢ ሞዴሎች ለየብቻ ዘርዝር",
+    "providerModelsHelp": "የሞዴል ዝርዝሩን የሚጭኑ መተግበሪያዎች፣ ለምሳሌ Open WebUI፣ እንደ groq:llama-3.3-70b ያሉ ስሞችንም ያያሉ። ያንን አቅራቢ ብቻ ለመጠቀም እንዲህ ያለ ስም ይምረጡ። መደበኛ ስሞቹ በዝርዝሩ ውስጥ ይቆያሉ።",
+    "keepPartialAnswers": "ከፊል መልሶችን አቆይ",
+    "keepPartialAnswersHelp": "አቅራቢ በሚተላለፍ የውይይት መልስ መካከል ካልተሳካ፣ መልሱ በስህተት ፋንታ እስካሁን በደረሰው ጽሑፍ ያበቃል። ለ/v1/chat/completions ብቻ።",
+    "updateNowSlow": "ከወትሮው በላይ እየቆየ ነው። ሲጨርስ ገጹ እንደገና ይጫናል።"
   },
   "models": {
     "title": "ሞዴሎች",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "የአውታረ መረብ መንገድ",
     "egressInherit": "ነባሪውን ተጠቀም",
     "egressDirect": "ቀጥታ ግንኙነት",
@@ -325,7 +338,8 @@
     "egressTestFail": "አቅራቢውን መድረስ አልተቻለም: {reason}",
     "egressBadgeProxy": "ፕሮክሲ",
     "egressAccordion": "የፕሮክሲ ቅንብሮች",
-    "egressInheritShort": "ነባሪ ({route})"
+    "egressInheritShort": "ነባሪ ({route})",
+    "aliasMergeLoadFailed": "የተቀመጡትን ተለዋጭ ስሞች መጫን አልተቻለም። ለማስተካከል እንደገና ይጫኑ።"
   },
   "strategies": {
     "explore": "ያልተለኩ ሞዴሎችን ያስሱ",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "ተራ በተራ",
     "keySelectionHint": "ከአንድ አቅራቢ በርካታ ቁልፎች መካከል እንዴት እንደሚመረጥ። ራስ-ሰር አሁን ያለውን ተራ ይጠብቃል፤ ትንሹ የቀረው ቁልፎቹን በተስተዋለው ኮታ ደርድሮ ብዙ የቀረውን ቁልፍ አስቀድሞ ይሞክራል። ተራ በተራ ቁልፎቹን በየተራ ይጠቀማል፤ ለእያንዳንዱ አንድ ጥያቄ።",
     "cooldownCeiling": "ረጅሙ አውቶማቲክ ማቀዝቀዣ",
-    "cooldownCeilingHint": "የራውተሩ የራሱ ግምቶች የሚወድቅን የቁልፍ እና ሞዴል ጥንድ ለምን ያህል ጊዜ ማግለል እንደሚችሉ ይገድባል። መሰላሉ በተለምዶ 2 ደቂቃ፣ 10 ደቂቃ፣ 1 ሰዓት፣ 24 ሰዓት ይወጣል፣ የክሬዲት ወይም የደረጃ ስህተቶች ደግሞ ለአንድ ቀን ያገልላሉ። አቅራቢው የገለጻቸው የድጋሚ ሙከራ ጊዜያት በፍጹም አይቀነሱም።",
+    "cooldownCeilingHint": "በፍጥነት ገደብ ማቆያዎች ላይ ብቻ ይሠራል። የራውተሩ የራሱ ግምቶች የሚወድቅን የቁልፍ እና ሞዴል ጥንድ ለምን ያህል ጊዜ ማግለል እንደሚችሉ ይገድባል። መሰላሉ በተለምዶ 2 ደቂቃ፣ 10 ደቂቃ፣ 1 ሰዓት፣ 24 ሰዓት ይወጣል፣ የክሬዲት ወይም የደረጃ ስህተቶች ደግሞ ለአንድ ቀን ያገልላሉ። አቅራቢው የገለጻቸው የድጋሚ ሙከራ ጊዜያት በፍጹም አይቀነሱም።",
     "cooldownCeilingDefault": "ነባሪ (እስከ 24 ሰዓት)",
     "cooldownCeiling10m": "10 ደቂቃ",
     "cooldownCeiling1h": "1 ሰዓት",
     "cooldownCeiling6h": "6 ሰዓት",
+    "maxConcurrencyPerKey": "በአንድ ቁልፍ በአንድ ጊዜ ከፍተኛ ጥያቄዎች",
+    "maxConcurrencyPerKeyHint": "አንድ ቁልፍ በአንድ ጊዜ ሊያስኬዳቸው የሚችላቸው ጥያቄዎች ብዛት። ቁልፉ ሥራ ላይ ከሆነ ሌላ ነፃ ሞዴል ይመልሳል። ነፃ ሞዴል ከሌለ ጥያቄው እስከ 30 ሰከንድ ይጠብቃል።",
+    "maxConcurrencyPerKeyDefault": "ነባሪ",
+    "maxConcurrencyPerKeyUnlimited": "ወሰን የለሽ",
+    "maxConcurrencyPerKeyAdd": "አንድ አቅራቢ ገድብ",
     "moreOptions": "ተጨማሪ አማራጮች",
     "peakActive": "(የጫና ሰዓት)",
     "peakActiveHint": "የጫና ሰዓት ማስተካከያ አሁን እየሠራ ነው፣ ስለዚህ እነዚህ የቅድመ-ቅንብሩ ራሱ ክብደቶች አይደሉም፦ ከፍጥነት ክብደት 60% ወደ አስተማማኝነት ተዛውሯል።",
@@ -463,6 +482,8 @@
     "anthropicSave": "ካርታ ማስቀመጫ",
     "anthropicSaved": "ተቀምጧል",
     "anthropicNote": "Anthropic ደንበኞች አብሮገነብ Claude ሞዴል ስሞቻቸውን ይይዛሉ; ከላይ ያለው ካርታ እያንዳንዳቸው ወደ ገንዳዎ እንዴት እንደሚገቡ ይወስናል።",
+    "anthropicRefuse": "ሞዴል የሌላቸውን የClaude ስሞች ውድቅ አድርግ",
+    "anthropicRefuseHint": "ከላይ ያለ ቤተሰብ በራስ-ሰር ላይ ሲሆን ከሌላ ሞዴል መልስ ይልቅ ስህተት ይመልሳል።",
     "familyDefault": "ነባር",
     "familyOpus": "Opus",
     "familySonnet": "ሶኔት",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "የAPI ቁልፍ ያስፈልጋል",
     "claudeAliases": "የClaude Code ፍለጋ ተለዋጭ ስሞች",
     "claudeAliasesHint": "የጌትዌዩ ሞዴል መራጭ ካታሎጉን መዘርዘር እንዲችል የclaude/<model> ተለዋጭ ስሞችን ይክፈቱ።",
+    "allowedWebsitesTitle": "የተፈቀዱ ድረ-ገጾች",
+    "allowedWebsitesDesc": "እነዚህ ድረ-ገጾች ይህን አገልጋይ ከአሳሽ መጥራት ይችላሉ። አሁንም የእርስዎ API ቁልፍ ያስፈልጋቸዋል።",
+    "requestLimitTitle": "የጥያቄ ገደብ",
+    "requestLimitDesc": "ከአንድ የአይፒ አድራሻ በደቂቃ የሚላኩ ጥያቄዎች። 0 ማለት ገደብ የለም።",
     "mcpServer": "MCP አገልጋይ",
     "mcpServerHint": "ለወኪል ደንበኞች የ/mcp መዳረሻን ይክፈቱ። አዲስ ተከላዎች ጠፍቶ ይጀምራሉ።",
     "urlTokensTitle": "ሊሻሩ የሚችሉ የURL ቶከኖች",
@@ -766,6 +791,8 @@
     "testThrottled": "ይህን ሞዴል እንደገና ከመሞከርዎ በፊት እባክዎ {seconds} ሰከንድ ይጠብቁ።",
     "noModelsForProvider": "ለዚህ አቅራቢ የተዋቀረ ሞዴል የለም።",
     "testModels": "ሞዴሎችን ይሞክሩ",
+    "dailyRequestCapLabel": "ዕለታዊ የጥያቄ ገደብ",
+    "dailyTokenCapLabel": "ዕለታዊ የቶከን ገደብ",
     "monthlyRequestCapLabel": "ወርሃዊ የጥያቄ ገደብ",
     "monthlyTokenCapLabel": "ወርሃዊ የቶከን ገደብ",
     "capUnlimitedPlaceholder": "ወሰን የለሽ",
@@ -790,7 +817,9 @@
     "modelRoutes": "የራሳቸው መንገድ ያላቸው ሞዴሎች",
     "modelRoutesHint": "እነዚህ ሞዴሎች ከላይ ያሉትን ቅንብሮች አይጠቀሙም። በሞዴሉ ገጽ ላይ ይቀይሩት።",
     "modelRoutesReset": "ዳግም አስጀምር",
-    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር"
+    "modelRoutesResetAll": "ሁሉንም ዳግም አስጀምር",
+    "proxyInherited": "ከ{source} ጥቅም ላይ ነው። ለማቆየት መስኩን ባዶ ይተዉት።",
+    "proxyFromEnvLocked": "{source} በሰርቨሩ ላይ ተዘጋጅቷል፤ ከዚህ መስክ ቅድሚያ ያገኛል።"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "አሁን ብዙ ሰዎች Wrapped እየሠሩ ነው። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
         "errorSend": "የWrapped አገልግሎትን ማግኘት አልተቻለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።"
       }
-    }
+    },
+    "loadFailedTitle": "ትንታኔዎቹን መጫን አልተቻለም",
+    "loadFailedDescription": "ሰርቨሩ አልመለሰም። ውሂብዎ ደህንነቱ የተጠበቀ ነው።"
   },
   "logs": {
     "title": "መዝገቦች",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "ከፍተኛ",
     "thinkingBudget": "የማሰቢያ በጀት",
     "errorTitle": "ጥያቄ አልተሳካም",
+    "saveFailed": "ይህን ውይይት ማስቀመጥ አልተቻለም።",
     "attach": "ፋይሎችን ያያይዙ",
     "addMenu": "Add files and tools",
     "attachTooMany": "በአንድ መልእክት እስከ {count} ፋይሎች ማያያዝ ይችላሉ።",
@@ -1127,10 +1159,13 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "አሁን አይገኙም",
+    "unavailableHint": "ጠፍተዋል፣ ቁልፍ የላቸውም፣ ወይም የተዋሃደ ሞዴል አካል ናቸው። Fusion ይዘላቸዋል።",
+    "removeMember": "አስወግድ"
   },
   "premium": {
-    "title": "ከፍተኛ",
+    "title": "Premium",
     "description": "የቀጥታ ሞዴል ካታሎግ፣ በእያንዳንዱ መሳሪያ ላይ።",
     "loading": "በመጫን ላይ...",
     "checkForUpdates": "ዝማኔዎችን ያረጋግጡ",
@@ -1143,8 +1178,8 @@
     "snapshotDescription": "ነፃ ደረጃ ካታሎግ ከወርሃዊ ቅጽበታዊ ገጽ እይታ ያድሳል፣ በቀን ሁለት ጊዜ በራስ-ሰር ይፈተሻል። ፕሪሚየም ይህንን ወደ የቀጥታ ምግብ ይቀይረዋል፣ በየ2-3 ቀኑ ይሻሻላል።",
     "lastSyncProblem": "የመጨረሻው የማመሳሰል ችግር {error}",
     "license": "ፈቃድ",
-    "planAnnual": "ፕሪሚየም ዓመታዊ",
-    "planLifetime": "ፕሪሚየም የህይወት ዘመን",
+    "planAnnual": "Premium ዓመታዊ",
+    "planLifetime": "Premium የዕድሜ ልክ",
     "expired": "ጊዜው ያለፈበት",
     "inactive": "እንቅስቃሴ-አልባ",
     "lifetimeNote": "የዕድሜ ልክ ፈቃድ መቼም አያልቅም።",
@@ -1161,11 +1196,13 @@
     "activating": "በማንቃት ላይ...",
     "keyHint": "ቁልፍዎ በግዢ ኢሜልዎ እና በድህረ-ተመዝግቦ መውጫ ገጽ ላይ ነው። አጣው?",
     "recoverKey": "በድር ጣቢያው ላይ መልሰው ያግኙት",
-    "upsellTitle": "በዓመት በ 19 ዶላር በቀጥታ ይሂዱ",
+    "upsellTitle": "FreeLLMAPI Premium: በዓመት $19",
     "upsellDescription": "ከ 30 ቀናት በኋላ ሳይሆን አዲስ ነፃ ሞዴሎች ባሉበት ቅጽበት። አንድ ቁልፍ, እያንዳንዱ መሣሪያ. በማንኛውም ጊዜ ሰርዝ; ራውተር ለዘላለም ነፃ ሆኖ ይቆያል።",
-    "goPremium": "ፕሪሚየም ሂድ",
+    "aheadLabel": "በቀጥታ ዝርዝሩ ውስጥ ያሉ፣ በነፃው ካታሎግ ውስጥ ገና የሌሉ አዲስ ሞዴሎች",
+    "ownKeys": "ጥያቄዎች አሁንም የራስዎን የአቅራቢ ቁልፎች እና የአቅራቢዎችን ነፃ ገደቦች ይጠቀማሉ።",
+    "goPremium": "Premium ያግኙ",
     "bundled": "የተጠቀለለ",
-    "planGeneric": "ከፍተኛ"
+    "planGeneric": "Premium"
   },
   "languages": {
     "en": "English",
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "የሆነ ችግር ተፈጥሯል",
@@ -1304,7 +1342,9 @@
       "intro": "የኮድ አጻጻፍ መሣሪያዎችን በተፈጠረ እና ምትኬን በሚጠብቅ ውቅር ወደ አንድ የነፃ ሞዴል ጌትዌይ ያገናኙ።",
       "all": "ወኪሎች",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "የChatGPT ዴስክቶፕ መተግበሪያም እነዚሁን ቅንብሮች ይጠቀማል፣ ስለዚህ እሱም ወደ FreeLLMAPI ይቀየራል። ይህን እዚህ በማንኛውም ጊዜ መቀልበስ ይችላሉ።",
+      "undone": "የቀድሞ ቅንብሮችዎ ተመልሰዋል። {name} እና የChatGPT ዴስክቶፕ መተግበሪያ ክፍት ከሆኑ እንደገና ያስጀምሩ።"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "የበይነመረብ ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
     "storeTitle": "ዝማኔዎች ከ Microsoft Store ይመጣሉ",
     "storeDetail": "የማዋቀሪያውን .exe አይጠቀሙ። የተለየ ውሂብ ያለው ሁለተኛ መተግበሪያ ይጭናል።",
-    "openStore": "Store ክፈት"
+    "openStore": "Store ክፈት",
+    "checksOffTitle": "የዝማኔ ፍተሻ ጠፍቷል",
+    "checksOffDetail": "ሰርቨሩ FREELLMAPI_UPDATE_CHECK=off አድርጓል።",
+    "checksOffSwitch": "በሰርቨሩ ቅንብር ጠፍቷል።"
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "የሚሰሩ ቁልፎች፦ {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "እስከ {time} ቆሟል",
     "keyPaused": "በነጻ ገደብ ቆሟል",
     "groupPaused": "{count} ቆመዋል"
+  },
+  "agentLink": {
+    "title": "ወኪል ያገናኙ",
+    "body": "በዚህ ኮምፒውተር ላይ ያለው {client} የFreeLLMAPI ራውተርዎን መጠቀም ይፈልጋል።",
+    "code": "ወኪልዎ ተመሳሳይ ኮድ እንደሚያሳይ ያረጋግጡ፦",
+    "access": "ማጽደቅ የተዋሃደ የAPI ቁልፍዎን ይሰጠዋል እና የMCP አገልጋዩን ያበራል። የአቅራቢ ቁልፎችዎን ማየት አይችልም።",
+    "approve": "አጽድቅ",
+    "deny": "ከልክል",
+    "approved": "ተገናኝቷል። ለመቀጠል ወደ ወኪልዎ ይመለሱ።",
+    "denied": "ጥያቄው ተከልክሏል። ምንም አልተጋራም።",
+    "expired": "ይህ ጥያቄ ጊዜው አልፎበታል ወይም አስቀድሞ ጥቅም ላይ ውሏል። ወኪልዎን እንደገና እንዲያገናኝ ይጠይቁ።"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "ክፍለ ጊዜዎች",

@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "सर्व्हरपर्यंत पोहोचता येत नाही. या पानावरील तुमचे काम राहते.",
+    "reauthProxyTitle": "प्रॉक्सी बदलण्यासाठी तुमचा पासवर्ड टाका"
   },
   "common": {
+    "add": "जोडा",
     "save": "जतन करा",
     "saving": "सेव्ह करत आहे...",
     "cancel": "रद्द करा",
@@ -101,6 +104,7 @@
     "success": "यश",
     "failures": "अपयश",
     "dismiss": "डिसमिस करा",
+    "undo": "Undo",
     "status": "स्थिती"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "आता अपडेट करा",
     "updatingContainer": "नवीन इमेज ओढली जात आहे आणि रीस्टार्ट होत आहे. FreeLLMAPI परत आल्यावर हे पेज रीलोड होईल.",
     "updateNowFailed": "अपडेटरने विनंती स्वीकारली नाही. watchtower कंटेनर चालू आहे का ते तपासा.",
-    "updateNowTimeout": "५ मिनिटांनंतरही FreeLLMAPI रीस्टार्ट झाले नाही. watchtower कंटेनरचे लॉग तपासा.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "फक्त आता चालू शकणारी मॉडेल्स दाखवा",
-    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते."
+    "readyOnlyModelsHelp": "मॉडेल यादी लोड करणारी ॲप्स, जसे Open WebUI, फक्त आत्ता विनंती स्वीकारू शकणारी मॉडेल्स पाहतील. मॉडेल तयार होताच पुन्हा दिसेल. ॲप अजूनही पूर्ण यादी मागू शकते.",
+    "providerModels": "प्रत्येक प्रदात्याची मॉडेल्स वेगळी दाखवा",
+    "providerModelsHelp": "मॉडेल यादी लोड करणाऱ्या अ‍ॅप्सना, जसे Open WebUI, groq:llama-3.3-70b सारखी नावेही दिसतात. फक्त तोच प्रदाता वापरण्यासाठी असे नाव निवडा. नेहमीची नावे यादीत राहतात.",
+    "keepPartialAnswers": "अर्धवट उत्तरे ठेवा",
+    "keepPartialAnswersHelp": "स्ट्रीम होत असलेल्या चॅट उत्तरादरम्यान प्रदाता अयशस्वी झाल्यास, उत्तर त्रुटीऐवजी आतापर्यंतच्या मजकुरावर संपते. फक्त /v1/chat/completions साठी.",
+    "updateNowSlow": "नेहमीपेक्षा जास्त वेळ लागत आहे. पूर्ण झाल्यावर पान पुन्हा लोड होईल."
   },
   "models": {
     "title": "मॉडेल्स",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "नेटवर्क मार्ग",
     "egressInherit": "डीफॉल्ट वापरा",
     "egressDirect": "थेट कनेक्शन",
@@ -325,7 +338,8 @@
     "egressTestFail": "प्रदात्यापर्यंत पोहोचता आले नाही: {reason}",
     "egressBadgeProxy": "प्रॉक्सी",
     "egressAccordion": "प्रॉक्सी सेटिंग्ज",
-    "egressInheritShort": "डीफॉल्ट ({route})"
+    "egressInheritShort": "डीफॉल्ट ({route})",
+    "aliasMergeLoadFailed": "जतन केलेली उपनावे लोड करता आली नाहीत. संपादित करण्यासाठी पुन्हा लोड करा."
   },
   "strategies": {
     "explore": "न मोजलेले मॉडेल्स एक्सप्लोर करा",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "आळीपाळीने",
     "keySelectionHint": "एकाच पुरवठादाराच्या अनेक कींपैकी कशी निवड करावी. स्वयंचलित सध्याचे रोटेशन कायम ठेवते; सर्वात कमी शिल्लक निरीक्षण केलेल्या कोट्यानुसार की क्रमवारीत लावते आणि सर्वाधिक शिल्लक असलेली की आधी वापरून पाहते. आळीपाळीने की एकामागून एक वापरते, प्रत्येकीला एक विनंती.",
     "cooldownCeiling": "सर्वाधिक स्वयंचलित कूलडाउन",
-    "cooldownCeilingHint": "राउटरचे स्वतःचे अंदाज अपयशी की आणि मॉडेल जोडीला किती वेळ बाजूला ठेवू शकतात हे मर्यादित करते. शिडी सहसा २ मिनिटे, १० मिनिटे, १ तास, २४ तास अशी वाढते, आणि क्रेडिट किंवा स्तर त्रुटी एक दिवस बाजूला ठेवतात. प्रदात्याने सांगितलेला पुनर्प्रयत्न वेळ कधीही कमी केला जात नाही.",
+    "cooldownCeilingHint": "फक्त रेट-लिमिट विरामांना लागू होते. राउटरचे स्वतःचे अंदाज अपयशी की आणि मॉडेल जोडीला किती वेळ बाजूला ठेवू शकतात हे मर्यादित करते. शिडी सहसा २ मिनिटे, १० मिनिटे, १ तास, २४ तास अशी वाढते, आणि क्रेडिट किंवा स्तर त्रुटी एक दिवस बाजूला ठेवतात. प्रदात्याने सांगितलेला पुनर्प्रयत्न वेळ कधीही कमी केला जात नाही.",
     "cooldownCeilingDefault": "डीफॉल्ट (२४ तासांपर्यंत)",
     "cooldownCeiling10m": "१० मिनिटे",
     "cooldownCeiling1h": "१ तास",
     "cooldownCeiling6h": "६ तास",
+    "maxConcurrencyPerKey": "प्रति की एकाच वेळी कमाल विनंत्या",
+    "maxConcurrencyPerKeyHint": "एक की एकाच वेळी किती विनंत्या चालवू शकते. की व्यस्त असल्यास दुसरे मोकळे मॉडेल उत्तर देते. एकही मोकळे नसल्यास विनंती 30 सेकंदांपर्यंत थांबते.",
+    "maxConcurrencyPerKeyDefault": "डीफॉल्ट",
+    "maxConcurrencyPerKeyUnlimited": "अमर्याद",
+    "maxConcurrencyPerKeyAdd": "एका प्रदात्यावर मर्यादा घाला",
     "moreOptions": "अधिक पर्याय",
     "peakActive": "(गर्दीचा वेळ)",
     "peakActiveHint": "गर्दीच्या वेळेचे समायोजन सध्या सुरू आहे, त्यामुळे ही प्रीसेटची स्वतःची वजने नाहीत: वेगाच्या वजनाचे ६०% विश्वासार्हतेकडे हलवले आहे.",
@@ -463,6 +482,8 @@
     "anthropicSave": "मॅपिंग जतन करा",
     "anthropicSaved": "जतन केले",
     "anthropicNote": "Anthropic क्लायंट त्यांची अंगभूत Claude मॉडेल नावे ठेवतात; वरील मॅपिंग प्रत्येकाने तुमच्या पूलमध्ये कसे जायचे हे ठरवते.",
+    "anthropicRefuse": "मॉडेल नसलेली Claude नावे नाकारा",
+    "anthropicRefuseHint": "वरील एखादे कुटुंब ऑटोवर असेल, तेव्हा दुसऱ्या मॉडेलच्या उत्तराऐवजी त्रुटी परत करा.",
     "familyDefault": "डीफॉल्ट",
     "familyOpus": "ओपस",
     "familySonnet": "सॉनेट",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "API की आवश्यक",
     "claudeAliases": "Claude Code शोध उपनावे",
     "claudeAliasesHint": "गेटवे मॉडेल निवडकर्ता कॅटलॉग सूचीबद्ध करू शकेल यासाठी claude/<model> उपनावे उघड करा.",
+    "allowedWebsitesTitle": "परवानगी असलेल्या वेबसाइट",
+    "allowedWebsitesDesc": "या वेबसाइट ब्राउझरवरून या सर्व्हरला कॉल करू शकतात. त्यांना तरीही तुमची API की लागते.",
+    "requestLimitTitle": "विनंती मर्यादा",
+    "requestLimitDesc": "एका IP पत्त्यावरून प्रति मिनिट विनंत्या. 0 म्हणजे मर्यादा नाही.",
     "mcpServer": "MCP सर्व्हर",
     "mcpServerHint": "एजंट क्लायंटसाठी /mcp एंडपॉइंट उघडते. नवीन इंस्टॉलेशनमध्ये ते बंद असते.",
     "urlTokensTitle": "रद्द करण्यायोग्य URL टोकन",
@@ -766,6 +791,8 @@
     "testThrottled": "कृपया या मॉडेलची पुन्हा चाचणी घेण्यापूर्वी {seconds} से प्रतीक्षा करा.",
     "noModelsForProvider": "या प्रदात्यासाठी कोणतेही मॉडेल कॉन्फिगर केलेले नाही.",
     "testModels": "मॉडेल तपासा",
+    "dailyRequestCapLabel": "दैनिक विनंती मर्यादा",
+    "dailyTokenCapLabel": "दैनिक टोकन मर्यादा",
     "monthlyRequestCapLabel": "मासिक विनंती मर्यादा",
     "monthlyTokenCapLabel": "मासिक टोकन मर्यादा",
     "capUnlimitedPlaceholder": "अमर्याद",
@@ -790,7 +817,9 @@
     "modelRoutes": "स्वतःचा मार्ग असलेली मॉडेल्स",
     "modelRoutesHint": "ही मॉडेल्स वरील सेटिंग्ज वापरत नाहीत. मॉडेलच्या पेजवर बदला.",
     "modelRoutesReset": "रीसेट",
-    "modelRoutesResetAll": "सर्व रीसेट करा"
+    "modelRoutesResetAll": "सर्व रीसेट करा",
+    "proxyInherited": "{source} मधून वापरात आहे. ते ठेवण्यासाठी फील्ड रिकामे ठेवा.",
+    "proxyFromEnvLocked": "{source} सर्व्हरवर सेट आहे आणि या फील्डपेक्षा प्राधान्य घेते."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "सध्या बरेच लोक त्यांचे Wrapped तयार करत आहेत. काही मिनिटांनी पुन्हा प्रयत्न करा.",
         "errorSend": "Wrapped सेवेशी संपर्क होऊ शकला नाही. तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा."
       }
-    }
+    },
+    "loadFailedTitle": "विश्लेषण लोड करता आले नाही",
+    "loadFailedDescription": "सर्व्हरने उत्तर दिले नाही. तुमचा डेटा सुरक्षित आहे."
   },
   "logs": {
     "title": "लॉग",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "जास्त",
     "thinkingBudget": "विचार बजेट",
     "errorTitle": "विनंती अयशस्वी",
+    "saveFailed": "हे संभाषण सेव्ह करता आले नाही.",
     "attach": "फाइल्स संलग्न करा",
     "addMenu": "Add files and tools",
     "attachTooMany": "तुम्ही प्रति संदेश जास्तीत जास्त {count} फाइल्स संलग्न करू शकता.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "सध्या उपलब्ध नाही",
+    "unavailableHint": "बंद, कीशिवाय, किंवा एकत्रित मॉडेलचा भाग. Fusion ती वगळते.",
+    "removeMember": "काढा"
   },
   "premium": {
     "title": "प्रीमियम",
@@ -1161,8 +1196,10 @@
     "activating": "सक्रिय करत आहे...",
     "keyHint": "तुमची की तुमच्या खरेदी ईमेलमध्ये आणि पोस्ट-चेकआउट पृष्ठावर आहे. ते हरवले?",
     "recoverKey": "वेबसाइटवर ते पुनर्प्राप्त करा",
-    "upsellTitle": "$19 प्रति वर्ष लाइव्ह व्हा",
+    "upsellTitle": "FreeLLMAPI Premium: $19 प्रति वर्ष",
     "upsellDescription": "30 दिवसांऐवजी नवीन विनामूल्य मॉडेल ज्या क्षणी अस्तित्वात आहेत. एक की, प्रत्येक उपकरण. कधीही रद्द करा; राउटर कायमचा मोकळा राहतो.",
+    "aheadLabel": "थेट फीडमधील नवीन मॉडेल जे अद्याप मोफत कॅटलॉगमध्ये नाहीत",
+    "ownKeys": "विनंत्या अजूनही तुमच्या स्वतःच्या प्रदाता की आणि प्रदात्यांच्या मोफत मर्यादा वापरतात.",
     "goPremium": "प्रीमियम वर जा",
     "bundled": "बंडल",
     "planGeneric": "प्रीमियम"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "काहीतरी चूक झाली",
@@ -1304,7 +1342,9 @@
       "intro": "जनरेट केलेल्या, बॅकअप-सुरक्षित कॉन्फिगरेशनसह कोडिंग साधने एका मोफत-मॉडेल गेटवेशी जोडा.",
       "all": "एजंट",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT डेस्कटॉप अ‍ॅप हीच सेटिंग्ज वापरते, त्यामुळे तेही FreeLLMAPI वर जाईल. तुम्ही हे येथे कधीही पूर्ववत करू शकता.",
+      "undone": "तुमच्या आधीच्या सेटिंग्ज परत आल्या आहेत. {name} आणि ChatGPT डेस्कटॉप अ‍ॅप उघडे असल्यास पुन्हा सुरू करा."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
     "storeTitle": "अपडेट Microsoft Store मधून येतात",
     "storeDetail": "सेटअप .exe वापरू नका. ते वेगळ्या डेटासह दुसरे ॲप इंस्टॉल करते.",
-    "openStore": "Store उघडा"
+    "openStore": "Store उघडा",
+    "checksOffTitle": "अपडेट तपासणी बंद आहे",
+    "checksOffDetail": "सर्व्हरवर FREELLMAPI_UPDATE_CHECK=off सेट आहे.",
+    "checksOffSwitch": "सर्व्हर सेटिंगने बंद केले आहे."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "चालू की: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "{time} पर्यंत थांबले",
     "keyPaused": "मोफत मर्यादेमुळे थांबले",
     "groupPaused": "{count} थांबल्या"
+  },
+  "agentLink": {
+    "title": "एजंट कनेक्ट करा",
+    "body": "या संगणकावरील {client} तुमचा FreeLLMAPI राउटर वापरू इच्छितो.",
+    "code": "तुमचा एजंट हाच कोड दाखवत असल्याची खात्री करा:",
+    "access": "मंजुरी दिल्यावर त्याला तुमची एकत्रित API की मिळते आणि MCP सर्व्हर सुरू होतो. तो तुमच्या प्रदात्यांच्या की पाहू शकत नाही.",
+    "approve": "मंजूर करा",
+    "deny": "नाकारा",
+    "approved": "कनेक्ट झाले. पुढे जाण्यासाठी तुमच्या एजंटकडे परत जा.",
+    "denied": "विनंती नाकारली. काहीही शेअर केले नाही.",
+    "expired": "ही विनंती कालबाह्य झाली आहे किंवा आधीच वापरली गेली आहे. तुमच्या एजंटला पुन्हा कनेक्ट करायला सांगा."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "सत्रे",

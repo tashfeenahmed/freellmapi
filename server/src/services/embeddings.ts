@@ -17,7 +17,7 @@ import { RetryHintTracker, retryAfterSeconds } from '../lib/retry-hint.js';
 import { getClientContext } from '../lib/client-context.js';
 import { reserveProviderCredential } from './provider-credential.js';
 import {
-  setCooldown, canMakeRequest, canUseTokens, getProviderMinuteRequestCap,
+  setCooldown, canMakeRequest, canUseTokens, canUseProvider, canUseProviderTokens, getProviderMinuteRequestCap,
   recordRequest, recordTokens, acquireLease, releaseLease,
 } from './ratelimit.js';
 import { meterCloudflare, roughTokens } from './cloudflare-neurons.js';
@@ -35,6 +35,8 @@ import { FREEINFERENCE_BASE_URL } from '../providers/freeinference.js';
 import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
+import { GONKA_BROKER_BASE_URL, withGonkaRetryAfter } from '../providers/gonkabroker.js';
+import { PineconeError, pineconeEmbed } from '../providers/pinecone.js';
 import { apifyEmbed } from './apify-embeddings.js';
 import { ApifyRunError } from './apify-run.js';
 
@@ -210,6 +212,7 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
 export const EMBEDDING_PLATFORMS = new Set([
+  'apiverve',
   'apify',
   'roboflow',
   'tanod',
@@ -222,6 +225,7 @@ export const EMBEDDING_PLATFORMS = new Set([
   'huggingface',
   'meganova',
   'voidai',
+  'munito',
   'cohere',
   'sealion',
   'speka',
@@ -230,7 +234,19 @@ export const EMBEDDING_PLATFORMS = new Set([
   'llmtr',
   'silvr',
   'freeai',
+  'pinecone',
+  'gonkabroker',
+  'mistral',
+  'ovh',
 ]);
+
+/** Vector widths measured on the live endpoints. They win over the catalog's
+ *  `dimensions`, so a wrong number there cannot reject every good answer; a
+ *  model not listed here is checked against its catalog row. */
+const NATIVE_EMBEDDING_WIDTHS = {
+  ovh: new Map([['bge-m3', 1024], ['bge-multilingual-gemma2', 3584], ['Qwen3-Embedding-8B', 4096]]),
+  mistral: new Map([['mistral-embed', 1024], ['codestral-embed', 1536]]),
+};
 
 interface ProviderCallResult {
   vectors: number[][];
@@ -257,18 +273,19 @@ async function openAiStyleEmbed(
   // the caller asked for an explicit override, so providers that don't accept it
   // see a request body identical to today.
   if (dimensions !== undefined) body.dimensions = dimensions;
-  const r = await proxyFetch(url, {
+  let r = await proxyFetch(url, {
     method: 'POST',
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr', 'meganova', 'voidai'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
+  if (platform === 'gonkabroker') r = await withGonkaRetryAfter(r);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr', 'meganova', 'voidai'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -280,8 +297,11 @@ async function openAiStyleEmbed(
     usage?: { prompt_tokens?: number; total_tokens?: number };
   };
   const data = [...(Array.isArray(j?.data) ? j.data : [])].sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai'].includes(platform) && (
-    j?.model !== modelId || data.length !== inputs.length ||
+  // The model name in an OVH or Mistral reply is not compared: codestral-embed
+  // is an alias, and an alias may be answered with its dated name.
+  const nameMayDiffer = platform === 'ovh' || platform === 'mistral';
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker', 'ovh', 'mistral'].includes(platform) && (
+    (!nameMayDiffer && j?.model !== modelId) || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
       d.embedding.some(value => typeof value !== 'number' || !Number.isFinite(value)) ||
@@ -289,7 +309,7 @@ async function openAiStyleEmbed(
   )) {
     // A successful HTTP response is not enough: wrong model/dimension or
     // malformed vectors would corrupt the caller's embedding family.
-    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : 'Inferbase';
+    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : platform === 'ovh' ? 'OVH' : platform === 'mistral' ? 'Mistral' : 'Inferbase';
     throw new EmbeddingsError(`${provider} returned mismatched or malformed embeddings`, 502);
   }
   return {
@@ -538,6 +558,34 @@ export function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistr
 async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number, inputType?: EmbeddingInputType | null): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
+    case 'apiverve': {
+      if (row.model_id !== 'all-MiniLM-L6-v2' || row.dimensions !== 384 || (dimensions !== undefined && dimensions !== 384))
+        throw new EmbeddingsError('APIVerve requires MiniLM with 384 dimensions', 400);
+      if (!key || key === 'no-key') throw new EmbeddingsError('APIVerve API key required', 401);
+      // Do not turn a single request into multiple debits of the shared free allowance.
+      if (inputs.length < 1 || inputs.length > 4)
+        throw new EmbeddingsError('APIVerve Free accepts one to four texts per request', 400);
+      const res = await proxyFetch('https://api.apiverve.com/v1/textembeddings', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
+        body: JSON.stringify({ texts: inputs }),
+      }, 'apiverve', 'embedding', FETCH_TIMEOUT_MS);
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw new EmbeddingsError('APIVerve embeddings failed (HTTP ' + res.status + ')', res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
+      }
+      const result = await res.json().catch(() => null) as {
+        status?: string; error?: unknown;
+        data?: { model?: string; dimensions?: number; count?: number; embeddings?: Array<{ index: number; embedding: number[] }> };
+      } | null;
+      const data = result?.data;
+      if (result?.status !== 'ok' || result.error || data?.model !== row.model_id || data.dimensions !== 384 ||
+          data.count !== inputs.length || !Array.isArray(data.embeddings) || data.embeddings.length !== inputs.length ||
+          data.embeddings.some((item, i) => item?.index !== i || !Array.isArray(item.embedding) ||
+            item.embedding.length !== 384 || !item.embedding.every(Number.isFinite) || !item.embedding.some(v => v !== 0)))
+        throw new EmbeddingsError('Invalid APIVerve embedding response', 502);
+      return { vectors: data.embeddings.map(item => item.embedding), inputTokens: null };
+    }
     case 'apify':
       if (row.dimensions !== 768) throw new EmbeddingsError('Invalid Apify catalog dimensions', 400);
       try { return await apifyEmbed(row.model_id, key, inputs, dimensions ?? row.dimensions, (inputType ?? row.input_type) === 'query'); }
@@ -566,15 +614,27 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
         throw new EmbeddingsError('Roboflow returned different or malformed CLIP embeddings', 502);
       return { vectors: body.embeddings, inputTokens: null };
     }
+    case 'pinecone':
+      // Asymmetric models: with no hint from the client, treat the text as a
+      // passage, the side a caller indexing documents needs.
+      try { return await pineconeEmbed(key, row.model_id, inputs, inputType ?? asEmbeddingInputType(row.input_type) ?? 'passage', dimensions); }
+      catch (err) {
+        if (err instanceof PineconeError) throw new EmbeddingsError(err.message, err.status, undefined, err.retryAfterMs);
+        throw err;
+      }
     case 'tanod':
       try { return await tanodEmbed(row.model_id, inputs, dimensions ?? row.dimensions); }
       catch(e) { throw new EmbeddingsError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
     case 'meganova':
+    case 'munito':
     case 'voidai': {
       const width = embeddingWidths[row.platform].get(row.model_id);
       if (!width || (dimensions !== undefined && dimensions !== width)) throw new EmbeddingsError('Unsupported embedding model or dimensions', 400);
       return openAiStyleEmbed(endpoints[row.platform] + '/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
     }
+    case 'gonkabroker':
+      if (dimensions !== undefined && dimensions !== row.dimensions) throw new EmbeddingsError('Gonka Broker does not support an embedding dimension override', 400);
+      return openAiStyleEmbed(`${GONKA_BROKER_BASE_URL}/embeddings`, row.platform, key, row.model_id, inputs, {}, undefined, row.dimensions);
     case 'freeinference':
       return freeInferenceEmbed(row, key, inputs, dimensions);
     case 'custom': {
@@ -692,6 +752,20 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       const vectors = Array.isArray(j[0]) ? (j as number[][]) : [j as number[]];
       return { vectors, inputTokens: null };
     }
+    case 'ovh': {
+      const width = NATIVE_EMBEDDING_WIDTHS.ovh.get(row.model_id) ?? row.dimensions;
+      if (dimensions !== undefined && dimensions !== width) throw new EmbeddingsError('OVH does not support an embedding dimension override', 400);
+      return openAiStyleEmbed('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings', row.platform, key, row.model_id, inputs, {}, undefined, width);
+    }
+    case 'mistral': {
+      // Mistral names the override `output_dimension`, and only codestral-embed
+      // takes it: mistral-embed has one size.
+      const width = NATIVE_EMBEDDING_WIDTHS.mistral.get(row.model_id) ?? row.dimensions;
+      const override = dimensions !== undefined && dimensions !== width;
+      if (override && row.model_id !== 'codestral-embed') throw new EmbeddingsError(`Mistral ${row.model_id} does not support an embedding dimension override`, 400);
+      return openAiStyleEmbed('https://api.mistral.ai/v1/embeddings', row.platform, key, row.model_id, inputs,
+        override ? { output_dimension: dimensions } : {}, undefined, dimensions ?? width);
+    }
     case 'cohere': {
       const r = await proxyFetch('https://api.cohere.com/v2/embed', {
         method: 'POST',
@@ -797,6 +871,10 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
     // existed.
     const limits = { rpm: row.rpm_limit, rpd: row.rpd_limit, tpm: row.tpm_limit, tpd: row.tpd_limit };
     const ledgerModelId = embeddingRateLimitModelId(row.model_id);
+    // Without a key, OVH serves one embedding call per model and calendar year,
+    // then answers 429 with a Retry-After of days (headers of 2026-12-28): bench
+    // it instead of asking again on every request.
+    const benchOn429 = row.platform === 'custom' || row.platform === 'ovh';
     let retryKey = false;
     do {
       retryKey = false;
@@ -807,7 +885,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         // the chat router does. Without this the cap cannot see embedding
         // traffic at all and the family keeps dispatching until the provider
         // answers 429.
-        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true });
+        reserveProviderCredential(row, estimatedTokens, keyId => tried.has(keyId), { providerMinuteCap: true, honorCooldown: benchOn429 });
       if (!credential) {
         if (budgetBlocked) {
           budgetExhausted = true;
@@ -830,6 +908,16 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         break;
       }
       tried.add(credential.id);
+
+      // The daily limit of the key (#2307), shared with chat: embeddings count
+      // toward it, so they must stop at it too.
+      if (!canUseProvider(row.platform, credential.id)
+          || !canUseProviderTokens(row.platform, credential.id, ledgerModelId, estimatedTokens)) {
+        credential.release();
+        noteLimitBlock('daily limit of the key reached', row.platform);
+        retryKey = true;
+        continue;
+      }
 
       // Per-model windows, the same two gates the chat router runs before it
       // dispatches (services/router.ts: canMakeRequest then canUseTokens). A
@@ -888,7 +976,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         sawUpstreamFailure = true;
         const e = err instanceof EmbeddingsError ? err : new EmbeddingsError(String(err?.message ?? err), 502);
         logEmbeddingRequest(row, credential.id, 'error', 0, Date.now() - started, e.message.slice(0, 300));
-        if (row.platform === 'custom' && e.status === 429) {
+        if (benchOn429 && e.status === 429) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;

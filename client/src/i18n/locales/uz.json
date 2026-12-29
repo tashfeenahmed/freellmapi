@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Hisobingiz ushbu boshqaruv paneliga kirish huquqiga ega emas.",
     "oidcErrorUnverifiedEmail": "Kirishdan oldin identifikatsiya provayderingiz email manzilingizni tasdiqlashi kerak.",
     "oidcErrorNoAccount": "Mos keladigan hisob topilmadi va avtomatik hisob yaratish o'chirilgan.",
-    "oidcErrorFailed": "Yagona kirish (SSO) amalga oshmadi. Qaytadan urinib ko'ring."
+    "oidcErrorFailed": "Yagona kirish (SSO) amalga oshmadi. Qaytadan urinib ko'ring.",
+    "serverUnreachableNotice": "Serverga ulanib bo‘lmadi. Bu sahifadagi ishingiz saqlanadi.",
+    "reauthProxyTitle": "Proksini o‘zgartirish uchun parolingizni kiriting"
   },
   "common": {
+    "add": "Qo'shish",
     "save": "Saqlash",
     "saving": "Saqlanmoqda…",
     "cancel": "Bekor qilish",
@@ -101,6 +104,7 @@
     "success": "Muvaffaqiyat",
     "failures": "Muvaffaqiyatsizliklar",
     "dismiss": "Rad etish",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Hozir yangilash",
     "updatingContainer": "Yangi obraz yuklab olinmoqda va qayta ishga tushirilmoqda. FreeLLMAPI qaytganda bu sahifa qayta yuklanadi.",
     "updateNowFailed": "Yangilovchi so‘rovni qabul qilmadi. watchtower konteyneri ishlayotganini tekshiring.",
-    "updateNowTimeout": "FreeLLMAPI 5 daqiqadan keyin ham qayta ishga tushmadi. watchtower konteyneri jurnallarini tekshiring.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Faqat hozir ishlay oladigan modellarni ko'rsatish",
-    "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin."
+    "readyOnlyModelsHelp": "Modellar ro'yxatini yuklaydigan ilovalar, masalan Open WebUI, faqat hozir so'rov qabul qila oladigan modellarni ko'radi. Model imkon bo'lishi bilan yana ko'rinadi. Ilova baribir to'liq ro'yxatni so'rashi mumkin.",
+    "providerModels": "Har bir provayder modellarini alohida ko‘rsatish",
+    "providerModelsHelp": "Model ro‘yxatini yuklaydigan ilovalar, masalan Open WebUI, groq:llama-3.3-70b kabi nomlarni ham ko‘radi. Faqat o‘sha provayderdan foydalanish uchun shunday nomni tanlang. Oddiy nomlar ro‘yxatda qoladi.",
+    "keepPartialAnswers": "Qisman javoblarni saqlash",
+    "keepPartialAnswersHelp": "Provayder oqimli chat javobi paytida ishdan chiqsa, javob xato o‘rniga shu paytgacha kelgan matn bilan tugaydi. Faqat /v1/chat/completions uchun.",
+    "updateNowSlow": "Odatdagidan uzoqroq davom etmoqda. Tugagach sahifa qayta yuklanadi."
   },
   "models": {
     "title": "Modellar",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Tarmoq marshruti",
     "egressInherit": "Meros olish",
     "egressDirect": "To'g'ridan-to'g'ri ulanish",
@@ -325,7 +338,8 @@
     "egressTestFail": "Provayderga ulanib bo'lmadi: {reason}",
     "egressBadgeProxy": "Proksi",
     "egressAccordion": "Proksi sozlamalari",
-    "egressInheritShort": "Meros ({route})"
+    "egressInheritShort": "Meros ({route})",
+    "aliasMergeLoadFailed": "Saqlangan taxalluslarni yuklab bo‘lmadi. Tahrirlash uchun qayta yuklang."
   },
   "strategies": {
     "explore": "O'lchanmagan modellarni o'rganish",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Navbat bilan",
     "keySelectionHint": "Bitta provayderning bir nechta kaliti orasidan qanday tanlanadi. Avtomatik joriy navbatni saqlaydi; Eng kam qolgan kalitlarni kuzatilgan kvota bo‘yicha tartiblaydi va eng ko‘p qolgan kalitni birinchi sinaydi. Navbat bilan kalitlarni ketma-ket, har biriga bitta so‘rovdan ishlatadi.",
     "cooldownCeiling": "Eng uzun avtomatik sovish",
-    "cooldownCeilingHint": "Marshrutizatorning o‘z taxminlari ishlamayotgan kalit va model juftligini qancha vaqt chetlatishi mumkinligini cheklaydi. Zina odatda 2 daq, 10 daq, 1 soat, 24 soat ko‘tariladi, kredit yoki daraja xatolari esa bir kun chetlatadi. Provayder ko‘rsatgan qayta urinish vaqtlari hech qachon qisqartirilmaydi.",
+    "cooldownCeilingHint": "Faqat so‘rov tezligi cheklovi tanaffuslariga tegishli. Marshrutizatorning o‘z taxminlari ishlamayotgan kalit va model juftligini qancha vaqt chetlatishi mumkinligini cheklaydi. Zina odatda 2 daq, 10 daq, 1 soat, 24 soat ko‘tariladi, kredit yoki daraja xatolari esa bir kun chetlatadi. Provayder ko‘rsatgan qayta urinish vaqtlari hech qachon qisqartirilmaydi.",
     "cooldownCeilingDefault": "Standart (24 soatgacha)",
     "cooldownCeiling10m": "10 daqiqa",
     "cooldownCeiling1h": "1 soat",
     "cooldownCeiling6h": "6 soat",
+    "maxConcurrencyPerKey": "Har bir kalit uchun bir vaqtdagi eng ko‘p so‘rov",
+    "maxConcurrencyPerKeyHint": "Bitta kalit bir vaqtda nechta so‘rovni bajarishi mumkin. Kalit band bo‘lsa, boshqa bo‘sh model javob beradi. Bo‘sh model bo‘lmasa, so‘rov 30 soniyagacha kutadi.",
+    "maxConcurrencyPerKeyDefault": "Standart",
+    "maxConcurrencyPerKeyUnlimited": "Cheksiz",
+    "maxConcurrencyPerKeyAdd": "Bitta provayderni cheklash",
     "moreOptions": "Qo'shimcha sozlamalar",
     "peakActive": "(eng band soatlar)",
     "peakActiveHint": "Eng band soatlar moslashuvi hozir yoqilgan, shuning uchun bular andozaning oʻz vaznlari emas: tezlik vaznining 60% ishonchlilikka koʻchirilgan.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Xaritani saqlash",
     "anthropicSaved": "Saqlangan",
     "anthropicNote": "Anthropic mijozlari o'zlarining o'rnatilgan Claude model nomlarini saqlaydilar; Yuqoridagi xaritalash ularning har biri sizning hovuzingizga qanday kirishini hal qiladi.",
+    "anthropicRefuse": "Modeli yo'q Claude nomlarini rad etish",
+    "anthropicRefuseHint": "Yuqoridagi oila Avto holatida bo'lsa, boshqa model javobi o'rniga xato qaytaradi.",
     "familyDefault": "Standart",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "API kaliti talab qilinadi",
     "claudeAliases": "Claude Code aniqlash taxalluslari",
     "claudeAliasesHint": "Shlyuz model tanlagichi katalogni ro'yxatlashi uchun claude/<model> taxalluslarini oching.",
+    "allowedWebsitesTitle": "Ruxsat berilgan saytlar",
+    "allowedWebsitesDesc": "Bu saytlar serverga brauzerdan murojaat qila oladi. Ularga baribir API kalitingiz kerak.",
+    "requestLimitTitle": "Soʻrovlar chegarasi",
+    "requestLimitDesc": "Bitta IP manzildan daqiqasiga soʻrovlar. 0 chegara yoʻqligini bildiradi.",
     "mcpServer": "MCP serveri",
     "mcpServerHint": "Agent mijozlari uchun /mcp yakuniy nuqtasini ochadi. Yangi o‘rnatishlarda u o‘chiq bo‘ladi.",
     "urlTokensTitle": "Bekor qilinadigan URL tokenlari",
@@ -766,6 +791,8 @@
     "testThrottled": "Ushbu modelni qayta sinashdan oldin {seconds} soniya kuting.",
     "noModelsForProvider": "Ushbu taʼminotchi uchun modellar sozlanmagan.",
     "testModels": "Modellarni sinab ko‘rish",
+    "dailyRequestCapLabel": "Kunlik so‘rov chegarasi",
+    "dailyTokenCapLabel": "Kunlik token chegarasi",
     "monthlyRequestCapLabel": "Oylik so‘rov chegarasi",
     "monthlyTokenCapLabel": "Oylik token chegarasi",
     "capUnlimitedPlaceholder": "Cheksiz",
@@ -790,7 +817,9 @@
     "modelRoutes": "O'z marshrutiga ega modellar",
     "modelRoutesHint": "Bu modellar yuqoridagi sozlamalarni e'tiborsiz qoldiradi. Model sahifasida o'zgartiring.",
     "modelRoutesReset": "Tiklash",
-    "modelRoutesResetAll": "Hammasini tiklash"
+    "modelRoutesResetAll": "Hammasini tiklash",
+    "proxyInherited": "{source} orqali ishlatilmoqda. Saqlab qolish uchun maydonni bo‘sh qoldiring.",
+    "proxyFromEnvLocked": "{source} serverda o‘rnatilgan va bu maydondan ustun turadi."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Hozir ko‘pchilik Wrapped yaratmoqda. Bir necha daqiqadan so‘ng qayta urinib ko‘ring.",
         "errorSend": "Wrapped xizmatiga ulanib bo‘lmadi. Ulanishni tekshiring va qayta urinib ko‘ring."
       }
-    }
+    },
+    "loadFailedTitle": "Tahlillarni yuklab bo‘lmadi",
+    "loadFailedDescription": "Server javob bermadi. Ma’lumotlaringiz xavfsiz."
   },
   "logs": {
     "title": "Jurnal",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Yuqori",
     "thinkingBudget": "Fikrlash byudjeti",
     "errorTitle": "So‘rov bajarilmadi",
+    "saveFailed": "Bu suhbatni saqlab bo‘lmadi.",
     "attach": "Fayllarni biriktirish",
     "addMenu": "Add files and tools",
     "attachTooMany": "Har bir xabarga koʻpi bilan {count} ta fayl biriktirishingiz mumkin.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hozir mavjud emas",
+    "unavailableHint": "O‘chirilgan, kalitsiz yoki birlashtirilgan model qismi. Fusion ularni o‘tkazib yuboradi.",
+    "removeMember": "Olib tashlash"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Faollashtirilmoqda…",
     "keyHint": "Sizning kalitingiz xaridingiz elektron pochtasida va to'lovdan keyingi sahifada. Yo'qotdingizmi?",
     "recoverKey": "Uni veb-saytda tiklang",
-    "upsellTitle": "Yiliga 19 dollarga jonli efirga chiqing",
+    "upsellTitle": "FreeLLMAPI Premium: yiliga $19",
     "upsellDescription": "Yangi bepul modellar 30 kundan keyin emas, balki mavjud bo'lgan paytda paydo bo'ladi. Bitta kalit, har bir qurilma. Istalgan vaqtda bekor qilish; router abadiy bepul qoladi.",
+    "aheadLabel": "Jonli tasmadagi, bepul katalogda hali yo'q yangi modellar",
+    "ownKeys": "So'rovlar avvalgidek o'zingizning provayder kalitlaringiz va provayderlarning bepul limitlaridan foydalanadi.",
     "goPremium": "Premiumga o'ting",
     "bundled": "to'plangan",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Nimadir xato ketdi",
@@ -1304,7 +1342,9 @@
       "intro": "Kodlash vositalarini yaratilgan, zaxira nusxa uchun xavfsiz konfiguratsiya bilan yagona bepul model shlyuziga ulang.",
       "all": "Agentlar",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT kompyuter ilovasi ham shu sozlamalardan foydalanadi, shuning uchun u ham FreeLLMAPI'ga o'tadi. Buni shu yerda istalgan vaqtda bekor qilishingiz mumkin.",
+      "undone": "Avvalgi sozlamalaringiz tiklandi. {name} va ChatGPT kompyuter ilovasi ochiq bo'lsa, qayta ishga tushiring."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Internet aloqangizni tekshirib, qayta urinib ko‘ring.",
     "storeTitle": "Yangilanishlar Microsoft Store orqali keladi",
     "storeDetail": "O‘rnatish .exe faylidan foydalanmang. U alohida ma’lumotli ikkinchi ilovani o‘rnatadi.",
-    "openStore": "Store’ni ochish"
+    "openStore": "Store’ni ochish",
+    "checksOffTitle": "Yangilanishlarni tekshirish o‘chirilgan",
+    "checksOffDetail": "Serverda FREELLMAPI_UPDATE_CHECK=off o‘rnatilgan.",
+    "checksOffSwitch": "Server sozlamasi o‘chirgan."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Ishlaydigan kalitlar: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "{time} gacha pauzada",
     "keyPaused": "Bepul limit sababli pauzada",
     "groupPaused": "{count} ta pauzada"
+  },
+  "agentLink": {
+    "title": "Agentni ulash",
+    "body": "Ushbu kompyuterdagi {client} FreeLLMAPI routeringizdan foydalanmoqchi.",
+    "code": "Agentingiz aynan shu kodni ko'rsatayotganini tekshiring:",
+    "access": "Tasdiqlansa, u yagona API kalitingizni oladi va MCP serveri yoqiladi. U provayder kalitlaringizni ko'ra olmaydi.",
+    "approve": "Tasdiqlash",
+    "deny": "Rad etish",
+    "approved": "Ulandi. Davom etish uchun agentingizga qayting.",
+    "denied": "So'rov rad etildi. Hech narsa ulashilmadi.",
+    "expired": "Bu so'rovning muddati tugagan yoki u allaqachon ishlatilgan. Agentingizdan qayta ulanishni so'rang."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "Sessiyalar",

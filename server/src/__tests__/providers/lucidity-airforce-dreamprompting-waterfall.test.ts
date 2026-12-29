@@ -9,16 +9,15 @@ const completion = (model: string) => ({ id: 'test', object: 'chat.completion', 
 const stream = (model: string) => new Response(`data: ${JSON.stringify({ id: 'test', object: 'chat.completion.chunk', created: 1, model,
   choices: [{ index: 0, delta: { content: '17' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
 
-const PLATFORMS = ['lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'] as const;
+const PLATFORMS = ['lucidity', 'airforce', 'dreamprompting', 'waterfall'] as const;
 const BASE: Record<(typeof PLATFORMS)[number], string> = {
   lucidity: 'https://composite.lucidity.sh/v1',
   airforce: 'https://api.airforce/v1',
   dreamprompting: 'https://dreamprompting.com/api/v1',
   waterfall: 'https://api.getwaterfall.org/v1',
-  logfare: 'https://logfare.ai/v1',
 };
 
-describe('Lucidity Composite, Api.Airforce, DreamPrompting, Waterfall and Logfare adapters', () => {
+describe('Lucidity Composite, Api.Airforce, DreamPrompting and Waterfall adapters', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each(PLATFORMS)('%s validates on the authenticated /models endpoint', async platform => {
@@ -49,8 +48,6 @@ describe('Lucidity Composite, Api.Airforce, DreamPrompting, Waterfall and Logfar
     ['dreamprompting', 'openrouter/some/model:free', 'some/model'],
     ['dreamprompting', 'auto', 'whatever/served-it'],
     ['waterfall', 'llama-3.3-70b-free', 'llama-3.3-70b-free'],
-    ['logfare', 'logfare/auto', 'logfare/auto'],
-    ['logfare', 'gemma-4-26b', 'gemma-4-26b'],
   ] as const)('%s sends exact requested IDs and accepts a matching upstream identity (%s)', async (platform, requested, returned) => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(completion(returned)));
     const provider = getProvider(platform)!;
@@ -72,7 +69,6 @@ describe('Lucidity Composite, Api.Airforce, DreamPrompting, Waterfall and Logfar
     ['airforce', 'gpt-oss-120b', ['gpt-oss-20b', 'openai/gpt-oss-120b', '']],
     ['dreamprompting', 'groq/openai/gpt-oss-20b', ['openai/gpt-oss-120b', 'gpt-oss-20b', '']],
     ['waterfall', 'llama-3.3-70b-free', ['llama-3.3-70b', '']],
-    ['logfare', 'gemma-4-26b', ['logfare/auto', '']],
   ] as const)('%s rejects substitutions and missing identity before emitting content', async (platform, requested, substitutions) => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     const provider = getProvider(platform)!;
@@ -102,16 +98,4 @@ describe('Lucidity Composite, Api.Airforce, DreamPrompting, Waterfall and Logfar
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('Logfare surfaces a premium-model 403 as a provider error and passes reasoning_content and neurons through', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { message: 'This is a premium model' } }, 403));
-    const provider = getProvider('logfare')!;
-    await expect(provider.chatCompletion('test-key', [], 'premium-model')).rejects.toMatchObject({ status: 403, message: expect.stringContaining('premium model') });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    fetch.mockResolvedValue(json({ ...completion('gemma-4-26b'),
-      choices: [{ index: 0, message: { role: 'assistant', content: '17', reasoning_content: '8+9=17' }, finish_reason: 'stop' }],
-      usage: { prompt_tokens: 8, completion_tokens: 1, total_tokens: 9, neurons: 3 } }));
-    const result = await provider.chatCompletion('test-key', [], 'gemma-4-26b');
-    expect(result.choices[0].message).toMatchObject({ content: '17', reasoning_content: '8+9=17' });
-    expect(result.usage).toMatchObject({ total_tokens: 9, neurons: 3 });
-  });
 });

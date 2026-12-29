@@ -613,6 +613,15 @@ export const openapiSpec = {
             description: 'When `true`, return only models that are currently usable.',
             schema: { type: 'boolean' },
           },
+          {
+            name: 'provider_qualified',
+            in: 'query',
+            required: false,
+            description:
+              'When `true`, also list one row per provider, such as `groq:llama-3.3-70b`. ' +
+              'Overrides the dashboard setting for this request.',
+            schema: { type: 'boolean' },
+          },
         ],
         responses: {
           '200': {
@@ -783,6 +792,15 @@ export const openapiSpec = {
         summary: 'List models in Ollama format',
         'x-optional-surface': true,
         responses: { '200': { description: 'Ollama model list.' }, '404': { description: 'Emulation disabled.' } },
+      },
+    },
+    '/api/ps': {
+      get: {
+        tags: ['Ollama'],
+        operationId: 'listRunningOllamaModels',
+        summary: 'List running models in Ollama format (always empty)',
+        'x-optional-surface': true,
+        responses: { '200': { description: 'Empty running-model list.' }, '404': { description: 'Emulation disabled.' } },
       },
     },
     '/api/chat': {
@@ -1158,6 +1176,13 @@ export const openapiSpec = {
               { type: 'string', minLength: 1, maxLength: 16 * 1024 * 1024 },
               { type: 'array', items: { type: 'string', minLength: 1, maxLength: 16 * 1024 * 1024 }, minItems: 1, maxItems: 4 },
             ],
+          },
+          mask: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 16 * 1024 * 1024,
+            description:
+              'Inpainting mask (requires `image`): same accepted forms. Only providers that accept a mask get a masked request (AI Horde `source_mask` + inpainting).',
           },
           response_format: {
             type: 'string',

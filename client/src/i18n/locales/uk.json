@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Вашому обліковому запису заборонено вхід до цієї панелі.",
     "oidcErrorUnverifiedEmail": "Постачальник ідентичності має підтвердити ваш email перед входом.",
     "oidcErrorNoAccount": "Відповідного облікового запису немає, а автоматичне створення вимкнено.",
-    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз."
+    "oidcErrorFailed": "Помилка єдиного входу. Спробуйте ще раз.",
+    "serverUnreachableNotice": "Сервер недоступний. Усе на цій сторінці збережеться.",
+    "reauthProxyTitle": "Введіть пароль, щоб змінити проксі"
   },
   "common": {
+    "add": "Додати",
     "save": "зберегти",
     "saving": "Збереження…",
     "cancel": "Скасувати",
@@ -101,6 +104,7 @@
     "success": "Успіх",
     "failures": "Невдачі",
     "dismiss": "Відхилити",
+    "undo": "Скасувати",
     "status": "Статус"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Оновити зараз",
     "updatingContainer": "Завантажується новий образ і виконується перезапуск. Сторінка перезавантажиться, коли FreeLLMAPI повернеться.",
     "updateNowFailed": "Служба оновлення не прийняла запит. Перевірте, що контейнер watchtower запущено.",
-    "updateNowTimeout": "FreeLLMAPI не перезапустився за 5 хвилин. Перегляньте журнали контейнера watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Показувати лише моделі, доступні зараз",
-    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список."
+    "readyOnlyModelsHelp": "Застосунки, що завантажують список моделей, як-от Open WebUI, бачать лише моделі, які можуть прийняти запит просто зараз. Модель знову з'явиться, щойно зможе. Застосунок і далі може запросити повний список.",
+    "providerModels": "Показувати моделі кожного провайдера окремо",
+    "providerModelsHelp": "Застосунки, які завантажують список моделей, наприклад Open WebUI, бачать і назви на зразок groq:llama-3.3-70b. Виберіть таку назву, щоб використовувати лише цього провайдера. Звичайні назви залишаються в списку.",
+    "keepPartialAnswers": "Зберігати неповні відповіді",
+    "keepPartialAnswersHelp": "Якщо провайдер збоїть під час потокової відповіді чату, відповідь завершується вже отриманим текстом, а не помилкою. Лише для /v1/chat/completions.",
+    "updateNowSlow": "Це триває довше, ніж зазвичай. Сторінка перезавантажиться після завершення."
   },
   "models": {
     "title": "Моделі",
@@ -307,9 +315,14 @@
     "bulkToggle": "Увімкнути або вимкнути всі показані моделі",
     "enableAll": "Увімкнути всі",
     "disableAll": "Вимкнути всі",
-    "enableAllHint": "Увімкніть усі показані моделі, потім збережіть",
-    "disableAllHint": "Вимкніть усі показані моделі, потім збережіть",
+    "enableAllHint": "Увімкніть усі показані моделі",
+    "disableAllHint": "Вимкніть усі показані моделі",
     "enabledOfShown": "У ланцюжку {enabled} із {shown} показаних моделей",
+    "bulkConfirmEnable": "Увімкнути показані моделі ({count})?",
+    "bulkConfirmDisable": "Вимкнути показані моделі ({count})?",
+    "bulkConfirmScope": "Зміняться лише моделі зі списку. Решта моделей залишиться як є.",
+    "bulkEnabledDone": "Увімкнено моделей: {count}.",
+    "bulkDisabledDone": "Вимкнено моделей: {count}.",
     "egressHeading": "Мережевий маршрут",
     "egressInherit": "Успадкувати",
     "egressDirect": "Пряме з'єднання",
@@ -325,7 +338,8 @@
     "egressTestFail": "Не вдалося зв'язатися з провайдером: {reason}",
     "egressBadgeProxy": "Проксі",
     "egressAccordion": "Налаштування проксі",
-    "egressInheritShort": "Успадкувати ({route})"
+    "egressInheritShort": "Успадкувати ({route})",
+    "aliasMergeLoadFailed": "Не вдалося завантажити збережені псевдоніми. Перезавантажте сторінку, щоб змінити їх."
   },
   "strategies": {
     "explore": "Досліджувати невиміряні моделі",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "По черзі",
     "keySelectionHint": "Як обирати між кількома ключами того самого провайдера. «Авто» зберігає поточну ротацію; «За залишком квоти» впорядковує ключі за спостереженою квотою і першим пробує той, у якого залишилося найбільше. «По черзі» використовує ключі почергово, по одному запиту на ключ.",
     "cooldownCeiling": "Найдовше автоматичне охолодження",
-    "cooldownCeilingHint": "Обмежує, наскільки довго власні припущення маршрутизатора можуть відсторонювати збійну пару ключ і модель. Драбина зазвичай зростає: 2 хв, 10 хв, 1 год, 24 год, а помилки балансу чи рівня відсторонюють на добу. Час повтору, вказаний провайдером, ніколи не скорочується.",
+    "cooldownCeilingHint": "Діє лише для пауз через ліміти запитів. Обмежує, наскільки довго власні припущення маршрутизатора можуть відсторонювати збійну пару ключ і модель. Драбина зазвичай зростає: 2 хв, 10 хв, 1 год, 24 год, а помилки балансу чи рівня відсторонюють на добу. Час повтору, вказаний провайдером, ніколи не скорочується.",
     "cooldownCeilingDefault": "Типово (до 24 год)",
     "cooldownCeiling10m": "10 хвилин",
     "cooldownCeiling1h": "1 година",
     "cooldownCeiling6h": "6 годин",
+    "maxConcurrencyPerKey": "Максимум одночасових запитів на ключ",
+    "maxConcurrencyPerKeyHint": "Скільки запитів один ключ може виконувати одночасно. Якщо ключ зайнятий, відповідає інша вільна модель. Якщо вільних немає, запит чекає до 30 секунд.",
+    "maxConcurrencyPerKeyDefault": "За замовчуванням",
+    "maxConcurrencyPerKeyUnlimited": "Без обмежень",
+    "maxConcurrencyPerKeyAdd": "Обмежити провайдера",
     "moreOptions": "Додаткові параметри",
     "peakActive": "(години пік)",
     "peakActiveHint": "Коригування для годин пік зараз активне, тож це не власні ваги пресету: 60 % ваги швидкості перенесено на надійність.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Зберегти відображення",
     "anthropicSaved": "Збережено",
     "anthropicNote": "Клієнти Anthropic зберігають свої вбудовані назви моделей Claude; наведене вище відображення вирішує, як кожен з них направляє у ваш пул.",
+    "anthropicRefuse": "Відхиляти імена Claude без моделі",
+    "anthropicRefuseHint": "Якщо для сімейства вище вибрано «Авто», повертати помилку замість відповіді іншої моделі.",
     "familyDefault": "За замовчуванням",
     "familyOpus": "Опус",
     "familySonnet": "Сонет",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Потрібен ключ API",
     "claudeAliases": "Псевдоніми виявлення Claude Code",
     "claudeAliasesHint": "Відкрийте псевдоніми claude/<model>, щоб вибирач моделей шлюзу міг показати каталог.",
+    "allowedWebsitesTitle": "Дозволені сайти",
+    "allowedWebsitesDesc": "Ці сайти можуть звертатися до сервера з браузера. Їм усе одно потрібен ваш ключ API.",
+    "requestLimitTitle": "Ліміт запитів",
+    "requestLimitDesc": "Запитів за хвилину з однієї IP-адреси. 0 означає без ліміту.",
     "mcpServer": "Сервер MCP",
     "mcpServerHint": "Відкриває кінцеву точку /mcp для агентних клієнтів. У нових встановленнях вимкнено.",
     "urlTokensTitle": "Відкличні URL-токени",
@@ -766,6 +791,8 @@
     "testThrottled": "Зачекайте {seconds}с перед повторним тестуванням цієї моделі.",
     "noModelsForProvider": "Для цього постачальника немає налаштованих моделей.",
     "testModels": "Перевірити моделі",
+    "dailyRequestCapLabel": "Денний ліміт запитів",
+    "dailyTokenCapLabel": "Денний ліміт токенів",
     "monthlyRequestCapLabel": "Місячний ліміт запитів",
     "monthlyTokenCapLabel": "Місячний ліміт токенів",
     "capUnlimitedPlaceholder": "Без обмежень",
@@ -790,7 +817,9 @@
     "modelRoutes": "Моделі з власним маршрутом",
     "modelRoutesHint": "Ці моделі ігнорують налаштування вище. Змініть маршрут на сторінці моделі.",
     "modelRoutesReset": "Скинути",
-    "modelRoutesResetAll": "Скинути все"
+    "modelRoutesResetAll": "Скинути все",
+    "proxyInherited": "Використовується з {source}. Залиште поле порожнім, щоб зберегти його.",
+    "proxyFromEnvLocked": "{source} задано на сервері, і він важливіший за це поле."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Зараз багато людей створюють свій Wrapped. Спробуйте за кілька хвилин.",
         "errorSend": "Не вдалося зв'язатися із сервісом Wrapped. Перевірте з'єднання та спробуйте ще раз."
       }
-    }
+    },
+    "loadFailedTitle": "Не вдалося завантажити аналітику",
+    "loadFailedDescription": "Сервер не відповів. Ваші дані в безпеці."
   },
   "logs": {
     "title": "Журнал",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Високе",
     "thinkingBudget": "Бюджет на роздуми",
     "errorTitle": "Запит не виконано",
+    "saveFailed": "Не вдалося зберегти цю розмову.",
     "attach": "Прикріпити файли",
     "addMenu": "Add files and tools",
     "attachTooMany": "До одного повідомлення можна прикріпити не більше {count} файлів.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Зараз недоступні",
+    "unavailableHint": "Вимкнені, без ключа або входять до об’єднаної моделі. Fusion їх пропускає.",
+    "removeMember": "Прибрати"
   },
   "premium": {
     "title": "Преміум",
@@ -1161,8 +1196,10 @@
     "activating": "Активація…",
     "keyHint": "Ваш ключ міститься в електронному листі про покупку та на сторінці після оформлення замовлення. Загубив?",
     "recoverKey": "Відновіть його на сайті",
-    "upsellTitle": "Почніть жити за 19 доларів на рік",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ на рік",
     "upsellDescription": "Нові безкоштовні моделі одразу після їх появи, а не через 30 днів. Один ключ, кожен пристрій. Скасувати будь-коли; маршрутизатор залишається вільним назавжди.",
+    "aheadLabel": "Нові моделі в живому каналі, яких ще немає в безкоштовному каталозі",
+    "ownKeys": "Запити й надалі використовують ваші власні ключі провайдерів та їхні безкоштовні ліміти.",
     "goPremium": "Перейти на Premium",
     "bundled": "в комплекті",
     "planGeneric": "Преміум"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Щось пішло не так",
@@ -1304,7 +1342,9 @@
       "intro": "Підключіть інструменти кодування до єдиного шлюзу безкоштовних моделей зі згенерованою конфігурацією, безпечною для резервного копіювання.",
       "all": "Агенти",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Програма ChatGPT для комп'ютера використовує ці самі налаштування, тому вона теж перейде на FreeLLMAPI. Скасувати це можна тут будь-коли.",
+      "undone": "Попередні налаштування відновлено. Перезапустіть {name} і програму ChatGPT, якщо вони відкриті."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Перевірте підключення до інтернету й спробуйте ще раз.",
     "storeTitle": "Оновлення надходять із Microsoft Store",
     "storeDetail": "Не використовуйте інсталятор .exe. Він встановлює другу програму з окремими даними.",
-    "openStore": "Відкрити Store"
+    "openStore": "Відкрити Store",
+    "checksOffTitle": "Перевірку оновлень вимкнено",
+    "checksOffDetail": "На сервері задано FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Вимкнено налаштуванням сервера."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Робочі ключі: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Пауза до {time}",
     "keyPaused": "Пауза через ліміти",
     "groupPaused": "{count} на паузі"
+  },
+  "agentLink": {
+    "title": "Підключити агента",
+    "body": "{client} на цьому комп'ютері хоче використовувати ваш роутер FreeLLMAPI.",
+    "code": "Перевірте, що агент показує той самий код:",
+    "access": "Після схвалення він отримає ваш єдиний API-ключ, а MCP-сервер буде ввімкнено. Ключів провайдерів він не бачить.",
+    "approve": "Схвалити",
+    "deny": "Відхилити",
+    "approved": "Підключено. Поверніться до агента, щоб продовжити.",
+    "denied": "Запит відхилено. Нічого не передано.",
+    "expired": "Термін дії запиту минув, або його вже використано. Попросіть агента підключитися знову."
+  },
+  "tiers": {
+    "title": "Рівні пріоритету",
+    "description": "Необов’язковий суворий порядок груп моделей у цьому ланцюжку. Без рівнів маршрутизація працює як зараз.",
+    "count": "Рівнів: {count}",
+    "add": "Додати рівень",
+    "defaultName": "Рівень {n}",
+    "namePlaceholder": "Назва рівня",
+    "nameRequired": "Кожен рівень повинен мати назву.",
+    "untieredHint": "Після рівнів: інші моделі ({count}), порядок задає стратегія маршрутизації.",
+    "delete": "Видалити рівень",
+    "saveFailed": "Не вдалося зберегти рівні.",
+    "loadFailed": "Не вдалося завантажити рівні."
   },
   "workbench": {
     "sessions": "Сесії",

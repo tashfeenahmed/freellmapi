@@ -95,6 +95,8 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState('')
   const [model, setModel] = useState(AUTO)
+  const sentiment = model === 'text-sentiment-analyzer'
+  const fixedOptions = 'positive, negative, neutral'
   const [latency, setLatency] = useState<number | null>(null)
 
   const run = useMutation({
@@ -104,8 +106,8 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
         method: 'POST',
         body: JSON.stringify({
           state: text.trim() || t('decision.tryTextPlaceholder'),
-          question: question.trim() || t('decision.tryQuestionPlaceholder'),
-          options: parseOptions(options || t('decision.tryOptionsPlaceholder')),
+          question: sentiment ? 'Classify sentiment' : question.trim() || t('decision.tryQuestionPlaceholder'),
+          options: parseOptions(sentiment ? fixedOptions : options || t('decision.tryOptionsPlaceholder')),
           ...(model !== AUTO ? { model } : {}),
         }),
       })
@@ -114,7 +116,7 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
     },
   })
 
-  const optionList = parseOptions(options || t('decision.tryOptionsPlaceholder'))
+  const optionList = parseOptions(sentiment ? fixedOptions : options || t('decision.tryOptionsPlaceholder'))
   const answer = run.data?.answers?.answer as { choice?: string; confidence?: number; probabilities?: Record<string, number> } | undefined
   // Clairic accepts extraction fields, not this playground's choice question.
   const enabled = models.filter(m => m.enabled && !['@cf/cloudflare/clairic', '@cf/cloudflare/clairic-flash'].includes(m.modelId))
@@ -137,7 +139,8 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
           <Label className="text-xs" htmlFor="decision-question">{t('decision.tryQuestion')}</Label>
           <Input
             id="decision-question"
-            value={question}
+            value={sentiment ? 'Classify sentiment' : question}
+            disabled={sentiment}
             onChange={e => setQuestion(e.target.value)}
             placeholder={t('decision.tryQuestionPlaceholder')}
           />
@@ -146,7 +149,8 @@ function TryDecision({ models }: { models: DecisionModel[] }) {
           <Label className="text-xs" htmlFor="decision-options">{t('decision.tryOptions')}</Label>
           <Input
             id="decision-options"
-            value={options}
+            value={sentiment ? fixedOptions : options}
+            disabled={sentiment}
             onChange={e => setOptions(e.target.value)}
             placeholder={t('decision.tryOptionsPlaceholder')}
           />

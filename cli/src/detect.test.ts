@@ -71,7 +71,7 @@ describe('clientNotes', () => {
 
   it('points a desktop-only install at the Codex CLI', () => {
     const notes = clientNotes({ kind: 'desktop', desktopPath: '/Applications/ChatGPT.app' });
-    expect(notes.join('\n')).toContain('this setup configures the Codex CLI');
+    expect(notes.join('\n')).toContain('It reads the same settings as the Codex CLI');
   });
 
   it('names the CLI path when it is detected', () => {

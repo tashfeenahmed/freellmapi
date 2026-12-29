@@ -566,6 +566,8 @@ function GeneralSection({ open }: { open: boolean }) {
   })
   const [systemDateMode, setSystemDateMode] = useState<SystemDateMode>('off')
   const [readyOnlyModels, setReadyOnlyModels] = useState(false)
+  const [providerModels, setProviderModels] = useState(false)
+  const [keepPartialAnswers, setKeepPartialAnswers] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -582,6 +584,16 @@ function GeneralSection({ open }: { open: boolean }) {
         if (!cancelled && typeof res.enabled === 'boolean') setReadyOnlyModels(res.enabled)
       })
       .catch(() => { /* keep default when offline/test env */ })
+    apiFetch<{ enabled: boolean }>('/api/settings/models-provider-qualified')
+      .then(res => {
+        if (!cancelled && typeof res.enabled === 'boolean') setProviderModels(res.enabled)
+      })
+      .catch(() => { /* keep default when offline/test env */ })
+    apiFetch<{ enabled: boolean }>('/api/settings/graceful-midstream-close')
+      .then(res => {
+        if (!cancelled && typeof res.enabled === 'boolean') setKeepPartialAnswers(res.enabled)
+      })
+      .catch(() => { /* keep default when offline/test env */ })
     return () => { cancelled = true }
   }, [open])
 
@@ -595,6 +607,34 @@ function GeneralSection({ open }: { open: boolean }) {
       .then(res => setReadyOnlyModels(res.enabled))
       .catch(() => {
         setReadyOnlyModels(prev)
+      })
+  }
+
+  // #2634: also list `groq:llama-3.3-70b` style names on /v1/models.
+  function updateProviderModels(next: boolean) {
+    const prev = providerModels
+    setProviderModels(next)
+    apiFetch<{ enabled: boolean }>('/api/settings/models-provider-qualified', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next }),
+    })
+      .then(res => setProviderModels(res.enabled))
+      .catch(() => {
+        setProviderModels(prev)
+      })
+  }
+
+  // #2370: end a failed streamed chat reply with the text so far, not an error.
+  function updateKeepPartialAnswers(next: boolean) {
+    const prev = keepPartialAnswers
+    setKeepPartialAnswers(next)
+    apiFetch<{ enabled: boolean }>('/api/settings/graceful-midstream-close', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next }),
+    })
+      .then(res => setKeepPartialAnswers(res.enabled))
+      .catch(() => {
+        setKeepPartialAnswers(prev)
       })
   }
 
@@ -671,6 +711,28 @@ function GeneralSection({ open }: { open: boolean }) {
             aria-label={t('settings.readyOnlyModels')}
             checked={readyOnlyModels}
             onCheckedChange={checked => updateReadyOnlyModels(checked)}
+          />
+        )}
+      />
+      <Row
+        label={t('settings.providerModels')}
+        hint={t('settings.providerModelsHelp')}
+        control={(
+          <Switch
+            aria-label={t('settings.providerModels')}
+            checked={providerModels}
+            onCheckedChange={checked => updateProviderModels(checked)}
+          />
+        )}
+      />
+      <Row
+        label={t('settings.keepPartialAnswers')}
+        hint={t('settings.keepPartialAnswersHelp')}
+        control={(
+          <Switch
+            aria-label={t('settings.keepPartialAnswers')}
+            checked={keepPartialAnswers}
+            onCheckedChange={checked => updateKeepPartialAnswers(checked)}
           />
         )}
       />

@@ -143,6 +143,8 @@ npx freellmapi setup-dsh --url http://localhost:3001 --api-key <统一密钥>
 
 `setup-codex` 把提供方写入 `~/.codex/config.toml`（设置了 `$CODEX_HOME` 时写到那里）。密钥作为 `FREELLMAPI_API_KEY` 写进 `~/.codex/.env`（权限 0600），Codex 启动时会加载它，所以无需导出；`config.toml` 只用 `env_key` 引用它的名字。
 
+ChatGPT 桌面应用读取同一个文件，因此也会切换到 FreeLLMAPI。要恢复原状，请在桌面应用的 Codex 卡片上点击**撤销**，或运行 `npx freellmapi setup-codex --undo`。两者都会恢复你之前的模型设置，并保留文件中的其他内容。卸载 FreeLLMAPI 不会改动 Codex，所以请先撤销，或在卸载后运行该命令。
+
 Codex 每次运行都会打印 "Model metadata for `auto` not found"，因为它不认识网关的模型 id。要给它真实的元数据（上下文窗口、图片支持），请在 `~/.codex/config.toml` 中把该提供方的 `model_catalog_url` 指向 `/v1/codex/models`：
 
 ```toml
@@ -304,7 +306,7 @@ Ollama 模拟默认关闭。在 **密钥 → 智能体** 里启用下列模式�
   **Docker 注意事项：** 容器内套接字对端是 Docker 网桥 IP，不是环回，所以此模式甚至拒绝通过发布端口的宿主机本地流量——Docker 部署请用 `key-required`。
 - `key-required`：客户端必须发送 `Authorization: Bearer <统一密钥>`。
 
-确切端点是 `/api/tags`、`/api/chat`、`/api/generate`、`/api/show`、
+确切端点是 `/api/tags`、`/api/ps`、`/api/chat`、`/api/generate`、`/api/show`、
 `/api/version`、`/api/embed` 和旧版 `/api/embeddings`。流式用
 换行分隔 JSON，而非 SSE。把 Zed、JetBrains AI Assistant 或其他
 支持 Ollama 的客户端指向 `http://localhost:3001`。

@@ -30,6 +30,11 @@ contextBridge.exposeInMainWorld('__FREEAPI_PLATFORM__', process.platform);
 // runs as.
 contextBridge.exposeInMainWorld('__FREEAPI_SESSION__', () => ipcRenderer.invoke('freeapi:session-token'));
 
+// Stop in the Playground, before the answer starts. On Windows the main process
+// answers the window's requests itself and does not see the page give up
+// (dashboard-transport.ts). It can only cancel a request this window made.
+contextBridge.exposeInMainWorld('__FREEAPI_CANCEL__', (id: string) => ipcRenderer.send('freeapi:cancel-request', id));
+
 // "Start on system startup" for the dashboard's Settings dialog. Mirrors the
 // popover's login-item toggle, but as a narrow get/set pair the dashboard can
 // call. Reads the OS-level "open at login" flag so the switch reflects reality
@@ -41,6 +46,7 @@ if (process.platform === 'darwin' || process.platform === 'win32') {
     details: (id: string) => ipcRenderer.invoke('freeapi:agent-details', id),
     connect: (id: string) => ipcRenderer.invoke('freeapi:agent-connect', id),
     launch: (id: string) => ipcRenderer.invoke('freeapi:agent-launch', id),
+    undo: (id: string) => ipcRenderer.invoke('freeapi:agent-undo', id),
   });
   contextBridge.exposeInMainWorld('__FREEAPI_LOGIN_ITEM__', {
     get: () => ipcRenderer.invoke('freeapi:get-login-item'),

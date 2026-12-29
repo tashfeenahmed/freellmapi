@@ -2,6 +2,14 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
+import {
+  AttachmentError,
+  deleteOrphanAttachments,
+  externaliseImages,
+  getAttachment,
+  isSha256,
+  missingImages,
+} from '../services/playground-attachments.js';
 
 // Playground conversation storage, mounted under /api/conversations behind the
 // dashboard session gate like every other admin route. The Playground page is
@@ -13,15 +21,18 @@ import { getDb } from '../db/index.js';
 // info and `reasoning` included — so a restored conversation renders exactly
 // like the live one. Validation is therefore shape-checking, not
 // normalisation: unknown keys are stripped, everything the page draws survives.
+//
+// The one exception is images (#2383): an inline data URI is moved into
+// playground_attachments on write and replaced with "attachment:<sha256>", so
+// the transcript stays text. The page fetches the bytes from
+// GET /attachments/:sha and sends the reference back on later saves.
 
 export const conversationsRouter = Router();
 
 const MAX_TITLE_LEN = 200;
-// A conversation is prose plus, occasionally, inlined image data URIs. 2 MB of
-// serialised JSON is far more than any readable chat and still small enough to
-// hand back on every switch without thinking about it. Over that we refuse the
-// write rather than silently truncating someone's history.
-export const MAX_MESSAGES_BYTES = 2 * 1024 * 1024;
+// No size limit: this is the user's own disk, and a refused save loses the chat.
+// The body is parsed only after requireAuth (app.ts).
+export const CONVERSATION_BODY_LIMIT = Infinity;
 
 // Mirrors the client's ChatMessage. Kept permissive on `content` (an empty
 // assistant bubble is legitimate mid-fusion) and strict on `role`, which is the
@@ -34,7 +45,7 @@ const metaSchema = z.object({
   fusionPanel: z.array(z.object({
     platform: z.string(),
     model: z.string(),
-    status: z.enum(['ok', 'failed']).optional(),
+    status: z.enum(['ok', 'failed', 'aborted']).optional(),
     content: z.string().optional(),
     error: z.string().optional(),
   })).optional(),
@@ -42,9 +53,9 @@ const metaSchema = z.object({
   // Playground "Search the web" (#1174): the engine that ran and the sources
   // shown under the answer, so a reloaded chat keeps its citations.
   webSearch: z.object({
-    engine: z.string().max(200).optional(),
+    engine: z.string().optional(),
     latency: z.number().optional(),
-    sources: z.array(z.object({ title: z.string().max(1000), url: z.string().max(4000) })).max(50).optional(),
+    sources: z.array(z.object({ title: z.string(), url: z.string() })).optional(),
   }).optional(),
 });
 
@@ -54,7 +65,8 @@ const messageSchema = z.object({
   images: z.array(z.string()).optional(),
   isError: z.boolean().optional(),
   reasoning: z.string().optional(),
-  meta: metaSchema.optional(),
+  // Routing details are extra: an odd one must not cost the user the chat.
+  meta: metaSchema.optional().catch(undefined),
 });
 // `streaming: true` is deliberately absent above (and so stripped): a stored
 // message is finished by definition, and persisting the flag would restore a
@@ -66,7 +78,7 @@ const messagesSchema = z.array(messageSchema);
 // enumerated: the catalog changes under us, and a conversation pinned to a
 // model that has since gone away should still load.
 const modelSchema = z.string().max(200).nullable();
-const systemPromptSchema = z.string().max(32_000).nullable();
+const systemPromptSchema = z.string().nullable();
 
 const createSchema = z.object({
   title: z.string().max(MAX_TITLE_LEN).optional(),
@@ -143,29 +155,38 @@ function parseId(req: Request, res: Response): number | null {
   return id;
 }
 
+// Thrown inside a write transaction once the response has already been sent
+// (a refused transcript), so the transaction rolls back any images it stored.
+const ABORT = Symbol('abort');
+
+function runOrAbort<T>(tx: () => T): T | null {
+  try {
+    return tx();
+  } catch (err) {
+    if (err === ABORT) return null;
+    throw err;
+  }
+}
+
 function notFound(res: Response): void {
   res.status(404).json({ error: { message: 'Conversation not found' } });
 }
 
 /**
- * Serialise a validated transcript, refusing anything past the storage cap.
- * Returns null after answering with a 413 so callers can `return` on it.
+ * Move inline images into playground_attachments, then serialise the
+ * transcript. Returns null after answering with a 400/413 so callers can `return` on it. Run inside the
+ * transaction that writes the row, so a refused save stores no images.
  */
-function serialiseMessages(messages: unknown[], res: Response): string | null {
-  const json = JSON.stringify(messages);
-  const bytes = Buffer.byteLength(json, 'utf8');
-  if (bytes > MAX_MESSAGES_BYTES) {
-    res.status(413).json({
-      error: {
-        message:
-          `Conversation is too large to save (${Math.round(bytes / 1024)} KB; the limit is ` +
-          `${Math.round(MAX_MESSAGES_BYTES / 1024)} KB). Start a new conversation to keep going.`,
-        type: 'conversation_too_large',
-      },
-    });
+function serialiseMessages(messages: { images?: string[] }[], res: Response): string | null {
+  let stored: unknown[];
+  try {
+    stored = externaliseImages(getDb(), messages);
+  } catch (err) {
+    if (!(err instanceof AttachmentError)) throw err;
+    res.status(err.status).json({ error: { message: err.message, type: 'invalid_attachment' } });
     return null;
   }
-  return json;
+  return JSON.stringify(stored);
 }
 
 // Summaries for the sidebar: no message bodies cross the wire, so the list stays
@@ -193,6 +214,25 @@ conversationsRouter.get('/', (_req: Request, res: Response) => {
   })));
 });
 
+// One stored image, by the sha256 its reference carries. Content-addressed, so
+// the bytes behind a URL never change: cache it for good.
+conversationsRouter.get('/attachments/:sha', (req: Request, res: Response) => {
+  const sha = String(req.params.sha);
+  if (!isSha256(sha)) {
+    res.status(400).json({ error: { message: 'Invalid attachment id' } });
+    return;
+  }
+  const attachment = getAttachment(getDb(), sha);
+  if (!attachment) {
+    res.status(404).json({ error: { message: 'Attachment not found' } });
+    return;
+  }
+  res.setHeader('Content-Type', attachment.mime);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(attachment.data);
+});
+
 conversationsRouter.get('/:id', (req: Request, res: Response) => {
   const id = parseId(req, res);
   if (id === null) return;
@@ -207,23 +247,29 @@ conversationsRouter.post('/', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid conversation' } });
     return;
   }
-  const messagesJson = serialiseMessages(parsed.data.messages ?? [], res);
-  if (messagesJson === null) return;
+  const db = getDb();
+  const insert = db.transaction((): number | null => {
+    const messagesJson = serialiseMessages(parsed.data.messages ?? [], res);
+    if (messagesJson === null) throw ABORT;
 
-  const now = Date.now();
-  const info = getDb().prepare(`
-    INSERT INTO playground_conversations
-      (title, messages_json, model, system_prompt, created_at_ms, updated_at_ms)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(
-    parsed.data.title ?? '',
-    messagesJson,
-    parsed.data.model ?? null,
-    parsed.data.systemPrompt ?? null,
-    now,
-    now,
-  );
-  res.status(201).json(toJson(getConversation(Number(info.lastInsertRowid))!));
+    const now = Date.now();
+    const info = db.prepare(`
+      INSERT INTO playground_conversations
+        (title, messages_json, model, system_prompt, created_at_ms, updated_at_ms)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      parsed.data.title ?? '',
+      messagesJson,
+      parsed.data.model ?? null,
+      parsed.data.systemPrompt ?? null,
+      now,
+      now,
+    );
+    return Number(info.lastInsertRowid);
+  });
+  const id = runOrAbort(insert);
+  if (id === null) return;
+  res.status(201).json(toJson(getConversation(id)!));
 });
 
 conversationsRouter.put('/:id', (req: Request, res: Response) => {
@@ -238,33 +284,46 @@ conversationsRouter.put('/:id', (req: Request, res: Response) => {
   if (!row) return notFound(res);
 
   const { title, messages, model, systemPrompt } = parsed.data;
-  const messagesJson = messages === undefined
-    ? row.messages_json
-    : serialiseMessages(messages, res);
-  if (messagesJson === null) return;
+  const db = getDb();
+  const written = runOrAbort(db.transaction((): true => {
+    const messagesJson = messages === undefined
+      ? row.messages_json
+      : serialiseMessages(messages, res);
+    if (messagesJson === null) throw ABORT;
 
-  // One statement for the whole conversation: title, transcript, model and
-  // system prompt always move together, so a save can never leave a row half
-  // updated (the transcript of one exchange under the title of another).
-  getDb().prepare(`
-    UPDATE playground_conversations
-       SET title = ?, messages_json = ?, model = ?, system_prompt = ?, updated_at_ms = ?
-     WHERE id = ?
-  `).run(
-    title ?? row.title,
-    messagesJson,
-    model === undefined ? row.model : model,
-    systemPrompt === undefined ? row.system_prompt : systemPrompt,
-    Date.now(),
-    id,
-  );
-  res.json(toJson(getConversation(id)!));
+    // One statement for the whole conversation: title, transcript, model and
+    // system prompt always move together, so a save can never leave a row half
+    // updated (the transcript of one exchange under the title of another).
+    db.prepare(`
+      UPDATE playground_conversations
+         SET title = ?, messages_json = ?, model = ?, system_prompt = ?, updated_at_ms = ?
+       WHERE id = ?
+    `).run(
+      title ?? row.title,
+      messagesJson,
+      model === undefined ? row.model : model,
+      systemPrompt === undefined ? row.system_prompt : systemPrompt,
+      Date.now(),
+      id,
+    );
+    return true;
+  }));
+  if (written === null) return;
+  // A client that still has one of these images saves it again.
+  const images = (messages ?? []).flatMap(message => message.images ?? []);
+  res.json({ ...toJson(getConversation(id)!), missingImages: missingImages(db, images) });
 });
 
 conversationsRouter.delete('/:id', (req: Request, res: Response) => {
   const id = parseId(req, res);
   if (id === null) return;
-  const info = getDb().prepare('DELETE FROM playground_conversations WHERE id = ?').run(id);
-  if (info.changes === 0) return notFound(res);
+  const db = getDb();
+  const changes = db.transaction(() => {
+    const info = db.prepare('DELETE FROM playground_conversations WHERE id = ?').run(id);
+    // Images only this conversation used go with it; shared ones stay.
+    if (info.changes > 0) deleteOrphanAttachments(db);
+    return info.changes;
+  })();
+  if (changes === 0) return notFound(res);
   res.json({ success: true });
 });

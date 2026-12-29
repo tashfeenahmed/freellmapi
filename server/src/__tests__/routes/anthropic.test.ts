@@ -778,7 +778,7 @@ describe('Anthropic-compatible /v1/messages', () => {
 
     // #2090: a non-Claude id that cannot be served used to come back 200 from
     // an auto-routed model, with the requested id echoed in the body. These
-    // hold /v1/messages to the 404/503 that /v1/chat/completions returns.
+    // hold /v1/messages to the 404/400 that /v1/chat/completions returns.
     describe('a pinned id that cannot be served is rejected, not auto-routed (#2090)', () => {
       it('answers 404 not_found_error for an id that is not in the catalog', async () => {
         const seen: string[] = [];
@@ -813,7 +813,7 @@ describe('Anthropic-compatible /v1/messages', () => {
         expect(seen).toEqual([]);
       });
 
-      it('answers 503 for a catalog id whose provider has no key', async () => {
+      it('answers 400 for a catalog id whose provider has no key', async () => {
         const seen: string[] = [];
         mockTwoPlatforms(seen);
         // mistral has no key in this suite.
@@ -823,7 +823,7 @@ describe('Anthropic-compatible /v1/messages', () => {
           model: 'keyless-test-model', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }],
         }, anthropicHeaders());
 
-        expect(status).toBe(503);
+        expect(status).toBe(400);
         expect(body.error.code).toBe('no_providers_configured');
         expect(headers.get('x-routed-via')).toBeNull();
         expect(seen.some(s => s.includes(UNRELATED))).toBe(false);

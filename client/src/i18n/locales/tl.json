@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Hindi maabot ang server. Nananatili ang gawa mo sa pahinang ito.",
+    "reauthProxyTitle": "Ilagay ang iyong password para palitan ang proxy"
   },
   "common": {
+    "add": "Magdagdag",
     "save": "I-save",
     "saving": "Pag-iipon...",
     "cancel": "Kanselahin",
@@ -101,6 +104,7 @@
     "success": "Tagumpay",
     "failures": "Mga Kabiguan",
     "dismiss": "I-dismiss",
+    "undo": "Undo",
     "status": "Kalagayan"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "I-update ngayon",
     "updatingContainer": "Kinukuha ang bagong image at nagre-restart. Magre-reload ang page na ito kapag bumalik ang FreeLLMAPI.",
     "updateNowFailed": "Hindi tinanggap ng updater ang request. Tingnan kung tumatakbo ang watchtower container.",
-    "updateNowTimeout": "Hindi pa nagre-restart ang FreeLLMAPI pagkalipas ng 5 minuto. Tingnan ang logs ng watchtower container.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Ilista lang ang mga model na gagana ngayon",
-    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan."
+    "readyOnlyModelsHelp": "Ang mga app na naglo-load ng listahan ng model, gaya ng Open WebUI, ay makakakita lang ng mga model na kayang tumanggap ng request ngayon. Lalabas muli ang isang model sa sandaling kaya na nito. Puwede pa ring hingin ng app ang buong listahan.",
+    "providerModels": "Ilista nang hiwalay ang mga modelo ng bawat provider",
+    "providerModelsHelp": "Nakikita rin ng mga app na naglo-load ng listahan ng modelo, tulad ng Open WebUI, ang mga pangalang gaya ng groq:llama-3.3-70b. Pumili ng isa para ang provider na iyon lang ang gamitin. Nananatili sa listahan ang mga karaniwang pangalan.",
+    "keepPartialAnswers": "Itago ang bahagyang sagot",
+    "keepPartialAnswersHelp": "Kapag pumalya ang provider habang nagsi-stream ang sagot sa chat, magtatapos ito sa tekstong natanggap na, hindi sa error. Para lang sa /v1/chat/completions.",
+    "updateNowSlow": "Mas matagal kaysa karaniwan. Magre-reload ang pahina kapag tapos na."
   },
   "models": {
     "title": "Mga Modelo",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Ruta ng network",
     "egressInherit": "Sundin ang default",
     "egressDirect": "Direktang koneksyon",
@@ -325,7 +338,8 @@
     "egressTestFail": "Hindi maabot ang provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Mga setting ng proxy",
-    "egressInheritShort": "Default ({route})"
+    "egressInheritShort": "Default ({route})",
+    "aliasMergeLoadFailed": "Hindi ma-load ang mga naka-save na alias. Mag-reload para ma-edit ang mga ito."
   },
   "strategies": {
     "explore": "I-explore ang mga hindi pa nasusukat na modelo",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Salitan",
     "keySelectionHint": "Kung paano pumili sa ilang key ng iisang provider. Pinapanatili ng Awto ang kasalukuyang rotasyon; ini-ranggo ng Pinakakaunti ang natitira ang mga key ayon sa naobserbahang quota at sinusubukan muna ang may pinakamaraming natitira. Ginagamit ng Salitan ang mga key nang paisa-isa, isang request bawat isa.",
     "cooldownCeiling": "Pinakamahabang awtomatikong cooldown",
-    "cooldownCeilingHint": "Nililimitahan kung gaano katagal maaaring itabi ng sariling hula ng router ang isang pares ng key at model na nabibigo. Karaniwang tumataas ang hagdan sa 2 min, 10 min, 1 oras, 24 oras, at ang mga error sa credit o tier ay nagtatabi nang isang araw. Hindi kailanman pinaiikli ang oras ng muling pagsubok na sinabi ng provider.",
+    "cooldownCeilingHint": "Para lamang sa mga pahinga dahil sa rate limit. Nililimitahan kung gaano katagal maaaring itabi ng sariling hula ng router ang isang pares ng key at model na nabibigo. Karaniwang tumataas ang hagdan sa 2 min, 10 min, 1 oras, 24 oras, at ang mga error sa credit o tier ay nagtatabi nang isang araw. Hindi kailanman pinaiikli ang oras ng muling pagsubok na sinabi ng provider.",
     "cooldownCeilingDefault": "Default (hanggang 24 oras)",
     "cooldownCeiling10m": "10 minuto",
     "cooldownCeiling1h": "1 oras",
     "cooldownCeiling6h": "6 oras",
+    "maxConcurrencyPerKey": "Pinakamaraming sabay na request bawat key",
+    "maxConcurrencyPerKeyHint": "Ilang request ang kayang patakbuhin ng isang key nang sabay. Kapag abala ang key, sasagot ang ibang libreng modelo. Kung walang libre, maghihintay ang request nang hanggang 30 segundo.",
+    "maxConcurrencyPerKeyDefault": "Default",
+    "maxConcurrencyPerKeyUnlimited": "Walang limit",
+    "maxConcurrencyPerKeyAdd": "Limitahan ang isang provider",
     "moreOptions": "Higit pang mga opsyon",
     "peakActive": "(oras ng rurok)",
     "peakActiveHint": "Aktibo ngayon ang pag-aayos para sa oras ng rurok, kaya hindi ito ang mismong timbang ng preset: 60% ng timbang ng bilis ay inilipat sa pagiging maaasahan.",
@@ -463,6 +482,8 @@
     "anthropicSave": "I-save ang mapping",
     "anthropicSaved": "Naka-save",
     "anthropicNote": "Anthropic mga kliyente ay pinananatili ang kanilang mga built-in na pangalan ng Claude model; Ang mapping sa itaas ang nagdedesisyon kung paano bawat isa ay papasok sa iyong pool.",
+    "anthropicRefuse": "Tanggihan ang mga pangalang Claude na walang modelo",
+    "anthropicRefuseHint": "Kapag naka-Auto ang isang pamilya sa itaas, magbalik ng error sa halip na sagot mula sa ibang modelo.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Soneto",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Kailangan ng API key",
     "claudeAliases": "Mga discovery alias ng Claude Code",
     "claudeAliasesHint": "Ilantad ang mga claude/<model> na alias para mailista ng model picker ng gateway ang catalog.",
+    "allowedWebsitesTitle": "Mga pinapayagang website",
+    "allowedWebsitesDesc": "Puwedeng tawagin ng mga website na ito ang server na ito mula sa browser. Kailangan pa rin nila ang iyong API key.",
+    "requestLimitTitle": "Limitasyon ng request",
+    "requestLimitDesc": "Mga request kada minuto mula sa isang IP address. Ang 0 ay walang limitasyon.",
     "mcpServer": "MCP server",
     "mcpServerHint": "Ilalantad ang /mcp endpoint para sa mga agent client. Naka-off ito sa mga bagong install.",
     "urlTokensTitle": "Mga nare-revoke na URL token",
@@ -766,6 +791,8 @@
     "testThrottled": "Mangyaring maghintay ng {seconds}s bago subukang muli ang modelong ito.",
     "noModelsForProvider": "Walang naka-configure na modelo para sa provider na ito.",
     "testModels": "Subukan ang mga modelo",
+    "dailyRequestCapLabel": "Araw-araw na limit ng kahilingan",
+    "dailyTokenCapLabel": "Araw-araw na limit ng token",
     "monthlyRequestCapLabel": "Buwanang limit ng kahilingan",
     "monthlyTokenCapLabel": "Buwanang limit ng token",
     "capUnlimitedPlaceholder": "Walang limit",
@@ -790,7 +817,9 @@
     "modelRoutes": "Mga model na may sariling ruta",
     "modelRoutesHint": "Hindi sinusunod ng mga model na ito ang mga setting sa itaas. Baguhin sa pahina ng model.",
     "modelRoutesReset": "I-reset",
-    "modelRoutesResetAll": "I-reset lahat"
+    "modelRoutesResetAll": "I-reset lahat",
+    "proxyInherited": "Ginagamit mula sa {source}. Iwanang blangko ang field para panatilihin ito.",
+    "proxyFromEnvLocked": "Nakatakda ang {source} sa server at nangingibabaw ito sa field na ito."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Maraming tao ang gumagawa ng kanilang Wrapped ngayon. Subukang muli pagkalipas ng ilang minuto.",
         "errorSend": "Hindi maabot ang Wrapped service. Suriin ang iyong koneksyon at subukang muli."
       }
-    }
+    },
+    "loadFailedTitle": "Hindi ma-load ang analytics",
+    "loadFailedDescription": "Hindi sumagot ang server. Ligtas ang iyong data."
   },
   "logs": {
     "title": "Mga Log",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Mataas",
     "thinkingBudget": "Budget sa pag-iisip",
     "errorTitle": "Nabigo ang kahilingan",
+    "saveFailed": "Hindi ma-save ang usapang ito.",
     "attach": "Maglakip ng mga file",
     "addMenu": "Add files and tools",
     "attachTooMany": "Puwede kang maglakip ng hanggang {count} file kada mensahe.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Hindi available ngayon",
+    "unavailableHint": "Naka-off, walang key, o bahagi ng pinag-isang model. Nilalaktawan sila ng Fusion.",
+    "removeMember": "Alisin"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Ina-activate...",
     "keyHint": "Ang iyong susi ay nasa iyong purchase email at nasa post-checkout page. Nawala?",
     "recoverKey": "I-recover ito sa website",
-    "upsellTitle": "Mag-live sa halagang $19 kada taon",
+    "upsellTitle": "FreeLLMAPI Premium: $19 kada taon",
     "upsellDescription": "Bagong libreng modelo agad sa sandaling umiiral, imbes na 30 araw pagkatapos. Isang susi, bawat device. Kanselahin kahit kailan; Mananatiling libre ang router magpakailanman.",
+    "aheadLabel": "Mga bagong modelo sa live feed na wala pa sa libreng katalogo",
+    "ownKeys": "Ginagamit pa rin ng mga request ang sarili mong mga provider key at ang libreng limitasyon ng mga provider.",
     "goPremium": "Mag-Premium",
     "bundled": "nakabundle",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "May nangyaring mali",
@@ -1304,7 +1342,9 @@
       "intro": "Ikonekta ang mga coding tool sa iisang free-model gateway gamit ang nabuong, backup-safe na configuration.",
       "all": "Mga Agent",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Ginagamit din ng ChatGPT desktop app ang mga setting na ito, kaya lilipat din ito sa FreeLLMAPI. Maaari mo itong i-undo rito anumang oras.",
+      "undone": "Naibalik na ang mga dati mong setting. I-restart ang {name} at ang ChatGPT desktop app kung bukas ang mga ito."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Tingnan ang iyong koneksyon sa internet at subukang muli.",
     "storeTitle": "Galing sa Microsoft Store ang mga update",
     "storeDetail": "Huwag gamitin ang setup .exe. Nag-i-install ito ng pangalawang app na may hiwalay na data.",
-    "openStore": "Buksan ang Store"
+    "openStore": "Buksan ang Store",
+    "checksOffTitle": "Naka-off ang pag-check ng update",
+    "checksOffDetail": "Itinakda ng server ang FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Pinatay ng setting ng server."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Gumaganang key: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Naka-pause hanggang {time}",
     "keyPaused": "Naka-pause dahil sa limitasyon",
     "groupPaused": "{count} naka-pause"
+  },
+  "agentLink": {
+    "title": "Ikonekta ang isang agent",
+    "body": "Gustong gamitin ng {client} sa computer na ito ang iyong FreeLLMAPI router.",
+    "code": "Tiyaking pareho ang code na ipinapakita ng iyong agent:",
+    "access": "Kapag inaprubahan, makukuha nito ang iyong unified API key at bubuksan ang MCP server. Hindi nito makikita ang iyong mga provider key.",
+    "approve": "Aprubahan",
+    "deny": "Tanggihan",
+    "approved": "Nakakonekta na. Bumalik sa iyong agent para magpatuloy.",
+    "denied": "Tinanggihan ang kahilingan. Walang ibinahagi.",
+    "expired": "Nag-expire na o nagamit na ang kahilingang ito. Hilingin sa iyong agent na kumonekta muli."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "Mga Sesyon",

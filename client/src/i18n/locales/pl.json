@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Twoje konto nie ma uprawnień do logowania się do tego panelu.",
     "oidcErrorUnverifiedEmail": "Dostawca tożsamości musi zweryfikować Twój adres e-mail przed zalogowaniem.",
     "oidcErrorNoAccount": "Brak pasującego konta, a automatyczne tworzenie kont jest wyłączone.",
-    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie."
+    "oidcErrorFailed": "Logowanie jednokrotne nie powiodło się. Spróbuj ponownie.",
+    "serverUnreachableNotice": "Brak połączenia z serwerem. Twoja praca na tej stronie zostaje.",
+    "reauthProxyTitle": "Wpisz hasło, aby zmienić serwer proxy"
   },
   "common": {
+    "add": "Dodaj",
     "save": "Zapisz",
     "saving": "Zapisuję…",
     "cancel": "Anuluj",
@@ -101,6 +104,7 @@
     "success": "Sukces",
     "failures": "Awarie",
     "dismiss": "Odrzuć",
+    "undo": "Cofnij",
     "status": "Stan"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Aktualizuj teraz",
     "updatingContainer": "Pobieranie nowego obrazu i ponowne uruchamianie. Strona odświeży się, gdy FreeLLMAPI wróci.",
     "updateNowFailed": "Aktualizator nie przyjął żądania. Sprawdź, czy kontener watchtower działa.",
-    "updateNowTimeout": "FreeLLMAPI nie uruchomił się ponownie po 5 minutach. Sprawdź logi kontenera watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Pokazuj tylko modele, które mogą teraz działać",
-    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę."
+    "readyOnlyModelsHelp": "Aplikacje wczytujące listę modeli, takie jak Open WebUI, widzą tylko modele, które mogą teraz przyjąć zapytanie. Model pojawi się znowu, gdy tylko będzie to możliwe. Aplikacja nadal może poprosić o pełną listę.",
+    "providerModels": "Pokazuj osobno modele każdego dostawcy",
+    "providerModelsHelp": "Aplikacje, które wczytują listę modeli, np. Open WebUI, widzą też nazwy takie jak groq:llama-3.3-70b. Wybierz jedną z nich, aby używać tylko tego dostawcy. Zwykłe nazwy pozostają na liście.",
+    "keepPartialAnswers": "Zachowuj częściowe odpowiedzi",
+    "keepPartialAnswersHelp": "Gdy dostawca zawiedzie w trakcie strumieniowanej odpowiedzi czatu, kończy się ona dotychczasowym tekstem zamiast błędu. Tylko dla /v1/chat/completions.",
+    "updateNowSlow": "Trwa to dłużej niż zwykle. Strona przeładuje się po zakończeniu."
   },
   "models": {
     "title": "Modele",
@@ -307,9 +315,14 @@
     "bulkToggle": "Włącz lub wyłącz wszystkie pokazane modele",
     "enableAll": "Włącz wszystkie",
     "disableAll": "Wyłącz wszystkie",
-    "enableAllHint": "Włącz wszystkie pokazane modele, potem zapisz",
-    "disableAllHint": "Wyłącz wszystkie pokazane modele, potem zapisz",
+    "enableAllHint": "Włącz wszystkie pokazane modele",
+    "disableAllHint": "Wyłącz wszystkie pokazane modele",
     "enabledOfShown": "{enabled} z {shown} pokazanych modeli jest w łańcuchu",
+    "bulkConfirmEnable": "Włączyć {count} pokazanych modeli?",
+    "bulkConfirmDisable": "Wyłączyć {count} pokazanych modeli?",
+    "bulkConfirmScope": "Zmienią się tylko modele z listy. Pozostałe modele zostaną bez zmian.",
+    "bulkEnabledDone": "Włączono modele: {count}.",
+    "bulkDisabledDone": "Wyłączono modele: {count}.",
     "egressHeading": "Trasa sieciowa",
     "egressInherit": "Dziedzicz",
     "egressDirect": "Połączenie bezpośrednie",
@@ -325,7 +338,8 @@
     "egressTestFail": "Nie można połączyć z dostawcą: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Ustawienia proxy",
-    "egressInheritShort": "Dziedzicz ({route})"
+    "egressInheritShort": "Dziedzicz ({route})",
+    "aliasMergeLoadFailed": "Nie udało się wczytać zapisanych aliasów. Odśwież, aby je edytować."
   },
   "strategies": {
     "explore": "Eksploruj niezmierzone modele",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Po kolei",
     "keySelectionHint": "Jak wybierać spośród kilku kluczy tego samego dostawcy. Automatycznie zachowuje bieżącą rotację; Najmniej pozostało porządkuje klucze według zaobserwowanego limitu i najpierw próbuje ten, któremu zostało najwięcej. Po kolei używa kluczy jeden po drugim, po jednym żądaniu na klucz.",
     "cooldownCeiling": "Najdłuższe automatyczne schłodzenie",
-    "cooldownCeilingHint": "Ogranicza, jak długo własne przypuszczenia routera mogą odstawiać zawodzącą parę klucz i model. Drabina zwykle rośnie: 2 min, 10 min, 1 h, 24 h, a błędy salda lub poziomu odstawiają na dobę. Czasy ponowienia podane przez dostawcę nigdy nie są skracane.",
+    "cooldownCeilingHint": "Dotyczy tylko przerw z powodu limitów zapytań. Ogranicza, jak długo własne przypuszczenia routera mogą odstawiać zawodzącą parę klucz i model. Drabina zwykle rośnie: 2 min, 10 min, 1 h, 24 h, a błędy salda lub poziomu odstawiają na dobę. Czasy ponowienia podane przez dostawcę nigdy nie są skracane.",
     "cooldownCeilingDefault": "Domyślnie (do 24 h)",
     "cooldownCeiling10m": "10 minut",
     "cooldownCeiling1h": "1 godzina",
     "cooldownCeiling6h": "6 godzin",
+    "maxConcurrencyPerKey": "Maksymalnie żądań w toku na klucz",
+    "maxConcurrencyPerKeyHint": "Ile żądań jeden klucz może obsługiwać jednocześnie. Gdy klucz jest zajęty, odpowiada inny wolny model. Jeśli żaden nie jest wolny, żądanie czeka do 30 sekund.",
+    "maxConcurrencyPerKeyDefault": "Domyślny",
+    "maxConcurrencyPerKeyUnlimited": "Bez limitu",
+    "maxConcurrencyPerKeyAdd": "Ogranicz jednego dostawcę",
     "moreOptions": "Więcej opcji",
     "peakActive": "(godziny szczytu)",
     "peakActiveHint": "Korekta na godziny szczytu jest teraz aktywna, więc to nie są wagi samego presetu: 60% wagi szybkości przeniesiono na niezawodność.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Zapisz mapowanie",
     "anthropicSaved": "Zapisano",
     "anthropicNote": "Klienci Anthropic zachowują wbudowane nazwy modeli Claude; powyższe mapowanie decyduje o tym, w jaki sposób każdy z nich trafi do Twojej puli.",
+    "anthropicRefuse": "Odrzucaj nazwy Claude bez modelu",
+    "anthropicRefuseHint": "Gdy rodzina powyżej jest ustawiona na Auto, zwróć błąd zamiast odpowiedzi innego modelu.",
     "familyDefault": "Domyślne",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Wymagany klucz API",
     "claudeAliases": "Aliasy wykrywania Claude Code",
     "claudeAliasesHint": "Udostępnij aliasy claude/<model>, aby selektor modeli bramy mógł wyświetlić katalog.",
+    "allowedWebsitesTitle": "Dozwolone witryny",
+    "allowedWebsitesDesc": "Te witryny mogą wywoływać ten serwer z przeglądarki. Nadal potrzebują Twojego klucza API.",
+    "requestLimitTitle": "Limit żądań",
+    "requestLimitDesc": "Żądania na minutę z jednego adresu IP. 0 oznacza brak limitu.",
     "mcpServer": "Serwer MCP",
     "mcpServerHint": "Udostępnia punkt końcowy /mcp klientom agentowym. Nowe instalacje startują z wyłączonym.",
     "urlTokensTitle": "Odwoływalne tokeny URL",
@@ -766,6 +791,8 @@
     "testThrottled": "Odczekaj {seconds}s przed ponownym testem tego modelu.",
     "noModelsForProvider": "Brak skonfigurowanych modeli dla tego dostawcy.",
     "testModels": "Testuj modele",
+    "dailyRequestCapLabel": "Dzienny limit żądań",
+    "dailyTokenCapLabel": "Dzienny limit tokenów",
     "monthlyRequestCapLabel": "Miesięczny limit żądań",
     "monthlyTokenCapLabel": "Miesięczny limit tokenów",
     "capUnlimitedPlaceholder": "Bez limitu",
@@ -790,7 +817,9 @@
     "modelRoutes": "Modele z własną trasą",
     "modelRoutesHint": "Te modele pomijają powyższe ustawienia. Zmień je na stronie modelu.",
     "modelRoutesReset": "Resetuj",
-    "modelRoutesResetAll": "Resetuj wszystkie"
+    "modelRoutesResetAll": "Resetuj wszystkie",
+    "proxyInherited": "Używany z {source}. Zostaw pole puste, aby go zachować.",
+    "proxyFromEnvLocked": "{source} jest ustawiony na serwerze i ma pierwszeństwo przed tym polem."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Wiele osób tworzy teraz swój Wrapped. Spróbuj ponownie za kilka minut.",
         "errorSend": "Nie można połączyć się z usługą Wrapped. Sprawdź połączenie i spróbuj ponownie."
       }
-    }
+    },
+    "loadFailedTitle": "Nie udało się wczytać analityki",
+    "loadFailedDescription": "Serwer nie odpowiedział. Twoje dane są bezpieczne."
   },
   "logs": {
     "title": "Logi",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Wysoki",
     "thinkingBudget": "Budżet myślenia",
     "errorTitle": "Żądanie nie powiodło się",
+    "saveFailed": "Nie udało się zapisać tej rozmowy.",
     "attach": "Załącz pliki",
     "addMenu": "Add files and tools",
     "attachTooMany": "W jednej wiadomości możesz załączyć maksymalnie {count} plików.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Obecnie niedostępne",
+    "unavailableHint": "Wyłączone, bez klucza lub część zunifikowanego modelu. Fusion je pomija.",
+    "removeMember": "Usuń"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Aktywuję…",
     "keyHint": "Twój klucz znajduje się w e-mailu dotyczącym zakupu i na stronie po dokonaniu płatności. Zgubiłeś to?",
     "recoverKey": "Odzyskaj go na stronie internetowej",
-    "upsellTitle": "Wejdź na żywo za 19 USD rocznie",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ rocznie",
     "upsellDescription": "Nowe bezpłatne modele od razu po ich pojawieniu się, a nie 30 dni później. Jeden klucz, każde urządzenie. Anuluj w dowolnym momencie; router pozostaje darmowy na zawsze.",
+    "aheadLabel": "Nowe modele w kanale na żywo, których nie ma jeszcze w darmowym katalogu",
+    "ownKeys": "Żądania nadal korzystają z Twoich własnych kluczy dostawców i darmowych limitów dostawców.",
     "goPremium": "Przejdź na Premium",
     "bundled": "w pakiecie",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Coś poszło nie tak",
@@ -1304,7 +1342,9 @@
       "intro": "Połącz narzędzia programistyczne z jedną bramą darmowych modeli dzięki generowanej konfiguracji bezpiecznej dla kopii zapasowych.",
       "all": "Agenci",
       "find": "Search",
-      "cursor": "Edytor pisany pod AI; działa przez chmurę Cursora, więc potrzebuje publicznego adresu URL."
+      "cursor": "Edytor pisany pod AI; działa przez chmurę Cursora, więc potrzebuje publicznego adresu URL.",
+      "shared": "Aplikacja ChatGPT na komputer używa tych samych ustawień, więc też przełączy się na FreeLLMAPI. Możesz to tutaj cofnąć w każdej chwili.",
+      "undone": "Przywrócono poprzednie ustawienia. Uruchom ponownie {name} i aplikację ChatGPT na komputer, jeśli są otwarte."
     },
     "descriptions": {
       "claude": "Agent terminalowy Anthropic: planuje, edytuje pliki i uruchamia polecenia w twoim repozytorium.",
@@ -1422,7 +1462,10 @@
     "offline": "Sprawdź połączenie z internetem i spróbuj ponownie.",
     "storeTitle": "Aktualizacje przychodzą ze sklepu Microsoft Store",
     "storeDetail": "Nie używaj instalatora .exe. Instaluje on drugą aplikację z osobnymi danymi.",
-    "openStore": "Otwórz Store"
+    "openStore": "Otwórz Store",
+    "checksOffTitle": "Sprawdzanie aktualizacji jest wyłączone",
+    "checksOffDetail": "Serwer ustawia FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Wyłączone przez ustawienie serwera."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Sprawne klucze: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Wstrzymany do {time}",
     "keyPaused": "Wstrzymany przez limity",
     "groupPaused": "{count} wstrzymane"
+  },
+  "agentLink": {
+    "title": "Połącz agenta",
+    "body": "{client} na tym komputerze chce korzystać z Twojego routera FreeLLMAPI.",
+    "code": "Sprawdź, czy Twój agent pokazuje ten sam kod:",
+    "access": "Po zatwierdzeniu otrzyma Twój ujednolicony klucz API, a serwer MCP zostanie włączony. Nie widzi Twoich kluczy dostawców.",
+    "approve": "Zatwierdź",
+    "deny": "Odrzuć",
+    "approved": "Połączono. Wróć do swojego agenta, aby kontynuować.",
+    "denied": "Prośba odrzucona. Nic nie zostało udostępnione.",
+    "expired": "Ta prośba wygasła lub została już użyta. Poproś agenta o ponowne połączenie."
+  },
+  "tiers": {
+    "title": "Poziomy priorytetu",
+    "description": "Opcjonalna ścisła kolejność grup modeli w tym łańcuchu. Bez poziomów routing działa tak jak dotąd.",
+    "count": "Poziomy: {count}",
+    "add": "Dodaj poziom",
+    "defaultName": "Poziom {n}",
+    "namePlaceholder": "Nazwa poziomu",
+    "nameRequired": "Każdy poziom musi mieć nazwę.",
+    "untieredHint": "Po poziomach: pozostałe modele ({count}) w kolejności strategii routingu.",
+    "delete": "Usuń poziom",
+    "saveFailed": "Nie udało się zapisać poziomów.",
+    "loadFailed": "Nie udało się wczytać poziomów."
   },
   "workbench": {
     "sessions": "Sesje",

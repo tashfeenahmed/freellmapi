@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Ba a iya isa ga sabar ba. Aikinka a wannan shafi yana nan.",
+    "reauthProxyTitle": "Shigar da kalmar sirrinka don canza proxy"
   },
   "common": {
+    "add": "Ƙara",
     "save": "Ajiye",
     "saving": "Ana ajiyewa…",
     "cancel": "Soke",
@@ -101,6 +104,7 @@
     "success": "Nasara",
     "failures": "Kasawa",
     "dismiss": "Korar",
+    "undo": "Undo",
     "status": "Matsayi"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Sabunta yanzu",
     "updatingContainer": "Ana jan sabon hoto ana sake farawa. Wannan shafin zai sake lodawa idan FreeLLMAPI ya dawo.",
     "updateNowFailed": "Mai sabuntawa bai karɓi buƙatar ba. Duba ko kwantena watchtower yana aiki.",
-    "updateNowTimeout": "FreeLLMAPI bai sake farawa ba bayan minti 5. Duba bayanan log na kwantena watchtower.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Nuna samfuran da za su iya aiki yanzu kawai",
-    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu."
+    "readyOnlyModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, za su ga samfuran da za su iya karɓar buƙata a yanzu kawai. Samfuri zai sake bayyana da zarar ya samu dama. Manhaja na iya neman cikakken jerin har yanzu.",
+    "providerModels": "Jera samfuran kowane mai bayarwa daban",
+    "providerModelsHelp": "Manhajojin da ke loda jerin samfura, kamar Open WebUI, suna kuma ganin sunaye kamar groq:llama-3.3-70b. Zaɓi ɗaya don amfani da wannan mai bayarwa kaɗai. Sunayen yau da kullum suna nan a jerin.",
+    "keepPartialAnswers": "Ajiye amsoshi marasa cika",
+    "keepPartialAnswersHelp": "Idan mai bayarwa ya kasa yayin da ake yaɗa amsar hira, amsar za ta ƙare da rubutun da ya iso maimakon kuskure. Don /v1/chat/completions kawai.",
+    "updateNowSlow": "Yana ɗaukar lokaci fiye da yadda aka saba. Shafin zai sake lodawa idan ya gama."
   },
   "models": {
     "title": "Samfura",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Hanyar sadarwa",
     "egressInherit": "Tsoho",
     "egressDirect": "Haɗi kai tsaye",
@@ -325,7 +338,8 @@
     "egressTestFail": "Ba a iya kai wa ga mai bayarwa ba: {reason}",
     "egressBadgeProxy": "Wakili",
     "egressAccordion": "Saitunan wakili",
-    "egressInheritShort": "Tsoho ({route})"
+    "egressInheritShort": "Tsoho ({route})",
+    "aliasMergeLoadFailed": "An kasa loda sunayen laƙabi da aka ajiye. Sake lodawa don gyara su."
   },
   "strategies": {
     "explore": "Bincika samfuran da ba a auna ba",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Bi da bi",
     "keySelectionHint": "Yadda ake zaɓi tsakanin maɓallai da yawa na mai bayarwa ɗaya. Ta atomatik yana riƙe da jujjuyawar yanzu; Mafi ƙarancin saura yana jera maɓallai bisa ƙimar da aka lura da ita kuma yana gwada wanda ya fi sauran da farko. Bi da bi yana amfani da maɓallai ɗaya bayan ɗaya, buƙata ɗaya kowanne.",
     "cooldownCeiling": "Mafi tsawon hutun kai tsaye",
-    "cooldownCeilingHint": "Yana iyakance tsawon lokacin da hasashen na'urar tuƙa kanta zai iya ajiye maɓalli da samfuri masu gazawa. Matakan yawanci suna hawa minti 2, minti 10, awa 1, awa 24, kuma kurakuran kuɗi ko matsayi suna ajiye rana ɗaya. Ba a taɓa rage lokutan sake gwadawa da mai bayarwa ya bayyana ba.",
+    "cooldownCeilingHint": "Yana aiki ne kawai kan dakatarwar iyakar sauri. Yana iyakance tsawon lokacin da hasashen na'urar tuƙa kanta zai iya ajiye maɓalli da samfuri masu gazawa. Matakan yawanci suna hawa minti 2, minti 10, awa 1, awa 24, kuma kurakuran kuɗi ko matsayi suna ajiye rana ɗaya. Ba a taɓa rage lokutan sake gwadawa da mai bayarwa ya bayyana ba.",
     "cooldownCeilingDefault": "Tsoho (har zuwa awa 24)",
     "cooldownCeiling10m": "Minti 10",
     "cooldownCeiling1h": "Awa 1",
     "cooldownCeiling6h": "Awa 6",
+    "maxConcurrencyPerKey": "Mafi yawan buƙatu a lokaci guda ga kowane maɓalli",
+    "maxConcurrencyPerKeyHint": "Adadin buƙatun da maɓalli ɗaya zai iya gudanarwa a lokaci guda. Idan maɓallin yana aiki, wani samfuri mai sarari zai amsa. Idan babu mai sarari, buƙatar za ta jira har daƙiƙa 30.",
+    "maxConcurrencyPerKeyDefault": "Tsoho",
+    "maxConcurrencyPerKeyUnlimited": "Ba iyaka ba",
+    "maxConcurrencyPerKeyAdd": "Iyakance mai bayarwa ɗaya",
     "moreOptions": "Ƙarin zaɓuɓɓuka",
     "peakActive": "(lokutan cunkoso)",
     "peakActiveHint": "Gyaran lokutan cunkoso yana aiki yanzu, don haka waɗannan ba nauyin saitin kansa ba ne: kashi 60 na nauyin gudu an mayar da shi ga aminci.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Ajiye taswira",
     "anthropicSaved": "Ajiye",
     "anthropicNote": "Abokan ciniki na Anthropic suna kiyaye ginanniyar sunaye na ƙirar Claude; Taswirar da ke sama ta yanke shawarar yadda kowannensu zai shiga tafkin ku.",
+    "anthropicRefuse": "Ƙi sunayen Claude marasa samfuri",
+    "anthropicRefuseHint": "Idan iyali na sama yana kan Atomatik, mayar da kuskure maimakon amsa daga wani samfuri.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Ana buƙatar maɓallin API",
     "claudeAliases": "Sunayen gano na Claude Code",
     "claudeAliasesHint": "Fitar da sunayen claude/<model> domin mazaɓin samfura na gateway ya iya lissafa kundin.",
+    "allowedWebsitesTitle": "Shafukan da aka yarda",
+    "allowedWebsitesDesc": "Waɗannan shafuka za su iya kiran wannan sabar daga burauza. Har yanzu suna buƙatar maɓallin API ɗinka.",
+    "requestLimitTitle": "Iyakar buƙatu",
+    "requestLimitDesc": "Buƙatu a minti ɗaya daga adireshin IP guda. 0 na nufin babu iyaka.",
     "mcpServer": "Sabar MCP",
     "mcpServerHint": "Yana buɗe ƙarshen /mcp ga abokan huldar wakilai. Sabbin shigarwa suna farawa a kashe.",
     "urlTokensTitle": "Alamomin URL masu sokewa",
@@ -766,6 +791,8 @@
     "testThrottled": "Da fatan za a jira {seconds}s kafin sake gwada wannan samfurin.",
     "noModelsForProvider": "Babu samfuran da aka saita don wannan mai ba da sabis.",
     "testModels": "Gwada samfura",
+    "dailyRequestCapLabel": "Iyakar buƙatota ta yini",
+    "dailyTokenCapLabel": "Iyakar token ta yini",
     "monthlyRequestCapLabel": "Iyakar buƙatota ta wata",
     "monthlyTokenCapLabel": "Iyakar token ta wata",
     "capUnlimitedPlaceholder": "Ba iyaka ba",
@@ -790,7 +817,9 @@
     "modelRoutes": "Samfura masu hanyarsu",
     "modelRoutesHint": "Waɗannan samfura ba sa bin saitunan da ke sama. Canza su a shafin samfurin.",
     "modelRoutesReset": "Sake saiti",
-    "modelRoutesResetAll": "Sake saita duka"
+    "modelRoutesResetAll": "Sake saita duka",
+    "proxyInherited": "Ana amfani da shi daga {source}. Bar filin babu komai don ajiye shi.",
+    "proxyFromEnvLocked": "An saita {source} a sabar kuma yana rinjayar wannan filin."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Mutane da yawa suna ƙirƙirar Wrapped ɗinsu yanzu. Sake gwadawa bayan mintuna kaɗan.",
         "errorSend": "An kasa isa ga sabis ɗin Wrapped. Duba haɗinka kuma sake gwadawa."
       }
-    }
+    },
+    "loadFailedTitle": "An kasa loda nazari",
+    "loadFailedDescription": "Sabar ba ta amsa ba. Bayananka suna lafiya."
   },
   "logs": {
     "title": "Logs",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Babba",
     "thinkingBudget": "Kasafin tunani",
     "errorTitle": "Buƙatar ta kasa",
+    "saveFailed": "Ba a iya ajiye wannan tattaunawa ba.",
     "attach": "Haɗa fayiloli",
     "addMenu": "Add files and tools",
     "attachTooMany": "Za ka iya haɗa har fayiloli {count} a kowane saƙo.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Babu a yanzu",
+    "unavailableHint": "An kashe, babu maɓalli, ko ɓangare ne na samfuri da aka haɗa. Fusion yana tsallake su.",
+    "removeMember": "Cire"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Ana kunna…",
     "keyHint": "Makullin ku yana cikin imel ɗin siyan ku da kuma akan shafin bayan-bincike. Bata shi?",
     "recoverKey": "Mai da shi a kan gidan yanar gizon",
-    "upsellTitle": "Yi rayuwa akan $19 a shekara",
+    "upsellTitle": "FreeLLMAPI Premium: $19 a shekara",
     "upsellDescription": "Sabbin samfuran kyauta a lokacin da suke wanzuwa, maimakon kwanaki 30 daga baya. Maɓalli ɗaya, kowace na'ura. Soke kowane lokaci; na'ura mai ba da hanya tsakanin hanyoyin sadarwa zauna free har abada.",
+    "aheadLabel": "Sabbin samfura a ciyarwar kai tsaye waɗanda ba su shiga kundin kyauta ba tukuna",
+    "ownKeys": "Buƙatu har yanzu suna amfani da maɓallan masu samarwa naka da iyakokin su na kyauta.",
     "goPremium": "Go Premium",
     "bundled": "daure",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Wani abu ya faru",
@@ -1304,7 +1342,9 @@
       "intro": "Haɗa kayan aikin rubuta kod zuwa gateway ɗaya na samfura kyauta tare da saitin da aka ƙirƙira, mai kiyaye madadin.",
       "all": "Wakilai",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "Manhajar ChatGPT ta kwamfuta tana amfani da waɗannan saitunan, don haka ita ma za ta koma FreeLLMAPI. Kuna iya soke wannan a nan a kowane lokaci.",
+      "undone": "Saitunanku na baya sun dawo. Sake buɗe {name} da manhajar ChatGPT ta kwamfuta idan suna buɗe."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Duba haɗin intanet ɗinka sannan ka sake gwadawa.",
     "storeTitle": "Sabuntawa na zuwa daga Microsoft Store",
     "storeDetail": "Kada ku yi amfani da setup .exe. Yana shigar da manhaja ta biyu mai bayanai daban.",
-    "openStore": "Buɗe Store"
+    "openStore": "Buɗe Store",
+    "checksOffTitle": "An kashe duba sabuntawa",
+    "checksOffDetail": "Sabar ta saita FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Saitin sabar ya kashe shi."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Maɓallai masu aiki: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Dakatarwa har {time}",
     "keyPaused": "An dakatar da iyakar kyauta",
     "groupPaused": "{count} an dakatar"
+  },
+  "agentLink": {
+    "title": "Haɗa wakili",
+    "body": "{client} a wannan kwamfuta yana son amfani da na'urar FreeLLMAPI ɗinka.",
+    "code": "Tabbatar wakilinka yana nuna lamba iri ɗaya:",
+    "access": "Amincewa tana ba shi maɓallin API ɗinka na bai ɗaya kuma tana kunna sabar MCP. Ba zai iya ganin maɓallan masu samarwa ba.",
+    "approve": "Amince",
+    "deny": "Ƙi",
+    "approved": "An haɗa. Koma wurin wakilinka don ci gaba.",
+    "denied": "An ƙi buƙatar. Ba a raba komai ba.",
+    "expired": "Wannan buƙata ta ƙare ko an riga an yi amfani da ita. Ka ce wa wakilinka ya sake haɗawa."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "Zaman aiki",

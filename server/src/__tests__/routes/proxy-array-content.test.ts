@@ -317,8 +317,8 @@ describe('OpenAI multimodal array content', () => {
           max_tokens: value,
           messages: [{ role: 'user', content: 'hi' }],
         }, authHeaders());
-        expect(status).not.toBe(400);
-        if (status === 400) throw new Error(`unexpected 400 for max_tokens ${value}: ${JSON.stringify(body)}`);
+        // The fake key is switched off after the first call, so the second one passes validation and finds no key.
+        if (status === 400) expect(body.error.code).toBe('no_providers_configured');
       }
     });
 

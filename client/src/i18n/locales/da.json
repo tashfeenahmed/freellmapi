@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Serveren kan ikke nås. Dit arbejde på siden bevares.",
+    "reauthProxyTitle": "Indtast din adgangskode for at ændre proxyen"
   },
   "common": {
+    "add": "Tilføj",
     "save": "Gem",
     "saving": "At redde...",
     "cancel": "Annuller",
@@ -101,6 +104,7 @@
     "success": "Succes",
     "failures": "Fejl",
     "dismiss": "Afvist",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Opdater nu",
     "updatingContainer": "Henter det nye image og genstarter. Siden genindlæses, når FreeLLMAPI er tilbage.",
     "updateNowFailed": "Opdateringstjenesten afviste anmodningen. Tjek at watchtower-containeren kører.",
-    "updateNowTimeout": "FreeLLMAPI er ikke genstartet efter 5 minutter. Tjek logfilerne for watchtower-containeren.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Vis kun modeller, der kan køre nu",
-    "readyOnlyModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser kun modeller, der kan tage imod en forespørgsel lige nu. En model vises igen, så snart den kan. En app kan stadig bede om hele listen."
+    "readyOnlyModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser kun modeller, der kan tage imod en forespørgsel lige nu. En model vises igen, så snart den kan. En app kan stadig bede om hele listen.",
+    "providerModels": "Vis hver udbyders modeller separat",
+    "providerModelsHelp": "Apps, der henter modellisten, f.eks. Open WebUI, ser også navne som groq:llama-3.3-70b. Vælg et for kun at bruge den udbyder. De almindelige navne bliver på listen.",
+    "keepPartialAnswers": "Behold delvise svar",
+    "keepPartialAnswersHelp": "Hvis en udbyder fejler under et streamet chatsvar, slutter det med teksten indtil nu i stedet for en fejl. Kun for /v1/chat/completions.",
+    "updateNowSlow": "Det tager længere tid end normalt. Siden genindlæses, når det er færdigt."
   },
   "models": {
     "title": "Modeller",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Netværksrute",
     "egressInherit": "Arv",
     "egressDirect": "Direkte forbindelse",
@@ -325,7 +338,8 @@
     "egressTestFail": "Kunne ikke nå udbyderen: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxyindstillinger",
-    "egressInheritShort": "Arv ({route})"
+    "egressInheritShort": "Arv ({route})",
+    "aliasMergeLoadFailed": "De gemte aliasser kunne ikke indlæses. Genindlæs for at redigere dem."
   },
   "strategies": {
     "explore": "Udforsk umålte modeller",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "På skift",
     "keySelectionHint": "Hvordan der vælges mellem flere nøgler hos samme udbyder. Automatisk beholder den nuværende rotation; Mindst tilbage rangordner nøglerne efter observeret kvote og prøver først den, der har mest tilbage. På skift bruger nøglerne efter tur, én forespørgsel hver.",
     "cooldownCeiling": "Længste automatiske nedkøling",
-    "cooldownCeilingHint": "Begrænser, hvor længe routerens egne gæt må bænke et fejlende nøgle- og modelpar. Stigen vokser normalt 2 min, 10 min, 1 t, 24 t, og kredit- eller niveaufejl bænker en dag. Ventetider oplyst af udbyderen forkortes aldrig.",
+    "cooldownCeilingHint": "Gælder kun pauser på grund af hastighedsgrænser. Begrænser, hvor længe routerens egne gæt må bænke et fejlende nøgle- og modelpar. Stigen vokser normalt 2 min, 10 min, 1 t, 24 t, og kredit- eller niveaufejl bænker en dag. Ventetider oplyst af udbyderen forkortes aldrig.",
     "cooldownCeilingDefault": "Standard (op til 24 t)",
     "cooldownCeiling10m": "10 minutter",
     "cooldownCeiling1h": "1 time",
     "cooldownCeiling6h": "6 timer",
+    "maxConcurrencyPerKey": "Højst samtidige anmodninger pr. nøgle",
+    "maxConcurrencyPerKeyHint": "Hvor mange anmodninger én nøgle må køre samtidig. Er nøglen optaget, svarer en anden ledig model. Er ingen ledig, venter anmodningen i op til 30 sekunder.",
+    "maxConcurrencyPerKeyDefault": "Standard",
+    "maxConcurrencyPerKeyUnlimited": "Ubegrænset",
+    "maxConcurrencyPerKeyAdd": "Begræns én udbyder",
     "moreOptions": "Flere valgmuligheder",
     "peakActive": "(spidsbelastning)",
     "peakActiveHint": "Justeringen for spidsbelastning er aktiv lige nu, så det er ikke forudindstillingens egne vægte: 60 % af hastighedsvægten er flyttet til pålidelighed.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Gem kortlægning",
     "anthropicSaved": "Reddet",
     "anthropicNote": "Anthropic kunder beholder deres indbyggede Claude modelnavne; Kortlægningen ovenfor afgør, hvordan hver enkelt føres ind i din pool.",
+    "anthropicRefuse": "Afvis Claude-navne uden model",
+    "anthropicRefuseHint": "Når en familie ovenfor står på Auto, returneres en fejl i stedet for et svar fra en anden model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonet",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "API-nøgle påkrævet",
     "claudeAliases": "Claude Code-opdagelsesaliasser",
     "claudeAliasesHint": "Eksponér claude/<model>-aliasser, så gatewayens modelvælger kan vise kataloget.",
+    "allowedWebsitesTitle": "Tilladte websteder",
+    "allowedWebsitesDesc": "Disse websteder kan kalde serveren fra en browser. De skal stadig bruge din API-nøgle.",
+    "requestLimitTitle": "Grænse for anmodninger",
+    "requestLimitDesc": "Anmodninger pr. minut fra én IP-adresse. 0 betyder ingen grænse.",
     "mcpServer": "MCP-server",
     "mcpServerHint": "Eksponerer /mcp-endpointet for agentklienter. Nye installationer starter slået fra.",
     "urlTokensTitle": "Tilbagekaldelige URL-tokens",
@@ -766,6 +791,8 @@
     "testThrottled": "Vent venligst {seconds}s, før du tester denne model igen.",
     "noModelsForProvider": "Ingen modeller konfigureret for denne udbyder.",
     "testModels": "Test modeller",
+    "dailyRequestCapLabel": "Daglig grænse for anmodninger",
+    "dailyTokenCapLabel": "Daglig grænse for tokens",
     "monthlyRequestCapLabel": "Månedlig grænse for anmodninger",
     "monthlyTokenCapLabel": "Månedlig grænse for tokens",
     "capUnlimitedPlaceholder": "Ubegrænset",
@@ -790,7 +817,9 @@
     "modelRoutes": "Modeller med egen rute",
     "modelRoutesHint": "Disse modeller ignorerer indstillingerne ovenfor. Skift en på dens modelside.",
     "modelRoutesReset": "Nulstil",
-    "modelRoutesResetAll": "Nulstil alle"
+    "modelRoutesResetAll": "Nulstil alle",
+    "proxyInherited": "I brug fra {source}. Lad feltet være tomt for at beholde den.",
+    "proxyFromEnvLocked": "{source} er sat på serveren og går forud for dette felt."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Mange laver deres Wrapped lige nu. Prøv igen om et par minutter.",
         "errorSend": "Kunne ikke få forbindelse til Wrapped-tjenesten. Tjek din forbindelse, og prøv igen."
       }
-    }
+    },
+    "loadFailedTitle": "Analyser kunne ikke indlæses",
+    "loadFailedDescription": "Serveren svarede ikke. Dine data er i sikkerhed."
   },
   "logs": {
     "title": "Log",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Høj",
     "thinkingBudget": "Tænkebudget",
     "errorTitle": "Anmodningen mislykkedes",
+    "saveFailed": "Samtalen kunne ikke gemmes.",
     "attach": "Vedhæft filer",
     "addMenu": "Add files and tools",
     "attachTooMany": "Du kan vedhæfte op til {count} filer pr. besked.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Ikke tilgængelige nu",
+    "unavailableHint": "Slået fra, uden nøgle eller del af en samlet model. Fusion springer dem over.",
+    "removeMember": "Fjern"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Aktiverer...",
     "keyHint": "Din nøgle er i din købsmail og på post-checkout-siden. Mistet den?",
     "recoverKey": "Genopret den på hjemmesiden",
-    "upsellTitle": "Gå live for 19 dollars om året",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ om året",
     "upsellDescription": "Nye gratis modeller i det øjeblik, de eksisterer, i stedet for 30 dage senere. Én nøgle, hver enhed. Annuller når som helst; Routeren forbliver fri for evigt.",
+    "aheadLabel": "Nye modeller i live-feedet, som endnu ikke er i det gratis katalog",
+    "ownKeys": "Forespørgsler bruger stadig dine egne udbydernøgler og udbydernes gratis grænser.",
     "goPremium": "Vælg Premium",
     "bundled": "bundtet",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Noget gik galt",
@@ -1304,7 +1342,9 @@
       "intro": "Forbind kodningsværktøjer til én gateway for gratis modeller med genereret, backup-sikker konfiguration.",
       "all": "Agenter",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT-skrivebordsappen bruger de samme indstillinger, så den skifter også til FreeLLMAPI. Du kan altid fortryde det her.",
+      "undone": "Dine tidligere indstillinger er tilbage. Genstart {name} og ChatGPT-skrivebordsappen, hvis de er åbne."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Tjek din internetforbindelse, og prøv igen.",
     "storeTitle": "Opdateringer kommer fra Microsoft Store",
     "storeDetail": "Brug ikke installationsfilen .exe. Den installerer en app nummer to med separate data.",
-    "openStore": "Åbn Store"
+    "openStore": "Åbn Store",
+    "checksOffTitle": "Opdateringstjek er slået fra",
+    "checksOffDetail": "Serveren har FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Slået fra af serverindstillingen."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Fungerende nøgler: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "På pause til {time}",
     "keyPaused": "På pause af gratisgrænser",
     "groupPaused": "{count} på pause"
+  },
+  "agentLink": {
+    "title": "Forbind en agent",
+    "body": "{client} på denne computer vil bruge din FreeLLMAPI-router.",
+    "code": "Kontrollér, at din agent viser den samme kode:",
+    "access": "Hvis du godkender, får den din samlede API-nøgle, og MCP-serveren slås til. Den kan ikke se dine udbydernøgler.",
+    "approve": "Godkend",
+    "deny": "Afvis",
+    "approved": "Forbundet. Gå tilbage til din agent for at fortsætte.",
+    "denied": "Anmodningen blev afvist. Intet blev delt.",
+    "expired": "Denne anmodning er udløbet eller allerede brugt. Bed din agent om at forbinde igen."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "Sessioner",

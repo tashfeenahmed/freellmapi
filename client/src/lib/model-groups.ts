@@ -14,6 +14,7 @@ export interface PickerEntry {
   groupKey?: string
   canonicalId?: string
   groupLabel?: string
+  effectiveModelId?: string
   intelligenceRank?: number
   sizeLabel?: string
 }
@@ -37,10 +38,19 @@ export function sizeTier(label?: string): number {
   return SIZE_TIER[label ?? ''] ?? 5
 }
 
+// "gemini-3.6-flash" -> " (→ 3.6 Flash)": the picker is narrow, and the name
+// in front already says Gemini.
+function redirectNote(target: string): string {
+  const words = target.replace(/^gemini-/, '').split('-').map(w => w[0].toUpperCase() + w.slice(1))
+  return ` (→ ${words.join(' ')})`
+}
+
 export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): ModelOption[] {
   if (!unifyOn) {
     return entries.map(e => ({
-      value: e.modelId, label: e.displayName, platform: e.platform,
+      value: e.modelId,
+      label: e.effectiveModelId ? e.displayName + redirectNote(e.effectiveModelId) : e.displayName,
+      platform: e.platform,
       platforms: [e.platform], providerCount: 1,
       sizeTier: sizeTier(e.sizeLabel), intelligenceRank: e.intelligenceRank ?? 999,
     }))
@@ -50,6 +60,9 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
   // group, keep the best member's (tier, rank) so "sort by intelligence" ranks
   // the group by its most capable provider, and collect every provider name.
   const groups = new Map<string, ModelOption>()
+  // Only the provider that redirects gets the note: with a second provider in
+  // the group, the model can still run under its own name (#2622).
+  const redirects = new Map<string, string>()
   for (const e of entries) {
     const key = e.groupKey ?? e.modelId
     const tier = sizeTier(e.sizeLabel)
@@ -64,11 +77,17 @@ export function buildModelOptions(entries: PickerEntry[], unifyOn: boolean): Mod
       }
     } else {
       groups.set(key, {
-        value: e.canonicalId ?? e.modelId, label: e.groupLabel ?? e.displayName,
+        value: e.canonicalId ?? e.modelId,
+        label: e.groupLabel ?? e.displayName,
         platform: e.platform, platforms: [e.platform], providerCount: 1,
         sizeTier: tier, intelligenceRank: rank,
       })
+      if (e.effectiveModelId) redirects.set(key, e.effectiveModelId)
     }
+  }
+  for (const [key, target] of redirects) {
+    const group = groups.get(key)!
+    if (group.providerCount === 1) group.label += redirectNote(target)
   }
   return [...groups.values()]
 }

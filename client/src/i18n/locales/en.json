@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "Can't reach the server. Your work here is kept.",
+    "reauthProxyTitle": "Enter your password to change the proxy"
   },
   "common": {
+    "add": "Add",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
@@ -101,6 +104,7 @@
     "success": "Success",
     "failures": "Failures",
     "dismiss": "Dismiss",
+    "undo": "Undo",
     "status": "Status"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Update now",
     "updatingContainer": "Pulling the new image and restarting. This page reloads when FreeLLMAPI is back.",
     "updateNowFailed": "The updater did not accept the request. Check that the watchtower container is running.",
-    "updateNowTimeout": "FreeLLMAPI has not restarted after 5 minutes. Check the watchtower container's logs.",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "Only list models that can run now",
-    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list."
+    "readyOnlyModelsHelp": "Apps that load the model list, such as Open WebUI, see only models that can take a request right now. A model shows again as soon as it can. An app can still ask for the full list.",
+    "providerModels": "List models per provider",
+    "providerModelsHelp": "Apps that load the model list, such as Open WebUI, also see names like groq:llama-3.3-70b. Choose one to use only that provider. The normal names stay in the list.",
+    "keepPartialAnswers": "Keep partial answers",
+    "keepPartialAnswersHelp": "If a provider fails during a streamed chat reply, end it with the text so far, not an error. Only for /v1/chat/completions.",
+    "updateNowSlow": "Taking longer than usual. The page reloads when it is done."
   },
   "models": {
     "title": "Models",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "Network route",
     "egressInherit": "Inherit",
     "egressDirect": "Direct connection",
@@ -325,7 +338,8 @@
     "egressTestFail": "Could not reach the provider: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy settings",
-    "egressInheritShort": "Inherit ({route})"
+    "egressInheritShort": "Inherit ({route})",
+    "aliasMergeLoadFailed": "Couldn't load the saved aliases. Reload to edit them."
   },
   "strategies": {
     "explore": "Explore unmeasured models",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Round robin",
     "keySelectionHint": "How to choose between several keys on the same provider. Auto keeps the current rotation; Least remaining ranks keys by observed quota and tries the one with the most left first. Round robin takes the keys in turn, one request each.",
     "cooldownCeiling": "Longest automatic cooldown",
-    "cooldownCeilingHint": "Caps how long the router's own guesses may bench a failing key and model pair. The ladder normally climbs 2 min, 10 min, 1 h, 24 h, and out-of-credit or tier errors bench for a day. Retry times stated by the provider are never shortened.",
+    "cooldownCeilingHint": "Bounds rate-limit cooldowns only: how long the router's own guesses may bench a failing key and model pair. The ladder normally climbs 2 min, 10 min, 1 h, 24 h. Out-of-credit and tier errors always bench for a day. Retry times stated by the provider are never shortened.",
     "cooldownCeilingDefault": "Default (up to 24 h)",
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 hour",
     "cooldownCeiling6h": "6 hours",
+    "maxConcurrencyPerKey": "Max requests at once per key",
+    "maxConcurrencyPerKeyHint": "How many requests one key may run at the same time. When a key is full, another free model answers. If none is free, the request waits up to 30 seconds.",
+    "maxConcurrencyPerKeyDefault": "Default",
+    "maxConcurrencyPerKeyUnlimited": "Unlimited",
+    "maxConcurrencyPerKeyAdd": "Limit one provider",
     "moreOptions": "More options",
     "peakActive": "(peak hours)",
     "peakActiveHint": "The peak-hours adjustment is active right now, so these are not the preset's own weights: 60% of the speed weight has moved onto reliability.",
@@ -464,6 +483,8 @@
     "anthropicSave": "Save mapping",
     "anthropicSaved": "Saved",
     "anthropicNote": "These family names are routing aliases, not a promise that Anthropic-hosted Claude models are available. Auto selects from your enabled pool; pinning selects the catalog model above. The response model field shows the actual model that answered, and X-Routed-Via shows its provider/model when the response header is available.",
+    "anthropicRefuse": "Refuse Claude names with no model",
+    "anthropicRefuseHint": "When a family above is set to Auto, return an error instead of an answer from another model.",
     "familyDefault": "Default",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -482,6 +503,10 @@
     "ollamaKeyRequired": "API key required",
     "claudeAliases": "Claude Code discovery aliases",
     "claudeAliasesHint": "Expose claude/<model> aliases so the gateway model picker can list the catalog.",
+    "allowedWebsitesTitle": "Allowed websites",
+    "allowedWebsitesDesc": "These websites can call this server from a browser. They still need your API key.",
+    "requestLimitTitle": "Request limit",
+    "requestLimitDesc": "Requests per minute from one IP address. 0 means no limit.",
     "mcpServer": "MCP server",
     "mcpServerHint": "Expose the /mcp endpoint for agent clients. New installs start with it off.",
     "urlTokensTitle": "Revocable URL tokens",
@@ -773,6 +798,8 @@
     "testThrottled": "Please wait {seconds}s before testing this model again.",
     "noModelsForProvider": "No models configured for this provider.",
     "testModels": "Test models",
+    "dailyRequestCapLabel": "Daily request cap",
+    "dailyTokenCapLabel": "Daily token cap",
     "monthlyRequestCapLabel": "Monthly request cap",
     "monthlyTokenCapLabel": "Monthly token cap",
     "capUnlimitedPlaceholder": "Unlimited",
@@ -790,7 +817,9 @@
     "modelRoutes": "Models with their own route",
     "modelRoutesHint": "These models ignore the settings above. Change one on its model page.",
     "modelRoutesReset": "Reset",
-    "modelRoutesResetAll": "Reset all"
+    "modelRoutesResetAll": "Reset all",
+    "proxyInherited": "In use from {source}. Leave the field empty to keep it.",
+    "proxyFromEnvLocked": "{source} is set on the server and wins over this field."
   },
   "backups": {
     "title": "Backups",
@@ -865,7 +894,9 @@
       "intro": "Connect your coding tools to your FreeLLMAPI gateway.",
       "all": "All agents",
       "find": "Find an agent…",
-      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint."
+      "cursor": "Cursor reaches your gateway from its cloud service. Enter your own publicly reachable HTTPS endpoint.",
+      "shared": "The ChatGPT desktop app uses these same settings, so it switches to FreeLLMAPI too. You can undo this here at any time.",
+      "undone": "Your earlier settings are back. Restart {name} and the ChatGPT desktop app if they are open."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1015,7 +1046,9 @@
         "errorBusy": "Many people are making their Wrapped now. Try again in a few minutes.",
         "errorSend": "Could not reach the Wrapped service. Check your connection and try again."
       }
-    }
+    },
+    "loadFailedTitle": "Couldn't load analytics",
+    "loadFailedDescription": "The server did not answer. Your data is safe."
   },
   "logs": {
     "title": "Logs",
@@ -1089,6 +1122,7 @@
     "reasoningHigh": "High",
     "thinkingBudget": "Thinking budget",
     "errorTitle": "Request failed",
+    "saveFailed": "Couldn't save this conversation.",
     "attach": "Attach files",
     "addMenu": "Add files and tools",
     "attachTooMany": "You can attach up to {count} files per message.",
@@ -1189,7 +1223,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Not available now",
+    "unavailableHint": "Off, without a key, or part of a unified model. Fusion skips them.",
+    "removeMember": "Remove"
   },
   "premium": {
     "title": "Premium",
@@ -1223,8 +1260,10 @@
     "activating": "Activating…",
     "keyHint": "Your key is in your purchase email and on the post-checkout page. Lost it?",
     "recoverKey": "Recover it on the website",
-    "upsellTitle": "Go live for $19 a year",
+    "upsellTitle": "FreeLLMAPI Premium: $19 a year",
     "upsellDescription": "New free models the moment they exist, instead of 30 days later. One key, every device. Cancel anytime; the router stays free forever.",
+    "aheadLabel": "New models in the live feed, not in the free catalog yet",
+    "ownKeys": "Requests still use your own provider keys and the providers' free limits.",
     "goPremium": "Go Premium",
     "bundled": "bundled",
     "planGeneric": "Premium"
@@ -1289,7 +1328,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Something went wrong",
@@ -1422,7 +1462,10 @@
     "offline": "Check your internet connection and try again.",
     "storeTitle": "Updates come from the Microsoft Store",
     "storeDetail": "Do not use the setup .exe. It installs a second app with separate data.",
-    "openStore": "Open Store"
+    "openStore": "Open Store",
+    "checksOffTitle": "Update checks are off",
+    "checksOffDetail": "The server sets FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Turned off by the server setting."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Healthy keys: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Paused until {time}",
     "keyPaused": "Paused by free limits",
     "groupPaused": "{count} paused"
+  },
+  "agentLink": {
+    "title": "Connect an agent",
+    "body": "{client} on this computer wants to use your FreeLLMAPI router.",
+    "code": "Check that your agent shows the same code:",
+    "access": "Approving gives it your unified API key and turns on the MCP server. It cannot see your provider keys.",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Connected. Go back to your agent to continue.",
+    "denied": "Request denied. Nothing was shared.",
+    "expired": "This request expired or was already used. Ask your agent to connect again."
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "Sessions",

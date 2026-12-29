@@ -54,7 +54,14 @@ export function createFileSink(dir: string, maxBytes: number = MAX_LOG_BYTES): F
       fd = null;
     }
     fs.rmSync(previous, { force: true });
-    fs.renameSync(current, previous);
+    try {
+      fs.renameSync(current, previous);
+    } catch {
+      // The Store build can refuse a rename inside its own folder (#2560).
+      // Without this the file stays full and every later line is dropped.
+      fs.copyFileSync(current, previous);
+      fs.truncateSync(current);
+    }
     open();
   }
 

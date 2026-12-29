@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ งานของคุณในหน้านี้ยังอยู่",
+    "reauthProxyTitle": "ป้อนรหัสผ่านเพื่อเปลี่ยนพร็อกซี"
   },
   "common": {
+    "add": "เพิ่ม",
     "save": "บันทึก",
     "saving": "กำลังบันทึก...",
     "cancel": "ยกเลิก",
@@ -101,6 +104,7 @@
     "success": "ความสำเร็จ",
     "failures": "ความล้มเหลว",
     "dismiss": "ยกเลิก",
+    "undo": "Undo",
     "status": "สถานะ"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "อัปเดตตอนนี้",
     "updatingContainer": "กำลังดึงอิมเมจใหม่และรีสตาร์ต หน้านี้จะโหลดใหม่เมื่อ FreeLLMAPI กลับมา",
     "updateNowFailed": "ตัวอัปเดตไม่รับคำขอ ตรวจสอบว่าคอนเทนเนอร์ watchtower กำลังทำงาน",
-    "updateNowTimeout": "FreeLLMAPI ยังไม่รีสตาร์ตหลังผ่านไป 5 นาที ตรวจสอบบันทึกของคอนเทนเนอร์ watchtower",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "แสดงเฉพาะโมเดลที่ใช้งานได้ตอนนี้",
-    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม"
+    "readyOnlyModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นเฉพาะโมเดลที่รับคำขอได้ในตอนนี้ โมเดลจะกลับมาแสดงทันทีที่พร้อม แอปยังขอรายการทั้งหมดได้เหมือนเดิม",
+    "providerModels": "แสดงโมเดลของผู้ให้บริการแต่ละรายแยกกัน",
+    "providerModelsHelp": "แอปที่โหลดรายการโมเดล เช่น Open WebUI จะเห็นชื่ออย่าง groq:llama-3.3-70b ด้วย เลือกชื่อนั้นเพื่อใช้เฉพาะผู้ให้บริการรายนั้น ชื่อปกติยังอยู่ในรายการ",
+    "keepPartialAnswers": "เก็บคำตอบบางส่วนไว้",
+    "keepPartialAnswersHelp": "หากผู้ให้บริการล้มเหลวระหว่างการสตรีมคำตอบแชต คำตอบจะจบด้วยข้อความที่ได้รับแล้วแทนข้อผิดพลาด ใช้กับ /v1/chat/completions เท่านั้น",
+    "updateNowSlow": "ใช้เวลานานกว่าปกติ หน้าจะโหลดใหม่เมื่อเสร็จ"
   },
   "models": {
     "title": "โมเดล",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "เส้นทางเครือข่าย",
     "egressInherit": "สืบทอด",
     "egressDirect": "เชื่อมต่อโดยตรง",
@@ -325,7 +338,8 @@
     "egressTestFail": "เข้าถึงผู้ให้บริการไม่ได้: {reason}",
     "egressBadgeProxy": "พร็อกซี",
     "egressAccordion": "การตั้งค่าพร็อกซี",
-    "egressInheritShort": "สืบทอด ({route})"
+    "egressInheritShort": "สืบทอด ({route})",
+    "aliasMergeLoadFailed": "โหลดชื่อแทนที่บันทึกไว้ไม่ได้ โหลดหน้าใหม่เพื่อแก้ไข"
   },
   "strategies": {
     "explore": "สำรวจโมเดลที่ยังไม่ได้วัดผล",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "เวียนตามลำดับ",
     "keySelectionHint": "วิธีเลือกระหว่างคีย์หลายอันของผู้ให้บริการเดียวกัน อัตโนมัติจะคงการหมุนเวียนเดิมไว้ ส่วนเหลือน้อยที่สุดจะจัดอันดับคีย์ตามโควตาที่สังเกตได้ และลองคีย์ที่เหลือมากที่สุดก่อน เวียนตามลำดับจะใช้คีย์ทีละอัน คีย์ละหนึ่งคำขอ",
     "cooldownCeiling": "คูลดาวน์อัตโนมัติสูงสุด",
-    "cooldownCeilingHint": "จำกัดว่าการคาดเดาของเราเตอร์เองจะพักคู่คีย์และโมเดลที่ล้มเหลวได้นานเพียงใด ปกติขั้นบันไดจะเพิ่มเป็น 2 นาที 10 นาที 1 ชม. 24 ชม. และข้อผิดพลาดด้านเครดิตหรือระดับจะพักหนึ่งวัน เวลาลองใหม่ที่ผู้ให้บริการระบุจะไม่ถูกย่อลง",
+    "cooldownCeilingHint": "ใช้กับการพักเนื่องจากขีดจำกัดอัตราเท่านั้น จำกัดว่าการคาดเดาของเราเตอร์เองจะพักคู่คีย์และโมเดลที่ล้มเหลวได้นานเพียงใด ปกติขั้นบันไดจะเพิ่มเป็น 2 นาที 10 นาที 1 ชม. 24 ชม. และข้อผิดพลาดด้านเครดิตหรือระดับจะพักหนึ่งวัน เวลาลองใหม่ที่ผู้ให้บริการระบุจะไม่ถูกย่อลง",
     "cooldownCeilingDefault": "ค่าเริ่มต้น (สูงสุด 24 ชม.)",
     "cooldownCeiling10m": "10 นาที",
     "cooldownCeiling1h": "1 ชั่วโมง",
     "cooldownCeiling6h": "6 ชั่วโมง",
+    "maxConcurrencyPerKey": "จำนวนคำขอพร้อมกันสูงสุดต่อคีย์",
+    "maxConcurrencyPerKeyHint": "จำนวนคำขอที่คีย์หนึ่งทำงานได้พร้อมกัน เมื่อคีย์ไม่ว่าง โมเดลอื่นที่ว่างจะตอบแทน หากไม่มีโมเดลใดว่าง คำขอจะรอสูงสุด 30 วินาที",
+    "maxConcurrencyPerKeyDefault": "ค่าเริ่มต้น",
+    "maxConcurrencyPerKeyUnlimited": "ไม่จำกัด",
+    "maxConcurrencyPerKeyAdd": "จำกัดผู้ให้บริการหนึ่งราย",
     "moreOptions": "ตัวเลือกเพิ่มเติม",
     "peakActive": "(ช่วงเวลาเร่งด่วน)",
     "peakActiveHint": "การปรับช่วงเวลาเร่งด่วนกำลังทำงานอยู่ ค่าน้ำหนักเหล่านี้จึงไม่ใช่ของพรีเซ็ตเอง: 60% ของน้ำหนักความเร็วถูกย้ายไปที่ความน่าเชื่อถือ",
@@ -463,6 +482,8 @@
     "anthropicSave": "บันทึกการทำแผนที่",
     "anthropicSaved": "บันทึกแล้ว",
     "anthropicNote": "ไคลเอ็นต์ Anthropic เก็บชื่อรุ่น Claude ไว้ภายใน แผนที่ด้านบนจะตัดสินใจว่าแต่ละเส้นทางเข้าสู่สระของคุณอย่างไร",
+    "anthropicRefuse": "ปฏิเสธชื่อ Claude ที่ไม่มีโมเดล",
+    "anthropicRefuseHint": "เมื่อตระกูลด้านบนตั้งเป็นอัตโนมัติ ให้ส่งข้อผิดพลาดแทนคำตอบจากโมเดลอื่น",
     "familyDefault": "ค่าเริ่มต้น",
     "familyOpus": "บทประพันธ์",
     "familySonnet": "โคลง",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "ต้องใช้กุญแจ API",
     "claudeAliases": "นามแฝงการค้นหาของ Claude Code",
     "claudeAliasesHint": "เปิดเผยนามแฝง claude/<model> เพื่อให้ตัวเลือกโมเดลของเกตเวย์แสดงรายการแค็ตตาล็อกได้",
+    "allowedWebsitesTitle": "เว็บไซต์ที่อนุญาต",
+    "allowedWebsitesDesc": "เว็บไซต์เหล่านี้เรียกใช้เซิร์ฟเวอร์นี้จากเบราว์เซอร์ได้ แต่ยังต้องใช้คีย์ API ของคุณ",
+    "requestLimitTitle": "ขีดจำกัดคำขอ",
+    "requestLimitDesc": "จำนวนคำขอต่อนาทีจากที่อยู่ IP เดียว 0 หมายถึงไม่จำกัด",
     "mcpServer": "เซิร์ฟเวอร์ MCP",
     "mcpServerHint": "เปิดปลายทาง /mcp ให้ไคลเอนต์เอเจนต์ใช้งาน การติดตั้งใหม่จะเริ่มต้นโดยปิดไว้",
     "urlTokensTitle": "โทเค็น URL ที่เพิกถอนได้",
@@ -766,6 +791,8 @@
     "testThrottled": "โปรดรอ {seconds} วินาทีก่อนที่จะทดสอบโมเดลนี้อีกครั้ง",
     "noModelsForProvider": "ไม่มีการกำหนดค่าโมเดลสำหรับผู้ให้บริการนี้",
     "testModels": "ทดสอบโมเดล",
+    "dailyRequestCapLabel": "ขีดจำกัดคำขอรายวัน",
+    "dailyTokenCapLabel": "ขีดจำกัดโทเคนรายวัน",
     "monthlyRequestCapLabel": "ขีดจำกัดคำขอรายเดือน",
     "monthlyTokenCapLabel": "ขีดจำกัดโทเคนรายเดือน",
     "capUnlimitedPlaceholder": "ไม่จำกัด",
@@ -790,7 +817,9 @@
     "modelRoutes": "โมเดลที่มีเส้นทางของตัวเอง",
     "modelRoutesHint": "โมเดลเหล่านี้ไม่ใช้การตั้งค่าด้านบน เปลี่ยนได้ที่หน้าของโมเดล",
     "modelRoutesReset": "รีเซ็ต",
-    "modelRoutesResetAll": "รีเซ็ตทั้งหมด"
+    "modelRoutesResetAll": "รีเซ็ตทั้งหมด",
+    "proxyInherited": "กำลังใช้จาก {source} เว้นช่องว่างไว้เพื่อใช้ต่อ",
+    "proxyFromEnvLocked": "{source} ตั้งค่าไว้บนเซิร์ฟเวอร์และมีผลเหนือช่องนี้"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "ขณะนี้มีคนสร้าง Wrapped จำนวนมาก ลองใหม่ในอีกไม่กี่นาที",
         "errorSend": "ติดต่อบริการ Wrapped ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
       }
-    }
+    },
+    "loadFailedTitle": "โหลดข้อมูลวิเคราะห์ไม่ได้",
+    "loadFailedDescription": "เซิร์ฟเวอร์ไม่ตอบกลับ ข้อมูลของคุณปลอดภัย"
   },
   "logs": {
     "title": "บันทึก",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "สูง",
     "thinkingBudget": "งบการคิด",
     "errorTitle": "คำขอล้มเหลว",
+    "saveFailed": "บันทึกการสนทนานี้ไม่ได้",
     "attach": "แนบไฟล์",
     "addMenu": "Add files and tools",
     "attachTooMany": "คุณแนบไฟล์ได้สูงสุด {count} ไฟล์ต่อหนึ่งข้อความ",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ใช้งานไม่ได้ในขณะนี้",
+    "unavailableHint": "ปิดอยู่ ไม่มีคีย์ หรือเป็นส่วนหนึ่งของโมเดลรวม Fusion จะข้ามไป",
+    "removeMember": "นำออก"
   },
   "premium": {
     "title": "พรีเมี่ยม",
@@ -1161,8 +1196,10 @@
     "activating": "กำลังเปิดใช้งาน...",
     "keyHint": "รหัสของคุณอยู่ในอีเมลการซื้อและในหน้าชำระเงินหลังการชำระเงิน ลืมมันไปเหรอ?",
     "recoverKey": "กู้คืนได้บนเว็บไซต์",
-    "upsellTitle": "ถ่ายทอดสดในราคา $19 ต่อปี",
+    "upsellTitle": "FreeLLMAPI Premium: $19 ต่อปี",
     "upsellDescription": "รุ่นฟรีใหม่ทันทีที่มีอยู่ แทนที่จะเป็น 30 วันต่อมา กุญแจดอกเดียวทุกอุปกรณ์ ยกเลิกได้ตลอดเวลา เราเตอร์จะใช้งานได้ฟรีตลอดไป",
+    "aheadLabel": "โมเดลใหม่ในฟีดสดที่ยังไม่มีในแค็ตตาล็อกฟรี",
+    "ownKeys": "คำขอยังคงใช้คีย์ผู้ให้บริการของคุณเองและโควตาฟรีของผู้ให้บริการ",
     "goPremium": "ไปแบบพรีเมียม",
     "bundled": "รวมกลุ่ม",
     "planGeneric": "พรีเมี่ยม"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "มีบางอย่างผิดพลาด",
@@ -1304,7 +1342,9 @@
       "intro": "เชื่อมต่อเครื่องมือเขียนโค้ดกับเกตเวย์โมเดลฟรีเดียวด้วยการกำหนดค่าที่สร้างให้และปลอดภัยต่อการสำรองข้อมูล",
       "all": "เอเจนต์",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "แอป ChatGPT บนเดสก์ท็อปใช้การตั้งค่าเดียวกันนี้ จึงเปลี่ยนมาใช้ FreeLLMAPI ด้วย คุณเลิกทำได้ที่นี่ทุกเมื่อ",
+      "undone": "การตั้งค่าเดิมของคุณกลับมาแล้ว หากเปิด {name} และแอป ChatGPT บนเดสก์ท็อปอยู่ ให้เริ่มใหม่"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
     "storeTitle": "อัปเดตมาจาก Microsoft Store",
     "storeDetail": "อย่าใช้ไฟล์ติดตั้ง .exe เพราะจะติดตั้งแอปตัวที่สองที่มีข้อมูลแยกกัน",
-    "openStore": "เปิด Store"
+    "openStore": "เปิด Store",
+    "checksOffTitle": "ปิดการตรวจหาอัปเดตอยู่",
+    "checksOffDetail": "เซิร์ฟเวอร์ตั้งค่า FREELLMAPI_UPDATE_CHECK=off ไว้",
+    "checksOffSwitch": "ถูกปิดโดยการตั้งค่าของเซิร์ฟเวอร์"
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "คีย์ที่ใช้งานได้: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "หยุดชั่วคราวถึง {time}",
     "keyPaused": "หยุดชั่วคราวตามขีดจำกัดฟรี",
     "groupPaused": "หยุดชั่วคราว {count}"
+  },
+  "agentLink": {
+    "title": "เชื่อมต่อเอเจนต์",
+    "body": "{client} บนคอมพิวเตอร์เครื่องนี้ต้องการใช้เราเตอร์ FreeLLMAPI ของคุณ",
+    "code": "ตรวจสอบว่าเอเจนต์ของคุณแสดงรหัสเดียวกัน:",
+    "access": "เมื่ออนุมัติ เอเจนต์จะได้รับคีย์ API แบบรวมของคุณและเซิร์ฟเวอร์ MCP จะเปิดใช้งาน เอเจนต์ไม่สามารถเห็นคีย์ผู้ให้บริการของคุณ",
+    "approve": "อนุมัติ",
+    "deny": "ปฏิเสธ",
+    "approved": "เชื่อมต่อแล้ว กลับไปที่เอเจนต์ของคุณเพื่อดำเนินการต่อ",
+    "denied": "ปฏิเสธคำขอแล้ว ไม่มีการแชร์ข้อมูลใด",
+    "expired": "คำขอนี้หมดอายุหรือถูกใช้ไปแล้ว ขอให้เอเจนต์ของคุณเชื่อมต่ออีกครั้ง"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "เซสชัน",

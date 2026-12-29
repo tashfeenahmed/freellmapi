@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GoogleProvider } from '../../providers/google.js';
-import { isStreamTruncatedError } from '../../lib/error-classify.js';
+import { isStreamTruncatedError, isKeyAuthError } from '../../lib/error-classify.js';
 
 describe('GoogleProvider', () => {
   let provider: GoogleProvider;
@@ -259,6 +259,81 @@ describe('GoogleProvider', () => {
     await expect(provider.validateKey('region-blocked-key')).rejects.toThrow(/inconclusive/i);
   });
 
+  // Issue #2351: API keys with non-ASCII characters (e.g. ellipsis U+2026 at index 957)
+  // cause Undici ByteString errors when setting the x-goog-api-key header.
+  // The fix validates API keys early and throws a descriptive error before the fetch call.
+  it('throws descriptive error for API keys with non-ASCII characters (ellipsis U+2026 at index 957)', async () => {
+    // Create an API key with ellipsis character (U+2026) at index 957
+    const baseKey = 'AIzaSyA'; // 8 chars
+    const padding = 'x'.repeat(949); // 949 chars to reach index 957
+    const ellipsis = '\u2026'; // U+2026 (ellipsis character, value 8230)
+    const keyWithEllipsis = baseKey + padding + ellipsis + 'rest';
+
+    // Test chatCompletion throws before making a fetch call
+    const chatErr = await provider.chatCompletion(keyWithEllipsis, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErr).toBeDefined();
+    expect(chatErr.message).toMatch(/Invalid API key: contains non-ASCII character at index 956/);
+    expect(isKeyAuthError(chatErr)).toBe(true);
+
+    // Test streamChatCompletion throws before making a fetch call
+    const streamGen = provider.streamChatCompletion(keyWithEllipsis, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErr = await streamGen.next().catch(e => e);
+    expect(streamErr).toBeDefined();
+    expect(streamErr.message).toMatch(/Invalid API key: contains non-ASCII character at index 956/);
+    expect(isKeyAuthError(streamErr)).toBe(true);
+
+    // Test validateKey returns { valid: false, error: ... } instead of throwing
+    const validationResult = await provider.validateKey(keyWithEllipsis);
+    expect(validationResult).toEqual({
+      valid: false,
+      error: expect.stringMatching(/Invalid API key: contains non-ASCII character at index 956/),
+    });
+  });
+
+  // Issue #2351: API keys with control characters (e.g. U+000A newline, U+007F DEL)
+  it('throws descriptive error for API keys with control characters and DEL', async () => {
+    // Test control character: newline U+000A at index 4
+    const keyWithControl = 'AIza\nSyA'; // newline at index 4
+    const chatErr = await provider.chatCompletion(keyWithControl, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErr).toBeDefined();
+    expect(chatErr.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+000A\)/);
+    expect(isKeyAuthError(chatErr)).toBe(true);
+
+    const streamGen = provider.streamChatCompletion(keyWithControl, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErr = await streamGen.next().catch(e => e);
+    expect(streamErr).toBeDefined();
+    expect(streamErr.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+000A\)/);
+    expect(isKeyAuthError(streamErr)).toBe(true);
+
+    const validationResult = await provider.validateKey(keyWithControl);
+    expect(validationResult).toEqual({
+      valid: false,
+      error: expect.stringMatching(/contains control character at index 4/),
+    });
+
+    // Test DEL: U+007F at index 4
+    const keyWithDel = 'AIza\x7fSyA'; // DEL at index 4
+    const chatErrDel = await provider.chatCompletion(keyWithDel, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro')
+      .catch(e => e);
+    expect(chatErrDel).toBeDefined();
+    expect(chatErrDel.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+007F\)/);
+    expect(isKeyAuthError(chatErrDel)).toBe(true);
+
+    const streamGenDel = provider.streamChatCompletion(keyWithDel, [{ role: 'user', content: 'Hi' }], 'gemini-2.5-pro');
+    const streamErrDel = await streamGenDel.next().catch(e => e);
+    expect(streamErrDel).toBeDefined();
+    expect(streamErrDel.message).toMatch(/Invalid API key: contains control character at index 4 \(U\+007F\)/);
+    expect(isKeyAuthError(streamErrDel)).toBe(true);
+
+    const validationResultDel = await provider.validateKey(keyWithDel);
+    expect(validationResultDel).toEqual({
+      valid: false,
+      error: expect.stringMatching(/contains control character at index 4/),
+    });
+  });
+
   it('should translate system messages to systemInstruction', async () => {
     let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
@@ -452,6 +527,108 @@ describe('GoogleProvider', () => {
       c.parts.some((p: any) => p.functionResponse));
     expect(responseEntry.parts[0].functionResponse.name).toBe('get_weather');
     expect(responseEntry.parts[0].functionResponse.response).toEqual({ temp: 31 });
+  });
+
+  it('merges consecutive tool responses into a single user turn without merging regular user turns', async () => {
+    let capturedBody: any;
+    vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      capturedBody = JSON.parse((init as any).body);
+      return {
+        ok: true,
+        json: () => Promise.resolve({
+          candidates: [{ content: { parts: [{ text: 'done' }] }, finishReason: 'STOP' }],
+          usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+        }),
+      } as any;
+    });
+
+    await provider.chatCompletion(
+      'test-key',
+      [
+        { role: 'user', content: 'Weather in two cities?' },
+        {
+          role: 'assistant',
+          content: null,
+          tool_calls: [
+            { id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Dublin"}' } },
+            { id: 'call_2', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Paris"}' } },
+          ],
+        },
+        { role: 'tool', tool_call_id: 'call_1', content: '{"temp": 14}' },
+        { role: 'tool', tool_call_id: 'call_2', content: '{"temp": 22}' },
+        { role: 'user', content: 'Which is warmer?' },
+      ],
+      'gemini-2.5-pro',
+    );
+
+    expect(capturedBody.contents.map((c: any) => c.role)).toEqual(['user', 'model', 'user', 'user']);
+    expect(capturedBody.contents[2].parts).toEqual([
+      { functionResponse: { id: 'call_1', name: 'get_weather', response: { temp: 14 } } },
+      { functionResponse: { id: 'call_2', name: 'get_weather', response: { temp: 22 } } },
+    ]);
+    expect(capturedBody.contents[3]).toEqual({ role: 'user', parts: [{ text: 'Which is warmer?' }] });
+  });
+
+  describe('tool results in the Gemini history', () => {
+    const call = (id: string, city: string) => (
+      { id, type: 'function' as const, function: { name: 'get_weather', arguments: JSON.stringify({ city }) } });
+    const result = (id: string, temp: number) => ({ role: 'tool' as const, tool_call_id: id, content: JSON.stringify({ temp }) });
+    // Each turn as its role plus what it holds: "user:r1,r2" is one user turn with two results.
+    async function turns(messages: any[], model = 'gemini-2.5-pro'): Promise<string[]> {
+      let body: any;
+      vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+        body = JSON.parse((init as any).body);
+        return {
+          ok: true,
+          json: () => Promise.resolve({ candidates: [{ content: { parts: [{ text: 'done' }] }, finishReason: 'STOP' }] }),
+        } as any;
+      });
+      await provider.chatCompletion('test-key', messages, model);
+      return body.contents.map((c: any) => `${c.role}:${c.parts.map((p: any) =>
+        p.functionResponse?.id ?? (p.functionCall ? `call ${p.functionCall.id}` : p.inlineData ? 'image' : p.text)).join(',')}`);
+    }
+
+    it('keeps two rounds of parallel calls apart, also when the client reuses ids', async () => {
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Rome'), call('c1', 'Oslo')] },
+        result('c0', 25), result('c1', 3),
+      ])).toEqual(['user:go', 'model:call c0,call c1', 'user:c0,c1', 'model:call c0,call c1', 'user:c0,c1']);
+    });
+
+    it('does not add a result nobody asked for, or a repeated one, to the turn that answers the calls', async () => {
+      // Gemini counts responses against calls, so an extra part would break a turn that was right.
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin')] },
+        result('c0', 14), result('gone', 1), result('c0', 14),
+      ])).toEqual(['user:go', 'model:call c0', 'user:c0', 'user:gone', 'user:c0']);
+    });
+
+    it('leaves results alone when the call turn was cut from the history', async () => {
+      expect(await turns([result('x0', 1), result('x1', 2), { role: 'user', content: 'go' }]))
+        .toEqual(['user:x0', 'user:x1', 'user:go']);
+    });
+
+    it('keeps an image that came with the results in its own user turn after them', async () => {
+      expect(await turns([
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+        { role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } }] },
+      ])).toEqual(['user:go', 'model:call c0,call c1', 'user:c0,c1', 'user:image']);
+    });
+
+    it('keeps the folded Gemma system prompt out of the results turn', async () => {
+      expect(await turns([
+        { role: 'system', content: 'be brief' },
+        { role: 'user', content: 'go' },
+        { role: 'assistant', content: null, tool_calls: [call('c0', 'Dublin'), call('c1', 'Paris')] },
+        result('c0', 14), result('c1', 22),
+      ], 'gemma-4-31b-it')).toEqual(['user:be brief', 'user:go', 'model:call c0,call c1', 'user:c0,c1']);
+    });
   });
 
   it('does not expose Gemini thought parts as visible content (#539)', async () => {

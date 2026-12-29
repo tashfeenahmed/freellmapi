@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Your account is not permitted to sign in to this dashboard.",
     "oidcErrorUnverifiedEmail": "Your identity provider must verify your email address before signing in.",
     "oidcErrorNoAccount": "No matching account exists and automatic account creation is disabled.",
-    "oidcErrorFailed": "Single sign-on failed. Please try again."
+    "oidcErrorFailed": "Single sign-on failed. Please try again.",
+    "serverUnreachableNotice": "ဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ဤစာမျက်နှာရှိ သင့်အလုပ် ကျန်ရှိနေပါမည်။",
+    "reauthProxyTitle": "ပရောက်စီကို ပြောင်းရန် စကားဝှက်ကို ထည့်ပါ"
   },
   "common": {
+    "add": "ထည့်ပါ",
     "save": "သိမ်းဆည်းပါ",
     "saving": "သိမ်းဆည်းနေသည်...",
     "cancel": "ပယ်ဖျက်ပါ",
@@ -101,6 +104,7 @@
     "success": "အောင်မြင်မှု",
     "failures": "မအောင်မြင်မှုများ",
     "dismiss": "ပယ်ဖျက်သည်",
+    "undo": "Undo",
     "status": "အခြေအနေ"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "ယခု အပ်ဒိတ်လုပ်ရန်",
     "updatingContainer": "image အသစ်ကို ဆွဲယူပြီး ပြန်စတင်နေသည်။ FreeLLMAPI ပြန်လာသောအခါ ဤစာမျက်နှာ ပြန်ဖွင့်ပါမည်။",
     "updateNowFailed": "အပ်ဒိတ်လုပ်သူက တောင်းဆိုမှုကို မလက်ခံပါ။ watchtower container လည်ပတ်နေကြောင်း စစ်ဆေးပါ။",
-    "updateNowTimeout": "၅ မိနစ်ကြာသော်လည်း FreeLLMAPI ပြန်မစတင်သေးပါ။ watchtower container ၏ မှတ်တမ်းများကို စစ်ဆေးပါ။",
     "injectSystemDate": "System date in prompt",
     "injectSystemDateHelp": "Prepend today’s UTC date (YYYY-MM-DD) to the system prompt so models query web search for current information. Skipped if the caller already includes a date. Off or Web search is recommended to preserve prompt caching.",
     "injectSystemDateOff": "Off",
     "injectSystemDateWebSearch": "Web search",
     "injectSystemDateAlways": "Always",
     "readyOnlyModels": "ယခု အလုပ်လုပ်နိုင်သော မော်ဒယ်များကိုသာ ပြပါ",
-    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။"
+    "readyOnlyModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် ယခုချက်ချင်း တောင်းဆိုမှုကို လက်ခံနိုင်သော မော်ဒယ်များကိုသာ မြင်ရမည်။ မော်ဒယ်တစ်ခု အသင့်ဖြစ်သည်နှင့် ပြန်ပေါ်လာမည်။ အက်ပ်သည် စာရင်းအပြည့်အစုံကို ဆက်လက် တောင်းနိုင်သည်။",
+    "providerModels": "ဝန်ဆောင်မှုပေးသူတစ်ခုစီ၏ မော်ဒယ်များကို သီးခြားပြပါ",
+    "providerModelsHelp": "Open WebUI ကဲ့သို့ မော်ဒယ်စာရင်းကို ဖွင့်သော အက်ပ်များသည် groq:llama-3.3-70b ကဲ့သို့ အမည်များကိုလည်း မြင်ရသည်။ ထိုဝန်ဆောင်မှုပေးသူကိုသာ သုံးရန် ထိုအမည်ကို ရွေးပါ။ ပုံမှန်အမည်များသည် စာရင်းတွင် ဆက်ရှိသည်။",
+    "keepPartialAnswers": "မပြီးဆုံးသော အဖြေများကို ထားရှိရန်",
+    "keepPartialAnswersHelp": "စီးဆင်းနေသော ချတ်အဖြေအတွင်း ပံ့ပိုးသူ ပျက်ကွက်ပါက အဖြေသည် အမှားအစား ယခုထိရရှိထားသော စာသားဖြင့် ပြီးဆုံးမည်။ /v1/chat/completions အတွက်သာ။",
+    "updateNowSlow": "ပုံမှန်ထက် ကြာနေပါသည်။ ပြီးသည့်အခါ စာမျက်နှာ ပြန်ဖွင့်ပါမည်။"
   },
   "models": {
     "title": "မော်ဒယ်များ",
@@ -307,9 +315,14 @@
     "bulkToggle": "Enable or disable every shown model",
     "enableAll": "Enable all",
     "disableAll": "Disable all",
-    "enableAllHint": "Turn on every model shown, then Save",
-    "disableAllHint": "Turn off every model shown, then Save",
+    "enableAllHint": "Turn on every model shown",
+    "disableAllHint": "Turn off every model shown",
     "enabledOfShown": "{enabled} of {shown} shown models are in the chain",
+    "bulkConfirmEnable": "Enable {count} models shown?",
+    "bulkConfirmDisable": "Disable {count} models shown?",
+    "bulkConfirmScope": "Only the models shown in the list change. All other models stay as they are.",
+    "bulkEnabledDone": "Enabled {count} models.",
+    "bulkDisabledDone": "Disabled {count} models.",
     "egressHeading": "ကွန်ရက် လမ်းကြောင်း",
     "egressInherit": "မူရင်းအတိုင်း",
     "egressDirect": "တိုက်ရိုက် ချိတ်ဆက်မှု",
@@ -325,7 +338,8 @@
     "egressTestFail": "ပံ့ပိုးသူထံ မရောက်နိုင်ပါ: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Proxy ဆက်တင်များ",
-    "egressInheritShort": "မူရင်းအတိုင်း ({route})"
+    "egressInheritShort": "မူရင်းအတိုင်း ({route})",
+    "aliasMergeLoadFailed": "သိမ်းထားသော အမည်တွဲများကို ဖွင့်၍ မရပါ။ ပြင်ရန် ပြန်ဖွင့်ပါ။"
   },
   "strategies": {
     "explore": "မတိုင်းတာရသေးသော မော်ဒယ်များကို စူးစမ်းရန်",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "အလှည့်ကျ",
     "keySelectionHint": "တူညီသောဝန်ဆောင်မှုပေးသူ၏ သော့များစွာအနက် မည်သို့ရွေးမည်ကို သတ်မှတ်သည်။ အလိုအလျောက်သည် လက်ရှိလှည့်ပတ်မှုကို ဆက်ထိန်းသည်။ ကျန်အနည်းဆုံးသည် တွေ့ရှိထားသော ကုန်ကျခွင့်အလိုက် သော့များကို စီပြီး ကျန်အများဆုံးသော့ကို ဦးစွာစမ်းသည်။ အလှည့်ကျသည် သော့များကို တစ်ခုပြီးတစ်ခု တောင်းဆိုမှုတစ်ခုစီ အလှည့်ကျ သုံးသည်။",
     "cooldownCeiling": "အလိုအလျောက် cooldown အကြာဆုံး",
-    "cooldownCeilingHint": "router ၏ ကိုယ်ပိုင်ခန့်မှန်းချက်များက ကျရှုံးနေသော key နှင့် model အတွဲကို မည်မျှကြာကြာ ဘေးဖယ်ထားနိုင်သည်ကို ကန့်သတ်သည်။ လှေကားသည် ပုံမှန်အားဖြင့် 2 မိနစ်၊ 10 မိနစ်၊ 1 နာရီ၊ 24 နာရီ တက်ပြီး credit သို့မဟုတ် tier အမှားများက တစ်ရက်ဘေးဖယ်သည်။ ပံ့ပိုးသူဖော်ပြသော ပြန်ကြိုးစားချိန်များကို ဘယ်တော့မှ မတိုစေပါ။",
+    "cooldownCeilingHint": "rate limit ကြောင့် ရပ်နားချိန်များတွင်သာ သက်ရောက်သည်။ router ၏ ကိုယ်ပိုင်ခန့်မှန်းချက်များက ကျရှုံးနေသော key နှင့် model အတွဲကို မည်မျှကြာကြာ ဘေးဖယ်ထားနိုင်သည်ကို ကန့်သတ်သည်။ လှေကားသည် ပုံမှန်အားဖြင့် 2 မိနစ်၊ 10 မိနစ်၊ 1 နာရီ၊ 24 နာရီ တက်ပြီး credit သို့မဟုတ် tier အမှားများက တစ်ရက်ဘေးဖယ်သည်။ ပံ့ပိုးသူဖော်ပြသော ပြန်ကြိုးစားချိန်များကို ဘယ်တော့မှ မတိုစေပါ။",
     "cooldownCeilingDefault": "မူလ (24 နာရီအထိ)",
     "cooldownCeiling10m": "10 မိနစ်",
     "cooldownCeiling1h": "1 နာရီ",
     "cooldownCeiling6h": "6 နာရီ",
+    "maxConcurrencyPerKey": "ကီးတစ်ခုလျှင် တစ်ချိန်တည်း အများဆုံး တောင်းဆိုမှု",
+    "maxConcurrencyPerKeyHint": "ကီးတစ်ခုက တစ်ချိန်တည်းတွင် လုပ်ဆောင်နိုင်သော တောင်းဆိုမှုအရေအတွက်။ ကီးမအားပါက အားနေသော အခြားမော်ဒယ်က ဖြေပါသည်။ မည်သည့်မော်ဒယ်မှ မအားပါက တောင်းဆိုမှုသည် 30 စက္ကန့်အထိ စောင့်ပါသည်။",
+    "maxConcurrencyPerKeyDefault": "မူလ",
+    "maxConcurrencyPerKeyUnlimited": "အကန့်အသတ်မရှိ",
+    "maxConcurrencyPerKeyAdd": "ပံ့ပိုးသူတစ်ခုကို ကန့်သတ်ရန်",
     "moreOptions": "နောက်ထပ် ရွေးချယ်စရာများ",
     "peakActive": "(အလုပ်များချိန်)",
     "peakActiveHint": "အလုပ်များချိန် ချိန်ညှိမှုသည် ယခု အသက်ဝင်နေသဖြင့် ဤအလေးချိန်များသည် ကြိုတင်သတ်မှတ်ချက်၏ ကိုယ်ပိုင်အလေးချိန်များ မဟုတ်ပါ— အမြန်နှုန်းအလေးချိန်၏ 60% ကို ယုံကြည်စိတ်ချရမှုသို့ ရွှေ့ထားသည်။",
@@ -463,6 +482,8 @@
     "anthropicSave": "မြေပုံကို သိမ်းဆည်းပါ",
     "anthropicSaved": "သိမ်းဆည်းထားသည်",
     "anthropicNote": "Anthropic ဖောက်သည်များသည် ၎င်းတို့၏ အတွင်းရှိ Claude မော်ဒယ်အမည်များကို ထိန်းသိမ်းထားသည်။ အထက်ပါ မြေပုံသည် တစ်ခုချင်းစီသည် သင့်ရေကန်ထဲသို့ ဘယ်လိုသွားမည်ကို ဆုံးဖြတ်ပေးသည်။",
+    "anthropicRefuse": "မော်ဒယ်မရှိသော Claude အမည်များကို ငြင်းပယ်ရန်",
+    "anthropicRefuseHint": "အထက်ပါ မိသားစုကို အလိုအလျောက်ဟု ထားလျှင် အခြားမော်ဒယ်၏ အဖြေအစား အမှားကို ပြန်ပေးပါ။",
     "familyDefault": "မူလအခြေအနေ",
     "familyOpus": "Opus",
     "familySonnet": "ဆိုနက်",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "API ကီး လိုအပ်သည်",
     "claudeAliases": "Claude Code ရှာဖွေမှု အမည်ပွားများ",
     "claudeAliasesHint": "Gateway မော်ဒယ်ရွေးချယ်ကိရိယာက catalog ကို စာရင်းပြနိုင်ရန် claude/<model> အမည်ပွားများကို ဖော်ပြပေးပါ။",
+    "allowedWebsitesTitle": "ခွင့်ပြုထားသော ဝဘ်ဆိုက်များ",
+    "allowedWebsitesDesc": "ဤဝဘ်ဆိုက်များသည် ဘရောက်ဇာမှ ဤဆာဗာကို ခေါ်နိုင်သည်။ သင့် API ကီးကို လိုအပ်ဆဲဖြစ်သည်။",
+    "requestLimitTitle": "တောင်းဆိုမှု ကန့်သတ်ချက်",
+    "requestLimitDesc": "IP လိပ်စာတစ်ခုမှ တစ်မိနစ်လျှင် တောင်းဆိုမှုအရေအတွက်။ 0 သည် ကန့်သတ်ချက်မရှိဟု ဆိုလိုသည်။",
     "mcpServer": "MCP ဆာဗာ",
     "mcpServerHint": "အေးဂျင့်ကလိုင်းယင့်များအတွက် /mcp အဆုံးမှတ်ကို ဖွင့်ပေးသည်။ တပ်ဆင်မှုအသစ်များတွင် ပိတ်ထားသည်။",
     "urlTokensTitle": "ရုပ်သိမ်းနိုင်သော URL တိုကင်များ",
@@ -766,6 +791,8 @@
     "testThrottled": "ဤမော်ဒယ်ကို ထပ်မံမစမ်းသပ်မီ {seconds} စက္ကန့် စောင့်ပါ။",
     "noModelsForProvider": "ဤဝန်ဆောင်မှုပေးသူအတွက် မော်ဒယ်များ သတ်မှတ်ထားခြင်း မရှိပါ။",
     "testModels": "မော်ဒယ်များ စမ်းသပ်ရန်",
+    "dailyRequestCapLabel": "နေ့စဉ်တောင်းဆိုမှုအကန့်အသတ်",
+    "dailyTokenCapLabel": "နေ့စဉ်တိုကင်အကန့်အသတ်",
     "monthlyRequestCapLabel": "လစဉ်တောင်းဆိုမှုအကန့်အသတ်",
     "monthlyTokenCapLabel": "လစဉ်တိုကင်အကန့်အသတ်",
     "capUnlimitedPlaceholder": "အကန့်အသတ်မရှိ",
@@ -790,7 +817,9 @@
     "modelRoutes": "ကိုယ်ပိုင်လမ်းကြောင်းရှိသော မော်ဒယ်များ",
     "modelRoutesHint": "ဤမော်ဒယ်များသည် အထက်ပါဆက်တင်များကို မသုံးပါ။ မော်ဒယ်စာမျက်နှာတွင် ပြောင်းပါ။",
     "modelRoutesReset": "ပြန်သတ်မှတ်ရန်",
-    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်"
+    "modelRoutesResetAll": "အားလုံး ပြန်သတ်မှတ်ရန်",
+    "proxyInherited": "{source} မှ အသုံးပြုနေသည်။ ဆက်ထားရန် အကွက်ကို ဗလာထားပါ။",
+    "proxyFromEnvLocked": "{source} ကို ဆာဗာတွင် သတ်မှတ်ထားပြီး ဤအကွက်ထက် ဦးစားပေးသည်။"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "ယခု လူအများအပြား Wrapped ပြုလုပ်နေကြသည်။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်စမ်းကြည့်ပါ။",
         "errorSend": "Wrapped ဝန်ဆောင်မှုသို့ ချိတ်ဆက်၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။"
       }
-    }
+    },
+    "loadFailedTitle": "ခွဲခြမ်းစိတ်ဖြာချက်များကို ဖွင့်၍ မရပါ",
+    "loadFailedDescription": "ဆာဗာက တုံ့ပြန်ခြင်း မရှိပါ။ သင့်ဒေတာ လုံခြုံပါသည်။"
   },
   "logs": {
     "title": "မှတ်တမ်းများ",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "မြင့်",
     "thinkingBudget": "စဉ်းစားမှု ဘတ်ဂျက်",
     "errorTitle": "တောင်းဆိုမှု မအောင်မြင်ပါ",
+    "saveFailed": "ဤစကားဝိုင်းကို သိမ်းဆည်း၍ မရပါ။",
     "attach": "ဖိုင်များ ပူးတွဲပါ",
     "addMenu": "Add files and tools",
     "attachTooMany": "မက်ဆေ့ခ်ျတစ်ခုလျှင် ဖိုင် {count} ခုအထိ ပူးတွဲနိုင်ပါသည်။",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "ယခု မရရှိနိုင်ပါ",
+    "unavailableHint": "ပိတ်ထားသည်၊ ကီးမရှိ၊ သို့မဟုတ် ပေါင်းစည်းထားသော မော်ဒယ်၏ အစိတ်အပိုင်း ဖြစ်သည်။ Fusion က ကျော်သွားပါမည်။",
+    "removeMember": "ဖယ်ရှားရန်"
   },
   "premium": {
     "title": "ပရီးမီယံ",
@@ -1161,8 +1196,10 @@
     "activating": "ဖွင့်လှစ်နေသည်...",
     "keyHint": "သင့်သော့ကို သင့်ဝယ်ယူမှုအီးမေးလ်နှင့် ငွေပေးချေပြီးနောက် စာမျက်နှာတွင် ရှိပါသည်။ ပျောက်သွားပြီလား?",
     "recoverKey": "ဝက်ဘ်ဆိုက်တွင် ပြန်လည်ရယူပါ",
-    "upsellTitle": "တစ်နှစ်ကို $19 ဖြင့် တိုက်ရိုက်ထုတ်လွှင့်ပါ",
+    "upsellTitle": "FreeLLMAPI Premium: တစ်နှစ်လျှင် $19",
     "upsellDescription": "အခမဲ့မော်ဒယ်အသစ်တွေ ရှိလာတဲ့အချိန်မှာပဲ၊ ၃၀ ရက်အကြာမှာမဟုတ်ဘူး။ သော့တစ်လုံး၊ စက်တိုင်း။ မည်သည့်အချိန်မဆို ပယ်ဖျက်နိုင်ပါသည်။ Router က အမြဲတမ်း အခမဲ့နေပါတယ်။",
+    "aheadLabel": "တိုက်ရိုက်ဖိဒ်တွင် ရှိပြီး အခမဲ့ကတ်တလောက်တွင် မရှိသေးသော မော်ဒယ်အသစ်များ",
+    "ownKeys": "တောင်းဆိုမှုများသည် သင့်ကိုယ်ပိုင် ဝန်ဆောင်မှုပေးသူကီးများနှင့် ၎င်းတို့၏ အခမဲ့ကန့်သတ်ချက်များကို ဆက်လက်အသုံးပြုသည်။",
     "goPremium": "ပရီးမီယံသို့ သွားပါ",
     "bundled": "ထုပ်ပိုးထားသော",
     "planGeneric": "ပရီးမီယံ"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "တစ်ခုခုမှားယွင်းသွားတယ်",
@@ -1304,7 +1342,9 @@
       "intro": "ကုဒ်ရေးကိရိယာများကို အလိုအလျောက်ထုတ်ပေးထားပြီး အရန်သိမ်းရန် စိတ်ချရသော configuration ဖြင့် အခမဲ့မော်ဒယ် gateway တစ်ခုတည်းသို့ ချိတ်ဆက်ပါ။",
       "all": "အေးဂျင့်များ",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "ChatGPT ဒက်စ်တော့အက်ပ်သည်လည်း ဤဆက်တင်များကိုပင် သုံးသဖြင့် FreeLLMAPI သို့ ပြောင်းသွားပါမည်။ ဤနေရာတွင် အချိန်မရွေး နောက်ပြန်လုပ်နိုင်သည်။",
+      "undone": "သင့်ယခင်ဆက်တင်များ ပြန်ရောက်ပါပြီ။ {name} နှင့် ChatGPT ဒက်စ်တော့အက်ပ် ဖွင့်ထားပါက ပြန်စတင်ပါ။"
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။",
     "storeTitle": "အပ်ဒိတ်များကို Microsoft Store မှ ရရှိပါသည်",
     "storeDetail": "setup .exe ကို မသုံးပါနှင့်။ ၎င်းသည် ဒေတာသီးခြားရှိသော ဒုတိယအက်ပ်ကို ထည့်သွင်းပါသည်။",
-    "openStore": "Store ဖွင့်ရန်"
+    "openStore": "Store ဖွင့်ရန်",
+    "checksOffTitle": "အပ်ဒိတ်စစ်ဆေးခြင်း ပိတ်ထားသည်",
+    "checksOffDetail": "ဆာဗာတွင် FREELLMAPI_UPDATE_CHECK=off သတ်မှတ်ထားသည်။",
+    "checksOffSwitch": "ဆာဗာဆက်တင်က ပိတ်ထားသည်။"
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "အလုပ်လုပ်သော ကီးများ: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "{time} အထိ ရပ်ထားသည်",
     "keyPaused": "အခမဲ့ကန့်သတ်ချက်ကြောင့် ရပ်ထားသည်",
     "groupPaused": "{count} ခု ရပ်ထားသည်"
+  },
+  "agentLink": {
+    "title": "အေးဂျင့်တစ်ခု ချိတ်ဆက်ပါ",
+    "body": "ဤကွန်ပျူတာရှိ {client} က သင့် FreeLLMAPI router ကို အသုံးပြုလိုသည်။",
+    "code": "သင့်အေးဂျင့်က တူညီသောကုဒ်ကို ပြနေကြောင်း စစ်ဆေးပါ-",
+    "access": "ခွင့်ပြုပါက သင့်ပေါင်းစည်းထားသော API key ကို ရရှိပြီး MCP ဆာဗာကို ဖွင့်ပေးမည်။ သင့် provider key များကို မမြင်နိုင်ပါ။",
+    "approve": "ခွင့်ပြုမည်",
+    "deny": "ငြင်းပယ်မည်",
+    "approved": "ချိတ်ဆက်ပြီးပါပြီ။ ဆက်လုပ်ရန် သင့်အေးဂျင့်သို့ ပြန်သွားပါ။",
+    "denied": "တောင်းဆိုမှုကို ငြင်းပယ်လိုက်သည်။ ဘာမျှ မမျှဝေခဲ့ပါ။",
+    "expired": "ဤတောင်းဆိုမှုသည် သက်တမ်းကုန်သွားပြီ သို့မဟုတ် အသုံးပြုပြီးဖြစ်သည်။ သင့်အေးဂျင့်ကို ပြန်ချိတ်ဆက်ခိုင်းပါ။"
+  },
+  "tiers": {
+    "title": "Priority tiers",
+    "description": "Optional strict order for groups of models in this chain. With no tiers, routing behaves as today.",
+    "count": "{count} tiers",
+    "add": "Add tier",
+    "defaultName": "Tier {n}",
+    "namePlaceholder": "Tier name",
+    "nameRequired": "Every tier needs a name.",
+    "untieredHint": "After the tiers: {count} other models, ranked by the routing strategy.",
+    "delete": "Delete tier",
+    "saveFailed": "Could not save the tiers.",
+    "loadFailed": "Could not load the tiers."
   },
   "workbench": {
     "sessions": "ဆက်ရှင်များ",

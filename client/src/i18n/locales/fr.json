@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "Votre compte n'est pas autorisé à se connecter à ce tableau de bord.",
     "oidcErrorUnverifiedEmail": "Votre fournisseur d'identité doit vérifier votre adresse e-mail avant la connexion.",
     "oidcErrorNoAccount": "Aucun compte correspondant n'existe et la création automatique est désactivée.",
-    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer."
+    "oidcErrorFailed": "L'authentification unique a échoué. Veuillez réessayer.",
+    "serverUnreachableNotice": "Impossible de joindre le serveur. Votre travail sur cette page est conservé.",
+    "reauthProxyTitle": "Saisissez votre mot de passe pour modifier le proxy"
   },
   "common": {
+    "add": "Ajouter",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "cancel": "Annuler",
@@ -101,6 +104,7 @@
     "success": "Réussite",
     "failures": "Échecs",
     "dismiss": "Fermer",
+    "undo": "Annuler",
     "status": "Statut"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Mettre à jour maintenant",
     "updatingContainer": "Téléchargement de la nouvelle image et redémarrage. Cette page se recharge quand FreeLLMAPI est de retour.",
     "updateNowFailed": "Le service de mise à jour a refusé la demande. Vérifiez que le conteneur watchtower tourne.",
-    "updateNowTimeout": "FreeLLMAPI n’a pas redémarré après 5 minutes. Consultez les journaux du conteneur watchtower.",
     "injectSystemDate": "Date système dans le prompt",
     "injectSystemDateHelp": "Ajoute la date UTC du jour (YYYY-MM-DD) au début du prompt système pour aider les modèles avec la recherche web. Ignoré si l’appelant fournit déjà une date.",
     "injectSystemDateOff": "Désactivé",
     "injectSystemDateWebSearch": "Recherche web",
     "injectSystemDateAlways": "Toujours",
     "readyOnlyModels": "Afficher uniquement les modèles disponibles maintenant",
-    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète."
+    "readyOnlyModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, ne voient que les modèles capables de traiter une requête maintenant. Un modèle réapparaît dès que possible. Une application peut toujours demander la liste complète.",
+    "providerModels": "Lister séparément les modèles de chaque fournisseur",
+    "providerModelsHelp": "Les applications qui chargent la liste des modèles, comme Open WebUI, voient aussi des noms comme groq:llama-3.3-70b. Choisissez-en un pour utiliser uniquement ce fournisseur. Les noms habituels restent dans la liste.",
+    "keepPartialAnswers": "Garder les réponses partielles",
+    "keepPartialAnswersHelp": "Si un fournisseur échoue pendant une réponse de chat en streaming, elle se termine avec le texte déjà reçu, sans erreur. Uniquement pour /v1/chat/completions.",
+    "updateNowSlow": "Cela prend plus de temps que d'habitude. La page se recharge une fois terminé."
   },
   "models": {
     "title": "Modèles",
@@ -307,9 +315,14 @@
     "bulkToggle": "Activer ou désactiver tous les modèles affichés",
     "enableAll": "Tout activer",
     "disableAll": "Tout désactiver",
-    "enableAllHint": "Activer tous les modèles affichés, puis enregistrer",
-    "disableAllHint": "Désactiver tous les modèles affichés, puis enregistrer",
+    "enableAllHint": "Activer tous les modèles affichés",
+    "disableAllHint": "Désactiver tous les modèles affichés",
     "enabledOfShown": "{enabled} des {shown} modèles affichés sont dans la chaîne",
+    "bulkConfirmEnable": "Activer {count} modèles affichés ?",
+    "bulkConfirmDisable": "Désactiver {count} modèles affichés ?",
+    "bulkConfirmScope": "Seuls les modèles de la liste changent. Les autres modèles restent tels quels.",
+    "bulkEnabledDone": "{count} modèles activés.",
+    "bulkDisabledDone": "{count} modèles désactivés.",
     "egressHeading": "Route réseau",
     "egressInherit": "Hériter",
     "egressDirect": "Connexion directe",
@@ -325,7 +338,8 @@
     "egressTestFail": "Impossible d'atteindre le fournisseur : {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Paramètres du proxy",
-    "egressInheritShort": "Hériter ({route})"
+    "egressInheritShort": "Hériter ({route})",
+    "aliasMergeLoadFailed": "Impossible de charger les alias enregistrés. Rechargez pour les modifier."
   },
   "strategies": {
     "explore": "Explorer les modèles non mesurés",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "À tour de rôle",
     "keySelectionHint": "Comment choisir entre plusieurs clés d'un même fournisseur. Auto conserve la rotation actuelle ; Reste le moins classe les clés selon le quota observé et essaie d'abord celle qui en a le plus. À tour de rôle utilise les clés l’une après l’autre, une requête chacune.",
     "cooldownCeiling": "Refroidissement automatique maximal",
-    "cooldownCeilingHint": "Limite la durée pendant laquelle les propres estimations du routeur peuvent écarter une paire clé et modèle en échec. L'échelle monte normalement à 2 min, 10 min, 1 h, 24 h, et les erreurs de crédit ou de palier écartent pour une journée. Les délais de nouvelle tentative indiqués par le fournisseur ne sont jamais raccourcis.",
+    "cooldownCeilingHint": "S'applique uniquement aux pauses dues aux limites de débit. Limite la durée pendant laquelle les propres estimations du routeur peuvent écarter une paire clé et modèle en échec. L'échelle monte normalement à 2 min, 10 min, 1 h, 24 h, et les erreurs de crédit ou de palier écartent pour une journée. Les délais de nouvelle tentative indiqués par le fournisseur ne sont jamais raccourcis.",
     "cooldownCeilingDefault": "Par défaut (jusqu'à 24 h)",
     "cooldownCeiling10m": "10 minutes",
     "cooldownCeiling1h": "1 heure",
     "cooldownCeiling6h": "6 heures",
+    "maxConcurrencyPerKey": "Max. de requêtes en cours par clé",
+    "maxConcurrencyPerKeyHint": "Nombre de requêtes qu'une clé peut traiter en même temps. Si la clé est occupée, un autre modèle libre répond. Si aucun n'est libre, la requête attend jusqu'à 30 secondes.",
+    "maxConcurrencyPerKeyDefault": "Par défaut",
+    "maxConcurrencyPerKeyUnlimited": "Illimité",
+    "maxConcurrencyPerKeyAdd": "Limiter un fournisseur",
     "moreOptions": "Plus d'options",
     "peakActive": "(heures de pointe)",
     "peakActiveHint": "L'ajustement des heures de pointe est actif en ce moment, donc ce ne sont pas les pondérations propres au préréglage : 60 % du poids de la vitesse a été reporté sur la fiabilité.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Enregistrer le mappage",
     "anthropicSaved": "Enregistré",
     "anthropicNote": "Les clients Anthropic conservent leurs noms de modèles Claude intégrés ; le mappage ci-dessus décide de l'acheminement de chacun vers votre pool.",
+    "anthropicRefuse": "Refuser les noms Claude sans modèle",
+    "anthropicRefuseHint": "Si une famille ci-dessus est sur Auto, renvoyer une erreur au lieu de la réponse d'un autre modèle.",
     "familyDefault": "Par défaut",
     "familyOpus": "Opus",
     "familySonnet": "Sonnet",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Clé API requise",
     "claudeAliases": "Alias de découverte Claude Code",
     "claudeAliasesHint": "Exposez des alias claude/<model> pour que le sélecteur de modèles de la passerelle puisse lister le catalogue.",
+    "allowedWebsitesTitle": "Sites web autorisés",
+    "allowedWebsitesDesc": "Ces sites web peuvent appeler ce serveur depuis un navigateur. Ils ont toujours besoin de votre clé API.",
+    "requestLimitTitle": "Limite de requêtes",
+    "requestLimitDesc": "Requêtes par minute depuis une adresse IP. 0 signifie sans limite.",
     "mcpServer": "Serveur MCP",
     "mcpServerHint": "Expose le point de terminaison /mcp aux clients agents. Désactivé au départ sur les nouvelles installations.",
     "urlTokensTitle": "Tokens d'URL révocables",
@@ -766,6 +791,8 @@
     "testThrottled": "Veuillez attendre {seconds}s avant de tester à nouveau ce modèle.",
     "noModelsForProvider": "Aucun modèle configuré pour ce fournisseur.",
     "testModels": "Tester les modèles",
+    "dailyRequestCapLabel": "Plafond quotidien de requêtes",
+    "dailyTokenCapLabel": "Plafond quotidien de jetons",
     "monthlyRequestCapLabel": "Plafond mensuel de requêtes",
     "monthlyTokenCapLabel": "Plafond mensuel de jetons",
     "capUnlimitedPlaceholder": "Illimité",
@@ -790,7 +817,9 @@
     "modelRoutes": "Modèles avec leur propre route",
     "modelRoutesHint": "Ces modèles ignorent les paramètres ci-dessus. Modifiez-les sur la page du modèle.",
     "modelRoutesReset": "Réinitialiser",
-    "modelRoutesResetAll": "Tout réinitialiser"
+    "modelRoutesResetAll": "Tout réinitialiser",
+    "proxyInherited": "Utilisé depuis {source}. Laissez le champ vide pour le garder.",
+    "proxyFromEnvLocked": "{source} est défini sur le serveur et prime sur ce champ."
   },
   "backups": {
     "title": "Sauvegardes",
@@ -953,7 +982,9 @@
         "errorBusy": "Beaucoup de personnes créent leur Wrapped en ce moment. Réessayez dans quelques minutes.",
         "errorSend": "Impossible de joindre le service Wrapped. Vérifiez votre connexion et réessayez."
       }
-    }
+    },
+    "loadFailedTitle": "Impossible de charger les statistiques",
+    "loadFailedDescription": "Le serveur n'a pas répondu. Vos données sont intactes."
   },
   "logs": {
     "title": "Journaux",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Élevé",
     "thinkingBudget": "Budget de réflexion",
     "errorTitle": "La requête a échoué",
+    "saveFailed": "Impossible d'enregistrer cette conversation.",
     "attach": "Joindre des fichiers",
     "addMenu": "Add files and tools",
     "attachTooMany": "Vous pouvez joindre jusqu'à {count} fichiers par message.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Rechercher des modèles…",
     "providerFilterLabel": "Filtrer par fournisseur",
     "providerAll": "Tous les fournisseurs",
-    "noMatch": "Aucun modèle ne correspond à votre recherche."
+    "noMatch": "Aucun modèle ne correspond à votre recherche.",
+    "unavailableTitle": "Indisponibles pour le moment",
+    "unavailableHint": "Désactivés, sans clé ou intégrés à un modèle unifié. Fusion les ignore.",
+    "removeMember": "Retirer"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Activation…",
     "keyHint": "Votre clé figure dans votre e-mail d'achat et sur la page de confirmation. Égarée ?",
     "recoverKey": "Récupérez-la sur le site web",
-    "upsellTitle": "Passez en direct pour 19 $ par an",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ par an",
     "upsellDescription": "De nouveaux modèles gratuits dès leur sortie, au lieu de 30 jours plus tard. Une seule clé, tous vos appareils. Annulable à tout moment ; le routeur reste gratuit pour toujours.",
+    "aheadLabel": "Nouveaux modèles dans le flux en direct, pas encore dans le catalogue gratuit",
+    "ownKeys": "Les requêtes utilisent toujours vos propres clés de fournisseur et les limites gratuites des fournisseurs.",
     "goPremium": "Passer à Premium",
     "bundled": "intégré",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Une erreur est survenue",
@@ -1304,7 +1342,9 @@
       "intro": "Connectez vos outils de codage à une passerelle unique de modèles gratuits, avec une configuration générée et sans risque pour vos sauvegardes.",
       "all": "Agents",
       "find": "Search",
-      "cursor": "L'éditeur pensé pour l'IA ; il passe par le cloud de Cursor, il lui faut donc une URL publique."
+      "cursor": "L'éditeur pensé pour l'IA ; il passe par le cloud de Cursor, il lui faut donc une URL publique.",
+      "shared": "L'application de bureau ChatGPT utilise les mêmes réglages : elle passe donc aussi à FreeLLMAPI. Vous pouvez annuler ici à tout moment.",
+      "undone": "Vos réglages précédents sont rétablis. Redémarrez {name} et l'application de bureau ChatGPT si elles sont ouvertes."
     },
     "descriptions": {
       "claude": "L'agent de terminal d'Anthropic : il planifie, modifie des fichiers et lance des commandes dans votre dépôt.",
@@ -1422,7 +1462,10 @@
     "offline": "Vérifiez votre connexion internet et réessayez.",
     "storeTitle": "Les mises à jour viennent du Microsoft Store",
     "storeDetail": "N'utilisez pas le programme d'installation .exe. Il installe une deuxième app avec des données séparées.",
-    "openStore": "Ouvrir le Store"
+    "openStore": "Ouvrir le Store",
+    "checksOffTitle": "Les vérifications de mise à jour sont désactivées",
+    "checksOffDetail": "Le serveur définit FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Désactivé par le réglage du serveur."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Clés valides : {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "En pause jusqu'à {time}",
     "keyPaused": "En pause (limites gratuites)",
     "groupPaused": "{count} en pause"
+  },
+  "agentLink": {
+    "title": "Connecter un agent",
+    "body": "{client}, sur cet ordinateur, souhaite utiliser votre routeur FreeLLMAPI.",
+    "code": "Vérifiez que votre agent affiche le même code :",
+    "access": "L'approbation lui donne votre clé API unifiée et active le serveur MCP. Il ne peut pas voir vos clés de fournisseurs.",
+    "approve": "Approuver",
+    "deny": "Refuser",
+    "approved": "Connecté. Revenez à votre agent pour continuer.",
+    "denied": "Demande refusée. Rien n'a été partagé.",
+    "expired": "Cette demande a expiré ou a déjà été utilisée. Demandez à votre agent de se reconnecter."
+  },
+  "tiers": {
+    "title": "Niveaux de priorité",
+    "description": "Ordre strict facultatif pour des groupes de modèles de cette chaîne. Sans niveaux, le routage se comporte comme aujourd’hui.",
+    "count": "{count} niveaux",
+    "add": "Ajouter un niveau",
+    "defaultName": "Niveau {n}",
+    "namePlaceholder": "Nom du niveau",
+    "nameRequired": "Chaque niveau doit avoir un nom.",
+    "untieredHint": "Après les niveaux : {count} autres modèles, classés par la stratégie de routage.",
+    "delete": "Supprimer le niveau",
+    "saveFailed": "Impossible d’enregistrer les niveaux.",
+    "loadFailed": "Impossible de charger les niveaux."
   },
   "workbench": {
     "sessions": "Sessions",

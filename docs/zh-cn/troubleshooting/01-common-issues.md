@@ -50,6 +50,39 @@
 
 **修复：** 打开托盘 → `Open Logs Folder` → `freeapi.log`（`desktop/src/logger.ts` 的 tee，`installFileLogger` 在 server 启动前安装）。或使用 `docker logs`。
 
+## Windows：启用 BBR / BBR2 时 localhost 连接停滞
+
+**现象：** FreeLLMAPI 正在运行，但同一台电脑上的编程工具或其他客户端连接 `127.0.0.1` / `localhost` 时卡住或超时，回答在第一个词之后就停止。在 0.16.90 之前的桌面版中，仪表盘窗口也可能一直是黑的。
+
+**原因：** 当两个设置同时存在时，Windows 11（26100 及相近版本）会丢失电脑内部的消息：BBR2 拥塞控制提供程序（一些“网络优化”工具和教程会开启它），以及默认开启的环回 Large MTU。连接上的第一条小消息能送达，下一条则不会。所有使用 localhost 的程序都会受影响，不只是 FreeLLMAPI。
+
+**检查：** 打开托盘菜单 → `Open Logs Folder`，在 `freeapi.log` 中查找 `[loopback]`。桌面应用每次启动都会做这项测试。也可以在 PowerShell 中查看设置：
+
+```powershell
+Get-NetTCPSetting | Format-Table SettingName, CongestionProvider -AutoSize
+netsh int ipv4 show global
+netsh int ipv6 show global
+```
+
+第一个列表中出现 `BBR2`，并且 `Loopback Large Mtu : enabled`，就是有问题的组合。
+
+**修复：** 以管理员身份打开 PowerShell，关闭环回 Large MTU。立即生效，无需重启，BBR2 可以保留：
+
+```powershell
+netsh int ipv4 set global loopbacklargemtu=disabled
+netsh int ipv6 set global loopbacklargemtu=disabled
+```
+
+要恢复，请在同样的两条命令中使用 `enabled`。该设置对整台电脑生效，但只影响电脑内部的流量。FreeLLMAPI 不会替你修改它。
+
+也可以改为关闭 BBR2。请修改所有显示 BBR2 的模板，只改 `Internet` 模板是不够的：
+
+```powershell
+foreach ($t in 'Internet','InternetCustom','Datacenter','DatacenterCustom','Compat') { netsh int tcp set supplemental template=$t congestionprovider=cubic }
+```
+
+**参考资料：** [Microsoft Q&A：Fix BBR2 bugs on Windows 11](https://learn.microsoft.com/en-us/answers/questions/3879946/fix-bbr2-bugs-on-windows-11)、[Windows BBR2 环回复现项目](https://github.com/sentinelb51/win-bbr)。
+
 ## Windows：「智能应用控制阻止了可能不安全的应用」
 
 **现象：** 在开启了智能应用控制的 Windows 11 上，`FreeLLMAPI-Setup-*.exe` 安装包（或它安装的应用）被拦截，提示「无法验证发布者」，并且没有「仍要运行」按钮（#1933）。

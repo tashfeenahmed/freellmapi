@@ -179,7 +179,10 @@ export function initUpdater(options: UpdaterHooks): void {
     try {
       backup();
     } catch (err) {
-      console.warn('[updater] backup before the quit-time install failed:', err);
+      // Same rule as installUpdate(). electron-updater re-reads this flag in its
+      // 'quit' handler (Windows and Linux; Squirrel.Mac already has the update).
+      autoUpdater.autoInstallOnAppQuit = false;
+      console.warn('[updater] backup before the quit-time install failed; quit-time install turned off:', err);
     }
   });
 
@@ -250,7 +253,9 @@ export async function installUpdate(): Promise<UpdateState> {
   try {
     backup();
   } catch (err) {
-    // A failed backup must not install over data it could not save.
+    // A failed backup must not install over data it could not save, now or on
+    // the next quit (before-quit skips the backup once the phase is 'error').
+    autoUpdater.autoInstallOnAppQuit = false;
     setState({ phase: 'error', during: 'install', message: `Backup before update failed: ${message(err)}` });
     return state;
   }

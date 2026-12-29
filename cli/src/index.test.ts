@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { claudeLaunchEnv, codexArgs, main, parseArgs, resolvePinnedModel, unsupportedNodeVersion } from './index.js';
 import { UnknownModelError } from './models.js';
 import type { CatalogModel } from './types.js';
@@ -33,6 +33,12 @@ describe('CLI arguments and launchers', () => {
         dryRun: true,
       },
     });
+  });
+
+  it('takes --undo for setup-codex only; launch-codex still forwards it', async () => {
+    expect(parseArgs(['setup-codex', '--undo']).options.undo).toBe(true);
+    expect(parseArgs(['launch-codex', '--undo']).options).toMatchObject({ args: ['--undo'] });
+    await expect(main(['setup-claude', '--undo'])).rejects.toThrow('Unknown option: --undo');
   });
 
   it('rejects profile names that can escape the intended config directory', () => {
@@ -105,7 +111,12 @@ describe('CLI arguments and launchers', () => {
     process.env.PATH = `${directory}${path.delimiter}${previousPath ?? ''}`;
     process.env.FREELLMAPI_TEST_ARGV = marker;
     globalThis.fetch = async () => new Response(JSON.stringify({
-      data: [{ id: 'test-model', available: true }],
+      data: [
+        { id: 'auto', available: true },
+        { id: 'fusion', available: true },
+        { id: 'auto:coding', available: true },
+        { id: 'test-model', available: true },
+      ],
     }), { headers: { 'Content-Type': 'application/json' } });
     const gateway = ['--url', 'http://127.0.0.1:3001', '--api-key', 'test-key'];
     const extras = [
@@ -196,6 +207,41 @@ describe('CLI arguments and launchers', () => {
     expect(fallback.ANTHROPIC_MODEL).toBe('fast-coder');
     expect(fallback.ANTHROPIC_AUTH_TOKEN).toBe('unified-key');
     expect(fallback.ANTHROPIC_BASE_URL).toBe('http://localhost:3000');
+
+    const routedCatalog: CatalogModel[] = [
+      { id: 'auto', available: true },
+      { id: 'fusion', available: true },
+      { id: 'auto:coding', available: true },
+      ...models.slice(1),
+    ];
+    const pinned = claudeLaunchEnv(baseOptions, 'unified-key', routedCatalog, {}, '/home/tester');
+    for (const variable of ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL']) {
+      expect(pinned[variable]).toBe('fast-coder');
+    }
+    expect(pinned.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('131072');
+  });
+
+  it('gives setup-claude --model auto:fast the window of auto', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'freellmapi-cli-'));
+    temporary.push(home);
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      data: [{ id: 'auto', available: true, context_window: 104_857, max_context_window: 838_860 }],
+    }), { headers: { 'Content-Type': 'application/json' } });
+    const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home);
+    const setup = async (...extra: string[]) => {
+      expect(await main(['setup-claude', '--url', 'http://127.0.0.1:3001', '--api-key', 'k', '--model', 'auto:fast', ...extra])).toBe(0);
+      const settings = fs.readdirSync(home, { recursive: true, encoding: 'utf8' }).find(file => file.endsWith('settings.json'))!;
+      return JSON.parse(fs.readFileSync(path.join(home, settings), 'utf8')).env;
+    };
+    try {
+      expect(await setup()).toMatchObject({ ANTHROPIC_MODEL: 'auto:fast', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '104857' });
+      expect((await setup('--context-window', 'max')).CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('838860');
+    } finally {
+      globalThis.fetch = previousFetch;
+      homedir.mockRestore();
+    }
   });
 
   it('takes --context-window for setup-claude and launch only (#2122)', async () => {

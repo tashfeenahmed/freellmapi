@@ -86,7 +86,7 @@ docker compose up -d
 
 ## Local development
 
-**Prerequisites:** Node.js 20.18 or later, below 25 (`>=20.18.0 <25.0.0` in `package.json` `engines`), npm 10+.
+**Prerequisites:** Node.js 20.18 or later (`>=20.18.0` in `package.json` `engines`), npm 10+. If `better-sqlite3` cannot be installed or loaded (for example on a Node.js release with no prebuilt binary and no C++ build toolchain), the server logs why and uses the built-in `node:sqlite` driver on Node.js 22.13 or later.
 
 *On macOS / Linux (Bash):*
 ```bash
@@ -306,7 +306,7 @@ More Docker operations and examples live in [docker/README.md](../../../docker/R
 
 ## Desktop app
 
-A native menu-bar app lives in [`desktop/`](../desktop): the entire router +
+A native menu-bar app lives in [`desktop/`](../../../desktop): the entire router +
 dashboard running locally from your tray, with a glass popover showing live
 request stats.
 

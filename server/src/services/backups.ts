@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
-import { getDb, getDefaultDbPath, getSetting, setSetting } from '../db/index.js';
+import { getDb, getDefaultDbPath, getSetting, openSideDb, setSetting } from '../db/index.js';
+import { DEFAULT_MIGRATIONS } from '../db/migrate/defaults.js';
+import { applyMigrationsSync, runMigrationsSync } from '../db/migrate/runner.js';
 import type { Db } from '../db/types.js';
-import { encryptionKeyFingerprint } from '../lib/crypto.js';
+import { encryptionKeyFingerprint, withLoadedEncryptionKey } from '../lib/crypto.js';
 import { restrictDirToOwner, restrictToOwner } from '../lib/file-permissions.js';
 import type { Scheduler } from '../lib/scheduler.js';
+import { readDumpHeader, readDumpStatements, writeDump } from './backup-dump.js';
 
 const SCHEDULE_SETTING = 'backup_schedule';
 const LAST_RUN_SETTING = 'backup_last_run_day';
@@ -189,14 +192,20 @@ export function writeBackupSchedule(schedule: BackupSchedule): BackupSchedule {
 /* Dump header                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Identity of the schema a dump was taken against: the number of applied
- *  migrations plus the latest filename. Restoring a dump into a database at a
- *  different schema silently drops columns added since, or fails halfway; the
- *  header lets restore refuse instead. */
-export function schemaVersion(db: Db): string {
+function appliedMigrations(db: Db): string[] {
   const rows = db.prepare('SELECT filename FROM migrations ORDER BY filename').all() as { filename: string }[];
-  const latest = rows.length > 0 ? rows[rows.length - 1].filename : '(none)';
-  return `${rows.length} migrations, latest ${latest}`;
+  return rows.map((row) => row.filename);
+}
+
+/** Identity of the schema a dump was taken against: the number of applied
+ *  migrations plus the latest filename. The rows of a dump only fit that
+ *  schema, so restore compares it with the live one. */
+export function schemaVersion(db: Db): string {
+  return describeSchema(appliedMigrations(db));
+}
+
+function describeSchema(migrations: readonly string[]): string {
+  return `${migrations.length} migrations, latest ${migrations.at(-1) ?? '(none)'}`;
 }
 
 function currentKeyFingerprint(): string {
@@ -206,6 +215,8 @@ function currentKeyFingerprint(): string {
 interface DumpHeader {
   format: number;
   schema: string;
+  /** Null in a dump written before the header listed them. */
+  migrations: string[] | null;
   keyFingerprint: string;
   tables: string[];
 }
@@ -216,11 +227,16 @@ function renderHeader(db: Db, tables: string[], createdAt: string): string {
     `-- format: ${DUMP_FORMAT}`,
     `-- created: ${createdAt}`,
     `-- schema: ${schemaVersion(db)}`,
+    `-- migrations: ${appliedMigrations(db).join(', ')}`,
     `-- key-fingerprint: ${currentKeyFingerprint()}`,
     `-- tables: ${tables.join(', ')}`,
     '-- excluded by policy: ' + [...EXCLUDED_TABLES].join(', '),
     '',
   ].join('\n');
+}
+
+function splitList(value: string): string[] {
+  return value.split(',').map((item) => item.trim()).filter((item) => item.length > 0);
 }
 
 function readHeaderField(sql: string, field: string): string | null {
@@ -233,59 +249,17 @@ function parseHeader(sql: string): DumpHeader {
   const schema = readHeaderField(sql, 'schema');
   const keyFingerprint = readHeaderField(sql, 'key-fingerprint');
   const tablesLine = readHeaderField(sql, 'tables');
+  const migrationsLine = readHeaderField(sql, 'migrations');
   if (!Number.isInteger(format) || schema === null || keyFingerprint === null) {
     throw httpError('This file is not a freellmapi backup (its header is missing or damaged).', 400);
   }
   return {
     format,
     schema,
+    migrations: migrationsLine === null ? null : splitList(migrationsLine),
     keyFingerprint,
-    tables: (tablesLine ?? '').split(',').map((t) => t.trim()).filter((t) => t.length > 0),
+    tables: splitList(tablesLine ?? ''),
   };
-}
-
-/* ------------------------------------------------------------------ */
-/* SQLite dump                                                        */
-/* ------------------------------------------------------------------ */
-
-function sqliteEscape(value: unknown): string {
-  if (value === null || value === undefined) return 'NULL';
-  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'NULL';
-  if (typeof value === 'bigint') return value.toString();
-  if (value instanceof Uint8Array) return `X'${Buffer.from(value).toString('hex')}'`;
-  const s = String(value);
-  return `'${s.replace(/'/g, "''")}'`;
-}
-
-function sqliteCreateTable(db: Db, table: string): string | null {
-  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as { sql: string } | undefined;
-  if (!row?.sql) return null;
-  return `${row.sql.replace(/^CREATE TABLE/i, 'CREATE TABLE IF NOT EXISTS')};`;
-}
-
-function sqliteDumpTable(db: Db, table: string): string {
-  const columns = (db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((c) => c.name);
-  const rows = db.prepare(`SELECT * FROM "${table}"`).all() as Record<string, unknown>[];
-  const lines: string[] = [`DELETE FROM "${table}";`];
-  if (rows.length > 0) {
-    const columnList = columns.map((c) => `"${c}"`).join(', ');
-    const valueRows = rows.map((row) => `(${columns.map((c) => sqliteEscape(row[c])).join(', ')})`);
-    lines.push(`INSERT INTO "${table}" (${columnList}) VALUES\n  ${valueRows.join(',\n  ')};`);
-  }
-  return lines.join('\n');
-}
-
-// No BEGIN/COMMIT in the body: restore runs the whole file inside one
-// db.transaction() so a failure halfway through rolls the database back to
-// where it started, and a nested BEGIN would abort that.
-function sqliteDump(db: Db, tables: string[], createdAt: string): string {
-  const lines = [renderHeader(db, tables, createdAt)];
-  for (const table of tables) {
-    const create = sqliteCreateTable(db, table);
-    if (create) lines.push(create);
-    lines.push(sqliteDumpTable(db, table));
-  }
-  return `${lines.join('\n')}\n`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -315,7 +289,7 @@ export function createBackup(
   const dir = resolveBackupDir(db, opts.backupPath ?? readBackupSchedule().backupPath);
   const filepath = path.join(dir, filename);
 
-  fs.writeFileSync(filepath, sqliteDump(db, tables, createdAt), { encoding: 'utf8', mode: 0o600 });
+  writeDump(db, filepath, renderHeader(db, tables, createdAt), tables);
   restrictToOwner(filepath);
 
   const filesize = fs.statSync(filepath).size;
@@ -467,8 +441,8 @@ export function deleteBackup(db: Db, id: number): void {
 /** Statements naming a table the dump policy excludes. A dump this server
  *  wrote never contains them, so hitting this means the file was edited or
  *  produced elsewhere — and restoring it would overwrite the operator's own
- *  accounts and sessions. Tested against the dump with its quoted values
- *  blanked (`withoutLiterals`): a saved chat that says "update users" is row
+ *  accounts and sessions. Tested against each statement with its quoted values
+ *  blanked (`DumpStatement.bare`): a saved chat that says "update users" is row
  *  data, not a statement. */
 const EXCLUDED_STATEMENT_RE = new RegExp(
   `\\b(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|REPLACE\\s+INTO|DELETE\\s+FROM|UPDATE(?:\\s+OR\\s+\\w+)?|DROP\\s+TABLE)` +
@@ -476,20 +450,201 @@ const EXCLUDED_STATEMENT_RE = new RegExp(
   'i',
 );
 
-/** The dump with every single-quoted SQL literal (text, and the X'..' blob
- *  form) blanked and every comment removed, leaving only statements and
- *  identifiers. One left-to-right scan, like SQLite's tokenizer: a quote inside
- *  a comment ("-- the owner's key") or inside a "quoted identifier" must not
- *  open a literal that would hide the statements after it. */
-function withoutLiterals(sql: string): string {
-  return sql.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g,
-    (token) => (token[0] === '"' ? token : token[0] === "'" ? "''" : ' '));
-}
-
 export interface RestoreResult {
   backup: BackupMeta;
   /** Dump of the pre-restore state, written before anything was changed. */
   snapshot: BackupMeta;
+}
+
+function writesToExcludedTable(filePath: string): boolean {
+  for (const statement of readDumpStatements(filePath)) {
+    if (EXCLUDED_STATEMENT_RE.test(statement.bare)) return true;
+  }
+  return false;
+}
+
+/** Replace rows of `tables` in one transaction: better-sqlite3 rolls it back if
+ *  any statement throws, so a bad dump leaves the database exactly as it was. */
+function replaceRows(db: Db, tables: string[], write: () => void): void {
+  // SQLite ignores `PRAGMA foreign_keys` inside a transaction, so it has to be
+  // flipped out here. Whole tables are deleted and reloaded, which transiently
+  // breaks references between them.
+  const foreignKeysWereOn = readForeignKeysPragma(db);
+  try {
+    db.pragma('foreign_keys = OFF');
+    db.transaction(() => {
+      // Replaying historical rows is not new activity. Every trigger on a
+      // restored table (the per-key and per-model monthly usage ledgers on
+      // `requests`, and any added later) would count them again: in a full
+      // restore the ledgers are restored separately; in a partial log restore
+      // the existing ledgers remain authoritative. Keep DDL in this same
+      // transaction so a failed restore also restores the triggers.
+      const triggers = tables.length === 0
+        ? []
+        : db.prepare(
+          `SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN (${tables.map(() => '?').join(', ')})`,
+        ).all(...tables) as { name: string; sql: string }[];
+      for (const t of triggers) db.exec(`DROP TRIGGER "${t.name}"`);
+      write();
+      for (const t of triggers) db.exec(t.sql);
+    })();
+  } finally {
+    if (foreignKeysWereOn) {
+      try {
+        db.pragma('foreign_keys = ON');
+      } catch {
+        // The restore itself already succeeded or rolled back; the pragma is
+        // re-applied on the next connection either way.
+      }
+    }
+  }
+}
+
+function loadDump(db: Db, filePath: string, tables: string[]): void {
+  replaceRows(db, tables, () => {
+    for (const statement of readDumpStatements(filePath)) db.exec(statement.sql);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Restoring a dump from an earlier release                           */
+/* ------------------------------------------------------------------ */
+
+/** Migrations that were merged after one with a later date had already been
+ *  released, with the `latest` of every release that shipped without them.
+ *  Only needed for dumps whose header does not list its migrations. */
+const LATE_MIGRATIONS: Readonly<Record<string, readonly string[]>> = {
+  '20260901_000003_request_caller.ts': [
+    '20260902_000001_analytics_latency_percentile_index.ts',
+    '20260903_000002_response_cache.ts',
+  ],
+  '20260913_000001_request_model_attribution.ts': ['20260915_000001_quota_snapshot_freshness.ts'],
+  '20261007_000001_model_probe_status.ts': [
+    '20261013_000001_search_engines.ts',
+    '20261017_000002_remove_github_provider.ts',
+    '20261017_233153_request_failure_attribution.ts',
+    '20261019_000001_remove_auray_provider.ts',
+    '20261020_000001_key_last_healthy_at.ts',
+  ],
+  '20261028_000001_custom_media_endpoint_identity.ts': ['20261104_000001_cloudflare_neuron_usage.ts'],
+  '20261105_000001_key_verification_basis.ts': ['20261111_000002_profile_routing_strategy.ts'],
+  '20261223_000001_routing_tiers.ts': ['20261224_000001_remove_logfare_provider.ts'],
+};
+
+/** The migrations an earlier release had applied, or null when this server
+ *  cannot tell, for example because the dump is from a newer release. */
+function knownMigrations(header: DumpHeader): ReadonlySet<string> | null {
+  const known = DEFAULT_MIGRATIONS.map((migration) => migration.filename);
+  if (header.migrations) {
+    const consistent = describeSchema(header.migrations) === header.schema;
+    return consistent && header.migrations.length > 0 && header.migrations.every((name) => known.includes(name))
+      ? new Set(header.migrations)
+      : null;
+  }
+
+  const match = /^(\d+) migrations, latest (\S+)$/.exec(header.schema);
+  if (!match || !known.includes(match[2])) return null;
+  const count = Number(match[1]);
+  const upToLatest = known.filter((name) => name <= match[2]);
+  if (upToLatest.length === count) return new Set(upToLatest);
+  const withoutLate = upToLatest.filter((name) => !LATE_MIGRATIONS[name]?.includes(match[2]));
+  return withoutLate.length === count ? new Set(withoutLate) : null;
+}
+
+/** What to replay for a dump at another schema. Refuses one from a newer
+ *  release, and refuses when this database itself was opened by a newer one:
+ *  this server does not know those schemas. */
+function migrationsOfOlderDump(db: Db, header: DumpHeader): ReadonlySet<string> {
+  const migrations = knownMigrations(header);
+  const applied = new Set(appliedMigrations(db));
+  const databaseIsCurrent = applied.size === DEFAULT_MIGRATIONS.length
+    && DEFAULT_MIGRATIONS.every((migration) => applied.has(migration.filename));
+  if (!migrations || !databaseIsCurrent) {
+    throw httpError(
+      `This backup was taken at a different schema version (backup: ${header.schema}; database: ${schemaVersion(db)}), ` +
+      'and this server cannot convert it. Install the newest version, then restore it again.',
+      409,
+    );
+  }
+  return migrations;
+}
+
+interface UpgradedDump {
+  path: string;
+  /** Tables the restore replaces. */
+  tables: string[];
+}
+
+/** Load an older dump into a temporary database at the schema it was taken
+ *  against, then run the migrations released since: the same steps its data
+ *  would have gone through on an updated install. */
+function upgradeDump(
+  filePath: string,
+  header: DumpHeader,
+  migrations: ReadonlySet<string>,
+  dir: string,
+): UpgradedDump {
+  // Beside the dumps, with the same protection: it holds the same data.
+  // One left by a server that was killed during a restore goes first.
+  for (const name of fs.readdirSync(dir)) {
+    if (/^restore-[0-9a-f]{12}\.tmp$/.test(name)) removeSideDb(path.join(dir, name));
+  }
+  const sidePath = path.join(dir, `restore-${crypto.randomBytes(6).toString('hex')}.tmp`);
+  fs.writeFileSync(sidePath, '', { mode: 0o600, flag: 'wx' });
+  restrictToOwner(sidePath);
+  try {
+    const side = openSideDb(sidePath);
+    try {
+      // Thrown away on any failure, so it needs no crash safety.
+      side.pragma('journal_mode = MEMORY');
+      side.pragma('synchronous = OFF');
+      side.pragma('foreign_keys = ON');
+      const tables = withLoadedEncryptionKey(() => {
+        // Stops the first migration from announcing a unified key it made for
+        // this temporary database.
+        side.exec("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); INSERT INTO settings VALUES ('unified_api_key', 'restore')");
+        applyMigrationsSync(side, migrations);
+        // A full dump stands for the whole database of its time, so tables that
+        // later migrations add or fill are part of the result.
+        const isFull = listTables(side).every((table) => header.tables.includes(table));
+        loadDump(side, filePath, header.tables);
+        runMigrationsSync(side, 'up');
+        return listTables(side).filter((table) => isFull || header.tables.includes(table));
+      });
+      return { path: sidePath, tables };
+    } finally {
+      side.close?.();
+    }
+  } catch (err) {
+    removeSideDb(sidePath);
+    throw err;
+  }
+}
+
+function removeSideDb(sidePath: string): void {
+  for (const suffix of ['', '-journal', '-wal', '-shm']) {
+    try {
+      fs.rmSync(`${sidePath}${suffix}`, { force: true });
+    } catch (err) {
+      console.error('[backups] could not delete a temporary restore file:', err);
+    }
+  }
+}
+
+function copyTables(db: Db, source: UpgradedDump): void {
+  db.exec(`ATTACH DATABASE '${source.path.replace(/'/g, "''")}' AS restored`);
+  try {
+    replaceRows(db, source.tables, () => {
+      for (const table of source.tables) {
+        const columns = (db.prepare(`PRAGMA main.table_info("${table}")`).all() as { name: string }[])
+          .map((c) => `"${c.name}"`).join(', ');
+        db.exec(`DELETE FROM main."${table}"`);
+        db.exec(`INSERT INTO main."${table}" (${columns}) SELECT ${columns} FROM restored."${table}"`);
+      }
+    });
+  } finally {
+    db.exec('DETACH DATABASE restored');
+  }
 }
 
 export function restoreBackup(db: Db, id: number): RestoreResult {
@@ -499,24 +654,17 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
     throw httpError('Backup file is missing', 404);
   }
 
-  const sql = fs.readFileSync(filePath, 'utf8');
-  const header = parseHeader(sql);
+  const header = parseHeader(readDumpHeader(filePath));
 
   if (header.format !== DUMP_FORMAT) {
     throw httpError(`This backup uses dump format ${header.format}; this server reads format ${DUMP_FORMAT}.`, 409);
   }
 
-  // A dump only carries rows, not the schema evolution around them. Restoring
-  // one taken at a different migration state would drop columns added since,
-  // or insert into columns that no longer exist.
-  const current = schemaVersion(db);
-  if (header.schema !== current) {
-    throw httpError(
-      `This backup was taken at a different schema version (backup: ${header.schema}; database: ${current}). ` +
-      'Restore it into a server running the matching version.',
-      409,
-    );
-  }
+  // A dump only carries rows, not the schema evolution around them. Loading one
+  // taken at a different migration state straight into this database would drop
+  // columns added since, or insert into columns that no longer exist. One from
+  // an earlier release is brought up to date first (upgradeDump).
+  const upgradeFrom = header.schema === schemaVersion(db) ? null : migrationsOfOlderDump(db, header);
 
   // api_keys rows hold AES-GCM ciphertext keyed by ENCRYPTION_KEY. Restoring a
   // dump written under a different key would load provider keys nothing on this
@@ -532,7 +680,7 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
   }
 
   const offending = header.tables.find(isExcludedTable);
-  if (offending || EXCLUDED_STATEMENT_RE.test(withoutLiterals(sql))) {
+  if (offending || writesToExcludedTable(filePath)) {
     throw httpError(
       `This backup writes to ${offending ?? 'an account or session table'}, which backups never include. Refusing to restore it.`,
       400,
@@ -543,30 +691,14 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
   // wrong file is one restore away from being undone.
   const snapshot = createBackup(db, { source: 'pre-restore' });
 
-  // SQLite ignores `PRAGMA foreign_keys` inside a transaction, so it has to be
-  // flipped out here. The dump deletes and reloads whole tables, which
-  // transiently breaks references between them.
-  const foreignKeysWereOn = readForeignKeysPragma(db);
+  let upgraded: UpgradedDump | null = null;
   try {
-    db.pragma('foreign_keys = OFF');
-    // One transaction for the whole file: better-sqlite3 rolls it back if any
-    // statement throws, so a bad dump leaves the database exactly as it was.
-    db.transaction(() => {
-      // Replaying historical rows is not new activity. Every trigger on a
-      // restored table (the per-key and per-model monthly usage ledgers on
-      // `requests`, and any added later) would count them again: in a full
-      // restore the ledgers are restored separately; in a partial log restore
-      // the existing ledgers remain authoritative. Keep DDL in this same
-      // transaction so a failed restore also restores the triggers.
-      const triggers = header.tables.length === 0
-        ? []
-        : db.prepare(
-          `SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN (${header.tables.map(() => '?').join(', ')})`,
-        ).all(...header.tables) as { name: string; sql: string }[];
-      for (const t of triggers) db.exec(`DROP TRIGGER "${t.name}"`);
-      db.exec(sql);
-      for (const t of triggers) db.exec(t.sql);
-    })();
+    if (upgradeFrom) {
+      upgraded = upgradeDump(filePath, header, upgradeFrom, path.dirname(filePath));
+      copyTables(db, upgraded);
+    } else {
+      loadDump(db, filePath, header.tables);
+    }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     throw httpError(
@@ -575,14 +707,7 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
       400,
     );
   } finally {
-    if (foreignKeysWereOn) {
-      try {
-        db.pragma('foreign_keys = ON');
-      } catch {
-        // The restore itself already succeeded or rolled back; the pragma is
-        // re-applied on the next connection either way.
-      }
-    }
+    if (upgraded) removeSideDb(upgraded.path);
   }
 
   return { backup: toMeta(row), snapshot };

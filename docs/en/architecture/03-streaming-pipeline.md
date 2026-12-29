@@ -190,7 +190,7 @@ Thin adapter over shared fallback loop:
 - Each sub-call routes through **normal path** (cooldowns, quotas, analytics).
 - Streaming: additive `_fusion` frames for panel/judge events, then judge's synthesis as normal content deltas.
 - Non-stream: structured-output enforcement on judge output (#516).
-- Failover: panel members fail over within their own chains; judge failure → fallback to best-of panel.
+- Failover: panel members fail over within their own chains. The judge (a pinned judge first, then the normal chain) runs under its own first-token, per-attempt and total time limits; judge failure → fallback to best-of panel.
 
 ---
 
@@ -201,7 +201,7 @@ Thin adapter over shared fallback loop:
 | In-band `{error}` frame | Throw → failover | Write error frame + `[DONE]` → `committed` |
 | Client disconnect | `clientGone` → abort in-flight, no bench | `clientGone` → stop pulling, `committed` |
 | Hedge abort (budget expiry) | `abortInFlight()` → `HedgeAbortError` → loop stops, `timedOut` exhaustion | Same |
-| Empty completion (no text, no tools) | Throw `empty completion` → failover | N/A (would have flushed) |
+| Empty completion (no text, no tools) | Throw `empty completion` → failover | Only reasoning was sent: fail over to a different model on the same stream (#2519) |
 | Upstream classification output ("safe"/"unsafe") | Throw → failover (a961d93) | N/A |
 | Tool dialect detected | Buffer → rescue at end or failover | N/A |
 

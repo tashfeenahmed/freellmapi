@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "このアカウントはダッシュボードへのサインインが許可されていません。",
     "oidcErrorUnverifiedEmail": "サインイン前に ID プロバイダーでメールアドレスを確認する必要があります。",
     "oidcErrorNoAccount": "一致するアカウントがなく、自動アカウント作成も無効になっています。",
-    "oidcErrorFailed": "シングルサインオンに失敗しました。もう一度お試しください。"
+    "oidcErrorFailed": "シングルサインオンに失敗しました。もう一度お試しください。",
+    "serverUnreachableNotice": "サーバーに接続できません。このページの内容は保持されます。",
+    "reauthProxyTitle": "プロキシを変更するにはパスワードを入力してください"
   },
   "common": {
+    "add": "追加",
     "save": "保存",
     "saving": "保存中…",
     "cancel": "キャンセル",
@@ -101,6 +104,7 @@
     "success": "成功",
     "failures": "失敗",
     "dismiss": "解雇する",
+    "undo": "元に戻す",
     "status": "ステータス"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "今すぐアップデート",
     "updatingContainer": "新しいイメージを取得して再起動しています。FreeLLMAPI が戻るとこのページは再読み込みされます。",
     "updateNowFailed": "アップデーターがリクエストを受け付けませんでした。watchtower コンテナが動いているか確認してください。",
-    "updateNowTimeout": "5 分経っても FreeLLMAPI が再起動していません。watchtower コンテナのログを確認してください。",
     "injectSystemDate": "プロンプトにシステム日付を挿入",
     "injectSystemDateHelp": "システムプロンプトの先頭に本日の UTC 日付（YYYY-MM-DD）を追加し、Web 検索で最新情報を取得しやすくします。既に日付が含まれている場合はスキップされます。",
     "injectSystemDateOff": "オフ",
     "injectSystemDateWebSearch": "Web検索時",
     "injectSystemDateAlways": "常に",
     "readyOnlyModels": "今すぐ使えるモデルだけを表示",
-    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。"
+    "readyOnlyModelsHelp": "Open WebUI などモデル一覧を読み込むアプリには、今すぐリクエストを受けられるモデルだけが表示されます。使えるようになったモデルはすぐに再表示されます。アプリは引き続き全一覧を要求できます。",
+    "providerModels": "プロバイダーごとにモデルを分けて表示",
+    "providerModelsHelp": "Open WebUI などモデル一覧を読み込むアプリに、groq:llama-3.3-70b のような名前も表示されます。選ぶとそのプロバイダーだけを使います。通常の名前も一覧に残ります。",
+    "keepPartialAnswers": "途中までの回答を残す",
+    "keepPartialAnswersHelp": "ストリーミング中のチャット応答でプロバイダーが失敗した場合、エラーではなくそれまでのテキストで応答を終えます。/v1/chat/completions のみ。",
+    "updateNowSlow": "通常より時間がかかっています。完了するとページが再読み込みされます。"
   },
   "models": {
     "title": "モデル",
@@ -307,9 +315,14 @@
     "bulkToggle": "表示中のモデルをまとめて有効化・無効化",
     "enableAll": "すべて有効化",
     "disableAll": "すべて無効化",
-    "enableAllHint": "表示中のモデルをすべて有効にして保存します",
-    "disableAllHint": "表示中のモデルをすべて無効にして保存します",
+    "enableAllHint": "表示中のモデルをすべて有効にします",
+    "disableAllHint": "表示中のモデルをすべて無効にします",
     "enabledOfShown": "表示中の {shown} 件のうち {enabled} 件がチェーンに入っています",
+    "bulkConfirmEnable": "表示中の {count} 個のモデルを有効にしますか?",
+    "bulkConfirmDisable": "表示中の {count} 個のモデルを無効にしますか?",
+    "bulkConfirmScope": "一覧に表示されているモデルだけが変わります。ほかのモデルはそのままです。",
+    "bulkEnabledDone": "{count} 個のモデルを有効にしました。",
+    "bulkDisabledDone": "{count} 個のモデルを無効にしました。",
     "egressHeading": "ネットワーク経路",
     "egressInherit": "継承",
     "egressDirect": "直接接続",
@@ -325,7 +338,8 @@
     "egressTestFail": "プロバイダーに接続できません: {reason}",
     "egressBadgeProxy": "プロキシ",
     "egressAccordion": "プロキシ設定",
-    "egressInheritShort": "継承 ({route})"
+    "egressInheritShort": "継承 ({route})",
+    "aliasMergeLoadFailed": "保存済みのエイリアスを読み込めませんでした。編集するには再読み込みしてください。"
   },
   "strategies": {
     "explore": "未計測のモデルを探索",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "ラウンドロビン",
     "keySelectionHint": "同じプロバイダーに複数のキーがある場合の選び方です。自動は現在のローテーションを維持します。残量が少ない順は観測されたクォータでキーを並べ替え、残りが最も多いキーから試します。ラウンドロビンはキーを順番に、1 リクエストずつ使います。",
     "cooldownCeiling": "自動クールダウンの上限",
-    "cooldownCeilingHint": "ルーター自身の推測が、失敗しているキーとモデルの組み合わせを外しておける時間を制限します。段階は通常 2 分、10 分、1 時間、24 時間と上がり、残高不足やティアのエラーは 1 日外します。プロバイダーが明示した再試行時間は短縮されません。",
+    "cooldownCeilingHint": "レート制限による待機にのみ適用されます。ルーター自身の推測が、失敗しているキーとモデルの組み合わせを外しておける時間を制限します。段階は通常 2 分、10 分、1 時間、24 時間と上がり、残高不足やティアのエラーは 1 日外します。プロバイダーが明示した再試行時間は短縮されません。",
     "cooldownCeilingDefault": "デフォルト（最大 24 時間）",
     "cooldownCeiling10m": "10 分",
     "cooldownCeiling1h": "1 時間",
     "cooldownCeiling6h": "6 時間",
+    "maxConcurrencyPerKey": "キーごとの同時リクエスト数の上限",
+    "maxConcurrencyPerKeyHint": "1 つのキーが同時に処理できるリクエスト数です。キーが使用中のときは、空いている別のモデルが応答します。空きがなければ、最大 30 秒待ちます。",
+    "maxConcurrencyPerKeyDefault": "デフォルト",
+    "maxConcurrencyPerKeyUnlimited": "無制限",
+    "maxConcurrencyPerKeyAdd": "プロバイダーを個別に制限",
     "moreOptions": "その他のオプション",
     "peakActive": "（ピーク時間帯）",
     "peakActiveHint": "ピーク時間帯の調整が現在有効なため、これはプリセット本来の重みではありません。スピードの重みの60%が信頼性へ移っています。",
@@ -463,6 +482,8 @@
     "anthropicSave": "マッピングの保存",
     "anthropicSaved": "保存されました",
     "anthropicNote": "Anthropic クライアントは、組み込みの Claude モデル名を保持します。上記のマッピングにより、それぞれがプールにどのようにルーティングされるかが決まります。",
+    "anthropicRefuse": "モデル未指定の Claude 名を拒否",
+    "anthropicRefuseHint": "上のファミリーが自動のとき、別のモデルの回答ではなくエラーを返します。",
     "familyDefault": "デフォルト",
     "familyOpus": "オーパス",
     "familySonnet": "ソネット",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "API キーが必要",
     "claudeAliases": "Claude Code 検出エイリアス",
     "claudeAliasesHint": "claude/<model> エイリアスを公開して、ゲートウェイのモデルピッカーがカタログを一覧表示できるようにします。",
+    "allowedWebsitesTitle": "許可するウェブサイト",
+    "allowedWebsitesDesc": "これらのウェブサイトは、ブラウザからこのサーバーを呼び出せます。その場合も API キーは必要です。",
+    "requestLimitTitle": "リクエスト上限",
+    "requestLimitDesc": "1つのIPアドレスからの1分あたりのリクエスト数。0は無制限です。",
     "mcpServer": "MCP サーバー",
     "mcpServerHint": "エージェントクライアント向けに /mcp エンドポイントを公開します。新規インストールでは既定でオフです。",
     "urlTokensTitle": "取り消し可能な URL トークン",
@@ -766,6 +791,8 @@
     "testThrottled": "再テストまで {seconds} 秒お待ちください。",
     "noModelsForProvider": "このプロバイダーにはモデルが設定されていません。",
     "testModels": "モデルをテスト",
+    "dailyRequestCapLabel": "1日のリクエスト上限",
+    "dailyTokenCapLabel": "1日のトークン上限",
     "monthlyRequestCapLabel": "月間リクエスト上限",
     "monthlyTokenCapLabel": "月間トークン上限",
     "capUnlimitedPlaceholder": "無制限",
@@ -790,7 +817,9 @@
     "modelRoutes": "独自の経路を持つモデル",
     "modelRoutesHint": "これらのモデルは上の設定を使いません。変更はモデルのページで行います。",
     "modelRoutesReset": "リセット",
-    "modelRoutesResetAll": "すべてリセット"
+    "modelRoutesResetAll": "すべてリセット",
+    "proxyInherited": "{source} のプロキシを使用中です。そのまま使うには欄を空のままにします。",
+    "proxyFromEnvLocked": "{source} がサーバーで設定されており、この欄より優先されます。"
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "現在、多くの人が Wrapped を作成しています。数分後にもう一度お試しください。",
         "errorSend": "Wrapped サービスに接続できませんでした。接続を確認して、もう一度お試しください。"
       }
-    }
+    },
+    "loadFailedTitle": "分析データを読み込めませんでした",
+    "loadFailedDescription": "サーバーが応答しませんでした。データは失われていません。"
   },
   "logs": {
     "title": "ログ",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "高",
     "thinkingBudget": "思考トークン上限",
     "errorTitle": "リクエストが失敗しました",
+    "saveFailed": "この会話を保存できませんでした。",
     "attach": "ファイルを添付",
     "addMenu": "Add files and tools",
     "attachTooMany": "1 件のメッセージに添付できるファイルは最大 {count} 件です。",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "現在利用できません",
+    "unavailableHint": "オフ、キーなし、または統合モデルの一部です。Fusion はこれらを使いません。",
+    "removeMember": "削除"
   },
   "premium": {
     "title": "プレミアム",
@@ -1161,8 +1196,10 @@
     "activating": "アクティブ化中…",
     "keyHint": "キーは購入メールとチェックアウト後のページに記載されています。紛失しましたか？",
     "recoverKey": "Web サイトで復元する",
-    "upsellTitle": "年間 19 ドルでライブ配信を開始",
+    "upsellTitle": "FreeLLMAPI Premium: 年額 $19",
     "upsellDescription": "新しい無料モデルは、30 日後ではなく、存在した瞬間に提供されます。すべてのデバイスに 1 つのキー。いつでもキャンセルできます。ルーターは永久に無料のままです。",
+    "aheadLabel": "ライブフィードにあり、無料カタログにはまだない新しいモデル",
+    "ownKeys": "リクエストには引き続き、ご自身のプロバイダーキーとプロバイダーの無料枠が使われます。",
     "goPremium": "プレミアムに行く",
     "bundled": "バンドルされた",
     "planGeneric": "プレミアム"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "何か問題が発生しました",
@@ -1304,7 +1342,9 @@
       "intro": "コーディングツールを 1 つの無料モデルゲートウェイに接続します。設定は自動生成され、バックアップも安全です。",
       "all": "エージェント",
       "find": "Search",
-      "cursor": "AI 前提のエディター。Cursor のクラウド経由なので公開 URL が必要です。"
+      "cursor": "AI 前提のエディター。Cursor のクラウド経由なので公開 URL が必要です。",
+      "shared": "ChatGPT デスクトップアプリも同じ設定を使うため、あわせて FreeLLMAPI に切り替わります。ここからいつでも元に戻せます。",
+      "undone": "以前の設定に戻しました。{name} と ChatGPT デスクトップアプリを開いている場合は再起動してください。"
     },
     "descriptions": {
       "claude": "Anthropic のターミナルエージェント。計画を立て、ファイルを編集し、リポジトリでコマンドを実行します。",
@@ -1422,7 +1462,10 @@
     "offline": "インターネット接続を確認して、もう一度お試しください。",
     "storeTitle": "アップデートは Microsoft Store から届きます",
     "storeDetail": "セットアップ .exe は使わないでください。データが別の 2 つ目のアプリがインストールされます。",
-    "openStore": "Store を開く"
+    "openStore": "Store を開く",
+    "checksOffTitle": "更新の確認はオフです",
+    "checksOffDetail": "サーバーで FREELLMAPI_UPDATE_CHECK=off が設定されています。",
+    "checksOffSwitch": "サーバーの設定でオフになっています。"
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "正常なキー: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "{time} まで一時停止",
     "keyPaused": "無料枠で一時停止中",
     "groupPaused": "{count} 件一時停止"
+  },
+  "agentLink": {
+    "title": "エージェントを接続",
+    "body": "このコンピューターの {client} が FreeLLMAPI ルーターの使用を求めています。",
+    "code": "エージェントに同じコードが表示されていることを確認してください:",
+    "access": "承認すると統合 API キーが渡され、MCP サーバーがオンになります。プロバイダーキーは見えません。",
+    "approve": "承認",
+    "deny": "拒否",
+    "approved": "接続しました。エージェントに戻って続けてください。",
+    "denied": "リクエストを拒否しました。何も共有されていません。",
+    "expired": "このリクエストは期限切れか、すでに使用されています。エージェントにもう一度接続するよう依頼してください。"
+  },
+  "tiers": {
+    "title": "優先度ティア",
+    "description": "このチェーン内のモデルグループに任意の厳密な順序を設定します。ティアがなければルーティングは従来どおりです。",
+    "count": "{count} ティア",
+    "add": "ティアを追加",
+    "defaultName": "ティア {n}",
+    "namePlaceholder": "ティア名",
+    "nameRequired": "すべてのティアに名前が必要です。",
+    "untieredHint": "ティアの後: その他 {count} 件のモデル（ルーティング戦略の順）。",
+    "delete": "ティアを削除",
+    "saveFailed": "ティアを保存できませんでした。",
+    "loadFailed": "ティアを読み込めませんでした。"
   },
   "workbench": {
     "sessions": "セッション",

@@ -121,4 +121,16 @@ describe('missing /v1 prefix on OpenAI calls (#1913)', () => {
     const nav = await request(app, 'GET', '/models/decision', { ...bearer(), 'Sec-Fetch-Mode': 'navigate' });
     expect(nav.raw).toContain('dashboard');
   });
+
+  // @google/genai 3 calls /v1, not /v1beta, when it has only a base URL.
+  it('serves the Gemini calls of the Google library under /v1', async () => {
+    const key = { 'x-goog-api-key': getUnifiedApiKey() };
+    const body = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] };
+    const answer = await request(app, 'POST', '/v1/models/fake-model:generateContent', key, body);
+    expect(answer.status).toBe(200);
+    expect(JSON.parse(answer.raw).candidates[0].content.parts[0].text).toBe('OK');
+    const count = await request(app, 'POST', '/v1/models/fake-model:countTokens', key, body);
+    expect(JSON.parse(count.raw).totalTokens).toBeGreaterThan(0);
+    expect((await request(app, 'POST', '/v1/models/fake-model:generateContent', {}, body)).status).toBe(401);
+  });
 });

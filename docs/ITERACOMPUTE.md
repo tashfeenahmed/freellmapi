@@ -11,24 +11,18 @@ dashboard or import `ITERACOMPUTE_API_KEY` from an environment file.
   2026-10-22), so it is NOT a credential probe.
 - Key validation is off (`supportsKeyValidation === false`): the only
   authenticated endpoint is `/chat/completions`, and every request reserves
-  against the monthly allowance before settling (free-tier terms). A health
+  against the account allowance before settling. A health
   probe would burn user quota, so validity is proven by the first served
   request instead; a bogus key fails at request time with `401
   authentication_error invalid_api_key` (verified live 2026-10-22).
 
-## Free eligibility, verified 2026-10-22
+## No free offer for new accounts, checked 2026-12-25
 
-The free tier is one account-wide monthly TOKEN allowance: `qwen/qwen3.8-27b`
-gets 30M tokens/month (input + output, reasoning included) at 160,000 TPM with
-128K free context. No daily quota, no paid overage: once the allowance is spent
-the API answers 429 until the reset at 00:00 UTC on the 1st (no rollover).
-Free accounts may queue at peak; full or timed-out queues return 429 with
-`Retry-After`, infrastructure failures 503. For plain answers without reasoning
-text, send `"chat_template_kwargs": {"enable_thinking": false}`.
-
-`moonshotai/kimi-k3-free` also shows `is_free: true` on the model list but
-requires a $10 cumulative recharge first, so it does not meet the never-paid
-rule from #853 and stays out of the catalog.
+The free monthly allowance (30M tokens on `qwen/qwen3.8-27b`) has ended and that
+model is retired. New accounts get three test calls inside the IteraCompute
+console. Some older accounts keep an allowance because of earlier top-ups, so
+saved keys still work here, but the dashboard no longer offers the provider for
+new keys (#2619).
 
 Model rows are published only through the signed Oracle catalog. No seeds,
 model-discovery enrollment, or database migration bypasses the existing
@@ -37,5 +31,5 @@ Premium-now / Free-after-30-days release gate.
 Sources:
 
 - <https://iteracompute.com/free/>
-- <https://iteracompute.com/free-tier-terms/>
-- issue #1649
+- <https://iteracompute.com/changelog/>
+- issues #1649 and #2619

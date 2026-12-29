@@ -69,9 +69,12 @@
     "oidcErrorNotAllowed": "A sua conta não tem permissão para iniciar sessão neste painel.",
     "oidcErrorUnverifiedEmail": "O seu fornecedor de identidade tem de verificar o seu e-mail antes de iniciar sessão.",
     "oidcErrorNoAccount": "Não existe nenhuma conta correspondente e a criação automática está desativada.",
-    "oidcErrorFailed": "O início de sessão único falhou. Tente novamente."
+    "oidcErrorFailed": "O início de sessão único falhou. Tente novamente.",
+    "serverUnreachableNotice": "Não é possível contactar o servidor. O que está nesta página é mantido.",
+    "reauthProxyTitle": "Introduza a sua palavra-passe para alterar o proxy"
   },
   "common": {
+    "add": "Adicionar",
     "save": "Guardar",
     "saving": "A salvar...",
     "cancel": "Cancelar",
@@ -101,6 +104,7 @@
     "success": "Sucesso",
     "failures": "Falhas",
     "dismiss": "Arquivamento",
+    "undo": "Anular",
     "status": "Estado"
   },
   "settings": {
@@ -180,14 +184,18 @@
     "updateNow": "Atualizar agora",
     "updatingContainer": "A transferir a nova imagem e a reiniciar. Esta página recarrega quando o FreeLLMAPI voltar.",
     "updateNowFailed": "O atualizador não aceitou o pedido. Verifique se o contentor watchtower está em execução.",
-    "updateNowTimeout": "O FreeLLMAPI não reiniciou ao fim de 5 minutos. Verifique os registos do contentor watchtower.",
     "injectSystemDate": "Data do sistema no prompt",
     "injectSystemDateHelp": "Adiciona a data UTC atual (YYYY-MM-DD) ao início do prompt do sistema para ajudar os modelos na pesquisa web. Ignorado se o cliente já incluir uma data.",
     "injectSystemDateOff": "Desativado",
     "injectSystemDateWebSearch": "Pesquisa web",
     "injectSystemDateAlways": "Sempre",
     "readyOnlyModels": "Listar só modelos que podem funcionar agora",
-    "readyOnlyModelsHelp": "As aplicações que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar um pedido agora. Um modelo volta a aparecer assim que puder. Uma aplicação pode continuar a pedir a lista completa."
+    "readyOnlyModelsHelp": "As aplicações que carregam a lista de modelos, como o Open WebUI, veem apenas os modelos que podem aceitar um pedido agora. Um modelo volta a aparecer assim que puder. Uma aplicação pode continuar a pedir a lista completa.",
+    "providerModels": "Listar separadamente os modelos de cada fornecedor",
+    "providerModelsHelp": "As aplicações que carregam a lista de modelos, como o Open WebUI, também veem nomes como groq:llama-3.3-70b. Escolha um para usar apenas esse fornecedor. Os nomes normais continuam na lista.",
+    "keepPartialAnswers": "Manter respostas parciais",
+    "keepPartialAnswersHelp": "Se um fornecedor falhar durante uma resposta de chat em streaming, esta termina com o texto recebido, sem erro. Só para /v1/chat/completions.",
+    "updateNowSlow": "Está a demorar mais do que o normal. A página recarrega quando terminar."
   },
   "models": {
     "title": "Modelos",
@@ -307,9 +315,14 @@
     "bulkToggle": "Ativar ou desativar todos os modelos apresentados",
     "enableAll": "Ativar todos",
     "disableAll": "Desativar todos",
-    "enableAllHint": "Ative todos os modelos apresentados e guarde",
-    "disableAllHint": "Desative todos os modelos apresentados e guarde",
+    "enableAllHint": "Ative todos os modelos apresentados",
+    "disableAllHint": "Desative todos os modelos apresentados",
     "enabledOfShown": "{enabled} de {shown} modelos apresentados estão na cadeia",
+    "bulkConfirmEnable": "Ativar {count} modelos apresentados?",
+    "bulkConfirmDisable": "Desativar {count} modelos apresentados?",
+    "bulkConfirmScope": "Só os modelos apresentados na lista mudam. Os outros modelos ficam como estão.",
+    "bulkEnabledDone": "{count} modelos ativados.",
+    "bulkDisabledDone": "{count} modelos desativados.",
     "egressHeading": "Rota de rede",
     "egressInherit": "Herdar",
     "egressDirect": "Ligação direta",
@@ -325,7 +338,8 @@
     "egressTestFail": "Não foi possível alcançar o fornecedor: {reason}",
     "egressBadgeProxy": "Proxy",
     "egressAccordion": "Definições de proxy",
-    "egressInheritShort": "Herdar ({route})"
+    "egressInheritShort": "Herdar ({route})",
+    "aliasMergeLoadFailed": "Não foi possível carregar os aliases guardados. Recarregue para os editar."
   },
   "strategies": {
     "explore": "Explorar modelos sem medições",
@@ -336,11 +350,16 @@
     "keySelectionRoundRobin": "Rotativa",
     "keySelectionHint": "Como escolher entre várias chaves do mesmo fornecedor. Automática mantém a rotação atual; Menor restante ordena as chaves pela quota observada e tenta primeiro a que tem mais disponível. Rotativa usa as chaves à vez, um pedido para cada uma.",
     "cooldownCeiling": "Arrefecimento automático máximo",
-    "cooldownCeilingHint": "Limita durante quanto tempo as próprias estimativas do encaminhador podem afastar um par de chave e modelo com falhas. A escada sobe normalmente 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de escalão afastam durante um dia. Os tempos de nova tentativa indicados pelo fornecedor nunca são encurtados.",
+    "cooldownCeilingHint": "Aplica-se apenas a pausas por limite de taxa. Limita durante quanto tempo as próprias estimativas do encaminhador podem afastar um par de chave e modelo com falhas. A escada sobe normalmente 2 min, 10 min, 1 h, 24 h, e erros de crédito ou de escalão afastam durante um dia. Os tempos de nova tentativa indicados pelo fornecedor nunca são encurtados.",
     "cooldownCeilingDefault": "Predefinição (até 24 h)",
     "cooldownCeiling10m": "10 minutos",
     "cooldownCeiling1h": "1 hora",
     "cooldownCeiling6h": "6 horas",
+    "maxConcurrencyPerKey": "Máximo de pedidos em curso por chave",
+    "maxConcurrencyPerKeyHint": "Quantos pedidos uma chave pode tratar ao mesmo tempo. Se a chave estiver ocupada, responde outro modelo livre. Se nenhum estiver livre, o pedido espera até 30 segundos.",
+    "maxConcurrencyPerKeyDefault": "Predefinida",
+    "maxConcurrencyPerKeyUnlimited": "Ilimitado",
+    "maxConcurrencyPerKeyAdd": "Limitar um fornecedor",
     "moreOptions": "Mais opções",
     "peakActive": "(horas de ponta)",
     "peakActiveHint": "O ajuste de horas de ponta está ativo neste momento, por isso estes não são os pesos do próprio preset: 60% do peso da velocidade passou para a fiabilidade.",
@@ -463,6 +482,8 @@
     "anthropicSave": "Guardar mapeamento",
     "anthropicSaved": "Salvo",
     "anthropicNote": "Anthropic clientes mantêm os seus nomes Claude modelos incorporados; O mapeamento acima decide como cada um entra na sua piscina.",
+    "anthropicRefuse": "Recusar nomes Claude sem modelo",
+    "anthropicRefuseHint": "Quando uma família acima está em Auto, devolve um erro em vez da resposta de outro modelo.",
     "familyDefault": "Padrão",
     "familyOpus": "Opus",
     "familySonnet": "Soneto",
@@ -651,6 +672,10 @@
     "ollamaKeyRequired": "Chave de API obrigatória",
     "claudeAliases": "Aliases de descoberta do Claude Code",
     "claudeAliasesHint": "Exponha aliases claude/<model> para que o seletor de modelos do gateway possa listar o catálogo.",
+    "allowedWebsitesTitle": "Sites permitidos",
+    "allowedWebsitesDesc": "Estes sites podem chamar este servidor a partir do navegador. Continuam a precisar da sua chave de API.",
+    "requestLimitTitle": "Limite de pedidos",
+    "requestLimitDesc": "Pedidos por minuto de um endereço IP. 0 significa sem limite.",
     "mcpServer": "Servidor MCP",
     "mcpServerHint": "Expõe o ponto final /mcp aos clientes de agente. As instalações novas começam desligadas.",
     "urlTokensTitle": "Tokens de URL revogáveis",
@@ -766,6 +791,8 @@
     "testThrottled": "Aguarde {seconds}s antes de testar este modelo novamente.",
     "noModelsForProvider": "Nenhum modelo configurado para este fornecedor.",
     "testModels": "Testar modelos",
+    "dailyRequestCapLabel": "Limite diário de pedidos",
+    "dailyTokenCapLabel": "Limite diário de tokens",
     "monthlyRequestCapLabel": "Limite mensal de pedidos",
     "monthlyTokenCapLabel": "Limite mensal de tokens",
     "capUnlimitedPlaceholder": "Ilimitado",
@@ -790,7 +817,9 @@
     "modelRoutes": "Modelos com rota própria",
     "modelRoutesHint": "Estes modelos ignoram as definições acima. Altere na página do modelo.",
     "modelRoutesReset": "Repor",
-    "modelRoutesResetAll": "Repor todos"
+    "modelRoutesResetAll": "Repor todos",
+    "proxyInherited": "Em uso a partir de {source}. Deixe o campo vazio para o manter.",
+    "proxyFromEnvLocked": "{source} está definido no servidor e tem prioridade sobre este campo."
   },
   "backups": {
     "title": "Backups",
@@ -953,7 +982,9 @@
         "errorBusy": "Muitas pessoas estão a criar o seu Wrapped agora. Tenta outra vez dentro de alguns minutos.",
         "errorSend": "Não foi possível contactar o serviço Wrapped. Verifica a tua ligação e tenta outra vez."
       }
-    }
+    },
+    "loadFailedTitle": "Não foi possível carregar as análises",
+    "loadFailedDescription": "O servidor não respondeu. Os seus dados estão seguros."
   },
   "logs": {
     "title": "Registos",
@@ -1027,6 +1058,7 @@
     "reasoningHigh": "Alto",
     "thinkingBudget": "Orçamento de raciocínio",
     "errorTitle": "Pedido falhado",
+    "saveFailed": "Não foi possível guardar esta conversa.",
     "attach": "Anexar ficheiros",
     "addMenu": "Add files and tools",
     "attachTooMany": "Pode anexar até {count} ficheiros por mensagem.",
@@ -1127,7 +1159,10 @@
     "searchPlaceholder": "Search models…",
     "providerFilterLabel": "Filter by provider",
     "providerAll": "All providers",
-    "noMatch": "No models match your search."
+    "noMatch": "No models match your search.",
+    "unavailableTitle": "Indisponíveis agora",
+    "unavailableHint": "Desativados, sem chave ou parte de um modelo unificado. O Fusion ignora-os.",
+    "removeMember": "Remover"
   },
   "premium": {
     "title": "Premium",
@@ -1161,8 +1196,10 @@
     "activating": "Ativar...",
     "keyHint": "A sua chave está no email de compra e na página pós-checkout. Perdeste a cabeça?",
     "recoverKey": "Recupere-o no site",
-    "upsellTitle": "Vai ao vivo por 19 dólares por ano",
+    "upsellTitle": "FreeLLMAPI Premium: 19 $ por ano",
     "upsellDescription": "Novos modelos gratuitos no momento em que existem, em vez de 30 dias depois. Uma chave, cada dispositivo. Cancele a qualquer momento; O router fica livre para sempre.",
+    "aheadLabel": "Modelos novos na transmissão em direto que ainda não estão no catálogo gratuito",
+    "ownKeys": "Os pedidos continuam a usar as suas próprias chaves de fornecedor e os limites gratuitos dos fornecedores.",
     "goPremium": "Go Premium",
     "bundled": "agrupados",
     "planGeneric": "Premium"
@@ -1227,7 +1264,8 @@
     "lt": "Lietuvių",
     "zh-TW": "中文 (繁體)",
     "pt-PT": "Português (Portugal)",
-    "ka": "ქართული"
+    "ka": "ქართული",
+    "kk": "Қазақша"
   },
   "errors": {
     "boundaryTitle": "Algo correu mal",
@@ -1304,7 +1342,9 @@
       "intro": "Ligue ferramentas de programação a um único gateway de modelos gratuitos com configuração gerada e segura para cópias de segurança.",
       "all": "Agentes",
       "find": "Search",
-      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL."
+      "cursor": "The AI-first editor; it calls through Cursor's cloud, so it needs a public URL.",
+      "shared": "A aplicação de secretária do ChatGPT usa estas mesmas definições, por isso também muda para o FreeLLMAPI. Pode anular aqui a qualquer momento.",
+      "undone": "As suas definições anteriores foram repostas. Reinicie o {name} e a aplicação de secretária do ChatGPT se estiverem abertos."
     },
     "descriptions": {
       "claude": "Anthropic's terminal agent: it plans, edits files, and runs commands in your repo.",
@@ -1422,7 +1462,10 @@
     "offline": "Verifique a sua ligação à internet e tente novamente.",
     "storeTitle": "As atualizações chegam pela Microsoft Store",
     "storeDetail": "Não utilize o instalador .exe. Instala uma segunda app com dados separados.",
-    "openStore": "Abrir Store"
+    "openStore": "Abrir Store",
+    "checksOffTitle": "As verificações de atualizações estão desativadas",
+    "checksOffDetail": "O servidor define FREELLMAPI_UPDATE_CHECK=off.",
+    "checksOffSwitch": "Desativado pela definição do servidor."
   },
   "search": {
     "tab": "Search",
@@ -1434,6 +1477,7 @@
     "creditsPerSearchOther": "{count} credits / search",
     "default": "Default",
     "makeDefault": "Make default",
+    "healthyKeys": "Chaves válidas: {healthy}/{total}",
     "premiumBadge": "Premium · free from {date}",
     "thisMonth": "{count} this month",
     "featureNews": "news",
@@ -1503,6 +1547,30 @@
     "keyPausedUntil": "Em pausa até às {time}",
     "keyPaused": "Em pausa por limites gratuitos",
     "groupPaused": "{count} em pausa"
+  },
+  "agentLink": {
+    "title": "Ligar um agente",
+    "body": "{client}, neste computador, quer usar o seu router FreeLLMAPI.",
+    "code": "Confirme que o seu agente mostra o mesmo código:",
+    "access": "Ao aprovar, recebe a sua chave de API unificada e o servidor MCP é ativado. Não consegue ver as suas chaves de fornecedores.",
+    "approve": "Aprovar",
+    "deny": "Recusar",
+    "approved": "Ligado. Volte ao seu agente para continuar.",
+    "denied": "Pedido recusado. Nada foi partilhado.",
+    "expired": "Este pedido expirou ou já foi usado. Peça ao seu agente para se ligar novamente."
+  },
+  "tiers": {
+    "title": "Níveis de prioridade",
+    "description": "Ordem rigorosa opcional para grupos de modelos nesta cadeia. Sem níveis, o encaminhamento funciona como até agora.",
+    "count": "{count} níveis",
+    "add": "Adicionar nível",
+    "defaultName": "Nível {n}",
+    "namePlaceholder": "Nome do nível",
+    "nameRequired": "Cada nível precisa de um nome.",
+    "untieredHint": "Depois dos níveis: {count} outros modelos, ordenados pela estratégia de encaminhamento.",
+    "delete": "Eliminar nível",
+    "saveFailed": "Não foi possível guardar os níveis.",
+    "loadFailed": "Não foi possível carregar os níveis."
   },
   "workbench": {
     "sessions": "Sessões",
