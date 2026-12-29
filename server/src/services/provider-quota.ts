@@ -115,6 +115,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'typecast') return 'typecast::monthly-credit';
   if (platform === 'cartesia') return 'cartesia::monthly-credit';
   if (platform === 'silvr') return 'silvr::daily-free';
+  if (platform === 'stackbilt') return 'stackbilt::monthly-images';
   if (platform === 'toshiv') return 'toshiv::monthly-images';
   if (platform === 'replicavox') return 'replicavox::monthly-characters';
   if (platform === 'freetts') return 'freetts::monthly-characters';
@@ -199,6 +200,7 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
 }
 
 function isSharedPool(platform: Platform): boolean {
+  if (platform === 'stackbilt') return true;
   if (platform === 'varosity') return true;
   if (platform === 'rime') return true;
   if (platform === 'typecast' || platform === 'cartesia' || platform === 'silvr') return true;

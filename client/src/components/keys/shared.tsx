@@ -26,6 +26,10 @@ export function SpecialistKeyHelp({ platform }: { platform: string }) {
   if (platform === 'cloudinary') return <p className="text-xs text-muted-foreground">
     Enable the free Image Generation add-on, then paste cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Use a free environment without paid overages. 50 credits/month shared across image models.
   </p>
+  if (platform === 'stackbilt') return <p className="text-xs text-muted-foreground">
+    Anonymous only. Choose a Stackbilt model explicitly to send prompts. Generated images are stored for 30 days.
+    All models share 100 images per IP per month.
+  </p>
   if (platform === 'toshiv') return <p className="text-xs text-muted-foreground">
     Personal, non-commercial images only. Select toshiv-v1 explicitly on localhost with your unified key. Starter includes 50 images per month.
   </p>
@@ -96,6 +100,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },
   { value: 'silvr', label: 'SilvR AI ($3.50 shared daily allowance)', url: 'https://dashboard.silvrai.net' },
+  { value: 'stackbilt', label: 'Stackbilt img-forge (opt-in images)', url: '', keyless: true },
   { value: 'toshiv', label: 'Toshiv (personal images only; local, explicit model)', url: 'https://toshiv.com/developers' },
   { value: 'replicavox', label: 'Replicavox (personal TTS only; local, explicit model)', url: 'https://www.replicavox.com/' },
   { value: 'freetts', label: 'FreeTTS (personal use only; watermarked TTS)', url: 'https://freetts.org/dashboard?section=api-keys' },

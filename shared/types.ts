@@ -127,6 +127,7 @@ export type Platform =
   // Local personal BYOK TTS; shared monthly characters, watermarked Free audio.
   | 'freetts'
   | 'toshiv'
+  | 'stackbilt'
   | 'replicavox'
   // Research API; chat and embeddings share a daily quota. Requests are logged.
   | 'freeinference'
