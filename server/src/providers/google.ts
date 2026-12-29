@@ -275,19 +275,17 @@ const EFFORT_THINKING_BUDGET: Record<'low' | 'medium' | 'high', number> = {
 
 /**
  * Extended generationConfig knobs translated from the OpenAI wire: topK,
- * seed, penalties, and structured output. JSON output conflicts with function
+ * seed, and structured output. JSON output conflicts with function
  * calling on Gemini ("Function calling with a response mime type:
  * 'application/json' is unsupported"), so response_format is only applied on
- * tool-free requests. Params Gemini has no equivalent for (min_p, logit_bias,
- * logprobs…) are dropped by the platform policy in lib/sampling-params.ts and
- * are ignored here. Exported for tests.
+ * tool-free requests. Params Gemini has no equivalent for or rejects (min_p,
+ * logit_bias, logprobs, penalties…) are listed as dropped in the platform
+ * policy in lib/sampling-params.ts and are ignored here. Exported for tests.
  */
 export function toGeminiExtendedConfig(options?: CompletionOptions, modelId?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {
     topK: options?.top_k,
     seed: options?.seed,
-    presencePenalty: options?.presence_penalty,
-    frequencyPenalty: options?.frequency_penalty,
   };
   const rf = options?.response_format;
   // Count only real function declarations, mirroring hasFunctionDeclarations:
