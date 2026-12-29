@@ -2561,9 +2561,10 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // request content is identical), but hits are looked up in the streaming
   // store and replayed as SSE rather than JSON (see below).
   // Sponsored turns should never be replayed to a different authenticated user.
-  const kadoOptions = clientModel === 'kado' ? { kadoSubject: createHmac('sha256', getUnifiedApiKey())
+  const isExplicitKado = clientModel === 'kado' || clientModel === 'kado:kado';
+  const kadoOptions = isExplicitKado ? { kadoSubject: createHmac('sha256', getUnifiedApiKey())
     .update('freellmapi:kado:v1:' + (auth.kind === 'profile' ? 'profile:' + auth.profileId : 'local-owner')).digest('hex') } : {};
-  const cacheKey = (requestedModel !== 'kado' && cacheActive(cacheDirective) && isCacheableTemperature(temperature))
+  const cacheKey = (requestedModel !== 'kado' && requestedModel !== 'kado:kado' && cacheActive(cacheDirective) && isCacheableTemperature(temperature))
     ? computeCacheKey({
         model: requestedModel, messages, temperature, top_p, max_tokens, tools, tool_choice, parallel_tool_calls,
         // Normalized stop (providerSafeStop), i.e. what is actually forwarded.

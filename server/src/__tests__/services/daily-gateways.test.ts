@@ -37,6 +37,10 @@ describe('renewing BYOK gateways',()=>{
       expect(() => pinned('openrouter:' + model)).toThrow();
     }
     expect(pinned(platform === 'kilo' ? 'kilo:' + model : model).modelId).toBe(model);
+    if (platform === 'meganova' || platform === 'kado') {
+      expect(pinned(`${platform}:${model}`).modelId).toBe(model);
+      expect(() => pinned(`other:${model}`)).toThrow();
+    }
   });
   it('rejects unknown IDs without spending credits or treating public discovery as auth',async()=>{
     const fetch=vi.spyOn(global,'fetch');const api=new DailyGateway('meganova');
