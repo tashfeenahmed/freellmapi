@@ -1219,7 +1219,8 @@ const cooldowns = new Map<string, number>(); // key -> expiry timestamp
 //                     ladder, auth-failure bench, empty-completion). Often
 //                     outlives the actual outage, so probe-eligible.
 //   'authoritative' — backed by an explicit provider retry time (Retry-After
-//                     that determined the expiry, daily-quota reset). A fact,
+//                     that determined the expiry, daily-quota reset) or a
+//                     measured local daily cap exhaustion (RPD/TPD). A fact,
 //                     not a guess: never probed.
 //   'credit'        — 402 out-of-credits. A key-validation probe succeeding is
 //                     no evidence the account was topped up, so never probed.
@@ -1533,9 +1534,10 @@ export function getCooldownDurationForLimit(
 /**
  * Same verdict as getCooldownDurationForLimit, plus the provenance the
  * cooldown-probe recovery job needs: 'authoritative' when an explicit provider
- * Retry-After actually determined the expiry (a fact — never probed early),
- * 'heuristic' when the duration is our own transient/escalation guess (probe-
- * eligible). A Retry-After SHORTER than our bench does not make the cooldown
+ * Retry-After determined the expiry or a published daily cap (RPD/TPD) is
+ * locally exhausted (a fact — never probed early), 'heuristic' when the
+ * duration is our own transient/escalation guess (probe-eligible). A
+ * Retry-After SHORTER than our bench does not make a heuristic cooldown
  * authoritative: everything past the provider's own retry time is our guess.
  */
 export function getCooldownDecisionForLimit(
@@ -1593,7 +1595,10 @@ export function getCooldownDecisionForLimit(
   if (retryAfterMs != null && retryAfterMs > base) {
     return { durationMs: Math.min(retryAfterMs, DAY), source: 'authoritative' };
   }
-  return { durationMs: base, source: 'heuristic' };
+  // Local daily quota exhaustion (RPD/TPD) is a measured cap hit, not a
+  // transient guess, so a /models 200 probe must never clear it early.
+  // Guessed null-limit exhaustion stays 'heuristic' (probe-eligible).
+  return { durationMs: base, source: dailyExhausted ? 'authoritative' : 'heuristic' };
 }
 
 function persistedCooldownExpiry(

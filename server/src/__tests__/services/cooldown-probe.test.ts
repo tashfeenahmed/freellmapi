@@ -12,6 +12,8 @@ import {
   setCooldown,
   isOnCooldown,
   getProbeableCooldowns,
+  recordRequest,
+  recordTokens,
 } from '../../services/ratelimit.js';
 import {
   runCooldownProbePass,
@@ -268,6 +270,44 @@ describe('cooldown provenance (cooldownDecisionForError)', () => {
     const decision = cooldownDecisionForError(fakeRoute(), new Error('429 Too Many Requests'));
     expect(decision.source).toBe('heuristic');
     expect(decision.durationMs).toBe(90_000);
+  });
+
+  it('tags measured local daily-quota exhaustion (RPD/TPD) as authoritative and keeps it out of probing (#2731)', async () => {
+    const rpdRoute = fakeRoute({ modelId: 'rpd-model', rpdLimit: 1, tpdLimit: null });
+    recordRequest(rpdRoute.platform, rpdRoute.modelId, rpdRoute.keyId);
+    const rpdDecision = cooldownDecisionForError(rpdRoute, new Error('429 Too Many Requests'));
+    expect(rpdDecision.source).toBe('authoritative');
+    expect(rpdDecision.durationMs).toBeGreaterThan(0);
+
+    // Even a short Retry-After must not downgrade a measured daily cap hit back to heuristic.
+    const shortRetryErr = Object.assign(new Error('429 Too Many Requests'), { retryAfterMs: 1_000 });
+    expect(cooldownDecisionForError(rpdRoute, shortRetryErr).source).toBe('authoritative');
+
+    // Once persisted with the returned provenance, the cooldown prober must ignore and retain it.
+    setCooldown(rpdRoute.platform, rpdRoute.modelId, rpdRoute.keyId, 10 * MINUTE, rpdDecision.source);
+    expect(getProbeableCooldowns()).toEqual([]);
+    const probe = probeReturning('valid');
+    const now = Date.now() + 6 * MINUTE;
+    await runCooldownProbePass({ now: now - MINUTE, probe, jitter: noJitter });
+    const pass = await runCooldownProbePass({ now, probe, jitter: noJitter });
+    expect(pass.clearedCooldowns).toBe(0);
+    expect(probe).not.toHaveBeenCalled();
+    expect(isOnCooldown(rpdRoute.platform, rpdRoute.modelId, rpdRoute.keyId)).toBe(true);
+
+    const tpdRoute = fakeRoute({ modelId: 'tpd-model', rpdLimit: null, tpdLimit: 100 });
+    recordTokens(tpdRoute.platform, tpdRoute.modelId, tpdRoute.keyId, 100);
+    const tpdDecision = cooldownDecisionForError(tpdRoute, new Error('429 Too Many Requests'));
+    expect(tpdDecision.source).toBe('authoritative');
+    expect(tpdDecision.durationMs).toBeGreaterThan(0);
+  });
+
+  it('keeps null-limit repeated-429 exhaustion guesses heuristic (probe-eligible) (#2731)', () => {
+    const nullLimitRoute = fakeRoute({ modelId: 'unknown-cap-model', rpdLimit: null, tpdLimit: null });
+    const first = cooldownDecisionForError(nullLimitRoute, new Error('429 Too Many Requests'));
+    const second = cooldownDecisionForError(nullLimitRoute, new Error('429 Too Many Requests'));
+    expect(first.source).toBe('heuristic');
+    expect(second.source).toBe('heuristic');
+    expect(second.durationMs).toBeGreaterThan(first.durationMs);
   });
 
   it('a Retry-After that determined the expiry is authoritative; a shorter one is not', () => {
