@@ -186,7 +186,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
     }
     // A blank key on a key-optional provider enables its anonymous tier; the
     // backend stores a sentinel and sends no Authorization header.
-    const key = needsProjectId ? `${projectId.trim()}:${apiKey.trim()}`
+    const key = platform === 'stackbilt' ? '' : needsProjectId ? `${projectId.trim()}:${apiKey.trim()}`
       : isKeyless ? apiKey.trim() : (needsAccountId ? `${accountId.trim()}:${apiKey.trim()}` : apiKey)
     addKey.mutate({ platform, key, label: label || undefined })
   }
@@ -253,6 +253,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
             {addAttempted && <FieldError error={accountIdError} />}
           </div>
         )}
+        {platform === 'stackbilt' ? <SpecialistKeyHelp platform={platform} /> : (
         <div className="space-y-1.5 flex-1 min-w-[240px]">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-xs">{needsProjectId ? `${t('keys.apiToken')} (PAT)` : speechFlow ? 'keySecret' : needsAccountId ? t('keys.apiToken') : t('keys.customApiKey')}</Label>
@@ -293,6 +294,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
             </p>
           )}
         </div>
+        )}
         <div className="space-y-1.5">
           <Label className="text-xs">{t('keys.label')}</Label>
           <div className="flex flex-wrap items-center space-x-3">
@@ -307,7 +309,7 @@ export function AddKeyForm({ onSuccess, initialPlatform }: { onSuccess: (offer?:
                 ? t('keys.adding')
                 : severalMode && keyList.length > 1
                   ? t('keys.importSelected', { count: keyList.length })
-                  : isKeyless && !apiKey.trim() ? t('keys.enable') : t('keys.addKey')}
+                  : isKeyless && (platform === 'stackbilt' || !apiKey.trim()) ? t('keys.enable') : t('keys.addKey')}
             </Button>
           </div>
         </div>

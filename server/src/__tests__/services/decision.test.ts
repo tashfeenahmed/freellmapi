@@ -64,9 +64,9 @@ describe('decision service', () => {
   });
 
   it('has adapters for the supported decision platforms', () => {
-    expect([...DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'pinecone', 'silvr', 'tanod']);
+    expect([...DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'custom', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nagaai', 'nutrient', 'nyckel', 'openrouter', 'pinecone', 'silvr', 'tanod']);
     // Custom endpoints are user-registered (#1777): the catalog never adds or prunes them.
-    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nutrient', 'nyckel', 'openrouter', 'pinecone', 'silvr', 'tanod']);
+    expect([...CATALOG_DECISION_PLATFORMS].sort()).toEqual(['60db', 'aisense', 'apinex', 'apiverve', 'beatapi', 'blockrun', 'classifierdev', 'cloudflare', 'electronhub', 'google', 'halx', 'kilo', 'meganova', 'munito', 'nagaai', 'nutrient', 'nyckel', 'openrouter', 'pinecone', 'silvr', 'tanod']);
   });
 
   function seed(platform: string, model: string) {
@@ -76,6 +76,7 @@ describe('decision service', () => {
   it.each([
     ['openrouter', 'scaledown/toolcall:free'],
     ['openrouter', 'scaledown/toolcall-fast:free'],
+    ['nagaai', 'scaledown/toolcall:free'],
     ['kilo', 'scaledown/toolcall:free'],
     ['kilo', 'scaledown/toolcall-fast:free'],
   ] as const)('validates a free tool selection on %s %s and never runs the tool', async (platform, model) => {
@@ -86,7 +87,13 @@ describe('decision service', () => {
     expect(result.answers.tier).toEqual({type:'choice',choice:'code'});
     const call=calls(fn)[0];
     expect(bodyOf(call).tool_choice).toBe('required');
-    expect(new Headers(call[1].headers).has('Authorization')).toBe(platform==='openrouter');
+    expect(new Headers(call[1].headers).has('Authorization')).toBe(platform!=='kilo');
+    if (platform==='nagaai') {
+      expect(call[0]).toBe('https://api.naga.ac/v1/chat/completions');
+      expect(decisionsAvailable()).toBe(false);
+      await expect(runDecision(REQUEST, {model:'auto'})).rejects.toThrow();
+      expect(fn).toHaveBeenCalledTimes(1);
+    }
     if(platform==='openrouter')expect(bodyOf(call).provider.max_price).toEqual({prompt:0,completion:0});
     for (const [name,cost] of [['unknown',0],['option_1',1]] as const) {
       mockFetch(()=>response(name,cost));

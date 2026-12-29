@@ -40,7 +40,8 @@ interface CatalogRows {
 
 function keylessPlatforms(): Map<string, string> {
   const out = new Map<string, string>();
-  for (const p of getAllProviders()) if (p.keyless) out.set(p.platform, p.name);
+  // Stackbilt retains generated assets. Require individual opt-in, even on bulk enable.
+  for (const p of getAllProviders()) if (p.keyless && p.platform !== 'stackbilt') out.set(p.platform, p.name);
   return out;
 }
 

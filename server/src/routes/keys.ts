@@ -102,6 +102,7 @@ const PLATFORMS = [
   'silvr',
   'freetts',
   'toshiv',
+  'stackbilt',
   'replicavox',
   'freeinference',
   'meganova',
@@ -839,6 +840,10 @@ keysRouter.post('/', async (req: Request, res: Response) => {
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
 
+  if (platform === 'stackbilt' && rawKey && rawKey !== 'no-key') {
+    res.status(400).json({ error: { message: 'Stackbilt supports anonymous use only; leave the key blank.' } });
+    return;
+  }
   const formatError = specialistKeyError(platform, rawKey);
   if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
   if (platform === 'speechflow' && !speechFlowCredentials(rawKey)) {

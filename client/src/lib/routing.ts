@@ -475,6 +475,7 @@ export const platformColors: Record<string, string> = {
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',
   silvr:       '#64748b',
+  stackbilt:   '#136f63',
   toshiv:      '#ea580c',
   replicavox:  '#0d9488',
   freetts:     '#6366f1',

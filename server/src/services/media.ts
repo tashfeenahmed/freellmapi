@@ -47,7 +47,7 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
+export const MEDIA_PLATFORMS = new Set(['stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -306,7 +306,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'toshiv' || platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
+    if (platform === 'stackbilt' || platform === 'toshiv' || platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -554,6 +554,48 @@ async function resolveImageInputs(
   return out;
 }
 
+// The free allowance is anonymous and shared by IP. Never use account credit,
+// include credentials, or treat a Cloudflare model ID as consent to use img-forge.
+async function stackbiltImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
+  if (key !== 'no-key') throw new MediaError('Enable anonymous Stackbilt images first', 403);
+  const match = /^stackbilt\/(draft|standard|premium)\/([a-z0-9-]+\/[a-z0-9.-]+)$/.exec(model);
+  if (!match || (p.n ?? 1) !== 1 || (p.size && p.size !== '1024x1024' && p.size !== 'auto'))
+    throw new MediaError('Stackbilt requires one image (auto or 1024x1024)', 400);
+  if (!cpuCanRunSharp()) throw new MediaError('Stackbilt requires a compatible decoder', 502);
+  const sharp = (await import('sharp')).default;
+  const origin = 'https://imgforge.stackbilt.dev';
+  const id = '@cf/' + match[2];
+  const response = await mediaFetch(origin + '/v2/generate', 'stackbilt', 'image', {
+    method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: p.prompt, sync: true, cf_model: id, quality_tier: match[1], aspect_ratio: '1:1', output_format: 'webp' }),
+  }, 120_000, signal);
+  const job = await boundedMediaJson(response, 65_536) as {
+    state?: string; model_id?: string; asset_url?: string; error?: unknown;
+  };
+  if (job?.error || job?.state !== 'completed' || job.model_id !== id || typeof job.asset_url !== 'string' || !job.asset_url)
+    throw new MediaError('Invalid or substituted Stackbilt image job', 502);
+  try {
+    const url = new URL(job.asset_url, origin);
+    if (url.origin !== origin || url.username || url.password) throw new Error();
+    const res = await mediaFetch(url.href, 'stackbilt', 'image', { redirect: 'error' }, 30_000, signal);
+    const bytes = await boundedMediaBody(res, MAX_IMAGE_DOWNLOAD_BYTES);
+    // img-forge can return JPEG bytes with a PNG content type.
+    const image = sharp(bytes, { limitInputPixels: 4096 * 4096, failOn: 'warning' });
+    const meta = await image.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(meta.format) || (meta.pages ?? 1) !== 1) throw new Error();
+    // Some workers return 4:3 even for a square request. Keep the whole frame.
+    if (p.size === '1024x1024' && (meta.width !== 1024 || meta.height !== 1024)) {
+      const square = await image.resize(1024, 1024, { fit: 'contain' }).toBuffer();
+      return [{ b64_json: square.toString('base64') }];
+    }
+    await image.stats();
+    return [{ b64_json: bytes.toString('base64') }];
+  } catch {
+    // Never log a private asset URL, an upstream error body or the prompt.
+    throw new MediaError('Could not download or decode the Stackbilt image', 502);
+  }
+}
+
 async function toshivImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
   if (!key) throw new MediaError('Toshiv API key required', 401);
   const [width, height] = parseSize(p.size);
@@ -604,6 +646,9 @@ async function callImageProvider(
   const key = credential.key;
   const [w, h] = parseSize(p.size);
   switch (row.platform) {
+    case 'stackbilt':
+      if (!pinned) throw new MediaError('Select Stackbilt explicitly', 403);
+      return stackbiltImage(row.model_id, key, p, clientSignal);
     case 'toshiv':
       return toshivImage(row.model_id, key, p, clientSignal);
     case 'aihorde':
@@ -619,7 +664,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast', 'flux-2-klein-9b', 'flux-schnell', 'flux-2-klein-9b-kv', 'z-image-turbo'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast', 'flux-2-klein-9b', 'flux-schnell', 'flux-2-klein-9b-kv', 'z-image-turbo', 'recraft-v4.1-flash', 'hidream-i1-dev'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1919,7 +1964,9 @@ export async function runImageGeneration(
 ): Promise<ImageResult> {
   const personal = model === 'toshiv-v1';
   if (personal && !localOwner) throw new MediaError('Toshiv requires direct localhost access with your unified key', 403);
-  const all = resolveMediaChain(model, 'image').filter(row => (row.platform === 'toshiv') === personal);
+  const stackbilt = model?.startsWith('stackbilt/') === true;
+  const all = resolveMediaChain(model, 'image').filter(row =>
+    (row.platform === 'toshiv') === personal && (row.platform === 'stackbilt') === stackbilt);
   if (!all.length) throw new MediaError('No eligible image models. Toshiv requires explicit local selection.', 503);
   // Editing requests only reach adapters that accept source images; the rest
   // would 400 one by one anyway, so the chain is trimmed up front.
