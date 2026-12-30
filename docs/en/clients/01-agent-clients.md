@@ -85,15 +85,29 @@ FreeLLMAPI is not a Claude skill, plugin or extension. You do not upload any
 file into Claude. FreeLLMAPI runs on your computer, and Claude Desktop sends
 its requests there. You only give Claude Desktop two values: a URL and a key.
 
-1. In Claude Desktop, open **Setup** and choose **Gateway**.
-2. Set the **Gateway base URL** to `http://127.0.0.1:31415` for the desktop app,
+1. In Claude Desktop, sign out if you are signed in. On the sign-in screen, open
+   the menu: the menu bar on macOS, or the **☰** menu at the top left on Windows
+   and Linux.
+2. Choose **Help → Troubleshooting → Enable Developer Mode**, then
+   **Developer → Configure Third-Party Inference…**.
+3. In the **Connection** section, set **Inference provider** to **Gateway** and
+   **Credential kind** to **Static API key**.
+4. Set the **Gateway base URL** to `http://127.0.0.1:31415` for the desktop app,
    or `http://localhost:3001` for a server install.
    - In the desktop app, the tray panel's **Copy Claude URL** button copies this.
    - On the dashboard it is the **Claude base URL** on the Keys page's **Anthropic** tab.
-3. Use the unified key from the dashboard as the API key (`x-api-key`).
-4. Click **Check again**. Model discovery lists `claude-opus-*`, `claude-sonnet-*`
+5. Paste the unified key from the dashboard into **Gateway API key**. FreeLLMAPI
+   accepts both **Gateway auth scheme** options, **Bearer** and **x-api-key**.
+6. Click **Test connection**. Model discovery lists `claude-opus-*`, `claude-sonnet-*`
    and `claude-haiku-*` ids, which route to your free models according to the
    Claude model mapping on the Keys page.
+7. Click **Apply Changes**, then **Save & Restart**. The sign-in screen then lets
+   you start Claude Desktop with FreeLLMAPI.
+
+To go back to your normal Claude account, choose the Anthropic sign-in option on
+the sign-in screen. The menu names come from Anthropic's
+[installation guide](https://claude.com/docs/third-party/claude-desktop/installation)
+and can change in a later version of Claude Desktop.
 
 If you paste the OpenAI-style URL (`.../v1`) by mistake, Claude Desktop calls
 `/v1/v1/models`. FreeLLMAPI now collapses the duplicate `/v1`, so this works
