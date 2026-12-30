@@ -871,6 +871,17 @@ describe('applyCatalog: searchEngines', () => {
     expect(searchRows().map(r => r.model_id)).not.toContain('kagi-search');
   });
 
+  it('ingests a Context.dev search engine with news support', () => {
+    const engine = {
+      platform: 'contextdev', engineId: 'contextdev-search', displayName: 'Context.dev Search',
+      priority: 10, enabled: true, quotaLabel: '1,000 free credits', features: { news: true },
+    };
+    applyCatalog(getDb(), searchCatalog([...searchRoster(), engine]));
+    const row = searchRows().find(r => r.platform === engine.platform);
+    expect(row).toMatchObject({ model_id: engine.engineId, quota_label: engine.quotaLabel, enabled: 1 });
+    expect(JSON.parse(row!.meta_json!)).toMatchObject({ features: engine.features });
+  });
+
   it('rejects a malformed searchEngines entry before applying the cached catalog', () => {
     const catalog = searchCatalog(searchRoster());
     (catalog.searchEngines![0] as any).priority = 'first';
