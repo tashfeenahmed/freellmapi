@@ -118,6 +118,7 @@ export type Platform =
   | 'gonkabroker'
   | 'nagaai'
   | '60db'
+  | 'gradium'
   | 'rime'
   // Native speech: shared monthly credits, non-commercial Free output.
   | 'typecast'

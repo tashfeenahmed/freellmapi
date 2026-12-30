@@ -41,13 +41,13 @@ import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
 import { solariaTranscription } from './media-solaria.js';
 import { FreeTtsMediaError, freeTtsSpeech, isMp3 } from './media-freetts.js';
-import { validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
+import { gradiumSpeech, gradiumTranscription, validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
 import { cpuCanRunSharp } from '../lib/image-normalize.js';
 import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
+export const MEDIA_PLATFORMS = new Set(['gradium', 'stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -61,7 +61,7 @@ const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
 /** Platforms with a speech-to-text adapter below. catalog-sync gates the
  *  catalog's `transcriptionModels` entries on this, the way MEDIA_PLATFORMS
  *  gates the generative-media rows. */
-export const TRANSCRIPTION_PLATFORMS = new Set(['60db', 'groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
+export const TRANSCRIPTION_PLATFORMS = new Set(['gradium', '60db', 'groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
 
 // 'transcription' rows live in media_models like the other modalities; they
 // arrive via the catalog's dedicated `transcriptionModels` array (see
@@ -1549,6 +1549,7 @@ async function callSpeechProvider(
       if (streamed) audio.writeUInt32LE(audio.length - 8, 4);
       return { audio, contentType: 'audio/wav' };
     }
+    case 'gradium': return nativeMediaResult(gradiumSpeech(row.model_id, key, p));
     case '60db': return sixtyDbSpeech(row.model_id, key, p);
     case 'rime':
       return nativeMediaResult(rimeSpeech(row.model_id, key, p));
@@ -2325,6 +2326,7 @@ async function callTranscriptionProvider(
   const key = credential.key;
   switch (m.platform) {
     case 'sttai': case 'puter': return nativeFileTranscript(m.platform, m.modelId, key, p);
+    case 'gradium': return nativeMediaResult(gradiumTranscription(m.modelId, key, p));
     case '60db': return sixtyDbTranscription(m.modelId, key, p);
     case 'speechflow': return speechFlowTranscription(m.modelId, key, p);
     case 'silvr': {
