@@ -1586,6 +1586,12 @@ export function getCooldownDecisionForLimit(
     base = getNextCooldownDuration(platform, modelId, keyId);
     // Guessed exhaustion (no published RPD/TPD) never benches past the cap.
     if (!dailyExhausted) base = Math.min(base, UNKNOWN_LIMIT_MAX_COOLDOWN_MS);
+    // Google's day ends at midnight Pacific, a documented reset. A few 429s at
+    // the cap climb the ladder to 24h, which kept a model paused for hours
+    // after its fresh allowance arrived, so the pause ends at the reset.
+    else if (platform === 'google') {
+      base = Math.min(base, Math.max(pacificMidnight(now, 1) - now, TRANSIENT_COOLDOWN_MS));
+    }
   }
   // Honor an upstream Retry-After as a floor: never bench shorter than our own
   // heuristic, but extend (capped at a day) when the provider explicitly asks

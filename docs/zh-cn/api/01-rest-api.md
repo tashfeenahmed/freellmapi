@@ -96,7 +96,7 @@ curl http://localhost:3001/v1/chat/completions \
 
 ## 模型列表
 
-`GET /v1/models` 列出整个目录，包括你暂时还调用不了的模型，这样客户端既能展示有哪些模型，也能展示哪些已经接通。`?available=true`（别名 `?connected=true`、`?ready=true`）只保留此刻就能处理请求的模型。
+`GET /v1/models` 列出整个目录，包括你暂时还调用不了的模型，这样客户端既能展示有哪些模型，也能展示哪些已经接通。`?available=true`（别名 `?connected=true`）只保留有已启用密钥的模型，即使那把密钥此刻正处于冷却中。`?ready=true` 只保留此刻就能处理请求的模型，与下文的 `?execution_status=ready` 相同。
 
 每个目录条目还带有 `execution_status`，实时回答「现在发请求能不能成功」：
 
