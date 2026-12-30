@@ -1,5 +1,6 @@
 import { proxyFetch, openProviderWebSocket } from '../lib/proxy.js';
 import { parseRetryAfterMs } from '../providers/base.js';
+import { checkGradiumCredits, GRADIUM_BASE, GradiumError } from '../providers/gradium.js';
 import { rimePcm, RimeMediaError } from './media-rime.js';
 import type { SpeechParams, TranscriptionParams } from './media.js';
 
@@ -45,10 +46,11 @@ export function validWave(audio: Buffer, sampleRate = 44100): boolean {
     && !!data && data.length > 0 && data.length % 2 === 0;
 }
 
-async function request(platform: 'typecast' | 'cartesia', url: string, init: RequestInit, maximum: number): Promise<Buffer> {
+async function request(platform: 'typecast' | 'cartesia' | 'gradium', url: string, init: RequestInit, maximum: number,
+  modality: 'audio' | 'transcription' = 'audio'): Promise<Buffer> {
   const signal = AbortSignal.timeout(60_000);
   try {
-    const response = await proxyFetch(url, { ...init, redirect: 'error', signal }, platform, 'audio', 60_000);
+    const response = await proxyFetch(url, { ...init, redirect: 'error', signal }, platform, modality, 60_000);
     if (!response.ok) {
       await response.body?.cancel();
       // Do not include provider error bodies: they can echo submitted keys/text.
@@ -59,6 +61,64 @@ async function request(platform: 'typecast' | 'cartesia', url: string, init: Req
     if (signal.aborted) throw new VoiceGatewayMediaError(`${platform} speech request timed out`, 504);
     throw error;
   }
+}
+
+async function gradiumHeaders(key: string | null, credits: number) {
+  if (!key?.trim()) throw new VoiceGatewayMediaError('Gradium API key required', 401);
+  try { await checkGradiumCredits(key, credits); }
+  catch (error) {
+    if (error instanceof GradiumError) throw new VoiceGatewayMediaError(error.message, error.status, undefined, error.retryAfterMs);
+    throw new VoiceGatewayMediaError('Gradium credit check unavailable', 502);
+  }
+  return { 'x-api-key': key };
+}
+
+export async function gradiumSpeech(model: string, key: string | null, p: SpeechParams) {
+  if (model !== 'gradium-tts' || (p.format && p.format !== 'wav') || !p.input.trim() || p.input.length > 2000) {
+    throw new VoiceGatewayMediaError('Gradium speech requires WAV output and 1–2000 characters', 400);
+  }
+  const voice = p.voice?.trim();
+  const voiceId = !voice || STANDARD_VOICES.has(voice.toLowerCase()) ? 'Bla6SbVMczYnOhfK' : voice;
+  if (!/^[\w-]{16}$/.test(voiceId)) throw new VoiceGatewayMediaError('Invalid Gradium voice ID', 400);
+  const headers = await gradiumHeaders(key, p.input.length);
+  const audio = await request('gradium', GRADIUM_BASE + '/speech/tts', {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: p.input, voice_id: voiceId, model_name: 'default', only_audio: true, output_format: 'wav' }),
+  }, 24 * 1024 * 1024);
+  if (!validWave(audio, 48000)) throw new VoiceGatewayMediaError('Invalid Gradium WAV response', 502);
+  return { audio, contentType: 'audio/wav' };
+}
+
+export async function gradiumTranscription(model: string, key: string | null, p: TranscriptionParams) {
+  const lang = p.language?.toLowerCase() || 'any';
+  if (model !== 'gradium-stt' || p.prompt || (p.temperature ?? 0) !== 0 ||
+      !['json', 'text', 'verbose_json'].includes(p.responseFormat) || !/^(?:[a-z]{2}|any)$/.test(lang)) {
+    throw new VoiceGatewayMediaError('Unsupported Gradium transcription model or options', 400);
+  }
+  // Validate PCM16 and estimate the charge before sending the original WAV.
+  const duration = rimePcm(p.file, 'Gradium').length / 32000;
+  const headers = await gradiumHeaders(key, 2 * Math.ceil(duration));
+  const config = encodeURIComponent(JSON.stringify({ language: lang }));
+  const bytes = await request('gradium', GRADIUM_BASE + '/speech/asr?json_config=' + config, {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'audio/wav' }, body: new Uint8Array(p.file),
+  }, 8 * 1024 * 1024, 'transcription');
+  // end_text only closes an individual word. Never return a partial transcript.
+  const words: string[] = [];
+  let complete = false;
+  const invalid = () => new VoiceGatewayMediaError('Invalid or incomplete Gradium transcript', 502);
+  for (const line of bytes.toString('utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let frame;
+    try { frame = JSON.parse(line); } catch { throw invalid(); }
+    if (complete || typeof frame?.type !== 'string' || frame.type === 'error' || frame.error) throw invalid();
+    if (frame.type === 'text') {
+      if (typeof frame.text !== 'string') throw invalid();
+      if (frame.text.trim()) words.push(frame.text.trim());
+    }
+    if (frame.type === 'end_of_stream') complete = true;
+  }
+  if (!complete || !words.length) throw invalid();
+  return { text: words.join(' '), language: lang === 'any' ? undefined : lang, duration };
 }
 
 /** Defaults are the same voices that passed the live tests on all three model
