@@ -1216,7 +1216,35 @@ keysRouter.post('/custom/discover-models', async (req: Request, res: Response) =
       for (const row of rows) registeredIds.add(row.model_id);
     }
 
-    const models = discovered.map(m => ({ ...m, registered: registeredIds.has(m.id) }));
+    // Check for existing Decision registrations on this endpoint
+    const db = getDb();
+    const registeredDecisionIds = new Set<string>();
+    if (endpoint.keyId != null) {
+      const poolIds = [...customEndpointKeyIds(db, endpoint.keyId)];
+      const placeholders = poolIds.map(() => '?').join(', ');
+      const rows = db.prepare(
+        `SELECT model_id FROM media_models WHERE platform = 'custom' AND key_id IN (${placeholders}) AND modality = 'decision'`,
+      ).all(...poolIds) as { model_id: string }[];
+      for (const row of rows) registeredDecisionIds.add(row.model_id);
+    }
+
+    // Mark models that have existing Decision registrations or are Decision models
+    const models = discovered.map(m => {
+      const hasExistingDecisionRegistration = registeredDecisionIds.has(m.id);
+      // Check if model metadata or ID pattern indicates it's a Decision model
+      const kind = m.kind ?? classifyModelId(m.id);
+      const isDecisionModel = /decide|systemone|decision/i.test(m.id) || (kind !== undefined && kind === 'decision');
+      const hasDecisionKind = kind === 'decision';
+      const warning = hasExistingDecisionRegistration || isDecisionModel || hasDecisionKind;
+      return {
+        ...m,
+        registered: registeredIds.has(m.id),
+        // Flag for client-side warning about Decision models
+        isDecisionModel: isDecisionModel || hasDecisionKind,
+        hasExistingDecisionRegistration: hasExistingDecisionRegistration,
+        warning: warning,
+      };
+    });
     res.json({
       baseUrl: endpoint.baseUrl,
       keyId: endpoint.keyId,
