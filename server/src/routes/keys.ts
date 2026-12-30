@@ -120,6 +120,7 @@ const PLATFORMS = [
   'outcrawl',
   'tinyfish',
   'serpapi',
+  'searchapi',
   'halx',
   'aisense',
   'classifierdev',
