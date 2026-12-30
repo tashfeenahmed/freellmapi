@@ -14,6 +14,13 @@ import {
 } from '../../lib/key-parser.js';
 
 describe('key parser', () => {
+  it('imports JarvisAI keys without confusing them with generic custom endpoints', () => {
+    expect(detectPlatform('JARVISAI_')).toBe('jarvisai');
+    expect(AUTH_JSON_PROVIDER_MAP.jarvisai).toBe('jarvisai');
+    expect(parseKeysFromFile('JARVISAI_API_KEY=sk-jarvis-synthetic-test-key', '.env').keys).toEqual([
+      expect.objectContaining({ platform: 'jarvisai' }),
+    ]);
+  });
   it('imports FreeTTS credentials by environment name and provider alias', () => {
     expect(detectPlatform('FREETTS_')).toBe('freetts');
     expect(detectPlatform('FREE_TTS_')).toBe('freetts');

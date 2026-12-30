@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Express } from 'express';
 import { createApp } from '../../app.js';
-import { initDb, getDb } from '../../db/index.js';
+import { initDb, getDb, getUnifiedApiKey } from '../../db/index.js';
 import { resetBuiltinDiscoveryThrottle } from '../../services/builtin-model-discovery.js';
 import { mintDashboardToken, isGatedApiPath } from '../helpers/auth.js';
 
@@ -22,6 +22,7 @@ async function request(app: Express, method: string, path: string, body?: unknow
     headers: {
       'Content-Type': 'application/json',
       ...(auth && isGatedApiPath(path) ? { Authorization: `Bearer ${dashToken}` } : {}),
+      ...(auth && path.startsWith('/v1/') ? { Authorization: `Bearer ${getUnifiedApiKey()}` } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -101,6 +102,32 @@ describe('built-in provider model discovery routes (#1348)', () => {
     expect(status).toBe(400);
     expect(body.error.message).toMatch(/come from the catalog/);
     expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('saves JarvisAI keys, discovers models and serves chat through Responses', async () => {
+    const key = await addKey(app, 'jarvisai', 'sk-jarvis-test');
+    expect(key.notice).toMatch(/Fetch models/);
+    const mock = stubProvider(['gpt-6.1-sol']);
+    const discovered = await post(app, DISCOVER, { keyId: key.id });
+    expect(discovered.status).toBe(200);
+    expect(discovered.body).toMatchObject({ platform: 'jarvisai', total: 1, baseUrl: 'https://jarvisai.to/v1' });
+    expect(String(mock.mock.calls[0]![0])).toBe('https://jarvisai.to/v1/models');
+    const registered = await post(app, REGISTER, { keyId: key.id, models: ['gpt-6.1-sol'] });
+    expect(registered.status).toBe(200);
+    expect(modelRows('jarvisai')).toEqual([{ model_id: 'gpt-6.1-sol', source: 'discovered' }]);
+    getDb().prepare("UPDATE api_keys SET status = 'healthy' WHERE id = ?").run(key.id);
+    mock.mockImplementation(async () => new Response(`data: ${JSON.stringify({
+      type: 'response.completed',
+      response: { id: 'resp_jarvis', model: 'gpt-6.1-sol', status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'OK' }] }],
+        usage: { input_tokens: 2, output_tokens: 1, total_tokens: 3 } },
+    })}\n\n`, { headers: { 'content-type': 'text/event-stream' } }));
+    const completion = await post(app, '/v1/chat/completions', {
+      model: 'jarvisai:gpt-6.1-sol', messages: [{ role: 'user', content: 'Say OK' }],
+    });
+    expect(completion.status).toBe(200);
+    expect(completion.body.choices[0].message.content).toBe('OK');
+    expect(String(mock.mock.calls.at(-1)![0])).toBe('https://jarvisai.to/v1/responses');
   });
 
   it('refuses a Premium-gated provider (catalog rows not yet free) without calling it', async () => {
