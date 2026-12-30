@@ -604,13 +604,20 @@ export const openapiSpec = {
           'Lists the catalog, one row per model id, each tagged with whether it is usable right now, ' +
           'plus the virtual `auto` id. Content-negotiated: sending an `anthropic-version` header returns ' +
           'the Anthropic model-list shape; otherwise the OpenAI shape is returned. `?available=true` ' +
-          'filters to models that can serve a request now.',
+          'filters to models that have an enabled key, and `?ready=true` to models that can serve a request now.',
         parameters: [
           {
             name: 'available',
             in: 'query',
             required: false,
-            description: 'When `true`, return only models that are currently usable.',
+            description: 'When `true`, return only models that have an enabled key, even if that key is paused right now.',
+            schema: { type: 'boolean' },
+          },
+          {
+            name: 'ready',
+            in: 'query',
+            required: false,
+            description: 'When `true`, return only models that can serve a request now. The same as `execution_status=ready`.',
             schema: { type: 'boolean' },
           },
           {

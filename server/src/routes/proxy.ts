@@ -48,7 +48,7 @@ import { enforceJsonContent } from '../lib/structured-output.js';
 import type { Platform } from '@freellmapi/shared/types.js';
 import { inferQuotaPoolKey, type QuotaObservationContext } from '../services/provider-quota.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
-import { advertisedContextWindow, agentContextWindow, autoMaxContextWindow, buildModelListing, buildProviderQualifiedModels, isModelsProviderQualifiedEnabled, matchesCapabilityFilters, parseCapabilityFilters, readyNowFilter, wantsReadyOnlyListing, type CapabilityFilters, type NormalizedModel } from '../services/model-listing.js';
+import { advertisedContextWindow, agentContextWindow, autoMaxContextWindow, buildModelListing, buildProviderQualifiedModels, isModelsProviderQualifiedEnabled, matchesCapabilityFilters, parseCapabilityFilters, readyNowFilter, wantsReadyListing, wantsReadyOnlyListing, type CapabilityFilters, type NormalizedModel } from '../services/model-listing.js';
 import { buildCodexCatalog } from '../services/codex-catalog.js';
 import { claudeFamilyDiscoveryEntries, resolveListedClaudeAlias } from '../services/anthropic-map.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
@@ -359,19 +359,20 @@ proxyRouter.get('/models', (req: Request, res: Response) => {
 
   // By default we return the WHOLE catalog (one row per model id), each tagged
   // with whether it is currently usable, so a client can see everything and know
-  // what's connected vs. disabled/keyless (#242). `?available=true` (aliases
-  // `?connected=true`, `?ready=true`) narrows the list to only models that can
-  // serve a request right now — the previous default behavior. The `ready`
-  // alias is the machine-readable filter a meta-gateway uses (#433) to ask
-  // "which models can this instance actually serve now". `available` is computed as
-  // "enabled AND an enabled key can serve it"; dedup prefers an available
-  // instance of a model id over a disabled/keyless one.
-  const q = String(req.query.available ?? req.query.connected ?? req.query.ready ?? '').toLowerCase();
+  // what's connected vs. disabled/keyless (#242). `?available=true` (alias
+  // `?connected=true`) narrows the list to models with an enabled key, paused
+  // or not: `available` is computed as "enabled AND an enabled key matches it";
+  // dedup prefers an available instance of a model id over a disabled/keyless
+  // one. `?ready=true` is the machine-readable filter a meta-gateway uses (#433)
+  // to ask "which models can this instance actually serve now", so it means
+  // `?execution_status=ready`; a status named in the query wins over it.
+  const q = String(req.query.available ?? req.query.connected ?? '').toLowerCase();
   const onlyAvailable = q === '1' || q === 'true' || q === 'yes';
   const esValues: Record<string, NormalizedModel['executionStatus']> = {
     ready: 'ready', needskey: 'needsKey', exhausted: 'exhausted',
   };
-  const es = esValues[String(req.query.execution_status ?? '').toLowerCase()];
+  const es = esValues[String(req.query.execution_status ?? '').toLowerCase()]
+    ?? (wantsReadyListing(req.query) ? 'ready' : undefined);
   const capabilities = parseCapabilityFilters(req.query);
   if ('message' in capabilities) {
     res.status(400).json({

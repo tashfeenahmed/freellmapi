@@ -35,7 +35,7 @@ import { applyTokenBudget, tokenBudgetMessage } from '../lib/guardrails.js';
 import { resolveAnthropicModel, classifyClaudeFamily, claudeFamilyDiscoveryEntries, unmappedClaudeNameError } from '../services/anthropic-map.js';
 import { isUnifyEnabled, getModelGroups, resolveRequestedIdForDispatch } from '../services/model-groups.js';
 import type { ReasoningEffort } from '../lib/sampling-params.js';
-import { buildModelListing, readyNowFilter, wantsReadyOnlyListing } from '../services/model-listing.js';
+import { buildModelListing, readyNowFilter, wantsReadyListing, wantsReadyOnlyListing } from '../services/model-listing.js';
 import { compressRequest, formatCompressionHeader } from '../services/compression/pipeline.js';
 import { normalizeMessageImages } from '../lib/image-normalize.js';
 import { maybeServeAnthropicWebSearch, serverToolUseToText, webSearchResultToText } from '../lib/anthropic-web-search.js';
@@ -1741,6 +1741,7 @@ anthropicRouter.get('/models', (req: Request, res: Response, next: NextFunction)
 
   const { models } = buildModelListing();
   const available = models.filter(m => m.available === 1);
+  const requested = wantsReadyListing(req.query) ? available.filter(m => m.executionStatus === 'ready') : available;
   const aliasesEnabled = getSetting('expose_cc_discovery_aliases') === '1';
   // #2051: the ready-only default narrows the catalog rows (and their
   // `claude/<id>` aliases) to what can take a request now, and lists `auto`
@@ -1748,7 +1749,7 @@ anthropicRouter.get('/models', (req: Request, res: Response, next: NextFunction)
   // does. The Claude-family entries keep the rule below: Claude Code and
   // Claude Desktop discover the gateway through them.
   const readyNow = wantsReadyOnlyListing(req.query) ? readyNowFilter() : null;
-  const listed = readyNow ? available.filter(readyNow.isReady) : available;
+  const listed = readyNow ? available.filter(readyNow.isReady) : requested;
   let autoListed = true;
   if (readyNow) {
     try {

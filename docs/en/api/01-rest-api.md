@@ -96,7 +96,7 @@ An unknown profile name returns a clear `400` rather than silently falling back.
 
 ## Model listing
 
-`GET /v1/models` lists the whole catalog, including models you cannot call yet, so a client can show what exists as well as what is connected. `?available=true` (aliases `?connected=true`, `?ready=true`) narrows to models that can serve a request now.
+`GET /v1/models` lists the whole catalog, including models you cannot call yet, so a client can show what exists as well as what is connected. `?available=true` (alias `?connected=true`) narrows to models that have an enabled key, even if that key is paused right now. `?ready=true` narrows to models that can serve a request now, the same as `?execution_status=ready` below.
 
 Each catalog entry also carries `execution_status`, a live answer to "would a request work right now":
 
