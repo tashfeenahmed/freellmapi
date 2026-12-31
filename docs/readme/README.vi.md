@@ -2,259 +2,266 @@
 
 # FreeLLMAPI
 
-**Ayda 10,1 milyar token. 87 ücretsiz LLM sağlayıcısı. 1.313 ücretsiz model uç noktası. OpenAI uyumlu tek bir uç nokta.**
+**10,1 tỷ token mỗi tháng. 87 nhà cung cấp LLM miễn phí. 1.313 endpoint mô hình miễn phí. Một endpoint duy nhất tương thích OpenAI.**
 
-Onlarca sağlayıcının ücretsiz kullanım kotalarını ve özel OpenAI uyumlu sohbet, gömme (embedding), görüntü ve ses uç noktalarını tek bir `/v1` API’sinde birleştirin. Anahtarlar şifreli saklanır. Yönlendirici, her istek için kullanılabilir en iyi modeli seçer; bir sağlayıcı hız sınırına ulaştığında sıradakine geçer ve ücretsiz kotaları aşmamak için kullanımı anahtar bazında izler.
+Gộp các gói miễn phí từ hàng chục nhà cung cấp, cùng các endpoint chat, embedding, hình ảnh và âm thanh tương thích OpenAI do bạn tự cấu hình, phía sau một API `/v1` duy nhất. Khóa được lưu trữ mã hóa. Bộ định tuyến chọn mô hình khả dụng tốt nhất cho mỗi yêu cầu, tự chuyển sang nhà cung cấp tiếp theo khi một nhà cung cấp bị giới hạn tốc độ, và theo dõi mức sử dụng theo từng khóa để bạn luôn nằm dưới mọi giới hạn của gói miễn phí.
 
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#katkıda-bulunma)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../../LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#đóng-góp)
 [![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
-**[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · tüm kataloğa göz atın: 736 model ailesi, 1.313 ücretsiz uç nokta
+**[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · duyệt toàn bộ catalog: 736 họ mô hình, 1.313 endpoint miễn phí
 
-[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · **Türkçe** · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
+[English](../../README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · **Tiếng Việt** · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 <p align="center">
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos-tr.svg" height="48" alt="macOS için indir"></a>
-  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store-tr.svg" height="48" alt="Microsoft Store’dan edinin"></a>
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows-tr.svg" height="48" alt="Windows için indirin"></a>
-  <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker-tr.svg" height="48" alt="Docker ile kendi ortamınızda çalıştırın"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store-tr.svg" height="48" alt="Google Play’den edinin"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store-tr.svg" height="48" alt="App Store’dan indirin"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
+  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="../../repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="../en/install/01-install.md#docker-compose"><img src="../../repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
+  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="../../repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
+  <a href="https://apps.apple.com/app/id6804648934"><img src="../../repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
-![FreeLLMAPI paneli — aylık token bütçesiyle Modeller sayfası](repo-assets/github-hero.png)
+![Bảng điều khiển FreeLLMAPI — trang Models với ngân sách token hằng tháng](../../repo-assets/github-hero.png)
 
-Yönlendiriciniz model kataloğunu imzalı bir akıştan kendisi günceller: yeni ücretsiz modeller, kota değişiklikleri ve uyumluluk düzeltmeleri `git pull` gerekmeden gelir. Ücretsiz kurulumlar aylık anlık görüntüyü alır; modeller canlı akışa eklendikten 30 gün sonra bu kurulumlara ulaşır. Premium yönlendiriciler ise aynı gün alır.
-**[freellmapi.co ile canlı kataloğa geçin](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_top#pricing)** (yılda 19 ABD doları; istediğiniz zaman iptal edin).
+
+Bộ định tuyến của bạn tự cập nhật catalog mô hình từ một nguồn cấp đã ký: mô hình miễn phí mới, thay đổi hạn mức và các bản sửa tương thích đều đến nơi mà không cần `git pull`. Bản cài đặt miễn phí nhận bản chụp hằng tháng, nên một mô hình sẽ đến tay chúng 30 ngày sau khi gia nhập nguồn cấp trực tiếp; bộ định tuyến premium nhận được ngay trong ngày.
+**[Dùng bản trực tiếp tại freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_top#pricing)** ($19/năm, hủy bất cứ lúc nào).
 
 </div>
 
 ---
 
-## İçindekiler
+## Mục lục
 
-- [Neden geliştirildi?](#neden-geliştirildi)
-- [Desteklenen sağlayıcılar](#desteklenen-sağlayıcılar)
-- [Uyumlu CLI’lar ve kodlama ajanları](#uyumlu-clilar-ve-kodlama-ajanları)
-- [Diğer çözümlerle karşılaştırma](#diğer-çözümlerle-karşılaştırma)
-- [Özellikler](#özellikler)
-- [Hızlı başlangıç](#hızlı-başlangıç)
-- [Masaüstü uygulaması](#masaüstü-uygulaması)
-- [OpenAI uyumlu istemcilerle kullanım](#openai-uyumlu-istemcilerle-kullanım)
-- [Diller](#diller)
-- [Premium (canlı katalog)](#premium-canlı-katalog)
-- [API kullanımı](#api-kullanımı)
-- [Ekran görüntüleri](#ekran-görüntüleri)
-- [Nasıl çalışır?](#nasıl-çalışır)
-- [Sık sorulan sorular](#sık-sorulan-sorular)
-- [Sınırlamalar](#sınırlamalar)
-- [Katkıda bulunma](#katkıda-bulunma)
-- [Sorumluluk reddi](#sorumluluk-reddi)
+- [Vì sao dự án này tồn tại](#vì-sao-dự-án-này-tồn-tại)
+- [Các nhà cung cấp được hỗ trợ](#các-nhà-cung-cấp-được-hỗ-trợ)
+- [CLI và agent lập trình tương thích](#cli-và-agent-lập-trình-tương-thích)
+- [So sánh với các giải pháp khác](#so-sánh-với-các-giải-pháp-khác)
+- [Tính năng](#tính-năng)
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Ứng dụng desktop](#ứng-dụng-desktop)
+- [Dùng với các client tương thích OpenAI](#dùng-với-các-client-tương-thích-openai)
+- [Ngôn ngữ](#ngôn-ngữ)
+- [Premium (catalog trực tiếp)](#premium-catalog-trực-tiếp)
+- [Sử dụng API](#sử-dụng-api)
+- [Ảnh chụp màn hình](#ảnh-chụp-màn-hình)
+- [Cách hoạt động](#cách-hoạt-động)
+- [Câu hỏi thường gặp](#câu-hỏi-thường-gặp)
+- [Hạn chế](#hạn-chế)
+- [Đóng góp](#đóng-góp)
+- [Tuyên bố miễn trừ trách nhiệm](#tuyên-bố-miễn-trừ-trách-nhiệm)
 
-**Rehberler:** [Kurulum ve dağıtım](docs/en/install/01-install.md) · [API başvurusu](docs/en/api/01-rest-api.md) · [İstemciler ve kodlama ajanları](docs/en/clients/01-agent-clients.md) · [İstem sıkıştırma](docs/en/compression/01-compression-pipeline.md) · [Mimari ve iç işleyiş](docs/en/architecture/00-high-level-index.md) · [Belge dizini](docs/en/README.md) · [Katkı rehberi](CONTRIBUTING.md)
+**Hướng dẫn:** [Cài đặt & triển khai](../en/install/01-install.md) · [Tài liệu API](../en/api/01-rest-api.md) · [Client & agent lập trình](../en/clients/01-agent-clients.md) · [Nén prompt](../en/compression/01-compression-pipeline.md) · [Kiến trúc & cơ chế bên trong](../en/architecture/00-high-level-index.md) · [Mục lục tài liệu](../en/README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md)
 
-<a id="why-this-exists"></a>
+## Vì sao dự án này tồn tại
 
-## Neden geliştirildi?
+Mọi phòng lab AI nghiêm túc hiện nay đều có một gói miễn phí: vài triệu token mỗi tháng, vài nghìn yêu cầu mỗi ngày. Đứng riêng lẻ, mỗi gói chỉ như món đồ chơi. Nhưng gộp tất cả lại, chúng cộng dồn thành khoảng **10,1 tỷ token mỗi tháng** năng lực suy luận thực sự dùng được, trải trên **736 họ mô hình / 1.313 endpoint nhà cung cấp**, từ nhỏ-và-nhanh đến khá mạnh.
 
-Günümüzde önde gelen yapay zekâ laboratuvarları ayda birkaç milyon token, günde birkaç bin istek sunan ücretsiz planlar sağlıyor. Tek başlarına sınırlı olsalar da bir araya geldiklerinde, küçük ve hızlı modellerden oldukça yetenekli modellere kadar **736 model ailesi / 1.313 sağlayıcı uç noktası** üzerinden **ayda yaklaşık 10,1 milyar token** çıkarım kapasitesine ulaşıyorlar.
+Vấn đề là gộp chúng bằng tay rất cực: tám mươi bảy SDK khác nhau, tám mươi bảy giới hạn tốc độ khác nhau, tám mươi bảy nơi một yêu cầu có thể hỏng. FreeLLMAPI nén tất cả thành một endpoint tương thích OpenAI duy nhất. Chỉ cần trỏ bất kỳ thư viện client OpenAI nào vào máy chủ local của bạn, và nó sẽ định tuyến trong suốt qua mọi nhà cung cấp bạn đã thêm khóa.
 
-Bunları elle birleştirmek zahmetli: seksen yedi farklı SDK, seksen yedi farklı hız sınırı ve bir isteğin başarısız olabileceği seksen yedi ayrı yer. FreeLLMAPI hepsini OpenAI uyumlu tek bir uç noktada toplar. Herhangi bir OpenAI istemci kitaplığını yerel sunucunuza yönlendirin; istekler, anahtar eklediğiniz sağlayıcılar arasında istemciye yansımadan yönlendirilir.
+Và bức tranh gói miễn phí thay đổi hằng tuần: nhà cung cấp ra mắt mô hình, khai tử chúng và thay đổi hạn mức mà không báo trước. FreeLLMAPI theo dõi tất cả thay bạn. Bộ định tuyến tự kéo một catalog mô hình đã ký từ [freellmapi.co](https://freellmapi.co), nên bản cài đặt của bạn luôn cập nhật mà không cần `git pull`. Xem [Premium (catalog trực tiếp)](#premium-catalog-trực-tiếp) để biết nó theo kịp nhanh đến đâu.
 
-Ücretsiz planlar da her hafta değişiyor: sağlayıcılar yeni modeller çıkarıyor, eskilerini kaldırıyor ve kotaları haber vermeden değiştiriyor. FreeLLMAPI bunları sizin için takip eder. Yönlendirici, imzalı model kataloğunu [freellmapi.co](https://freellmapi.co) üzerinden kendisi alır; kurulumunuz `git pull` gerekmeden güncel kalır. Güncellemelerin ne kadar hızlı geldiği için [Premium (canlı katalog)](#premium-canlı-katalog) bölümüne bakın.
+![Gói miễn phí khi được gộp lại — ~10,1 tỷ token suy luận miễn phí mỗi tháng trên 87 nhà cung cấp](../../repo-assets/free-tier.png)
 
-![Ücretsiz planlar bir arada — 87 sağlayıcıdan ayda yaklaşık 10,1 milyar token](repo-assets/i18n/tr/free-tier.png)
-
-<a id="supported-providers"></a>
-
-## Desteklenen sağlayıcılar
+## Các nhà cung cấp được hỗ trợ
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/groq-dark.png"><img src="repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
-<td align="center" width="150"><img src="repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/opencode-dark.png"><img src="repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/groq-dark.png"><img src="../../repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/opencode-dark.png"><img src="../../repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
-<td align="center"><img src="repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
-<td align="center"><img src="repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
-<td align="center"><img src="repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
+<td align="center"><img src="../../repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
+<td align="center"><img src="../../repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
+<td align="center"><img src="../../repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
+<td align="center"><img src="../../repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
-<td align="center"><img src="repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
-<td align="center"><img src="repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
+<td align="center"><img src="../../repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
+<td align="center"><img src="../../repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
+<td align="center"><img src="../../repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
 </tr>
 <tr>
-<td align="center"><a href="https://modelscope.cn"><b>ModelScope</b><br/>Qwen3 · DeepSeek V4 · GLM-5 (Aliyun cn hesabıyla bağlantı gerekir)</a></td>
+<td align="center"><a href="https://modelscope.cn"><b>ModelScope</b><br/>Qwen3 · DeepSeek V4 · GLM-5 (needs Aliyun cn binding)</a></td>
 </tr>
 </table>
 
-<i>… ve 75 ücretsiz sağlayıcı daha</i>
+<i>… và 75 nhà cung cấp miễn phí nữa</i>
 
 </div>
 
-Ayrıca **özel** sağlayıcı desteği vardır: Anahtarlar (Keys) sayfasından sohbet, gömme, görüntü veya ses modellerini herhangi bir OpenAI uyumlu uç noktaya yönlendirin (llama.cpp, LM Studio, vLLM, yerel Ollama veya uzak bir ağ geçidi).
+Cộng thêm một nhà cung cấp **tùy chỉnh** — trỏ các mô hình chat, embedding, hình ảnh hoặc âm thanh vào bất kỳ endpoint tương thích OpenAI nào (llama.cpp, LM Studio, vLLM, một Ollama local, hoặc một gateway từ xa) ngay từ trang Keys.
 
-Model bazında hız sınırları, bağlam pencereleri ve ücretsiz token bütçelerini içeren tam ve güncel liste **[freellmapi.co/models](https://freellmapi.co/models.html)** adresindedir.
+Danh sách đầy đủ, luôn cập nhật, nằm tại **[freellmapi.co/models](https://freellmapi.co/models.html)** kèm giới hạn tốc độ, cửa sổ ngữ cảnh và ngân sách token miễn phí cho từng mô hình.
 
-<a id="compatible-clis--coding-agents"></a>
-
-## Uyumlu CLI’lar ve kodlama ajanları
+## CLI và agent lập trình tương thích
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
-<td align="center"><img src="repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
-<td align="center"><img src="repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
-<td align="center"><img src="repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
+<td align="center"><img src="../../repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
+<td align="center"><img src="../../repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
+<td align="center"><img src="../../repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
+<td align="center"><img src="../../repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
 </tr>
 </table>
 
-<i>… ayrıca Continue, Goose, Qwen Code, Kilo Code, Crush, Zed, JetBrains AI, DeepSeek Harness, MiMo Code, AtomCode, OpenClaw, Hermes Agent, Pi, Reasonix, ZCode ve OpenAI uyumlu, Anthropic, Gemini veya Ollama istemcileri</i>
+<i>… cùng Continue, Goose, Qwen Code, Kilo Code, Crush, Zed, JetBrains AI, DeepSeek Harness, MiMo Code, AtomCode, OpenClaw, Hermes Agent, Pi, Reasonix, ZCode và mọi client tương thích OpenAI, Anthropic, Gemini hoặc Ollama</i>
 
 </div>
 
-Çoğu ajan, canlı kataloğunuzu okuyup mevcut yapılandırmayı yedekleyen ve yeni ayarları onunla birleştiren tek bir komutla yapılandırılabilir:
+Hầu hết các agent tự cấu hình chỉ bằng một lệnh duy nhất: lệnh này đọc catalog trực tiếp của bạn, sao lưu cấu hình hiện có và gộp vào đó:
 
 ```bash
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-**[Desteklenen tüm ajanlar ve kurulum komutları →](docs/en/clients/02-supported-agents.md)** · [Araçlara özel ayarlar, MCP sunucusu ve URL tokenları →](docs/en/clients/01-agent-clients.md)
+**[Tất cả agent được hỗ trợ và lệnh thiết lập của chúng →](../en/clients/02-supported-agents.md)** · [Công thức theo từng công cụ, máy chủ MCP và token URL →](../en/clients/01-agent-clients.md)
 
-<a id="how-it-compares"></a>
+## So sánh với các giải pháp khác
 
-## Diğer çözümlerle karşılaştırma
+![Bảng so sánh tính năng với OpenRouter, LiteLLM và Portkey](../../repo-assets/comparison.png)
 
-![OpenRouter, LiteLLM ve Portkey ile özellik karşılaştırması](repo-assets/i18n/tr/comparison.png)
+Dựa trên tài liệu công khai, tháng 7/2026 — hoan nghênh mọi góp ý sửa sai.
 
-Temmuz 2026 tarihli herkese açık belgelere dayanır; düzeltmelerinizi bekliyoruz.
+## Tính năng
 
-<a id="features"></a>
+![Tổng quan tính năng](../../repo-assets/features.png)
 
-## Özellikler
+- **Mọi bề mặt kiểu OpenAI** — `/v1/chat/completions`, `/v1/responses` (thứ Codex CLI cần), `/v1/completions` (tự hoàn thành ghost-text trong editor), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` và `/v1/models` — cả streaming lẫn non-streaming, từ SDK chính thức hoặc bất kỳ client tương thích OpenAI nào. [Tài liệu API →](../en/api/01-rest-api.md)
+- **Anthropic Messages API** — `/v1/messages` nói đúng định dạng wire của Anthropic trên cùng một bộ định tuyến, nên **Claude Code** và các SDK Anthropic chính thức chạy được trên kho miễn phí của bạn. [Chi tiết →](../en/api/01-rest-api.md#anthropic--claude-clients)
+- **Bề mặt Gemini + Ollama nguyên bản** — Gemini CLI dùng được `/v1beta` (`generateContent`, streaming, đếm token, models), trong khi giả lập Ollama (bật tùy chọn) phục vụ chat/generate dạng NDJSON, tags, metadata và embeddings cho Zed, JetBrains và các client mô hình local khác.
+- **Fusion (tổng hợp đa mô hình)** — yêu cầu mô hình ảo `fusion` và bộ định tuyến sẽ tỏa prompt của bạn song song tới một hội đồng các mô hình miễn phí đa dạng, rồi một mô hình giám khảo tổng hợp thành một đáp án duy nhất từ các bản nháp. [Chi tiết →](../en/api/01-rest-api.md#fusion-multi-model-synthesis)
+- **Tạo hình ảnh, video & giọng nói** — `/v1/images/generations`, `/v1/videos/generations` và `/v1/audio/speech` định tuyến qua các nhà cung cấp phục vụ mô hình media; hình ảnh và giọng nói còn chấp nhận endpoint media tương thích OpenAI tùy chỉnh. Các job video được chuẩn hóa giữa nhà cung cấp đồng bộ và nhà cung cấp xếp hàng, và trả về một file MP4 hoàn chỉnh.
+- **Gọi công cụ & đầu ra có cấu trúc** — `tools` kiểu OpenAI đi vòng qua các nhà cung cấp (các lời gọi công cụ dạng văn bản thuần được cứu thành `tool_calls` thật), cộng thêm `response_format`, `seed`, `logprobs`, các mức phạt và phần còn lại của tham số sampling được chuyển tiếp theo từng nhà cung cấp.
+- **Định tuyến thông minh, sáu chiến lược** — điểm tốc độ/năng lực/độ tin cậy trực tiếp của từng mô hình xếp hạng chuỗi của bạn; cơ chế fallover tự động thử lại mô hình tiếp theo khi gặp 429/5xx, kèm thời gian chờ nguội và luân chuyển khóa. [Định tuyến chi tiết →](../en/architecture/00-high-level-index.md#how-it-works)
+- **Mô hình & hồ sơ hợp nhất** — cùng một mô hình trên nhiều nhà cung cấp được gộp thành một mục duy nhất với failover nghiêm ngặt trong nhóm; các hồ sơ chuỗi dự phòng có tên (một chuỗi cho lập trình, một chuỗi cho thị giác) chuyển đổi được từ bảng điều khiển hoặc theo từng yêu cầu qua `auto:<profile>`, và các chuỗi tùy chỉnh đổi tên tại chỗ được ngay trong trình quản lý chuỗi.
+- **Theo dõi tốc độ theo từng khóa** — bộ đếm RPM/RPD/TPM/TPD theo từng `(platform, model, key)` tự học các trần mà nhà cung cấp công bố, nên việc định tuyến luôn nằm dưới mọi giới hạn.
+- **Catalog mô hình tự cập nhật** — bộ định tuyến đồng bộ một catalog đã ký từ freellmapi.co hai lần mỗi ngày: mô hình mới, thay đổi hạn mức và bản sửa các điểm kỳ quặc của nhà cung cấp đều tự động đến nơi. Bản cài đặt miễn phí theo bản chụp hằng tháng, nơi mỗi mô hình gia nhập 30 ngày sau khi vào nguồn cấp trực tiếp; bộ định tuyến premium nhận ngay trong ngày. [Premium →](#premium-catalog-trực-tiếp)
+- **Phiên dính & bàn giao ngữ cảnh** — cuộc hội thoại ở yên trên một mô hình trong 30 phút; một ghi chú bàn giao gọn nhẹ tùy chọn giữ mạch hội thoại liền lạc khi buộc phải đổi mô hình giữa chừng. [Chi tiết →](../en/clients/01-agent-clients.md#context-handoff)
+- **Nén prompt (tùy chọn bật)** — một pipeline yêu cầu dùng chung, fail-open, có thể khử trùng lặp prompt, lọc đầu ra của công cụ, nén JSON lặp lại và cắt ngữ cảnh cũ trước khi tra cache và định tuyến. [Chi tiết →](../en/compression/01-compression-pipeline.md)
+- **Khóa mã hóa, một token duy nhất ra ngoài** — khóa nhà cung cấp được mã hóa AES-256-GCM trong SQLite và giải mã trong bộ nhớ theo từng yêu cầu; ứng dụng của bạn chỉ bao giờ thấy một bearer token hợp nhất duy nhất dạng `freellmapi-…`.
+- **Bảng điều khiển quản trị & phân tích** — giao diện React để quản lý khóa, sắp xếp lại chuỗi, chạy playground, và đọc số liệu phân tích p50/p95/TTFT trên các cửa sổ 24 giờ–90 ngày; có cổng đăng nhập, theme tối/sáng, [60 ngôn ngữ](#ngôn-ngữ).
+- **Máy chủ MCP sẵn sàng cho ChatGPT & tài liệu tương tác** — ChatGPT và các client MCP khác có thể gọi suy luận của FreeLLMAPI, liệt kê mô hình dùng được, kiểm tra sức khỏe/mức dùng/cache/metadata định tuyến của nhà cung cấp, và quản lý chiến lược định tuyến qua `/mcp`; một trình xem OpenAPI không phụ thuộc thư viện nằm tại `/v1/docs`. [ChatGPT và agent lập trình →](../en/clients/01-agent-clients.md#mcp-server)
+- **Tiện ích vận hành** — cache phản hồi tùy chọn bật, sao lưu DB mã hóa, kiểm tra sức khỏe khóa định kỳ, nhập/xuất khóa hàng loạt, cấu hình khởi động khai báo. [Cài đặt & triển khai →](../en/install/01-install.md)
+- **Chạy ở mọi nơi Node 20+ chạy** — Windows, macOS, máy chủ Linux, hoặc một SBC ARM nhỏ (kể cả Raspberry Pi). ~40 MB RSS khi nhàn rỗi phía sau PM2 / systemd / bất kỳ trình giám sát nào bạn thích.
 
-![Özelliklere genel bakış](repo-assets/i18n/tr/features.png)
+Phạm vi được giữ hẹp có chủ đích — xem [những gì chưa được hỗ trợ](../en/architecture/00-high-level-index.md#not-yet-supported).
 
-- **OpenAI tarzındaki tüm uç noktalar** — `/v1/chat/completions`, `/v1/responses` (Codex CLI için), `/v1/completions` (editörde satır içi otomatik tamamlama), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` ve `/v1/models`. Resmî SDK’larla veya OpenAI uyumlu istemcilerle akışlı ve akışsız çalışır. [API başvurusu →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages`, aynı yönlendirici üzerinden Anthropic iletişim biçimini kullanır. Böylece **Claude Code** ve resmî Anthropic SDK’ları ücretsiz model havuzunuzla çalışır. [Ayrıntılar →](docs/en/api/01-rest-api.md#anthropic--claude-clients)
-- **Yerel Gemini ve Ollama arayüzleri** — Gemini CLI, `/v1beta` üzerinden `generateContent`, akış, token sayımı ve model listesini kullanabilir. İsteğe bağlı Ollama öykünmesi; Zed, JetBrains ve diğer yerel model istemcilerine NDJSON sohbet/üretim, etiket, üst veri ve gömme desteği sunar.
-- **Fusion (çok modelli sentez)** — sanal `fusion` modelini istediğinizde yönlendirici, isteminizi farklı ücretsiz modellere paralel gönderir. Ardından bir değerlendirme modeli taslaklardan tek bir yanıt oluşturur. [Ayrıntılar →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
-- **Görüntü, video ve konuşma üretimi** — `/v1/images/generations`, `/v1/videos/generations` ve `/v1/audio/speech`, ilgili medya modellerini sunan sağlayıcılara yönlendirilir. Görüntü ve konuşma için özel OpenAI uyumlu medya uç noktaları da kullanılabilir. Eşzamanlı ve kuyruklu sağlayıcıların video işleri ortak bir biçime dönüştürülür ve tamamlanmış MP4 döndürülür.
-- **Araç çağırma ve yapılandırılmış çıktılar** — OpenAI tarzı `tools` çağrıları sağlayıcılar arasında aktarılır; düz metin olarak gelen araç çağrıları gerçek `tool_calls` nesnelerine dönüştürülür. `response_format`, `seed`, `logprobs`, cezalar ve diğer örnekleme parametreleri sağlayıcı bazında iletilir.
-- **Akıllı yönlendirme, yedi strateji** — modellerin canlı hız, yetenek ve güvenilirlik puanları zincirinizi sıralar. Otomatik yedek modele geçiş, 429/5xx hatalarında bekleme süreleri ve anahtar döndürmeyle sıradaki modeli dener. [Yönlendirme ayrıntıları →](docs/en/architecture/00-high-level-index.md#how-it-works)
-- **Birleştirilmiş modeller ve profiller** — birden çok sağlayıcıdaki aynı model tek girdide toplanır; hata durumunda geçiş kesin olarak bu grup içinde yapılır. Adlandırılmış yedek zincir profilleri (kodlama veya görsel işleme zinciri gibi) panelden ya da istek başına `auto:<profile>` ile seçilebilir. Özel zincirler zincir yöneticisinden yeniden adlandırılabilir.
-- **Anahtar bazında hız sınırı takibi** — her `(platform, model, key)` için RPM/RPD/TPM/TPD sayaçları, sağlayıcının bildirdiği üst sınırları öğrenerek yönlendirmenin kotaları aşmasını önler.
-- **Kendini güncelleyen model kataloğu** — yönlendirici, freellmapi.co üzerinden imzalı kataloğu günde iki kez eşitler. Yeni modeller, kota değişiklikleri ve sağlayıcı uyumluluk düzeltmeleri otomatik gelir. Ücretsiz kurulumlar, modellerin canlı akışa katıldıktan 30 gün sonra eklendiği aylık görüntüyü izler; Premium aynı gün alır. [Premium →](#premium-canlı-katalog)
-- **Modele bağlı oturumlar ve bağlam aktarımı** — konuşmalar 30 dakika boyunca aynı modelde kalır. Sohbet sırasında model değişirse isteğe bağlı kısa bir aktarım notu konuşmanın tutarlılığını korur. [Ayrıntılar →](docs/en/clients/01-agent-clients.md#context-handoff)
-- **İstem sıkıştırma (isteğe bağlı)** — hata durumunda isteği engellemeden sürdüren ortak işlem hattı; önbellek araması ve yönlendirmeden önce yinelenen istemleri kaldırabilir, araç çıktısını filtreleyebilir, tekrarlanan JSON’u sıkıştırabilir ve eski bağlamı kısaltabilir. [Ayrıntılar →](docs/en/compression/01-compression-pipeline.md)
-- **Şifreli anahtarlar, tek erişim tokenı** — sağlayıcı anahtarları SQLite içinde AES-256-GCM ile şifrelenir, her istek için bellekte çözülür. Uygulamalarınız yalnızca tek bir birleşik `freellmapi-…` bearer tokenı görür.
-- **Yönetim paneli ve analizler** — anahtar yönetimi, zincir sıralaması, deneme alanı ve 24 saat–90 günlük dönemlerde p50/p95/TTFT analizleri için React arayüzü. Oturum açma koruması, açık/koyu temalar ve [60 dil](#diller).
-- **ChatGPT uyumlu MCP sunucusu ve etkileşimli belgeler** — ChatGPT ve diğer MCP istemcileri FreeLLMAPI ile çıkarım yapabilir, kullanılabilir modelleri listeleyebilir, sağlayıcı sağlığı/kullanım/önbellek/yönlendirme üst verilerini inceleyebilir ve `/mcp` üzerinden stratejiyi yönetebilir. Bağımlılık gerektirmeyen OpenAPI görüntüleyicisi `/v1/docs` adresindedir. [ChatGPT ve kodlama ajanları →](docs/en/clients/01-agent-clients.md#mcp-server)
-- **İşletimi kolaylaştıran özellikler** — isteğe bağlı yanıt önbelleği, şifreli veritabanı yedekleri, düzenli anahtar sağlık kontrolleri, toplu anahtar içe/dışa aktarımı ve bildirimsel başlangıç yapılandırması. [Kurulum ve dağıtım →](docs/en/install/01-install.md)
-- **Node 20+ çalışan her yerde çalışır** — Windows, macOS, Linux sunucuları veya Raspberry Pi dâhil küçük ARM tek kart bilgisayarlar. PM2, systemd ya da tercih ettiğiniz süreç yöneticisiyle boşta yaklaşık 40 MB RSS bellek kullanımı.
+## Bắt đầu nhanh
 
-Kapsam bilinçli olarak dar tutulmuştur; [henüz desteklenmeyen özelliklere](docs/en/architecture/00-high-level-index.md#not-yet-supported) bakın.
-
-<a id="quick-start"></a>
-
-## Hızlı başlangıç
-
-**Tek satırda kurulum** (Docker gerekir; `~/freellmapi` dizinini hazırlar, şifreleme anahtarı oluşturur, imajı indirir ve konteyneri başlatır):
+**Một dòng lệnh** (cần Docker — thiết lập `~/freellmapi`, tạo khóa mã hóa, kéo image và khởi động container):
 
 ```bash
 curl -fsSL https://freellmapi.co/install.sh | bash
 ```
 
-Bash’e aktarmadan önce okumak ister misiniz? [Betik burada](https://freellmapi.co/install.sh). Yeniden çalıştırmak güvenlidir: `.env` dosyanız ve şifreleme anahtarınız korunur, konteyner `:latest` sürümüne güncellenir.
+Muốn đọc trước khi pipe vào bash? [Script nằm ở đây](https://freellmapi.co/install.sh). Chạy lại nó là an toàn: `.env` của bạn (và khóa mã hóa) được giữ nguyên và container cập nhật lên `:latest`.
 
-http://localhost:3001 adresini açın, **Anahtarlar (Keys)** sayfasına sağlayıcı anahtarlarınızı ekleyin, **Yedek Model Zinciri (Fallback Chain)** sırasını istediğiniz gibi düzenleyin ve **Anahtarlar** sayfasının üst kısmından birleşik API anahtarınızı alın. OpenAI SDK’nızda bu birleşik anahtarı kullanın.
+Mở http://localhost:3001, thêm khóa nhà cung cấp của bạn ở trang **Keys**, sắp xếp lại **Fallback Chain** theo ý thích, và lấy khóa API hợp nhất của bạn ở phần đầu trang **Keys**. Khóa hợp nhất đó chính là thứ bạn trỏ OpenAI SDK của mình vào.
 
-İlk ziyarette panel hesabı oluşturulur. Varsayılan kurulum bağlantı noktasını yalnızca bu bilgisayarda (`127.0.0.1`) yayımlar; bu nedenle bu bilgisayardaki tarayıcı hesabı kod olmadan oluşturur. Bağlantı noktası yerel ağa açıksa (`HOST_BIND=0.0.0.0`), düz `docker run` kullanıyorsanız veya önünde bir ters vekil sunucu varsa, form tek kullanımlık bir kurulum kodu ister. Sunucu bu kodu başlangıçta günlüğüne yazar: `docker compose logs freellmapi` ile okuyun. Daha önceki bir kurulum eski `docker-compose.yml` dosyasını korur ve bu dosya güncellenene kadar kodu ister.
+Trên Windows, đường dễ nhất là ứng dụng desktop từ **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký (nên Smart App Control cho phép chạy) và tự cập nhật. Bộ cài `.exe` trên [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) là cùng một ứng dụng, bản chưa ký (xem bên dưới). Trên Android, xem [hướng dẫn Termux](../en/install/02-android-termux.md) đang thử nghiệm.
 
-Windows’ta en kolay yol, masaüstü uygulamasını **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** üzerinden kurmaktır: imzalıdır (Smart App Control engellemez) ve kendini günceller. İmzasız `.exe` yükleyicisi [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) bölümündedir (aşağıda). Android için deneysel [Termux rehberine](docs/en/install/02-android-termux.md) bakın.
+Mọi thứ còn lại — Docker Compose, phát triển local, cấu hình khởi động khai báo, bản build production, truy cập LAN và sao lưu — nằm trong **[docs/en/install/01-install.md](../en/install/01-install.md)**.
 
-Docker Compose, yerel geliştirme, bildirimsel başlangıç yapılandırması, üretim derlemeleri, yerel ağ erişimi ve yedeklemeler için **[kurulum rehberine](docs/en/install/01-install.md)** bakın.
+## Ứng dụng desktop
 
-<a id="desktop-app"></a>
+Một ứng dụng menu-bar nguyên bản nằm trong [`desktop/`](../../desktop): toàn bộ bộ định tuyến + bảng điều khiển chạy local ngay từ khay hệ thống của bạn, với một popover kính hiển thị thống kê yêu cầu trực tiếp.
 
-## Masaüstü uygulaması
+![Ứng dụng desktop FreeLLMAPI](../../repo-assets/desktop.png)
 
-[`desktop/`](./desktop) dizinindeki yerel menü çubuğu uygulaması, yönlendiriciyi ve yönetim panelini sistem tepsisinden çalıştırır; cam görünümlü açılır panelde canlı istek istatistiklerini gösterir.
+**[Tải từ Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — file `.dmg` cho macOS và bộ cài `.exe` cho Windows được đính kèm trong mọi bản phát hành. Trên Windows, hãy ưu tiên bản **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký nên Smart App Control không chặn, và Store giữ nó luôn cập nhật. Không cần tài khoản hay mật khẩu để thiết lập: thông tin xác thực duy nhất bạn cần là khóa API hợp nhất từ popover trên khay. Các bước build từ mã nguồn và nơi dữ liệu của bạn nằm: [docs/en/install/01-install.md#desktop-app](../en/install/01-install.md#desktop-app).
 
-![FreeLLMAPI masaüstü uygulaması](repo-assets/desktop.png)
+Với macOS 12 Monterey trở lên, chọn **arm64 (Apple Silicon)** hoặc **x64 (Intel)**. Cả hai bản build Mac đều có kèm bản tải ZIP.
 
-**[Releases bölümünden indirin](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — her sürüme macOS `.dmg` ve Windows `.exe` yükleyicileri eklenir. Windows’ta **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** sürümünü tercih edin: imzalı olduğu için Smart App Control engellemez ve Store onu güncel tutar. Hesap veya parola oluşturmanız gerekmez; ihtiyacınız olan tek kimlik bilgisi tepsi panelindeki birleşik API anahtarıdır. Kaynaktan derleme adımları ve veri konumları: [masaüstü uygulaması rehberi](docs/en/install/01-install.md#desktop-app).
+## Dùng với các client tương thích OpenAI
 
-**Store olmadan Windows:** Store uygulamayı yükleyemiyorsa (örneğin "Bir sorun oluştu"), [en son sürümü](https://github.com/tashfeenahmed/freellmapi/releases/latest) açın ve `FreeLLMAPI-Setup-<version>.exe` (yükleyici, kendini günceller) ya da `FreeLLMAPI-<version>-win.zip` (taşınabilir: arşivi açıp `FreeLLMAPI.exe` dosyasını çalıştırın) indirin. İkisi de imzasızdır; SmartScreen "Windows bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır**’a tıklayın. Smart App Control’de uygulama bazında istisna yoktur: engellerse Store sürümünü veya [Docker](docs/en/install/01-install.md#docker-compose) kullanın.
+Bất cứ thứ gì trỏ được vào một base URL tương thích OpenAI đều dùng được: đặt nó thành `http://localhost:3001/v1` cùng khóa hợp nhất từ bảng điều khiển. Mọi trình tạo đều hỗ trợ `--dry-run`; `npx freellmapi launch` (Claude Code) và `launch-codex` (Codex) giữ thông tin xác thực hoàn toàn ngoài các file cấu hình. Bộ định tuyến đồng thời là một máy chủ MCP để các agent của bạn có thể nội soi ngay giữa phiên.
 
-macOS 12 Monterey ve sonrası için **arm64 (Apple Silicon)** veya **x64 (Intel)** sürümünü seçin. Her iki Mac derlemesinin ZIP paketi de sunulur.
+**ChatGPT** kết nối tới cùng bộ định tuyến local này qua một Secure MCP Tunnel riêng tư. Công cụ MCP
+`ask_freellmapi` định tuyến một tác vụ do ChatGPT yêu cầu qua `/v1/chat/completions` và
+trả về đáp án kèm metadata về mô hình đã phục vụ, fallback, cache, thực thi và token. Base
+URL và xác thực bearer nằm trong cấu hình tunnel-client; mô hình mặc định được đặt bằng
+`MCP_INFERENCE_DEFAULT_MODEL` (`auto` khi không đặt). Không khóa nào được phép nằm trong Git hay trong
+URL của MCP. **[Thiết lập ChatGPT →](../en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-<a id="works-with-openai-compatible-clients"></a>
+Khóa nhà cung cấp cũng quản lý được từ terminal, bằng token phiên của bảng điều khiển (`FREELLMAPI_DASHBOARD_TOKEN` hoặc `--token`): `npx freellmapi keys add|list|remove|test <platform>`, trong đó `keys test` kiểm tra lại các khóa đã lưu. Xem [cli/README.md](../../cli/README.md#provider-keys).
 
-## OpenAI uyumlu istemcilerle kullanım
+FreeLLMAPI được thiết kế local-first và đơn người dùng. Khóa nhà cung cấp của bạn ở yên trong cơ sở dữ liệu SQLite của bạn, mã hóa khi lưu trữ, và các yêu cầu đi từ máy của bạn tới các nhà cung cấp upstream bạn đã bật.
 
-OpenAI uyumlu bir temel URL’ye bağlanabilen tüm istemciler çalışır: adresi `http://localhost:3001/v1` olarak ayarlayın ve paneldeki birleşik anahtarı kullanın. Tüm yapılandırma üreticileri `--dry-run` seçeneğini destekler. `npx freellmapi launch` (Claude Code) ve `launch-codex` (Codex), kimlik bilgilerini yapılandırma dosyalarına hiç yazmaz. Yönlendirici, ajanlarınızın oturum sırasında inceleyebileceği bir MCP sunucusu olarak da çalışır.
+## Ngôn ngữ
 
-**ChatGPT**, özel bir Secure MCP Tunnel üzerinden aynı yerel yönlendiriciye bağlanır. `ask_freellmapi` MCP aracı, ChatGPT’nin istediği görevi `/v1/chat/completions` üzerinden yönlendirir; yanıtı kullanılan model, yedek modele geçiş, önbellek, yürütme ve token üst verileriyle döndürür. Temel URL ve bearer kimlik doğrulaması tünel istemcisinin yapılandırmasında tutulur. Varsayılan model `MCP_INFERENCE_DEFAULT_MODEL` ile ayarlanır (belirtilmezse `auto`). Anahtarları Git’e veya MCP URL’sine eklemeyin. **[ChatGPT kurulumu →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
-
-Sağlayıcı anahtarlarını panel oturum tokenıyla (`FREELLMAPI_DASHBOARD_TOKEN` veya `--token`) terminalden de yönetebilirsiniz: `npx freellmapi keys add|list|remove|test <platform>`. Buradaki `keys test`, kayıtlı anahtarları yeniden sınar. Bkz. [CLI rehberi](cli/README.md#provider-keys).
-
-FreeLLMAPI, yerelde çalışmayı esas alan ve tek kullanıcı için tasarlanmış bir uygulamadır. Sağlayıcı anahtarlarınız SQLite veritabanınızda şifreli saklanır; istekler makinenizden etkinleştirdiğiniz sağlayıcılara gider.
-
-<a id="languages"></a>
-
-## Diller
-
-Yönetim paneli **60 dilde**, masaüstü tepsi menüsü ise 6 dilde sunulur. Arayüz ilk açılışta tarayıcı/sistem dilinizi otomatik algılar. Dili istediğiniz zaman **⋯ → Ayarlar (Settings)** üzerinden değiştirebilirsiniz; seçiminiz hatırlanır. Sağdan sola yazılan dillerde (العربية, עברית, فارسی, اردو) tüm yerleşim otomatik olarak tersine döner. Yalnızca etkin dilin sözlüğü yüklenir; diğerleri bant genişliğinizi kullanmaz.
+Bảng điều khiển có sẵn **60 ngôn ngữ** (menu khay của desktop có 6). Giao diện
+tự phát hiện ngôn ngữ trình duyệt/hệ thống của bạn ở lần tải đầu tiên và bạn có thể chuyển bất cứ
+lúc nào từ **⋯ → Settings**; lựa chọn sẽ được ghi nhớ. Các ngôn ngữ viết từ phải sang trái
+(العربية, עברית, فارسی, اردو) tự động lật toàn bộ bố cục, và chỉ từ điển của
+ngôn ngữ đang dùng mới được tải — phần còn lại không bao giờ chạm vào băng thông của bạn.
 
 <img src="https://flagcdn.com/24x18/us.png" srcset="https://flagcdn.com/48x36/us.png 2x" width="24" height="18" alt="United States" title="United States"> <img src="https://flagcdn.com/24x18/cn.png" srcset="https://flagcdn.com/48x36/cn.png 2x" width="24" height="18" alt="China" title="China"> <img src="https://flagcdn.com/24x18/es.png" srcset="https://flagcdn.com/48x36/es.png 2x" width="24" height="18" alt="Spain" title="Spain"> <img src="https://flagcdn.com/24x18/fr.png" srcset="https://flagcdn.com/48x36/fr.png 2x" width="24" height="18" alt="France" title="France"> <img src="https://flagcdn.com/24x18/br.png" srcset="https://flagcdn.com/48x36/br.png 2x" width="24" height="18" alt="Brazil" title="Brazil"> <img src="https://flagcdn.com/24x18/it.png" srcset="https://flagcdn.com/48x36/it.png 2x" width="24" height="18" alt="Italy" title="Italy"> <img src="https://flagcdn.com/24x18/in.png" srcset="https://flagcdn.com/48x36/in.png 2x" width="24" height="18" alt="India" title="India"> <img src="https://flagcdn.com/24x18/sa.png" srcset="https://flagcdn.com/48x36/sa.png 2x" width="24" height="18" alt="Saudi Arabia" title="Saudi Arabia"> <img src="https://flagcdn.com/24x18/bd.png" srcset="https://flagcdn.com/48x36/bd.png 2x" width="24" height="18" alt="Bangladesh" title="Bangladesh"> <img src="https://flagcdn.com/24x18/ru.png" srcset="https://flagcdn.com/48x36/ru.png 2x" width="24" height="18" alt="Russia" title="Russia"> <img src="https://flagcdn.com/24x18/pk.png" srcset="https://flagcdn.com/48x36/pk.png 2x" width="24" height="18" alt="Pakistan" title="Pakistan"> <img src="https://flagcdn.com/24x18/id.png" srcset="https://flagcdn.com/48x36/id.png 2x" width="24" height="18" alt="Indonesia" title="Indonesia"> <img src="https://flagcdn.com/24x18/de.png" srcset="https://flagcdn.com/48x36/de.png 2x" width="24" height="18" alt="Germany" title="Germany"> <img src="https://flagcdn.com/24x18/jp.png" srcset="https://flagcdn.com/48x36/jp.png 2x" width="24" height="18" alt="Japan" title="Japan"> <img src="https://flagcdn.com/24x18/ke.png" srcset="https://flagcdn.com/48x36/ke.png 2x" width="24" height="18" alt="Kenya" title="Kenya"> <img src="https://flagcdn.com/24x18/tr.png" srcset="https://flagcdn.com/48x36/tr.png 2x" width="24" height="18" alt="Türkiye" title="Türkiye"> <img src="https://flagcdn.com/24x18/vn.png" srcset="https://flagcdn.com/48x36/vn.png 2x" width="24" height="18" alt="Vietnam" title="Vietnam"> <img src="https://flagcdn.com/24x18/kr.png" srcset="https://flagcdn.com/48x36/kr.png 2x" width="24" height="18" alt="South Korea" title="South Korea"> <img src="https://flagcdn.com/24x18/ir.png" srcset="https://flagcdn.com/48x36/ir.png 2x" width="24" height="18" alt="Iran" title="Iran"> <img src="https://flagcdn.com/24x18/th.png" srcset="https://flagcdn.com/48x36/th.png 2x" width="24" height="18" alt="Thailand" title="Thailand"> <img src="https://flagcdn.com/24x18/pl.png" srcset="https://flagcdn.com/48x36/pl.png 2x" width="24" height="18" alt="Poland" title="Poland"> <img src="https://flagcdn.com/24x18/ua.png" srcset="https://flagcdn.com/48x36/ua.png 2x" width="24" height="18" alt="Ukraine" title="Ukraine"> <img src="https://flagcdn.com/24x18/mm.png" srcset="https://flagcdn.com/48x36/mm.png 2x" width="24" height="18" alt="Myanmar" title="Myanmar"> <img src="https://flagcdn.com/24x18/ro.png" srcset="https://flagcdn.com/48x36/ro.png 2x" width="24" height="18" alt="Romania" title="Romania"> <img src="https://flagcdn.com/24x18/nl.png" srcset="https://flagcdn.com/48x36/nl.png 2x" width="24" height="18" alt="Netherlands" title="Netherlands"> <img src="https://flagcdn.com/24x18/my.png" srcset="https://flagcdn.com/48x36/my.png 2x" width="24" height="18" alt="Malaysia" title="Malaysia"> <img src="https://flagcdn.com/24x18/ph.png" srcset="https://flagcdn.com/48x36/ph.png 2x" width="24" height="18" alt="Philippines" title="Philippines"> <img src="https://flagcdn.com/24x18/ng.png" srcset="https://flagcdn.com/48x36/ng.png 2x" width="24" height="18" alt="Nigeria" title="Nigeria"> <img src="https://flagcdn.com/24x18/et.png" srcset="https://flagcdn.com/48x36/et.png 2x" width="24" height="18" alt="Ethiopia" title="Ethiopia"> <img src="https://flagcdn.com/24x18/uz.png" srcset="https://flagcdn.com/48x36/uz.png 2x" width="24" height="18" alt="Uzbekistan" title="Uzbekistan"> <img src="https://flagcdn.com/24x18/az.png" srcset="https://flagcdn.com/48x36/az.png 2x" width="24" height="18" alt="Azerbaijan" title="Azerbaijan"> <img src="https://flagcdn.com/24x18/lk.png" srcset="https://flagcdn.com/48x36/lk.png 2x" width="24" height="18" alt="Sri Lanka" title="Sri Lanka"> <img src="https://flagcdn.com/24x18/np.png" srcset="https://flagcdn.com/48x36/np.png 2x" width="24" height="18" alt="Nepal" title="Nepal"> <img src="https://flagcdn.com/24x18/kh.png" srcset="https://flagcdn.com/48x36/kh.png 2x" width="24" height="18" alt="Cambodia" title="Cambodia"> <img src="https://flagcdn.com/24x18/gr.png" srcset="https://flagcdn.com/48x36/gr.png 2x" width="24" height="18" alt="Greece" title="Greece"> <img src="https://flagcdn.com/24x18/cz.png" srcset="https://flagcdn.com/48x36/cz.png 2x" width="24" height="18" alt="Czechia" title="Czechia"> <img src="https://flagcdn.com/24x18/hu.png" srcset="https://flagcdn.com/48x36/hu.png 2x" width="24" height="18" alt="Hungary" title="Hungary"> <img src="https://flagcdn.com/24x18/se.png" srcset="https://flagcdn.com/48x36/se.png 2x" width="24" height="18" alt="Sweden" title="Sweden"> <img src="https://flagcdn.com/24x18/il.png" srcset="https://flagcdn.com/48x36/il.png 2x" width="24" height="18" alt="Israel" title="Israel"> <img src="https://flagcdn.com/24x18/dk.png" srcset="https://flagcdn.com/48x36/dk.png 2x" width="24" height="18" alt="Denmark" title="Denmark"> <img src="https://flagcdn.com/24x18/fi.png" srcset="https://flagcdn.com/48x36/fi.png 2x" width="24" height="18" alt="Finland" title="Finland"> <img src="https://flagcdn.com/24x18/no.png" srcset="https://flagcdn.com/48x36/no.png 2x" width="24" height="18" alt="Norway" title="Norway"> <img src="https://flagcdn.com/24x18/sk.png" srcset="https://flagcdn.com/48x36/sk.png 2x" width="24" height="18" alt="Slovakia" title="Slovakia"> <img src="https://flagcdn.com/24x18/bg.png" srcset="https://flagcdn.com/48x36/bg.png 2x" width="24" height="18" alt="Bulgaria" title="Bulgaria"> <img src="https://flagcdn.com/24x18/hr.png" srcset="https://flagcdn.com/48x36/hr.png 2x" width="24" height="18" alt="Croatia" title="Croatia"> <img src="https://flagcdn.com/24x18/rs.png" srcset="https://flagcdn.com/48x36/rs.png 2x" width="24" height="18" alt="Serbia" title="Serbia"> <img src="https://flagcdn.com/24x18/lt.png" srcset="https://flagcdn.com/48x36/lt.png 2x" width="24" height="18" alt="Lithuania" title="Lithuania"> <img src="https://flagcdn.com/24x18/tw.png" srcset="https://flagcdn.com/48x36/tw.png 2x" width="24" height="18" alt="Taiwan" title="Taiwan"> <img src="https://flagcdn.com/24x18/pt.png" srcset="https://flagcdn.com/48x36/pt.png 2x" width="24" height="18" alt="Portugal" title="Portugal"> <img src="https://flagcdn.com/24x18/ge.png" srcset="https://flagcdn.com/48x36/ge.png 2x" width="24" height="18" alt="Georgia" title="Georgia">
 
-Tam dil listesi [`client/src/i18n/locale-config.ts`](./client/src/i18n/locale-config.ts) dosyasındadır.
+Danh sách đầy đủ các locale nằm trong
+[`client/src/i18n/locale-config.ts`](../../client/src/i18n/locale-config.ts).
 
-İlk altı dil insan denetiminden geçmiştir. Daha sonra eklenen diller makine çevirisidir ve ana dili konuşanların düzeltmeleriyle iyileşir. Tek bir metni düzelten PR bile iyi bir ilk katkıdır.
+Sáu locale gốc được người thật rà soát; các locale mới hơn được dịch máy
+và sẽ tốt dần lên khi người bản ngữ gửi bản sửa — một PR chỉ sửa một chuỗi cũng là
+một đóng góp đầu tiên tuyệt vời.
 
-Çeviriler [`client/src/i18n/locales/`](./client/src/i18n/locales) dizininde düz JSON dosyaları olarak tutulur. Bir metni düzeltmek için ilgili dilin JSON dosyasındaki değeri düzenleyin. Yeni dil eklemek için `en.json` dosyasını kopyalayıp değerleri çevirin, dili `client/src/i18n/locale-config.ts` dosyasına kaydedin; tepsi metinleri için `desktop/src/i18n.ts` dosyasını da güncelleyin. `npm test`, her dilin anahtar ve yer tutucularının kaynakla eşleştiğini kontrol eder. PR’larınızı bekliyoruz.
+Bản dịch nằm trong [`client/src/i18n/locales/`](../../client/src/i18n/locales) dưới dạng
+các file JSON phẳng. Để sửa một chuỗi, hãy sửa giá trị trong file JSON của locale đó. Để
+thêm một ngôn ngữ, hãy sao chép `en.json`, dịch các giá trị, và đăng ký locale trong
+`client/src/i18n/locale-config.ts` (và `desktop/src/i18n.ts` cho các chuỗi trên khay);
+`npm test` kiểm tra mọi locale về tính tương đương khóa/placeholder — hoan nghênh các PR.
 
-<a id="premium-live-catalog"></a>
+## Premium (catalog trực tiếp)
 
-## Premium (canlı katalog)
+Bộ định tuyến tự giữ catalog mô hình của nó luôn mới: nó kéo một catalog đã ký
+từ [freellmapi.co](https://freellmapi.co) hai lần mỗi ngày và áp dụng mô hình mới,
+thay đổi hạn mức, và các bản sửa điểm kỳ quặc của nhà cung cấp vào DB local của bạn. Các lựa chọn
+bật/tắt của riêng bạn và các nhà cung cấp tùy chỉnh không bao giờ bị đụng tới, và mọi
+bản tải xuống đều được kiểm chứng với một khóa Ed25519 đã ghim trước khi áp dụng.
 
-Yönlendirici model kataloğunu kendisi güncel tutar: günde iki kez [freellmapi.co](https://freellmapi.co) üzerinden imzalı kataloğu alır, yeni modelleri, kota değişikliklerini ve sağlayıcılara özgü uyumluluk düzeltmelerini yerel veritabanınıza uygular. Etkinleştirme/devre dışı bırakma seçimleriniz ve özel sağlayıcılarınız değişmez. Her indirme uygulanmadan önce sabitlenmiş Ed25519 anahtarıyla doğrulanır.
+Catalog hiện theo dõi **87 nhà cung cấp**, **736 họ mô hình**, **1.313
+endpoint nhà cung cấp/mô hình miễn phí** (1.137 chat, 29 hình ảnh, 41 âm thanh, 68 embeddings,
+19 chuyển ghi, 6 video, 13 quyết định), và khoảng **10,1 tỷ token mỗi
+tháng** năng lực gói miễn phí được liệt kê. Duyệt toàn bộ tại
+**[freellmapi.co/models](https://freellmapi.co/models.html)**.
 
-Katalog şu anda **87 sağlayıcı**, **736 model ailesi**, **1.313 ücretsiz sağlayıcı/model uç noktası** (1.137 sohbet, 29 görsel, 41 ses, 68 gömme, 19 ses dökümü, 6 video, 13 karar) ve listelenen ücretsiz planlarda **ayda yaklaşık 10,1 milyar token** kapasitesini izler. Tam liste: **[freellmapi.co/models](https://freellmapi.co/models.html)**.
+Bản cài đặt miễn phí kéo cùng catalog đã ký đó, nhưng từ bản chụp hằng tháng: một
+mô hình gia nhập nó 30 ngày sau khi vào nguồn cấp trực tiếp, nên bản build miễn phí
+hiện chậm hơn khoảng 303 mô hình. Không có gì hết hạn và không có gì bị
+cắt xén — nó chỉ đến muộn hơn.
 
-Ücretsiz kurulumlar aynı imzalı kataloğun aylık anlık görüntüsünü alır. Bir model, canlı akışa eklendikten 30 gün sonra bu görüntüye katılır; bu nedenle ücretsiz sürüm şu anda yaklaşık 303 model geridedir. Hiçbir şeyin süresi dolmaz ve hiçbir özellik kısıtlanmaz; modeller yalnızca daha geç gelir.
+Premium giữ catalog đã ký đó luôn trực tiếp trên mọi bộ định tuyến bạn chạy. Khi một nhà cung cấp
+ra mắt một mô hình miễn phí mạnh, âm thầm siết hạn mức, hoặc phá vỡ một định dạng wire,
+các bộ định tuyến dùng nguồn cấp trực tiếp sẽ nhận bản cập nhật ngay trong ngày chúng tôi phát hành.
 
-Premium, çalıştırdığınız tüm yönlendiricilerde imzalı kataloğu canlı tutar. Bir sağlayıcı güçlü bir ücretsiz model yayımladığında, kotasını sessizce daralttığında veya iletişim biçimini bozduğunda, canlı akışı kullanan yönlendiriciler düzeltmeyi yayımladığımız gün alır.
+**[Dùng bản trực tiếp tại freellmapi.co →](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_bottom#pricing)**
 
-**[freellmapi.co ile canlı kataloğa geçin →](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_bottom#pricing)**
+- $19/năm hoặc $49 một lần, trọn đời. Thanh toán qua Stripe; hủy bất cứ lúc nào, tự phục vụ.
+- Một khóa `fla_` bao phủ mọi bộ định tuyến bạn chạy: desktop, homelab, Raspberry Pi.
+- Kích hoạt trong bảng điều khiển tại mục **Premium**; hủy hoặc quản lý thanh toán
+  tự phục vụ tại [freellmapi.co/manage](https://freellmapi.co/manage).
+- Bản thân bộ định tuyến vẫn mang giấy phép MIT và hoàn toàn miễn phí, mãi mãi. Premium chỉ là
+  nguồn cấp trực tiếp, và nó là thứ tài trợ cho việc kiểm thử mô hình hằng ngày cùng công tác bảo trì catalog
+  giúp catalog luôn hoạt động.
 
-- Yılda 19 ABD doları veya tek seferlik 49 ABD dolarıyla ömür boyu kullanım. Stripe üzerinden ödeme; istediğiniz zaman kendiniz iptal edebilirsiniz.
-- Tek bir `fla_` anahtarı çalıştırdığınız tüm yönlendiricileri kapsar: masaüstü, ev sunucusu, Raspberry Pi.
-- Panelde **Premium** bölümünden etkinleştirin; iptal ve faturalandırma işlemlerini [freellmapi.co/manage](https://freellmapi.co/manage) üzerinden kendiniz yönetin.
-- Yönlendirici her zaman MIT lisanslı ve tamamen ücretsiz kalır. Premium yalnızca canlı katalog akışını kapsar; kataloğun çalışır kalmasını sağlayan günlük model testlerini ve bakımını finanse eder.
+Máy chủ catalog không bao giờ thấy prompt, completion hay khóa nhà cung cấp của bạn — bộ
+định tuyến vẫn hoàn toàn tự host theo cả hai cách.
 
-Katalog sunucusu istemlerinizi, model yanıtlarınızı veya sağlayıcı anahtarlarınızı hiçbir zaman görmez. Her iki durumda da yönlendirici tamamen sizin ortamınızda çalışır.
-
-<a id="using-the-api"></a>
-
-## API kullanımı
+## Sử dụng API
 
 ```python
 from openai import OpenAI
@@ -264,87 +271,80 @@ client = OpenAI(
     api_key="freellmapi-your-unified-key",
 )
 
-resp = client.chat.completions.create(
+response = client.chat.completions.with_raw_response.create(
     model="auto",  # let the router pick; or "auto:fast", "auto:smart", a profile, or a model id
     messages=[{"role": "user", "content": "Summarise the fall of Rome in one sentence."}],
 )
-print(resp.choices[0].message.content)
-print("Routed via:", resp.headers.get("x-routed-via"))
+completion = response.parse()
+print(completion.choices[0].message.content)
+print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Akışlı yanıtlar, `auto:*` yönlendirme stratejileri, araç çağırma, görsel girdiler, Gemini Google Search ile kaynaklandırma, gömmeler ve Anthropic Messages API’si için curl ve Python örnekleri **[API başvurusundadır](docs/en/api/01-rest-api.md)**. Her yanıt `X-Routed-Via: <platform>/<model>` başlığı taşır; böylece isteği hangi sağlayıcının karşıladığını görebilirsiniz.
+Streaming, các chiến lược định tuyến `auto:*`, gọi công cụ, đầu vào thị giác, grounding bằng Google Search của Gemini, embeddings, và bề mặt Anthropic Messages — kèm ví dụ curl và Python cho từng mục — tất cả nằm trong **[docs/en/api/01-rest-api.md](../en/api/01-rest-api.md)**. Mọi phản hồi đều mang header `X-Routed-Via: <platform>/<model>` để bạn thấy nhà cung cấp nào thực sự đã phục vụ nó.
 
-<a id="screenshots"></a>
+## Ảnh chụp màn hình
 
-## Ekran görüntüleri
+### Mô hình
 
-### Modeller
+Chọn một chiến lược định tuyến và xem ngân sách token hằng tháng đầy dần trên toàn bộ đội ngũ nhà cung cấp. Mỗi mô hình hiển thị điểm độ tin cậy, tốc độ và trí tuệ trực tiếp — thứ tự dưới đây là cách các yêu cầu đang được định tuyến ngay lúc này.
 
-Bir yönlendirme stratejisi seçin ve tüm sağlayıcıların aylık token bütçesini izleyin. Her model için canlı güvenilirlik, hız ve yetenek puanları gösterilir. Aşağıdaki sıralama, isteklerin o anda izlediği yönlendirme sırasıdır.
+![Trang Models](../../repo-assets/models.png)
 
-![Modeller sayfası](repo-assets/models.png)
+### Khóa
 
-### Anahtarlar
+Quản lý thông tin xác thực của nhà cung cấp và lấy khóa API hợp nhất mà ứng dụng của bạn kết nối bằng nó. Mỗi khóa hiển thị một chấm trạng thái và thời điểm nó được kiểm tra sức khỏe gần nhất.
 
-Sağlayıcı kimlik bilgilerini yönetin ve uygulamalarınızın bağlanırken kullanacağı birleşik API anahtarını alın. Her anahtarın durum göstergesi ve son sağlık kontrolünün zamanı gösterilir.
+![Trang Keys](../../repo-assets/keys.png)
 
-![Anahtarlar sayfası](repo-assets/keys.png)
+### Playground
 
-### Deneme alanı
+Gửi một chat completion qua bộ định tuyến và xem nhà cung cấp nào đã phục vụ nó, với ID mô hình và độ trễ in ngay trên tin nhắn. Đính kèm file bằng nút bấm, kéo-thả, hoặc dán: hình ảnh (PNG/JPEG/WebP/GIF) được thu nhỏ trong trình duyệt và gửi dưới dạng phần nội dung hình ảnh tới một mô hình có khả năng thị giác, còn file văn bản (TXT/MD/CSV/JSON/LOG) được nhúng thẳng vào prompt dưới dạng khối fenced.
 
-Yönlendirici üzerinden bir sohbet isteği gönderin; isteği hangi sağlayıcının karşıladığını, model kimliğini ve gecikmeyi doğrudan mesaj üzerinde görün. Düğme, sürükleyip bırakma veya yapıştırmayla dosya ekleyin. Görseller (PNG/JPEG/WebP/GIF) tarayıcıda küçültülüp görsel işleyebilen bir modele görüntü içeriği olarak gönderilir. Metin dosyaları (TXT/MD/CSV/JSON/LOG) ise isteme kod blokları içinde eklenir.
+![Trang Playground](../../repo-assets/playground.png)
 
-![Deneme alanı sayfası](repo-assets/playground.png)
+### Thống kê phân tích
 
-### Analiz
+Khối lượng yêu cầu, tỉ lệ thành công, token vào và ra, độ trễ trung bình, và số liệu tách theo từng nhà cung cấp trên các cửa sổ 24 giờ / 7 ngày / 30 ngày / 90 ngày.
 
-24 saat / 7 gün / 30 gün / 90 günlük dönemlerde istek hacmi, başarı oranı, giriş ve çıkış tokenları, ortalama gecikme ve sağlayıcı bazındaki dağılımlar.
+![Trang Analytics](../../repo-assets/analytics.png)
 
-![Analiz sayfası](repo-assets/analytics.png)
+## Cách hoạt động
 
-<a id="how-it-works"></a>
+![Một yêu cầu vào, mô hình miễn phí tốt nhất ra — chuỗi dự phòng với điểm trực tiếp, thời gian chờ nguội và theo dõi hạn mức](../../repo-assets/router-flow.png)
 
-## Nasıl çalışır?
+Một yêu cầu vào, mô hình miễn phí tốt nhất ra: bộ định tuyến chọn mô hình ưu tiên cao nhất có khóa khỏe mạnh và đang nằm dưới mọi giới hạn tốc độ của nó, giải mã khóa trong bộ nhớ, và gọi nhà cung cấp — khi gặp 429/5xx, nó cho khóa đó chờ nguội và thử lại mô hình tiếp theo trong chuỗi của bạn. Phần dẫn qua từng thành phần, cơ chế định tuyến bên trong và chi tiết vận hành nằm trong **[docs/en/architecture/00-high-level-index.md](../en/architecture/00-high-level-index.md)**.
 
-![Tek istek, en iyi ücretsiz model — canlı puanlar, bekleme süreleri ve kota takibiyle yedek model zinciri](repo-assets/i18n/tr/router-flow.png)
+## Câu hỏi thường gặp
 
-Tek istek, en iyi ücretsiz model: yönlendirici, geçerli bir anahtarı olan ve tüm hız sınırlarının altında kalan en yüksek öncelikli modeli seçer, anahtarın şifresini bellekte çözer ve sağlayıcıyı çağırır. 429/5xx hatasında bu anahtarı beklemeye alıp zincirdeki sıradaki modeli dener. Bileşenlerin açıklamaları, yönlendirmenin iç işleyişi ve işletim ayrıntıları **[mimari rehberindedir](docs/en/architecture/00-high-level-index.md)**.
+**Tôi có cần mật khẩu không?** Không cần với ứng dụng desktop — bảng điều khiển tự đăng nhập bằng một tài khoản local ẩn, nên không có gì phải thiết lập và không có gì để quên. Mở nó từ biểu tượng trên khay → **Open Dashboard**, hoặc trong bất kỳ trình duyệt nào trên cùng máy tính (ví dụ http://127.0.0.1:31415); cả hai đều tự đăng nhập. Một thiết bị khác truy cập ứng dụng qua LAN vẫn sẽ thấy biểu mẫu đăng nhập. Bản cài đặt máy chủ (Docker, một dòng lệnh, `npm run dev`) thì có tài khoản email + mật khẩu.
 
-<a id="faq"></a>
+**Tôi quên mật khẩu trên một bản cài đặt máy chủ.** Nhấn **Forgot password?** ở trang đăng nhập. Không có email nào để gửi liên kết tới, nên mã dùng một lần được in ra log của máy chủ — đọc nó bằng `docker compose logs -f freellmapi` (hoặc trong terminal đang chạy máy chủ, hoặc trong file log của desktop), rồi nhập vào biểu mẫu đặt lại. Mã có hiệu lực 15 phút.
 
-## Sık sorulan sorular
+**Log nằm ở đâu?** Trong log container đối với Docker, trong terminal đối với bản chạy từ mã nguồn, và trong `<data dir>/logs/freeapi.log` đối với ứng dụng desktop — tới được từ mục **Open Logs Folder** trong menu khay.
 
-**Parola gerekiyor mu?** Masaüstü uygulamasında gerekmez. Panel gizli bir yerel hesapla otomatik oturum açar; oluşturmanız veya hatırlamanız gereken bir parola yoktur. Tepsi simgesi → **Paneli Aç (Open Dashboard)** yolunu kullanın ya da aynı bilgisayarda herhangi bir tarayıcıdan açın (örneğin http://127.0.0.1:31415); ikisi de otomatik giriş yapar. Yerel ağ üzerinden başka bir cihazla bağlanıldığında giriş formu gösterilir. Sunucu kurulumlarında (Docker, tek satırlık kurulum, `npm run dev`) e-posta ve parola kullanan bir hesap vardır.
+**Làm sao để gỡ cài đặt?** Xóa ứng dụng (Trash trên macOS, *Settings → Apps* trên Windows, `docker compose down -v` đối với Docker), rồi xóa thư mục dữ liệu: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, hoặc `~/.config/FreeLLMAPI/`. Việc gỡ cài đặt không bao giờ tự đụng vào thư mục đó.
 
-**Sunucu kurulumundaki parolamı unuttum.** Giriş sayfasında **Parolamı unuttum (Forgot password?)** seçeneğine tıklayın. Bağlantı göndermek için e-posta hizmeti bulunmadığından tek kullanımlık kod sunucu günlüğüne yazılır. Kodu `docker compose logs -f freellmapi` ile, sunucunun çalıştığı terminalden veya masaüstü günlük dosyasından okuyup sıfırlama formuna girin. Kod 15 dakika geçerlidir.
+Câu trả lời dài hơn, theo từng phương thức cài đặt: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](../en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
-**Günlükler nerede?** Docker kurulumunda konteyner günlüklerinde, kaynaktan çalıştırmada terminalde, masaüstünde ise `<data dir>/logs/freeapi.log` dosyasındadır. Masaüstünde tepsi menüsündeki **Günlük Klasörünü Aç (Open Logs Folder)** seçeneğiyle ulaşabilirsiniz.
+## Hạn chế
 
-**Nasıl kaldırırım?** Uygulamayı kaldırın (macOS’ta Çöp Sepeti, Windows’ta *Ayarlar → Uygulamalar*, Docker’da `docker compose down -v`), ardından veri dizinini silin: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` veya `~/.config/FreeLLMAPI/`. Kaldırma işlemi bu klasörü kendiliğinden silmez.
+Gộp các gói miễn phí có những đánh đổi thật: không có mô hình tiên phong (frontier), độ trễ thất thường, không có SLA — và trí tuệ hiệu dụng của endpoint giảm dần về cuối ngày khi các mô hình hàng đầu chạm trần hằng ngày của chúng, rồi đặt lại vào nửa đêm UTC. Hãy đọc danh sách trung thực trong **[docs/en/architecture/00-high-level-index.md#limitations](../en/architecture/00-high-level-index.md#limitations)** trước khi xây bất cứ thứ gì nghiêm túc trên nền tảng này.
 
-Kurulum yöntemine göre ayrıntılı yanıtlar: **[parolalar, günlükler ve kaldırma](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
+## Đóng góp
 
-<a id="limitations"></a>
+Rất hoan nghênh người đóng góp! Xem [CONTRIBUTING.md](../../CONTRIBUTING.md) để biết vòng lặp phát triển, kỳ vọng với PR, và chính sách về đóng góp có hỗ trợ của AI/LLM (bản ngắn: hoan nghênh, cùng một thước đo chất lượng như mọi PR khác). Các PR đầu tiên tốt:
 
-## Sınırlamalar
+- **Thêm một nhà cung cấp** — sao chép `server/src/providers/openai-compat.ts` làm mẫu, nối nó vào `server/src/providers/index.ts`, gieo dữ liệu mô hình của nó trong `server/src/db/index.ts`, thêm một test trong `server/src/__tests__/providers/`.
+- **Thêm một endpoint** — các bề mặt tương thích OpenAI khác (ví dụ `/v1/realtime`). Lớp cơ sở của nhà cung cấp có thể mọc thêm phương thức mới; các adapter khai báo chúng hỗ trợ những gì.
+- **Cải thiện bộ định tuyến** — định tuyến có ý thức về chi phí (cân bằng rẻ nhất-khỏe nhất-nhanh nhất), ưu tiên theo trọng số độ trễ tốt hơn, ghim theo khu vực.
+- **Đánh bóng bảng điều khiển** — biểu đồ trên trang Analytics, trải nghiệm luân chuyển khóa, nhập khóa hàng loạt từ `.env`.
+- **Tài liệu** — thêm ví dụ, đoạn mã thư viện client cho Go/Rust/v.v., một công thức triển khai cho Docker hoặc Fly.
 
-Ücretsiz planları birleştirmenin bedelleri vardır: en ileri düzey modeller yoktur, gecikmeler değişkendir ve hizmet düzeyi garantisi (SLA) sunulmaz. En iyi modeller günlük kotalarına ulaştıkça uç noktanın yanıt kalitesi günün ilerleyen saatlerinde düşebilir; günlük sayaçların çoğu kayan 24 saatlik pencere kullanır, Google kotaları Pasifik saatiyle gece yarısında sıfırlanır ve açık bir günlük kota hatasıyla beklemeye alınan model bir sonraki UTC gece yarısında ya da sağlayıcının Retry-After süresi bitince geri döner. Buna dayalı gerçek bir ürün geliştirmeden önce **[sınırlamalar listesini](docs/en/architecture/00-high-level-index.md#limitations)** okuyun.
+`npm install && npm run dev` cho bạn máy chủ trên :3001 và bảng điều khiển trên :5173, cả hai đều có HMR. Để có một thiết lập lặp lại được, dùng `./scripts/dev-bootstrap.sh` trên Bash hoặc `.\scripts\dev-bootstrap.ps1` trên PowerShell; cả hai đều giữ nguyên `.env` hiện có. PR nên kèm một test, giữ bộ test hiện tại xanh (`npm test`), và khớp với các mặc định `.editorconfig` / tsconfig đã có trong repo. Quy trình migration cơ sở dữ liệu và toàn bộ vòng lặp đóng góp nằm trong [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-<a id="contributing"></a>
+### Những người đóng góp
 
-## Katkıda bulunma
-
-Katkılarınızı bekliyoruz! Geliştirme süreci, PR beklentileri ve AI/LLM destekli katkı politikası için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın. Kısaca: bu katkılar kabul edilir ve diğer PR’larla aynı kalite ölçütlerine tabidir. İlk katkı önerileri:
-
-- **Sağlayıcı ekleyin** — `server/src/providers/openai-compat.ts` dosyasını şablon olarak kopyalayın, `server/src/providers/index.ts` içine bağlayın, modellerini `server/src/db/migrations/` altında yeni bir geçişle tanımlayın ve `server/src/__tests__/providers/` dizinine test ekleyin.
-- **Uç nokta ekleyin** — diğer OpenAI uyumlu arayüzler (örneğin `/v1/realtime`). Sağlayıcı temel sınıfına yeni yöntemler eklenebilir; bağdaştırıcılar hangilerini desteklediklerini bildirir.
-- **Yönlendiriciyi iyileştirin** — maliyeti gözeten yönlendirme (ucuzluk, sağlık ve hız dengesi), gecikmeye göre daha iyi önceliklendirme, belirli bir bölgeye sabitleme.
-- **Paneli iyileştirin** — Analiz sayfasına grafikler, anahtar döndürme deneyimi, `.env` üzerinden toplu anahtar aktarımı.
-- **Belgelere katkıda bulunun** — daha fazla örnek, Go/Rust gibi diller için istemci kodları, Docker veya Fly için dağıtım tarifleri.
-
-`npm install && npm run dev`, sunucuyu :3001 ve paneli :5173 üzerinde HMR desteğiyle başlatır. Tekrarlanabilir kurulum için Bash’te `./scripts/dev-bootstrap.sh`, PowerShell’de `.\scripts\dev-bootstrap.ps1` kullanın; ikisi de mevcut `.env` dosyasını korur. PR’lar test içermeli, mevcut testlerin geçmesini sağlamalı (`npm test`) ve depodaki tsconfig varsayılanlarına uymalıdır. Veritabanı geçiş iş akışı ve tüm katkı süreci [CONTRIBUTING.md](./CONTRIBUTING.md) dosyasındadır.
-
-### Katkıda bulunanlar
+Cảm ơn [@mamehi](https://github.com/mamehi) đã dịch [README sang tiếng Hàn](README.ko.md), và [@eltociear](https://github.com/eltociear) đã dịch nó [sang tiếng Nhật](README.ja.md).
 
 <a href="https://github.com/moaaz12-web"><img src="https://images.weserv.nl/?url=github.com/moaaz12-web.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@moaaz12-web" /></a>
 <a href="https://github.com/AdityaxDeore"><img src="https://images.weserv.nl/?url=github.com/AdityaxDeore.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@AdityaxDeore" /></a>
@@ -522,44 +522,14 @@ Katkılarınızı bekliyoruz! Geliştirme süreci, PR beklentileri ve AI/LLM des
 <a href="https://github.com/indraoverflow"><img src="https://images.weserv.nl/?url=github.com/indraoverflow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@indraoverflow" /></a>
 <a href="https://github.com/KHKRUTIK"><img src="https://images.weserv.nl/?url=github.com/KHKRUTIK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@KHKRUTIK" /></a>
 <a href="https://github.com/lxymvl"><img src="https://images.weserv.nl/?url=github.com/lxymvl.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@lxymvl" /></a>
-<a href="https://github.com/tevasas"><img src="https://images.weserv.nl/?url=github.com/tevasas.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tevasas" /></a>
-<a href="https://github.com/FabioLeitao"><img src="https://images.weserv.nl/?url=github.com/FabioLeitao.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FabioLeitao" /></a>
-<a href="https://github.com/dirtious15"><img src="https://images.weserv.nl/?url=github.com/dirtious15.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dirtious15" /></a>
-<a href="https://github.com/Aniketchavan7"><img src="https://images.weserv.nl/?url=github.com/Aniketchavan7.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Aniketchavan7" /></a>
 <a href="https://github.com/eltociear"><img src="https://images.weserv.nl/?url=github.com/eltociear.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltociear" /></a>
-<a href="https://github.com/flipcyde101"><img src="https://images.weserv.nl/?url=github.com/flipcyde101.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@flipcyde101" /></a>
-<a href="https://github.com/FNICKE"><img src="https://images.weserv.nl/?url=github.com/FNICKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FNICKE" /></a>
-<a href="https://github.com/georgehadji"><img src="https://images.weserv.nl/?url=github.com/georgehadji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@georgehadji" /></a>
-<a href="https://github.com/mamehi"><img src="https://images.weserv.nl/?url=github.com/mamehi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mamehi" /></a>
-<a href="https://github.com/MuhammadAhmadRaza087"><img src="https://images.weserv.nl/?url=github.com/MuhammadAhmadRaza087.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@MuhammadAhmadRaza087" /></a>
-<a href="https://github.com/prascli"><img src="https://images.weserv.nl/?url=github.com/prascli.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@prascli" /></a>
-<a href="https://github.com/SASU004"><img src="https://images.weserv.nl/?url=github.com/SASU004.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SASU004" /></a>
-<a href="https://github.com/SHMOUKE"><img src="https://images.weserv.nl/?url=github.com/SHMOUKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SHMOUKE" /></a>
-<a href="https://github.com/Tushar49"><img src="https://images.weserv.nl/?url=github.com/Tushar49.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Tushar49" /></a>
-<a href="https://github.com/Volko61"><img src="https://images.weserv.nl/?url=github.com/Volko61.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Volko61" /></a>
-<a href="https://github.com/chuenchen309"><img src="https://images.weserv.nl/?url=github.com/chuenchen309.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@chuenchen309" /></a>
-<a href="https://github.com/ixABK"><img src="https://images.weserv.nl/?url=github.com/ixABK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@ixABK" /></a>
-<a href="https://github.com/zhangsheng377"><img src="https://images.weserv.nl/?url=github.com/zhangsheng377.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhangsheng377" /></a>
-<a href="https://github.com/bogda23"><img src="https://images.weserv.nl/?url=github.com/bogda23.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bogda23" /></a>
-<a href="https://github.com/clauwebmartins"><img src="https://images.weserv.nl/?url=github.com/clauwebmartins.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@clauwebmartins" /></a>
-<a href="https://github.com/iamraydoan"><img src="https://images.weserv.nl/?url=github.com/iamraydoan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@iamraydoan" /></a>
-<a href="https://github.com/OSBLACK"><img src="https://images.weserv.nl/?url=github.com/OSBLACK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@OSBLACK" /></a>
-<a href="https://github.com/xFleepyx"><img src="https://images.weserv.nl/?url=github.com/xFleepyx.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@xFleepyx" /></a>
-<a href="https://github.com/aka-khannaji"><img src="https://images.weserv.nl/?url=github.com/aka-khannaji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@aka-khannaji" /></a>
-<a href="https://github.com/Cadenadb"><img src="https://images.weserv.nl/?url=github.com/Cadenadb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Cadenadb" /></a>
-<a href="https://github.com/rahulpandharkar"><img src="https://images.weserv.nl/?url=github.com/rahulpandharkar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@rahulpandharkar" /></a>
-<a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
-<a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
-<a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
 
-<a id="disclaimer"></a>
+## Tuyên bố miễn trừ trách nhiệm
 
-## Sorumluluk reddi
+**Dự án này dành cho thử nghiệm và học tập cá nhân, không dành cho production.** Các gói miễn phí tồn tại để nhà phát triển dựng prototype trên chúng; chúng không phải một nền tảng suy luận ổn định, được hỗ trợ, và không nên được đối xử như vậy. Nếu bạn xây thứ gì thật trên FreeLLMAPI, hãy đổi sang một API trả phí trước khi phát hành. Quan hệ của bạn với mỗi nhà cung cấp upstream được điều chỉnh bởi các điều khoản bạn đã chấp nhận khi tạo tài khoản — những điều khoản đó vẫn áp dụng khi lưu lượng được proxy qua dự án này, và bạn chịu trách nhiệm tuân thủ chúng.
 
-**Bu proje kişisel deneme ve öğrenme içindir; üretim ortamları için değildir.** Ücretsiz planlar geliştiricilerin prototip oluşturması için sunulur; kararlı ve destek garantisi olan bir çıkarım altyapısı değildir. FreeLLMAPI üzerine gerçek bir ürün geliştiriyorsanız yayımlamadan önce ücretli bir API’ye geçin. Sağlayıcılarla ilişkiniz, hesap oluştururken kabul ettiğiniz koşullara tabidir. Trafiği bu proje üzerinden yönlendirdiğinizde de bu koşullar geçerlidir ve bunlara uymak sizin sorumluluğunuzdadır.
+Cách ToS của từng nhà cung cấp nhìn nhận một proxy cá nhân, đơn người dùng — được rà soát theo từng nhà cung cấp vào tháng 5/2026 — nằm trong [docs/en/architecture/00-high-level-index.md#terms-of-service-review](../en/architecture/00-high-level-index.md#terms-of-service-review).
 
-Sağlayıcıların hizmet koşullarında kişisel, tek kullanıcılı bir vekil sunucunun nasıl değerlendirildiğine ilişkin Mayıs 2026 tarihli inceleme için [hizmet koşulları değerlendirmesine](docs/en/architecture/00-high-level-index.md#terms-of-service-review) bakın.
+## Giấy phép
 
-## Lisans
-
-[MIT](./LICENSE)
+[MIT](../../LICENSE)

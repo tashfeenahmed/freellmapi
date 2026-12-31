@@ -8,27 +8,27 @@
 
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../../LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#как-помочь-проекту)
 [![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · полный каталог: 736 семейств моделей и 1313 бесплатных эндпоинтов
 
-[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · **Русский** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
+[English](../../README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · **Русский** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
-Русский перевод может обновляться с задержкой. Самую актуальную информацию смотрите в английском [README](README.md).
+Русский перевод может обновляться с задержкой. Самую актуальную информацию смотрите в английском [README](../../README.md).
 
 <p align="center">
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
-  <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
+  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="../../repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
+  <a href="../en/install/01-install.md#docker-compose"><img src="../../repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
+  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="../../repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
+  <a href="https://apps.apple.com/app/id6804648934"><img src="../../repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
-![Панель FreeLLMAPI: страница моделей и месячный бюджет токенов](repo-assets/github-hero.png)
+![Панель FreeLLMAPI: страница моделей и месячный бюджет токенов](../../repo-assets/github-hero.png)
 
 
 Маршрутизатор самостоятельно обновляет каталог моделей из подписанного источника. Новые бесплатные модели, изменения квот и исправления совместимости поступают без `git pull`. В бесплатной версии доступен ежемесячный снимок каталога: модель появляется в нём спустя 30 дней после публикации в оперативном каталоге. Пользователи Premium получают обновления в тот же день.
@@ -58,7 +58,7 @@
 - [Как помочь проекту](#как-помочь-проекту)
 - [Отказ от гарантий](#отказ-от-гарантий)
 
-**Руководства:** [Установка и развёртывание](docs/en/install/01-install.md) · [Справочник API](docs/en/api/01-rest-api.md) · [Клиенты и агенты](docs/en/clients/01-agent-clients.md) · [Сжатие промптов](docs/en/compression/01-compression-pipeline.md) · [Архитектура](docs/en/architecture/00-high-level-index.md) · [Указатель документации](docs/en/README.md) · [Руководство для участников](CONTRIBUTING.md)
+**Руководства:** [Установка и развёртывание](../en/install/01-install.md) · [Справочник API](../en/api/01-rest-api.md) · [Клиенты и агенты](../en/clients/01-agent-clients.md) · [Сжатие промптов](../en/compression/01-compression-pipeline.md) · [Архитектура](../en/architecture/00-high-level-index.md) · [Указатель документации](../en/README.md) · [Руководство для участников](../../CONTRIBUTING.md)
 
 ## Зачем нужен FreeLLMAPI
 
@@ -68,28 +68,28 @@
 
 Бесплатные тарифы постоянно меняются: модели появляются и исчезают, ограничения корректируются. FreeLLMAPI автоматически загружает подписанный каталог с [freellmapi.co](https://freellmapi.co), поэтому данные обновляются без `git pull`. О различиях в скорости обновления рассказывается в разделе [Premium и оперативный каталог](#premium-и-оперативный-каталог).
 
-![Объединение бесплатных тарифов: около 10,1 млрд токенов в месяц от 87 провайдеров](repo-assets/free-tier.png)
+![Объединение бесплатных тарифов: около 10,1 млрд токенов в месяц от 87 провайдеров](../../repo-assets/free-tier.png)
 
 ## Поддерживаемые провайдеры
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/groq-dark.png"><img src="repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
-<td align="center" width="150"><img src="repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/opencode-dark.png"><img src="repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/groq-dark.png"><img src="../../repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/opencode-dark.png"><img src="../../repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
-<td align="center"><img src="repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
-<td align="center"><img src="repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
-<td align="center"><img src="repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
+<td align="center"><img src="../../repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
+<td align="center"><img src="../../repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
+<td align="center"><img src="../../repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
+<td align="center"><img src="../../repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
-<td align="center"><img src="repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
-<td align="center"><img src="repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
+<td align="center"><img src="../../repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
+<td align="center"><img src="../../repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
+<td align="center"><img src="../../repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
 </tr>
 <tr>
 <td align="center"><a href="https://modelscope.cn"><b>ModelScope</b><br/>Qwen3 · DeepSeek V4 · GLM-5 (требуется привязка Aliyun CN)</a></td>
@@ -109,16 +109,16 @@
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
-<td align="center"><img src="repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
-<td align="center"><img src="repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
-<td align="center"><img src="repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
+<td align="center"><img src="../../repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
+<td align="center"><img src="../../repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
+<td align="center"><img src="../../repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
+<td align="center"><img src="../../repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
 </tr>
 </table>
 
@@ -132,37 +132,37 @@
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-**[Все поддерживаемые агенты и команды настройки →](docs/en/clients/02-supported-agents.md)** · [Инструкции для инструментов, MCP-сервер и URL-токены →](docs/en/clients/01-agent-clients.md)
+**[Все поддерживаемые агенты и команды настройки →](../en/clients/02-supported-agents.md)** · [Инструкции для инструментов, MCP-сервер и URL-токены →](../en/clients/01-agent-clients.md)
 
 ## Сравнение с альтернативами
 
-![Сравнение возможностей с OpenRouter, LiteLLM и Portkey](repo-assets/comparison.png)
+![Сравнение возможностей с OpenRouter, LiteLLM и Portkey](../../repo-assets/comparison.png)
 
 Сравнение основано на открытой документации по состоянию на июль 2026 года. Исправления приветствуются.
 
 ## Возможности
 
-![Обзор возможностей](repo-assets/features.png)
+![Обзор возможностей](../../repo-assets/features.png)
 
-- **Все основные эндпоинты OpenAI**: `/v1/chat/completions`, `/v1/responses` (используется Codex CLI), `/v1/completions` (автодополнение кода), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` и `/v1/models`. Поддерживаются потоковый и обычный режимы, официальные SDK и OpenAI-совместимые клиенты. [Справочник API →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API**: `/v1/messages` принимает формат Anthropic и передаёт запросы тому же маршрутизатору, поэтому **Claude Code** и официальные Anthropic SDK могут работать с объединённым набором бесплатных провайдеров. [Подробности →](docs/en/api/01-rest-api.md#anthropic--claude-clients)
+- **Все основные эндпоинты OpenAI**: `/v1/chat/completions`, `/v1/responses` (используется Codex CLI), `/v1/completions` (автодополнение кода), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` и `/v1/models`. Поддерживаются потоковый и обычный режимы, официальные SDK и OpenAI-совместимые клиенты. [Справочник API →](../en/api/01-rest-api.md)
+- **Anthropic Messages API**: `/v1/messages` принимает формат Anthropic и передаёт запросы тому же маршрутизатору, поэтому **Claude Code** и официальные Anthropic SDK могут работать с объединённым набором бесплатных провайдеров. [Подробности →](../en/api/01-rest-api.md#anthropic--claude-clients)
 - **Нативные интерфейсы Gemini и Ollama**: Gemini CLI может обращаться к `/v1beta` (`generateContent`, потоковая передача, подсчёт токенов, модели). Дополнительно можно включить эмуляцию Ollama с NDJSON для чата и генерации, списком моделей, метаданными и эмбеддингами для Zed, JetBrains и других клиентов.
-- **Fusion, синтез ответов нескольких моделей**: запрос к виртуальной модели `fusion` параллельно отправляется нескольким бесплатным моделям; затем модель-арбитр объединяет черновики в единый ответ. [Подробности →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
+- **Fusion, синтез ответов нескольких моделей**: запрос к виртуальной модели `fusion` параллельно отправляется нескольким бесплатным моделям; затем модель-арбитр объединяет черновики в единый ответ. [Подробности →](../en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Генерация изображений, видео и речи**: соответствующие `/v1/images/generations`, `/v1/videos/generations` и `/v1/audio/speech` маршрутизируются между провайдерами с медиа-моделями. Для изображений и речи доступны и пользовательские OpenAI-совместимые эндпоинты. Задачи генерации видео приводятся к общему формату, независимо от синхронного или отложенного выполнения, с возвратом готового MP4.
 - **Вызовы инструментов и структурированные ответы**: поддерживаются OpenAI-совместимые `tools`, преобразование текстовых вызовов в `tool_calls`, а также `response_format`, `seed`, `logprobs`, штрафы и другие параметры генерации с учётом возможностей провайдера.
-- **Умная маршрутизация, семь стратегий**: выбор модели на основании актуальных оценок скорости, возможностей и надёжности. При ответах 429/5xx выполняются переход к следующей модели, временная блокировка проблемного ключа и ротация ключей. [Как работает маршрутизация →](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **Умная маршрутизация, семь стратегий**: выбор модели на основании актуальных оценок скорости, возможностей и надёжности. При ответах 429/5xx выполняются переход к следующей модели, временная блокировка проблемного ключа и ротация ключей. [Как работает маршрутизация →](../en/architecture/00-high-level-index.md#how-it-works)
 - **Единые модели и профили**: одинаковая модель у разных провайдеров отображается одной записью со строгим переключением внутри группы. Именованные профили цепочек (например, для кода или изображений) выбираются на панели или в запросе через `auto:<profile>`. Пользовательские цепочки можно переименовывать в менеджере.
 - **Учёт ограничений каждого ключа**: счётчики RPM/RPD/TPM/TPD для сочетаний `(platform, model, key)` учитывают опубликованные провайдером лимиты, чтобы маршрутизация соблюдала квоты.
 - **Автообновляемый каталог моделей**: маршрутизатор дважды в день синхронизирует подписанный каталог freellmapi.co с новыми моделями, изменениями квот и исправлениями совместимости. Бесплатные установки используют ежемесячный снимок с задержкой 30 дней, Premium получает изменения в день публикации. [Premium →](#premium-и-оперативный-каталог)
-- **Закрепление сессии и передача контекста**: диалог остаётся на одной модели в течение 30 минут. При переключении в ходе разговора можно передавать краткую сводку для сохранения контекста. [Подробности →](docs/en/clients/01-agent-clients.md#context-handoff)
-- **Необязательное сжатие промптов**: общий отказоустойчивый конвейер может удалять повторы, фильтровать вывод инструментов, уплотнять повторяющийся JSON и обрезать устаревший контекст до проверки кеша и маршрутизации. [Подробности →](docs/en/compression/01-compression-pipeline.md)
+- **Закрепление сессии и передача контекста**: диалог остаётся на одной модели в течение 30 минут. При переключении в ходе разговора можно передавать краткую сводку для сохранения контекста. [Подробности →](../en/clients/01-agent-clients.md#context-handoff)
+- **Необязательное сжатие промптов**: общий отказоустойчивый конвейер может удалять повторы, фильтровать вывод инструментов, уплотнять повторяющийся JSON и обрезать устаревший контекст до проверки кеша и маршрутизации. [Подробности →](../en/compression/01-compression-pipeline.md)
 - **Шифрование ключей и один токен для клиента**: ключи провайдеров хранятся в SQLite с шифрованием AES-256-GCM и расшифровываются в памяти во время запроса. Приложению передаётся только единый Bearer-токен `freellmapi-…`.
 - **Панель управления и аналитика**: интерфейс React позволяет управлять ключами, менять порядок резервной цепочки, тестировать модели в Playground, смотреть статистику p50/p95/TTFT за периоды от 24 часов до 90 дней; есть авторизация, светлая и тёмная темы и [60 языков](#языки-интерфейса).
-- **MCP-сервер для ChatGPT и интерактивная документация**: ChatGPT и другие MCP-клиенты могут отправлять запросы к FreeLLMAPI, получать список моделей, сведения о состоянии провайдеров, использовании, кеше и маршрутизации, а также управлять стратегией через `/mcp`. Просмотрщик OpenAPI доступен по `/v1/docs`. [ChatGPT и программирующие агенты →](docs/en/clients/01-agent-clients.md#mcp-server)
-- **Дополнительные средства эксплуатации**: необязательный кеш ответов, зашифрованные резервные копии БД, регулярная проверка ключей, массовый импорт/экспорт, конфигурация запуска. [Установка и развёртывание →](docs/en/install/01-install.md)
+- **MCP-сервер для ChatGPT и интерактивная документация**: ChatGPT и другие MCP-клиенты могут отправлять запросы к FreeLLMAPI, получать список моделей, сведения о состоянии провайдеров, использовании, кеше и маршрутизации, а также управлять стратегией через `/mcp`. Просмотрщик OpenAPI доступен по `/v1/docs`. [ChatGPT и программирующие агенты →](../en/clients/01-agent-clients.md#mcp-server)
+- **Дополнительные средства эксплуатации**: необязательный кеш ответов, зашифрованные резервные копии БД, регулярная проверка ключей, массовый импорт/экспорт, конфигурация запуска. [Установка и развёртывание →](../en/install/01-install.md)
 - **Работает везде, где доступен Node.js 20+**: Windows, macOS, Linux-серверы и одноплатные ARM-компьютеры, включая Raspberry Pi. Потребление оперативной памяти в простое около 40 МБ RSS при использовании PM2, systemd или другого менеджера процессов.
 
-Функциональность проекта намеренно ограничена определёнными задачами. См. [список того, что пока не поддерживается](docs/en/architecture/00-high-level-index.md#not-yet-supported).
+Функциональность проекта намеренно ограничена определёнными задачами. См. [список того, что пока не поддерживается](../en/architecture/00-high-level-index.md#not-yet-supported).
 
 ## Быстрый запуск
 
@@ -178,19 +178,19 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 При первом открытии создаётся учётная запись панели управления. Установка по умолчанию публикует порт только на этом компьютере (`127.0.0.1`), поэтому браузер на этом компьютере создаёт учётную запись без кода. Если порт открыт для локальной сети (`HOST_BIND=0.0.0.0`), вы запускаете обычный `docker run` или перед сервером стоит обратный прокси, форма запрашивает одноразовый код настройки. Сервер печатает его в журнал при запуске: прочитайте его командой `docker compose logs freellmapi`. Более ранняя установка сохраняет старый `docker-compose.yml` и запрашивает код, пока этот файл не обновлён.
 
-Для Windows проще всего установить приложение из **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: оно подписано (Smart App Control его не блокирует) и обновляется автоматически. Неподписанный установщик `.exe` доступен в [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest). Для Android существует экспериментальное [руководство по Termux](docs/en/install/02-android-termux.md).
+Для Windows проще всего установить приложение из **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: оно подписано (Smart App Control его не блокирует) и обновляется автоматически. Неподписанный установщик `.exe` доступен в [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest). Для Android существует экспериментальное [руководство по Termux](../en/install/02-android-termux.md).
 
-Другие варианты, включая Docker Compose, локальную разработку, конфигурацию запуска, production-сборки, сетевой доступ и резервное копирование, описаны в **[руководстве по установке](docs/en/install/01-install.md)**.
+Другие варианты, включая Docker Compose, локальную разработку, конфигурацию запуска, production-сборки, сетевой доступ и резервное копирование, описаны в **[руководстве по установке](../en/install/01-install.md)**.
 
 ## Приложение для компьютера
 
-Нативное приложение расположено в [`desktop/`](./desktop): маршрутизатор и панель управления запускаются локально, а в системном трее доступно всплывающее окно со статистикой запросов.
+Нативное приложение расположено в [`desktop/`](../../desktop): маршрутизатор и панель управления запускаются локально, а в системном трее доступно всплывающее окно со статистикой запросов.
 
-![Настольное приложение FreeLLMAPI](repo-assets/desktop.png)
+![Настольное приложение FreeLLMAPI](../../repo-assets/desktop.png)
 
-**[Скачать из Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)**. К каждому выпуску прикладываются `.dmg` для macOS и `.exe` для Windows. В Windows лучше установить версию из **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: она подписана, поэтому Smart App Control её не блокирует, а Store сам её обновляет. Регистрация и отдельный пароль не требуются: необходим только единый API-ключ, доступный во всплывающем окне трея. Сборка из исходников и пути хранения данных: [docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app).
+**[Скачать из Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)**. К каждому выпуску прикладываются `.dmg` для macOS и `.exe` для Windows. В Windows лучше установить версию из **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: она подписана, поэтому Smart App Control её не блокирует, а Store сам её обновляет. Регистрация и отдельный пароль не требуются: необходим только единый API-ключ, доступный во всплывающем окне трея. Сборка из исходников и пути хранения данных: [docs/en/install/01-install.md#desktop-app](../en/install/01-install.md#desktop-app).
 
-**Windows без Store:** если Store не устанавливает приложение (например, «Что-то пошло не так»), откройте [последний выпуск](https://github.com/tashfeenahmed/freellmapi/releases/latest) и скачайте `FreeLLMAPI-Setup-<version>.exe` (установщик, обновляется сам) или `FreeLLMAPI-<version>-win.zip` (портативная версия: распакуйте и запустите `FreeLLMAPI.exe`). Оба файла не подписаны, поэтому если SmartScreen показывает «Система Windows защитила ваш компьютер», нажмите **Подробнее → Выполнить в любом случае**. В Smart App Control нет исключений для отдельных приложений: если он их блокирует, используйте версию из Store или [Docker](docs/en/install/01-install.md#docker-compose).
+**Windows без Store:** если Store не устанавливает приложение (например, «Что-то пошло не так»), откройте [последний выпуск](https://github.com/tashfeenahmed/freellmapi/releases/latest) и скачайте `FreeLLMAPI-Setup-<version>.exe` (установщик, обновляется сам) или `FreeLLMAPI-<version>-win.zip` (портативная версия: распакуйте и запустите `FreeLLMAPI.exe`). Оба файла не подписаны, поэтому если SmartScreen показывает «Система Windows защитила ваш компьютер», нажмите **Подробнее → Выполнить в любом случае**. В Smart App Control нет исключений для отдельных приложений: если он их блокирует, используйте версию из Store или [Docker](../en/install/01-install.md#docker-compose).
 
 Для macOS 12 Monterey и новее выберите **arm64 (Apple Silicon)** или **x64 (Intel)**. Обе версии для Mac также доступны в ZIP.
 
@@ -198,9 +198,9 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 Поддерживается любой клиент, которому можно задать OpenAI-совместимый базовый URL: укажите `http://localhost:3001/v1` и единый ключ с панели управления. Все генераторы конфигураций поддерживают `--dry-run`. Команды `npx freellmapi launch` (Claude Code) и `launch-codex` (Codex) позволяют не сохранять учётные данные в конфигурационных файлах. Маршрутизатор также работает как MCP-сервер, который агенты могут опрашивать во время сессии.
 
-**ChatGPT** подключается к тому же локальному маршрутизатору через приватный Secure MCP Tunnel. MCP-инструмент `ask_freellmapi` отправляет задачу ChatGPT через `/v1/chat/completions` и возвращает ответ с метаданными обслужившей модели, резервной маршрутизации, кеша, выполнения и токенов. Базовый URL и Bearer-аутентификация задаются в настройках клиента туннеля. Модель по умолчанию настраивается через `MCP_INFERENCE_DEFAULT_MODEL` (при отсутствии значения используется `auto`). Нельзя размещать ключ в Git или URL MCP. **[Настройка ChatGPT →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
+**ChatGPT** подключается к тому же локальному маршрутизатору через приватный Secure MCP Tunnel. MCP-инструмент `ask_freellmapi` отправляет задачу ChatGPT через `/v1/chat/completions` и возвращает ответ с метаданными обслужившей модели, резервной маршрутизации, кеша, выполнения и токенов. Базовый URL и Bearer-аутентификация задаются в настройках клиента туннеля. Модель по умолчанию настраивается через `MCP_INFERENCE_DEFAULT_MODEL` (при отсутствии значения используется `auto`). Нельзя размещать ключ в Git или URL MCP. **[Настройка ChatGPT →](../en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-Ключами провайдеров можно управлять и из терминала с токеном сессии панели (`FREELLMAPI_DASHBOARD_TOKEN` или `--token`): `npx freellmapi keys add|list|remove|test <platform>`. Команда `keys test` повторно проверяет сохранённые ключи. См. [cli/README.md](cli/README.md#provider-keys).
+Ключами провайдеров можно управлять и из терминала с токеном сессии панели (`FREELLMAPI_DASHBOARD_TOKEN` или `--token`): `npx freellmapi keys add|list|remove|test <platform>`. Команда `keys test` повторно проверяет сохранённые ключи. См. [cli/README.md](../../cli/README.md#provider-keys).
 
 FreeLLMAPI рассчитан прежде всего на локальное использование одним пользователем. Ключи провайдеров остаются в вашей SQLite-базе, зашифрованы на диске, а запросы отправляются с вашего компьютера непосредственно выбранным внешним сервисам.
 
@@ -208,11 +208,11 @@ FreeLLMAPI рассчитан прежде всего на локальное и
 
 Панель управления поддерживает **60 языков**, меню приложения в трее доступно на шести. При первом запуске язык определяется по настройкам системы или браузера, затем его можно изменить в **⋯ → Settings**. Выбор сохраняется. Для языков с письмом справа налево (العربية, עברית, فارسی, اردو) интерфейс автоматически меняет направление. Загружается только словарь активного языка, остальные не расходуют трафик.
 
-Полный список языков находится в [`client/src/i18n/locale-config.ts`](./client/src/i18n/locale-config.ts).
+Полный список языков находится в [`client/src/i18n/locale-config.ts`](../../client/src/i18n/locale-config.ts).
 
 Первые шесть переводов прошли проверку людьми. Новые локализации были созданы машинным переводом и постепенно улучшаются благодаря исправлениям носителей языка. Даже PR с исправлением одной строки будет полезен.
 
-Файлы переводов находятся в [`client/src/i18n/locales/`](./client/src/i18n/locales) и имеют плоскую структуру JSON. Для исправления строки измените значение соответствующего ключа в JSON своего языка. Для добавления языка скопируйте `en.json`, переведите значения и зарегистрируйте язык в `client/src/i18n/locale-config.ts` (а для строк меню трея также в `desktop/src/i18n.ts`). Команда `npm test` проверяет совпадение ключей и плейсхолдеров. PR приветствуются.
+Файлы переводов находятся в [`client/src/i18n/locales/`](../../client/src/i18n/locales) и имеют плоскую структуру JSON. Для исправления строки измените значение соответствующего ключа в JSON своего языка. Для добавления языка скопируйте `en.json`, переведите значения и зарегистрируйте язык в `client/src/i18n/locale-config.ts` (а для строк меню трея также в `desktop/src/i18n.ts`). Команда `npm test` проверяет совпадение ключей и плейсхолдеров. PR приветствуются.
 
 ## Premium и оперативный каталог
 
@@ -251,7 +251,7 @@ print(resp.choices[0].message.content)
 print("Routed via:", resp.headers.get("x-routed-via"))
 ```
 
-Потоковая передача, стратегии `auto:*`, вызовы инструментов, входные изображения (Vision), подтверждение ответов Google Search в Gemini, эмбеддинги и Anthropic Messages API с примерами curl и Python описаны в **[справочнике API](docs/en/api/01-rest-api.md)**. Каждый ответ содержит заголовок `X-Routed-Via: <platform>/<model>`, показывающий, какой провайдер фактически обработал запрос.
+Потоковая передача, стратегии `auto:*`, вызовы инструментов, входные изображения (Vision), подтверждение ответов Google Search в Gemini, эмбеддинги и Anthropic Messages API с примерами curl и Python описаны в **[справочнике API](../en/api/01-rest-api.md)**. Каждый ответ содержит заголовок `X-Routed-Via: <platform>/<model>`, показывающий, какой провайдер фактически обработал запрос.
 
 ## Скриншоты
 
@@ -259,31 +259,31 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 Выберите стратегию маршрутизации и наблюдайте, как используется общий месячный бюджет токенов у всех провайдеров. Для каждой модели показаны актуальные показатели надёжности, скорости и качества. Порядок моделей соответствует текущему порядку обработки запросов.
 
-![Страница моделей](repo-assets/models.png)
+![Страница моделей](../../repo-assets/models.png)
 
 ### Ключи
 
 Управляйте учётными данными провайдеров и получайте единый API-ключ для своих приложений. Для каждого ключа отображаются состояние и время последней проверки.
 
-![Страница ключей](repo-assets/keys.png)
+![Страница ключей](../../repo-assets/keys.png)
 
 ### Playground
 
 Отправьте запрос через маршрутизатор и посмотрите, какой провайдер ответил: в сообщении отображаются идентификатор модели и задержка. Файлы можно прикреплять кнопкой, перетаскиванием или вставкой. Изображения PNG/JPEG/WebP/GIF при необходимости уменьшаются в браузере и отправляются как части сообщения модели с поддержкой Vision. Текстовые файлы TXT/MD/CSV/JSON/LOG включаются в промпт как блоки кода.
 
-![Страница Playground](repo-assets/playground.png)
+![Страница Playground](../../repo-assets/playground.png)
 
 ### Аналитика
 
 Количество запросов, доля успешных ответов, входные и выходные токены, средняя задержка и детализация по провайдерам за 24 часа, 7, 30 или 90 дней.
 
-![Страница аналитики](repo-assets/analytics.png)
+![Страница аналитики](../../repo-assets/analytics.png)
 
 ## Принцип работы
 
-![От запроса к лучшей бесплатной модели: цепочка переключения с актуальными оценками, тайм-аутами и учётом квот](repo-assets/router-flow.png)
+![От запроса к лучшей бесплатной модели: цепочка переключения с актуальными оценками, тайм-аутами и учётом квот](../../repo-assets/router-flow.png)
 
-Один запрос поступает на вход, подходящая бесплатная модель отвечает: маршрутизатор выбирает модель с наивысшим приоритетом, действующим ключом и доступной квотой, расшифровывает ключ в памяти и вызывает API провайдера. При ошибках 429/5xx ключ временно исключается и запрос повторяется на следующей модели цепочки. Компоненты, алгоритмы маршрутизации и эксплуатационные сведения описаны в **[документации по архитектуре](docs/en/architecture/00-high-level-index.md)**.
+Один запрос поступает на вход, подходящая бесплатная модель отвечает: маршрутизатор выбирает модель с наивысшим приоритетом, действующим ключом и доступной квотой, расшифровывает ключ в памяти и вызывает API провайдера. При ошибках 429/5xx ключ временно исключается и запрос повторяется на следующей модели цепочки. Компоненты, алгоритмы маршрутизации и эксплуатационные сведения описаны в **[документации по архитектуре](../en/architecture/00-high-level-index.md)**.
 
 ## Частые вопросы
 
@@ -295,15 +295,15 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 **Как удалить программу?** Удалите приложение (Корзина в macOS, *Параметры → Приложения* в Windows или `docker compose down -v` для Docker), затем при необходимости удалите каталог данных: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` либо `~/.config/FreeLLMAPI/`. Само удаление приложения не очищает эти каталоги.
 
-Более подробные ответы для каждого способа установки: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
+Более подробные ответы для каждого способа установки: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](../en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
 ## Ограничения
 
-Объединение бесплатных тарифов имеет недостатки: нет гарантированного доступа к передовым моделям, задержки нестабильны, отсутствует SLA. К концу суток качество доступного набора моделей может снижаться, когда наиболее мощные варианты исчерпывают дневные лимиты; большинство дневных счётчиков считает скользящие 24 часа, Google сбрасывает квоты в полночь по тихоокеанскому времени, а модель, остановленная явной ошибкой дневной квоты, возвращается в следующую полночь по UTC или после окончания Retry-After провайдера. Перед использованием в серьёзном проекте прочитайте [подробное описание ограничений](docs/en/architecture/00-high-level-index.md#limitations).
+Объединение бесплатных тарифов имеет недостатки: нет гарантированного доступа к передовым моделям, задержки нестабильны, отсутствует SLA. К концу суток качество доступного набора моделей может снижаться, когда наиболее мощные варианты исчерпывают дневные лимиты; большинство дневных счётчиков считает скользящие 24 часа, Google сбрасывает квоты в полночь по тихоокеанскому времени, а модель, остановленная явной ошибкой дневной квоты, возвращается в следующую полночь по UTC или после окончания Retry-After провайдера. Перед использованием в серьёзном проекте прочитайте [подробное описание ограничений](../en/architecture/00-high-level-index.md#limitations).
 
 ## Как помочь проекту
 
-Новые участники приветствуются! В [CONTRIBUTING.md](CONTRIBUTING.md) описаны порядок разработки, требования к PR и правила для изменений с помощью ИИ/LLM. Кратко: такие изменения допускаются, но должны соответствовать тем же требованиям качества. Идеи для первого PR:
+Новые участники приветствуются! В [CONTRIBUTING.md](../../CONTRIBUTING.md) описаны порядок разработки, требования к PR и правила для изменений с помощью ИИ/LLM. Кратко: такие изменения допускаются, но должны соответствовать тем же требованиям качества. Идеи для первого PR:
 
 - **Добавить провайдера**: использовать `server/src/providers/openai-compat.ts` как шаблон, зарегистрировать адаптер в `server/src/providers/index.ts`, добавить модели новой миграцией в `server/src/db/migrations/` и тест в `server/src/__tests__/providers/`.
 - **Добавить эндпоинт**: реализовать дополнительные OpenAI-совместимые интерфейсы, например `/v1/realtime`. Базовый класс провайдера может получить новые методы, адаптеры указывают поддерживаемые возможности.
@@ -311,7 +311,7 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 - **Улучшить панель управления**: графики аналитики, интерфейс ротации ключей, массовый импорт из `.env`.
 - **Улучшить документацию**: примеры, фрагменты кода для Go/Rust и других языков, инструкции для Docker или Fly.
 
-Команда `npm install && npm run dev` запускает сервер на порту :3001 и панель на :5173 с горячей перезагрузкой. Для воспроизводимой настройки используйте `./scripts/dev-bootstrap.sh` в Bash или `.\scripts\dev-bootstrap.ps1` в PowerShell. Оба скрипта сохраняют существующий `.env`. Для PR нужны тесты, успешный запуск имеющегося набора (`npm test`) и соблюдение существующих настроек tsconfig. Работа с миграциями БД и полный процесс участия описаны в [CONTRIBUTING.md](./CONTRIBUTING.md).
+Команда `npm install && npm run dev` запускает сервер на порту :3001 и панель на :5173 с горячей перезагрузкой. Для воспроизводимой настройки используйте `./scripts/dev-bootstrap.sh` в Bash или `.\scripts\dev-bootstrap.ps1` в PowerShell. Оба скрипта сохраняют существующий `.env`. Для PR нужны тесты, успешный запуск имеющегося набора (`npm test`) и соблюдение существующих настроек tsconfig. Работа с миграциями БД и полный процесс участия описаны в [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ### Участники
 
@@ -525,8 +525,8 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 **Проект предназначен для личных экспериментов и обучения, а не для production-систем.** Бесплатные тарифы позволяют разработчикам экспериментировать с API, но не гарантируют стабильную работу сервиса и поддержку. Если вы создаёте на основе FreeLLMAPI продукт для реальных пользователей, перед выпуском перейдите на платный API. Использование каждого внешнего провайдера регулируется условиями, принятыми вами при регистрации: проксирование через FreeLLMAPI не отменяет эти правила, и вы несёте ответственность за их соблюдение.
 
-Вопросы соответствия личного однопользовательского прокси условиям отдельных провайдеров, рассмотренные в мае 2026 года, описаны в [проверке условий использования](docs/en/architecture/00-high-level-index.md#terms-of-service-review).
+Вопросы соответствия личного однопользовательского прокси условиям отдельных провайдеров, рассмотренные в мае 2026 года, описаны в [проверке условий использования](../en/architecture/00-high-level-index.md#terms-of-service-review).
 
 ## Лицензия
 
-[MIT](./LICENSE)
+[MIT](../../LICENSE)
