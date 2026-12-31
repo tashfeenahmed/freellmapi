@@ -1874,7 +1874,14 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
     // capability lines are all vision models. Name them: their keys look healthy
     // on the Keys page, and waiting does not make them usable (#2653).
     const isImageRequest = classes.includes('no_vision');
-    const note = isImageRequest ? skippedVisionModelsNote(classes) : undefined;
+    const note = isImageRequest
+      ? [
+          skippedVisionModelsNote(classes),
+          classes.includes('no_tools')
+            ? 'Choose a provider with a model that supports both vision and tool calling.'
+            : undefined,
+        ].filter(Boolean).join(' ') || undefined
+      : undefined;
     const prefix = !isImageRequest
       ? undefined
       : note
