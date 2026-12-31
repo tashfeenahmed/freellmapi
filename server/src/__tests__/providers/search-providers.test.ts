@@ -8,6 +8,7 @@ import { KeenableProvider } from '../../providers/keenable.js';
 import { OutcrawlProvider } from '../../providers/outcrawl.js';
 import { TinyFishProvider } from '../../providers/tinyfish.js';
 import { SerpApiProvider } from '../../providers/serpapi.js';
+import { ContextDevProvider } from '../../providers/contextdev.js';
 import { getProvider } from '../../providers/index.js';
 
 // Search platforms (#1174) validate keys without spending search credits and
@@ -78,6 +79,60 @@ describe.each(cases)('$provider.name key validation', ({ provider, url, method }
   });
 });
 
+describe('Context.dev key validation', () => {
+  const provider = new ContextDevProvider();
+
+  it('is keyless', () => {
+    expect(provider.keyless).toBe(true);
+  });
+
+  it('checks the stored sentinel with an empty body, sending no key', async () => {
+    const fn = respond(400);
+    expect(await provider.validateKey('no-key')).toBe(true);
+    const [calledUrl, init] = (fn.mock.calls as unknown as [string, RequestInit][])[0];
+    expect(calledUrl).toBe('https://api.context.dev/v1/search');
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    expect(init.body).toBe('{}');
+  });
+
+  it('does not enable the keyless tier where Context.dev refuses it', async () => {
+    respond(401);
+    expect(await provider.validateKey('no-key')).toMatchObject({ valid: false });
+  });
+
+  it('checks the authenticated news index with a one-result limit', async () => {
+    const fn = vi.fn(async () => Response.json({ results: [] }));
+    globalThis.fetch = fn;
+    expect(provider.supportsKeyPolling).toBe(false);
+    expect(await provider.validateKey('  test-key  ')).toBe(true);
+    expect(fn).toHaveBeenCalledWith('https://api.context.dev/v1/search', expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
+      body: JSON.stringify({ query: 'technology', index: { id: 'news' }, limit: 1 }),
+    }));
+  });
+
+  it.each([401, 403])('rejects a key denied search access (HTTP %i)', async status => {
+    respond(status);
+    expect(await provider.validateKey('k')).toMatchObject({ valid: false });
+  });
+
+  it('recognizes an authenticated key with exhausted credits', async () => {
+    respond(402);
+    expect(await provider.validateKey('k')).toBe(true);
+  });
+
+  it.each([408, 429, 503])('reports HTTP %i as inconclusive', async status => {
+    respond(status);
+    await expect(provider.validateKey('k')).rejects.toMatchObject({ status });
+  });
+
+  it('rejects a malformed success response as inconclusive', async () => {
+    respond(200);
+    await expect(provider.validateKey('k')).rejects.toThrow(/malformed/);
+  });
+});
+
 describe('Parallel keyless validation', () => {
   it('is keyless', () => {
     expect(new ParallelProvider().keyless).toBe(true);
@@ -128,6 +183,6 @@ describe('Keenable keyless validation', () => {
 
 describe('registry', () => {
   it('registers every search platform', () => {
-    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish', 'serpapi'] as const) expect(getProvider(p)?.platform).toBe(p);
+    for (const p of ['tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'outcrawl', 'tinyfish', 'serpapi', 'contextdev'] as const) expect(getProvider(p)?.platform).toBe(p);
   });
 });
