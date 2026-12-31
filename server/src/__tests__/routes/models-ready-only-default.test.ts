@@ -266,6 +266,25 @@ describe('GET /v1/models ready-only default (#2051)', () => {
     expect(await ids()).toContain('horde-model');
   });
 
+  it('lists only models that can run now for ?ready=true, switch on or off', async () => {
+    for (const enabled of [false, true]) {
+      await setReadyOnly(enabled);
+      const ready = await ids('/v1/models?ready=true');
+      expect(ready).toContain('ready-model');
+      expect(ready).not.toContain('cooling-model');
+      expect(ready).not.toContain('needs-key-model');
+      expect(ready).toEqual(await ids('/v1/models?execution_status=ready'));
+      expect(await ids('/v1/models?ready=true', anthropic())).not.toContain('cooling-model');
+      // available and connected keep their meaning: has a key, paused or not.
+      expect(await ids('/v1/models?available=true')).toContain('cooling-model');
+      expect(await ids('/v1/models?connected=true')).toContain('cooling-model');
+      // A named status is the more exact request, so it wins over ready=true.
+      expect(await ids('/v1/models?ready=true&execution_status=exhausted')).toContain('cooling-model');
+      // ready=false filters nothing, as before.
+      expect(await ids('/v1/models?ready=false')).toEqual(await ids('/v1/models?execution_status=all'));
+    }
+  });
+
   it('narrows the Anthropic-shaped list the same way', async () => {
     const before = await ids('/v1/models', anthropic());
     expect(before).toEqual(expect.arrayContaining(['auto', 'ready-model', 'cooling-model', ...CLAUDE_ALIASES]));

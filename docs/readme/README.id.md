@@ -8,25 +8,25 @@ Gabungkan free tier dari banyak provider, ditambah endpoint chat, embedding, ima
 
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../../LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 [![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · telusuri katalog lengkap: 736 keluarga model, 1.313 endpoint gratis
 
-[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md) · **Bahasa Indonesia**
+[English](../../README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md) · **Bahasa Indonesia**
 
 <p align="center">
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
-  <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
+  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="../../repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
+  <a href="../en/install/01-install.md#docker-compose"><img src="../../repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
+  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="../../repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
+  <a href="https://apps.apple.com/app/id6804648934"><img src="../../repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
-![Dashboard FreeLLMAPI — halaman Models dengan anggaran token bulanan](repo-assets/github-hero.png)
+![Dashboard FreeLLMAPI — halaman Models dengan anggaran token bulanan](../../repo-assets/github-hero.png)
 
 
 Router Anda memperbarui katalog modelnya sendiri dari feed yang ditandatangani: model gratis baru, perubahan kuota, dan perbaikan kompatibilitas mendarat tanpa `git pull`. Instalasi gratis mendapatkan snapshot bulanan, sehingga model mencapai mereka 30 hari setelah bergabung dengan feed live; router premium mendapatkannya hari yang sama.
@@ -56,7 +56,7 @@ Router Anda memperbarui katalog modelnya sendiri dari feed yang ditandatangani: 
 - [Kontribusi](#kontribusi)
 - [Penafian](#penafian)
 
-**Panduan:** [Instal & Deploy](docs/en/install/01-install.md) · [Referensi API](docs/en/api/01-rest-api.md) · [Klien & Agen Coding](docs/en/clients/01-agent-clients.md) · [Kompresi Prompt](docs/en/compression/01-compression-pipeline.md) · [Arsitektur & Internal](docs/en/architecture/00-high-level-index.md) · [Indeks Dokumentasi](docs/en/README.md) · [Panduan Kontributor](CONTRIBUTING.md)
+**Panduan:** [Instal & Deploy](../en/install/01-install.md) · [Referensi API](../en/api/01-rest-api.md) · [Klien & Agen Coding](../en/clients/01-agent-clients.md) · [Kompresi Prompt](../en/compression/01-compression-pipeline.md) · [Arsitektur & Internal](../en/architecture/00-high-level-index.md) · [Indeks Dokumentasi](../en/README.md) · [Panduan Kontributor](../../CONTRIBUTING.md)
 
 ## Mengapa Proyek Ini Ada
 
@@ -66,28 +66,28 @@ Masalahnya adalah menumpuknya satu per satu itu merepotkan: delapan puluh tujuh 
 
 Dan lanskap free tier berubah setiap minggu: provider meluncurkan model, mencabutnya, dan mengubah kuota tanpa pemberitahuan. FreeLLMAPI melacak semuanya untuk Anda. Router menarik katalog model yang ditandatangani dari [freellmapi.co](https://freellmapi.co) sendiri, jadi instalasi Anda selalu up-to-date tanpa `git pull`. Lihat [Premium (katalog live)](#premium-katalog-live) untuk kecepatan pembaharuan.
 
-![Free tier yang ditumpuk — ~10,1M token inferensi gratis per bulan di 87 provider](repo-assets/free-tier.png)
+![Free tier yang ditumpuk — ~10,1M token inferensi gratis per bulan di 87 provider](../../repo-assets/free-tier.png)
 
 ## Provider yang Didukung
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/groq-dark.png"><img src="repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
-<td align="center" width="150"><img src="repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/opencode-dark.png"><img src="repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/groq-dark.png"><img src="../../repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/opencode-dark.png"><img src="../../repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
-<td align="center"><img src="repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
-<td align="center"><img src="repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
-<td align="center"><img src="repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
+<td align="center"><img src="../../repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
+<td align="center"><img src="../../repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
+<td align="center"><img src="../../repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
+<td align="center"><img src="../../repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
-<td align="center"><img src="repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
-<td align="center"><img src="repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
+<td align="center"><img src="../../repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
+<td align="center"><img src="../../repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
+<td align="center"><img src="../../repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
 </tr>
 <tr>
 <td align="center"><a href="https://modelscope.cn"><b>ModelScope</b><br/>Qwen3 · DeepSeek V4 · GLM-5 (needs Aliyun cn binding)</a></td>
@@ -107,16 +107,16 @@ Daftar penuh yang selalu up-to-date ada di **[freellmapi.co/models](https://free
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
-<td align="center"><img src="repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
-<td align="center"><img src="repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
-<td align="center"><img src="repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
+<td align="center"><img src="../../repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
+<td align="center"><img src="../../repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
+<td align="center"><img src="../../repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
+<td align="center"><img src="../../repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
 </tr>
 </table>
 
@@ -130,37 +130,37 @@ Sebagian besar agen mengonfigurasi dirinya sendiri dengan satu perintah yang mem
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-[Semua agen yang didukung dan perintah setup-nya →](docs/en/clients/02-supported-agents.md) · [Biarkan agen mengaturnya (MCP) →](docs/en/clients/03-setup-mcp.md) · [Resep per alat, server MCP, dan URL token →](docs/en/clients/01-agent-clients.md)
+[Semua agen yang didukung dan perintah setup-nya →](../en/clients/02-supported-agents.md) · [Biarkan agen mengaturnya (MCP) →](../en/clients/03-setup-mcp.md) · [Resep per alat, server MCP, dan URL token →](../en/clients/01-agent-clients.md)
 
 ## Perbandingan
 
-![Feature comparison against OpenRouter, LiteLLM, and Portkey](repo-assets/comparison.png)
+![Feature comparison against OpenRouter, LiteLLM, and Portkey](../../repo-assets/comparison.png)
 
 Berdasarkan dokumentasi publik, Juli 2026 — koreksi dipersilakan.
 
 ## Fitur
 
-![Feature overview](repo-assets/features.png)
+![Feature overview](../../repo-assets/features.png)
 
-- **Setiap permukaan gaya OpenAI** — `/v1/chat/completions`, `/v1/responses` (yang dibutuhkan Codex CLI), `/v1/completions` (autocomplete ghost-text editor), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings`, dan `/v1/models` — streaming dan non-streaming, dari SDK resmi atau klien OpenAI-compatible apa pun. [Referensi API →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages` memakai format wire Anthropic melalui router yang sama, sehingga **Claude Code** dan SDK resmi Anthropic berjalan terhadap pool gratis Anda. [Detail →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Nama model Claude adalah alias rute, bukan bukti bahwa Claude yang dihosting Anthropik menghasilkan balasan. Secara default, model gratis dari pool Anda menuliskan jawaban kecuali Anda mem-lock keluarga ke provider yang menyajikan model Claude asli. Field `model` respons Anthropik melaporkan model yang dipilih untuk rute yang berhasil. `X-Routed-Via` menambahkan pasangan provider/model. [@Claven07](https://github.com/Claven07) menyumbangkan [pelaporan served-model](https://github.com/tashfeenahmed/freellmapi/pull/2320) mengikuti [laporan @hamzamas002022-wq](https://github.com/tashfeenahmed/freellmapi/issues/2257).
+- **Setiap permukaan gaya OpenAI** — `/v1/chat/completions`, `/v1/responses` (yang dibutuhkan Codex CLI), `/v1/completions` (autocomplete ghost-text editor), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings`, dan `/v1/models` — streaming dan non-streaming, dari SDK resmi atau klien OpenAI-compatible apa pun. [Referensi API →](../en/api/01-rest-api.md)
+- **Anthropic Messages API** — `/v1/messages` memakai format wire Anthropic melalui router yang sama, sehingga **Claude Code** dan SDK resmi Anthropic berjalan terhadap pool gratis Anda. [Detail →](../en/api/01-rest-api.md#anthropic--claude-clients) Nama model Claude adalah alias rute, bukan bukti bahwa Claude yang dihosting Anthropik menghasilkan balasan. Secara default, model gratis dari pool Anda menuliskan jawaban kecuali Anda mem-lock keluarga ke provider yang menyajikan model Claude asli. Field `model` respons Anthropik melaporkan model yang dipilih untuk rute yang berhasil. `X-Routed-Via` menambahkan pasangan provider/model. [@Claven07](https://github.com/Claven07) menyumbangkan [pelaporan served-model](https://github.com/tashfeenahmed/freellmapi/pull/2320) mengikuti [laporan @hamzamas002022-wq](https://github.com/tashfeenahmed/freellmapi/issues/2257).
 - **Native Gemini + Ollama surfaces** — Gemini CLI dapat menggunakan `/v1beta` (`generateContent`, streaming, token counting, models), sementara opt-in Ollama emulation menyajikan NDJSON chat/generate, tags, metadata, dan embeddings untuk Zed, JetBrains, dan klien model lokal lainnya.
-- **Fusion (sintesis multi-model)** — minta model virtual `fusion` dan router membagikan prompt Anda ke panel model gratis yang beragam secara paralel, lalu sebuah model penilai menyintesis satu jawaban dari draft-draftnya. [Detail →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
+- **Fusion (sintesis multi-model)** — minta model virtual `fusion` dan router membagikan prompt Anda ke panel model gratis yang beragam secara paralel, lalu sebuah model penilai menyintesis satu jawaban dari draft-draftnya. [Detail →](../en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Generasi gambar, video & ucapan** — `/v1/images/generations`, `/v1/videos/generations`, dan `/v1/audio/speech` diroute melalui penyedia yang menyajikan model media; gambar dan ucapan juga menerima endpoint media OpenAI-compatible kustom. Pekerjaan video dinormalisasi di seluruh penyedia sinkron dan antrean dan mengembalikan MP4 yang selesai.
 - **Pemanggilan alat & output terstruktur** — `tools` gaya OpenAI round-trip di seluruh provider (plain-text tool calls dikonversi menjadi `tool_calls` sungguhan), ditambah `response_format`, `seed`, `logprobs`, penalti, dan sisa parameter sampling yang diteruskan per provider.
-- **Smart routing, tujuh strategi** — skor kecepatan/kapasitas/keandalan model secara live merangking rantai Anda; otomatis mencoba model berikutnya pada 429/5xx dengan cooldown dan rotasi kunci. [Rute secara detail →](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **Smart routing, tujuh strategi** — skor kecepatan/kapasitas/keandalan model secara live merangking rantai Anda; otomatis mencoba model berikutnya pada 429/5xx dengan cooldown dan rotasi kunci. [Rute secara detail →](../en/architecture/00-high-level-index.md#how-it-works)
 - **Model & profil terpadu** — model yang sama di beberapa provider terkondensi ke satu entri dengan failover dalam grup yang ketat; profil rantai fallback bernama (rantai coding, rantai vision) dapat diubah dari dashboard atau per permintaan melalui `auto:<profile>`, dan rantai kustom dapat diubah nama secara langsung dari chain manager.
 - **Pelacakan rate per kunci** — penghitung RPM/RPD/TPM/TPD per `(platform, model, key)` yang belajar batas atas yang dilaporkan provider, sehingga rute selalu di bawah setiap cap.
 - **Katalog model yang diperbarui sendiri** — router menyinkronkan katalog yang ditandatangani dari freellmapi.co dua kali sehari: model baru, perubahan kuota, dan perbaikan quirk provider mendarat otomatis. Instalasi gratis melacak snapshot bulanan, yang bergabung dengan model 30 hari setelah ia mendarat di feed live; router premium mendapatkannya hari yang sama. [Premium →](#premium-katalog-live)
-- **Sesi lengkap & konteks handoff** — percakapan tetap pada satu model selama 30 menit; catatan handoff ringkas opsional menjaga thread koherensi saat perpindahan tengah obrolan terjadi. [Detail →](docs/en/clients/01-agent-clients.md#context-handoff)
-- **Kompresi prompt (opt-in)** — pipa request bersama, fail-open dapat mendeduplikasi prompt, memfilter output alat, mengkompresi JSON berulang, dan memangkas konteks yang usang sebelum lookup cache dan routing. [Detail →](docs/en/compression/01-compression-pipeline.md)
+- **Sesi lengkap & konteks handoff** — percakapan tetap pada satu model selama 30 menit; catatan handoff ringkas opsional menjaga thread koherensi saat perpindahan tengah obrolan terjadi. [Detail →](../en/clients/01-agent-clients.md#context-handoff)
+- **Kompresi prompt (opt-in)** — pipa request bersama, fail-open dapat mendeduplikasi prompt, memfilter output alat, mengkompresi JSON berulang, dan memangkas konteks yang usang sebelum lookup cache dan routing. [Detail →](../en/compression/01-compression-pipeline.md)
 - **Kunci terenkripsi, satu token keluar** — kunci provider dienkripsi AES-256-GCM di SQLite dan didekripsi di memori per request; aplikasi Anda hanya sekali melihat satu bearer token terpadu `freellmapi-…`.
 - **Dashboard admin & analitik** — UI React untuk mengelola kunci, mengurutkan rantai, menjalankan playground, dan membaca analitik p50/p95/TTFT selama jendela 24h–90d; login-gated, tema gelap/terang, [61 bahasa](#bahasa).
-- **Server MCP siap-ChatGPT & dokumen interaktif** — ChatGPT dan klien MCP lainnya dapat memanggil inferensi FreeLLMAPI, mencantumkan model yang dapat digunakan, memeriksa metadata kesehatan/penggunaan/cache/routing provider, dan mengelola strategi rute melalui `/mcp`; viewer OpenAPI bebas dependensi ada di `/v1/docs`. [ChatGPT dan agen coding →](docs/en/clients/01-agent-clients.md#mcp-server)
-- **Kesenangan ops** — response cache opt-in, cadangan DB terenkripsi, pemeriksaan kesehatan kunci berkala, impor/ekspor kunci massal, konfigurasi startup deklaratif. [Instal & Deploy →](docs/en/install/01-install.md)
+- **Server MCP siap-ChatGPT & dokumen interaktif** — ChatGPT dan klien MCP lainnya dapat memanggil inferensi FreeLLMAPI, mencantumkan model yang dapat digunakan, memeriksa metadata kesehatan/penggunaan/cache/routing provider, dan mengelola strategi rute melalui `/mcp`; viewer OpenAPI bebas dependensi ada di `/v1/docs`. [ChatGPT dan agen coding →](../en/clients/01-agent-clients.md#mcp-server)
+- **Kesenangan ops** — response cache opt-in, cadangan DB terenkripsi, pemeriksaan kesehatan kunci berkala, impor/ekspor kunci massal, konfigurasi startup deklaratif. [Instal & Deploy →](../en/install/01-install.md)
 - **Berjalan di mana pun Node 20+ berjalan** — Windows, macOS, server Linux, atau SBC ARM kecil (termasuk Raspberry Pi). ~40 MB RSS saat idle di balik PM2 / systemd / supervisor apa pun yang Anda sukai.
 
-Cakupan sengaja sempit — lihat [yang belum didukung](docs/en/architecture/00-high-level-index.md#not-yet-supported).
+Cakupan sengaja sempit — lihat [yang belum didukung](../en/architecture/00-high-level-index.md#not-yet-supported).
 
 ## Mulai Cepat
 
@@ -171,7 +171,7 @@ claude mcp add --scope user freellmapi -- npx -y freellmapi mcp   # Claude Code
 codex mcp add freellmapi -- npx -y freellmapi mcp                 # Codex CLI
 ```
 
-[Agen lain dan semua alat →](docs/en/clients/03-setup-mcp.md) Atau instal sendiri:
+[Agen lain dan semua alat →](../en/clients/03-setup-mcp.md) Atau instal sendiri:
 
 **One-liner** (Docker diperlukan — menyiapkan `~/freellmapi`, menghasilkan kunci enkripsi, menarik citra, dan memulai kontainer):
 
@@ -185,34 +185,34 @@ Buka http://localhost:3001, tambahkan kunci provider Anda di halaman **Keys**, u
 
 Kunjungan pertama membuat akun dashboard. Instalasi default menerbitkan port hanya pada mesin ini (`127.0.0.1`), sehingga browser pada mesin ini membuat akun tanpa kode. Jika port terbuka ke LAN (`HOST_BIND=0.0.0.0`), Anda menggunakan `docker run` biasa, atau reverse proxy di depan, formulir meminta kode setup sekali pakai. Server mencetaknya ke log saat startup: baca dengan `docker compose logs freellmapi`. Instalasi sebelumnya mempertahankan `docker-compose.yml` lama dan meminta kode hingga file tersebut diperbarui.
 
-Pada Windows, jalur termudah adalah aplikasi desktop dari **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: itu ditandatangani (jadi Smart App Control membiarkan berjalan) dan memperbarui dirinya sendiri. Instalasi `.exe` di [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) adalah aplikasi yang sama, tidak ditandatangani (di bawah). Pada Android, lihat [panduan Termux eksperimental](docs/en/install/02-android-termux.md).
+Pada Windows, jalur termudah adalah aplikasi desktop dari **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: itu ditandatangani (jadi Smart App Control membiarkan berjalan) dan memperbarui dirinya sendiri. Instalasi `.exe` di [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) adalah aplikasi yang sama, tidak ditandatangani (di bawah). Pada Android, lihat [panduan Termux eksperimental](../en/install/02-android-termux.md).
 
-Seluruhnya — Docker Compose, pengembangan lokal, konfigurasi startup deklaratif, build produksi, akses LAN, dan cadangan — ada di **[docs/en/install/01-install.md](docs/en/install/01-install.md)**.
+Seluruhnya — Docker Compose, pengembangan lokal, konfigurasi startup deklaratif, build produksi, akses LAN, dan cadangan — ada di **[docs/en/install/01-install.md](../en/install/01-install.md)**.
 
 ## Aplikasi Desktop
 
-Aplikasi menu-bar asli ada di [`desktop/`](./desktop): seluruh router + dashboard berjalan lokal dari tray Anda, dengan popover kaca yang menunjukkan statistik permintaan live.
+Aplikasi menu-bar asli ada di [`desktop/`](../../desktop): seluruh router + dashboard berjalan lokal dari tray Anda, dengan popover kaca yang menunjukkan statistik permintaan live.
 
-![Aplikasi desktop FreeLLMAPI](repo-assets/desktop.png)
+![Aplikasi desktop FreeLLMAPI](../../repo-assets/desktop.png)
 
-**[Unduh dari Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — `.dmg` macOS dan penginstal `.exe` Windows dilampirkan pada setiap rilis. Pada Windows, pilih versi **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: itu ditandatangani, jadi Smart App Control tidak memblokirnya, dan Store menjaga agar tetap diperbarui. Tidak perlu akun atau kata sandi untuk diatur: satu-satunya kredensial yang Anda perlukan adalah kunci API terpadu dari popover tray. Langkah build dari sumber dan di mana data Anda tinggal: [docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app).
+**[Unduh dari Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — `.dmg` macOS dan penginstal `.exe` Windows dilampirkan pada setiap rilis. Pada Windows, pilih versi **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: itu ditandatangani, jadi Smart App Control tidak memblokirnya, dan Store menjaga agar tetap diperbarui. Tidak perlu akun atau kata sandi untuk diatur: satu-satunya kredensial yang Anda perlukan adalah kunci API terpadu dari popover tray. Langkah build dari sumber dan di mana data Anda tinggal: [docs/en/install/01-install.md#desktop-app](../en/install/01-install.md#desktop-app).
 
-**Windows tanpa Store:** jika Store tidak akan menginstalnya (misalnya "Something went wrong"), buka [rilis terbaru](https://github.com/tashfeenahmed/freellmapi/releases/latest) dan unduh `FreeLLMAPI-Setup-<version>.exe` (penginstal, memperbarui dirinya sendiri) atau `FreeLLMAPI-<version>-win.zip` (portable: ekstrak dan jalankan `FreeLLMAPI.exe`). Keduanya tidak ditandatangani, jadi SmartScreen atau Defender Windows mungkin memperingatkan Anda. Periksa hash SHA-256 file sebelum Anda menjalankan atau memulihkannya: lihat [peringatan keamanan Windows dan verifikasi unduhan](docs/en/install/04-windows-warnings.md). Smart App Control tidak memiliki pengecualian per aplikasi: jika memblokir, gunakan build Store atau [Docker](docs/en/install/01-install.md#docker-compose) sebagai gantinya.
+**Windows tanpa Store:** jika Store tidak akan menginstalnya (misalnya "Something went wrong"), buka [rilis terbaru](https://github.com/tashfeenahmed/freellmapi/releases/latest) dan unduh `FreeLLMAPI-Setup-<version>.exe` (penginstal, memperbarui dirinya sendiri) atau `FreeLLMAPI-<version>-win.zip` (portable: ekstrak dan jalankan `FreeLLMAPI.exe`). Keduanya tidak ditandatangani, jadi SmartScreen atau Defender Windows mungkin memperingatkan Anda. Periksa hash SHA-256 file sebelum Anda menjalankan atau memulihkannya: lihat [peringatan keamanan Windows dan verifikasi unduhan](../en/install/04-windows-warnings.md). Smart App Control tidak memiliki pengecualian per aplikasi: jika memblokir, gunakan build Store atau [Docker](../en/install/01-install.md#docker-compose) sebagai gantinya.
 
 Untuk macOS 12 Monterey atau lebih baru, pilih **arm64 (Apple Silicon)** atau **x64 (Intel)**. Kedua build Mac juga menyertakan unduhan ZIP.
 
 ## Bekerja dengan Klien yang Kompatibel OpenAI
 
-Semuanya yang dapat menargetkan base URL OpenAI-compatible bekerja: atur ke `http://localhost:3001/v1` dengan kunci terpadu dari dashboard. Setiap generator mendukung `--dry-run`; `npx freellmapi launch` (Claude Code) dan `launch-codex` (Codex) menjaga kredensial agar tidak ada dalam file konfigurasi. Router juga memiliki [server MCP milik sendiri](docs/en/clients/01-agent-clients.md#mcp-server) di `/mcp`.
+Semuanya yang dapat menargetkan base URL OpenAI-compatible bekerja: atur ke `http://localhost:3001/v1` dengan kunci terpadu dari dashboard. Setiap generator mendukung `--dry-run`; `npx freellmapi launch` (Claude Code) dan `launch-codex` (Codex) menjaga kredensial agar tidak ada dalam file konfigurasi. Router juga memiliki [server MCP milik sendiri](../en/clients/01-agent-clients.md#mcp-server) di `/mcp`.
 
-**ChatGPT** terhubung ke router lokal yang sama melalui Secure MCP Tunnel pribadi. Tool `ask_freellmapi` MCP merute tugas yang diminta ChatGPT melalui `/v1/chat/completions` dan mengembalikan jawaban dengan metadata served-model, fallback, cache, eksekusi, dan token. Base URL dan autentikasi bearer tinggal di konfigurasi klien tunnel; model default ditentukan dengan `MCP_INFERENCE_DEFAULT_MODEL` (`auto` saat tidak diatur). Tidak ada kunci yang dimasukkan ke Git atau ke URL MCP. **[Setup ChatGPT →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
+**ChatGPT** terhubung ke router lokal yang sama melalui Secure MCP Tunnel pribadi. Tool `ask_freellmapi` MCP merute tugas yang diminta ChatGPT melalui `/v1/chat/completions` dan mengembalikan jawaban dengan metadata served-model, fallback, cache, eksekusi, dan token. Base URL dan autentikasi bearer tinggal di konfigurasi klien tunnel; model default ditentukan dengan `MCP_INFERENCE_DEFAULT_MODEL` (`auto` saat tidak diatur). Tidak ada kunci yang dimasukkan ke Git atau ke URL MCP. **[Setup ChatGPT →](../en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 `ask_freellmapi` MCP tool routes a ChatGPT-requested task through `/v1/chat/completions` and
 returns the answer with served-model, fallback, cache, execution, and token metadata. Base
 URL and bearer authentication live in the tunnel-client configuration; the default model is
 set with `MCP_INFERENCE_DEFAULT_MODEL` (`auto` when unset). No key belongs in Git or in the
-MCP URL. **[ChatGPT setup →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
+MCP URL. **[ChatGPT setup →](../en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-Kunci provider dapat dikelola dari terminal juga, dengan token sesi dashboard (`FREELLMAPI_DASHBOARD_TOKEN` atau `--token`): `npx freellmapi keys add|list|remove|test <platform>`, di mana `keys test` memeriksa kembali kunci yang tersimpan. Lihat [cli/README.md](cli/README.md#provider-keys).
+Kunci provider dapat dikelola dari terminal juga, dengan token sesi dashboard (`FREELLMAPI_DASHBOARD_TOKEN` atau `--token`): `npx freellmapi keys add|list|remove|test <platform>`, di mana `keys test` memeriksa kembali kunci yang tersimpan. Lihat [cli/README.md](../../cli/README.md#provider-keys).
 
 FreeLLMAPI lokal-pertama dan single-user oleh desain. Kunci provider Anda tinggal di database SQLite Anda, dienkripsi saat diam, dan permintaan berjalan dari mesin Anda ke penyedia upstream yang Anda aktifkan.
 
@@ -227,13 +227,13 @@ active language's dictionary is loaded — the rest never touch your bandwidth.
 <img src="https://flagcdn.com/24x18/us.png" srcset="https://flagcdn.com/48x36/us.png 2x" width="24" height="18" alt="United States" title="United States"> <img src="https://flagcdn.com/24x18/cn.png" srcset="https://flagcdn.com/48x36/cn.png 2x" width="24" height="18" alt="China" title="China"> <img src="https://flagcdn.com/24x18/es.png" srcset="https://flagcdn.com/48x36/es.png 2x" width="24" height="18" alt="Spain" title="Spain"> <img src="https://flagcdn.com/24x18/fr.png" srcset="https://flagcdn.com/48x36/fr.png 2x" width="24" height="18" alt="France" title="France"> <img src="https://flagcdn.com/24x18/br.png" srcset="https://flagcdn.com/48x36/br.png 2x" width="24" height="18" alt="Brazil" title="Brazil"> <img src="https://flagcdn.com/24x18/it.png" srcset="https://flagcdn.com/48x36/it.png 2x" width="24" height="18" alt="Italy" title="Italy"> <img src="https://flagcdn.com/24x18/in.png" srcset="https://flagcdn.com/48x36/in.png 2x" width="24" height="18" alt="India" title="India"> <img src="https://flagcdn.com/24x18/sa.png" srcset="https://flagcdn.com/48x36/sa.png 2x" width="24" height="18" alt="Saudi Arabia" title="Saudi Arabia"> <img src="https://flagcdn.com/24x18/bd.png" srcset="https://flagcdn.com/48x36/bd.png 2x" width="24" height="18" alt="Bangladesh" title="Bangladesh"> <img src="https://flagcdn.com/24x18/ru.png" srcset="https://flagcdn.com/48x36/ru.png 2x" width="24" height="18" alt="Russia" title="Russia"> <img src="https://flagcdn.com/24x18/pk.png" srcset="https://flagcdn.com/48x36/pk.png 2x" width="24" height="18" alt="Pakistan" title="Pakistan"> <img src="https://flagcdn.com/24x18/id.png" srcset="https://flagcdn.com/48x36/id.png 2x" width="24" height="18" alt="Indonesia" title="Indonesia"> <img src="https://flagcdn.com/24x18/de.png" srcset="https://flagcdn.com/48x36/de.png 2x" width="24" height="18" alt="Germany" title="Germany"> <img src="https://flagcdn.com/24x18/jp.png" srcset="https://flagcdn.com/48x36/jp.png 2x" width="24" height="18" alt="Japan" title="Japan"> <img src="https://flagcdn.com/24x18/ke.png" srcset="https://flagcdn.com/48x36/ke.png 2x" width="24" height="18" alt="Kenya" title="Kenya"> <img src="https://flagcdn.com/24x18/tr.png" srcset="https://flagcdn.com/48x36/tr.png 2x" width="24" height="18" alt="Türkiye" title="Türkiye"> <img src="https://flagcdn.com/24x18/vn.png" srcset="https://flagcdn.com/48x36/vn.png 2x" width="24" height="18" alt="Vietnam" title="Vietnam"> <img src="https://flagcdn.com/24x18/kr.png" srcset="https://flagcdn.com/48x36/kr.png 2x" width="24" height="18" alt="South Korea" title="South Korea"> <img src="https://flagcdn.com/24x18/ir.png" srcset="https://flagcdn.com/48x36/ir.png 2x" width="24" height="18" alt="Iran" title="Iran"> <img src="https://flagcdn.com/24x18/th.png" srcset="https://flagcdn.com/48x36/th.png 2x" width="24" height="18" alt="Thailand" title="Thailand"> <img src="https://flagcdn.com/24x18/pl.png" srcset="https://flagcdn.com/48x36/pl.png 2x" width="24" height="18" alt="Poland" title="Poland"> <img src="https://flagcdn.com/24x18/ua.png" srcset="https://flagcdn.com/48x36/ua.png 2x" width="24" height="18" alt="Ukraine" title="Ukraine"> <img src="https://flagcdn.com/24x18/mm.png" srcset="https://flagcdn.com/48x36/mm.png 2x" width="24" height="18" alt="Myanmar" title="Myanmar"> <img src="https://flagcdn.com/24x18/ro.png" srcset="https://flagcdn.com/48x36/ro.png 2x" width="24" height="18" alt="Romania" title="Romania"> <img src="https://flagcdn.com/24x18/nl.png" srcset="https://flagcdn.com/48x36/nl.png 2x" width="24" height="18" alt="Netherlands" title="Netherlands"> <img src="https://flagcdn.com/24x18/my.png" srcset="https://flagcdn.com/48x36/my.png 2x" width="24" height="18" alt="Malaysia" title="Malaysia"> <img src="https://flagcdn.com/24x18/ph.png" srcset="https://flagcdn.com/48x36/ph.png 2x" width="24" height="18" alt="Philippines" title="Philippines"> <img src="https://flagcdn.com/24x18/ng.png" srcset="https://flagcdn.com/48x36/ng.png 2x" width="24" height="18" alt="Nigeria" title="Nigeria"> <img src="https://flagcdn.com/24x18/et.png" srcset="https://flagcdn.com/48x36/et.png 2x" width="24" height="18" alt="Ethiopia" title="Ethiopia"> <img src="https://flagcdn.com/24x18/uz.png" srcset="https://flagcdn.com/48x36/uz.png 2x" width="24" height="18" alt="Uzbekistan" title="Uzbekistan"> <img src="https://flagcdn.com/24x18/az.png" srcset="https://flagcdn.com/48x36/az.png 2x" width="24" height="18" alt="Azerbaijan" title="Azerbaijan"> <img src="https://flagcdn.com/24x18/lk.png" srcset="https://flagcdn.com/48x36/lk.png 2x" width="24" height="18" alt="Sri Lanka" title="Sri Lanka"> <img src="https://flagcdn.com/24x18/np.png" srcset="https://flagcdn.com/48x36/np.png 2x" width="24" height="18" alt="Nepal" title="Nepal"> <img src="https://flagcdn.com/24x18/kh.png" srcset="https://flagcdn.com/48x36/kh.png 2x" width="24" height="18" alt="Cambodia" title="Cambodia"> <img src="https://flagcdn.com/24x18/gr.png" srcset="https://flagcdn.com/48x36/gr.png 2x" width="24" height="18" alt="Greece" title="Greece"> <img src="https://flagcdn.com/24x18/cz.png" srcset="https://flagcdn.com/48x36/cz.png 2x" width="24" height="18" alt="Czechia" title="Czechia"> <img src="https://flagcdn.com/24x18/hu.png" srcset="https://flagcdn.com/48x36/hu.png 2x" width="24" height="18" alt="Hungary" title="Hungary"> <img src="https://flagcdn.com/24x18/se.png" srcset="https://flagcdn.com/48x36/se.png 2x" width="24" height="18" alt="Sweden" title="Sweden"> <img src="https://flagcdn.com/24x18/il.png" srcset="https://flagcdn.com/48x36/il.png 2x" width="24" height="18" alt="Israel" title="Israel"> <img src="https://flagcdn.com/24x18/dk.png" srcset="https://flagcdn.com/48x36/dk.png 2x" width="24" height="18" alt="Denmark" title="Denmark"> <img src="https://flagcdn.com/24x18/fi.png" srcset="https://flagcdn.com/48x36/fi.png 2x" width="24" height="18" alt="Finland" title="Finland"> <img src="https://flagcdn.com/24x18/no.png" srcset="https://flagcdn.com/48x36/no.png 2x" width="24" height="18" alt="Norway" title="Norway"> <img src="https://flagcdn.com/24x18/sk.png" srcset="https://flagcdn.com/48x36/sk.png 2x" width="24" height="18" alt="Slovakia" title="Slovakia"> <img src="https://flagcdn.com/24x18/bg.png" srcset="https://flagcdn.com/48x36/bg.png 2x" width="24" height="18" alt="Bulgaria" title="Bulgaria"> <img src="https://flagcdn.com/24x18/hr.png" srcset="https://flagcdn.com/48x36/hr.png 2x" width="24" height="18" alt="Croatia" title="Croatia"> <img src="https://flagcdn.com/24x18/rs.png" srcset="https://flagcdn.com/48x36/rs.png 2x" width="24" height="18" alt="Serbia" title="Serbia"> <img src="https://flagcdn.com/24x18/lt.png" srcset="https://flagcdn.com/48x36/lt.png 2x" width="24" height="18" alt="Lithuania" title="Lithuania"> <img src="https://flagcdn.com/24x18/tw.png" srcset="https://flagcdn.com/48x36/tw.png 2x" width="24" height="18" alt="Taiwan" title="Taiwan"> <img src="https://flagcdn.com/24x18/pt.png" srcset="https://flagcdn.com/48x36/pt.png 2x" width="24" height="18" alt="Portugal" title="Portugal"> <img src="https://flagcdn.com/24x18/ge.png" srcset="https://flagcdn.com/48x36/ge.png 2x" width="24" height="18" alt="Georgia" title="Georgia"> <img src="https://flagcdn.com/24x18/kz.png" srcset="https://flagcdn.com/48x36/kz.png 2x" width="24" height="18" alt="Kazakhstan" title="Kazakhstan">
 
 Daftar lengkap lokal ada di
-[`client/src/i18n/locale-config.ts`](./client/src/i18n/locale-config.ts).
+[`client/src/i18n/locale-config.ts`](../../client/src/i18n/locale-config.ts).
 
 Enam lokal asli telah ditinjau manusia; yang lebih baru diterjemahkan secara mesin dan membaik saat penutur asli mengirim koreksi — satu PR string adalah kontribusi pertama yang bagus.
 translated and improve as native speakers send corrections — a one-string PR is
 a great first contribution.
 
-Terjemahan tinggal di [`client/src/i18n/locales/`](./client/src/i18n/locales) sebagai file JSON datar. Untuk memperbaiki string, edit nilai dalam file JSON lokal. Untuk tambah bahasa, copy `en.json`, terjemahkan nilai, dan daftarkan lokal di `client/src/i18n/locale-config.ts` (dan `desktop/src/i18n.ts` untuk string tray strings); `npm test` memeriksa setiap lokal untuk key/placeholder parity — PR dipersilakan.
+Terjemahan tinggal di [`client/src/i18n/locales/`](../../client/src/i18n/locales) sebagai file JSON datar. Untuk memperbaiki string, edit nilai dalam file JSON lokal. Untuk tambah bahasa, copy `en.json`, terjemahkan nilai, dan daftarkan lokal di `client/src/i18n/locale-config.ts` (dan `desktop/src/i18n.ts` untuk string tray strings); `npm test` memeriksa setiap lokal untuk key/placeholder parity — PR dipersilakan.
 flat JSON files. To fix a string, edit the value in the locale's JSON file. To
 add a language, copy `en.json`, translate the values, and register the locale in
 `client/src/i18n/locale-config.ts` (and `desktop/src/i18n.ts` for the tray
@@ -295,7 +295,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Streaming, strategi rute `auto:*`, pemanggilan tool, masukan visi, grounding pencarian Google Gemini, embeddings, dan permukaan Anthropic Messages — dengan contoh curl dan Python untuk masing-masing — semuanya ada di **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Setiap respons membawa header `X-Routed-Via: <platform>/<model>` sehingga Anda dapat melihat provider yang benar-benar melayani. [@Zcross091](https://github.com/Zcross091) menyumbangkan [perbaikan ikuti-nya 1min.ai](https://github.com/tashfeenahmed/freellmapi/pull/2330) yang dilaporkan oleh [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
+Streaming, strategi rute `auto:*`, pemanggilan tool, masukan visi, grounding pencarian Google Gemini, embeddings, dan permukaan Anthropic Messages — dengan contoh curl dan Python untuk masing-masing — semuanya ada di **[docs/en/api/01-rest-api.md](../en/api/01-rest-api.md)**. Setiap respons membawa header `X-Routed-Via: <platform>/<model>` sehingga Anda dapat melihat provider yang benar-benar melayani. [@Zcross091](https://github.com/Zcross091) menyumbangkan [perbaikan ikuti-nya 1min.ai](https://github.com/tashfeenahmed/freellmapi/pull/2330) yang dilaporkan oleh [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
 
 ## Tangkapan Layar
 
@@ -303,31 +303,31 @@ Streaming, strategi rute `auto:*`, pemanggilan tool, masukan visi, grounding pen
 
 Pilih strategi rute dan lihat anggaran token bulanan terisi di seluruh armada penyedia. Setiap model menunjukkan skor keandalan, kecepatan, dan kecerdasan live — urutan di bawah ini adalah cara permintaan diroute saat ini.
 
-![Halaman Model](repo-assets/models.png)
+![Halaman Model](../../repo-assets/models.png)
 
 ### Kunci
 
 Kelola kredensial provider dan ambil kunci API terpadu yang aplikasi Anda gunakan. Setiap kunci menunjukkan titik status dan kapan terakhir kali dicek kesehatannya.
 
-![Halaman Kunci](repo-assets/keys.png)
+![Halaman Kunci](../../repo-assets/keys.png)
 
 ### Playground
 
 Kirim chat completion melalui router dan lihat provider mana yang melayani, dengan ID model dan latensi tercetak langsung di pesan. Lampirkan file dengan tombol, drag-and-drop, atau tempel: gambar (PNG/JPEG/WebP/GIF) diperkecil di browser dan dikirim sebagai bagian konten gambar ke model yang mendukung visi, dan file teks (TXT/MD/CSV/JSON/LOG) disisipkan ke dalam prompt sebagai blok bergantian.
 
-![Halaman Playground](repo-assets/playground.png)
+![Halaman Playground](../../repo-assets/playground.png)
 
 ### Analitik
 
 Volume permintaan, tingkat keberhasilan, token masuk dan keluar, latensi rata-rata, dan perincian per provider selama jendela 24h / 7d / 30d / 90d.
 
-![Halaman Analitik](repo-assets/analytics.png)
+![Halaman Analitik](../../repo-assets/analytics.png)
 
 ## Cara Kerjanya
 
-![Satu permintaan masuk, model gratis terbaik keluar — rantai fallback dengan skor live, cooldown, dan pelacakan kuota](repo-assets/router-flow.png)
+![Satu permintaan masuk, model gratis terbaik keluar — rantai fallback dengan skor live, cooldown, dan pelacakan kuota](../../repo-assets/router-flow.png)
 
-Satu permintaan masuk, model gratis terbaik keluar: router memilih model prioritas tertinggi dengan kunci sehat yang berada di bawah semua rate limit-nya, mendekripsi kunci di memori, dan memanggil provider — pada 429/5xx ia menunggu kunci tersebut dan mencoba model berikutnya dalam rantai Anda. Penjelasan komponen, internasionalisasi rute, dan detail operasional ada di **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) memperbaiki [cooldown lintas model](https://github.com/tashfeenahmed/freellmapi/pull/2310) setelah [laporan @gladorya](https://github.com/tashfeenahmed/freellmapi/issues/2309).
+Satu permintaan masuk, model gratis terbaik keluar: router memilih model prioritas tertinggi dengan kunci sehat yang berada di bawah semua rate limit-nya, mendekripsi kunci di memori, dan memanggil provider — pada 429/5xx ia menunggu kunci tersebut dan mencoba model berikutnya dalam rantai Anda. Penjelasan komponen, internasionalisasi rute, dan detail operasional ada di **[docs/en/architecture/00-high-level-index.md](../en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) memperbaiki [cooldown lintas model](https://github.com/tashfeenahmed/freellmapi/pull/2310) setelah [laporan @gladorya](https://github.com/tashfeenahmed/freellmapi/issues/2309).
 
 ## FAQ
 
@@ -339,15 +339,15 @@ Satu permintaan masuk, model gratis terbaik keluar: router memilih model priorit
 
 **Bagaimana uninstall?** Hapus aplikasi (Sampah di macOS, *Pengaturan → Aplikasi* di Windows, `docker compose down -v` untuk Docker), lalu hapus direktori data: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, atau `~/.config/FreeLLMAPI/`. Uninstall tidak pernah menyentuh folder tersebut sendiri.
 
-Jawaban lebih panjang, per metode instalasi: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
+Jawaban lebih panjang, per metode instalasi: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](../en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
 ## Keterbatasan
 
-Menumpuk free tier memiliki kompromi nyata: tidak ada model frontier, latensi bervariasi, tidak ada SLA — dan kecerdasan efektif endpoint menurun di akhir hari saat model utama mencapai cap harian mereka, dan pulih saat cap di-reset. Sebagian besar hitungan harian menggunakan jendela 24 jam bergulir, Google me-reset pada tengah malam Pasifik, dan model yang didatangi oleh error kuota harian eksplisit kembali pada tengah malam UTC berikutnya atau saat Retry-After provider berakhir. Baca daftar jujur di **[docs/en/architecture/00-high-level-index.md#limitations](docs/en/architecture/00-high-level-index.md#limitations)** sebelum membangun sesuatu yang nyata di atas ini.
+Menumpuk free tier memiliki kompromi nyata: tidak ada model frontier, latensi bervariasi, tidak ada SLA — dan kecerdasan efektif endpoint menurun di akhir hari saat model utama mencapai cap harian mereka, dan pulih saat cap di-reset. Sebagian besar hitungan harian menggunakan jendela 24 jam bergulir, Google me-reset pada tengah malam Pasifik, dan model yang didatangi oleh error kuota harian eksplisit kembali pada tengah malam UTC berikutnya atau saat Retry-After provider berakhir. Baca daftar jujur di **[docs/en/architecture/00-high-level-index.md#limitations](../en/architecture/00-high-level-index.md#limitations)** sebelum membangun sesuatu yang nyata di atas ini.
 
 ## Kontribusi
 
-Kontributor sangat dipersilakan! Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk loop dev, harapan PR, dan kebijakan kontribusi AI/LLM (versi singkat: dipersilakan, standar kualitas sama dengan PR lainnya). PR pertama yang baik:
+Kontributor sangat dipersilakan! Lihat [CONTRIBUTING.md](../../CONTRIBUTING.md) untuk loop dev, harapan PR, dan kebijakan kontribusi AI/LLM (versi singkat: dipersilakan, standar kualitas sama dengan PR lainnya). PR pertama yang baik:
 
 - **Tambah provider** — copy `server/src/providers/openai-compat.ts` sebagai templat, wire ke `server/src/providers/index.ts`, tanam modelnya dalam migrasi baru di bawah `server/src/db/migrations/`, tambah uji di `server/src/__tests__/providers/`.
 - **Tambah endpoint** — permukaan OpenAI-compatible lainnya (misalnya `/v1/realtime`). Kelas basis provider dapat tumbuh metode baru; adapter menyatakan yang didukungnya.
@@ -355,7 +355,7 @@ Kontributor sangat dipersilakan! Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk 
 - **Kecantikan dashboard** — grafik di halaman Analitik, UX rotasi kunci, impor massal kunci dari `.env`.
 - **Dokumen** — lebih banyak contoh, cuplikan perpustakaan klien untuk Go/Rust/dll., resep deploy untuk Docker atau Fly.
 
-`npm install && npm run dev` mendapatkan Anda server di :3001 dan dashboard di :5173, keduanya dengan HMR. Untuk setup yang dapat diulangi, gunakan `./scripts/dev-bootstrap.sh` di Bash atau `.\scripts\dev-bootstrap.ps1` di PowerShell; masing-masing mempertahankan `.env` yang ada. PR harus menyertakan uji, menjaga suite yang ada tetap hijau (`npm test`), dan cocok dengan default tsconfig yang sudah ada di repo. Alur kerja migrasi database dan loop kontributor lengkap ada di [CONTRIBUTING.md](./CONTRIBUTING.md).
+`npm install && npm run dev` mendapatkan Anda server di :3001 dan dashboard di :5173, keduanya dengan HMR. Untuk setup yang dapat diulangi, gunakan `./scripts/dev-bootstrap.sh` di Bash atau `.\scripts\dev-bootstrap.ps1` di PowerShell; masing-masing mempertahankan `.env` yang ada. PR harus menyertakan uji, menjaga suite yang ada tetap hijau (`npm test`), dan cocok dengan default tsconfig yang sudah ada di repo. Alur kerja migrasi database dan loop kontributor lengkap ada di [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ### Contributors
 
@@ -607,9 +607,9 @@ Kontributor sangat dipersilakan! Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk 
 
 **Proyek ini untuk eksperimen dan pembelajaran pribadi, bukan produksi.** Free tier ada sehingga pengembang dapat membuat prototipe terhadapnya; mereka bukan substrat inferensi yang stabil dan didukung dan tidak boleh diperlakukan seperti itu. Jika Anda membangun sesuatu yang nyata di atas FreeLLMAPI, ganti ke API berbayar sebelum Anda ship. Hubungan Anda dengan setiap penyedia upstream diatur oleh persyaratan yang Anda terima saat membuat akun — ketentuan tersebut tetap berlaku ketika lalu lintas di-proksi melalui proyek ini, dan Anda bertanggung jawab untuk mematuhi.
 
-Bagaimana setiap provider melihat proxy single-user pribadi — ditinjau satu per satu pada Mei 2026 — ada di [docs/en/architecture/00-high-level-index.md#terms-of-service-review](docs/en/architecture/00-high-level-index.md#terms-of-service-review).
+Bagaimana setiap provider melihat proxy single-user pribadi — ditinjau satu per satu pada Mei 2026 — ada di [docs/en/architecture/00-high-level-index.md#terms-of-service-review](../en/architecture/00-high-level-index.md#terms-of-service-review).
 
 ## Lisensi
 
-[MIT](./LICENSE)
+[MIT](../../LICENSE)
 

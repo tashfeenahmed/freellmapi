@@ -41,13 +41,13 @@ import { RimeMediaError, rimeSpeech, rimeTranscription } from './media-rime.js';
 import { googleLiveTranscription } from './media-google-live.js';
 import { solariaTranscription } from './media-solaria.js';
 import { FreeTtsMediaError, freeTtsSpeech, isMp3 } from './media-freetts.js';
-import { validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
+import { gradiumSpeech, gradiumTranscription, validWave, VoiceGatewayMediaError, voiceGatewaySpeech, cartesiaTranscription } from './media-voice-gateways.js';
 import { cpuCanRunSharp } from '../lib/image-normalize.js';
 import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
+export const MEDIA_PLATFORMS = new Set(['gradium', 'stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
@@ -61,7 +61,7 @@ const KEYLESS_CAPABLE = new Set(['pollinations','aihorde']);
 /** Platforms with a speech-to-text adapter below. catalog-sync gates the
  *  catalog's `transcriptionModels` entries on this, the way MEDIA_PLATFORMS
  *  gates the generative-media rows. */
-export const TRANSCRIPTION_PLATFORMS = new Set(['60db', 'groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
+export const TRANSCRIPTION_PLATFORMS = new Set(['gradium', '60db', 'groq', 'cloudflare', 'typhoon', 'mistral', 'cohere', 'ovh', 'freeai', 'google', 'rime', 'electronhub', 'cartesia', 'silvr', 'speechflow', 'sttai', 'puter']);
 
 // 'transcription' rows live in media_models like the other modalities; they
 // arrive via the catalog's dedicated `transcriptionModels` array (see
@@ -664,7 +664,7 @@ async function callImageProvider(
       const label = blaze ? 'BlazeAPI' : 'ElectronHub';
       const models = blaze
         ? ['free/gpt-image-2','free/nano-banana','free/nano-banana-2','free/nano-banana-2-lite','free/nano-banana-2.1','free/nano-banana-pro']
-        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast', 'flux-2-klein-9b', 'flux-schnell', 'flux-2-klein-9b-kv', 'z-image-turbo', 'recraft-v4.1-flash', 'hidream-i1-dev'];
+        : ['qwen-image-2512', 'flux-2-flex', 'realvisxl-5.0', 'flux-2-klein-base-4b', 'flux-2-klein-4b', 'flux-3-image-klein', 'sdxl-lightning', 'hidream-i1-fast', 'flux-2-klein-9b', 'flux-schnell', 'flux-2-klein-9b-kv', 'z-image-turbo', 'recraft-v4.1-flash', 'hidream-i1-dev', 'minimax-h3-image-highspeed'];
       if (blaze && (p.n ?? 1) !== 1) throw new MediaError('BlazeAPI supports one image per request', 400);
       if (!key) throw new MediaError(label + ' API key required', 401);
       if (!models.includes(row.model_id)) throw new MediaError('Unknown ' + label + ' image model', 400);
@@ -1549,6 +1549,7 @@ async function callSpeechProvider(
       if (streamed) audio.writeUInt32LE(audio.length - 8, 4);
       return { audio, contentType: 'audio/wav' };
     }
+    case 'gradium': return nativeMediaResult(gradiumSpeech(row.model_id, key, p));
     case '60db': return sixtyDbSpeech(row.model_id, key, p);
     case 'rime':
       return nativeMediaResult(rimeSpeech(row.model_id, key, p));
@@ -2325,6 +2326,7 @@ async function callTranscriptionProvider(
   const key = credential.key;
   switch (m.platform) {
     case 'sttai': case 'puter': return nativeFileTranscript(m.platform, m.modelId, key, p);
+    case 'gradium': return nativeMediaResult(gradiumTranscription(m.modelId, key, p));
     case '60db': return sixtyDbTranscription(m.modelId, key, p);
     case 'speechflow': return speechFlowTranscription(m.modelId, key, p);
     case 'silvr': {

@@ -61,6 +61,9 @@ describe('Proxy authentication and CORS', () => {
     }, { Authorization: 'Bearer fla_JF6Rexample1Q4Z' });
     expect(chat.status).toBe(401);
     expect(chat.body.error.message).toMatch(/licence key.*Unified API key/s);
+    // Only the desktop app has a Connect button, so the text must fit a server install too.
+    expect(chat.body.error.message).toMatch(/Agents page.*search them for "fla_"/);
+    expect(chat.body.error.message).not.toContain('Connect to FreeLLMAPI');
     expect(chat.raw).not.toContain('fla_JF6Rexample1Q4Z');
 
     const messages = await request(app, 'POST', '/v1/messages', {

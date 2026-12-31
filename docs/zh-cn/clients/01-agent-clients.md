@@ -56,12 +56,17 @@ Claude Desktop 可以把 FreeLLMAPI 当作第三方推理网关使用。它使�
 
 FreeLLMAPI 不是 Claude 的技能（skill）、插件或扩展。您不需要向 Claude 上传任何文件。FreeLLMAPI 运行在您的电脑上，Claude Desktop 把请求发到那里。您只需要给 Claude Desktop 两个值：一个 URL 和一个密钥。
 
-1. 在 Claude Desktop 中打开 **Setup**，选择 **Gateway**。
-2. 把 **Gateway base URL** 设为 `http://127.0.0.1:31415`（桌面应用）或 `http://localhost:3001`（服务器安装）。
+1. 如果您已在 Claude Desktop 中登录，请先退出登录。在登录界面打开菜单：macOS 上是屏幕顶部的菜单栏，Windows 和 Linux 上是左上角的 **☰** 菜单。
+2. 选择 **Help → Troubleshooting → Enable Developer Mode**，然后选择 **Developer → Configure Third-Party Inference…**。
+3. 在 **Connection** 部分，把 **Inference provider** 设为 **Gateway**，把 **Credential kind** 设为 **Static API key**。
+4. 把 **Gateway base URL** 设为 `http://127.0.0.1:31415`（桌面应用）或 `http://localhost:3001`（服务器安装）。
    - 在桌面应用中，托盘面板的**复制 Claude URL** 按钮会复制这个地址。
    - 在仪表盘上，它是**密钥**页面 **Anthropic** 标签页里的**基础 URL**。
-3. 用仪表盘里的统一密钥作为 API 密钥（`x-api-key`）。
-4. 点击 **Check again**。模型发现会列出 `claude-opus-*`、`claude-sonnet-*` 和 `claude-haiku-*` 这些 id，它们按照密钥页面上的 Claude 模型映射路由到您的免费模型。
+5. 把仪表盘里的统一密钥粘贴到 **Gateway API key**。**Gateway auth scheme** 的两个选项 **Bearer** 和 **x-api-key**，FreeLLMAPI 都接受。
+6. 点击 **Test connection**。模型发现会列出 `claude-opus-*`、`claude-sonnet-*` 和 `claude-haiku-*` 这些 id，它们按照密钥页面上的 Claude 模型映射路由到您的免费模型。
+7. 点击 **Apply Changes**，然后点击 **Save & Restart**。之后，登录界面会提供通过 FreeLLMAPI 启动 Claude Desktop 的选项。
+
+要回到您平时使用的 Claude 账号，请在登录界面选择 Anthropic 登录选项。这些菜单名称来自 Anthropic 的[安装指南](https://claude.com/docs/third-party/claude-desktop/installation)，在以后的 Claude Desktop 版本中可能会改变。
 
 如果误粘贴了 OpenAI 风格的 URL（`.../v1`），Claude Desktop 会调用 `/v1/v1/models`。FreeLLMAPI 现在会合并重复的 `/v1`，所以照样可用；但旧版本会返回 404，提示 "Gateway /v1/models returned HTTP 404"。
 

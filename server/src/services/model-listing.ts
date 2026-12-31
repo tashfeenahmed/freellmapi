@@ -93,6 +93,15 @@ export function wantsReadyOnlyListing(query: Record<string, unknown>): boolean {
   return isModelsReadyOnlyDefault();
 }
 
+/**
+ * `?ready=true` on GET /v1/models: only models that can take a request right
+ * now, the same rows as `?execution_status=ready`. Unlike `?available=true`,
+ * which also keeps a model whose every key is paused.
+ */
+export function wantsReadyListing(query: Record<string, unknown>): boolean {
+  return ['1', 'true', 'yes'].includes(String(query.ready ?? '').toLowerCase());
+}
+
 // Capability filters on GET /v1/models (#2555). They say what a model can do,
 // not whether it can run now, so they combine with the readiness filters above
 // and with the stored ready-only default instead of replacing it.

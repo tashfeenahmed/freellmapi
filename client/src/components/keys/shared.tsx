@@ -96,6 +96,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'mixlayer', label: 'Mixlayer (free model only)', url: 'https://console.mixlayer.com' },
   { value: 'gonkabroker', label: 'Gonka Broker (1M shared tokens/month)', url: 'https://gonkabroker.com' },
   { value: 'nagaai', label: 'NagaAI (free models only, 100 requests/day)', url: 'https://naga.ac/dashboard/api-keys' },
+  { value: 'gradium', label: 'Gradium (WAV speech and transcription · 20K shared credits/month)', url: 'https://studio.gradium.ai' },
   { value: 'rime', label: 'Rime (shared monthly TTS / transcription credits)', url: 'https://app.rime.ai' },
   { value: 'typecast', label: 'Typecast (15K credits/month; non-commercial, attribution required)', url: 'https://studio.typecast.ai/developers/api' },
   { value: 'cartesia', label: 'Cartesia (20K shared credits/month; non-commercial Free plan)', url: 'https://play.cartesia.ai/keys' },

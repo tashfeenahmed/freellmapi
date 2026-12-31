@@ -15,7 +15,8 @@ import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js'
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
 import { SERPAPI_BASE_URL } from '../providers/serpapi.js';
-import { isAnonymousCredential } from '../lib/credential.js';
+import { CONTEXTDEV_BASE_URL, CONTEXTDEV_KEYLESS_MAX_RESULTS } from '../providers/contextdev.js';
+import { bearerAuthHeader, isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
 import { noteBudgetAlerts } from './budget-alerts.js';
@@ -310,6 +311,10 @@ async function tavilyShaped(url: string, platform: string, cred: ReservedProvide
   return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
 }
 
+function validateContextDevQuery(query: string): void {
+  if (Array.from(query).length > 500) throw new SearchError('Context.dev accepts up to 500 characters', 400);
+}
+
 const ADAPTERS: Record<string, Adapter> = {
   serpsearch: async (cred, query, opts, n) => {
     const news = opts.topic === 'news';
@@ -535,6 +540,29 @@ const ADAPTERS: Record<string, Adapter> = {
     return { results: keepHits(hits) };
   },
 
+  // Web and news share the same result shape. Keep Context.dev's ranking.
+  // Keyless: the stored `no-key` sentinel sends no Authorization header. That
+  // tier has the web index only and a result cap, and refuses anything else
+  // with a 401 that would bench the engine as a bad key. So the count is capped
+  // and a news search runs as a web search, as on Parallel and Keenable.
+  contextdev: async (cred, query, opts, n) => {
+    validateContextDevQuery(query);
+    const anonymous = isAnonymousCredential(cred.key);
+    const index = { id: opts.topic === 'news' && !anonymous ? 'news' : 'web' };
+    const limit = anonymous ? Math.min(n, CONTEXTDEV_KEYLESS_MAX_RESULTS) : n;
+    const parsed = await upstream(`${CONTEXTDEV_BASE_URL}/search`, 'contextdev', {
+      method: 'POST',
+      headers: { ...bearerAuthHeader(cred.key), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, index, limit }),
+    }, opts.signal) as { results?: Array<Record<string, unknown>> };
+    const hits = (Array.isArray(parsed?.results) ? parsed.results : []).slice(0, n).map(r => ({
+      title: str(r?.title) || str(r?.url),
+      url: str(r?.url),
+      content: str(r?.description),
+    }));
+    return { results: keepHits(hits) };
+  },
+
   // SerpApi returns Google's result page as JSON: organic_results for a web
   // search, news_results for a news one. Google sends about ten hits a page
   // whatever count is asked for, so the list is cut to n here.
@@ -650,6 +678,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
   serpapi: { name: 'SerpApi' },
+  contextdev: { name: 'Context.dev', keyless: true },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;
@@ -747,6 +776,8 @@ function searchChain(engine: string | undefined, engineRowId?: number): SearchEn
 
 export async function runSearch(query: string, opts: SearchOptions = {}): Promise<SearchResponse> {
   const chain = searchChain(opts.engine, opts.engineRowId);
+  const pinned = opts.engineRowId !== undefined || (opts.engine && opts.engine !== 'auto');
+  if (pinned && chain.every(row => row.platform === 'contextdev')) validateContextDevQuery(query);
   const maxResults = Math.min(Math.max(1, Math.floor(opts.maxResults ?? DEFAULT_RESULTS)), MAX_RESULTS);
   const clientAgent = opts.clientAgent !== undefined ? opts.clientAgent : getClientContext().agent;
   // Rough token estimate for the ledger row (~4 chars/token), the same
