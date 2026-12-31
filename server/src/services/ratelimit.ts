@@ -2230,7 +2230,9 @@ export function learnLimitFromError(modelDbId: number, err: { message?: string }
 // output budget) is never read as the window.
 const CONTEXT_WINDOW_PATTERNS: RegExp[] = [
   // OpenAI / OpenRouter / vLLM / DeepSeek: "maximum context length is 262144 tokens"
-  /maximum context length (?:is|of)\s+([\d,]+)/i,
+  // Fireworks: "maximum context length: 262141"; Ollama (MLX): "maximum context
+  // length (32768 tokens)"
+  /maximum context length(?: is| of|:| \()\s*([\d,]+)/i,
   // Mistral: "too large for model with 131072 maximum context length"
   /([\d,]+)\s+maximum context length/i,
   // Anthropic: "prompt is too long: 210000 tokens > 200000 maximum"
@@ -2248,6 +2250,26 @@ const CONTEXT_WINDOW_PATTERNS: RegExp[] = [
   /context length is only ([\d,]+)/i,
   // LM Studio: "loaded with context length of only 4096 tokens"
   /context length of only ([\d,]+)/i,
+  // Anthropic: "exceed context limit: 196042 + 21333 > 200000"
+  /exceed context limit:\s*[\d,]+\s*\+\s*[\d,]+\s*>\s*([\d,]+)/i,
+  // Cloudflare: "exceeded this model context window limit (24000)"
+  /context window limit \(([\d,]+)\)/i,
+  // llama.cpp: "exceeds the available context size (4096 tokens)"
+  /available context size \(([\d,]+)/i,
+  // GitHub Copilot: "prompt token count of 174837 exceeds the limit of 168000"
+  /prompt token count of [\d,]+ exceeds the limit of ([\d,]+)/i,
+  // DashScope: "Range of input length should be [1, 202745]"
+  /range of input length should be \[\d+,\s*(\d+)\]/i,
+  // DeepInfra: "Requested input length 10452 exceeds maximum input length 8191"
+  /exceeds maximum input length ([\d,]+)/i,
+  // Moonshot: "exceeded model token limit: 262144 (requested: 314899)"
+  /exceeded model token limit:\s*([\d,]+)/i,
+  // TGI: "`inputs` must have less than 4095 tokens", or "`inputs` tokens +
+  // `max_new_tokens` must be <= 32768"
+  /`inputs` must have less than ([\d,]+) tokens/i,
+  /`inputs` tokens \+ `max_new_tokens` must be <= ([\d,]+)/i,
+  // xAI: "maximum prompt length is 500000 but the request contains 2516769 tokens"
+  /maximum prompt length is ([\d,]+) but the request contains [\d,]+ tokens/i,
 ];
 // A window below this is almost certainly a misread, and a wrong low value
 // would size the model out of nearly every request until the next catalog sync.
@@ -2264,10 +2286,14 @@ const THROUGHPUT_REJECTION = /per (minute|day)|\btp[md]\b|rate.?limit/i;
 // OUTPUT_RESERVE_CAP of max_tokens. Without a named limit, the size of the
 // prompt says nothing about the window.
 const COMPLETION_COUNTED = /\bcompletion\b|\bmax_(?:completion_|output_|new_)?tokens\b/i;
+// MiniMax and Z.AI don't say whether max_tokens was counted, so the size of the
+// prompt says nothing certain here either.
+const COMPLETION_MAYBE_COUNTED = /context window exceeds limit|tokens in request more than max tokens/i;
 
 function windowFromRefusedSize(message: string | undefined | null, requestTokens: number | undefined): number | null {
   if (requestTokens == null || !Number.isFinite(requestTokens)) return null;
-  if (message && (THROUGHPUT_REJECTION.test(message) || COMPLETION_COUNTED.test(message))) return null;
+  if (message && (THROUGHPUT_REJECTION.test(message) || COMPLETION_COUNTED.test(message)
+    || COMPLETION_MAYBE_COUNTED.test(message))) return null;
   // A byte cap on the HTTP body ("Request body exceeds 512KB") is the relay's
   // limit, not the model's: the model never read the prompt (#2489).
   if (isBodySizeLimitMessage(message)) return null;
