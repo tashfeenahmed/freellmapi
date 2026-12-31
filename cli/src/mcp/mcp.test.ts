@@ -113,6 +113,8 @@ describe('protocol', () => {
     const init: any = await handle({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'claude-code' } } });
     expect(init.result.protocolVersion).toBe('2025-06-18');
     expect(init.result.instructions).toContain('setup_status');
+    expect(init.result.instructions).toContain('use only an exact model id it returns');
+    expect(init.result.instructions).toContain('A ChatGPT subscription does not grant free OpenAI API usage');
     const unknown: any = await handle({ id: 1, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
     expect(unknown.result.protocolVersion).toBe('2025-11-25');
 
@@ -121,6 +123,8 @@ describe('protocol', () => {
       'setup_status', 'install_router', 'link_router', 'suggest_providers', 'add_provider_key', 'test_router', 'connect_agent',
       'premium_info', 'ask_freellmapi', 'list_models', 'quota_outlook', 'usage_summary',
     ]);
+    expect(result.tools.find((tool: any) => tool.name === 'list_models').description).toContain('Search a model name');
+    expect(result.tools.find((tool: any) => tool.name === 'ask_freellmapi').description).toContain('exact id returned by list_models');
     for (const tool of result.tools) {
       expect(tool.inputSchema.additionalProperties).toBe(false);
       expect(Object.keys(tool.inputSchema.properties).some(name => /key|^token|secret|password/i.test(name))).toBe(false);
