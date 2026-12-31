@@ -8,6 +8,10 @@ one file per English page with the same name, and each language keeps its own in
 `docs/<lang>/OVERVIEW.md` (see [zh-cn/OVERVIEW.md](zh-cn/OVERVIEW.md)). The terminology table
 below applies to both.
 
+Only the English README stays in the repository root. Translated READMEs live in
+[`docs/readme/`](readme/) as `README.<lang>.md`, so links to the rest of the repository start with
+`../../`. When you add a language, add it to the language bar at the top of every README.
+
 ## Before you open a PR
 
 - Never add or remove keys in a locale file on its own. If a string needs to exist, it starts
