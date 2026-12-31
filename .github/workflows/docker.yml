@@ -133,12 +133,23 @@ jobs:
             # the development stream is unaffected.
             type=raw,value=latest,enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
 
+      # GHCR can answer "not found" for a digest that a build job pushed seconds
+      # earlier, so try again for a short time before the run fails.
       - name: Create manifest list and push
         working-directory: ${{ runner.temp }}/digests
         run: |
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "${IMAGE}@sha256:%s " *)
+          for attempt in 1 2 3 4 5; do
+            if docker buildx imagetools create \
+              $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+              $(printf "${IMAGE}@sha256:%s " *); then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "::warning::Manifest push failed (attempt $attempt of 5), trying again."
+              sleep $((attempt * 10))
+            fi
+          done
+          exit 1
 
       - name: Inspect image
         run: docker buildx imagetools inspect "${IMAGE}:${{ steps.meta.outputs.version }}"
