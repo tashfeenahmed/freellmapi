@@ -547,6 +547,71 @@ describe('tool generators', () => {
     }
   });
 
+  it('gives an entry in the OpenCode 2.x `providers` format the same key, URL and models', () => {
+    // Inside one file `providers.<id>` replaces `provider.<id>`, so an old key
+    // there kept every request on 401 after a successful setup (OpenCode 2.7.0).
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-v2-'));
+    try {
+      vi.stubEnv('XDG_CONFIG_HOME', '');
+      vi.stubEnv('XDG_DATA_HOME', '');
+      const dir = path.join(home, '.config', 'opencode');
+      fs.mkdirSync(dir, { recursive: true });
+      const main = path.join(dir, 'opencode.json');
+      fs.writeFileSync(main, JSON.stringify({
+        permissions: [{ action: 'shell', resource: 'git push *', effect: 'deny' }],
+        providers: {
+          other: { settings: { apiKey: 'keep-me' } },
+          freellmapi: { settings: { apiKey: 'fla_old', baseURL: 'http://old/v1', timeout: 5 }, models: { mine: { name: 'Mine' } } },
+        },
+      }));
+      const jsonc = path.join(dir, 'opencode.jsonc');
+      fs.writeFileSync(jsonc, JSON.stringify({ providers: { freellmapi: { settings: { apiKey: 'fla_old', timeout: 5 } } } }));
+
+      const { files } = tools.find(tool => tool.id === 'opencode')!.generate({ ...context, homeDir: home });
+      const merged = JSON.parse(renderFile(files[0], fs.readFileSync(main, 'utf8')));
+      expect(merged.permissions).toHaveLength(1);
+      expect(merged.providers.other).toEqual({ settings: { apiKey: 'keep-me' } });
+      expect(merged.providers.freellmapi.settings).toEqual({ apiKey: 'freellmapi-test-key', baseURL: 'http://localhost:3000/v1', timeout: 5 });
+      expect(Object.keys(merged.providers.freellmapi.models)).toEqual(['mine', ...Object.keys(merged.provider.freellmapi.models)]);
+      const cleaned = JSON.parse(renderFile(files.find(file => file.path === jsonc)!, fs.readFileSync(jsonc, 'utf8')));
+      expect(cleaned).toEqual({ providers: { freellmapi: { settings: { timeout: 5 } } } });
+
+      // Without such an entry the config stays in the format every version reads.
+      fs.rmSync(main);
+      expect(tools.find(tool => tool.id === 'opencode')!.generate({ ...context, homeDir: home }).files[0].value).not.toHaveProperty('providers');
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('takes a licence key out of a project OpenCode config, and only names other keys there', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-project-'));
+    try {
+      vi.stubEnv('XDG_CONFIG_HOME', '');
+      vi.stubEnv('XDG_DATA_HOME', '');
+      const cwd = path.join(root, 'app', 'sub');
+      fs.mkdirSync(cwd, { recursive: true });
+      const licence = path.join(root, 'app', 'opencode.json');
+      fs.writeFileSync(licence, JSON.stringify({ theme: 'dark', provider: { freellmapi: { options: { apiKey: 'fla_old', baseURL: 'http://192.168.1.99:3001/' }, models: { mine: {} } } } }));
+      const team = path.join(cwd, 'opencode.json');
+      fs.writeFileSync(team, JSON.stringify({ provider: { freellmapi: { options: { apiKey: '{env:TEAM_KEY}' } } } }));
+
+      const opencode = tools.find(tool => tool.id === 'opencode')!;
+      const { files, notes } = opencode.generate({ ...context, homeDir: path.join(root, 'home'), cwd });
+      expect(files.slice(2).map(file => file.path)).toEqual([licence]);
+      expect(JSON.parse(renderFile(files[2], fs.readFileSync(licence, 'utf8'))))
+        .toEqual({ theme: 'dark', provider: { freellmapi: { options: {}, models: { mine: {} } } } });
+      expect(notes.some(note => note.includes(licence) && note.includes('licence key'))).toBe(true);
+      expect(notes.some(note => note.includes(team) && note.includes('its own key or URL'))).toBe(true);
+
+      // The desktop app has no project folder, and another provider's file is not ours to touch.
+      expect(opencode.generate({ ...context, homeDir: path.join(root, 'home') }).files).toHaveLength(2);
+      expect(opencode.generate({ ...context, profile: 'Work', homeDir: path.join(root, 'home'), cwd }).files).toHaveLength(2);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('puts the OpenCode files under XDG_CONFIG_HOME / XDG_DATA_HOME when set', () => {
     vi.stubEnv('XDG_CONFIG_HOME', '/xdg/config');
     vi.stubEnv('XDG_DATA_HOME', '/xdg/data');

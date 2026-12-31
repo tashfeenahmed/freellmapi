@@ -44,6 +44,9 @@ export interface GenerateContext {
   profile: string;
   models: CatalogModel[];
   homeDir: string;
+  /** The folder the setup command runs in, for tools that also read a config
+   *  from the project folder. The desktop app has none. */
+  cwd?: string;
   /** An explicit `--model`. Overrides each generator's default-model
    *  heuristic; validated against the unfiltered catalog by the caller. */
   requestedModelId?: string;
