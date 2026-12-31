@@ -234,7 +234,7 @@ describe('tool generators', () => {
     }
   });
 
-  it('generates Cline current provider settings with repeatable selection', () => {
+  it('keeps Cline on the router auto model by default', () => {
     const file = tools.find(tool => tool.id === 'cline')!.generate(context).files[0];
     const state = file.value as any;
     expect(asPosix(file.path)).toBe('/home/tester/.cline/data/settings/providers.json');
@@ -247,14 +247,20 @@ describe('tool generators', () => {
         provider: 'openai-compatible',
         protocol: 'openai-chat',
         client: 'openai-compatible',
-        model: 'fast-coder',
+        model: 'auto',
         baseUrl: 'http://localhost:3000/v1',
         apiKey: 'freellmapi-test-key',
-        contextWindow: 131072,
+        contextWindow: 128000,
         capabilities: ['streaming', 'tools'],
       },
       tokenSource: 'manual',
     });
+  });
+
+  it('respects an explicitly pinned Cline model', () => {
+    const state = tools.find(tool => tool.id === 'cline')!
+      .generate({ ...context, requestedModelId: 'reasoning-model' }).files[0].value as any;
+    expect(state.providers['openai-compatible'].settings.model).toBe('reasoning-model');
   });
 
   it('adds a named Cline profile as a second provider without moving lastUsedProvider', () => {
@@ -264,7 +270,7 @@ describe('tool generators', () => {
     expect(Object.keys(state.providers)).toEqual(['freellmapi-work']);
     expect(state.providers['freellmapi-work'].settings).toMatchObject({
       provider: 'freellmapi-work',
-      model: 'fast-coder',
+      model: 'auto',
       baseUrl: 'http://localhost:3000/v1',
     });
   });
