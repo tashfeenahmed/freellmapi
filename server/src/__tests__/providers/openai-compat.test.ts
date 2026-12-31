@@ -522,6 +522,18 @@ describe('OpenAICompatProvider', () => {
     await expect(provider.validateKey('any')).rejects.toThrow(/did not answer JSON/);
   });
 
+  it('validateKey reports a cut-off body as a connection problem, not a retired service (#2772)', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      text: () => Promise.reject(new TypeError('terminated')),
+    } as any);
+    const err: Error = await provider.validateKey('any').then(() => { throw new Error('expected a rejection'); }, e => e);
+    expect(err.message).toMatch(/connection ended before the full reply arrived \(terminated\)/);
+    expect(err.message).not.toMatch(/did not answer JSON|retired/);
+  });
+
   it('validateKey accepts a JSON model list', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,

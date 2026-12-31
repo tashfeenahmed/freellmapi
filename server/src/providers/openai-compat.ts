@@ -908,7 +908,12 @@ export class OpenAICompatProvider extends BaseProvider {
     // healthy (#1557). Thrown, so health records an error without counting it
     // toward auto-disable. Provider-specific validate URLs keep their own shape.
     if (res.ok && !this.validateUrl && typeof res.text === 'function') {
-      const text = await res.text().catch(() => '');
+      // A body that stops part-way (dropped connection, 30s deadline) is a
+      // network problem. Read as '' it was reported as a retired service (#2772).
+      const text = await res.text().catch((err: unknown) => {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new Error(`${this.name} /models answered HTTP ${res.status}, but the connection ended before the full reply arrived (${reason})`, { cause: err });
+      });
       try {
         JSON.parse(text);
       } catch {
