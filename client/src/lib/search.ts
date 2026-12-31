@@ -35,7 +35,7 @@ export const SEARCH_PROVIDERS: { value: SearchPlatform; label: string; url: stri
   { value: 'outcrawl', label: 'Outcrawl (1,000 credits/month)', url: 'https://outcrawl.ai/console/keys' },
   { value: 'tinyfish', label: 'TinyFish (free, 500 searches/hour)', url: 'https://agent.tinyfish.ai/api-keys' },
   { value: 'serpapi', label: 'SerpApi (250 searches/month)', url: 'https://serpapi.com/manage-api-key' },
-  { value: 'contextdev', label: 'Context.dev (1,000 free credits)', url: 'https://www.context.dev/dashboard/api-keys' },
+  { value: 'contextdev', label: 'Context.dev (no key needed)', url: 'https://www.context.dev/dashboard/api-keys', keyless: true },
 ]
 
 /** Short provider name for chips and badges ("Tavily", not the full label). */

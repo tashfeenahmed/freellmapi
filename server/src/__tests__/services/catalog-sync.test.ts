@@ -874,7 +874,7 @@ describe('applyCatalog: searchEngines', () => {
   it('ingests a Context.dev search engine with news support', () => {
     const engine = {
       platform: 'contextdev', engineId: 'contextdev-search', displayName: 'Context.dev Search',
-      priority: 10, enabled: true, quotaLabel: '1,000 free credits', features: { news: true },
+      priority: 10, enabled: true, quotaLabel: 'Free, no key needed', features: { news: true },
     };
     applyCatalog(getDb(), searchCatalog([...searchRoster(), engine]));
     const row = searchRows().find(r => r.platform === engine.platform);

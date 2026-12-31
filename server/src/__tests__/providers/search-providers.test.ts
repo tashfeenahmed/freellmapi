@@ -82,6 +82,24 @@ describe.each(cases)('$provider.name key validation', ({ provider, url, method }
 describe('Context.dev key validation', () => {
   const provider = new ContextDevProvider();
 
+  it('is keyless', () => {
+    expect(provider.keyless).toBe(true);
+  });
+
+  it('checks the stored sentinel with an empty body, sending no key', async () => {
+    const fn = respond(400);
+    expect(await provider.validateKey('no-key')).toBe(true);
+    const [calledUrl, init] = (fn.mock.calls as unknown as [string, RequestInit][])[0];
+    expect(calledUrl).toBe('https://api.context.dev/v1/search');
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    expect(init.body).toBe('{}');
+  });
+
+  it('does not enable the keyless tier where Context.dev refuses it', async () => {
+    respond(401);
+    expect(await provider.validateKey('no-key')).toMatchObject({ valid: false });
+  });
+
   it('checks the authenticated news index with a one-result limit', async () => {
     const fn = vi.fn(async () => Response.json({ results: [] }));
     globalThis.fetch = fn;

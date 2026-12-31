@@ -437,7 +437,7 @@ describe('search service', () => {
     beforeEach(() => {
       getDb().prepare(`
         INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, meta_json)
-        VALUES ('contextdev', ?, 'Context.dev Search', 'search', -1, 1, '1,000 free credits', '{}')
+        VALUES ('contextdev', ?, 'Context.dev Search', 'search', -1, 1, 'Free, no key needed', '{}')
       `).run(engine);
     });
 
@@ -468,6 +468,41 @@ describe('search service', () => {
       const out = await runSearch('cats', { engine, topic: 'news' });
       expect(bodyOf(calls(fn)[0]).index).toEqual({ id: 'news' });
       expect(out.results.map(r => r.url)).toEqual(['https://news']);
+    });
+
+    it('sends no key for the keyless sentinel and stays inside what that tier allows', async () => {
+      addKey('contextdev', 'no-key');
+      expect(searchAvailable()).toBe(true);
+      const fn = mockFetch(() => json({ results: [{ url: 'https://a', title: 'A', description: 'alpha' }] }));
+      const out = await runSearch('cats', { engine, topic: 'news', maxResults: 20 });
+      const [url, init] = calls(fn)[0];
+      expect(url).toBe('https://api.context.dev/v1/search');
+      expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+      expect(bodyOf(calls(fn)[0])).toEqual({ query: 'cats', index: { id: 'web' }, limit: 10 });
+      expect(out).toMatchObject({ provider: 'contextdev', engine });
+    });
+
+    it('keeps the full result count on a real key', async () => {
+      addKey('contextdev');
+      const fn = mockFetch(() => json({ results: [{ url: 'https://a' }] }));
+      await runSearch('cats', { engine, maxResults: 20 });
+      expect(bodyOf(calls(fn)[0])).toMatchObject({ limit: 20 });
+    });
+
+    it('benches the keyless tier until the daily reset the API states', async () => {
+      const key = addKey('contextdev', 'no-key');
+      mockFetch(() => json({ error_code: 'KEYLESS_LIMIT_REACHED', message: 'Daily limit', should_retry: false, retry_after_seconds: 7_200 }, 429));
+      const now = Date.now();
+      await expect(runSearch('cats', { engine })).rejects.toMatchObject({ status: 429 });
+      expect(isOnCooldown('contextdev', engine, key)).toBe(true);
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 7_100_000);
+      try {
+        expect(isOnCooldown('contextdev', engine, key)).toBe(true);
+        clock.mockReturnValue(now + 7_260_000);
+        expect(isOnCooldown('contextdev', engine, key)).toBe(false);
+      } finally {
+        clock.mockRestore();
+      }
     });
 
     it('skips an overlong query without calling Context.dev or cooling down the key', async () => {

@@ -15,8 +15,8 @@ import { KEENABLE_APP_TITLE, KEENABLE_BASE_URL } from '../providers/keenable.js'
 import { OUTCRAWL_BASE_URL } from '../providers/outcrawl.js';
 import { TINYFISH_SEARCH_URL } from '../providers/tinyfish.js';
 import { SERPAPI_BASE_URL } from '../providers/serpapi.js';
-import { CONTEXTDEV_BASE_URL } from '../providers/contextdev.js';
-import { isAnonymousCredential } from '../lib/credential.js';
+import { CONTEXTDEV_BASE_URL, CONTEXTDEV_KEYLESS_MAX_RESULTS } from '../providers/contextdev.js';
+import { bearerAuthHeader, isAnonymousCredential } from '../lib/credential.js';
 import { randomUUID } from 'node:crypto';
 import { secondsUntilNextMonth } from './key-budget.js';
 import { noteBudgetAlerts } from './budget-alerts.js';
@@ -541,13 +541,19 @@ const ADAPTERS: Record<string, Adapter> = {
   },
 
   // Web and news share the same result shape. Keep Context.dev's ranking.
+  // Keyless: the stored `no-key` sentinel sends no Authorization header. That
+  // tier has the web index only and a result cap, and refuses anything else
+  // with a 401 that would bench the engine as a bad key. So the count is capped
+  // and a news search runs as a web search, as on Parallel and Keenable.
   contextdev: async (cred, query, opts, n) => {
     validateContextDevQuery(query);
-    const index = { id: opts.topic === 'news' ? 'news' : 'web' };
+    const anonymous = isAnonymousCredential(cred.key);
+    const index = { id: opts.topic === 'news' && !anonymous ? 'news' : 'web' };
+    const limit = anonymous ? Math.min(n, CONTEXTDEV_KEYLESS_MAX_RESULTS) : n;
     const parsed = await upstream(`${CONTEXTDEV_BASE_URL}/search`, 'contextdev', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${cred.key.trim()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, index, limit: n }),
+      headers: { ...bearerAuthHeader(cred.key), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, index, limit }),
     }, opts.signal) as { results?: Array<Record<string, unknown>> };
     const hits = (Array.isArray(parsed?.results) ? parsed.results : []).slice(0, n).map(r => ({
       title: str(r?.title) || str(r?.url),
@@ -672,7 +678,7 @@ export const SEARCH_PLATFORM_INFO: Record<string, { name: string; keyless?: bool
   outcrawl: { name: 'Outcrawl' },
   tinyfish: { name: 'TinyFish' },
   serpapi: { name: 'SerpApi' },
-  contextdev: { name: 'Context.dev' },
+  contextdev: { name: 'Context.dev', keyless: true },
 };
 
 const platformName = (p: string): string => SEARCH_PLATFORM_INFO[p]?.name ?? p;
