@@ -14,6 +14,13 @@ import {
 } from '../../lib/key-parser.js';
 
 describe('key parser', () => {
+  it('recognizes the Context.dev environment variable and provider name', () => {
+    expect(parseKeysFromFile('CONTEXT_DEV_API_KEY=ctxt_test_synthetic', '.env').keys).toEqual([
+      expect.objectContaining({ platform: 'contextdev', prefix: 'CONTEXT_DEV_' }),
+    ]);
+    expect(AUTH_JSON_PROVIDER_MAP['context.dev']).toBe('contextdev');
+  });
+
   it('imports FreeTTS credentials by environment name and provider alias', () => {
     expect(detectPlatform('FREETTS_')).toBe('freetts');
     expect(detectPlatform('FREE_TTS_')).toBe('freetts');

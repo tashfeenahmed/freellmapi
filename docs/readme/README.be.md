@@ -8,24 +8,24 @@
 
 [![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../../LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#уклад-у-праект)
 [![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
 [![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · поўны каталог: 736 сямействаў мадэлей і 1313 бясплатных эндпоінтаў
 
-[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · **Беларуская**
+[English](../../README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · **Беларуская**
 
-Беларускі пераклад можа абнаўляцца з затрымкай. Самую актуальную інфармацыю глядзіце ў англійскім [README](README.md).
+Беларускі пераклад можа абнаўляцца з затрымкай. Самую актуальную інфармацыю глядзіце ў англійскім [README](../../README.md).
 
 <p align="center">
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
-  <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
+  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="../../repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
+  <a href="../en/install/01-install.md#docker-compose"><img src="../../repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
+  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="../../repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
+  <a href="https://apps.apple.com/app/id6804648934"><img src="../../repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
 
@@ -56,7 +56,7 @@
 - [Уклад у праект](#уклад-у-праект)
 - [Адмова ад адказнасці](#адмова-ад-адказнасці)
 
-**Кіраўніцтвы:** [Усталёўка і разгортванне](docs/en/install/01-install.md) · [Даведнік па API](docs/en/api/01-rest-api.md) · [Кліенты і кодзінг-агенты](docs/en/clients/01-agent-clients.md) · [Сцісканне промптаў](docs/en/compression/01-compression-pipeline.md) · [Архітэктура і ўнутраная будова](docs/en/architecture/00-high-level-index.md) · [Індэкс дакументацыі](docs/en/README.md) · [Даведнік кантрыбутара](CONTRIBUTING.md)
+**Кіраўніцтвы:** [Усталёўка і разгортванне](../en/install/01-install.md) · [Даведнік па API](../en/api/01-rest-api.md) · [Кліенты і кодзінг-агенты](../en/clients/01-agent-clients.md) · [Сцісканне промптаў](../en/compression/01-compression-pipeline.md) · [Архітэктура і ўнутраная будова](../en/architecture/00-high-level-index.md) · [Індэкс дакументацыі](../en/README.md) · [Даведнік кантрыбутара](../../CONTRIBUTING.md)
 
 ## Навошта гэта патрэбна
 
@@ -66,28 +66,28 @@
 
 А бясплатныя тарыфы змяняюцца штотыдзень: правайдэры запускаюць мадэлі, здымаюць іх з падтрымкі і змяняюць квоты без папярэджання. FreeLLMAPI сочыць за ўсім гэтым за вас. Маршрутызатар сам цягне падпісаны каталог мадэлей з [freellmapi.co](https://freellmapi.co), таму ваша ўсталёўка не адстае без `git pull`. Як хутка яна не адстае — глядзіце ў раздзеле [Прэміум (жывы каталог)](#прэміум-жывы-каталог).
 
-![Бясплатны тарыф у суме — ~10,1 млрд токенаў бясплатнага інферэнсу ў месяц у 87 правайдэраў](repo-assets/free-tier.png)
+![Бясплатны тарыф у суме — ~10,1 млрд токенаў бясплатнага інферэнсу ў месяц у 87 правайдэраў](../../repo-assets/free-tier.png)
 
 ## Падтрымліваемыя правайдэры
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/groq-dark.png"><img src="repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
-<td align="center" width="150"><img src="repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
-<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="repo-assets/providers/opencode-dark.png"><img src="repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/google.png" width="44" alt="Google"><br/><b>Google</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/groq-dark.png"><img src="../../repo-assets/providers/groq.png" width="44" alt="Groq"></picture><br/><b>Groq</b></td>
+<td align="center" width="150"><img src="../../repo-assets/providers/cerebras.png" width="44" alt="Cerebras"><br/><b>Cerebras</b></td>
+<td align="center" width="150"><picture><source media="(prefers-color-scheme: dark)" srcset="../../repo-assets/providers/opencode-dark.png"><img src="../../repo-assets/providers/opencode.png" width="44" alt="OpenCode Zen"></picture><br/><b>OpenCode Zen</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
-<td align="center"><img src="repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
-<td align="center"><img src="repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
-<td align="center"><img src="repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
+<td align="center"><img src="../../repo-assets/providers/mistral.png" width="44" alt="Mistral"><br/><b>Mistral</b></td>
+<td align="center"><img src="../../repo-assets/providers/openrouter.png" width="44" alt="OpenRouter"><br/><b>OpenRouter</b></td>
+<td align="center"><img src="../../repo-assets/providers/cloudflare.png" width="44" alt="Cloudflare"><br/><b>Cloudflare</b></td>
+<td align="center"><img src="../../repo-assets/providers/cohere.png" width="44" alt="Cohere"><br/><b>Cohere</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
-<td align="center"><img src="repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
-<td align="center"><img src="repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
+<td align="center"><img src="../../repo-assets/providers/zhipu.png" width="44" alt="Z.ai (Zhipu)"><br/><b>Z.ai (Zhipu)</b></td>
+<td align="center"><img src="../../repo-assets/providers/nvidia.png" width="44" alt="NVIDIA"><br/><b>NVIDIA</b></td>
+<td align="center"><img src="../../repo-assets/providers/huggingface.png" width="44" alt="HuggingFace"><br/><b>HuggingFace</b></td>
 </tr>
 <tr>
 <td align="center"><a href="https://modelscope.cn"><b>ModelScope</b><br/>Qwen3 · DeepSeek V4 · GLM-5 (needs Aliyun cn binding)</a></td>
@@ -107,16 +107,16 @@
 <div align="center">
 <table>
 <tr>
-<td align="center" width="150"><img src="repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
-<td align="center" width="150"><img src="repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/claude-code.png" width="44" alt="Claude Code"><br/><b>Claude Code</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/codex.png" width="44" alt="Codex CLI"><br/><b>Codex CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/gemini-cli.png" width="44" alt="Gemini CLI"><br/><b>Gemini CLI</b></td>
+<td align="center" width="150"><img src="../../repo-assets/agents/cursor.png" width="44" alt="Cursor"><br/><b>Cursor</b></td>
 </tr>
 <tr>
-<td align="center"><img src="repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
-<td align="center"><img src="repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
-<td align="center"><img src="repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
-<td align="center"><img src="repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
+<td align="center"><img src="../../repo-assets/agents/cline.png" width="44" alt="Cline"><br/><b>Cline</b></td>
+<td align="center"><img src="../../repo-assets/agents/roo-code.png" width="44" alt="Roo Code"><br/><b>Roo Code</b></td>
+<td align="center"><img src="../../repo-assets/agents/opencode.png" width="44" alt="OpenCode"><br/><b>OpenCode</b></td>
+<td align="center"><img src="../../repo-assets/agents/aider.png" width="44" alt="Aider"><br/><b>Aider</b></td>
 </tr>
 </table>
 
@@ -130,37 +130,37 @@
 npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
-**[Усе падтрымліваемыя агенты і каманды наладкі →](docs/en/clients/02-supported-agents.md)** · [Рэцэпты для асобных інструментаў, MCP-сервер і URL-токены →](docs/en/clients/01-agent-clients.md)
+**[Усе падтрымліваемыя агенты і каманды наладкі →](../en/clients/02-supported-agents.md)** · [Рэцэпты для асобных інструментаў, MCP-сервер і URL-токены →](../en/clients/01-agent-clients.md)
 
 ## Параўнанне з аналагамі
 
-![Параўнанне магчымасцяў з OpenRouter, LiteLLM і Portkey](repo-assets/comparison.png)
+![Параўнанне магчымасцяў з OpenRouter, LiteLLM і Portkey](../../repo-assets/comparison.png)
 
 Паводле публічнай дакументацыі, ліпень 2026 г. — выпраўленні вітаюцца.
 
 ## Магчымасці
 
-![Агляд магчымасцяў](repo-assets/features.png)
+![Агляд магчымасцяў](../../repo-assets/features.png)
 
-- **Усе OpenAI-падобныя інтэрфейсы** — `/v1/chat/completions`, `/v1/responses` (патрэбны Codex CLI), `/v1/completions` (аўтадапаўненне ў рэдактары), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` і `/v1/models` — са streaming і без яго, з афіцыйных SDK або любога OpenAI-сумяшчальнага кліента. [Даведнік па API →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages` размаўляе на фармаце Anthropic праз той жа маршрутызатар, таму **Claude Code** і афіцыйныя SDK Anthropic працуюць з вашым бясплатным пулам. [Падрабязнасці →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Назвы мадэлей Claude — гэта псеўданімы для маршрутызацыі, а не доказ таго, што адказ згенераваў Claude ад Anthropic. Па змаўчанні адказ піша бясплатная мадэль з вашага пула, пакуль вы не замацуеце сямейства за правайдэрам, які падае сапраўдную мадэль Claude. Поле `model` у адказе Anthropic паказвае мадэль, выбраную для паспяховага маршруту. Загаловак `X-Routed-Via` дадае пару правайдэр/мадэль. [@Claven07](https://github.com/Claven07) унёс [справаздачнасць аб абслугоўвальнай мадэлі](https://github.com/tashfeenahmed/freellmapi/pull/2320) пасля [паведамлення @hamzamas002022-wq](https://github.com/tashfeenahmed/freellmapi/issues/2257).
+- **Усе OpenAI-падобныя інтэрфейсы** — `/v1/chat/completions`, `/v1/responses` (патрэбны Codex CLI), `/v1/completions` (аўтадапаўненне ў рэдактары), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` і `/v1/models` — са streaming і без яго, з афіцыйных SDK або любога OpenAI-сумяшчальнага кліента. [Даведнік па API →](../en/api/01-rest-api.md)
+- **Anthropic Messages API** — `/v1/messages` размаўляе на фармаце Anthropic праз той жа маршрутызатар, таму **Claude Code** і афіцыйныя SDK Anthropic працуюць з вашым бясплатным пулам. [Падрабязнасці →](../en/api/01-rest-api.md#anthropic--claude-clients) Назвы мадэлей Claude — гэта псеўданімы для маршрутызацыі, а не доказ таго, што адказ згенераваў Claude ад Anthropic. Па змаўчанні адказ піша бясплатная мадэль з вашага пула, пакуль вы не замацуеце сямейства за правайдэрам, які падае сапраўдную мадэль Claude. Поле `model` у адказе Anthropic паказвае мадэль, выбраную для паспяховага маршруту. Загаловак `X-Routed-Via` дадае пару правайдэр/мадэль. [@Claven07](https://github.com/Claven07) унёс [справаздачнасць аб абслугоўвальнай мадэлі](https://github.com/tashfeenahmed/freellmapi/pull/2320) пасля [паведамлення @hamzamas002022-wq](https://github.com/tashfeenahmed/freellmapi/issues/2257).
 - **Натыўныя інтэрфейсы Gemini і Ollama** — Gemini CLI можа выкарыстоўваць `/v1beta` (`generateContent`, streaming, падлік токенаў, мадэлі), а эмуляцыя Ollama (уключаецца па жаданні) аддае NDJSON для chat/generate, tags, метаданых і эмбедынгаў для Zed, JetBrains і іншых кліентаў лакальных мадэлей.
-- **Fusion (сінтэз некалькіх мадэлей)** — запытайце віртуальную мадэль `fusion`, і маршрутызатар паралельна адпраўляе ваш промпт панэлі розных бясплатных мадэлей, а мадэль-суддзя сінтэзуе адзіны адказ з чарнавікоў. [Падрабязнасці →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
+- **Fusion (сінтэз некалькіх мадэлей)** — запытайце віртуальную мадэль `fusion`, і маршрутызатар паралельна адпраўляе ваш промпт панэлі розных бясплатных мадэлей, а мадэль-суддзя сінтэзуе адзіны адказ з чарнавікоў. [Падрабязнасці →](../en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Генерацыя відарысаў, відэа і маўлення** — `/v1/images/generations`, `/v1/videos/generations` і `/v1/audio/speech` маршрутызуюцца праз правайдэраў, якія падаюць медыямадэлі; відарысы і маўленне таксама прымаюць уласныя OpenAI-сумяшчальныя медыя-эндпоінты. Відэазадачы нармалізуюцца для сінхронных правайдэраў і правайдэраў з чаргой і вяртаюць гатовы MP4.
 - **Выклік інструментаў і структураваныя адказы** — OpenAI-падобныя `tools` праходзяць праз правайдэраў туды і назад (выклікі інструментаў, вернутыя звычайным тэкстам, пераўтвараюцца ў сапраўдныя `tool_calls`), а таксама `response_format`, `seed`, `logprobs`, штрафы і астатнія параметры сэмплявання перадаюцца для кожнага правайдэра.
-- **Разумная маршрутызацыя, сем стратэгій** — жывыя ацэнкі хуткасці, магчымасцяў і надзейнасці кожнай мадэлі ранжыруюць ваш ланцужок; аўтаматычны fallover паўтарае запыт на наступнай мадэлі пры 429/5xx з перыядамі астуджэння і ратацыяй ключоў. [Маршрутызацыя падрабязна →](docs/en/architecture/00-high-level-index.md#how-it-works)
+- **Разумная маршрутызацыя, сем стратэгій** — жывыя ацэнкі хуткасці, магчымасцяў і надзейнасці кожнай мадэлі ранжыруюць ваш ланцужок; аўтаматычны fallover паўтарае запыт на наступнай мадэлі пры 429/5xx з перыядамі астуджэння і ратацыяй ключоў. [Маршрутызацыя падрабязна →](../en/architecture/00-high-level-index.md#how-it-works)
 - **Адзіныя мадэлі і прафілі** — адна і тая ж мадэль у некалькіх правайдэраў аб’ядноўваецца ў адзін запіс са строгім fallover усярэдзіне групы; менаваныя ланцужкі рэзервовых мадэлей (кодзінг-ланцужок, vision-ланцужок) пераключаюцца з дашборда або на ўзроўні запыту праз `auto:<profile>`, а ўласныя ланцужкі можна перайменаваць прама ў менеджары ланцужкоў.
 - **Улік лімітаў для кожнага ключа** — лічыльнікі RPM/RPD/TPM/TPD для кожнай камбінацыі `(platform, model, key)`, якія вывучаюць ліміты, пра якія паведамляюць правайдэры, таму маршрутызацыя заўсёды застаецца ў межах усіх абмежаванняў.
 - **Каталог мадэлей, што абнаўляецца сам** — маршрутызатар двойчы на дзень сінхранізуе падпісаны каталог з freellmapi.co: новыя мадэлі, змены квот і выпраўленні асаблівасцяў правайдэраў прыходзяць аўтаматычна. Бясплатныя ўсталёўкі сочаць за штомесячным зрэзам: кожная мадэль трапляе ў яго праз 30 дзён пасля з’яўлення ў жывой стужцы; прэміум-маршрутызатары атрымліваюць яе ў той жа дзень. [Прэміум →](#прэміум-жывы-каталог)
-- **Ліпкія сесіі і перадача кантэксту** — размовы застаюцца на адной мадэлі 30 хвілін; неабавязковая кампактная нататка пры перадачы захоўвае сувязнасць размовы, калі пераключэнне ў сярэдзіне чату ўсё ж адбываецца. [Падрабязнасці →](docs/en/clients/01-agent-clients.md#context-handoff)
-- **Сцісканне промптаў (па жаданні)** — агульны канвеер запытаў, які пры збоі прапускае запыт далей, умее дэдуплікаваць промпты, фільтраваць вывад інструментаў, сціскаць паўторныя JSON і абразаць састарэлы кантэкст перад пошукам у кэшы і маршрутызацыяй. [Падрабязнасці →](docs/en/compression/01-compression-pipeline.md)
+- **Ліпкія сесіі і перадача кантэксту** — размовы застаюцца на адной мадэлі 30 хвілін; неабавязковая кампактная нататка пры перадачы захоўвае сувязнасць размовы, калі пераключэнне ў сярэдзіне чату ўсё ж адбываецца. [Падрабязнасці →](../en/clients/01-agent-clients.md#context-handoff)
+- **Сцісканне промптаў (па жаданні)** — агульны канвеер запытаў, які пры збоі прапускае запыт далей, умее дэдуплікаваць промпты, фільтраваць вывад інструментаў, сціскаць паўторныя JSON і абразаць састарэлы кантэкст перад пошукам у кэшы і маршрутызацыяй. [Падрабязнасці →](../en/compression/01-compression-pipeline.md)
 - **Зашыфраваныя ключы, адзін токен вонкі** — ключы правайдэраў шыфруюцца AES-256-GCM у SQLite і расшыфроўваюцца ў памяці пры кожным запыце; вашы праграмы бачаць толькі адзін уніфікаваны bearer-токен `freellmapi-…`.
 - **Адмінскі дашборд і аналітыка** — React-інтэрфейс для кіравання ключамі, змены парадку ланцужка, playground і аналітыкі p50/p95/TTFT за перыяды ад 24 гадзін да 90 дзён; доступ па лагіне, цёмная і светлая тэмы, [60 моў](#мовы).
-- **MCP-сервер, гатовы да ChatGPT, і інтэрактыўная дакументацыя** — ChatGPT і іншыя MCP-кліенты праз `/mcp` могуць выклікаць інферэнс FreeLLMAPI, глядзець спіс даступных мадэлей, правяраць стан правайдэраў, выкарыстанне, кэш і метаданыя маршрутызацыі, а таксама кіраваць стратэгіяй маршрутызацыі; праглядальнік OpenAPI без залежнасцяў даступны па адрасе `/v1/docs`. [ChatGPT і кодзінг-агенты →](docs/en/clients/01-agent-clients.md#mcp-server)
-- **Зручнасці для эксплуатацыі** — кэш адказаў (па жаданні), зашыфраваныя рэзервовыя копіі БД, перыядычныя праверкі стану ключоў, масавы імпарт/экспарт ключоў, дэкларатыўная канфігурацыя пры запуску. [Усталёўка і разгортванне →](docs/en/install/01-install.md)
+- **MCP-сервер, гатовы да ChatGPT, і інтэрактыўная дакументацыя** — ChatGPT і іншыя MCP-кліенты праз `/mcp` могуць выклікаць інферэнс FreeLLMAPI, глядзець спіс даступных мадэлей, правяраць стан правайдэраў, выкарыстанне, кэш і метаданыя маршрутызацыі, а таксама кіраваць стратэгіяй маршрутызацыі; праглядальнік OpenAPI без залежнасцяў даступны па адрасе `/v1/docs`. [ChatGPT і кодзінг-агенты →](../en/clients/01-agent-clients.md#mcp-server)
+- **Зручнасці для эксплуатацыі** — кэш адказаў (па жаданні), зашыфраваныя рэзервовыя копіі БД, перыядычныя праверкі стану ключоў, масавы імпарт/экспарт ключоў, дэкларатыўная канфігурацыя пры запуску. [Усталёўка і разгортванне →](../en/install/01-install.md)
 - **Працуе ўсюды, дзе працуе Node 20+** — Windows, macOS, серверы Linux або невялікі ARM-кампутар (уключна з Raspberry Pi). ~40 МБ RSS у спакоі пад PM2 / systemd / любым наглядальнікам на ваш выбар.
 
-Сфера ўжывання наўмысна вузкая — глядзіце, [што пакуль не падтрымліваецца](docs/en/architecture/00-high-level-index.md#not-yet-supported).
+Сфера ўжывання наўмысна вузкая — глядзіце, [што пакуль не падтрымліваецца](../en/architecture/00-high-level-index.md#not-yet-supported).
 
 ## Хуткі старт
 
@@ -176,19 +176,19 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 Першае наведванне стварае акаўнт дашборда. Стандартная ўсталёўка публікуе порт толькі на гэтай машыне (`127.0.0.1`), таму браўзер на гэтай машыне стварае акаўнт без кода. Калі порт адкрыты для вашай лакальнай сеткі (`HOST_BIND=0.0.0.0`), вы запускаеце звычайны `docker run` або перад серверам стаіць reverse proxy, форма просіць аднаразовы код наладкі. Сервер выводзіць яго ў свой лог пры запуску: прачытайце яго праз `docker compose logs freellmapi`. Ранейшая ўсталёўка захоўвае свой стары `docker-compose.yml` і просіць код, пакуль гэты файл не будзе абноўлены.
 
-У Windows прасцей за ўсё ўсталяваць дэсктопную праграму з **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: яна падпісана (таму Smart App Control дазваляе яе запуск) і абнаўляецца сама. Інсталятар `.exe` на [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) — тая ж праграма, але без подпісу (гл. ніжэй). На Android глядзіце эксперыментальнае [кіраўніцтва па Termux](docs/en/install/02-android-termux.md).
+У Windows прасцей за ўсё ўсталяваць дэсктопную праграму з **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: яна падпісана (таму Smart App Control дазваляе яе запуск) і абнаўляецца сама. Інсталятар `.exe` на [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) — тая ж праграма, але без подпісу (гл. ніжэй). На Android глядзіце эксперыментальнае [кіраўніцтва па Termux](../en/install/02-android-termux.md).
 
-Усё астатняе — Docker Compose, лакальная распрацоўка, дэкларатыўная канфігурацыя пры запуску, прадакшн-зборкі, доступ з лакальнай сеткі і рэзервовыя копіі — у **[docs/en/install/01-install.md](docs/en/install/01-install.md)**.
+Усё астатняе — Docker Compose, лакальная распрацоўка, дэкларатыўная канфігурацыя пры запуску, прадакшн-зборкі, доступ з лакальнай сеткі і рэзервовыя копіі — у **[docs/en/install/01-install.md](../en/install/01-install.md)**.
 
 ## Дэсктопная праграма
 
-Натыўная праграма для радка меню жыве ў [`desktop/`](./desktop): увесь маршрутызатар і дашборд працуюць лакальна з вашага трэя, а шклянае ўсплывальнае акно паказвае статыстыку запытаў у рэжыме рэальнага часу.
+Натыўная праграма для радка меню жыве ў [`desktop/`](../../desktop): увесь маршрутызатар і дашборд працуюць лакальна з вашага трэя, а шклянае ўсплывальнае акно паказвае статыстыку запытаў у рэжыме рэальнага часу.
 
-![Дэсктопная праграма FreeLLMAPI](repo-assets/desktop.png)
+![Дэсктопная праграма FreeLLMAPI](../../repo-assets/desktop.png)
 
-**[Спампаваць з Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — `.dmg` для macOS і інсталятар `.exe` для Windows прыкладаюцца да кожнага рэлізу. У Windows лепш выкарыстоўваць версію з **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: яна падпісана, таму Smart App Control яе не блакуе, а Store сам трымае яе актуальнай. Ствараць акаўнт або пароль не трэба: адзінае, што патрэбна, — уніфікаваны API-ключ з усплывальнага акна ў трэі. Інструкцыя па зборцы з зыходнікаў і месцазнаходжанне вашых даных: [docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app).
+**[Спампаваць з Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — `.dmg` для macOS і інсталятар `.exe` для Windows прыкладаюцца да кожнага рэлізу. У Windows лепш выкарыстоўваць версію з **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: яна падпісана, таму Smart App Control яе не блакуе, а Store сам трымае яе актуальнай. Ствараць акаўнт або пароль не трэба: адзінае, што патрэбна, — уніфікаваны API-ключ з усплывальнага акна ў трэі. Інструкцыя па зборцы з зыходнікаў і месцазнаходжанне вашых даных: [docs/en/install/01-install.md#desktop-app](../en/install/01-install.md#desktop-app).
 
-**Windows без Store:** калі Store не ўсталёўвае праграму (напрыклад, «Something went wrong»), адкрыйце [апошні рэліз](https://github.com/tashfeenahmed/freellmapi/releases/latest) і спампуйце `FreeLLMAPI-Setup-<version>.exe` (інсталятар, абнаўляецца сам) або `FreeLLMAPI-<version>-win.zip` (партатыўная версія: распакуйце і запусціце `FreeLLMAPI.exe`). Абодва файлы без подпісу, таму Windows SmartScreen або Defender могуць папярэдзіць вас. Праверце SHA-256 хэш файла перад запускам або аднаўленнем: гл. [Папярэджанні бяспекі Windows і праверка спампоўкі](docs/en/install/04-windows-warnings.md). У Smart App Control няма выключэнняў для асобных праграм: калі ён іх блакуе, скарыстайцеся зборкай са Store або [Docker](docs/en/install/01-install.md#docker-compose).
+**Windows без Store:** калі Store не ўсталёўвае праграму (напрыклад, «Something went wrong»), адкрыйце [апошні рэліз](https://github.com/tashfeenahmed/freellmapi/releases/latest) і спампуйце `FreeLLMAPI-Setup-<version>.exe` (інсталятар, абнаўляецца сам) або `FreeLLMAPI-<version>-win.zip` (партатыўная версія: распакуйце і запусціце `FreeLLMAPI.exe`). Абодва файлы без подпісу, таму Windows SmartScreen або Defender могуць папярэдзіць вас. Праверце SHA-256 хэш файла перад запускам або аднаўленнем: гл. [Папярэджанні бяспекі Windows і праверка спампоўкі](../en/install/04-windows-warnings.md). У Smart App Control няма выключэнняў для асобных праграм: калі ён іх блакуе, скарыстайцеся зборкай са Store або [Docker](../en/install/01-install.md#docker-compose).
 
 Для macOS 12 Monterey і навейшых выберыце **arm64 (Apple Silicon)** або **x64 (Intel)**. Абедзве зборкі для Mac таксама даступныя ў выглядзе ZIP.
 
@@ -201,9 +201,9 @@ MCP-інструмент `ask_freellmapi` накіроўвае задачу, з�
 і вяртае адказ разам з метаданымі аб абслугоўвальнай мадэлі, fallback, кэшы, выкананні і токенах.
 Базавы URL і bearer-аўтэнтыфікацыя налады ў канфігурацыі tunnel-кліента; мадэль па змаўчанні
 задаецца праз `MCP_INFERENCE_DEFAULT_MODEL` (`auto`, калі не зададзена). Ключ не павінен
-трапляць ні ў Git, ні ў MCP URL. **[Наладка ChatGPT →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
+трапляць ні ў Git, ні ў MCP URL. **[Наладка ChatGPT →](../en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-Ключамі правайдэраў можна кіраваць і з тэрмінала — з токенам сесіі дашборда (`FREELLMAPI_DASHBOARD_TOKEN` або `--token`): `npx freellmapi keys add|list|remove|test <platform>`, дзе `keys test` паўторна правярае захаваныя ключы. Глядзіце [cli/README.md](cli/README.md#provider-keys).
+Ключамі правайдэраў можна кіраваць і з тэрмінала — з токенам сесіі дашборда (`FREELLMAPI_DASHBOARD_TOKEN` або `--token`): `npx freellmapi keys add|list|remove|test <platform>`, дзе `keys test` паўторна правярае захаваныя ключы. Глядзіце [cli/README.md](../../cli/README.md#provider-keys).
 
 FreeLLMAPI па задуме працуе лакальна і разлічаны на аднаго карыстальніка. Ключы вашых правайдэраў застаюцца ў вашай базе SQLite ў зашыфраваным выглядзе, а запыты ідуць з вашай машыны непасрэдна да ўключаных вамі апстрым-правайдэраў.
 
@@ -218,13 +218,13 @@ FreeLLMAPI па задуме працуе лакальна і разлічаны
 <img src="https://flagcdn.com/24x18/us.png" srcset="https://flagcdn.com/48x36/us.png 2x" width="24" height="18" alt="United States" title="United States"> <img src="https://flagcdn.com/24x18/cn.png" srcset="https://flagcdn.com/48x36/cn.png 2x" width="24" height="18" alt="China" title="China"> <img src="https://flagcdn.com/24x18/es.png" srcset="https://flagcdn.com/48x36/es.png 2x" width="24" height="18" alt="Spain" title="Spain"> <img src="https://flagcdn.com/24x18/fr.png" srcset="https://flagcdn.com/48x36/fr.png 2x" width="24" height="18" alt="France" title="France"> <img src="https://flagcdn.com/24x18/br.png" srcset="https://flagcdn.com/48x36/br.png 2x" width="24" height="18" alt="Brazil" title="Brazil"> <img src="https://flagcdn.com/24x18/it.png" srcset="https://flagcdn.com/48x36/it.png 2x" width="24" height="18" alt="Italy" title="Italy"> <img src="https://flagcdn.com/24x18/in.png" srcset="https://flagcdn.com/48x36/in.png 2x" width="24" height="18" alt="India" title="India"> <img src="https://flagcdn.com/24x18/sa.png" srcset="https://flagcdn.com/48x36/sa.png 2x" width="24" height="18" alt="Saudi Arabia" title="Saudi Arabia"> <img src="https://flagcdn.com/24x18/bd.png" srcset="https://flagcdn.com/48x36/bd.png 2x" width="24" height="18" alt="Bangladesh" title="Bangladesh"> <img src="https://flagcdn.com/24x18/ru.png" srcset="https://flagcdn.com/48x36/ru.png 2x" width="24" height="18" alt="Russia" title="Russia"> <img src="https://flagcdn.com/24x18/pk.png" srcset="https://flagcdn.com/48x36/pk.png 2x" width="24" height="18" alt="Pakistan" title="Pakistan"> <img src="https://flagcdn.com/24x18/id.png" srcset="https://flagcdn.com/48x36/id.png 2x" width="24" height="18" alt="Indonesia" title="Indonesia"> <img src="https://flagcdn.com/24x18/de.png" srcset="https://flagcdn.com/48x36/de.png 2x" width="24" height="18" alt="Germany" title="Germany"> <img src="https://flagcdn.com/24x18/jp.png" srcset="https://flagcdn.com/48x36/jp.png 2x" width="24" height="18" alt="Japan" title="Japan"> <img src="https://flagcdn.com/24x18/ke.png" srcset="https://flagcdn.com/48x36/ke.png 2x" width="24" height="18" alt="Kenya" title="Kenya"> <img src="https://flagcdn.com/24x18/tr.png" srcset="https://flagcdn.com/48x36/tr.png 2x" width="24" height="18" alt="Türkiye" title="Türkiye"> <img src="https://flagcdn.com/24x18/vn.png" srcset="https://flagcdn.com/48x36/vn.png 2x" width="24" height="18" alt="Vietnam" title="Vietnam"> <img src="https://flagcdn.com/24x18/kr.png" srcset="https://flagcdn.com/48x36/kr.png 2x" width="24" height="18" alt="South Korea" title="South Korea"> <img src="https://flagcdn.com/24x18/ir.png" srcset="https://flagcdn.com/48x36/ir.png 2x" width="24" height="18" alt="Iran" title="Iran"> <img src="https://flagcdn.com/24x18/th.png" srcset="https://flagcdn.com/48x36/th.png 2x" width="24" height="18" alt="Thailand" title="Thailand"> <img src="https://flagcdn.com/24x18/pl.png" srcset="https://flagcdn.com/48x36/pl.png 2x" width="24" height="18" alt="Poland" title="Poland"> <img src="https://flagcdn.com/24x18/ua.png" srcset="https://flagcdn.com/48x36/ua.png 2x" width="24" height="18" alt="Ukraine" title="Ukraine"> <img src="https://flagcdn.com/24x18/mm.png" srcset="https://flagcdn.com/48x36/mm.png 2x" width="24" height="18" alt="Myanmar" title="Myanmar"> <img src="https://flagcdn.com/24x18/ro.png" srcset="https://flagcdn.com/48x36/ro.png 2x" width="24" height="18" alt="Romania" title="Romania"> <img src="https://flagcdn.com/24x18/nl.png" srcset="https://flagcdn.com/48x36/nl.png 2x" width="24" height="18" alt="Netherlands" title="Netherlands"> <img src="https://flagcdn.com/24x18/my.png" srcset="https://flagcdn.com/48x36/my.png 2x" width="24" height="18" alt="Malaysia" title="Malaysia"> <img src="https://flagcdn.com/24x18/ph.png" srcset="https://flagcdn.com/48x36/ph.png 2x" width="24" height="18" alt="Philippines" title="Philippines"> <img src="https://flagcdn.com/24x18/ng.png" srcset="https://flagcdn.com/48x36/ng.png 2x" width="24" height="18" alt="Nigeria" title="Nigeria"> <img src="https://flagcdn.com/24x18/et.png" srcset="https://flagcdn.com/48x36/et.png 2x" width="24" height="18" alt="Ethiopia" title="Ethiopia"> <img src="https://flagcdn.com/24x18/uz.png" srcset="https://flagcdn.com/48x36/uz.png 2x" width="24" height="18" alt="Uzbekistan" title="Uzbekistan"> <img src="https://flagcdn.com/24x18/az.png" srcset="https://flagcdn.com/48x36/az.png 2x" width="24" height="18" alt="Azerbaijan" title="Azerbaijan"> <img src="https://flagcdn.com/24x18/lk.png" srcset="https://flagcdn.com/48x36/lk.png 2x" width="24" height="18" alt="Sri Lanka" title="Sri Lanka"> <img src="https://flagcdn.com/24x18/np.png" srcset="https://flagcdn.com/48x36/np.png 2x" width="24" height="18" alt="Nepal" title="Nepal"> <img src="https://flagcdn.com/24x18/kh.png" srcset="https://flagcdn.com/48x36/kh.png 2x" width="24" height="18" alt="Cambodia" title="Cambodia"> <img src="https://flagcdn.com/24x18/gr.png" srcset="https://flagcdn.com/48x36/gr.png 2x" width="24" height="18" alt="Greece" title="Greece"> <img src="https://flagcdn.com/24x18/cz.png" srcset="https://flagcdn.com/48x36/cz.png 2x" width="24" height="18" alt="Czechia" title="Czechia"> <img src="https://flagcdn.com/24x18/hu.png" srcset="https://flagcdn.com/48x36/hu.png 2x" width="24" height="18" alt="Hungary" title="Hungary"> <img src="https://flagcdn.com/24x18/se.png" srcset="https://flagcdn.com/48x36/se.png 2x" width="24" height="18" alt="Sweden" title="Sweden"> <img src="https://flagcdn.com/24x18/il.png" srcset="https://flagcdn.com/48x36/il.png 2x" width="24" height="18" alt="Israel" title="Israel"> <img src="https://flagcdn.com/24x18/dk.png" srcset="https://flagcdn.com/48x36/dk.png 2x" width="24" height="18" alt="Denmark" title="Denmark"> <img src="https://flagcdn.com/24x18/fi.png" srcset="https://flagcdn.com/48x36/fi.png 2x" width="24" height="18" alt="Finland" title="Finland"> <img src="https://flagcdn.com/24x18/no.png" srcset="https://flagcdn.com/48x36/no.png 2x" width="24" height="18" alt="Norway" title="Norway"> <img src="https://flagcdn.com/24x18/sk.png" srcset="https://flagcdn.com/48x36/sk.png 2x" width="24" height="18" alt="Slovakia" title="Slovakia"> <img src="https://flagcdn.com/24x18/bg.png" srcset="https://flagcdn.com/48x36/bg.png 2x" width="24" height="18" alt="Bulgaria" title="Bulgaria"> <img src="https://flagcdn.com/24x18/hr.png" srcset="https://flagcdn.com/48x36/hr.png 2x" width="24" height="18" alt="Croatia" title="Croatia"> <img src="https://flagcdn.com/24x18/rs.png" srcset="https://flagcdn.com/48x36/rs.png 2x" width="24" height="18" alt="Serbia" title="Serbia"> <img src="https://flagcdn.com/24x18/lt.png" srcset="https://flagcdn.com/48x36/lt.png 2x" width="24" height="18" alt="Lithuania" title="Lithuania"> <img src="https://flagcdn.com/24x18/tw.png" srcset="https://flagcdn.com/48x36/tw.png 2x" width="24" height="18" alt="Taiwan" title="Taiwan"> <img src="https://flagcdn.com/24x18/pt.png" srcset="https://flagcdn.com/48x36/pt.png 2x" width="24" height="18" alt="Portugal" title="Portugal"> <img src="https://flagcdn.com/24x18/ge.png" srcset="https://flagcdn.com/48x36/ge.png 2x" width="24" height="18" alt="Georgia" title="Georgia">
 
 Поўны спіс лакалей знаходзіцца ў
-[`client/src/i18n/locale-config.ts`](./client/src/i18n/locale-config.ts).
+[`client/src/i18n/locale-config.ts`](../../client/src/i18n/locale-config.ts).
 
 Першапачатковыя шэсць лакалей правераны людзьмі; навейшыя перакладзены машынай
 і паляпшаюцца, калі носьбіты мовы дасылаюць выпраўленні — PR з адным радком
 з’яўляецца выдатным першым укладам.
 
-Пераклады знаходзяцца ў [`client/src/i18n/locales/`](./client/src/i18n/locales) у выглядзе
+Пераклады знаходзяцца ў [`client/src/i18n/locales/`](../../client/src/i18n/locales) у выглядзе
 плоскіх JSON-файлаў. Каб выправіць радок, адрэдагуйце значэнне ў JSON-файле лакалі. Каб
 дадаць мову, скапіруйце `en.json`, перакладзіце значэнні і зарэгіструйце лакаль у
 `client/src/i18n/locale-config.ts` (і ў `desktop/src/i18n.ts` для радкоў трэя); `npm test`
@@ -285,7 +285,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Streaming, стратэгіі маршрутызацыі `auto:*`, выклік інструментаў, увод відарысаў, Google Search grounding ад Gemini, эмбедынгі і інтэрфейс Anthropic Messages — з прыкладамі на curl і Python для кожнага — усё гэта ў **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Кожны адказ змяшчае загаловак `X-Routed-Via: <platform>/<model>`, каб вы бачылі, які правайдэр сапраўды яго абслужыў. [@Zcross091](https://github.com/Zcross091) унёс [выпраўленне follow-up для 1min.ai](https://github.com/tashfeenahmed/freellmapi/pull/2330), пра якое паведаміў [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
+Streaming, стратэгіі маршрутызацыі `auto:*`, выклік інструментаў, увод відарысаў, Google Search grounding ад Gemini, эмбедынгі і інтэрфейс Anthropic Messages — з прыкладамі на curl і Python для кожнага — усё гэта ў **[docs/en/api/01-rest-api.md](../en/api/01-rest-api.md)**. Кожны адказ змяшчае загаловак `X-Routed-Via: <platform>/<model>`, каб вы бачылі, які правайдэр сапраўды яго абслужыў. [@Zcross091](https://github.com/Zcross091) унёс [выпраўленне follow-up для 1min.ai](https://github.com/tashfeenahmed/freellmapi/pull/2330), пра якое паведаміў [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
 
 ## Скрыншоты
 
@@ -293,31 +293,31 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 
 Выберыце стратэгію маршрутызацыі і глядзіце, як штомесячны бюджэт токенаў запаўняецца па ўсім парку правайдэраў. Кожная мадэль паказвае жывыя ацэнкі надзейнасці, хуткасці і інтэлекту — парадак ніжэй і ёсць тое, як запыты маршрутызуюцца прама зараз.
 
-![Старонка Models](repo-assets/models.png)
+![Старонка Models](../../repo-assets/models.png)
 
 ### Keys
 
 Кіруйце ўліковымі данымі правайдэраў і бярыце ўніфікаваны API-ключ, з якім падключаюцца вашы праграмы. Каля кожнага ключа паказаны індыкатар стану і час апошняй праверкі.
 
-![Старонка Keys](repo-assets/keys.png)
+![Старонка Keys](../../repo-assets/keys.png)
 
 ### Playground
 
 Адпраўце chat completion праз маршрутызатар і паглядзіце, які правайдэр яго абслужыў: ID мадэлі і затрымка выводзяцца прама пад паведамленнем. Далучайце файлы кнопкай, перацягваннем або ўстаўкай: відарысы (PNG/JPEG/WebP/GIF) памяншаюцца ў браўзеры і адпраўляюцца як image-часткі кантэнту ў мадэль з падтрымкай vision, а тэкставыя файлы (TXT/MD/CSV/JSON/LOG) уключаюцца ў промпт як блокі кода.
 
-![Старонка Playground](repo-assets/playground.png)
+![Старонка Playground](../../repo-assets/playground.png)
 
 ### Analytics
 
 Аб’ём запытаў, працэнт поспеху, токены на ўваходзе і выхадзе, сярэдняя затрымка і разбіўка па правайдэрах за перыяды 24 г / 7 дзён / 30 дзён / 90 дзён.
 
-![Старонка Analytics](repo-assets/analytics.png)
+![Старонка Analytics](../../repo-assets/analytics.png)
 
 ## Як гэта працуе
 
-![Адзін запыт на ўваходзе — найлепшая бясплатная мадэль на выхадзе: ланцужок fallback з жывымі ацэнкамі, перыядамі астуджэння і ўлікам квот](repo-assets/router-flow.png)
+![Адзін запыт на ўваходзе — найлепшая бясплатная мадэль на выхадзе: ланцужок fallback з жывымі ацэнкамі, перыядамі астуджэння і ўлікам квот](../../repo-assets/router-flow.png)
 
-Адзін запыт на ўваходзе — найлепшая бясплатная мадэль на выхадзе: маршрутызатар выбірае мадэль з найвышэйшым прыярытэтам, у якой ёсць спраўны ключ і не перавышаны ніводзін ліміт, расшыфроўвае ключ у памяці і выклікае правайдэра — а пры 429/5xx астуджае гэты ключ і паўтарае запыт на наступнай мадэлі ў вашым ланцужку. Агляд кампанентаў, унутраная будова маршрутызацыі і эксплуатацыйныя падрабязнасці — у **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) выправіў [астуджэнне паміж мадэлямі](https://github.com/tashfeenahmed/freellmapi/pull/2310) пасля [паведамлення @gladorya](https://github.com/tashfeenahmed/freellmapi/issues/2309).
+Адзін запыт на ўваходзе — найлепшая бясплатная мадэль на выхадзе: маршрутызатар выбірае мадэль з найвышэйшым прыярытэтам, у якой ёсць спраўны ключ і не перавышаны ніводзін ліміт, расшыфроўвае ключ у памяці і выклікае правайдэра — а пры 429/5xx астуджае гэты ключ і паўтарае запыт на наступнай мадэлі ў вашым ланцужку. Агляд кампанентаў, унутраная будова маршрутызацыі і эксплуатацыйныя падрабязнасці — у **[docs/en/architecture/00-high-level-index.md](../en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) выправіў [астуджэнне паміж мадэлямі](https://github.com/tashfeenahmed/freellmapi/pull/2310) пасля [паведамлення @gladorya](https://github.com/tashfeenahmed/freellmapi/issues/2309).
 
 ## FAQ
 
@@ -329,15 +329,15 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 
 **Як выдаліць праграму?** Выдаліце праграму (Trash у macOS, *Settings → Apps* у Windows, `docker compose down -v` для Docker), потым выдаліце каталог з данымі: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` або `~/.config/FreeLLMAPI/`. Выдаленне праграмы ніколі не чапае гэту тэчку само.
 
-Падрабязнейшыя адказы для кожнага спосабу ўсталёўкі: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
+Падрабязнейшыя адказы для кожнага спосабу ўсталёўкі: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](../en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
 ## Абмежаванні
 
-У аб’яднання бясплатных тарыфаў ёсць рэальныя кампрамісы: няма фронтырных мадэлей, затрымка зменлівая, SLA няма — а эфектыўны інтэлект эндпоінта падае ў другой палове дня, калі найлепшыя мадэлі вычэрпваюць свае дзённыя ліміты, і аднаўляецца пасля іх скіду. Большасць дзённых лічыльнікаў выкарыстоўваюць слізгальныя 24 гадзіны, Google скідае ліміты апоўначы па ціхаакіянскім часе, а мадэль, адключаная праз відавочную памылку дзённай квоты, вяртаецца ў наступную поўнач UTC або калі скончыцца Retry-After правайдэра. Прачытайце сумленны спіс у **[docs/en/architecture/00-high-level-index.md#limitations](docs/en/architecture/00-high-level-index.md#limitations)**, перш чым будаваць на гэтым што-небудзь сур’ёзнае.
+У аб’яднання бясплатных тарыфаў ёсць рэальныя кампрамісы: няма фронтырных мадэлей, затрымка зменлівая, SLA няма — а эфектыўны інтэлект эндпоінта падае ў другой палове дня, калі найлепшыя мадэлі вычэрпваюць свае дзённыя ліміты, і аднаўляецца пасля іх скіду. Большасць дзённых лічыльнікаў выкарыстоўваюць слізгальныя 24 гадзіны, Google скідае ліміты апоўначы па ціхаакіянскім часе, а мадэль, адключаная праз відавочную памылку дзённай квоты, вяртаецца ў наступную поўнач UTC або калі скончыцца Retry-After правайдэра. Прачытайце сумленны спіс у **[docs/en/architecture/00-high-level-index.md#limitations](../en/architecture/00-high-level-index.md#limitations)**, перш чым будаваць на гэтым што-небудзь сур’ёзнае.
 
 ## Уклад у праект
 
-Кантрыбутарам мы вельмі рады! Глядзіце [CONTRIBUTING.md](CONTRIBUTING.md): там працэс распрацоўкі, патрабаванні да PR і палітыка адносна ўкладаў з дапамогай AI/LLM (коратка: вітаюцца, патрабаванні да якасці такія ж, як да любога іншага PR). Добрыя першыя PR:
+Кантрыбутарам мы вельмі рады! Глядзіце [CONTRIBUTING.md](../../CONTRIBUTING.md): там працэс распрацоўкі, патрабаванні да PR і палітыка адносна ўкладаў з дапамогай AI/LLM (коратка: вітаюцца, патрабаванні да якасці такія ж, як да любога іншага PR). Добрыя першыя PR:
 
 - **Дадаць правайдэра** — скапіруйце `server/src/providers/openai-compat.ts` як шаблон, падключыце яго ў `server/src/providers/index.ts`, запоўніце яго мадэлі ў новай міграцыі ў `server/src/db/migrations/`, дадайце тэст у `server/src/__tests__/providers/`.
 - **Дадаць эндпоінт** — іншыя OpenAI-сумяшчальныя інтэрфейсы (напрыклад, `/v1/realtime`). Базавы клас правайдэра можа атрымаць новыя метады; адаптары заяўляюць, якія з іх яны падтрымліваюць.
@@ -345,7 +345,7 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 - **Дапрацаваць дашборд** — графікі на старонцы Analytics, зручнасць ратацыі ключоў, пакетны імпарт ключоў з `.env`.
 - **Дакументацыя** — больш прыкладаў, фрагменты для бібліятэк на Go/Rust і г. д., рэцэпт разгортвання для Docker або Fly.
 
-`npm install && npm run dev` падымае сервер на :3001 і дашборд на :5173, абодва з HMR. Для паўтаральнай наладкі скарыстайцеся `./scripts/dev-bootstrap.sh` у Bash або `.\scripts\dev-bootstrap.ps1` у PowerShell; кожны з іх захоўвае існуючы `.env`. PR павінен уключаць тэст, не ламаць існуючы набор тэстаў (`npm test`) і адпавядаць стандартным наладам tsconfig, якія ўжо ёсць у рэпазіторыі. Працэс міграцый базы даных і поўны працэс кантрыбутара апісаны ў [CONTRIBUTING.md](./CONTRIBUTING.md).
+`npm install && npm run dev` падымае сервер на :3001 і дашборд на :5173, абодва з HMR. Для паўтаральнай наладкі скарыстайцеся `./scripts/dev-bootstrap.sh` у Bash або `.\scripts\dev-bootstrap.ps1` у PowerShell; кожны з іх захоўвае існуючы `.env`. PR павінен уключаць тэст, не ламаць існуючы набор тэстаў (`npm test`) і адпавядаць стандартным наладам tsconfig, якія ўжо ёсць у рэпазіторыі. Працэс міграцый базы даных і поўны працэс кантрыбутара апісаны ў [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ### Кантрыбутары
 
@@ -561,8 +561,8 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 
 **Гэты праект прызначаны для асабістых эксперыментаў і навучання, а не для прадакшна.** Бясплатныя тарыфы існуюць для таго, каб распрацоўшчыкі маглі рабіць на іх прататыпы; яны не з’яўляюцца стабільнай, падтрымліваемай асновай для інферэнсу, і ставіцца да іх як да такой не варта. Калі вы будуеце што-небудзь сур’ёзнае на аснове FreeLLMAPI, перад выпускам перайдзіце на платны API. Вашы адносіны з кожным апстрым-правайдэрам рэгулююцца ўмовамі, якія вы прынялі пры стварэнні акаўнта, — гэтыя ўмовы дзейнічаюць і тады, калі трафік праксіруецца праз гэты праект, і вы самі адказваеце за іх выкананне.
 
-Тое, як ToS кожнага правайдэра ставіцца да асабістага проксі для аднаго карыстальніка — аналіз па правайдэрах, праведзены ў маі 2026 г., — знаходзіцца ў [docs/en/architecture/00-high-level-index.md#terms-of-service-review](docs/en/architecture/00-high-level-index.md#terms-of-service-review).
+Тое, як ToS кожнага правайдэра ставіцца да асабістага проксі для аднаго карыстальніка — аналіз па правайдэрах, праведзены ў маі 2026 г., — знаходзіцца ў [docs/en/architecture/00-high-level-index.md#terms-of-service-review](../en/architecture/00-high-level-index.md#terms-of-service-review).
 
 ## Ліцэнзія
 
-[MIT](./LICENSE)
+[MIT](../../LICENSE)

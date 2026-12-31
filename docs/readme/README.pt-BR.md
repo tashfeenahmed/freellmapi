@@ -4,11 +4,11 @@
 
 O FreeLLMAPI é um roteador de modelos de inteligência artificial que você executa localmente. Ele reúne provedores e endpoints personalizados em uma única API, escolhe um modelo disponível para cada solicitação e pode tentar outro quando houver falhas ou limites de uso. As chaves dos provedores são armazenadas criptografadas.
 
-[English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · **Português (Brasil)** · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
+[English](../../README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · **Português (Brasil)** · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
-[Catálogo de modelos](https://freellmapi.co/models.html) · [Documentação completa em inglês](docs/en/README.md)
+[Catálogo de modelos](https://freellmapi.co/models.html) · [Documentação completa em inglês](../en/README.md)
 
-![Painel de modelos do FreeLLMAPI](repo-assets/github-hero.png)
+![Painel de modelos do FreeLLMAPI](../../repo-assets/github-hero.png)
 
 ## Recursos
 
@@ -26,7 +26,7 @@ A disponibilidade dos modelos e seus limites dependem de cada provedor e das cha
 
 ### Aplicativo para Windows e macOS
 
-No Windows, instale pela [Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F). Também há instaladores para Windows e macOS na página de [lançamentos](https://github.com/tashfeenahmed/freellmapi/releases/latest). Os downloads para Windows fora da loja não são assinados; consulte as [instruções de verificação](docs/en/install/04-windows-warnings.md).
+No Windows, instale pela [Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F). Também há instaladores para Windows e macOS na página de [lançamentos](https://github.com/tashfeenahmed/freellmapi/releases/latest). Os downloads para Windows fora da loja não são assinados; consulte as [instruções de verificação](../en/install/04-windows-warnings.md).
 
 ### Docker
 
@@ -36,7 +36,7 @@ Com o Docker instalado, execute em um terminal Bash (no Windows, use WSL ou outr
 curl -fsSL https://freellmapi.co/install.sh | bash
 ```
 
-O script cria o diretório `~/freellmapi`, gera uma chave de criptografia e inicia o contêiner. Você pode [examinar o script](https://freellmapi.co/install.sh) antes de executá-lo. Para Docker Compose e outras opções, consulte o [guia de instalação](docs/en/install/01-install.md).
+O script cria o diretório `~/freellmapi`, gera uma chave de criptografia e inicia o contêiner. Você pode [examinar o script](https://freellmapi.co/install.sh) antes de executá-lo. Para Docker Compose e outras opções, consulte o [guia de instalação](../en/install/01-install.md).
 
 ### Desenvolvimento local no Windows
 
@@ -51,7 +51,7 @@ $ENCRYPTION_KEY = node -e "console.log(require('crypto').randomBytes(32).toStrin
 npm run dev
 ```
 
-Se você já estiver no diretório do projeto, comece em `npm install`. Preserve a chave de criptografia: alterá-la sem antes recriptografar os dados impedirá a leitura das credenciais existentes. Consulte o [guia de instalação](docs/en/install/01-install.md#local-development) para instruções de rotação e para macOS ou Linux.
+Se você já estiver no diretório do projeto, comece em `npm install`. Preserve a chave de criptografia: alterá-la sem antes recriptografar os dados impedirá a leitura das credenciais existentes. Consulte o [guia de instalação](../en/install/01-install.md#local-development) para instruções de rotação e para macOS ou Linux.
 
 ## Primeiros passos
 
@@ -84,9 +84,9 @@ resposta = client.chat.completions.create(
 print(resposta.choices[0].message.content)
 ```
 
-O modelo `auto` permite que o roteador escolha entre os modelos disponíveis. Para exemplos de streaming, ferramentas, visão e outros endpoints, consulte a [referência da API](docs/en/api/01-rest-api.md). O cabeçalho `X-Routed-Via` identifica o provedor e o modelo que atenderam à solicitação.
+O modelo `auto` permite que o roteador escolha entre os modelos disponíveis. Para exemplos de streaming, ferramentas, visão e outros endpoints, consulte a [referência da API](../en/api/01-rest-api.md). O cabeçalho `X-Routed-Via` identifica o provedor e o modelo que atenderam à solicitação.
 
-Para configurar agentes de programação, consulte o [guia de clientes e agentes](docs/en/clients/01-agent-clients.md) e a [lista de agentes compatíveis](docs/en/clients/02-supported-agents.md).
+Para configurar agentes de programação, consulte o [guia de clientes e agentes](../en/clients/01-agent-clients.md) e a [lista de agentes compatíveis](../en/clients/02-supported-agents.md).
 
 ## Comandos do projeto
 
@@ -101,11 +101,11 @@ npm run lint   # verifica servidor e CLI
 
 ## Documentação e contribuição
 
-- [README completo em inglês](README.md)
-- [Instalação e implantação](docs/en/install/01-install.md)
-- [Referência da API](docs/en/api/01-rest-api.md)
-- [Arquitetura](docs/en/architecture/00-high-level-index.md)
-- [Como contribuir](CONTRIBUTING.md)
-- [Política de segurança](SECURITY.md)
+- [README completo em inglês](../../README.md)
+- [Instalação e implantação](../en/install/01-install.md)
+- [Referência da API](../en/api/01-rest-api.md)
+- [Arquitetura](../en/architecture/00-high-level-index.md)
+- [Como contribuir](../../CONTRIBUTING.md)
+- [Política de segurança](../../SECURITY.md)
 
-O projeto é distribuído sob a [licença MIT](LICENSE).
+O projeto é distribuído sob a [licença MIT](../../LICENSE).

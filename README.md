@@ -15,7 +15,7 @@ Aggregate free tiers from dozens of providers, plus custom OpenAI-compatible cha
 
 **[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · browse the full catalog: 736 model families, 1,313 free endpoints
 
-**English** · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
+**English** · [简体中文](docs/readme/README.zh-cn.md) · [العربية](docs/readme/README.ar.md) · [Português (Brasil)](docs/readme/README.pt-BR.md) · [Русский](docs/readme/README.ru.md) · [日本語](docs/readme/README.ja.md) · [Tiếng Việt](docs/readme/README.vi.md) · [Türkçe](docs/readme/README.tr.md) · [廣東話](docs/readme/README.zh-HK.md) · [한국어](docs/readme/README.ko.md) · [O'zbekcha](docs/readme/README.uz.md) · [Беларуская](docs/readme/README.be.md)
 
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
@@ -602,6 +602,7 @@ Contributors very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev lo
 <a href="https://github.com/zhengqiuyang"><img src="https://images.weserv.nl/?url=github.com/zhengqiuyang.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhengqiuyang" /></a>
 <a href="https://github.com/Fesshompa"><img src="https://images.weserv.nl/?url=github.com/Fesshompa.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Fesshompa" /></a>
 <a href="https://github.com/Musaab1103"><img src="https://images.weserv.nl/?url=github.com/Musaab1103.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Musaab1103" /></a>
+<a href="https://github.com/shivamrun"><img src="https://images.weserv.nl/?url=github.com/shivamrun.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@shivamrun" /></a>
 
 ## Disclaimer
 

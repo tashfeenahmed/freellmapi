@@ -431,6 +431,105 @@ describe('search service', () => {
     });
   });
 
+  describe('Context.dev', () => {
+    const engine = 'contextdev-search';
+
+    beforeEach(() => {
+      getDb().prepare(`
+        INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, meta_json)
+        VALUES ('contextdev', ?, 'Context.dev Search', 'search', -1, 1, 'Free, no key needed', '{}')
+      `).run(engine);
+    });
+
+    it('sends a bearer key and normalizes web hits in rank order up to the requested limit', async () => {
+      addKey('contextdev');
+      const fn = mockFetch(() => json({ results: [
+        { url: 'https://a', title: 'A &amp; B', description: 'alpha' },
+        { url: 'https://b', description: null },
+        { url: 'https://c' },
+      ] }));
+      const out = await runSearch('cats & dogs', { engine, maxResults: 2 });
+      const [url, init] = calls(fn)[0];
+      expect(url).toBe('https://api.context.dev/v1/search');
+      expect(init).toMatchObject({
+        method: 'POST',
+        headers: { Authorization: 'Bearer contextdev-test-key', 'Content-Type': 'application/json' },
+      });
+      expect(bodyOf(calls(fn)[0])).toEqual({ query: 'cats & dogs', index: { id: 'web' }, limit: 2 });
+      expect(out.results).toEqual([
+        { title: 'A & B', url: 'https://a', content: 'alpha', score: 1 },
+        { title: 'https://b', url: 'https://b', content: '', score: 0.5 },
+      ]);
+    });
+
+    it('selects the news index and drops hits without a URL', async () => {
+      addKey('contextdev');
+      const fn = mockFetch(() => json({ results: [{ title: 'missing' }, { url: 'https://news', title: 'News' }] }));
+      const out = await runSearch('cats', { engine, topic: 'news' });
+      expect(bodyOf(calls(fn)[0]).index).toEqual({ id: 'news' });
+      expect(out.results.map(r => r.url)).toEqual(['https://news']);
+    });
+
+    it('sends no key for the keyless sentinel and stays inside what that tier allows', async () => {
+      addKey('contextdev', 'no-key');
+      expect(searchAvailable()).toBe(true);
+      const fn = mockFetch(() => json({ results: [{ url: 'https://a', title: 'A', description: 'alpha' }] }));
+      const out = await runSearch('cats', { engine, topic: 'news', maxResults: 20 });
+      const [url, init] = calls(fn)[0];
+      expect(url).toBe('https://api.context.dev/v1/search');
+      expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+      expect(bodyOf(calls(fn)[0])).toEqual({ query: 'cats', index: { id: 'web' }, limit: 10 });
+      expect(out).toMatchObject({ provider: 'contextdev', engine });
+    });
+
+    it('keeps the full result count on a real key', async () => {
+      addKey('contextdev');
+      const fn = mockFetch(() => json({ results: [{ url: 'https://a' }] }));
+      await runSearch('cats', { engine, maxResults: 20 });
+      expect(bodyOf(calls(fn)[0])).toMatchObject({ limit: 20 });
+    });
+
+    it('benches the keyless tier until the daily reset the API states', async () => {
+      const key = addKey('contextdev', 'no-key');
+      mockFetch(() => json({ error_code: 'KEYLESS_LIMIT_REACHED', message: 'Daily limit', should_retry: false, retry_after_seconds: 7_200 }, 429));
+      const now = Date.now();
+      await expect(runSearch('cats', { engine })).rejects.toMatchObject({ status: 429 });
+      expect(isOnCooldown('contextdev', engine, key)).toBe(true);
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 7_100_000);
+      try {
+        expect(isOnCooldown('contextdev', engine, key)).toBe(true);
+        clock.mockReturnValue(now + 7_260_000);
+        expect(isOnCooldown('contextdev', engine, key)).toBe(false);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it('skips an overlong query without calling Context.dev or cooling down the key', async () => {
+      const key = addKey('contextdev');
+      const fn = mockFetch(() => json({}));
+      await expect(runSearch('a'.repeat(501), { engine })).rejects.toMatchObject({ status: 400 });
+      expect(fn).not.toHaveBeenCalled();
+      expect(isOnCooldown('contextdev', engine, key)).toBe(false);
+    });
+
+    it('passes an overlong query to the next engine in automatic routing', async () => {
+      addKey('contextdev');
+      addKey('tavily');
+      const fn = mockFetch(() => json({ results: [{ url: 'https://example.org' }] }));
+      expect((await runSearch('a'.repeat(501), { engine: 'auto' })).provider).toBe('tavily');
+      expect(calls(fn).map(([url]) => url)).toEqual(['https://api.tavily.com/search']);
+      expect(logRows().map(row => row.platform)).toEqual(['contextdev', 'tavily']);
+    });
+
+    it.each([401, 402, 403, 429])('uses the shared cooldown for HTTP %i', async status => {
+      const key = addKey('contextdev');
+      mockFetch(() => json({ message: 'Search unavailable' }, status));
+      await expect(runSearch('cats', { engine })).rejects.toBeInstanceOf(SearchError);
+      expect(isOnCooldown('contextdev', engine, key)).toBe(true);
+    });
+  });
+
   describe('SerpApi', () => {
     beforeEach(() => {
       getDb().prepare(`

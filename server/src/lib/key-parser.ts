@@ -86,6 +86,7 @@ export const PREFIX_MAP: Record<string, string> = {
   APIFY_: 'apify',
   HFSPACES_: 'hfspaces',
   VAROSITY_: 'varosity',
+  GRADIUM_: 'gradium',
   RIME_: 'rime',
   TYPECAST_: 'typecast',
   CARTESIA_: 'cartesia',
@@ -149,6 +150,8 @@ export const PREFIX_MAP: Record<string, string> = {
   OUTCRAWL_: 'outcrawl',
   TINYFISH_: 'tinyfish',
   SERPAPI_: 'serpapi',
+  CONTEXT_DEV_: 'contextdev',
+  CONTEXTDEV_: 'contextdev',
   CLOUDFLARE_: 'cloudflare',
   ZHIPU_: 'zhipu',
   OLLAMA_: 'ollama',
@@ -264,6 +267,8 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   'naga.ac': 'nagaai',
   '60db': '60db',
   '60db.ai': '60db',
+  gradium: 'gradium',
+  'gradium.ai': 'gradium',
   rime: 'rime',
   typecast: 'typecast',
   'typecast.ai': 'typecast',
@@ -384,6 +389,9 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   outcrawl: 'outcrawl',
   tinyfish: 'tinyfish',
   serpapi: 'serpapi',
+  contextdev: 'contextdev',
+  'context.dev': 'contextdev',
+  'context-dev': 'contextdev',
 };
 
 export function detectPlatform(prefix: string): string | null {
