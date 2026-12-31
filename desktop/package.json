@@ -1,6 +1,6 @@
 {
   "name": "freellmapi-desktop",
-  "version": "0.16.92",
+  "version": "0.16.93",
   "description": "FreeLLMAPI desktop app: local OpenAI-compatible LLM router",
   "author": {
     "name": "Tash Ahmed",
