@@ -20,6 +20,7 @@ Gộp các gói miễn phí từ hàng chục nhà cung cấp, cùng các endpoi
 <p align="center">
   <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
   <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="../../repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="../../repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
   <a href="../en/install/01-install.md#docker-compose"><img src="../../repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
   <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="../../repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
   <a href="https://apps.apple.com/app/id6804648934"><img src="../../repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
@@ -99,7 +100,7 @@ Và bức tranh gói miễn phí thay đổi hằng tuần: nhà cung cấp ra m
 
 Cộng thêm một nhà cung cấp **tùy chỉnh** — trỏ các mô hình chat, embedding, hình ảnh hoặc âm thanh vào bất kỳ endpoint tương thích OpenAI nào (llama.cpp, LM Studio, vLLM, một Ollama local, hoặc một gateway từ xa) ngay từ trang Keys.
 
-Danh sách đầy đủ, luôn cập nhật, nằm tại **[freellmapi.co/models](https://freellmapi.co/models.html)** kèm giới hạn tốc độ, cửa sổ ngữ cảnh và ngân sách token miễn phí cho từng mô hình.
+Danh sách đầy đủ, luôn cập nhật, nằm tại **[freellmapi.co/models](https://freellmapi.co/models.html)** kèm giới hạn tốc độ, cửa sổ ngữ cảnh và ngân sách token miễn phí cho từng mô hình. [@ignamiranda](https://github.com/ignamiranda) đã kiểm tra hỗ trợ thị giác và công cụ, còn [@Zcross091](https://github.com/Zcross091) đóng góp [đề xuất xuất catalog ba trạng thái](https://github.com/tashfeenahmed/freellmapi/pull/2329).
 
 ## CLI và agent lập trình tương thích
 
@@ -142,12 +143,12 @@ Dựa trên tài liệu công khai, tháng 7/2026 — hoan nghênh mọi góp ý
 ![Tổng quan tính năng](../../repo-assets/features.png)
 
 - **Mọi bề mặt kiểu OpenAI** — `/v1/chat/completions`, `/v1/responses` (thứ Codex CLI cần), `/v1/completions` (tự hoàn thành ghost-text trong editor), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` và `/v1/models` — cả streaming lẫn non-streaming, từ SDK chính thức hoặc bất kỳ client tương thích OpenAI nào. [Tài liệu API →](../en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages` nói đúng định dạng wire của Anthropic trên cùng một bộ định tuyến, nên **Claude Code** và các SDK Anthropic chính thức chạy được trên kho miễn phí của bạn. [Chi tiết →](../en/api/01-rest-api.md#anthropic--claude-clients)
+- **Anthropic Messages API** — `/v1/messages` nói đúng định dạng wire của Anthropic trên cùng một bộ định tuyến, nên **Claude Code** và các SDK Anthropic chính thức chạy được trên kho miễn phí của bạn. [Chi tiết →](../en/api/01-rest-api.md#anthropic--claude-clients) Tên mô hình Claude là bí danh định tuyến, không phải bằng chứng Claude do Anthropic lưu trữ đã tạo ra câu trả lời. Mặc định, một mô hình miễn phí trong kho của bạn viết câu trả lời, trừ khi bạn ghim một họ mô hình vào nhà cung cấp phục vụ mô hình Claude thật. Trường `model` trong phản hồi Anthropic báo mô hình được chọn cho tuyến thành công. `X-Routed-Via` bổ sung cặp nhà cung cấp/mô hình. [@Claven07](https://github.com/Claven07) đóng góp [báo cáo mô hình đã phục vụ](https://github.com/tashfeenahmed/freellmapi/pull/2320) sau [báo cáo của @hamzamas002022-wq](https://github.com/tashfeenahmed/freellmapi/issues/2257).
 - **Bề mặt Gemini + Ollama nguyên bản** — Gemini CLI dùng được `/v1beta` (`generateContent`, streaming, đếm token, models), trong khi giả lập Ollama (bật tùy chọn) phục vụ chat/generate dạng NDJSON, tags, metadata và embeddings cho Zed, JetBrains và các client mô hình local khác.
 - **Fusion (tổng hợp đa mô hình)** — yêu cầu mô hình ảo `fusion` và bộ định tuyến sẽ tỏa prompt của bạn song song tới một hội đồng các mô hình miễn phí đa dạng, rồi một mô hình giám khảo tổng hợp thành một đáp án duy nhất từ các bản nháp. [Chi tiết →](../en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Tạo hình ảnh, video & giọng nói** — `/v1/images/generations`, `/v1/videos/generations` và `/v1/audio/speech` định tuyến qua các nhà cung cấp phục vụ mô hình media; hình ảnh và giọng nói còn chấp nhận endpoint media tương thích OpenAI tùy chỉnh. Các job video được chuẩn hóa giữa nhà cung cấp đồng bộ và nhà cung cấp xếp hàng, và trả về một file MP4 hoàn chỉnh.
 - **Gọi công cụ & đầu ra có cấu trúc** — `tools` kiểu OpenAI đi vòng qua các nhà cung cấp (các lời gọi công cụ dạng văn bản thuần được cứu thành `tool_calls` thật), cộng thêm `response_format`, `seed`, `logprobs`, các mức phạt và phần còn lại của tham số sampling được chuyển tiếp theo từng nhà cung cấp.
-- **Định tuyến thông minh, sáu chiến lược** — điểm tốc độ/năng lực/độ tin cậy trực tiếp của từng mô hình xếp hạng chuỗi của bạn; cơ chế fallover tự động thử lại mô hình tiếp theo khi gặp 429/5xx, kèm thời gian chờ nguội và luân chuyển khóa. [Định tuyến chi tiết →](../en/architecture/00-high-level-index.md#how-it-works)
+- **Định tuyến thông minh, bảy chiến lược** — điểm tốc độ/năng lực/độ tin cậy trực tiếp của từng mô hình xếp hạng chuỗi của bạn; cơ chế fallover tự động thử lại mô hình tiếp theo khi gặp 429/5xx, kèm thời gian chờ nguội và luân chuyển khóa. [Định tuyến chi tiết →](../en/architecture/00-high-level-index.md#how-it-works)
 - **Mô hình & hồ sơ hợp nhất** — cùng một mô hình trên nhiều nhà cung cấp được gộp thành một mục duy nhất với failover nghiêm ngặt trong nhóm; các hồ sơ chuỗi dự phòng có tên (một chuỗi cho lập trình, một chuỗi cho thị giác) chuyển đổi được từ bảng điều khiển hoặc theo từng yêu cầu qua `auto:<profile>`, và các chuỗi tùy chỉnh đổi tên tại chỗ được ngay trong trình quản lý chuỗi.
 - **Theo dõi tốc độ theo từng khóa** — bộ đếm RPM/RPD/TPM/TPD theo từng `(platform, model, key)` tự học các trần mà nhà cung cấp công bố, nên việc định tuyến luôn nằm dưới mọi giới hạn.
 - **Catalog mô hình tự cập nhật** — bộ định tuyến đồng bộ một catalog đã ký từ freellmapi.co hai lần mỗi ngày: mô hình mới, thay đổi hạn mức và bản sửa các điểm kỳ quặc của nhà cung cấp đều tự động đến nơi. Bản cài đặt miễn phí theo bản chụp hằng tháng, nơi mỗi mô hình gia nhập 30 ngày sau khi vào nguồn cấp trực tiếp; bộ định tuyến premium nhận ngay trong ngày. [Premium →](#premium-catalog-trực-tiếp)
@@ -182,6 +183,8 @@ Muốn đọc trước khi pipe vào bash? [Script nằm ở đây](https://free
 
 Mở http://localhost:3001, thêm khóa nhà cung cấp của bạn ở trang **Keys**, sắp xếp lại **Fallback Chain** theo ý thích, và lấy khóa API hợp nhất của bạn ở phần đầu trang **Keys**. Khóa hợp nhất đó chính là thứ bạn trỏ OpenAI SDK của mình vào.
 
+Lần truy cập đầu tiên tạo tài khoản bảng điều khiển. Bản cài đặt mặc định chỉ công bố cổng trên máy này (`127.0.0.1`), nên trình duyệt trên máy này tạo tài khoản mà không cần mã. Nếu cổng mở ra LAN của bạn (`HOST_BIND=0.0.0.0`), bạn dùng `docker run` thuần, hoặc có một reverse proxy ở phía trước, biểu mẫu sẽ hỏi mã thiết lập dùng một lần. Máy chủ in mã đó ra log khi khởi động: đọc bằng `docker compose logs freellmapi`. Một bản cài đặt cũ giữ `docker-compose.yml` cũ và vẫn hỏi mã cho tới khi file đó được cập nhật.
+
 Trên Windows, đường dễ nhất là ứng dụng desktop từ **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký (nên Smart App Control cho phép chạy) và tự cập nhật. Bộ cài `.exe` trên [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) là cùng một ứng dụng, bản chưa ký (xem bên dưới). Trên Android, xem [hướng dẫn Termux](../en/install/02-android-termux.md) đang thử nghiệm.
 
 Mọi thứ còn lại — Docker Compose, phát triển local, cấu hình khởi động khai báo, bản build production, truy cập LAN và sao lưu — nằm trong **[docs/en/install/01-install.md](../en/install/01-install.md)**.
@@ -193,6 +196,8 @@ Một ứng dụng menu-bar nguyên bản nằm trong [`desktop/`](../../desktop
 ![Ứng dụng desktop FreeLLMAPI](../../repo-assets/desktop.png)
 
 **[Tải từ Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — file `.dmg` cho macOS và bộ cài `.exe` cho Windows được đính kèm trong mọi bản phát hành. Trên Windows, hãy ưu tiên bản **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký nên Smart App Control không chặn, và Store giữ nó luôn cập nhật. Không cần tài khoản hay mật khẩu để thiết lập: thông tin xác thực duy nhất bạn cần là khóa API hợp nhất từ popover trên khay. Các bước build từ mã nguồn và nơi dữ liệu của bạn nằm: [docs/en/install/01-install.md#desktop-app](../en/install/01-install.md#desktop-app).
+
+**Windows không qua Store:** nếu Store không cài được (ví dụ "Something went wrong"), mở [bản phát hành mới nhất](https://github.com/tashfeenahmed/freellmapi/releases/latest) và tải `FreeLLMAPI-Setup-<version>.exe` (bộ cài, tự cập nhật) hoặc `FreeLLMAPI-<version>-win.zip` (bản portable: giải nén và chạy `FreeLLMAPI.exe`). Cả hai đều chưa ký, nên Windows SmartScreen hoặc Defender có thể cảnh báo. Kiểm tra mã băm SHA-256 của file trước khi chạy hoặc khôi phục nó: xem [Cảnh báo bảo mật Windows và xác minh bản tải](../en/install/04-windows-warnings.md). Smart App Control không có ngoại lệ theo từng ứng dụng: nếu nó chặn chúng, hãy dùng bản Store hoặc [Docker](../en/install/01-install.md#docker-compose) thay thế.
 
 Với macOS 12 Monterey trở lên, chọn **arm64 (Apple Silicon)** hoặc **x64 (Intel)**. Cả hai bản build Mac đều có kèm bản tải ZIP.
 
@@ -289,7 +294,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Streaming, các chiến lược định tuyến `auto:*`, gọi công cụ, đầu vào thị giác, grounding bằng Google Search của Gemini, embeddings, và bề mặt Anthropic Messages — kèm ví dụ curl và Python cho từng mục — tất cả nằm trong **[docs/en/api/01-rest-api.md](../en/api/01-rest-api.md)**. Mọi phản hồi đều mang header `X-Routed-Via: <platform>/<model>` để bạn thấy nhà cung cấp nào thực sự đã phục vụ nó.
+Streaming, các chiến lược định tuyến `auto:*`, gọi công cụ, đầu vào thị giác, grounding bằng Google Search của Gemini, embeddings, và bề mặt Anthropic Messages — kèm ví dụ curl và Python cho từng mục — tất cả nằm trong **[docs/en/api/01-rest-api.md](../en/api/01-rest-api.md)**. Mọi phản hồi đều mang header `X-Routed-Via: <platform>/<model>` để bạn thấy nhà cung cấp nào thực sự đã phục vụ nó. [@Zcross091](https://github.com/Zcross091) đóng góp [bản sửa tiếp nối 1min.ai](https://github.com/tashfeenahmed/freellmapi/pull/2330) do [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315) báo cáo.
 
 ## Ảnh chụp màn hình
 
@@ -321,7 +326,7 @@ Khối lượng yêu cầu, tỉ lệ thành công, token vào và ra, độ tr�
 
 ![Một yêu cầu vào, mô hình miễn phí tốt nhất ra — chuỗi dự phòng với điểm trực tiếp, thời gian chờ nguội và theo dõi hạn mức](../../repo-assets/router-flow.png)
 
-Một yêu cầu vào, mô hình miễn phí tốt nhất ra: bộ định tuyến chọn mô hình ưu tiên cao nhất có khóa khỏe mạnh và đang nằm dưới mọi giới hạn tốc độ của nó, giải mã khóa trong bộ nhớ, và gọi nhà cung cấp — khi gặp 429/5xx, nó cho khóa đó chờ nguội và thử lại mô hình tiếp theo trong chuỗi của bạn. Phần dẫn qua từng thành phần, cơ chế định tuyến bên trong và chi tiết vận hành nằm trong **[docs/en/architecture/00-high-level-index.md](../en/architecture/00-high-level-index.md)**.
+Một yêu cầu vào, mô hình miễn phí tốt nhất ra: bộ định tuyến chọn mô hình ưu tiên cao nhất có khóa khỏe mạnh và đang nằm dưới mọi giới hạn tốc độ của nó, giải mã khóa trong bộ nhớ, và gọi nhà cung cấp — khi gặp 429/5xx, nó cho khóa đó chờ nguội và thử lại mô hình tiếp theo trong chuỗi của bạn. Phần dẫn qua từng thành phần, cơ chế định tuyến bên trong và chi tiết vận hành nằm trong **[docs/en/architecture/00-high-level-index.md](../en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) đã sửa [thời gian chờ nguội xuyên mô hình](https://github.com/tashfeenahmed/freellmapi/pull/2310) sau [báo cáo của @gladorya](https://github.com/tashfeenahmed/freellmapi/issues/2309).
 
 ## Câu hỏi thường gặp
 
@@ -337,19 +342,19 @@ Câu trả lời dài hơn, theo từng phương thức cài đặt: **[docs/en/
 
 ## Hạn chế
 
-Gộp các gói miễn phí có những đánh đổi thật: không có mô hình tiên phong (frontier), độ trễ thất thường, không có SLA — và trí tuệ hiệu dụng của endpoint giảm dần về cuối ngày khi các mô hình hàng đầu chạm trần hằng ngày của chúng, rồi đặt lại vào nửa đêm UTC. Hãy đọc danh sách trung thực trong **[docs/en/architecture/00-high-level-index.md#limitations](../en/architecture/00-high-level-index.md#limitations)** trước khi xây bất cứ thứ gì nghiêm túc trên nền tảng này.
+Gộp các gói miễn phí có những đánh đổi thật: không có mô hình tiên phong (frontier), độ trễ thất thường, không có SLA — và trí tuệ hiệu dụng của endpoint giảm dần về cuối ngày khi các mô hình hàng đầu chạm trần hằng ngày của chúng, rồi hồi phục khi các trần đó đặt lại. Hầu hết số đếm hằng ngày dùng cửa sổ trượt 24 giờ, Google đặt lại vào nửa đêm giờ Thái Bình Dương, và một mô hình bị cho nghỉ vì lỗi hạn mức hằng ngày rõ ràng sẽ trở lại vào nửa đêm UTC tiếp theo hoặc khi thời gian Retry-After của nhà cung cấp kết thúc. Hãy đọc danh sách trung thực trong **[docs/en/architecture/00-high-level-index.md#limitations](../en/architecture/00-high-level-index.md#limitations)** trước khi xây bất cứ thứ gì nghiêm túc trên nền tảng này.
 
 ## Đóng góp
 
 Rất hoan nghênh người đóng góp! Xem [CONTRIBUTING.md](../../CONTRIBUTING.md) để biết vòng lặp phát triển, kỳ vọng với PR, và chính sách về đóng góp có hỗ trợ của AI/LLM (bản ngắn: hoan nghênh, cùng một thước đo chất lượng như mọi PR khác). Các PR đầu tiên tốt:
 
-- **Thêm một nhà cung cấp** — sao chép `server/src/providers/openai-compat.ts` làm mẫu, nối nó vào `server/src/providers/index.ts`, gieo dữ liệu mô hình của nó trong `server/src/db/index.ts`, thêm một test trong `server/src/__tests__/providers/`.
+- **Thêm một nhà cung cấp** — sao chép `server/src/providers/openai-compat.ts` làm mẫu, nối nó vào `server/src/providers/index.ts`, gieo dữ liệu mô hình của nó trong một migration mới dưới `server/src/db/migrations/`, thêm một test trong `server/src/__tests__/providers/`.
 - **Thêm một endpoint** — các bề mặt tương thích OpenAI khác (ví dụ `/v1/realtime`). Lớp cơ sở của nhà cung cấp có thể mọc thêm phương thức mới; các adapter khai báo chúng hỗ trợ những gì.
 - **Cải thiện bộ định tuyến** — định tuyến có ý thức về chi phí (cân bằng rẻ nhất-khỏe nhất-nhanh nhất), ưu tiên theo trọng số độ trễ tốt hơn, ghim theo khu vực.
 - **Đánh bóng bảng điều khiển** — biểu đồ trên trang Analytics, trải nghiệm luân chuyển khóa, nhập khóa hàng loạt từ `.env`.
 - **Tài liệu** — thêm ví dụ, đoạn mã thư viện client cho Go/Rust/v.v., một công thức triển khai cho Docker hoặc Fly.
 
-`npm install && npm run dev` cho bạn máy chủ trên :3001 và bảng điều khiển trên :5173, cả hai đều có HMR. Để có một thiết lập lặp lại được, dùng `./scripts/dev-bootstrap.sh` trên Bash hoặc `.\scripts\dev-bootstrap.ps1` trên PowerShell; cả hai đều giữ nguyên `.env` hiện có. PR nên kèm một test, giữ bộ test hiện tại xanh (`npm test`), và khớp với các mặc định `.editorconfig` / tsconfig đã có trong repo. Quy trình migration cơ sở dữ liệu và toàn bộ vòng lặp đóng góp nằm trong [CONTRIBUTING.md](../../CONTRIBUTING.md).
+`npm install && npm run dev` cho bạn máy chủ trên :3001 và bảng điều khiển trên :5173, cả hai đều có HMR. Để có một thiết lập lặp lại được, dùng `./scripts/dev-bootstrap.sh` trên Bash hoặc `.\scripts\dev-bootstrap.ps1` trên PowerShell; cả hai đều giữ nguyên `.env` hiện có. PR nên kèm một test, giữ bộ test hiện tại xanh (`npm test`), và khớp với các mặc định tsconfig đã có trong repo. Quy trình migration cơ sở dữ liệu và toàn bộ vòng lặp đóng góp nằm trong [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ### Những người đóng góp
 
@@ -531,7 +536,74 @@ Cảm ơn [@mamehi](https://github.com/mamehi) đã dịch [README sang tiếng 
 <a href="https://github.com/indraoverflow"><img src="https://images.weserv.nl/?url=github.com/indraoverflow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@indraoverflow" /></a>
 <a href="https://github.com/KHKRUTIK"><img src="https://images.weserv.nl/?url=github.com/KHKRUTIK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@KHKRUTIK" /></a>
 <a href="https://github.com/lxymvl"><img src="https://images.weserv.nl/?url=github.com/lxymvl.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@lxymvl" /></a>
+<a href="https://github.com/tevasas"><img src="https://images.weserv.nl/?url=github.com/tevasas.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tevasas" /></a>
+<a href="https://github.com/FabioLeitao"><img src="https://images.weserv.nl/?url=github.com/FabioLeitao.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FabioLeitao" /></a>
+<a href="https://github.com/dirtious15"><img src="https://images.weserv.nl/?url=github.com/dirtious15.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dirtious15" /></a>
 <a href="https://github.com/eltociear"><img src="https://images.weserv.nl/?url=github.com/eltociear.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltociear" /></a>
+<a href="https://github.com/Aniketchavan7"><img src="https://images.weserv.nl/?url=github.com/Aniketchavan7.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Aniketchavan7" /></a>
+<a href="https://github.com/flipcyde101"><img src="https://images.weserv.nl/?url=github.com/flipcyde101.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@flipcyde101" /></a>
+<a href="https://github.com/FNICKE"><img src="https://images.weserv.nl/?url=github.com/FNICKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@FNICKE" /></a>
+<a href="https://github.com/georgehadji"><img src="https://images.weserv.nl/?url=github.com/georgehadji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@georgehadji" /></a>
+<a href="https://github.com/MuhammadAhmadRaza087"><img src="https://images.weserv.nl/?url=github.com/MuhammadAhmadRaza087.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@MuhammadAhmadRaza087" /></a>
+<a href="https://github.com/prascli"><img src="https://images.weserv.nl/?url=github.com/prascli.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@prascli" /></a>
+<a href="https://github.com/SASU004"><img src="https://images.weserv.nl/?url=github.com/SASU004.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SASU004" /></a>
+<a href="https://github.com/SHMOUKE"><img src="https://images.weserv.nl/?url=github.com/SHMOUKE.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@SHMOUKE" /></a>
+<a href="https://github.com/Tushar49"><img src="https://images.weserv.nl/?url=github.com/Tushar49.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Tushar49" /></a>
+<a href="https://github.com/Volko61"><img src="https://images.weserv.nl/?url=github.com/Volko61.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Volko61" /></a>
+<a href="https://github.com/mamehi"><img src="https://images.weserv.nl/?url=github.com/mamehi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mamehi" /></a>
+<a href="https://github.com/chuenchen309"><img src="https://images.weserv.nl/?url=github.com/chuenchen309.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@chuenchen309" /></a>
+<a href="https://github.com/ixABK"><img src="https://images.weserv.nl/?url=github.com/ixABK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@ixABK" /></a>
+<a href="https://github.com/zhangsheng377"><img src="https://images.weserv.nl/?url=github.com/zhangsheng377.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhangsheng377" /></a>
+<a href="https://github.com/bogda23"><img src="https://images.weserv.nl/?url=github.com/bogda23.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bogda23" /></a>
+<a href="https://github.com/clauwebmartins"><img src="https://images.weserv.nl/?url=github.com/clauwebmartins.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@clauwebmartins" /></a>
+<a href="https://github.com/iamraydoan"><img src="https://images.weserv.nl/?url=github.com/iamraydoan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@iamraydoan" /></a>
+<a href="https://github.com/OSBLACK"><img src="https://images.weserv.nl/?url=github.com/OSBLACK.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@OSBLACK" /></a>
+<a href="https://github.com/xFleepyx"><img src="https://images.weserv.nl/?url=github.com/xFleepyx.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@xFleepyx" /></a>
+<a href="https://github.com/aka-khannaji"><img src="https://images.weserv.nl/?url=github.com/aka-khannaji.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@aka-khannaji" /></a>
+<a href="https://github.com/Cadenadb"><img src="https://images.weserv.nl/?url=github.com/Cadenadb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Cadenadb" /></a>
+<a href="https://github.com/rahulpandharkar"><img src="https://images.weserv.nl/?url=github.com/rahulpandharkar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@rahulpandharkar" /></a>
+<a href="https://github.com/yalongwastaken"><img src="https://images.weserv.nl/?url=github.com/yalongwastaken.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yalongwastaken" /></a>
+<a href="https://github.com/VictorVow"><img src="https://images.weserv.nl/?url=github.com/VictorVow.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@VictorVow" /></a>
+<a href="https://github.com/Muriloapv"><img src="https://images.weserv.nl/?url=github.com/Muriloapv.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Muriloapv" /></a>
+<a href="https://github.com/szbsi"><img src="https://images.weserv.nl/?url=github.com/szbsi.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@szbsi" /></a>
+<a href="https://github.com/tayyabimam1"><img src="https://images.weserv.nl/?url=github.com/tayyabimam1.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tayyabimam1" /></a>
+<a href="https://github.com/RATHOD077"><img src="https://images.weserv.nl/?url=github.com/RATHOD077.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@RATHOD077" /></a>
+<a href="https://github.com/gladorya"><img src="https://images.weserv.nl/?url=github.com/gladorya.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@gladorya" /></a>
+<a href="https://github.com/jcole666"><img src="https://images.weserv.nl/?url=github.com/jcole666.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@jcole666" /></a>
+<a href="https://github.com/Zcross091"><img src="https://images.weserv.nl/?url=github.com/Zcross091.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Zcross091" /></a>
+<a href="https://github.com/Keayoub"><img src="https://images.weserv.nl/?url=github.com/Keayoub.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Keayoub" /></a>
+<a href="https://github.com/bishal7448"><img src="https://images.weserv.nl/?url=github.com/bishal7448.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@bishal7448" /></a>
+<a href="https://github.com/Goldloli"><img src="https://images.weserv.nl/?url=github.com/Goldloli.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Goldloli" /></a>
+<a href="https://github.com/IamPiligrim"><img src="https://images.weserv.nl/?url=github.com/IamPiligrim.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@IamPiligrim" /></a>
+<a href="https://github.com/dung997tb"><img src="https://images.weserv.nl/?url=github.com/dung997tb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@dung997tb" /></a>
+<a href="https://github.com/abdallahabdelkeremtmst565-hub"><img src="https://images.weserv.nl/?url=github.com/abdallahabdelkeremtmst565-hub.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@abdallahabdelkeremtmst565-hub" /></a>
+<a href="https://github.com/jchodev"><img src="https://images.weserv.nl/?url=github.com/jchodev.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@jchodev" /></a>
+<a href="https://github.com/Battlelamb"><img src="https://images.weserv.nl/?url=github.com/Battlelamb.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Battlelamb" /></a>
+<a href="https://github.com/nurlanmnn"><img src="https://images.weserv.nl/?url=github.com/nurlanmnn.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@nurlanmnn" /></a>
+<a href="https://github.com/yug2814"><img src="https://images.weserv.nl/?url=github.com/yug2814.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@yug2814" /></a>
+<a href="https://github.com/tycebot"><img src="https://images.weserv.nl/?url=github.com/tycebot.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tycebot" /></a>
+<a href="https://github.com/imssurya"><img src="https://images.weserv.nl/?url=github.com/imssurya.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@imssurya" /></a>
+<a href="https://github.com/TheLearnerAllTime002"><img src="https://images.weserv.nl/?url=github.com/TheLearnerAllTime002.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@TheLearnerAllTime002" /></a>
+<a href="https://github.com/kwy404"><img src="https://images.weserv.nl/?url=github.com/kwy404.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@kwy404" /></a>
+<a href="https://github.com/mugursan"><img src="https://images.weserv.nl/?url=github.com/mugursan.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mugursan" /></a>
+<a href="https://github.com/HazemKhaled"><img src="https://images.weserv.nl/?url=github.com/HazemKhaled.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@HazemKhaled" /></a>
+<a href="https://github.com/lesbekm"><img src="https://images.weserv.nl/?url=github.com/lesbekm.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@lesbekm" /></a>
+<a href="https://github.com/JVM87"><img src="https://images.weserv.nl/?url=github.com/JVM87.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@JVM87" /></a>
+<a href="https://github.com/myagizmaktav"><img src="https://images.weserv.nl/?url=github.com/myagizmaktav.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@myagizmaktav" /></a>
+<a href="https://github.com/mohammedayaan0510"><img src="https://images.weserv.nl/?url=github.com/mohammedayaan0510.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mohammedayaan0510" /></a>
+<a href="https://github.com/knownasnaffy"><img src="https://images.weserv.nl/?url=github.com/knownasnaffy.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@knownasnaffy" /></a>
+<a href="https://github.com/kasajian"><img src="https://images.weserv.nl/?url=github.com/kasajian.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@kasajian" /></a>
+<a href="https://github.com/NoorAbdullah02"><img src="https://images.weserv.nl/?url=github.com/NoorAbdullah02.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@NoorAbdullah02" /></a>
+<a href="https://github.com/eltonaguiar"><img src="https://images.weserv.nl/?url=github.com/eltonaguiar.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@eltonaguiar" /></a>
+<a href="https://github.com/casarod5"><img src="https://images.weserv.nl/?url=github.com/casarod5.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@casarod5" /></a>
+<a href="https://github.com/alchemist-sourav"><img src="https://images.weserv.nl/?url=github.com/alchemist-sourav.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@alchemist-sourav" /></a>
+<a href="https://github.com/morahimian10-hue"><img src="https://images.weserv.nl/?url=github.com/morahimian10-hue.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@morahimian10-hue" /></a>
+<a href="https://github.com/mohdaffan01"><img src="https://images.weserv.nl/?url=github.com/mohdaffan01.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@mohdaffan01" /></a>
+<a href="https://github.com/tm-droid"><img src="https://images.weserv.nl/?url=github.com/tm-droid.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@tm-droid" /></a>
+<a href="https://github.com/zhengqiuyang"><img src="https://images.weserv.nl/?url=github.com/zhengqiuyang.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@zhengqiuyang" /></a>
+<a href="https://github.com/Fesshompa"><img src="https://images.weserv.nl/?url=github.com/Fesshompa.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Fesshompa" /></a>
+<a href="https://github.com/Musaab1103"><img src="https://images.weserv.nl/?url=github.com/Musaab1103.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@Musaab1103" /></a>
+<a href="https://github.com/shivamrun"><img src="https://images.weserv.nl/?url=github.com/shivamrun.png&w=40&h=40&fit=cover&mask=circle" width="40" alt="@shivamrun" /></a>
 
 ## Tuyên bố miễn trừ trách nhiệm
 
