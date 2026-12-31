@@ -382,6 +382,7 @@ export async function applySetup(
     profile: options.profile,
     models: rosters.available,
     homeDir: os.homedir(),
+    cwd: process.cwd(),
     requestedModelId,
     requestedModel: rosters.full.find(model => model.id === requestedModelId) ?? (requestedModelId
       // `auto:fast` is served but not listed; `auto` has the window that fits it.

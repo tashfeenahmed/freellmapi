@@ -8,6 +8,7 @@ import type {
   GenerateContext,
   Generation,
   ToolDefinition,
+  GeneratedFile,
 } from './types.js';
 
 function rootUrl(url: string): string {
@@ -333,12 +334,44 @@ function aider(ctx: GenerateContext): Generation {
 // key" while Connect reported success. So Connect also clears our provider's
 // apiKey and baseURL from each of those files that sets them; a file that
 // does not exist or does not mention them is left alone.
-export function staleOpencodeOverrides(
-  configHome: string,
-  homeDir: string,
-  providerId = 'freellmapi',
-): string[] {
-  const candidates = [
+//
+// OpenCode 2.x adds a second format for the same thing, `providers.<id>` with
+// the key and URL under `settings`, and still reads the old one. Both count.
+const OPENCODE_FORMATS = [['provider', 'options'], ['providers', 'settings']] as const;
+
+function readOpencodeConfig(file: string): Record<string, any> | null {
+  try {
+    return existsSync(file) ? (parseJsonc(readFileSync(file, 'utf8')) as any) ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The key and URL a config file sets for our provider, per format. */
+function opencodeOverrides(file: string, providerId: string) {
+  const config = readOpencodeConfig(file);
+  return OPENCODE_FORMATS.flatMap(([root, section]) => {
+    const values = config?.[root]?.[providerId]?.[section];
+    return values && typeof values === 'object' && ('apiKey' in values || 'baseURL' in values)
+      ? [{ root, section, apiKey: values.apiKey as unknown, baseURL: values.baseURL as unknown }]
+      : [];
+  });
+}
+
+function clearOpencodeOverrides(file: string, providerId: string): GeneratedFile[] {
+  const found = opencodeOverrides(file, providerId);
+  if (found.length === 0) return [];
+  return [{
+    path: file,
+    format: 'json',
+    value: Object.fromEntries(found.map(({ root, section }) => (
+      [root, { [providerId]: { [section]: { apiKey: undefined, baseURL: undefined } } }]
+    ))),
+  }];
+}
+
+function globalOpencodeFiles(configHome: string, homeDir: string): string[] {
+  return [
     path.join(configHome, 'opencode', 'opencode.jsonc'),
     path.join(configHome, 'opencode', 'config.json'),
     path.join(homeDir, 'opencode.json'),
@@ -346,15 +379,18 @@ export function staleOpencodeOverrides(
     path.join(homeDir, '.opencode', 'opencode.json'),
     path.join(homeDir, '.opencode', 'opencode.jsonc'),
   ];
-  return candidates.filter((file) => {
-    try {
-      if (!existsSync(file)) return false;
-      const options = (parseJsonc(readFileSync(file, 'utf8')) as any)?.provider?.[providerId]?.options;
-      return Boolean(options) && typeof options === 'object' && ('apiKey' in options || 'baseURL' in options);
-    } catch {
-      return false;
+}
+
+/** The project configs OpenCode reads when it starts in `cwd`: that folder and
+ *  every folder above it. */
+function projectOpencodeFiles(cwd: string): string[] {
+  const files: string[] = [];
+  for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
+    for (const base of [dir, path.join(dir, '.opencode')]) {
+      files.push(path.join(base, 'opencode.json'), path.join(base, 'opencode.jsonc'));
     }
-  });
+    if (path.dirname(dir) === dir) return files;
+  }
 }
 
 function opencode(ctx: GenerateContext): Generation {
@@ -374,14 +410,40 @@ function opencode(ctx: GenerateContext): Generation {
       limit: { context: contextWindow(entry), output: outputLimit(entry) },
     }]),
   );
+  const configFile = path.join(configHome, 'opencode', 'opencode.json');
+  // Inside one file a `providers.<id>` entry replaces `provider.<id>`, so when
+  // the user has one it gets the same key, URL and models.
+  const hasNewFormat = Boolean(readOpencodeConfig(configFile)?.providers?.[provider]);
+  const globalFiles = globalOpencodeFiles(configHome, ctx.homeDir);
+  // A project file may be shared with a team, so only a licence key, which can
+  // never work there, is taken out. Any other key or URL is named in a note.
+  const projectFiles = ctx.cwd
+    ? projectOpencodeFiles(ctx.cwd).filter(file => file !== configFile && !globalFiles.includes(file))
+    : [];
+  const licenceKeyFiles = projectFiles.filter(file => (
+    opencodeOverrides(file, provider).some(({ apiKey }) => typeof apiKey === 'string' && /^\s*fla_/i.test(apiKey))
+  ));
+  const otherProjectFiles = projectFiles.filter(file => !licenceKeyFiles.includes(file)
+    && opencodeOverrides(file, provider).some(({ apiKey, baseURL }) => (
+      (apiKey !== undefined && apiKey !== ctx.apiKey) || (baseURL !== undefined && baseURL !== v1Url(ctx.url))
+    )));
   return {
     files: [
       {
-        path: path.join(configHome, 'opencode', 'opencode.json'),
+        path: configFile,
         format: 'json',
         value: {
           $schema: 'https://opencode.ai/config.json',
           ...(ctx.profile === 'default' ? { model: `${provider}/${model.id}` } : {}),
+          ...(hasNewFormat ? {
+            providers: {
+              [provider]: {
+                package: '@ai-sdk/openai-compatible',
+                settings: { baseURL: v1Url(ctx.url), apiKey: ctx.apiKey },
+                models: modelEntries,
+              },
+            },
+          } : {}),
           provider: {
             [provider]: {
               npm: '@ai-sdk/openai-compatible',
@@ -404,15 +466,14 @@ function opencode(ctx: GenerateContext): Generation {
           [provider]: { type: 'api', key: ctx.apiKey },
         },
       },
-      ...staleOpencodeOverrides(configHome, ctx.homeDir, provider).map((file) => ({
-        path: file,
-        format: 'json' as const,
-        value: { provider: { [provider]: { options: { apiKey: undefined, baseURL: undefined } } } },
-      })),
+      ...globalFiles.flatMap(file => clearOpencodeOverrides(file, provider)),
+      ...licenceKeyFiles.flatMap(file => clearOpencodeOverrides(file, provider)),
     ],
     notes: [
       'The key is stored in OpenCode\'s config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.',
-      `If you start OpenCode inside a project folder that has its own opencode.json with a ${provider} entry, remove that entry: it overrides this setup.`,
+      ...licenceKeyFiles.map(file => `Took the licence key (fla_...) out of ${file}. It is not an API key, and it replaced the right key in that folder.`),
+      ...otherProjectFiles.map(file => `${file} has its own key or URL for ${provider}, and OpenCode uses that one in this folder. If OpenCode says "Invalid API key", remove the ${provider} entry from that file.`),
+      `If you start OpenCode inside a project folder that has its own opencode.json with a ${provider} entry, remove that entry or run this command in that folder: it overrides this setup.`,
       ctx.profile === 'default'
         ? `freellmapi/${model.id} is now the default model.`
         : `Added ${provider}/${model.id}. The default model is unchanged. Pick it with /models, or run: opencode run -m ${provider}/${model.id} "Say hello"`,
