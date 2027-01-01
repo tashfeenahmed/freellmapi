@@ -171,6 +171,28 @@ describe('Anthropic-compatible /v1/messages', () => {
     expect(body.error.type).toBe('authentication_error');
   });
 
+  it('explains how to enable tool-capable models when Claude requests tools', async () => {
+    const db = getDb();
+    const capabilities = db.prepare('SELECT id, supports_tools FROM models').all() as { id: number; supports_tools: number }[];
+    db.prepare('UPDATE models SET supports_tools = 0').run();
+    try {
+      const { status, body } = await request(app, '/v1/messages', {
+        model: 'claude-sonnet-4-5',
+        max_tokens: 64,
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [WEATHER_TOOL],
+      }, anthropicHeaders());
+
+      expect(status).toBe(422);
+      expect(body.error.type).toBe('invalid_request_error');
+      expect(body.error.message).toContain('Enable a tool-calling model in the Fallback Chain');
+      expect(body.error.message).toContain('Claude is mapped to a specific model');
+    } finally {
+      const restore = db.prepare('UPDATE models SET supports_tools = ? WHERE id = ?');
+      for (const capability of capabilities) restore.run(capability.supports_tools, capability.id);
+    }
+  });
+
   it('authenticates via the Anthropic x-api-key header and returns a Messages response', async () => {
     mockJson(textCompletion('Hello from a free model.'));
     const { status, body, headers } = await request(app, '/v1/messages', {

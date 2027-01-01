@@ -93,6 +93,12 @@ extension; it does not install an extension. FreeLLMAPI runs on your computer,
 and Claude Desktop sends its inference requests there. You provide a URL and
 key for the gateway.
 
+**Gateway `422` about tool calling:** in **Models > Chat**, add or enable a
+tool-capable model in the active **Fallback Chain**. With **Manual** routing,
+models outside the chain are not considered even if their quota appears in the
+model list. If you pinned a Claude family in **Keys > Anthropic**, map it to a
+tool-capable model as well.
+
 1. In Claude Desktop, sign out if you are signed in. On the sign-in screen, open
    the menu: the menu bar on macOS, or the **☰** menu at the top left on Windows
    and Linux.
