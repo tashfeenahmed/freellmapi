@@ -173,6 +173,9 @@ export type Platform =
   // cheapllm.shop - OpenAI-compatible host with free and paid models on one
   // key. Email sign-up, no card. Hosted catalog only (no migration seed).
   | 'cheapllm'
+  // Arka API by BuildItOmi - OpenAI-compatible, own model arka-1.3-max.
+  // 10,000,000 tokens once per account, no card, no reset. Hosted catalog only.
+  | 'arka'
   // LLM.kiwi - OpenAI-compatible. Ongoing free plan, no card: `auto` and
   // `hrllm` only (other models answer 403 pro_model_access_denied). 20
   // requests/minute per account from its x-ratelimit headers, 2026-11-23.

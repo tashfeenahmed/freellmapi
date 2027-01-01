@@ -188,6 +188,8 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'puter') return 'puter::account';
   // cheapllm.shop limits parallel requests per account, not per key.
   if (platform === 'cheapllm') return 'cheapllm::account';
+  // Arka API: one token grant per account, shared by its keys.
+  if (platform === 'arka') return 'arka::account';
   // LLM.kiwi: one 20-requests/minute window per account across `auto` and `hrllm`.
   if (platform === 'llmkiwi') return 'llmkiwi::account';
   // ModelScope: one daily allowance across the whole account (magic-grain
@@ -214,7 +216,7 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'gonkabroker', 'nagaai'].includes(platform)) return true;
-  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'modelscopeintl', 'aihorde'].includes(platform);
+  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'arka', 'llmkiwi', 'puter', 'modelscope', 'modelscopeintl', 'aihorde'].includes(platform);
 }
 
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };

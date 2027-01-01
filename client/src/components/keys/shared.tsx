@@ -168,6 +168,8 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'puter', label: 'Puter (use a dedicated free account token)', url: 'https://puter.com/dashboard' },
   // Free and paid models on one key; the catalog lists only the free ones, 2026-12-25.
   { value: 'cheapllm', label: 'cheapllm.shop (free key)', url: 'https://cheapllm.shop/signup' },
+  // 10,000,000 tokens once per account, no card, no reset, 2026-12-31.
+  { value: 'arka', label: 'Arka API (free: 10M tokens once)', url: 'https://arka.builditomi.com/keys' },
   // Free plan, no card: `auto` and `hrllm`, 20 requests/minute, 2026-11-23.
   { value: 'llmkiwi', label: 'LLM.kiwi (free: auto router)', url: 'https://llm.kiwi/dashboard' },
   // Free models in a mixed free/paid relay; some need a linked Discord, 2026-11-23.

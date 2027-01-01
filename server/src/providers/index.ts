@@ -255,6 +255,20 @@ register(new OpenAICompatProvider({
   timeoutMs: 180_000,
 }));
 
+// Arka API by BuildItOmi - OpenAI-compatible (https://api.builditomi.com/v1),
+// one own model, arka-1.3-max. Each account gets 10,000,000 tokens once, input
+// plus output, without a card; they do not reset, and after them usage is
+// prepaid (https://arka.builditomi.com/limits, checked 2026-12-31).
+// GET /v1/models answers 401 when a bad key is sent, so the default validation
+// probe is meaningful and free. High reasoning efforts can take over a minute,
+// so allow 180s. Model rows live in the hosted catalog.
+register(new OpenAICompatProvider({
+  platform: 'arka',
+  name: 'Arka API',
+  baseUrl: 'https://api.builditomi.com/v1',
+  timeoutMs: 180_000,
+}));
+
 // LLM.kiwi - free plan serves `auto` and `hrllm` (see llmkiwi.ts for the key
 // check). Model rows live in the hosted catalog.
 register(new LlmKiwiProvider());
