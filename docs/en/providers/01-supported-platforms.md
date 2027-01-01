@@ -2,13 +2,13 @@
 
 # Supported platforms
 
-The `Platform` union in [`shared/types.ts` (line 59)](../../../shared/types.ts) is the single source of truth for platform identity; the runtime registry in [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) must match it. The union currently declares **107 members**:
+The `Platform` union in [`shared/types.ts` (line 59)](../../../shared/types.ts) is the single source of truth for platform identity; the runtime registry in [`server/src/providers/index.ts`](../../../server/src/providers/index.ts) must match it. The union currently declares **108 members**:
 
-- **105 built-in platforms** registered as adapters at startup (chat, speech, media, search and decision providers),
-- plus the **`custom`** placeholder (a real OpenAI-compatible adapter built per API key, since its base URL is user-supplied), giving **106 entries** in the registry map,
+- **106 built-in platforms** registered as adapters at startup (chat, speech, media, search and decision providers),
+- plus the **`custom`** placeholder (a real OpenAI-compatible adapter built per API key, since its base URL is user-supplied), giving **107 entries** in the registry map,
 - plus **`sambanova`**, retained in the type union but no longer registered — it was dropped in V23 (June 2026) when its free tier was permanently retired (every chat call returns 402 "payment method required" once the one-time $5 trial credit lapses).
 
-Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of them subclass `OpenAICompatProvider`) and **35 ride `OpenAICompatProvider`** directly against a provider-specific base URL. Nine platforms are registered keyless: `kilo`, `ovh`, `aihorde` (which auto-configures with its documented anonymous sentinel key), the decision-only `halx`, `aisense`, `classifierdev` and `tanod`, and the search providers `keenable` and `parallel`. The table below lists only part of the platforms; several others have their own pages in this folder or at the top of `docs/`. The public catalog headline is smaller than the union because several registered gateways keep their free rosters in the hosted catalog rather than shipping them to every binary.
+Of the 106 built-in platforms, **71 use a dedicated adapter class** (many of them subclass `OpenAICompatProvider`) and **35 ride `OpenAICompatProvider`** directly against a provider-specific base URL. Nine platforms are registered keyless: `kilo`, `ovh`, `aihorde` (which auto-configures with its documented anonymous sentinel key), the decision-only `halx`, `aisense`, `classifierdev` and `tanod`, and the search providers `keenable` and `parallel`. The table below lists only part of the platforms; several others have their own pages in this folder or at the top of `docs/`. The public catalog headline is smaller than the union because several registered gateways keep their free rosters in the hosted catalog rather than shipping them to every binary.
 
 ## Catalog
 
@@ -64,6 +64,7 @@ Of the 105 built-in platforms, **70 use a dedicated adapter class** (many of the
 | `longcat` | LongCat (Meituan) | Keyed | OpenAI-compat | Daily free quota; exception among the Chinese providers — email signup works from outside mainland China. Also speaks Anthropic wire at `/anthropic` (unused here) (#936). |
 | `xfyun` | iFlytek Spark | Keyed | OpenAI-compat | Auth is the console APIPassword as a Bearer token; the Lite model is the documented free one; no published token/QPS ceiling (#936). |
 | `aihorde` | AI Horde | Keyless (anonymous sentinel `0000000000`; registered key raises queue priority) | Native (`AIHordeProvider`) | Community volunteer workers via queue-based proxy: max_tokens >= 16, stop must be array, no tools, usage reported as kudos, 120s timeout, no upstream streaming (#345). Native v2 image generation also accepts one `source_image` for img2img editing. |
+| `nexroute` | NexRoute | Keyed | OpenAI-compat subclass (`NexRouteProvider`) | E-mail signup, no card; pinned free `granite-4.0-h-micro` chat and `bge-base-en-v1.5` embeddings share 100K tokens / 200 requests per account per UTC day (public config/docs checked 2027-01-01, live key not yet verified). Public `/v1/models` also lists paid models, so other ids are refused before fetching; no documented authenticated key-validation endpoint, so key validity stays unknown rather than spending daily quota. Catalog-only rows (#2759). |
 | `custom` | Custom (OpenAI-compatible) | User-supplied base URL stored per `api_keys` row | OpenAI-compat built per key via `resolveProvider()` | Registered placeholder keeps `getProvider('custom')`/`hasProvider('custom')` well-behaved; 120s timeout for slow local runtimes (llama.cpp, vLLM, LM Studio) (#145). |
 
 ## Custom endpoint groups

@@ -60,6 +60,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'speka', label: 'Speka (paid credits)', url: 'https://speka.me/dashboard/keys', hidden: true },
   { value: 'kenari', label: 'Kenari (shared daily free chat and images)', url: 'https://kenari.id' },
   { value: 'kiosapi', label: 'KiosAPI (shared daily free chat)', url: 'https://kiosapi.id/dashboard/keys' },
+  { value: 'nexroute', label: 'NexRoute (shared daily free chat and embeddings)', url: 'https://nexroute.run' },
   { value: 'beatapi', label: 'BeatAPI (JEV decisions; temporary free offer)', url: 'https://beatapi.io' },
   // #1804: decision-only and keyless. Listed here so the Keys page can add the
   // anonymous sentinel the decision router needs to consider them configured.
