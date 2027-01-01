@@ -17,11 +17,11 @@
 | 窗口 | 宽度 | 持久化列 | 内存兜底 |
 |--------|-------|------------------|-------------------|
 | RPM    | 60 s  | `rpm_limit`      | `timestamps[]`    |
-| RPD    | 滑动 24 h（Google：从太平洋时间午夜起） | `rpd_limit` | `timestamps[]` |
+| RPD    | 滑动 24 h（或从提供方公布的重置时间起） | `rpd_limit` | `timestamps[]` |
 | TPM    | 60 s  | `tpm_limit`      | `{ts, tokens}[]`  |
-| TPD    | 滑动 24 h（Google：从太平洋时间午夜起） | `tpd_limit` | `{ts, tokens}[]` |
+| TPD    | 滑动 24 h（或从提供方公布的重置时间起） | `tpd_limit` | `{ts, tokens}[]` |
 
-- RPM/TPM 用**滑动分钟**；RPD/TPD 用**滑动 24 h**（`dailyWindowMs`）。Google 例外：其 RPD/TPD 窗口从太平洋时间午夜开始，即 Gemini 额度重置的时间。下面的提供方级每日上限用另一种窗口：从最近一个 UTC 午夜起。
+- RPM/TPM 用**滑动分钟**；RPD/TPD 用**滑动 24 h**（`dailyWindowMs`）。公布了每日重置时间的提供方例外（`DAILY_RESETS`）：Google 从太平洋时间午夜开始，OpenRouter 和 Blaze 从 00:00 UTC 开始，NovAI 从 16:00 UTC 开始。下面的提供方级每日上限用另一种窗口：从最近一个 UTC 午夜起。
 - `rate_limit_usage` 表：每个请求/词元事件一行，`kind = 'request' | 'tokens'`，`created_at_ms`。
 - 留存：1 天（插入时修剪，节流到 1/分）。
 - **降级模式**：数据库写失败时，计数只进内存窗口（推入时修剪，长故障也不会无界增长）。
@@ -124,10 +124,10 @@ else → our bench 维持, source = 'heuristic'
 
 | 触发 | 时长 | 来源 |
 |---------|----------|--------|
-| 402 需付款 | 24 h | `credit` |
+| 402 需付款 | 24 h，若更早则到每月 1 日 00:05 UTC（#2779） | `credit` |
 | 403 模型被禁 | 24 h | `tier` |
 | 同一密钥连续出现不带原因的 403（5 次失败、至少 3 个模型、间隔至少 10 分钟、1 小时内） | 24 h，平台全部模型 | `tier` |
-| 每日额度耗尽（显式） | Retry-After，否则到下一个 UTC 午夜（Gemini：下一个太平洋时间午夜，或更长的 Retry-After） | `authoritative` |
+| 每日额度耗尽（显式） | Retry-After，否则到下一个 UTC 午夜（NovAI：16:00 UTC；Gemini：下一个太平洋时间午夜，或更长的 Retry-After） | `authoritative` |
 | 需要 APINex 签到（402） | 15 min | `checkin` |
 | 鉴权失败 (401) | 5 min（健康周期） | `heuristic` |
 | 空补全连击（≥3） | 正常阶梯 | `heuristic` |

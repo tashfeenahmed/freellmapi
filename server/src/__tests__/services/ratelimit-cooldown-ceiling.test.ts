@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 // #952 / #1049: an operator ceiling on the router's OWN cooldown guesses. Relay
 // endpoints emit "busy" / "insufficient balance" for transient reasons, and a
@@ -24,6 +24,8 @@ import type { RouteResult } from '../../services/router.js';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+// A 402 bench ends early at the 1st of the month (#2779), so pin the date.
+const MID_MONTH = Date.UTC(2026, 10, 15, 12);
 
 let keySeq = 952_000;
 function route(): RouteResult {
@@ -42,7 +44,10 @@ beforeAll(() => {
   initDb(':memory:');
 });
 beforeEach(() => setCooldownCeilingMs(null));
-afterEach(() => setCooldownCeilingMs(null));
+afterEach(() => {
+  vi.useRealTimers();
+  setCooldownCeilingMs(null);
+});
 
 describe('cooldown ceiling (#952)', () => {
   it('is unset by default and leaves the ladder and day benches untouched', () => {
@@ -52,7 +57,7 @@ describe('cooldown ceiling (#952)', () => {
     expect(getNextCooldownDuration(r.platform, r.modelId, r.keyId)).toBe(10 * MINUTE);
     expect(getNextCooldownDuration(r.platform, r.modelId, r.keyId)).toBe(HOUR);
     expect(getNextCooldownDuration(r.platform, r.modelId, r.keyId)).toBe(DAY);
-    expect(getPaymentRequiredCooldownMs()).toBe(PAYMENT_REQUIRED_COOLDOWN_MS);
+    expect(getPaymentRequiredCooldownMs(MID_MONTH)).toBe(PAYMENT_REQUIRED_COOLDOWN_MS);
     expect(getModelForbiddenCooldownMs()).toBe(MODEL_FORBIDDEN_COOLDOWN_MS);
   });
 
@@ -71,8 +76,10 @@ describe('cooldown ceiling (#952)', () => {
   // so a key that needs a top-up was retried about 144 times a day.
   it('does not cap the 402 and 403 day-long benches', () => {
     setCooldownCeilingMs(10 * MINUTE);
-    expect(getPaymentRequiredCooldownMs()).toBe(DAY);
+    expect(getPaymentRequiredCooldownMs(MID_MONTH)).toBe(DAY);
     expect(getModelForbiddenCooldownMs()).toBe(DAY);
+    vi.useFakeTimers();
+    vi.setSystemTime(MID_MONTH);
     const credit = cooldownDecisionForError(route(), err402());
     expect(credit).toEqual({ durationMs: DAY, source: 'credit' });
     const tier = cooldownDecisionForError(route(), err403());

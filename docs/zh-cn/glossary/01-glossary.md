@@ -5,7 +5,7 @@
 | 术语 | 含义 |
 | --- | --- |
 | **余量（Headroom）** | 模型/密钥在触及限流前的剩余额度：`1 − max(RPM/RPD/TPM/TPD 已用)`。`0`=已耗尽，`1`=满额。可通过设置项 `routing_headroom_ramp_start`/`routing_headroom_floor` 调节（`PUT /api/settings/headroom`；见 `../architecture/01-routing-and-bandit-scoring.md`）。 |
-| **RPD / TPD** | 每日请求数 / 每日词元数 —— 每日额度窗口（`ratelimit.ts:modelWindowUsedFraction`，5 秒 TTL）。按模型的窗口是滑动的 24 小时；Google 例外，从太平洋时间午夜开始计算（`ratelimit.ts:dailyWindowMs`）。 |
+| **RPD / TPD** | 每日请求数 / 每日词元数 —— 每日额度窗口（`ratelimit.ts:modelWindowUsedFraction`，5 秒 TTL）。按模型的窗口是滑动的 24 小时；公布了每日重置时间的提供方例外，例如 Google 从太平洋时间午夜、OpenRouter 从 00:00 UTC 开始计算（`ratelimit.ts:dailyWindowMs`）。 |
 | **RPM / TPM** | 每分钟请求数 / 每分钟词元数 —— 短窗口额度。 |
 | **池键（Pool key）** | 共享额度池标识符（`provider-quota.ts:inferQuotaPoolKey`），例如 `openrouter::free`、`google::project`、`custom::key123`。同一池中的密钥共享同一额度。 |
 | **最少剩余（Least-remaining）** | 密钥选择策略（`c4c0221`），挑选池中剩余额度最多的密钥（`services/router.ts:getKeySelectionStrategy`），跳过 `::account` 池。 |

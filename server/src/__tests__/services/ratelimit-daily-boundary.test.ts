@@ -9,9 +9,14 @@ import {
   setCooldown,
   isOnCooldown,
   canMakeRequest,
+  canUseTokens,
+  dailyWindowSql,
+  getPaymentRequiredCooldownMs,
   getCooldownDecisionForLimit,
   pacificMidnight,
 } from '../../services/ratelimit.js';
+import { cooldownDecisionForError } from '../../lib/fallback-loop.js';
+import type { RouteResult } from '../../services/router.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -217,6 +222,59 @@ describe('per-model daily limits follow the provider\'s reset', () => {
     expect(getCooldownDecisionForLimit('google', 'gemini-2.5-flash', keyId, limits).durationMs).toBe(90_000);
   });
 
+  it.each([
+    // platform, spent at, still blocked at, first free moment
+    ['openrouter', '2026-12-31T22:00:00Z', '2026-12-31T23:59:00Z', '2027-01-01T00:01:00Z'],
+    ['blaze', '2026-12-31T22:00:00Z', '2026-12-31T23:59:00Z', '2027-01-01T00:01:00Z'],
+    // NovAI's day starts at 00:00 China time, which is 16:00 UTC.
+    ['novai', '2026-12-31T10:00:00Z', '2026-12-31T15:59:00Z', '2026-12-31T16:01:00Z'],
+    ['novai', '2026-12-31T22:00:00Z', '2027-01-01T15:59:00Z', '2027-01-01T16:01:00Z'],
+  ])('gives %s its fresh allowance at its documented reset (spent %s)', (platform, spent, blocked, free) => {
+    const at = Date.parse(spent);
+    for (let i = 0; i < 20; i++) seedUsage(platform, 'm', keyId, 'request', 0, at + i);
+    seedUsage(platform, 'm', keyId, 'tokens', 1000, at);
+    const tokenLimits = { tpm: null, tpd: 1000 };
+    const ready = () => [canMakeRequest(platform, 'm', keyId, limits), canUseTokens(platform, 'm', keyId, 1, tokenLimits)];
+
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(blocked));
+    expect(ready()).toEqual([false, false]);
+    vi.setSystemTime(Date.parse(free));
+    expect(ready()).toEqual([true, true]);
+  });
+
+  it('counts the same day in the grouped dashboard scan as in the gate', () => {
+    const now = Date.parse('2027-01-01T01:00:00Z');
+    for (const platform of ['openrouter', 'novai', 'google', 'groq']) {
+      seedUsage(platform, 'm', keyId, 'request', 0, now - 2 * HOUR);  // 23:00 UTC yesterday
+    }
+    const day = dailyWindowSql(now);
+    const rows = getDb().prepare(
+      `SELECT platform FROM rate_limit_usage WHERE key_id = ? AND ${day.sql} ORDER BY platform`,
+    ).all(keyId, ...day.params) as { platform: string }[];
+    // Only OpenRouter has reset since; the others are still in the same day.
+    expect(rows.map(r => r.platform)).toEqual(['google', 'groq', 'novai']);
+  });
+
+  it('ends an OpenRouter daily-limit pause at 00:00 UTC, however many 429s arrived', () => {
+    const t = Date.parse('2026-12-31T23:30:00Z');
+    for (let i = 0; i < 20; i++) seedUsage('openrouter', 'm', keyId, 'request', 0, t - HOUR + i);
+    vi.useFakeTimers();
+    vi.setSystemTime(t);
+    const durations = [1, 2, 3, 4].map(() => getCooldownDecisionForLimit('openrouter', 'm', keyId, limits).durationMs);
+    expect(durations).toEqual([2 * 60_000, 10 * 60_000, 30 * 60_000, 30 * 60_000]);
+  });
+
+  it('pauses a spent NovAI day until 16:00 UTC and an undocumented one until 00:00 UTC', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-12-31T10:00:00Z'));
+    const spent = Object.assign(new Error('daily free limit reached'), { status: 429 });
+    const pause = (platform: string) => cooldownDecisionForError(
+      { platform, modelId: 'm', keyId, rpdLimit: null, tpdLimit: null } as RouteResult, spent).durationMs;
+    expect(pause('novai')).toBe(6 * HOUR);
+    expect(pause('groq')).toBe(14 * HOUR);
+  });
+
   it('leaves the pause steps of sliding-day providers alone', () => {
     const t = Date.UTC(2026, 10, 20, 12);
     for (let i = 0; i < 20; i++) seedUsage('groq', 'llama-3.3-70b', keyId, 'request', 0, t - HOUR + i * 60_000);
@@ -224,5 +282,24 @@ describe('per-model daily limits follow the provider\'s reset', () => {
     vi.setSystemTime(t);
     const durations = [1, 2, 3, 4].map(() => getCooldownDecisionForLimit('groq', 'llama-3.3-70b', keyId, limits).durationMs);
     expect(durations).toEqual([2 * 60_000, 10 * 60_000, HOUR, 24 * HOUR]);
+  });
+});
+
+describe('an out-of-credit pause ends when monthly credit renews (#2779)', () => {
+  const at = (iso: string) => Date.parse(iso);
+  const pausedUntil = (iso: string) => new Date(at(iso) + getPaymentRequiredCooldownMs(at(iso))).toISOString();
+
+  it.each([
+    ['2026-12-31T22:00:00Z', '2027-01-01T00:05:00.000Z'], // over the year end
+    ['2027-02-28T12:00:00Z', '2027-03-01T00:05:00.000Z'],
+    ['2027-01-01T00:02:00Z', '2027-01-01T00:05:00.000Z'], // credit not booked yet
+    ['2027-01-01T00:05:00Z', '2027-01-02T00:05:00.000Z'], // still empty after it: a full day
+    ['2027-01-15T22:00:00Z', '2027-01-16T22:00:00.000Z'], // mid-month: a full day
+  ])('402 at %s is tried again at %s', (now, until) => {
+    expect(pausedUntil(now)).toBe(until);
+  });
+
+  it('keeps a real pause when the renewal is seconds away', () => {
+    expect(getPaymentRequiredCooldownMs(at('2027-01-01T00:04:59Z'))).toBe(90_000);
   });
 });
