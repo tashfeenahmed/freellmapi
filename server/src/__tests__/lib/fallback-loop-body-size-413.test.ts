@@ -62,6 +62,7 @@ const windowOf = (id: number) =>
 
 const err413 = (message: string) => Object.assign(new Error(message), { status: 413 });
 const relayByteCap = () => err413('Custom (OpenAI-compatible) API error 413: {"error":{"message":"Request body exceeds 512KB"}}');
+const anthropicSize413 = () => err413('Anthropic API error 413: Request exceeds the maximum size');
 const namedWindow413 = () => err413("API error 413: This model's maximum context length is 131072 tokens. However, your messages resulted in 260000 tokens.");
 
 beforeAll(() => {
@@ -81,11 +82,14 @@ describe('isBodySizeLimitError', () => {
     expect(isBodySizeLimitError(err413('Cloudflare API error 413: Payload Too Large'))).toBe(true);
     expect(isBodySizeLimitError(err413('API error 413: max upload is 10 MB'))).toBe(true);
     expect(isBodySizeLimitError(err413('API error 413: body of 600000 bytes is over the limit'))).toBe(true);
+    expect(isBodySizeLimitError(anthropicSize413())).toBe(true);
+    expect(isBodySizeLimitError(err413('Anthropic API error 413: Request exceeds the maximum allowed number of bytes'))).toBe(true);
   });
 
   it('does not match a 413 that measured the prompt in tokens or names a window', () => {
     expect(isBodySizeLimitError(namedWindow413())).toBe(false);
     expect(isBodySizeLimitError(err413('GitHub Models API error 413: Request body too large for gpt-4.1 model. Max size: 8000 tokens.'))).toBe(false);
+    expect(isBodySizeLimitError(err413('API error 413: Request exceeds the maximum size of 8000 tokens'))).toBe(false);
     expect(isBodySizeLimitError(err413('Groq API error 413: Request too large for model `x` on tokens per minute (TPM): Limit 8000, Requested 12122'))).toBe(false);
     expect(isBodySizeLimitError(err413('Cloudflare API error 413: The estimated number of input and maximum output tokens (24092) exceeded this model context window limit (24000).'))).toBe(false);
   });
@@ -114,6 +118,16 @@ describe('no context window learned from a byte cap', () => {
     state.estimatedTotalTokens = 260_000;
     recordRetryableFailure(fakeRoute({ platform: 'openrouter', modelDbId: id }), relayByteCap(), state);
     expect(windowOf(id)).toBeNull();
+  });
+
+  // A few large images are megabytes but few tokens: a 5,000 token request
+  // taught a 200,000 token model a window of 4,500.
+  it('recordRetryableFailure never lowers a published window after Anthropic\'s size 413', () => {
+    const id = addModel('openrouter', 'bs413-anthropic', 200_000);
+    const state = newFallbackState();
+    state.estimatedTotalTokens = 5_000;
+    recordRetryableFailure(fakeRoute({ platform: 'openrouter', modelDbId: id }), anthropicSize413(), state);
+    expect(windowOf(id)).toBe(200_000);
   });
 
   it('recordRetryableFailure never lowers a published window after a byte-cap 413', () => {

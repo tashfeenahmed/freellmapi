@@ -699,7 +699,9 @@ export function isContextTooLargeError(err: any): boolean {
 // it. Any mention of tokens or a context window means the provider measured the
 // prompt, and the rejection keeps the context-too-large handling it had.
 const BYTE_SIZE_AMOUNT = /\b\d[\d,.]*\s*(?:bytes?|[kmg]i?b)\b/i;
-const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large/i;
+// Anthropic's 413 names neither the body nor an amount: "Request exceeds the
+// maximum size", or "Request exceeds the maximum allowed number of bytes".
+const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large|request exceeds the maximum (?:size|allowed number of bytes)/i;
 export function isBodySizeLimitMessage(message: unknown): boolean {
   const msg = typeof message === 'string' ? message : '';
   if (/token|context/i.test(msg)) return false;
