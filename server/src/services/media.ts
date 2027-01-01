@@ -8,6 +8,8 @@
 // published catalog and arrive via catalog-sync (premium on the live tier within
 // ~12h, free once each model is 30 days old) — never seeded by migrations.
 import { setTimeout as wait } from 'node:timers/promises';
+import { randomUUID } from 'node:crypto';
+import { CLOD_BASE_URL } from '../providers/clod.js';
 import { getDb } from '../db/index.js';
 import { parseRetryAfterMs } from '../providers/base.js';
 import { RetryHintTracker } from '../lib/retry-hint.js';
@@ -47,12 +49,12 @@ import { FLUX_2_DEV_STEPS, meterCloudflare, type CloudflareNeuronCapError } from
 
 /** Platforms with a media adapter below. catalog-sync gates media rows on this
  *  (decoupled from the chat provider registry — e.g. SiliconFlow is media-only). */
-export const MEDIA_PLATFORMS = new Set(['gradium', 'stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
+export const MEDIA_PLATFORMS = new Set(['clod', 'gradium', 'stackbilt', '60db', 'puter', 'cloudinary', 'blaze', 'aihorde', 'xkiro', 'nvidia', 'pollinations', 'cloudflare', 'siliconflow', 'google', 'speechify', 'electronhub', 'freeai', 'kenari', 'plugsky', 'ovh', 'mistral', 'novai', 'varosity', 'rime', 'groq', 'freetts', 'replicavox', 'toshiv', 'typecast', 'cartesia', 'silvr', 'apify', 'hfspaces', 'nagaai', 'agnes']);
 
 /** Video uses a dedicated optional catalog registry so binaries that predate
  *  this modality ignore the rows instead of accidentally ingesting them as
  *  chat models. Keep its adapter allowlist separate for the same reason. */
-export const VIDEO_PLATFORMS = new Set(['pollinations', 'huggingface', 'novai', 'varosity', 'apify', 'hfspaces']);
+export const VIDEO_PLATFORMS = new Set(['clod', 'pollinations', 'huggingface', 'novai', 'varosity', 'apify', 'hfspaces']);
 
 
 /** Platforms whose free media path needs no API key (anonymous). */
@@ -306,7 +308,7 @@ async function mediaFetch(
     timeoutMs,
   );
   if (!r.ok) {
-    if (platform === 'stackbilt' || platform === 'toshiv' || platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
+    if (platform === 'clod' || platform === 'stackbilt' || platform === 'toshiv' || platform === '60db' || platform === 'cloudinary' || platform === 'blaze' || platform === 'xkiro' || platform === 'aihorde' || platform === 'silvr' || platform === 'electronhub' || platform === 'speechflow' || platform === 'sttai' || platform === 'puter') {
       await r.body?.cancel();
       throw new MediaError(`${platform} ${modality} request failed (${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -649,6 +651,8 @@ async function callImageProvider(
     case 'stackbilt':
       if (!pinned) throw new MediaError('Select Stackbilt explicitly', 403);
       return stackbiltImage(row.model_id, key, p, clientSignal);
+    case 'clod':
+      return clodImage(row.model_id, key, p, clientSignal);
     case 'toshiv':
       return toshivImage(row.model_id, key, p, clientSignal);
     case 'aihorde':
@@ -895,6 +899,109 @@ const MAX_POLLINATIONS_VIDEO_BYTES = 256 * 1024 * 1024;
 const MAX_MEDIA_JOB_JSON_BYTES = 4 * 1024 * 1024;
 // Transcription JSON: text plus optional segments for a 25 MB upload.
 const MAX_TRANSCRIPTION_JSON_BYTES = 32 * 1024 * 1024;
+
+// CLōD bills beyond the daily allowance. A $0 sandbox key cannot use these
+// grants. Check the actual account before each submission, not a local count
+// (other keys and the dashboard share the pool). Never follow signed URLs.
+function clodClient(key: string | null, kind: 'image' | 'video', caller?: AbortSignal) {
+  if (!key) throw new MediaError('CLōD key required', 401);
+  const auth = bearerAuthHeader(key);
+  const timeout = AbortSignal.timeout(kind === 'image' ? 140_000 : 330_000);
+  const signal = caller ? AbortSignal.any([caller, timeout]) : timeout;
+  const zero = (value: unknown) => value === 0 || (typeof value === 'string' && /^0(?:\.0+)?$/.test(value));
+  async function request(path: string, payload?: object) {
+    const response = await mediaFetch(CLOD_BASE_URL + path, 'clod', kind, {
+      method: payload ? 'POST' : 'GET', redirect: 'error',
+      headers: {
+        ...auth, 'User-Agent': 'FreeLLMAPI/1.0',
+        ...(payload ? { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() } : {}),
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    }, payload ? 120_000 : 30_000, signal);
+    const cost = response.headers.get('x-clod-cost-usd');
+    if (cost !== null && !zero(cost)) {
+      await response.body?.cancel();
+      throw new MediaError('CLōD reported a nonzero or invalid charge', 402);
+    }
+    return response;
+  }
+  async function checkBilling() {
+    const summary = await boundedMediaJson(await request('/billing/summary'), 128 * 1024) as
+      { balance?: unknown; spent_today?: unknown; auto_reload?: { enabled?: unknown }; error?: unknown } | null;
+    if (!summary || summary.error || !zero(summary.balance) || !zero(summary.spent_today) ||
+        summary.auto_reload?.enabled !== false) {
+      throw new MediaError('CLōD media requires a verified zero balance, no spend today and auto-reload off', 402);
+    }
+  }
+  return { request, checkBilling, signal, zero };
+}
+
+async function clodImage(model: string, key: string | null, p: ImageParams, caller?: AbortSignal) {
+  if (model !== 'clod/flux-1-schnell' || (p.n ?? 1) !== 1 || (p.size && p.size !== 'auto' && p.size !== '1024x1024') ||
+      p.image || p.mask || p.inputImages || p.inputMask) {
+    throw new MediaError('CLōD free images require a single 1024x1024 text-to-image request', 400);
+  }
+  if (!cpuCanRunSharp()) throw new MediaError('CLōD requires a compatible decoder', 502);
+  const { request, checkBilling, zero } = clodClient(key, 'image', caller);
+  await checkBilling();
+  const response = await request('/images/generations', {
+    model, prompt: p.prompt, size: '1024x1024', n: 1, response_format: 'b64_json',
+  });
+  const result = await boundedMediaJson(response, 16 * 1024 * 1024) as {
+    model?: string; error?: unknown; usage?: { cost?: unknown }; data?: { b64_json?: unknown }[];
+  } | null;
+  if (!result || result.error || (result.model !== undefined && result.model !== model) ||
+      !zero(response.headers.get('x-clod-cost-usd') ?? result.usage?.cost) ||
+      (result.usage?.cost !== undefined && !zero(result.usage.cost)) ||
+      !Array.isArray(result.data) || result.data.length !== 1 || typeof result.data[0]?.b64_json !== 'string') {
+    throw new MediaError('Invalid or unverified CLōD image result', 502);
+  }
+  await checkBilling();
+  const bytes = Buffer.from(result.data[0].b64_json, 'base64');
+  try {
+    const sharp = (await import('sharp')).default;
+    const image = sharp(bytes, { limitInputPixels: 1024 * 1024 });
+    const meta = await image.metadata();
+    if (meta.width !== 1024 || meta.height !== 1024 || !['jpeg', 'png', 'webp'].includes(meta.format) ||
+        (meta.pages ?? 1) !== 1) throw new Error();
+    await image.raw().toBuffer();
+  } catch { throw new MediaError('Invalid CLōD image data', 502); }
+  return [{ b64_json: bytes.toString('base64') }];
+}
+
+async function clodVideo(model: string, key: string | null, p: VideoParams, caller?: AbortSignal) {
+  if (model !== 'clod/ltx-2p5' || (p.duration ?? 3) !== 3 || (p.aspectRatio ?? '16:9') !== '16:9' ||
+      p.image !== undefined || p.seed !== undefined || p.audio === true) {
+    throw new MediaError('CLōD free video requires a three-second landscape text-to-video request', 400);
+  }
+  const { request, checkBilling, signal, zero } = clodClient(key, 'video', caller);
+  type Job = { id?: string; model?: string; status?: string; error?: unknown; usage?: { cost?: unknown } };
+  async function job(response: Response, expectedId?: string) {
+    const data = await boundedMediaJson(response, MAX_MEDIA_JOB_JSON_BYTES) as Job | null;
+    if (!data || data.error || typeof data.id !== 'string' || !/^[\w-]{1,200}$/.test(data.id) ||
+        (expectedId && data.id !== expectedId) || (data.model !== undefined && data.model !== model) ||
+        (data.usage?.cost !== undefined && !zero(data.usage.cost)) ||
+        !['queued', 'pending', 'in_progress', 'completed'].includes(data.status ?? '')) {
+      throw new MediaError('Invalid or failed CLōD video job', 502);
+    }
+    return data;
+  }
+  await checkBilling();
+  const submitted = await job(await request('/videos', {
+    model, prompt: p.prompt, seconds: 3, size: '1280x704', generate_audio: false,
+  }));
+  const path = '/videos/' + submitted.id;
+  let current = submitted;
+  while (current.status !== 'completed') {
+    await wait(4000, undefined, { signal });
+    current = await job(await request(path), submitted.id);
+  }
+  if (current.model !== model && submitted.model !== model) throw new MediaError('Missing CLōD video model', 502);
+  await checkBilling();
+  const video = await boundedMediaBody(await request(path + '/content'), 64 * 1024 * 1024);
+  if (video.length < 24 || video.toString('ascii', 4, 8) !== 'ftyp') throw new MediaError('Invalid CLōD MP4', 502);
+  return { video, contentType: 'video/mp4' };
+}
 
 async function puterImage(model: string, key: string | null, p: ImageParams, signal?: AbortSignal) {
   if (!key) throw new MediaError('Puter token required', 401);
@@ -1342,6 +1449,8 @@ async function callVideoProvider(
   switch (row.platform) {
     case 'varosity':
       return nativeMediaResult(varosityVideo(row.model_id, key, p, clientSignal));
+    case 'clod':
+      return clodVideo(row.model_id, key, p, clientSignal);
     case 'apify':
       return nativeMediaResult(apifyVideo(row.model_id, key, p, clientSignal));
     case 'hfspaces':
@@ -2004,7 +2113,7 @@ export async function runImageGeneration(
       const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = horde?.credential ? horde : KEYLESS_CAPABLE.has(row.platform)
         ? { credential: { id: null, key: null, baseUrl: null, release: () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
         // An Apify 429 is an Actor's monthly allowance: honor the cooldown, as the video chain does.
-        : reserveProviderCredential(row, 0, keyId => tried.has(keyId) || (row.platform === 'apify' && isOnCooldown(row.platform, row.model_id, keyId)));
+        : reserveProviderCredential(row, 0, keyId => tried.has(keyId) || ((row.platform === 'apify' || row.platform === 'clod') && isOnCooldown(row.platform, row.model_id, keyId)));
       if (!credential) {
         if (budgetBlocked) {
           lastError = new MediaError('Monthly key budget exhausted', 429, 'quota_exceeded');
@@ -2032,7 +2141,7 @@ export async function runImageGeneration(
         throwIfClientGone(clientSignal);
         const e = err instanceof MediaError ? err : new MediaError(String(err?.message ?? err), 502);
         logMedia(row, credential.id, 'error', Date.now() - started, e.message.slice(0, 300));
-        if ((row.platform === 'custom' || row.platform === 'apify') && e.status === 429 && credential.id != null) {
+        if ((row.platform === 'custom' || row.platform === 'apify' || row.platform === 'clod') && e.status === 429 && credential.id != null) {
           setCooldown(row.platform, row.model_id, credential.id, e.retryAfterMs);
         }
         lastError = e;
