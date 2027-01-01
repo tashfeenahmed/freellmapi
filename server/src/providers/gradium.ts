@@ -29,7 +29,7 @@ export async function checkGradiumCredits(key: string, required: number) {
   if (typeof remaining !== 'number' || !Number.isFinite(remaining) || remaining > plan.allocated_credits || remaining < 0) {
     throw new GradiumError('Unrecognized Gradium credit balance', 502);
   }
-  if (remaining < required) throw new GradiumError('Insufficient free Gradium credits', 429);
+  if (remaining < required) throw new GradiumError('Insufficient free Gradium credits', 402);
 }
 
 export class GradiumProvider extends BaseProvider {

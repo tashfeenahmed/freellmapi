@@ -31,7 +31,7 @@ export async function checkSixtyDbPlan(key: string | null, signal?: AbortSignal,
   }
   const remaining = plan.credits?.remaining_credits;
   if (!validationOnly && !(typeof remaining === 'number' && remaining > 0)) {
-    throw new SixtyDbError('No confirmed 60db credits remaining', 429);
+    throw new SixtyDbError('No confirmed 60db credits remaining', 402);
   }
 }
 

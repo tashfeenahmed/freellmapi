@@ -22,7 +22,7 @@ describe('Nutrient and Tanod catalog support', () => {
   });
   it('treats a payment challenge as exhausted quota; sends no key, signature or second request', async () => {
     const fetch=vi.fn(async()=>new Response('Payment required',{status:402}));vi.stubGlobal('fetch',fetch);
-    await expect(tanodEmbed('small-en',['hello'],384)).rejects.toMatchObject({status:429});
+    await expect(tanodEmbed('small-en',['hello'],384)).rejects.toMatchObject({status:402});
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith('https://tanod.dev/v1/embed',expect.objectContaining({redirect:'error',headers:{'Content-Type':'application/json','X-Tanod-Free':'1'}}));
   });
