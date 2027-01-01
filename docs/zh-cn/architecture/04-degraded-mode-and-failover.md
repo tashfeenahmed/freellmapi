@@ -228,6 +228,7 @@ interface FallbackHooks {
 ### 提供方级跳过 (#788)
 
 - 5xx / 超时 / 传输 / 降级 → `skipPlatforms.add(platform)`。
+- 只指明某个模型繁忙的 5xx（Google：“This model is currently experiencing high demand”）只排除该模型（#1757）。同一平台有两个不同的模型繁忙后（`BUSY_MODELS_PLATFORM_LIMIT`），先尝试其他提供方；只有它们都无法服务时，才会再次尝试该平台（#2779）。
 - 整个提供方在本请求里排除——循环直接跳到下一提供方，而不是按密钥烧一跳。
 
 ### 耗尽渲染 (exhaustedRetryError)
