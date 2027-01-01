@@ -176,7 +176,7 @@ describe('Rate Limiter', () => {
       // The cap is for GUESSED exhaustion only. A published rpd whose counter
       // is spent is measured evidence, so the quarantine steps stay reachable.
       const id = Math.floor(Math.random() * 1_000_000);
-      const platform = 'openrouter';
+      const platform = 'groq';
       const model = `daily-esc-${id}`;
       for (let i = 0; i < 3; i++) recordRequest(platform, model, id);
       const limits = { rpd: 3, tpd: null };
@@ -192,7 +192,7 @@ describe('Rate Limiter', () => {
       // when BOTH rpd AND tpd are null. With a known cap, repeated 429s
       // stay transient (the counter-based path takes over instead).
       const id = Math.floor(Math.random() * 1_000_000);
-      const platform = 'openrouter';
+      const platform = 'groq';
       const model = `known-${id}`;
       for (let i = 0; i < 5; i++) {
         expect(getCooldownDurationForLimit(platform, model, id, { rpd: 1000, tpd: null })).toBe(90 * 1000);
@@ -217,7 +217,7 @@ describe('Rate Limiter', () => {
 
     it('escalates only once the daily request limit is actually reached', () => {
       const id = Math.floor(Math.random() * 1_000_000);
-      const platform = 'openrouter';
+      const platform = 'groq';
       const model = `daily-${id}`;
       // Below the daily limit → still transient.
       recordRequest(platform, model, id);

@@ -25,7 +25,7 @@ import {
   getActiveCooldownsForKeys,
   clearCooldownsForKey,
   resetKeyLocalityCache,
-  PAYMENT_REQUIRED_COOLDOWN_MS,
+  getPaymentRequiredCooldownMs,
 } from '../../services/ratelimit.js';
 import type { RouteResult } from '../../services/router.js';
 
@@ -127,7 +127,7 @@ function expectRouteOnlyCreditBench(
   const failed = (getActiveCooldownsForKeys([keyA]).get(keyA) ?? [])
     .find(c => c.platform === platform && c.modelId === models[0].model_id);
   expect(failed).toBeDefined();
-  expect(failed!.expiresAtMs - Date.now()).toBeGreaterThan(PAYMENT_REQUIRED_COOLDOWN_MS - 60_000);
+  expect(failed!.expiresAtMs - Date.now()).toBeGreaterThan(getPaymentRequiredCooldownMs() - 60_000);
 
   for (const m of models.slice(1)) {
     expect(isOnCooldown(platform, m.model_id, keyA), m.model_id).toBe(false);

@@ -17,11 +17,11 @@ The quota engine is the **gatekeeper** between the router and upstream providers
 | Window | Width | Persisted Column | In-Memory Fallback |
 |--------|-------|------------------|-------------------|
 | RPM    | 60 s  | `rpm_limit`      | `timestamps[]`    |
-| RPD    | sliding 24 h (Google: since midnight Pacific) | `rpd_limit` | `timestamps[]` |
+| RPD    | sliding 24 h (or since the provider's documented reset) | `rpd_limit` | `timestamps[]` |
 | TPM    | 60 s  | `tpm_limit`      | `{ts, tokens}[]`  |
-| TPD    | sliding 24 h (Google: since midnight Pacific) | `tpd_limit` | `{ts, tokens}[]` |
+| TPD    | sliding 24 h (or since the provider's documented reset) | `tpd_limit` | `{ts, tokens}[]` |
 
-- **Sliding minute** for RPM/TPM; **sliding 24 h** for RPD/TPD (`dailyWindowMs`). Google is the exception: its RPD/TPD window starts at midnight Pacific, when Gemini quotas reset. The provider-wide daily caps below use a different window: since the last UTC midnight.
+- **Sliding minute** for RPM/TPM; **sliding 24 h** for RPD/TPD (`dailyWindowMs`). Providers that document their daily reset are the exception (`DAILY_RESETS`): Google starts at midnight Pacific, OpenRouter and Blaze at 00:00 UTC, NovAI at 16:00 UTC. The provider-wide daily caps below use a different window: since the last UTC midnight.
 - `rate_limit_usage` table: one row per request/token event with `kind = 'request' | 'tokens'`, `created_at_ms`.
 - Retention: 1 day (pruned on insert, throttled to 1/min).
 - **Degraded mode**: when DB write fails, counts go to in-memory windows only (pruned on push so a long outage can't grow unbounded).
@@ -124,10 +124,10 @@ Provider-stated reset wins; everything past it is our guess.
 
 | Trigger | Duration | Source |
 |---------|----------|--------|
-| 402 Payment Required | 24 h | `credit` |
+| 402 Payment Required | 24 h, or until 00:05 UTC on the 1st if sooner (#2779) | `credit` |
 | 403 Model Forbidden | 24 h | `tier` |
 | Streak of bare 403s on one key (5 failures, 3+ models, 10+ min, within 1 h) | 24 h, every model of the platform | `tier` |
-| Daily quota exhausted (explicit) | Retry-After, else next UTC midnight (Gemini: next midnight Pacific, or a longer Retry-After) | `authoritative` |
+| Daily quota exhausted (explicit) | Retry-After, else next UTC midnight (NovAI: 16:00 UTC; Gemini: next midnight Pacific, or a longer Retry-After) | `authoritative` |
 | APINex check-in required (402) | 15 min | `checkin` |
 | Auth failure (401) | 5 min (health cycle) | `heuristic` |
 | Empty completion streak (≥3) | normal ladder | `heuristic` |
