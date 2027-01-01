@@ -60,13 +60,40 @@ export function pacificMidnight(now: number, dayOffset = 0): number {
   return candidate - Number(pacificHour.format(candidate)) * 3_600_000;
 }
 
-/** Width of the per-model daily (rpd/tpd) window. Google resets at midnight
- *  Pacific, so its window starts there: a sliding 24h kept a model whose 20
- *  requests were spent at 23:00 PT skipped until about 23:00 the next day,
- *  with a fresh allowance waiting since midnight. Other providers keep the
- *  sliding day: their per-model limits are not documented as wall-clock. */
+/** Midnight on the current date at a fixed UTC offset, plus `dayOffset` days. */
+function fixedOffsetMidnight(now: number, utcOffsetHours: number, dayOffset = 0): number {
+  const shift = utcOffsetHours * 3_600_000;
+  return Math.floor((now + shift) / DAY) * DAY - shift + dayOffset * DAY;
+}
+
+/** Providers that document the wall-clock moment their daily quota resets: the
+ *  start of the provider's day that contains `now`, plus `dayOffset` days. Add
+ *  a provider only with a documented reset time; every other provider keeps
+ *  the sliding day. */
+const DAILY_RESETS: Record<string, (now: number, dayOffset?: number) => number> = {
+  google: pacificMidnight,
+  // "the counter resets at UTC midnight"
+  // https://openrouter.ai/docs/client-sdks/typescript/models/freemodeldailyrequests
+  openrouter: (now, dayOffset) => fixedOffsetMidnight(now, 0, dayOffset),
+  // 450,000 shared free tokens a day, reset at 00:00 UTC.
+  blaze: (now, dayOffset) => fixedOffsetMidnight(now, 0, dayOffset),
+  // 10 shared free calls a day, reset at 00:00 China time (16:00 UTC).
+  novai: (now, dayOffset) => fixedOffsetMidnight(now, 8, dayOffset),
+};
+
+/** The next documented daily reset of `platform` as epoch ms, or null when the
+ *  provider documents none. */
+export function nextDailyReset(platform: string, now = Date.now()): number | null {
+  return Object.hasOwn(DAILY_RESETS, platform) ? DAILY_RESETS[platform]!(now, 1) : null;
+}
+
+/** Width of the per-model daily (rpd/tpd) window. It starts at the provider's
+ *  documented reset: a sliding 24h kept a model whose 20 requests were spent
+ *  at 23:00 PT skipped until about 23:00 the next day, with a fresh allowance
+ *  waiting since midnight. Providers with no documented reset time keep the
+ *  sliding day. */
 function dailyWindowMs(platform: string, now: number): number {
-  return platform === 'google' ? now - pacificMidnight(now) : DAY;
+  return Object.hasOwn(DAILY_RESETS, platform) ? now - DAILY_RESETS[platform]!(now) : DAY;
 }
 
 /** SQL condition (and its params) for "this rate_limit_usage row is inside its
@@ -74,10 +101,11 @@ function dailyWindowMs(platform: string, now: number): number {
  *  platforms at once. It must match dailyWindowMs: the dashboard badge and the
  *  routing guardrail read through it, and a sliding day there kept showing a
  *  Gemini model as spent for hours after Google had reset (#2166). */
-export function dailyWindowSql(now: number): { sql: string; params: number[] } {
+export function dailyWindowSql(now: number): { sql: string; params: Array<string | number> } {
+  const platforms = Object.keys(DAILY_RESETS);
   return {
-    sql: "created_at_ms > CASE WHEN platform = 'google' THEN ? ELSE ? END",
-    params: [now - dailyWindowMs('google', now), now - DAY],
+    sql: `created_at_ms > CASE platform ${platforms.map(() => 'WHEN ? THEN ?').join(' ')} ELSE ? END`,
+    params: [...platforms.flatMap(p => [p, now - dailyWindowMs(p, now)]), now - DAY],
   };
 }
 
@@ -738,7 +766,7 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
   return withDb(db => {
     // One grouped scan replaces four counts per model × key. Same windows the
     // gates above enforce: a sliding minute for rpm/tpm, a sliding day for
-    // rpd/tpd (from midnight Pacific for Google, see dailyWindowMs). Rows
+    // rpd/tpd (from the provider's documented reset, see dailyWindowMs). Rows
     // older than a day are pruned on write, but the WHERE keeps this correct
     // even when a prune has not run yet.
     const day = dailyWindowSql(now);
@@ -1389,10 +1417,18 @@ const UNKNOWN_LIMIT_MAX_COOLDOWN_MS = 10 * MINUTE;
 // on the next 402 after expiry if still unpaid; a restart re-benches on first hit.
 export const PAYMENT_REQUIRED_COOLDOWN_MS = DAY;
 
-/** The 402 bench. The operator ceiling does not apply (#2400): it bounds
- *  rate-limit guesses, and an empty balance will not refill in minutes. */
-export function getPaymentRequiredCooldownMs(): number {
-  return PAYMENT_REQUIRED_COOLDOWN_MS;
+// Monthly free credit comes back on the 1st, so a 402 bench never runs past it:
+// a key that ran dry at 22:00 on the last day used to sit out 22 hours of the
+// new month (#2779). The margin gives the provider time to book the new credit.
+const MONTHLY_RENEWAL_MARGIN_MS = 5 * MINUTE;
+
+/** The 402 bench: a day, or until just after 00:00 UTC on the 1st when that is
+ *  sooner. The operator ceiling does not apply (#2400): it bounds rate-limit
+ *  guesses, and an empty balance will not refill in minutes. */
+export function getPaymentRequiredCooldownMs(now = Date.now()): number {
+  const d = new Date(now - MONTHLY_RENEWAL_MARGIN_MS);
+  const renewal = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) + MONTHLY_RENEWAL_MARGIN_MS;
+  return Math.min(PAYMENT_REQUIRED_COOLDOWN_MS, Math.max(renewal - now, TRANSIENT_COOLDOWN_MS));
 }
 
 // Long cooldown for a 403 Forbidden on a key that already passed validateKey
@@ -1586,11 +1622,12 @@ export function getCooldownDecisionForLimit(
     base = getNextCooldownDuration(platform, modelId, keyId);
     // Guessed exhaustion (no published RPD/TPD) never benches past the cap.
     if (!dailyExhausted) base = Math.min(base, UNKNOWN_LIMIT_MAX_COOLDOWN_MS);
-    // Google's day ends at midnight Pacific, a documented reset. A few 429s at
-    // the cap climb the ladder to 24h, which kept a model paused for hours
-    // after its fresh allowance arrived, so the pause ends at the reset.
-    else if (platform === 'google') {
-      base = Math.min(base, Math.max(pacificMidnight(now, 1) - now, TRANSIENT_COOLDOWN_MS));
+    // A few 429s at the cap climb the ladder to 24h, which kept a model paused
+    // for hours after its fresh allowance arrived, so where the provider
+    // documents its daily reset the pause ends there.
+    else {
+      const reset = nextDailyReset(platform, now);
+      if (reset !== null) base = Math.min(base, Math.max(reset - now, TRANSIENT_COOLDOWN_MS));
     }
   }
   // Honor an upstream Retry-After as a floor: never bench shorter than our own

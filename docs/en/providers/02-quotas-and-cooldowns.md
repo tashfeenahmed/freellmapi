@@ -6,7 +6,7 @@ Free tiers fail in specific, metered ways: per-minute and per-day request caps, 
 
 ## Rate-limit windows (RPM/RPD)
 
-Every catalog model row carries `rpm_limit` / `rpd_limit` columns. Before dispatching an attempt, the router checks sliding windows keyed `platform:modelId:keyId:rpm` (minute) or `...:rpd` (day). The day window is a sliding 24 hours, except for Google, whose daily window resets at midnight Pacific time:
+Every catalog model row carries `rpm_limit` / `rpd_limit` columns. Before dispatching an attempt, the router checks sliding windows keyed `platform:modelId:keyId:rpm` (minute) or `...:rpd` (day). The day window is a sliding 24 hours, except for providers that document when their day resets: Google at midnight Pacific time, OpenRouter and Blaze at 00:00 UTC, NovAI at 16:00 UTC (midnight in China):
 
 - A request is admitted only when `recorded + in-flight < limit` — counting in-flight leases (below) closes the race where N concurrent requests all read the same counter as unspent.
 - Windows exist both in memory and persisted; on DB unavailability the router falls back to summing the in-memory window keys.
@@ -33,13 +33,13 @@ A 429 blocks that model+key pair for a period:
 | Transient cooldown | 90s | Per-minute-window 429; recovers within ~one window. |
 | Escalation ladder | 2min → 10min → 1h → 1 day | Hits tracked over a rolling 24h window; a genuinely exhausted daily quota quarantines the key for the rest of the day instead of looping through short cooldowns. A successful request clears the hit counter. |
 | Unknown-limit ceiling | capped at 10min | When exhaustion is guessed rather than measured, the bench is capped since the verdict is a guess. |
-| Payment required (402) | 1 day | Out-of-credits. |
+| Payment required (402) | 1 day | Out-of-credits. Ends early, at 00:05 UTC on the 1st, when monthly credit renews (#2779). |
 | Model forbidden (403 tier gate) | 1 day | Key valid, model gated to a higher tier. |
-| Daily quota exhausted (explicit error) | until the next UTC midnight | A provider Retry-After wins. Google waits until midnight Pacific time. |
+| Daily quota exhausted (explicit error) | until the next UTC midnight | A provider Retry-After wins. Google waits until midnight Pacific time, NovAI until 16:00 UTC. |
 | Local endpoint errors | 5s | Never enters the ladder. |
 | Auth failure (401) | benched until the next health cycle | ~5 minutes. |
 
-**Operator ceiling (#952).** Relay endpoints often return "busy" or "insufficient balance" for transient reasons, and a few of those per key can walk a whole pool onto day-long benches. Fallback page → routing options → *Longest automatic cooldown* (`routing_cooldown_ceiling_ms`, `PUT /api/fallback/routing {"cooldownCeilingMs"}`) caps the escalation ladder at 10 min, 1 h or 6 h. It bounds rate-limit cooldowns only: provider-stated retry times (Retry-After, daily-quota resets) are never shortened, and 402/403 benches (out of credits, model not on the key's tier) always last a day (#2400). The *Router pressure* panel's **Clear all** (`DELETE /api/fallback/penalty-inspector`) lifts every cooldown, score penalty, ladder counter and cross-key failure streak at once; the per-key reset (`DELETE /api/keys/:id/cooldowns`) remains for the surgical case.
+**Operator ceiling (#952).** Relay endpoints often return "busy" or "insufficient balance" for transient reasons, and a few of those per key can walk a whole pool onto day-long benches. Fallback page → routing options → *Longest automatic cooldown* (`routing_cooldown_ceiling_ms`, `PUT /api/fallback/routing {"cooldownCeilingMs"}`) caps the escalation ladder at 10 min, 1 h or 6 h. It bounds rate-limit cooldowns only: provider-stated retry times (Retry-After, daily-quota resets) are never shortened, and 402/403 benches (out of credits, model not on the key's tier) last a day whatever the ceiling (#2400; a 402 bench ends early on the 1st of the month). The *Router pressure* panel's **Clear all** (`DELETE /api/fallback/penalty-inspector`) lifts every cooldown, score penalty, ladder counter and cross-key failure streak at once; the per-key reset (`DELETE /api/keys/:id/cooldowns`) remains for the surgical case.
 
 ### Provenance and probe-based early recovery
 

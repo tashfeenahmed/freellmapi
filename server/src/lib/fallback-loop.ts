@@ -50,7 +50,9 @@ import {
   getModelForbiddenCooldownMs,
   learnLimitFromError,
   learnContextWindowFromError,
+  nextDailyReset,
   pacificMidnight,
+  PAYMENT_REQUIRED_COOLDOWN_MS,
   MAX_KEY_CONCURRENCY_WAIT_MS,
   type CooldownDecision,
   type CooldownSource,
@@ -484,15 +486,17 @@ export function msUntilNextPacificMidnight(now = Date.now()): number {
 
 /**
  * The one true cooldown-duration selection after a retryable upstream failure:
- *   - 402 out-of-credits  → a full day (PAYMENT_REQUIRED_COOLDOWN_MS)
+ *   - 402 out-of-credits  → a full day (PAYMENT_REQUIRED_COOLDOWN_MS), cut short
+ *     at the 1st of the month, when monthly free credit renews (#2779)
  *   - 403 model-not-on-tier → a full day (MODEL_FORBIDDEN_COOLDOWN_MS), because a
  *     tier/subscription gate won't clear on the next minute window (issue #256).
  *     Both honour the operator's cooldown ceiling (#952): relay endpoints emit
  *     these for transient reasons, and a day is then far too long.
  *   - a 429 that says the DAILY free allocation is spent (Cloudflare "used up
  *     your daily free allocation of 10,000 neurons") → benched until the next
- *     UTC midnight, like the 402 path. The old transient 90s cooldown made the
- *     router re-pick a dead-for-the-day provider all day long. An explicit
+ *     UTC midnight, or the provider's own documented reset (nextDailyReset).
+ *     The old transient 90s cooldown made the router re-pick a
+ *     dead-for-the-day provider all day long. An explicit
  *     provider Retry-After wins over the midnight heuristic: rolling daily
  *     windows (Groq RPD "try again in 7m12s" with a Retry-After header) reset
  *     well before midnight, and the provider knows its own reset time best.
@@ -540,7 +544,7 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
   // Before the model-forbidden check: a suspended account is a 403 too, but
   // it is the KEY that is out, for as long as an empty balance would be, and
   // likewise not capped by the operator ceiling (#2400).
-  if (isAccountSuspendedError(err)) return { durationMs: getPaymentRequiredCooldownMs(), source: 'credit' };
+  if (isAccountSuspendedError(err)) return { durationMs: PAYMENT_REQUIRED_COOLDOWN_MS, source: 'credit' };
   if (isModelAccessForbiddenError(err)) return { durationMs: getModelForbiddenCooldownMs(), source: 'tier' };
   if (isDailyQuotaExhaustedError(err)) {
     if (route.platform === 'google') {
@@ -548,7 +552,12 @@ export function cooldownDecisionForError(route: RouteResult, err: any): Cooldown
       // reopen a daily allowance before the Pacific reset (#1339).
       return { durationMs: Math.max(msUntilNextPacificMidnight(), err?.retryAfterMs ?? 0), source: 'authoritative' };
     }
-    return { durationMs: err?.retryAfterMs ?? msUntilNextUtcMidnight(), source: 'authoritative' };
+    const now = Date.now();
+    const reset = nextDailyReset(route.platform, now);
+    return {
+      durationMs: err?.retryAfterMs ?? (reset === null ? msUntilNextUtcMidnight(now) : Math.max(reset - now, 60_000)),
+      source: 'authoritative',
+    };
   }
   return getCooldownDecisionForLimit(
     route.platform,

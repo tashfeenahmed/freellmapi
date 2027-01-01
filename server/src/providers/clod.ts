@@ -3,6 +3,8 @@ import { providerHttpError, type CompletionOptions, type KeyValidationResult } f
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
+export const CLOD_BASE_URL = 'https://api.clod.io/v1';
+
 function checkModel(requested: string, returned: string): void {
   // CLōD accepts friendly names including spaces, then reports the upstream
   // namespaced ID. Compare their significant characters, not a hardcoded
@@ -25,7 +27,7 @@ export class ClodProvider extends OpenAICompatProvider {
     // Same Cloudflare challenge as Septor for tool User-Agents from datacenter
     // IPs (#1298); a product UA gets the real 401/200 answer.
     super({
-      platform: 'clod', name: 'CLōD', baseUrl: 'https://api.clod.io/v1',
+      platform: 'clod', name: 'CLōD', baseUrl: CLOD_BASE_URL,
       extraHeaders: { 'User-Agent': 'FreeLLMAPI/1.0' },
     });
   }

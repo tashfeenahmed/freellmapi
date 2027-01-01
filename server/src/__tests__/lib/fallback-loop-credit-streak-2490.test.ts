@@ -30,7 +30,7 @@ import {
   getActiveCooldownsForKeys,
   clearCooldownsForKey,
   resetKeyLocalityCache,
-  PAYMENT_REQUIRED_COOLDOWN_MS,
+  getPaymentRequiredCooldownMs,
 } from '../../services/ratelimit.js';
 import type { RouteResult } from '../../services/router.js';
 
@@ -156,7 +156,7 @@ describe('empty-wallet streak escalates to a key-wide bench (#2490)', () => {
     const rows = getActiveCooldownsForKeys([keyA]).get(keyA) ?? [];
     for (const r of rows) {
       expect(r.source).toBe('credit');
-      expect(r.expiresAtMs - Date.now()).toBeGreaterThan(PAYMENT_REQUIRED_COOLDOWN_MS - 60_000);
+      expect(r.expiresAtMs - Date.now()).toBeGreaterThan(getPaymentRequiredCooldownMs() - 60_000);
     }
     // A sibling key is another wallet: untouched.
     expect(benchedModels('electronhub', keyB)).toEqual([]);

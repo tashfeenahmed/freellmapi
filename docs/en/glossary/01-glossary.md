@@ -5,7 +5,7 @@
 | Term | Meaning |
 | --- | --- |
 | **Headroom** | Remaining quota for a model/key before rate limit: `1 − max(RPM/RPD/TPM/TPD used)`. `0`=exhausted, `1`=full. Tunable via the `routing_headroom_ramp_start`/`routing_headroom_floor` settings (`PUT /api/settings/headroom`; `../architecture/01-routing-and-bandit-scoring.md`). |
-| **RPD / TPD** | Requests / tokens per day — daily quota windows (`ratelimit.ts:modelWindowUsedFraction`, 5s TTL). Per-model windows are a sliding 24 hours, except Google, which counts from midnight Pacific (`ratelimit.ts:dailyWindowMs`). |
+| **RPD / TPD** | Requests / tokens per day — daily quota windows (`ratelimit.ts:modelWindowUsedFraction`, 5s TTL). Per-model windows are a sliding 24 hours, except for providers that document their daily reset, such as Google at midnight Pacific and OpenRouter at 00:00 UTC (`ratelimit.ts:dailyWindowMs`). |
 | **RPM / TPM** | Requests / tokens per minute — short-window quota. |
 | **Pool key** | Shared quota pool identifier (`provider-quota.ts:inferQuotaPoolKey`), e.g. `openrouter::free`, `google::project`, `custom::key123`. Keys in the same pool share one allowance. |
 | **Least-remaining** | Key selection strategy (`c4c0221`) that picks the key with the most remaining quota in the pool (`services/router.ts:getKeySelectionStrategy`), skipping `::account` pools. |
