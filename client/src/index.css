@@ -191,3 +191,15 @@
 .dark .code-highlight .hljs-template-tag, .dark .code-highlight .hljs-symbol, .dark .code-highlight .hljs-bullet { color: oklch(0.78 0.12 150); }
 .dark .code-highlight .hljs-number, .dark .code-highlight .hljs-link { color: oklch(0.78 0.12 30); }
 .dark .code-highlight .hljs-deletion { color: oklch(0.7 0.16 25); }
+
+/* ── Mathematical formulas (KaTeX, see components/markdown.tsx, #2256) ────── */
+.katex {
+    color: inherit;
+    font-size: 1.05em;
+}
+.katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 0.75rem 0;
+    padding: 0.25rem 0;
+}
