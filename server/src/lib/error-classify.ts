@@ -666,6 +666,28 @@ export function isContextTooLargeError(err: any): boolean {
     || msg.includes('when context the overflows')
     || msg.includes('longer than the maximum model length')
     || msg.includes('context length is only')
+    // Anthropic: "input length and `max_tokens` exceed context limit".
+    || msg.includes('exceed context limit')
+    // Bedrock (Nova): "Number of input tokens exceeds maximum length".
+    || msg.includes('number of input tokens exceeds maximum length')
+    // GitHub Copilot: "prompt token count of N exceeds the limit of M".
+    || /prompt token count of [\d,]+ exceeds the limit/.test(msg)
+    // DashScope: "Range of input length should be [1, M]".
+    || msg.includes('range of input length')
+    // DeepInfra: "Requested input length N exceeds maximum input length M".
+    || /requested input length [\d,]+ exceeds maximum input length/.test(msg)
+    // Moonshot: "Your request exceeded model token limit: M (requested: N)".
+    || msg.includes('exceeded model token limit')
+    // MiniMax: "context window exceeds limit (2013)", where 2013 is its code.
+    || msg.includes('context window exceeds limit')
+    // TGI: "`inputs` must have less than M tokens" and "`inputs` tokens +
+    // `max_new_tokens` must be <= M".
+    || msg.includes('`inputs` must have less than')
+    || msg.includes('`inputs` tokens + `max_new_tokens` must be')
+    // xAI: "maximum prompt length is M but the request contains N tokens".
+    || /maximum prompt length is [\d,]+ but the request contains [\d,]+ tokens/.test(msg)
+    // Z.AI, code 1210.
+    || msg.includes('tokens in request more than max tokens')
     || msg.includes('api error 413');
 }
 
@@ -677,7 +699,9 @@ export function isContextTooLargeError(err: any): boolean {
 // it. Any mention of tokens or a context window means the provider measured the
 // prompt, and the rejection keeps the context-too-large handling it had.
 const BYTE_SIZE_AMOUNT = /\b\d[\d,.]*\s*(?:bytes?|[kmg]i?b)\b/i;
-const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large/i;
+// Anthropic's 413 names neither the body nor an amount: "Request exceeds the
+// maximum size", or "Request exceeds the maximum allowed number of bytes".
+const BODY_SIZE_WORDING = /request body|body (?:size|exceeds)|payload|request entity|content too large|request exceeds the maximum (?:size|allowed number of bytes)/i;
 export function isBodySizeLimitMessage(message: unknown): boolean {
   const msg = typeof message === 'string' ? message : '';
   if (/token|context/i.test(msg)) return false;
