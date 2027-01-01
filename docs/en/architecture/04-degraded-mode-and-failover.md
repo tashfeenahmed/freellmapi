@@ -229,6 +229,7 @@ interface FallbackHooks {
 ### Provider-Level Skip (#788)
 
 - 5xx / timeout / transport / degraded → `skipPlatforms.add(platform)`.
+- A 5xx that names one busy model (Google: "This model is currently experiencing high demand") rules out only that model (#1757). After two different busy models on one platform (`BUSY_MODELS_PLATFORM_LIMIT`), the other providers go first, and the busy platform is tried again only when none of them can serve (#2779).
 - Whole provider ruled out for this request — loop moves to next provider instead of burning one hop per key.
 
 ### Exhaustion Rendering (exhaustedRetryError)

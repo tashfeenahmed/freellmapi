@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 // Unit tests for the shared fallback loop's PR-B hardening: auth-fatal key
 // rotation + immediate revalidation, the attempt trail in exhaustion bodies,
@@ -900,6 +900,68 @@ describe('runFallbackLoop: a provider-level failure skips the whole platform (#7
     expect(second.modelId).toBe('alpha-small');
     expect(state.skipModels.has(CANDIDATES[0].modelDbId)).toBe(true);
     expect(state.skipPlatforms.has('alpha')).toBe(false);
+  });
+
+  describe('several busy models on one platform (#2779)', () => {
+    const GEMINIS = ['gemini-flash-latest', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']
+      .map((modelId, i) => ({ platform: 'google', modelId, modelDbId: 2_779_001 + i, keyId: 27_791 }));
+    const GROQ = { platform: 'groq', modelId: 'gpt-oss-120b', modelDbId: 2_779_009, keyId: 27_792 };
+    const routerOver = (state: FallbackState, candidates: typeof GEMINIS) => () => {
+      const pick = candidates.find(c => !state.skipPlatforms.has(c.platform) && !state.skipModels.has(c.modelDbId));
+      if (!pick) throw Object.assign(new Error('all candidates exhausted'), { status: 429, diagnostics: [] });
+      return fakeRoute(pick);
+    };
+    const busy = () => Object.assign(new Error('Google API error 503: This model is currently experiencing high demand.'), { status: 503 });
+    const modelsTried = (dispatch: ReturnType<typeof vi.fn>): string[] =>
+      dispatch.mock.calls.map(call => (call[0] as RouteResult).modelId);
+
+    afterEach(() => vi.useRealTimers());
+
+    it('reaches the next provider inside the time budget when each refusal takes 15 s', async () => {
+      vi.useFakeTimers();
+      const state = newFallbackState();
+      const onExhausted = vi.fn();
+      const dispatch = vi.fn(async (route: RouteResult) => {
+        if (route.platform !== 'google') return 'done' as const;
+        await new Promise(resolve => setTimeout(resolve, 15_000));
+        throw busy();
+      });
+
+      const run = runFallbackLoop(hooksSkeleton({
+        maxRetries: 20, timeBudgetMs: 45_000, state, route: routerOver(state, [...GEMINIS, GROQ]), dispatch, onExhausted,
+      }));
+      await vi.advanceTimersByTimeAsync(60_000);
+      await run;
+
+      expect(modelsTried(dispatch)).toEqual(['gemini-flash-latest', 'gemini-3.7-flash', 'gpt-oss-120b']);
+      expect(onExhausted).not.toHaveBeenCalled();
+    });
+
+    it('still tries every model when no other provider can serve', async () => {
+      const state = newFallbackState();
+      const onRoutingExhausted = vi.fn();
+      const dispatch = vi.fn(async () => { throw busy(); });
+
+      await runFallbackLoop(hooksSkeleton({ maxRetries: 20, state, route: routerOver(state, GEMINIS), dispatch, onRoutingExhausted }));
+
+      expect(modelsTried(dispatch)).toEqual(GEMINIS.map(c => c.modelId));
+      expect(onRoutingExhausted).toHaveBeenCalledTimes(1);
+      expect(state.skipPlatforms.has('google')).toBe(false);
+    });
+
+    it('comes back to the busy platform after the other providers failed', async () => {
+      const state = newFallbackState();
+      const dispatch = vi.fn(async (route: RouteResult) => {
+        if (route.modelId === 'gemini-3.6-flash') return 'done' as const;
+        throw route.platform === 'google' ? busy() : Object.assign(new Error('Groq API error 503: Service Unavailable'), { status: 503 });
+      });
+
+      await runFallbackLoop(hooksSkeleton({ maxRetries: 20, state, route: routerOver(state, [...GEMINIS, GROQ]), dispatch }));
+
+      expect(modelsTried(dispatch)).toEqual(['gemini-flash-latest', 'gemini-3.7-flash', 'gpt-oss-120b', 'gemini-3.6-flash']);
+      // A real outage still rules its platform out for good.
+      expect([...state.skipPlatforms]).toEqual(['groq']);
+    });
   });
 
   it.each([undefined, 400, 429])('does not infer model overload from wording without a 5xx status (%s)', status => {
