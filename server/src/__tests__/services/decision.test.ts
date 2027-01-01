@@ -226,6 +226,18 @@ describe('decision service', () => {
     expect(calls(fn)).toHaveLength(1);
   });
 
+  it('accepts the size Cloudflare adds to the Clairic name and rejects another model', async () => {
+    seed('cloudflare', '@cf/cloudflare/clairic'); addKey('cloudflare', 'acct:tok');
+    const request = { state: 'Invoice total is $128.50, tax is $8.50.', fields: { total: { type: 'number' as const } } };
+    const answers = { total: { type: 'number', value: 137, valid: true, complete: true } };
+    mockFetch(() => json({ success: true, result: { model: 'clairic-27b', answers } }));
+    expect(await runDecision(request)).toMatchObject({ model: '@cf/cloudflare/clairic', answers });
+    for (const model of ['clairic-flash', 'other-27b']) {
+      mockFetch(() => json({ success: true, result: { model, answers } }));
+      await expect(runDecision(request)).rejects.toMatchObject({ status: 502 });
+    }
+  });
+
   it('reports extraction cooldown rather than claiming no key is installed', async () => {
     seed('cloudflare', '@cf/cloudflare/clairic'); addKey('cloudflare', 'acct:tok');
     const request = { state: 'Invoice $20', fields: { total: { type: 'number' as const } } };

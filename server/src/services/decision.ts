@@ -942,7 +942,8 @@ async function extractClairic(cred: ReservedProviderCredential, model: string, b
     j => (j?.result ? { inputTokens: usageOf(j.result.usage).input_tokens || roughTokens(payload) } : null),
     capAsDecisionError,
   );
-  if (!json?.success || !json.result || json.result.model !== model.split('/').at(-1)) throw new DecisionError('cloudflare returned an invalid Clairic result', 502);
+  // Cloudflare reports `clairic` with its size: "clairic-27b".
+  if (!json?.success || !json.result || String(json.result.model).replace(/-\d+b$/, '') !== model.split('/').at(-1)) throw new DecisionError('cloudflare returned an invalid Clairic result', 502);
   const answers = answersOf(json.result.answers, 'cloudflare');
   for (const [id, field] of Object.entries(body.fields)) {
     const a = answers[id] as { type?: unknown; value?: unknown } | undefined;
