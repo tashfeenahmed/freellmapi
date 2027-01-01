@@ -277,7 +277,7 @@ function anthropicErrorType(body: ExhaustionBody): string {
   if (body.kind === 'unavailable') return 'overloaded_error';
   if (body.kind === 'context_too_large') return 'request_too_large';
   if (body.kind === 'model_not_found') return 'not_found_error';
-  if (body.kind === 'account_refused') return 'permission_error';
+  if (body.kind === 'account_refused' || body.kind === 'payment_required') return 'permission_error';
   return body.type;
 }
 
