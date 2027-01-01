@@ -60,6 +60,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "mcpb:prepare": "npm run build && node scripts/prepare-mcpb.mjs",
     "test": "vitest run",
     "lint": "eslint .",
     "prepublishOnly": "npm run build && npm test"

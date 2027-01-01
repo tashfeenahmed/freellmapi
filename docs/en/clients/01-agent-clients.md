@@ -81,9 +81,17 @@ Claude Desktop can use FreeLLMAPI as a third-party inference gateway. It speaks
 the Anthropic Messages API, so the base URL is the **bare origin, without
 `/v1`**. Claude Desktop appends `/v1/models` and `/v1/messages` itself.
 
-FreeLLMAPI is not a Claude skill, plugin or extension. You do not upload any
-file into Claude. FreeLLMAPI runs on your computer, and Claude Desktop sends
-its requests there. You only give Claude Desktop two values: a URL and a key.
+This gateway replaces Claude's inference provider; it is different from the
+local MCP integration. For MCP tools routed through FreeLLMAPI, keep Claude's
+normal inference provider and install the [Claude Desktop MCP extension](03-setup-mcp.md#claude-desktop-extension).
+If the gateway returns `422` because no available model supports `tool_calling`,
+use the MCP extension or enable a tool-capable model/provider before using the
+gateway.
+
+This inference-gateway setup is separate from the Claude Desktop MCP
+extension; it does not install an extension. FreeLLMAPI runs on your computer,
+and Claude Desktop sends its inference requests there. You provide a URL and
+key for the gateway.
 
 1. In Claude Desktop, sign out if you are signed in. On the sign-in screen, open
    the menu: the menu bar on macOS, or the **☰** menu at the top left on Windows

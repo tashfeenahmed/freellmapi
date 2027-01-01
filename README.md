@@ -203,7 +203,7 @@ For macOS 12 Monterey or later, choose **arm64 (Apple Silicon)** or **x64 (Intel
 
 ## Works with OpenAI-compatible clients
 
-Anything that can target an OpenAI-compatible base URL works: set it to `http://localhost:3001/v1` with the unified key from the dashboard. Every generator supports `--dry-run`; `npx freellmapi launch` (Claude Code) and `launch-codex` (Codex) keep credentials out of config files entirely. The router also has [its own MCP server](docs/en/clients/01-agent-clients.md#mcp-server) at `/mcp`.
+Anything that can target an OpenAI-compatible base URL works: set it to `http://localhost:3001/v1` with the unified key from the dashboard. Every generator supports `--dry-run`; `npx freellmapi launch` (Claude Code) and `launch-codex` (Codex) keep credentials out of config files entirely. The router also has [its own MCP server](docs/en/clients/01-agent-clients.md#mcp-server) at `/mcp`. Claude Desktop can connect through the [local MCP extension](docs/en/clients/03-setup-mcp.md#claude-desktop-extension), which keeps Claude's current inference provider while routing tool calls to FreeLLMAPI.
 
 **ChatGPT** connects to the same local router through a private Secure MCP Tunnel. The
 `ask_freellmapi` MCP tool routes a ChatGPT-requested task through `/v1/chat/completions` and

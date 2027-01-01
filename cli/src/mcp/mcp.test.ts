@@ -127,6 +127,18 @@ describe('protocol', () => {
     }
   });
 
+  it('keeps the Claude Desktop extension manifest aligned with the MCP server', async () => {
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../mcpb/manifest.json', import.meta.url), 'utf8'));
+    const { handle } = connect();
+    const { result }: any = await handle({ id: 1, method: 'tools/list' });
+
+    expect(manifest.manifest_version).toBe('0.3');
+    expect(manifest.server.mcp_config.command).toBe('node');
+    expect(manifest.server.mcp_config.args).toEqual(['${__dirname}/server/index.js']);
+    expect(manifest.tools.map((tool: { name: string }) => tool.name)).toEqual(result.tools.map((tool: any) => tool.name));
+    expect(manifest.user_config).toBeUndefined();
+  });
+
   it('answers per line, survives bad input and stays quiet on notifications', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
@@ -350,6 +362,11 @@ describe('ask_freellmapi', () => {
     await call('ask_freellmapi', { prompt: 'x', reasoning_effort: 'low' });
     const sent = router.requests.filter(request => request.body?.params?.name === 'ask_freellmapi');
     expect(sent.map(request => request.body.params.arguments)).toEqual([{ prompt: 'x', reasoning_effort: 'low' }]);
+    expect(sent[0]).toMatchObject({
+      path: '/mcp',
+      auth: `Bearer ${KEY}`,
+      body: { jsonrpc: '2.0', method: 'tools/call', params: { name: 'ask_freellmapi' } },
+    });
   });
 });
 
