@@ -67,6 +67,7 @@ import * as providerDailyCaps from '../migrations/20261222_000001_provider_daily
 import * as routingTiers from '../migrations/20261223_000001_routing_tiers.js';
 import * as removeLogfareProvider from '../migrations/20261224_000001_remove_logfare_provider.js';
 import * as removeOnomeoProvider from '../migrations/20261227_000001_remove_onomeo_provider.js';
+import * as requestClientProfile from '../migrations/20261227_000002_request_client_profile.js';
 
 export interface MigrationModule {
   up(db: Db): void;
@@ -145,6 +146,7 @@ export const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps
 export const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
 export const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
 export const REMOVE_ONOMEO_PROVIDER_FILENAME = '20261227_000001_remove_onomeo_provider.ts';
+export const REQUEST_CLIENT_PROFILE_FILENAME = '20261227_000002_request_client_profile.ts';
 
 export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: LEGACY_BASELINE_FILENAME, module: legacyBaseline },
@@ -215,4 +217,5 @@ export const DEFAULT_MIGRATIONS: readonly DefaultMigration[] = [
   { filename: ROUTING_TIERS_FILENAME, module: routingTiers },
   { filename: REMOVE_LOGFARE_PROVIDER_FILENAME, module: removeLogfareProvider },
   { filename: REMOVE_ONOMEO_PROVIDER_FILENAME, module: removeOnomeoProvider },
+  { filename: REQUEST_CLIENT_PROFILE_FILENAME, module: requestClientProfile },
 ];

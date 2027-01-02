@@ -71,6 +71,7 @@ const PROVIDER_DAILY_CAPS_FILENAME = '20261222_000001_provider_daily_caps.ts';
 const ROUTING_TIERS_FILENAME = '20261223_000001_routing_tiers.ts';
 const REMOVE_LOGFARE_PROVIDER_FILENAME = '20261224_000001_remove_logfare_provider.ts';
 const REMOVE_ONOMEO_PROVIDER_FILENAME = '20261227_000001_remove_onomeo_provider.ts';
+const REQUEST_CLIENT_PROFILE_FILENAME = '20261227_000002_request_client_profile.ts';
 
 interface SchemaRow {
   type: string;
@@ -189,6 +190,7 @@ describe('migration round trip', () => {
         ROUTING_TIERS_FILENAME,
         REMOVE_LOGFARE_PROVIDER_FILENAME,
         REMOVE_ONOMEO_PROVIDER_FILENAME,
+        REQUEST_CLIENT_PROFILE_FILENAME,
       ]);
     } finally {
       db.close();

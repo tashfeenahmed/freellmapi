@@ -90,6 +90,13 @@ function statusRank(status: string): number {
   return status === 'success' ? 2 : status === 'canceled' ? 1 : 0
 }
 
+// The client profile a call authenticated as: its name, or `#id` once the
+// profile was deleted; null for the unified key.
+function profileLabel(r: { clientProfileId?: number | null; clientProfileName?: string | null }): string | null {
+  if (r.clientProfileName) return r.clientProfileName
+  return r.clientProfileId != null ? `#${r.clientProfileId}` : null
+}
+
 const recentCallValue: SortValueFn<RecentCallRow, RecentCallCol> = (r, col) => {
   switch (col) {
     case 'time': return r.createdAt
@@ -277,6 +284,10 @@ interface RecentCallRow {
   error: string | null
   clientIp: string | null
   clientUserAgent: string | null
+  // Client profile the call authenticated as; null for the unified key. The
+  // name is null once the profile is deleted; the id stays on the row.
+  clientProfileId?: number | null
+  clientProfileName?: string | null
   createdAt: string
   // #785: custom endpoints all share the generic 'custom' platform id; the
   // user's key label ("Ollama box") names the real provider. Null when the
@@ -471,7 +482,7 @@ function RequestDetailDialog({ requestId, onClose }: { requestId: number | null;
               <DetailField label={t('analytics.latency')} value={formatMs(detail.latencyMs ?? 0)} mono />
               <DetailField label={t('analytics.ttft')} value={detail.ttfbMs != null ? formatMs(detail.ttfbMs) : '—'} mono />
               <DetailField label={t('analytics.clientIp')} value={detail.clientIp ?? '—'} mono />
-              <DetailField label={t('analytics.clientAgent')} value={detail.clientUserAgent ?? '—'} />
+              <DetailField label={t('analytics.clientAgent')} value={profileLabel(detail) ? `${profileLabel(detail)} · ${detail.clientUserAgent ?? '—'}` : (detail.clientUserAgent ?? '—')} />
             </div>
 
             {detail.error && (
@@ -1131,7 +1142,7 @@ export default function AnalyticsPage() {
                           </TableCell>
                           <TableCell className="text-xs font-medium tabular-nums">{r.clientIp ?? '—'}</TableCell>
                           <TableCell className="text-xs text-muted-foreground" title={r.clientUserAgent ?? undefined}>
-                            {shortUserAgent(r.clientUserAgent)}
+                            {profileLabel(r) ? `${profileLabel(r)} · ` : ''}{shortUserAgent(r.clientUserAgent)}
                           </TableCell>
                           <TableCell className="text-xs max-w-[220px] truncate" title={r.requestedModel && r.requestedModel !== r.modelId ? t('analytics.requestedModelHint', { model: r.requestedModel }) : undefined}>
                             {r.modelId}

@@ -755,12 +755,14 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
     SELECT r.id, r.platform, r.model_id, r.requested_model, r.request_type, r.status,
            r.input_tokens, r.output_tokens, r.latency_ms, r.error,
            r.client_ip, r.client_user_agent, r.client_agent,
+           r.client_profile_id, cp.name as client_profile_name,
            strftime('%Y-%m-%dT%H:%M:%SZ', r.created_at) as created_at_iso,
            (SELECT COUNT(*) FROM request_attempts a
              WHERE a.request_id = COALESCE(r.attempts_request_id, r.id)) as attempt_count,
            k.label as key_label
     FROM requests r
     LEFT JOIN api_keys k ON k.id = r.key_id
+    LEFT JOIN client_profiles cp ON cp.id = r.client_profile_id
     WHERE r.created_at >= ?${filterSql}
     ORDER BY r.created_at DESC, r.id DESC
     LIMIT ? OFFSET ?
@@ -782,6 +784,10 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
       clientIp: r.client_ip,
       clientUserAgent: r.client_user_agent,
       clientAgent: r.client_agent,
+      // The client profile the call authenticated as; null for the unified
+      // key and older rows. The name is null once the profile is deleted.
+      clientProfileId: r.client_profile_id ?? null,
+      clientProfileName: r.client_profile_name ?? null,
       createdAt: r.created_at_iso,
       // #785: custom endpoints all share the generic 'custom' platform id, so
       // the user's key label ("Ollama box") rides along to name the real
@@ -817,7 +823,8 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
   const r = db.prepare(`
     SELECT id, platform, model_id, requested_model, served_model, request_type, status,
            input_tokens, output_tokens, latency_ms, ttfb_ms, error,
-           client_ip, client_user_agent, client_agent,
+           client_ip, client_user_agent, client_agent, client_profile_id,
+           (SELECT name FROM client_profiles WHERE id = requests.client_profile_id) as client_profile_name,
            strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at_iso,
            COALESCE(attempts_request_id, id) as attempts_parent_id
     FROM requests
@@ -853,6 +860,8 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     clientIp: r.client_ip,
     clientUserAgent: r.client_user_agent,
     clientAgent: r.client_agent,
+    clientProfileId: r.client_profile_id ?? null,
+    clientProfileName: r.client_profile_name ?? null,
     createdAt: r.created_at_iso,
     attempts: attempts.map(a => ({
       ordinal: a.ordinal,
