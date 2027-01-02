@@ -266,9 +266,11 @@ function partsToString(content: string | Array<{ type: string; text?: unknown }>
 // silently emptied. All-text content collapses back to a plain string (the
 // shape upstream chat providers and compression expect); an array comes back
 // only once a message actually carries an image.
-function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> {
+type ImageUrlBlock = { type: 'image_url'; image_url: { url: string; detail?: string } };
+
+function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): string | Array<{ type: 'text'; text: string } | ImageUrlBlock> {
   if (typeof content === 'string') return content;
-  const blocks: Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> = [];
+  const blocks: Array<{ type: 'text'; text: string } | ImageUrlBlock> = [];
   for (const p of content) {
     const type = p.type;
     const text = p.text;
@@ -283,19 +285,9 @@ function partsToChatContent(content: string | Array<{ type: string; [k: string]:
       if (typeof refusal === 'string') blocks.push({ type: 'text', text: refusal });
       continue;
     }
-    if (type === 'input_image' || type === 'computer_screenshot' || type === 'image_url' || type === 'image') {
-      // The image lives under `image_url`, as a bare data URL string
-      // (Responses `input_image` / `computer_screenshot`) or as
-      // `{ url }` (chat-style `image_url`). The Responses `detail` hint
-      // (low/high/auto/original) rides along; adapters without an equivalent
-      // (Gemini inlineData) ignore it. Unresolvable shapes (missing/empty
-      // url, file_id-only) are rejected up front by the route's pre-check,
-      // so dropping here never answers blind.
-      const url = extractPartImageUrl(p);
-      if (url) {
-        const detail = (p as { detail?: unknown }).detail;
-        blocks.push({ type: 'image_url', image_url: { url, ...(typeof detail === 'string' ? { detail } : {}) } });
-      }
+    const imageBlock = extractImageBlock(p);
+    if (imageBlock) {
+      blocks.push(imageBlock);
       continue;
     }
   }
@@ -313,6 +305,23 @@ function extractPartImageUrl(p: { [k: string]: unknown }): string | undefined {
   return typeof url === 'string' && url.length > 0 ? url : undefined;
 }
 
+// Image part → OpenAI `image_url` content block. The image lives under
+// `image_url`, as a bare data URL string (Responses `input_image` /
+// `computer_screenshot`) or as `{ url }` (chat-style `image_url`). The
+// Responses `detail` hint (low/high/auto/original) rides along; adapters
+// without an equivalent (Gemini inlineData) ignore it. Unresolvable shapes
+// (missing/empty url, file_id-only) are rejected up front by the route's
+// pre-check, so dropping here never answers blind.
+function extractImageBlock(p: { type?: string; [k: string]: unknown }): ImageUrlBlock | undefined {
+  if (p.type !== 'input_image' && p.type !== 'computer_screenshot' && p.type !== 'image_url' && p.type !== 'image') {
+    return undefined;
+  }
+  const url = extractPartImageUrl(p);
+  if (!url) return undefined;
+  const detail = (p as { detail?: unknown }).detail;
+  return { type: 'image_url', image_url: { url, ...(typeof detail === 'string' ? { detail } : {}) } };
+}
+
 // Responses `input_image` references an image by `image_url` OR a Files API
 // `file_id`. This proxy has no OpenAI Files backend, and the schema is
 // deliberately lenient, so an image part with no resolvable url (file_id-only,
@@ -324,9 +333,11 @@ function extractPartImageUrl(p: { [k: string]: unknown }): string | undefined {
 export function responsesInputHasFileIdImage(req: ResponsesRequest): boolean {
   if (typeof req.input === 'string') return false;
   return req.input.some((item) => {
-    const content = (item as { content?: unknown }).content;
-    if (!Array.isArray(content)) return false;
-    return content.some((p) => {
+    const parts = (item as { type?: unknown }).type === 'function_call_output'
+      ? (item as { output?: unknown }).output
+      : (item as { content?: unknown }).content;
+    if (!Array.isArray(parts)) return false;
+    return parts.some((p) => {
       const part = p as { type?: string; [k: string]: unknown };
       if (part.type !== 'input_image') return false;
       return extractPartImageUrl(part) === undefined;
@@ -372,12 +383,24 @@ export function toChatMessages(req: ResponsesRequest): ChatMessage[] {
     messages.push({ role: 'assistant', content: pendingSearchNotes.join('\n') });
     pendingSearchNotes = [];
   };
+  // Image parts returned inside `function_call_output` (e.g. Codex `view_image`
+  // or MCP tools). OpenAI-shaped `tool` messages can only carry text, and all
+  // parallel `tool` messages must stay contiguous right after the assistant's
+  // `tool_calls`, so buffer extracted images until the tool-output run ends and
+  // deliver them in the following `user` turn (mirroring /v1/messages #2177).
+  let pendingToolImages: ImageUrlBlock[] = [];
+  const flushToolImages = () => {
+    if (pendingToolImages.length === 0) return;
+    messages.push({ role: 'user', content: pendingToolImages });
+    pendingToolImages = [];
+  };
 
   const items = req.input;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
 
     if ('type' in item && item.type === 'web_search_call') {
+      flushToolImages();
       const note = webSearchCallToText(item as Record<string, unknown>);
       if (note) pendingSearchNotes.push(note);
       continue;
@@ -387,6 +410,7 @@ export function toChatMessages(req: ResponsesRequest): ChatMessage[] {
     }
 
     if ('type' in item && item.type === 'function_call') {
+      flushToolImages();
       // Parallel tool calls replay as consecutive standalone function_call
       // items (no preceding assistant message item). Fold the run into one
       // assistant turn, for the same reason as the message+function_call
@@ -415,11 +439,19 @@ export function toChatMessages(req: ResponsesRequest): ChatMessage[] {
     }
 
     if ('type' in item && item.type === 'function_call_output') {
-      const output = typeof item.output === 'string'
-        ? item.output
-        : Array.isArray(item.output)
-          ? partsToString(item.output as any)
-          : JSON.stringify(item.output);
+      let output: string;
+      if (typeof item.output === 'string') {
+        output = item.output;
+      } else if (Array.isArray(item.output)) {
+        const images = (item.output as Array<{ type?: string; [k: string]: unknown }>)
+          .map(extractImageBlock)
+          .filter((block): block is ImageUrlBlock => block !== undefined);
+        const text = partsToString(item.output as any);
+        output = text || (images.length > 0 ? 'Image attached in the next message.' : '');
+        if (images.length > 0) pendingToolImages.push(...images);
+      } else {
+        output = JSON.stringify(item.output);
+      }
       messages.push({ role: 'tool', tool_call_id: item.call_id, content: output });
       continue;
     }
@@ -473,6 +505,7 @@ export function toChatMessages(req: ResponsesRequest): ChatMessage[] {
         j++;
       }
       if (toolCalls.length > 0) {
+        flushToolImages();
         messages.push({
           role: 'assistant',
           content: content.length > 0 ? content : null,
@@ -482,12 +515,25 @@ export function toChatMessages(req: ResponsesRequest): ChatMessage[] {
         continue;
       }
       if (content.length === 0) continue;
+      flushToolImages();
       messages.push({ role: 'assistant', content });
       continue;
     }
 
+    if (pendingToolImages.length > 0) {
+      const images = pendingToolImages;
+      pendingToolImages = [];
+      if (typeof content === 'string') {
+        content = content.length > 0
+          ? [...images, { type: 'text', text: content }]
+          : images;
+      } else {
+        content = [...images, ...content];
+      }
+    }
     messages.push({ role, content });
   }
+  flushToolImages();
   flushSearchNotes();
 
   return [...systemMessages, ...messages];

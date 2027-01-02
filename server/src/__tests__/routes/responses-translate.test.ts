@@ -168,6 +168,117 @@ describe('Responses → chat translation (#96)', () => {
     expect(msgs[0]).toEqual({ role: 'tool', tool_call_id: 'call_1', content: 'sunny' });
   });
 
+  it('forwards image parts inside function_call_output in a following user message', () => {
+    const msgs = toChatMessages({
+      input: [
+        { type: 'message', role: 'user', content: 'what is in shot.png?' },
+        { type: 'function_call', call_id: 'call_1', name: 'view_image', arguments: '{"path":"shot.png"}' },
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: [{ type: 'input_image', image_url: 'data:image/png;base64,AA==', detail: 'high' }],
+        },
+      ],
+    } as any);
+    expect(msgs).toEqual([
+      { role: 'user', content: 'what is in shot.png?' },
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'view_image', arguments: '{"path":"shot.png"}' } }],
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: 'Image attached in the next message.' },
+      {
+        role: 'user',
+        content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AA==', detail: 'high' } }],
+      },
+    ]);
+  });
+
+  it('keeps text on the tool message and forwards images after all contiguous function_call_output items', () => {
+    const msgs = toChatMessages({
+      input: [
+        { type: 'function_call', call_id: 'call_1', name: 'view_image', arguments: '{"path":"a.png"}' },
+        { type: 'function_call', call_id: 'call_2', name: 'read_file', arguments: '{"path":"b.txt"}' },
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: [
+            { type: 'input_text', text: 'a.png (1920x1080)' },
+            { type: 'input_image', image_url: 'data:image/png;base64,AA==' },
+          ],
+        },
+        { type: 'function_call_output', call_id: 'call_2', output: 'hello' },
+      ],
+    } as any);
+    expect(msgs).toEqual([
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [
+          { id: 'call_1', type: 'function', function: { name: 'view_image', arguments: '{"path":"a.png"}' } },
+          { id: 'call_2', type: 'function', function: { name: 'read_file', arguments: '{"path":"b.txt"}' } },
+        ],
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: 'a.png (1920x1080)' },
+      { role: 'tool', tool_call_id: 'call_2', content: 'hello' },
+      {
+        role: 'user',
+        content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AA==' } }],
+      },
+    ]);
+  });
+
+  it('merges function_call_output images into an immediately following user message', () => {
+    const msgs = toChatMessages({
+      input: [
+        { type: 'function_call', call_id: 'call_1', name: 'view_image', arguments: '{}' },
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: [{ type: 'input_image', image_url: 'data:image/png;base64,AA==' }],
+        },
+        { type: 'message', role: 'user', content: 'focus on the header' },
+      ],
+    } as any);
+    expect(msgs).toEqual([
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'view_image', arguments: '{}' } }],
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: 'Image attached in the next message.' },
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: 'data:image/png;base64,AA==' } },
+          { type: 'text', text: 'focus on the header' },
+        ],
+      },
+    ]);
+  });
+
+  it('flushes function_call_output images before a subsequent assistant turn in replayed history', () => {
+    const msgs = toChatMessages({
+      input: [
+        { type: 'message', role: 'user', content: 'inspect shot.png' },
+        { type: 'function_call', call_id: 'call_1', name: 'view_image', arguments: '{}' },
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: [{ type: 'input_image', image_url: 'data:image/png;base64,AA==' }],
+        },
+        { type: 'message', role: 'assistant', content: 'It is a login form.' },
+        { type: 'message', role: 'user', content: 'What color is the button?' },
+      ],
+    } as any);
+    expect(msgs.map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'user', 'assistant', 'user']);
+    expect(msgs[3]).toEqual({
+      role: 'user',
+      content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AA==' } }],
+    });
+  });
+
   it('merges an assistant message item with its following function_call items into one turn', () => {
     const msgs = toChatMessages({
       input: [
@@ -290,6 +401,16 @@ describe('Responses → chat translation (#96)', () => {
       input: [{ type: 'message', role: 'user', content: [{ type: 'input_image', image_url: 'https://example.com/x.png' }] }],
     } as any)).toBe(false);
     expect(responsesInputHasFileIdImage({ input: 'plain text' } as any)).toBe(false);
+    // Unresolvable input_image inside function_call_output.output must also flag.
+    expect(responsesInputHasFileIdImage({
+      input: [{ type: 'function_call_output', call_id: 'c1', output: [{ type: 'input_image', file_id: 'file_abc' }] }],
+    } as any)).toBe(true);
+    expect(responsesInputHasFileIdImage({
+      input: [{ type: 'function_call_output', call_id: 'c1', output: [{ type: 'input_image', image_url: '' }] }],
+    } as any)).toBe(true);
+    expect(responsesInputHasFileIdImage({
+      input: [{ type: 'function_call_output', call_id: 'c1', output: [{ type: 'input_image', image_url: 'data:image/png;base64,AA==' }] }],
+    } as any)).toBe(false);
   });
 
   it('converts flat Responses tools to nested chat tools', () => {
