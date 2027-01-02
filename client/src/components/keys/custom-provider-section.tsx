@@ -370,6 +370,22 @@ export function CustomProviderSection({ onAdded }: { onAdded?: () => void } = {}
             </Select>
           </div>
         )}
+        {/* Decision model warning */}
+        {customType === 'chat' && models.some(m => m.isDecisionModel || m.hasExistingDecisionRegistration) && (
+          <div className="space-y-1.5 p-3 bg-yellow-50 rounded border border-yellow-300">
+            <p className="text-sm text-yellow-800 font-medium">
+              {t('keys.decisionModelWarning')}
+            </p>
+            <p className="text-xs text-yellow-600">
+              {models.filter(m => m.isDecisionModel || m.hasExistingDecisionRegistration)
+                .map(m => m.id)
+                .join(', ')} {t('keys.areDecisionModels')}
+            </p>
+            <p className="text-xs text-yellow-500">
+              {t('keys.decisionModelWarningDetails')}
+            </p>
+          </div>
+        )}
         {customType === 'embedding' && (
           // The same four windows the chat custom-model dialog collects, so an
           // operator can bound an embedding model's own spend. Blank = no limit

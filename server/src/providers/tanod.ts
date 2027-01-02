@@ -22,7 +22,7 @@ async function call(path: string, payload: unknown, kind: 'chat' | 'decision' | 
   }, 'tanod', kind, 30000);
   if (!response.ok) {
     await response.body?.cancel();
-    throw error('Tanod free endpoint returned HTTP ' + response.status, response.status === 402 ? 429 : response.status);
+    throw error('Tanod free endpoint returned HTTP ' + response.status, response.status);
   }
   return response.json() as Promise<WireResponse>;
 }

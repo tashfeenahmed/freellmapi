@@ -25,7 +25,7 @@ describe('60db chat', () => {
     const f = vi.spyOn(global, 'fetch').mockResolvedValueOnce(plan('pro')).mockResolvedValueOnce(plan('free', 0));
     await expect(provider.chatCompletion('test', messages, 'Garuda')).rejects.toMatchObject({ status: 400 });
     await expect(provider.chatCompletion('test', messages, 'vyas')).rejects.toMatchObject({ status: 403 });
-    await expect(provider.chatCompletion('test', messages, 'vyas')).rejects.toMatchObject({ status: 429 });
+    await expect(provider.chatCompletion('test', messages, 'vyas')).rejects.toMatchObject({ status: 402 });
     expect(f).toHaveBeenCalledTimes(2);
   });
 
