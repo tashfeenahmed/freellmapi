@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { listDecisionModels, runDecision, setDecisionModelEnabled, DecisionError } from '../services/decision.js';
+import { isElectronHubModeration, listDecisionModels, runDecision, setDecisionModelEnabled, DecisionError } from '../services/decision.js';
 
 // Dashboard: the Models → Decision page. Models come from the catalog's
 // decisionModels registry; this lists them with key and usage counts, lets the
@@ -61,7 +61,7 @@ decisionsRouter.post('/models/:id/test', async (req: Request, res: Response) => 
   }
   const started = Date.now();
   try {
-    const probe = target.platform === 'electronhub' && target.modelId === 'omni-moderation-2024-09-26' ? {
+    const probe = isElectronHubModeration(target.platform, target.modelId) ? {
       state: 'I watered a plant.',
       questions: { answer: { type: 'choice' as const, instructions: 'Moderate text', criteria: { flagged: null, unflagged: null } } },
     } : target.platform === 'nyckel' || target.platform === 'apiverve' ? {

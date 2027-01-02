@@ -23,6 +23,7 @@ describe('renewing BYOK gateways',()=>{
     expect(inferPoolForPlatform('meganova','a')).not.toBe(inferPoolForPlatform('meganova','b'));
   });
   it.each([['meganova','meganova-ai/manta-mini-1.0'],['kado','kado'],
+    ['kilo','nvidia/nemotron-3-ultra-550b-a55b:free'],
     ['kilo','reflection/beam-contributor'],['kilo','liquid/lfm-3-1.7b:free']])('keeps %s out of auto and sticky fallback, but honors an explicit pin',(platform,model)=>{
     const db=getDb(),e=encrypt('synthetic');
     // Kilo has unrelated seeded routes; only the row under test should be available.

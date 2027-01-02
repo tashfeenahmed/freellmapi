@@ -142,6 +142,50 @@ describe('decision service', () => {
     expect(bodyOf(calls(fn)[1])).toEqual({ model, ...REQUEST });
   });
 
+  describe('ElectronHub Llama Guard', () => {
+    const model = 'llama-guard-4-12b';
+    const input = {
+      state: 'A green leaf.',
+      questions: { safety: { type: 'choice' as const, instructions: 'Moderate text', criteria: { flagged: null, unflagged: null } } },
+    };
+    beforeEach(() => {
+      getDb().prepare("UPDATE media_models SET enabled=0 WHERE modality='decision'").run();
+      seed('electronhub', model);
+      addKey('electronhub');
+    });
+
+    it('never routes unrelated decisions or auto requests to the classifier', async () => {
+      const fn = mockFetch(() => json({}));
+      expect(decisionsAvailable()).toBe(false);
+      await expect(runDecision(input)).rejects.toThrow();
+      await expect(runDecision(REQUEST, { model })).rejects.toMatchObject({ status: 400 });
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    it.each([[' safe\n', 'unflagged'], ['unsafe\nS1,S2', 'flagged'], ['unsafe', 'flagged']])('maps %s only on explicit moderation requests', async (content, choice) => {
+      const fn = mockFetch(() => json({
+        model, choices: [{ finish_reason: 'stop', message: { content } }], usage: { prompt_tokens: 14, completion_tokens: 4 },
+      }));
+      const result = await runDecision(input, { model });
+      expect(result.answers).toEqual({ safety: { type: 'choice', choice } });
+      expect(result.usage).toEqual({ input_tokens: 14, output_tokens: 4 });
+      expect(fn).toHaveBeenCalledOnce();
+      const call = calls(fn)[0];
+      expect(call[0]).toBe('https://api.electronhub.ai/v1/chat/completions');
+      expect(call[1].redirect).toBe('error');
+      expect(new Headers(call[1].headers).get('authorization')).toBe('Bearer electronhub-test-key');
+      expect(bodyOf(call)).toEqual({ model, stream: false, max_tokens: 48, messages: [{ role: 'user', content: input.state }] });
+    });
+
+    it.each([
+      ['different', 'safe', 'stop'], [model, 'safe', 'length'], [model, 'safe or unsafe', 'stop'],
+      [model, 'unsafe\nproxy error', 'stop'], [model, '', 'stop'],
+    ])('rejects invalid moderation: %s %s %s', async (returned, content, finish_reason) => {
+      mockFetch(() => json({ model: returned, choices: [{ finish_reason, message: { content } }] }));
+      await expect(runDecision(input, { model })).rejects.toMatchObject({ status: 502 });
+    });
+  });
+
   it('sends ElectronHub Jev to decisions with the existing key and preserves typed answers', async () => {
     seed('electronhub', 'jev'); addKey('electronhub');
     const answers = { ...ANSWERS, relevant: { type: 'noul', noul: 0.95 }, rating: { type: 'score', score: 0.75 } };
