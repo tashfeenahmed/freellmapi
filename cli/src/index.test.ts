@@ -41,6 +41,18 @@ describe('CLI arguments and launchers', () => {
     await expect(main(['setup-claude', '--undo'])).rejects.toThrow('Unknown option: --undo');
   });
 
+  it('keeps the report flags out of the launch commands, so the agent gets them', async () => {
+    const argv = ['launch-codex', 'exec', '--json', '--limit', '5'];
+    expect(parseArgs(argv).options).toMatchObject({ json: false, args: ['exec', '--json', '--limit', '5'] });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    try {
+      // Reaching the catalog request means no flag check rejected the arguments.
+      await expect(main([...argv, '--api-key', 'k'])).rejects.toThrow('Could not reach');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('rejects profile names that can escape the intended config directory', () => {
     expect(() => parseArgs(['setup-codex', '--profile', '../../outside']))
       .toThrow('--profile must use only');
