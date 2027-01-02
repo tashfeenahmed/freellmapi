@@ -149,8 +149,14 @@ Then restart the container with the updated `.env`. Take a copy of the
 database file before rotating.
 
 Request analytics are retained for 90 days or 100000 request rows by default,
-whichever limit prunes first. Set `REQUEST_ANALYTICS_RETENTION_DAYS=0` or
-`REQUEST_ANALYTICS_MAX_ROWS=0` in `.env` to disable either retention limit.
+whichever limit prunes first. Because both bounds are enforced, a busy install
+can hit 100000 rows (~10 MB) in roughly 4–5 days instead of keeping 90 days of
+per-request history. Set `REQUEST_ANALYTICS_MAX_ROWS=0` in `.env` if you want
+the 90-day age bound to govern (roughly ~200 MB per 2M rows at heavy traffic),
+or set `REQUEST_ANALYTICS_RETENTION_DAYS=0` to disable the age limit.
+Key cooldown history (`key_cooldown_events`) is kept for 30 days or 100000 rows
+by default; tune it with `COOLDOWN_EVENTS_RETENTION_DAYS` and
+`COOLDOWN_EVENTS_MAX_ROWS`.
 The provider quota history (`provider_quota_observations`) is kept for 7 days
 or 50000 rows by default; tune it with `QUOTA_OBSERVATIONS_RETENTION_DAYS` and
 `QUOTA_OBSERVATIONS_MAX_ROWS`. Pruning frees pages inside the database file but

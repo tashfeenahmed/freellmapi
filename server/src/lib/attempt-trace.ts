@@ -35,14 +35,20 @@ export interface AttemptTraceRecord {
   platform: string;
   modelId: string;
   // Per-request key ordinal (key1, key2…), same anonymization as the
-  // X-Fallback-Trail header — never the internal key id.
+  // X-Fallback-Trail header — never exposed as an id in the public trail.
   keyOrdinal: number;
+  // Exact internal api_keys.id (#2599), persisted only in request_attempts for
+  // unambiguous diagnostics (key_label may be empty or duplicated). Not
+  // exposed on the anonymized analytics trail API.
+  keyId?: number | null;
   // Operator-facing key label (api_keys.label) at attempt time (#869). Null
   // when the key had no label — the dashboard shows the ordinal alone then.
   // A snapshot, not a live join: renaming the key later must not rewrite
   // history. Deliberately NOT the internal key id or the key itself.
   keyLabel: string | null;
   outcome: AttemptOutcome;
+  // Absolute wall-clock timestamp (ms since epoch) when this attempt started (#2599).
+  startedAtMs?: number;
   // Milliseconds from the ladder's start to this attempt's dispatch.
   startOffsetMs: number;
   // Milliseconds this attempt ran (for 'ok' streams: until the response
