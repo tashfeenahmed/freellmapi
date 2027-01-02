@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
-import { Check, ChevronDown, Copy, ExternalLink, FlaskConical, KeyRound, Layers, Link2, ListFilter, ListPlus, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ExternalLink, FlaskConical, KeyRound, Layers, Link2, ListFilter, ListPlus, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Zap } from 'lucide-react'
 import type { ApiKey, ApiKeyModel, Platform } from '../../../../shared/types'
 import { formatSqliteUtcToLocalTime } from '@/lib/utils'
 import { useI18n } from '@/i18n'
@@ -252,6 +252,27 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
       queryClient.invalidateQueries({ queryKey: ['fallback'] })
     },
   })
+
+  // Reorder keys within one provider (#2632). Lower index = higher routing priority.
+  const reorderKeys = useMutation({
+    mutationFn: ({ platform, keyIds }: { platform: string; keyIds: number[] }) =>
+      apiFetch('/api/keys/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({ platform, keyIds }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keys'] })
+      queryClient.invalidateQueries({ queryKey: ['fallback'] })
+    },
+  })
+
+  function moveKey(group: ProviderGroup, fromIndex: number, toIndex: number) {
+    if (toIndex < 0 || toIndex >= group.keys.length) return
+    const nextIds = group.keys.map(k => k.id)
+    const [moved] = nextIds.splice(fromIndex, 1)
+    nextIds.splice(toIndex, 0, moved)
+    reorderKeys.mutate({ platform: group.platform, keyIds: nextIds })
+  }
 
   // #787: the batch bar's one mutation. There is no bulk endpoint, so this is
   // still one request per key against the per-key routes — but the outcome is
@@ -690,7 +711,8 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
 
                 {expanded && (
                   <div className="rounded-2xl border divide-y bg-card overflow-hidden">
-                    {group.keys.map(k => {
+                    {group.keys.map((k, keyIndex) => {
+                      const canReorder = group.keys.length > 1 && !q && statusFilter === 'all'
                       const status = statusOf(k)
                       const health = healthKeyMap.get(k.id)
                       const lastChecked = health?.lastCheckedAt ?? k.lastCheckedAt
@@ -748,6 +770,14 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                               aria-label={t('keys.enable')}
                             />
                             <span className={`size-1.5 rounded-full flex-shrink-0 ${pausedUntilMs !== null ? 'bg-amber-500' : (statusDot[status] ?? statusDot.unknown)}`} />
+                            {canReorder && (
+                              <span
+                                className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground flex-shrink-0"
+                                data-testid={`key-priority-${k.id}`}
+                              >
+                                #{keyIndex + 1}
+                              </span>
+                            )}
                             {hasCustomModels && (
                               <Button
                                 type="button"
@@ -834,6 +864,30 @@ export function ProviderList({ onAddKey }: { onAddKey: (platform?: Platform) => 
                               </Tooltip>
                             )}
                             <div className="flex w-full flex-wrap justify-end sm:w-auto sm:flex-nowrap items-center gap-0.5 opacity-0 transition-opacity group-hover/krow:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                              {canReorder && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => moveKey(group, keyIndex, keyIndex - 1)}
+                                    disabled={keyIndex === 0 || reorderKeys.isPending}
+                                    aria-label={t('embeddings.moveUp')}
+                                    title={t('embeddings.moveUp')}
+                                  >
+                                    <ArrowUp className="size-3" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => moveKey(group, keyIndex, keyIndex + 1)}
+                                    disabled={keyIndex === group.keys.length - 1 || reorderKeys.isPending}
+                                    aria-label={t('embeddings.moveDown')}
+                                    title={t('embeddings.moveDown')}
+                                  >
+                                    <ArrowDown className="size-3" />
+                                  </Button>
+                                </>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon-xs"
