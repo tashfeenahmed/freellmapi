@@ -1893,6 +1893,10 @@ async function callSpeechProvider(
       return { audio: Buffer.from(b64, 'base64'), contentType: contentTypeFor(p.format ?? 'mp3') };
     }
     case 'google': {
+      // Defense in depth: runSpeech already filters these out of the chain,
+      // but the adapter must never send a Live-only model to generateContent
+      // even if a future caller reaches it directly (#2674).
+      if (isGoogleLiveOnlySpeechModel(row)) throw googleLiveSpeechError(row.model_id);
       // Older Gemini TTS returns PCM; newer models return an entire WAV file.
       // Preserve WAV bytes instead of wrapping the container a second time.
       const r = await mediaFetch(
@@ -1929,6 +1933,28 @@ async function callSpeechProvider(
     default:
       throw new MediaError(`no speech adapter for platform '${row.platform}'`, 500);
   }
+}
+
+/** Google Live models (e.g. gemini-3.8-live, #2674) only serve real-time
+ *  bidirectional streaming over WebSocket; they have no generateContent
+ *  speech path, so cataloguing one as an audio row makes every ordinary
+ *  /v1/audio/speech attempt fail upstream with HTTP 400. Match on name
+ *  segments rather than exact IDs so a future Live row reintroduced by a
+ *  catalog publish is excluded too, while the google-only scope, segment
+ *  boundaries ('alive' does not match) and the 'tts' exclusion keep
+ *  legitimate Gemini TTS models (gemini-*-tts) and other platforms
+ *  unaffected. Transcription has its own Live routing and is not touched. */
+function isGoogleLiveOnlySpeechModel(row: Pick<MediaModelRow, 'platform' | 'model_id'>): boolean {
+  if (row.platform !== 'google') return false;
+  const segments = row.model_id.toLowerCase().split(/[^a-z0-9]+/);
+  return segments.includes('live') && !segments.includes('tts');
+}
+
+function googleLiveSpeechError(modelId: string): MediaError {
+  return new MediaError(
+    `Model '${modelId}' is a Google Live model: it only supports real-time bidirectional streaming via WebSocket and is not available via /v1/audio/speech. Use a Gemini TTS model or 'auto'.`,
+    400,
+  );
 }
 
 /** Map the request's `model` to a candidate chain within one modality:
@@ -2700,8 +2726,20 @@ export async function runTranscription(model: string | undefined, p: Transcripti
 export async function runSpeech(model: string | undefined, params: SpeechParams, localOwner = false): Promise<SpeechResult> {
   const personal = model === REPLICAVOX_SIGNATURE;
   if (personal && !localOwner) throw new MediaError('Replicavox requires direct localhost access with your unified key', 403);
-  const chain = resolveMediaChain(model, 'audio').filter(row => (row.platform === 'replicavox') === personal);
-  if (!chain.length) throw new MediaError('No eligible speech models. Replicavox requires explicit local selection.', 503);
+  const requested = resolveMediaChain(model, 'audio').filter(row => (row.platform === 'replicavox') === personal);
+  // Google Live rows can never serve ordinary speech (#2674): skip them in
+  // the auto/fallback chain so they burn no hop, and answer an explicit
+  // request for one locally instead of relaying an upstream HTTP 400.
+  const chain = requested.filter(row => !isGoogleLiveOnlySpeechModel(row));
+  if (!chain.length) {
+    // requested non-empty here means every requested row was a Live row the
+    // filter above removed — say so instead of blaming Replicavox selection.
+    if (requested.length) {
+      throw model && model !== 'auto' ? googleLiveSpeechError(model)
+        : new MediaError('Every model eligible for this request is a Google Live model, which cannot serve /v1/audio/speech. Enable a TTS model.', 503);
+    }
+    throw new MediaError('No eligible speech models. Replicavox requires explicit local selection.', 503);
+  }
   let lastError: MediaError | null = null;
   // Only a chain rate limited end to end earns a Retry-After (the soonest).
   const hints = new RetryHintTracker();
