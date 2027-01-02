@@ -332,11 +332,39 @@ function sentimentQuestion(body: DecisionRequest, name: string) {
 }
 
 const EH_MODERATION = 'omni-moderation-2024-09-26';
-const isModeration = (row: DecisionModelRow) => row.platform === 'electronhub' && row.model_id === EH_MODERATION;
+const EH_GUARD = 'llama-guard-4-12b';
+export function isElectronHubModeration(platform: string, model: string) {
+  return platform === 'electronhub' && (model === EH_MODERATION || model === EH_GUARD);
+}
+const isModeration = (row: DecisionModelRow) => isElectronHubModeration(row.platform, row.model_id);
+
+// Llama Guard uses chat transport, but accepts only a user turn to classify.
+// Never turn truncated output, a proxy error or a different model into a verdict.
+async function guardDecision(key: string, text: string, id: string, signal?: AbortSignal): Promise<AdapterResult> {
+  const result = await upstream(`${ELECTRONHUB_BASE_URL}/chat/completions`, 'electronhub', {
+    method: 'POST', redirect: 'error',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: EH_GUARD, stream: false, max_tokens: 48, messages: [{ role: 'user', content: text }] }),
+  }, signal) as {
+    error?: unknown; model?: string; usage?: { prompt_tokens?: number; completion_tokens?: number };
+    choices?: { finish_reason?: string; message?: { content?: unknown } }[];
+  };
+  const choice = result?.choices?.[0];
+  const content = choice?.message?.content;
+  const label = typeof content === 'string' ? content.trim() : '';
+  if (result?.error || result?.model !== EH_GUARD || !Array.isArray(result.choices) || result.choices.length !== 1 ||
+      choice?.finish_reason !== 'stop' || !/^(?:safe|unsafe(?:\s+S\d+(?:,\s*S\d+)*)?)$/i.test(label)) {
+    throw new DecisionError('Invalid ElectronHub text safety response', 502);
+  }
+  return {
+    answers: { [id]: { type: 'choice', choice: /^unsafe/i.test(label) ? 'flagged' : 'unflagged' } },
+    usage: usageOf({ input_tokens: result.usage?.prompt_tokens, output_tokens: result.usage?.completion_tokens }),
+  };
+}
 
 const ADAPTERS: Record<string, Adapter> = {
   electronhub: async (cred, model, body, signal) => {
-    if (model === EH_MODERATION) {
+    if (isElectronHubModeration('electronhub', model)) {
       const entries = Object.entries(body.questions);
       const [id, question] = entries[0] ?? [];
       const criteria = question?.criteria;
@@ -346,6 +374,7 @@ const ADAPTERS: Record<string, Adapter> = {
           Object.keys(criteria).length !== 2 || !Object.entries(criteria).every(([k,v]) => ['flagged', 'unflagged'].includes(k) && v === null)) {
         throw new DecisionError('Send text and one "Moderate text" choice with flagged and unflagged set to null', 400);
       }
+      if (model === EH_GUARD) return guardDecision(cred.key, body.state, id, signal);
       const result = await upstream(`${ELECTRONHUB_BASE_URL}/moderations`, 'electronhub', {
         method: 'POST', redirect: 'error',
         headers: { Authorization: `Bearer ${cred.key}`, 'Content-Type': 'application/json' },
