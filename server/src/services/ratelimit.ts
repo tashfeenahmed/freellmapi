@@ -4,7 +4,7 @@ import { getDb, getSetting, setSetting } from '../db/index.js';
 import { isLoopbackOrPrivateUrl } from '../lib/url-guard.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { providerTimeoutMs } from '../lib/provider-timeout.js';
-import { INPUT_TOKEN_CAP, isAccountRefusalError, isBodySizeLimitMessage } from '../lib/error-classify.js';
+import { INPUT_TOKEN_CAP, isAccountRefusalError, isAccountSuspendedError, isBodySizeLimitMessage, isPaymentRequiredError } from '../lib/error-classify.js';
 
 interface Window {
   timestamps: number[];
@@ -1848,6 +1848,57 @@ export function getAccountRefusal(platform: string, modelId: string, keyId: numb
   }) ?? null;
 }
 
+/**
+ * The provider's own words when an active credit bench stands for an upstream
+ * HTTP 402 / insufficient-credits refusal (#2780), else null. Excludes
+ * account-suspension benches (which also use source 'credit') and APINex
+ * daily check-in gates. Falls back from exact model match to key-wide match
+ * within the bench window so shared-wallet / streak cross-platform benches
+ * still expose the triggering 402 wording.
+ */
+export function getPaymentRequiredRefusal(platform: string, modelId: string, keyId: number, now = Date.now()): string | null {
+  return withDb(db => {
+    const bench = db.prepare(`
+      SELECT set_at_ms FROM rate_limit_cooldowns
+       WHERE platform = ? AND model_id = ? AND key_id = ? AND expires_at_ms > ? AND source = 'credit'
+    `).get(platform, modelId, keyId, now) as { set_at_ms: number | null } | undefined;
+    if (bench?.set_at_ms == null) return null;
+    const logTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+    const start = logTime(bench.set_at_ms - REFUSAL_LOG_BEFORE_MS);
+    const end = logTime(bench.set_at_ms + REFUSAL_LOG_AFTER_MS);
+    const creditKind = (row: { error: string | null }): 'payment' | 'other_credit' | null => {
+      if (!row.error) return null;
+      if (platform === 'apinex' && /daily check-?in required/i.test(row.error)) return 'other_credit';
+      if (isPaymentRequiredError({ message: row.error })) return 'payment';
+      if (isAccountSuspendedError({ message: row.error })) return 'other_credit';
+      return null;
+    };
+    const resolveCreditRow = (rows: { error: string | null }[]): { kind: 'payment' | 'other_credit'; error: string } | null => {
+      for (const row of rows) {
+        const kind = creditKind(row);
+        if (kind !== null && row.error) return { kind, error: row.error };
+      }
+      return null;
+    };
+    const modelRows = db.prepare(`
+      SELECT error FROM requests
+       WHERE created_at BETWEEN ? AND ?
+         AND +platform = ? AND model_id = ? AND +key_id = ? AND status = 'error'
+       ORDER BY id DESC
+    `).all(start, end, platform, modelId, keyId) as { error: string | null }[];
+    const modelMatch = resolveCreditRow(modelRows);
+    if (modelMatch !== null) return modelMatch.kind === 'payment' ? modelMatch.error : null;
+    const keyRows = db.prepare(`
+      SELECT error FROM requests
+       WHERE created_at BETWEEN ? AND ?
+         AND +platform = ? AND +key_id = ? AND status = 'error'
+       ORDER BY id DESC
+    `).all(start, end, platform, keyId) as { error: string | null }[];
+    const keyMatch = resolveCreditRow(keyRows);
+    return keyMatch?.kind === 'payment' ? keyMatch.error : null;
+  }) ?? null;
+}
+
 export interface ActiveCooldown {
   source: CooldownSource;
   platform: string;
@@ -2146,6 +2197,7 @@ export function summarizePausedRoutes(routes: readonly PausedRoute[], now = Date
     if (known !== undefined && known <= expiry) continue;
     if (getCooldownSource(platform, modelId, keyId) === 'checkin') continue;
     if (getAccountRefusal(platform, modelId, keyId, now) !== null) continue;
+    if (getPaymentRequiredRefusal(platform, modelId, keyId, now) !== null) continue;
     soonestByKey.set(keyId, expiry);
   }
   const returns = [...soonestByKey.values()];

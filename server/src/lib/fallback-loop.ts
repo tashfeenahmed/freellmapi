@@ -39,6 +39,7 @@ import {
   setCooldown,
   capCooldownMs,
   getAccountRefusal,
+  getPaymentRequiredRefusal,
   getActiveCooldownsForKeys,
   getCooldownDecisionForLimit,
   getSoonestCooldownExpiry,
@@ -1343,7 +1344,7 @@ export interface ExhaustionBody {
   // 'unavailable' → 'overloaded_error', 'context_too_large' →
   // 'request_too_large', 'model_not_found' → 'not_found_error', 'upstream' →
   // 'api_error').
-  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream' | 'account_refused';
+  kind: 'auth' | 'bad_request' | 'rate_limit' | 'unavailable' | 'context_too_large' | 'model_not_found' | 'upstream' | 'account_refused' | 'payment_required';
   // Machine-readable code for the OpenAI-compatible error object.
   code?: string;
   // 429 exhaustions only: epoch ms of the earliest moment any benched candidate
@@ -1440,6 +1441,14 @@ const UNAVAILABLE_UNTIL_KNOWN_TIME: ReadonlySet<AttemptErrorClass> = new Set([
   'out_of_credits',
   'forbidden',
   'account_refused',
+]);
+
+// Classes that do not recover from waiting out a rate-limit window on their own
+// (#2706, #2780). When the attempt cap or budget stops the loop with candidates
+// left (!pausedRoutes), render a retryable 502 instead of a 429 rate limit.
+const NON_RECOVERING_CLASSES: ReadonlySet<AttemptErrorClass> = new Set([
+  'account_refused',
+  'out_of_credits',
 ]);
 
 /**
@@ -1596,10 +1605,11 @@ export function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: E
 
   // 429 only when EVERY candidate is unavailable until a known time (or the
   // caller gave us no per-attempt classes to aggregate — the legacy shape).
-  // Refused accounts alone never recover by waiting (#2706). They get here only
-  // when the attempt cap or the time budget stopped the loop with candidates
-  // left, which is the mixed 502 below: the next request goes on from there.
-  const stoppedAmongRefusals = everyAttempt('account_refused') && !ctx?.pausedRoutes;
+  // Refused accounts and out-of-credit routes alone never recover by waiting
+  // out a rate-limit window (#2706, #2780). They get here only when the attempt
+  // cap or the time budget stopped the loop with candidates left, which is the
+  // mixed 502 below: the next request goes on from there.
+  const stoppedAmongRefusals = everyAttempt(NON_RECOVERING_CLASSES) && !ctx?.pausedRoutes;
   if (attempts.length === 0 || (everyAttempt(UNAVAILABLE_UNTIL_KNOWN_TIME) && !stoppedAmongRefusals)) {
     const { paused, retryAtMs } = pausedKeysFor(ctx?.pausedRoutes);
     const message = formatPausedKeysMessage(paused.pausedKeyCount, retryAtMs, {
@@ -1666,12 +1676,17 @@ function formatClassBreakdown(attempts: readonly AttemptRecord[]): string {
 const ACCOUNT_REFUSED_STATUS = 400;
 const REFUSALS_MAX_SHOWN = 3;
 
-export function accountRefusedBody(refusals: readonly string[]): ExhaustionBody {
-  const quotes = refusals.slice(0, REFUSALS_MAX_SHOWN).map(text => {
+function quoteProviderReasons(reasons: readonly string[]): { quotes: string[]; extra: number } {
+  const quotes = reasons.slice(0, REFUSALS_MAX_SHOWN).map(raw => {
+    const text = sanitizeProviderErrorMessage(raw);
     const [, provider, reason] = /^(.{1,60}?) API error \d{3}: (.+)$/.exec(text) ?? [undefined, 'The provider', text];
     return `${provider} says: "${reason}"`;
   });
-  const extra = refusals.length - quotes.length;
+  return { quotes, extra: reasons.length - quotes.length };
+}
+
+export function accountRefusedBody(refusals: readonly string[]): ExhaustionBody {
+  const { quotes, extra } = quoteProviderReasons(refusals);
   return {
     kind: 'account_refused',
     status: ACCOUNT_REFUSED_STATUS,
@@ -1683,8 +1698,30 @@ export function accountRefusedBody(refusals: readonly string[]): ExhaustionBody 
   };
 }
 
-/** One refused attempt of the current request, with the provider's (redacted) words. */
+/**
+ * Payment-required / insufficient-credits dead end (#2780): like
+ * accountRefusedBody, uses an actionable 400 (no Retry-After, no key_quota
+ * 429) that quotes the provider's redacted reason rather than implying waiting
+ * for a rate limit will restore access.
+ */
+export function paymentRequiredBody(reasons: readonly string[]): ExhaustionBody {
+  const { quotes, extra } = quoteProviderReasons(reasons);
+  return {
+    kind: 'payment_required',
+    status: ACCOUNT_REFUSED_STATUS,
+    type: 'permission_error',
+    code: 'provider_payment_required',
+    message: `The provider requires credits or a paid plan for this model, so waiting for a rate limit will not restore access. ${quotes.join(' ')}` +
+      `${extra > 0 ? ` (+${extra} more)` : ''} Add credits or switch plans on the provider, then reset the cooldown under ` +
+      'Router pressure on the Models page to retry at once, or pick another model.',
+  };
+}
+
+type RefusalKind = 'account_refused' | 'payment_required';
+
+/** One refused or out-of-credit attempt of the current request, with the provider's (redacted) words. */
 interface RefusedAttempt {
+  kind: RefusalKind;
   modelDbId: number;
   route: PausedRoute;
   reason: string;
@@ -1693,7 +1730,7 @@ interface RefusedAttempt {
 const routeKey = (r: PausedRoute): string => `${r.platform}:${r.modelId}:${r.keyId}`;
 
 /** A diagnostics line that waiting cannot change, as long as its cooldowns turn
- *  out to be refusals. Our own rate windows and caps never pass. */
+ *  out to be refusals or credit benches. Our own rate windows and caps never pass. */
 function hasNothingToWaitFor(line: string): boolean {
   if (line.endsWith(': ruled out earlier this request')) return true;
   const reasons = /key\(s\) — (.*)$/.exec(line)?.[1];
@@ -1702,29 +1739,55 @@ function hasNothingToWaitFor(line: string): boolean {
 }
 
 /**
- * The refusals behind a routing dead end, when they are the only thing in the
- * way; null when any candidate could still serve this request later, so that a
- * rate limit in the chain keeps its 429. Works the same for the request that was
- * refused (`attempts`) and for those that find the bench already in place.
+ * The account/plan refusals or payment-required errors behind a routing dead
+ * end, when they are the only thing in the way; null when any candidate could
+ * still serve this request later, so that a rate limit in the chain keeps its
+ * 429. Works the same for the request that failed (`attempts`) and for those
+ * that find the bench already in place.
  */
-function refusalsBehindDeadEnd(routeErr: any, attempts: readonly RefusedAttempt[]): string[] | null {
+function refusalsBehindDeadEnd(
+  routeErr: any,
+  attempts: readonly RefusedAttempt[],
+): { kind: RefusalKind; reasons: string[] } | null {
   if (!Array.isArray(routeErr?.diagnostics) || !routeErr.diagnostics.every(hasNothingToWaitFor)) return null;
-  const known = new Map(attempts.map(a => [routeKey(a.route), a.reason]));
+  const known = new Map(attempts.map(a => [routeKey(a.route), { kind: a.kind, reason: a.reason }]));
   const routes: PausedRoute[] = [
     ...attempts.map(a => a.route),
-    // A plan refusal rules the model out without a look at its other keys, and
-    // one of those may be on a better plan.
+    // A refusal (or a 402 whose wording also trips a model-level skip) can rule
+    // the model out without trying its other keys, and one of those may still
+    // be usable or on an ordinary rate limit.
     ...attempts.flatMap(({ modelDbId, route }) =>
       routableKeyIdsForModel(modelDbId).map(keyId => ({ platform: route.platform, modelId: route.modelId, keyId }))),
     ...(routeErr.pausedRoutes ?? []),
   ];
   const reasons = new Set<string>();
+  const kinds = new Set<RefusalKind>();
   for (const route of routes) {
-    const reason = known.get(routeKey(route)) ?? getAccountRefusal(route.platform, route.modelId, route.keyId);
-    if (reason === null) return null;
-    reasons.add(reason);
+    const entry = known.get(routeKey(route));
+    if (entry) {
+      kinds.add(entry.kind);
+      reasons.add(entry.reason);
+      continue;
+    }
+    const accountReason = getAccountRefusal(route.platform, route.modelId, route.keyId);
+    if (accountReason !== null) {
+      kinds.add('account_refused');
+      reasons.add(accountReason);
+      continue;
+    }
+    const paymentReason = getPaymentRequiredRefusal(route.platform, route.modelId, route.keyId);
+    if (paymentReason !== null) {
+      kinds.add('payment_required');
+      reasons.add(paymentReason);
+      continue;
+    }
+    return null;
   }
-  return reasons.size > 0 ? [...reasons] : null;
+  if (reasons.size === 0) return null;
+  return {
+    kind: kinds.size === 1 && kinds.has('payment_required') ? 'payment_required' : 'account_refused',
+    reasons: [...reasons],
+  };
 }
 
 // ── Routing exhaustion (zero attempts ran) ───────────────────────────────────
@@ -2219,11 +2282,11 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         );
         return;
       }
-      const refusals = attempts.every(a => a.errorClass === 'account_refused')
+      const refusals = refusedAttempts.length === attempts.length
         ? refusalsBehindDeadEnd(routeErr, refusedAttempts)
         : null;
       let exhaustion = refusals
-        ? accountRefusedBody(refusals)
+        ? (refusals.kind === 'payment_required' ? paymentRequiredBody(refusals.reasons) : accountRefusedBody(refusals.reasons))
         : lastError ? exhaustedRetryError(lastError, undefined, {
             attempts,
             pausedRoutes: Array.isArray((routeErr as any)?.pausedRoutes)
@@ -2537,6 +2600,14 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         const errorClass = classifyAttemptError(err);
         if (errorClass === 'account_refused') {
           refusedAttempts.push({
+            kind: 'account_refused',
+            modelDbId: route.modelDbId,
+            route: { platform: route.platform, modelId: route.modelId, keyId: route.keyId },
+            reason: sanitizeProviderErrorMessage(err?.message),
+          });
+        } else if (errorClass === 'out_of_credits' && !isApinexCheckinRequired(route.platform, err)) {
+          refusedAttempts.push({
+            kind: 'payment_required',
             modelDbId: route.modelDbId,
             route: { platform: route.platform, modelId: route.modelId, keyId: route.keyId },
             reason: sanitizeProviderErrorMessage(err?.message),
