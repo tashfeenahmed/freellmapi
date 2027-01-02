@@ -54,9 +54,38 @@ use the `mcpServers` format:
 On Windows, if the client cannot start `npx`, use `"command": "cmd"` and
 `"args": ["/c", "npx", "-y", "freellmapi", "mcp"]`.
 
+### Claude Desktop extension
+
+For a one-click local install, build the Desktop Extension (`.mcpb`) from the
+repository. From the repository root, run:
+
+```bash
+npm run mcpb:prepare -w freellmapi
+npx -y @anthropic-ai/mcpb pack cli/dist/mcpb cli/dist/freellmapi.mcpb
+```
+
+In Claude Desktop, open **Settings > Desktop app > Extensions > Manage >
+Advanced settings > Install Extension...** and choose
+`cli/dist/freellmapi.mcpb`. Restart Claude Desktop if its tools do not appear.
+The package runs the existing local setup MCP server; it does not contain a
+provider key or replace Claude's inference provider. Connecting to a local
+router still requires your approval in the browser.
+
+The extension uses the Node.js runtime bundled with Claude Desktop. Building
+the package requires Node.js 20.18 or newer and the repository's installed
+dependencies.
+
 Then start a new session and say:
 
 > Set up FreeLLMAPI for me.
+
+Claude Desktop's **third-party inference gateway** is a separate feature from
+this MCP extension. The gateway sends Claude's model requests to FreeLLMAPI;
+the MCP extension keeps Claude's current model and sends tool calls to the
+FreeLLMAPI router. If the gateway reports `422` saying no available model
+supports `tool_calling`, restore Claude's normal inference provider and use
+this MCP extension instead, or enable a tool-capable model/provider in
+FreeLLMAPI before using the gateway.
 
 ## What happens
 
@@ -137,6 +166,8 @@ search. It needs a running router and the unified key. See
 | Problem | Do this |
 | --- | --- |
 | The agent does not show the tools | Start a new session. Check that `npx -y freellmapi list` works. |
+| Claude Desktop does not show the extension tools | Restart Claude Desktop and check its Extensions page for server errors. For a manual install, verify the `mcpServers` entry and that Node.js or `npx` is available. |
+| Claude Desktop gateway returns `422` with `tool_calling` | The gateway's available models do not support native tool calls. Use the local MCP extension with Claude's normal inference provider, or configure a tool-capable model/provider for the gateway. |
 | "No running FreeLLMAPI router found" | Start the desktop app or the container. If it uses another port, set `FREELLMAPI_URL`. |
 | The approval page says the request expired | A request is valid for 10 minutes. Ask the agent to link again. |
 | "The router no longer accepts the saved key" | The unified key was regenerated. Ask the agent to link again. |

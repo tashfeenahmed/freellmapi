@@ -9,7 +9,7 @@ import type {
   ChatToolChoice,
   ChatContentBlock,
 } from '@freellmapi/shared/types.js';
-import { routeRequest, resolveModelGroupCandidates, resolveRoutingChain, resolveStickyPreference, routingReserveTokens, failureAttributionFor, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
+import { routeRequest, resolveModelGroupCandidates, resolveRoutingChain, resolveStickyPreference, routingReserveTokens, failureAttributionFor, hasEnabledToolsModel, type RouteResult, type ResolvedChain, type ChainRow } from '../services/router.js';
 import { getDb, getSetting } from '../db/index.js';
 import { resolveAuth, prependSystemPrompt, invalidApiKeyMessage, type ResolvedAuth } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
@@ -663,6 +663,15 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
   const noVisionMessage = hasImage ? checkVisionCapacity(messages, 'anthropic messages') : null;
   if (noVisionMessage) {
     res.status(422).json({ type: 'error', error: { type: 'invalid_request_error', message: noVisionMessage, code: 'no_vision_model' } });
+    return;
+  }
+  if (wantsTools && !hasEnabledToolsModel()) {
+    sendError(
+      res,
+      422,
+      'invalid_request_error',
+      'This request includes tools, but no tool-capable model is enabled in the active routing chain. Enable a tool-calling model in the Fallback Chain; if Claude is mapped to a specific model, choose one that supports tools.',
+    );
     return;
   }
   const systemHasCacheControl = Array.isArray(body.system)

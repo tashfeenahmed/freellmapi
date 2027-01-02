@@ -1,0 +1,107 @@
+{
+  "manifest_version": "0.3",
+  "name": "freellmapi",
+  "display_name": "FreeLLMAPI",
+  "version": "0.10.0",
+  "description": "Use FreeLLMAPI models and router tools from Claude Desktop.",
+  "long_description": "Connect Claude Desktop to your local FreeLLMAPI router through a local MCP server. Claude keeps its current inference provider; MCP tool calls are forwarded to FreeLLMAPI after you approve the connection in your browser.",
+  "author": {
+    "name": "FreeLLMAPI"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tashfeenahmed/freellmapi.git"
+  },
+  "homepage": "https://github.com/tashfeenahmed/freellmapi",
+  "documentation": "https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/03-setup-mcp.md",
+  "support": "https://github.com/tashfeenahmed/freellmapi/issues",
+  "privacy_policies": [
+    "https://freellmapi.co/privacy"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "freellmapi",
+    "mcp",
+    "claude-desktop",
+    "models"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "setup_status",
+      "description": "Check the FreeLLMAPI installation and setup status."
+    },
+    {
+      "name": "install_router",
+      "description": "Install or update FreeLLMAPI after confirmation."
+    },
+    {
+      "name": "link_router",
+      "description": "Connect to FreeLLMAPI after browser approval."
+    },
+    {
+      "name": "suggest_providers",
+      "description": "Suggest providers and explain their free-tier setup."
+    },
+    {
+      "name": "add_provider_key",
+      "description": "Open the dashboard to add a provider key."
+    },
+    {
+      "name": "test_router",
+      "description": "Test a configured provider through FreeLLMAPI."
+    },
+    {
+      "name": "connect_agent",
+      "description": "Configure a coding agent to use FreeLLMAPI after confirmation."
+    },
+    {
+      "name": "premium_info",
+      "description": "Explain FreeLLMAPI Premium."
+    },
+    {
+      "name": "ask_freellmapi",
+      "description": "Send a task to a model through FreeLLMAPI."
+    },
+    {
+      "name": "list_models",
+      "description": "List models currently available through FreeLLMAPI."
+    },
+    {
+      "name": "quota_outlook",
+      "description": "Show provider quota information."
+    },
+    {
+      "name": "usage_summary",
+      "description": "Summarize FreeLLMAPI usage."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "setup",
+      "description": "Set up FreeLLMAPI, add provider keys and test it.",
+      "arguments": [],
+      "text": "Set up FreeLLMAPI for me. Use the freellmapi tools: start with setup_status and follow each next step until I can use a free model."
+    }
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  }
+}

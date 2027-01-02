@@ -1869,7 +1869,7 @@ export function routingExhaustionBody(routeErr: any): ExhaustionBody {
       status: 422,
       type: 'invalid_request_error',
       code: 'no_tools_model',
-      message: 'This request needs tool calling, but none of your available models support tools. Add keys from more providers in Keys.',
+      message: 'This request needs tool calling, but no model in the selected route could handle it. Enable a tool-capable model in the Fallback Chain; if Claude is mapped to a specific model, choose one that supports tools.',
     };
   }
 
