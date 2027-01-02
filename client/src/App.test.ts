@@ -36,3 +36,25 @@ describe('app shell heights', () => {
     expect(app).toMatch(/FULL_BLEED_ROUTES = new Set\(\[[^\]]*'\/playground'[^\]]*\]\)/)
   })
 })
+
+describe('agent workbench navigation', () => {
+  it('lists the workbench in the Agents dropdown next to the connectors page', () => {
+    const items = app.match(/const agentItems = \[[\s\S]*?\n\]/)?.[0] ?? ''
+    const menu = app.match(/'\/agents': \{[\s\S]*?\n  \},/)?.[0] ?? ''
+    expect(menu).toContain('items: agentItems')
+    expect(items).toContain("{ to: '/agents', labelKey: 'agents.title' }")
+    expect(items).toContain("{ to: '/agents/workbench', labelKey: 'workbench.navLabel' }")
+    expect(menu).toContain("pathname.startsWith('/agents')")
+  })
+
+  it('does not add a top-level nav item for it', () => {
+    const navItems = app.match(/const navItems = \[[\s\S]*?\n\]/)?.[0] ?? ''
+    expect(navItems).toContain("'/agents'")
+    expect(navItems).not.toContain('/agents/workbench')
+  })
+
+  it('routes it and renders it full bleed', () => {
+    expect(app).toContain('<Route path="/agents/workbench" element={<AgentWorkbenchPage />} />')
+    expect(app).toMatch(/FULL_BLEED_ROUTES = new Set\(\[[^\]]*'\/agents\/workbench'[^\]]*\]\)/)
+  })
+})

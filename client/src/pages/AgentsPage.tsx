@@ -2,13 +2,14 @@ import { useRecentAgents } from './useRecentAgents'
 import { DesktopAgentsPage, desktopAgentBridge } from './DesktopAgentsPage'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, ExternalLink, Globe } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Globe, SquareTerminal } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '@/lib/api'
 import { useI18n } from '@/i18n'
 import { PageHeader } from '@/components/page-header'
 import { CopyButton } from '@/components/copy-button'
 import { AgentIcon } from '@/components/agent-icons'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -85,6 +86,18 @@ function WebAgentsPage() {
           <span>{t('agents.currentKey')}</span>
           <code className="font-mono break-all">{shownKey}</code>
         </div>
+      </section>
+
+      {/* The other path: an agent that runs inside this server, nothing to install. */}
+      <section className="mb-6 flex flex-wrap items-center gap-3 rounded-3xl border p-5">
+        <SquareTerminal className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-medium">{t('agents.workbenchTitle')}</h2>
+          <p className="mt-0.5 max-w-prose text-xs text-muted-foreground">{t('agents.workbenchDescription')}</p>
+        </div>
+        <Link to="/agents/workbench" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          {t('agents.workbenchOpen')}
+        </Link>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
