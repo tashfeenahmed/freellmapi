@@ -97,8 +97,8 @@ describe('custom endpoint model discovery (#488)', () => {
     expect(body.baseUrl).toBe(ENDPOINT);
     expect(body.keyId).toBe(customKeyIds()[0]);
     expect(body.models).toEqual([
-      { id: 'relay-a', ownedBy: 'acme', registered: true },
-      { id: 'relay-b', ownedBy: 'acme', registered: false },
+      { id: 'relay-a', ownedBy: 'acme', registered: true, hasExistingDecisionRegistration: false, isDecisionModel: false, warning: false },
+      { id: 'relay-b', ownedBy: 'acme', registered: false, hasExistingDecisionRegistration: false, isDecisionModel: false, warning: false },
     ]);
     expect(body.registeredCount).toBe(1);
 
@@ -125,7 +125,7 @@ describe('custom endpoint model discovery (#488)', () => {
     const { status, body } = await post(app, DISCOVER, { baseUrl: ENDPOINT, apiKey: 'fresh-secret' });
     expect(status).toBe(200);
     expect(body.keyId).toBeNull();
-    expect(body.models).toEqual([{ id: 'relay-b', ownedBy: null, registered: false }]);
+    expect(body.models).toEqual([{ id: 'relay-b', ownedBy: null, registered: false, hasExistingDecisionRegistration: false, isDecisionModel: false, warning: false }]);
     expect(customKeyIds()).toHaveLength(0); // discovery never writes
   });
 
