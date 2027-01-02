@@ -55,6 +55,32 @@ export const RECENT_CHECK_SKIP_MS = Math.min(3.5 * 60 * 1000, CHECK_INTERVAL_MS 
 // and invalid keys on those providers are never re-validated on a schedule.
 export const NO_POLL_ERROR_REPROBE_MS = 60 * 60 * 1000;
 
+/** Platforms the operator opted out of scheduled key checks (#2752), from
+ *  HEALTH_CHECK_OPT_OUT_PLATFORMS=ainative,groq. Listed platforms get the
+ *  #1599 no-poll semantics above even though their adapter allows polling:
+ *  checked once when a key is new, an 'error' key re-asked at most hourly,
+ *  never re-checked on the schedule otherwise, and the cooldown probe sends
+ *  nothing. Manual "Check now"/"Check all", 401-triggered revalidation and
+ *  routing eligibility are untouched, so an idle gateway stops sending e.g.
+ *  GET /models to AINative every pass without disabling its keys. Unset or
+ *  empty = every platform polled as before; unknown names are ignored, like
+ *  PROXY_REQUIRED_PLATFORMS. Read per pass, like the other pacing knobs. */
+export function healthCheckOptOutPlatforms(): Set<string> {
+  const raw = process.env.HEALTH_CHECK_OPT_OUT_PLATFORMS;
+  if (!raw) return new Set();
+  return new Set(
+    raw.split(',').map(value => value.trim().toLowerCase()).filter(Boolean),
+  );
+}
+
+/** True when `platform` is in the operator's scheduled-check opt-out (#2752). */
+export function isHealthCheckOptedOut(
+  platform: string,
+  optOutPlatforms: Set<string> = healthCheckOptOutPlatforms(),
+): boolean {
+  return optOutPlatforms.has(platform.toLowerCase());
+}
+
 // Wall-clock ceiling for one pass. Per-provider spacing is compressed rather
 // than allowed to push a pass past this, so a large fleet still finishes well
 // inside the interval it is scheduled on and the dashboard never shows
@@ -478,6 +504,10 @@ export async function probeKeyValidity(keyId: number): Promise<KeyProbeOutcome> 
     // #1599: the probe would be the same empty search the health pass no
     // longer sends on a schedule; let the cooldown run out instead.
     if (provider.supportsKeyPolling === false) return 'error';
+    // #2752: same for a platform the operator opted out of scheduled checks —
+    // the cooldown probe is automatic validate traffic, so it sends nothing
+    // and the cooldown simply runs out.
+    if (isHealthCheckOptedOut(row.platform)) return 'error';
 
     const apiKey = decrypt(row.encrypted_key, row.iv, row.auth_tag);
     // Same reasoning as checkKeyHealth: probe through the key's own proxy (#590).
@@ -661,10 +691,15 @@ async function runHealthPass(opts: HealthPassOptions): Promise<HealthPassResult>
 
   const skippedKeyIds: number[] = [];
   const skipMs = opts.force ? 0 : getValidationRateLimitSkipMs();
+  // Parsed once per pass, not once per key (#2752).
+  const optOutPlatforms = healthCheckOptOutPlatforms();
   const due = rows.filter(row => {
     // #1599: a provider whose key check is an empty search gets one check per
     // new key, not one every pass. Applies to forced automatic passes too.
-    if (!opts.manual && resolveProvider(row.platform as Platform, row.base_url)?.supportsKeyPolling === false) {
+    // #2752: a platform in HEALTH_CHECK_OPT_OUT_PLATFORMS gets exactly the
+    // same treatment by operator choice. Manual passes probe either way.
+    if (!opts.manual && (isHealthCheckOptedOut(row.platform, optOutPlatforms)
+      || resolveProvider(row.platform as Platform, row.base_url)?.supportsKeyPolling === false)) {
       const floorMs = row.status === 'error' ? NO_POLL_ERROR_REPROBE_MS : Infinity;
       if (row.age_ms !== null && row.age_ms < floorMs) {
         skippedKeyIds.push(row.id);
