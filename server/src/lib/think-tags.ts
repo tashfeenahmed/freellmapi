@@ -145,11 +145,13 @@ export function splitThinkTag(text: string): ThinkSplit {
 export function extractThinkFromMessage(msg: { content?: unknown; reasoning_content?: string }): void {
   if (typeof msg.content !== 'string' || !msg.content.includes(OPEN_TAG)) return;
   const { content, reasoning } = splitThinkTag(msg.content);
-  if (reasoning.length === 0) return;
+  if (content === msg.content && reasoning.length === 0) return;
   msg.content = content;
-  msg.reasoning_content = msg.reasoning_content && msg.reasoning_content.length > 0
-    ? `${msg.reasoning_content}\n${reasoning}`
-    : reasoning;
+  if (reasoning.length > 0) {
+    msg.reasoning_content = msg.reasoning_content && msg.reasoning_content.length > 0
+      ? `${msg.reasoning_content}\n${reasoning}`
+      : reasoning;
+  }
 }
 
 /**
