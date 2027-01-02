@@ -66,3 +66,33 @@ test('root startup still drops privileges when storage ownership cannot be repai
   assert.match(result.stderr, /could not chown/);
   assert.equal(readFileSync(log, 'utf8'), 'dropped\n');
 });
+
+test('docker workflow lowercases IMAGE before its first use in both jobs', () => {
+  const workflow = readFileSync(join(root, '.github', 'workflows', 'docker.yml'), 'utf8').replace(/\r\n?/g, '\n');
+  const lines = workflow.split('\n');
+  const jobsIdx = lines.findIndex((line) => /^jobs:\s*$/.test(line));
+  assert.notEqual(jobsIdx, -1, 'missing jobs section');
+
+  const jobs = new Map();
+  let current = null;
+  for (const line of lines.slice(jobsIdx + 1)) {
+    if (/^\S/.test(line) && !line.startsWith('#')) break;
+    const match = line.match(/^  ([a-zA-Z0-9_-]+):\s*$/);
+    if (match) {
+      current = match[1];
+      jobs.set(current, []);
+    } else if (current) {
+      jobs.get(current).push(line);
+    }
+  }
+
+  for (const name of ['build', 'merge']) {
+    const job = jobs.get(name)?.join('\n');
+    assert.ok(job, `missing ${name} job`);
+    const lowercaseIdx = job.search(/echo\s+"IMAGE=\$\{IMAGE,,\}"\s*>>\s*"\$GITHUB_ENV"/);
+    assert.notEqual(lowercaseIdx, -1, `${name} job must lowercase IMAGE into GITHUB_ENV`);
+    const firstUseIdx = job.search(/\$\{\{\s*env\.IMAGE\s*\}\}|\$\{IMAGE\}|\$IMAGE\b/);
+    assert.notEqual(firstUseIdx, -1, `${name} job must reference IMAGE`);
+    assert.ok(lowercaseIdx < firstUseIdx, `${name} job must lowercase IMAGE before its first use`);
+  }
+});
