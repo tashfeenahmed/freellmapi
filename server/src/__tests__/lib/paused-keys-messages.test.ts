@@ -325,7 +325,7 @@ describe('paused keys exhaustion across OpenAI, Anthropic, Responses, and model 
       const res = await ask([{ name: 'Read', description: 'x', input_schema: { type: 'object', properties: {} } }]);
       expect(res.status).toBe(429);
       expect(res.body.error.pausedKeyCount).toBe(1);
-      expect(res.body.error.message).toBe('The vision-capable models that fit this request are rate-limited: 1 key is paused by provider free limits and comes back in about 60 minutes. 1 other vision model was skipped: 1 without tool support. Add keys from more providers in Keys.');
+      expect(res.body.error.message).toBe('The vision-capable models that fit this request are rate-limited: 1 key is paused by provider free limits and comes back in about 60 minutes. 1 other vision model was skipped: 1 without tool support. Choose a provider with a model that supports both vision and tool calling. Add keys from more providers in Keys.');
     });
   });
 

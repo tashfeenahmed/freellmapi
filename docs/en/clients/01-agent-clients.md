@@ -230,6 +230,15 @@ context windows.
 | **Cursor** | `setup-cursor` prints the guide | public `https://…/v1` | OpenAI Chat |
 | **Anything else** | `setup-generic` prints a ready block | `http://localhost:3001/v1` | OpenAI Chat |
 
+For Cline, run `npx freellmapi setup-cline --url http://localhost:3001` and
+select the generated **OpenAI Compatible** provider in VS Code. It defaults to
+FreeLLMAPI's `auto` model, so the router can choose another available provider
+when one runs out of quota or credits. This avoids pinning Cline to one provider;
+it does not make provider quotas unlimited or guarantee that a paid provider key
+will not incur charges. To stay within free usage, configure only providers and
+model routes whose free allowances you intend to use, and check the dashboard's
+Logs or Usage pages to see which provider answered.
+
 The root-vs-`/v1` distinction matters: Claude Code expects the server root
 because it appends the Anthropic Messages path. OpenAI-compatible clients in
 this table—including Cline, Aider, Goose, Codex, Continue, OpenCode, Qwen,

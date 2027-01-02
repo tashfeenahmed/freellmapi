@@ -172,7 +172,11 @@ function codex(ctx: GenerateContext): Generation {
 }
 
 function cline(ctx: GenerateContext): Generation {
-  const model = primaryModel(ctx.models, ctx.requestedModelId);
+  // Keep Cline on the router's dynamic chain by default so an exhausted
+  // provider/model can fail over instead of leaving Cline pinned to it.
+  const model = ctx.requestedModelId
+    ? primaryModel(ctx.models, ctx.requestedModelId)
+    : ctx.models.find(entry => entry.id === 'auto') ?? { id: 'auto', name: 'Auto', context_window: 128_000 };
   // Cline registers any non-built-in `settings.provider` id in providers.json
   // as a new custom provider, so a named profile becomes a second provider
   // beside the built-in `openai-compatible` one rather than replacing it.

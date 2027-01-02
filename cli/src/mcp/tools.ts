@@ -516,7 +516,7 @@ export function createTools(deps: Deps, clientName: () => string): Record<string
     },
     ask_freellmapi: {
       title: 'Ask a free model',
-      description: 'Send a task to a free model through FreeLLMAPI and return its answer. Use when the user wants a free or different model to do something, or a second opinion. The model sees only the prompt you send, not this conversation or any files.',
+      description: 'Send a task to a model through FreeLLMAPI and return its answer. Use when the user wants a free or different model to do something, or a second opinion. For a named model, use only the exact id returned by list_models. The model sees only the prompt you send, not this conversation or any files.',
       inputSchema: {
         type: 'object', additionalProperties: false, required: ['prompt'],
         properties: {
@@ -534,7 +534,7 @@ export function createTools(deps: Deps, clientName: () => string): Record<string
     },
     list_models: {
       title: 'List free models',
-      description: 'Models this router can use now, with context window, providers and tool support.',
+      description: 'Current model ids in this router catalog, with context window, providers and tool support. Search a model name (for example Nemotron, GPT or Luna) and optionally filter by provider; use an exact returned id with ask_freellmapi. Do not infer model ids or provider support from a name.',
       inputSchema: {
         type: 'object', additionalProperties: false,
         properties: {
@@ -564,10 +564,12 @@ export function createTools(deps: Deps, clientName: () => string): Record<string
   };
 }
 
-export const INSTRUCTIONS = `FreeLLMAPI is a router that runs on the user's computer and pools the free tiers of many LLM providers behind one key. This server sets it up and then sends work to it.
+export const INSTRUCTIONS = `FreeLLMAPI is a router that runs on the user's computer and pools inference from many LLM providers behind one key. This server sets it up and then sends work to it.
 
 To set it up, call setup_status and follow its next_step, one step at a time, until it says setup is complete. Explain each step to the user in a sentence before you do it. The user does the sign-ups, passwords and payments.
 
 Never ask for an API key, password or license key in the conversation. Keys go into the dashboard, which these tools open.
 
-Once linked, ask_freellmapi sends a task to a free model. It does not change which model you are. Docs: ${DOCS_URL}`;
+For a named model or provider, search list_models and use only an exact model id it returns. If there is no match, say so; do not guess an alias or promise that a model is currently available. Omit the model to let the router choose. A ChatGPT subscription does not grant free OpenAI API usage; do not claim otherwise.
+
+Once linked, ask_freellmapi sends a task to FreeLLMAPI. It does not change which model you are or replace the model configured in Claude Desktop. Docs: ${DOCS_URL}`;

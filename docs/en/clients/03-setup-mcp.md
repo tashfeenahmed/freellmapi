@@ -51,6 +51,19 @@ use the `mcpServers` format:
 }
 ```
 
+### Claude Desktop
+
+Open **Settings → Developer → Edit Config** and merge the `freellmapi` entry above
+under the existing `mcpServers` object; keep any other servers already in the file.
+Save the file and restart Claude Desktop. This adds FreeLLMAPI setup and inference
+tools to Claude; it does **not** replace Claude Desktop's own model. To route
+Claude Desktop's own messages through FreeLLMAPI instead, use the separate
+[third-party inference gateway setup](01-agent-clients.md#claude-desktop-third-party-gateway).
+
+For a named model, ask the MCP server to search `list_models` by model name or provider,
+then use only an exact ID it returns. The live catalog depends on the router's provider
+keys and catalog tier. A ChatGPT subscription does not include free OpenAI API usage.
+
 On Windows, if the client cannot start `npx`, use `"command": "cmd"` and
 `"args": ["/c", "npx", "-y", "freellmapi", "mcp"]`.
 
