@@ -107,6 +107,13 @@ describe('supportedParametersFor / supportedParametersForPlatforms', () => {
     expect(groq).not.toContain('logit_bias');
   });
 
+  it('does not advertise penalties for google (#2742)', () => {
+    const google = supportedParametersFor('google');
+    expect(google).toContain('seed');
+    expect(google).not.toContain('presence_penalty');
+    expect(google).not.toContain('frequency_penalty');
+  });
+
   it('appends tool params only for tool-capable models', () => {
     expect(supportedParametersFor('groq', { tools: true })).toContain('tools');
     expect(supportedParametersFor('groq', { tools: false })).not.toContain('tools');

@@ -293,9 +293,11 @@ export const PLATFORM_PARAM_POLICIES: Partial<Record<Platform, PlatformParamPoli
     reasoningEfforts: ['low', 'medium', 'high'],
   },
   // Gemini's generationConfig has no equivalents for these; the adapter
-  // translates the rest natively (topK, seed, penalties, responseSchema, and
+  // translates the rest natively (topK, seed, responseSchema, and
   // reasoning_effort → thinkingConfig — see toGeminiExtendedConfig).
-  google: { drop: ['min_p', 'repetition_penalty', 'logit_bias', 'logprobs', 'top_logprobs'] },
+  // presencePenalty / frequencyPenalty do exist there, but current Gemini
+  // models 400 on them ("Penalty is not enabled for this model", #2742).
+  google: { drop: ['min_p', 'presence_penalty', 'frequency_penalty', 'repetition_penalty', 'logit_bias', 'logprobs', 'top_logprobs'] },
   // Cohere's OpenAI-compat endpoint covers seed/penalties/response_format;
   // the rest (incl. reasoning_effort — Cohere's own knob is a non-OpenAI
   // `thinking` object) have no mapping there.

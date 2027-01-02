@@ -2,11 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { toGeminiExtendedConfig } from '../../providers/google.js';
 
 describe('toGeminiExtendedConfig', () => {
-  it('maps top_k/seed/penalties to generationConfig names', () => {
-    const cfg = toGeminiExtendedConfig({
-      top_k: 40, seed: 7, presence_penalty: 0.5, frequency_penalty: -0.5,
-    });
-    expect(cfg).toEqual({ topK: 40, seed: 7, presencePenalty: 0.5, frequencyPenalty: -0.5 });
+  it('maps top_k/seed to generationConfig names', () => {
+    const cfg = toGeminiExtendedConfig({ top_k: 40, seed: 7 });
+    expect(cfg).toEqual({ topK: 40, seed: 7 });
+  });
+
+  it('never sends penalties (Gemini 400s "Penalty is not enabled for this model", #2742)', () => {
+    const cfg = toGeminiExtendedConfig({ seed: 7, presence_penalty: 0.5, frequency_penalty: -0.5 });
+    expect(cfg).not.toHaveProperty('presencePenalty');
+    expect(cfg).not.toHaveProperty('frequencyPenalty');
+    expect(cfg.seed).toBe(7);
   });
 
   it('json_object → responseMimeType only', () => {
