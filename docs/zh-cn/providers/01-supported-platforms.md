@@ -2,13 +2,13 @@
 
 # 支持的平台
 
-[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **107 个成员**：
+[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **108 个成员**：
 
-- **105 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
-- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **106 个条目**；
+- **106 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
+- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **107 个条目**；
 - 再加 **`sambanova`**——保留在类型联合中但不再注册：它在 V23（2026 年 6 月）被移除，当时它的免费额度被永久收回（一次性 $5 试用额度用完后，每次聊天调用都返回 402「需要绑定支付方式」）。
 
-105 个内置平台中，**70 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**35 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
+106 个内置平台中，**71 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**35 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
 
 ## 目录
 
@@ -64,6 +64,7 @@
 | `longcat` | LongCat (Meituan) | 带密钥 | OpenAI 兼容 | 每日免费额度；是中国提供方中的例外——中国大陆之外也能用邮箱注册。同时在 `/anthropic` 提供 Anthropic 线上格式（此处未使用）（#936）。 |
 | `xfyun` | iFlytek Spark | 带密钥 | OpenAI 兼容 | 鉴权是把控制台的 APIPassword 当作 Bearer 令牌使用；Lite 是文档记载的免费模型；未公布词元/QPS 上限（#936）。 |
 | `aihorde` | AI Horde | 免密钥（匿名哨兵 `0000000000`；注册密钥可提升队列优先级） | 原生（`AIHordeProvider`） | 社区志愿算力经队列代理接入：max_tokens >= 16、stop 必须是数组、不支持工具、用量以 kudos 计、120s 超时、无上游流式（#345）。原生 v2 图像生成也接受一张 `source_image` 用于图生图编辑。 |
+| `nexroute` | NexRoute | 需要密钥 | OpenAI 兼容子类（`NexRouteProvider`） | 邮箱注册、无需绑卡；固定的免费 `granite-4.0-h-micro` 聊天与 `bge-base-en-v1.5` 嵌入共享每账户每天 100K tokens / 200 次请求（UTC 日，2027-01-01 核对公开配置/文档，尚未用真实密钥验证）。公开的 `/v1/models` 还列出付费模型，因此其他 id 会在请求前被拒绝；没有文档记载的带认证密钥校验端点，密钥有效性保持未知而不消耗每日配额。模型行仅来自托管目录（#2759）。 |
 | `custom` | 自定义（OpenAI 兼容） | 用户提供的 base URL 存于各 `api_keys` 行 | 经 `resolveProvider()` 按密钥构建的 OpenAI 兼容适配器 | 注册占位让 `getProvider('custom')`/`hasProvider('custom')` 行为良好；为缓慢的本地运行时（llama.cpp、vLLM、LM Studio）设 120s 超时（#145）。 |
 
 ## 自定义端点分组

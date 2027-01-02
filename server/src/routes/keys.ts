@@ -69,6 +69,7 @@ const PLATFORMS = [
   'speka',
   'kenari',
   'kiosapi',
+  'nexroute',
   'typhoon',
   'plugsky',
   'inferbase',

@@ -36,6 +36,7 @@ import { FREEAI_BASE_URL } from '../providers/freeai.js';
 import { SILVR_BASE_URL } from '../providers/silvr.js';
 import { tanodEmbed, tanodStatus } from '../providers/tanod.js';
 import { GONKA_BROKER_BASE_URL, withGonkaRetryAfter } from '../providers/gonkabroker.js';
+import { NEXROUTE_BASE_URL, NEXROUTE_FREE_EMBEDDING_MODEL } from '../providers/nexroute.js';
 import { PineconeError, pineconeEmbed } from '../providers/pinecone.js';
 import { apifyEmbed } from './apify-embeddings.js';
 import { ApifyRunError } from './apify-run.js';
@@ -236,6 +237,7 @@ export const EMBEDDING_PLATFORMS = new Set([
   'freeai',
   'pinecone',
   'gonkabroker',
+  'nexroute',
   'mistral',
   'ovh',
 ]);
@@ -278,14 +280,14 @@ async function openAiStyleEmbed(
     // A custom endpoint with auth off holds the `no-key` sentinel: omit the
     // header instead of sending `Bearer no-key` (#1331).
     headers: headers ?? { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
-    ...(['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform) ? { redirect: 'error' as const } : {}),
+    ...(['jamai', 'silvr', 'meganova', 'voidai', 'munito', 'nexroute'].includes(platform) ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }, platform, 'embedding', timeoutMs);
   if (platform === 'gonkabroker') r = await withGonkaRetryAfter(r);
   if (!r.ok) {
     // JamAI error bodies may echo credential-bearing request headers.
-    if (['jamai', 'silvr', 'meganova', 'voidai', 'munito'].includes(platform)) {
+    if (['jamai', 'silvr', 'meganova', 'voidai', 'munito', 'nexroute'].includes(platform)) {
       await r.body?.cancel();
       throw new EmbeddingsError(`${platform} embeddings error (HTTP ${r.status})`, r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
     }
@@ -300,7 +302,7 @@ async function openAiStyleEmbed(
   // The model name in an OVH or Mistral reply is not compared: codestral-embed
   // is an alias, and an alias may be answered with its dated name.
   const nameMayDiffer = platform === 'ovh' || platform === 'mistral';
-  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker', 'ovh', 'mistral'].includes(platform) && (
+  if (['electronhub', 'inferbase', 'llmtr', 'jamai', 'silvr', 'meganova', 'voidai', 'munito', 'gonkabroker', 'nexroute', 'ovh', 'mistral'].includes(platform) && (
     (!nameMayDiffer && j?.model !== modelId) || data.length !== inputs.length ||
     data.some((d, i) => !d || d.index !== i || !Array.isArray(d.embedding) ||
       d.embedding.length !== (dimensions ?? expectedDimensions) ||
@@ -309,7 +311,7 @@ async function openAiStyleEmbed(
   )) {
     // A successful HTTP response is not enough: wrong model/dimension or
     // malformed vectors would corrupt the caller's embedding family.
-    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : platform === 'ovh' ? 'OVH' : platform === 'mistral' ? 'Mistral' : 'Inferbase';
+    const provider = platform === 'silvr' ? 'SilvR' : platform === 'jamai' ? 'JamAI' : platform === 'electronhub' ? 'ElectronHub' : platform === 'llmtr' ? 'LLMTR' : platform === 'gonkabroker' ? 'Gonka Broker' : platform === 'nexroute' ? 'NexRoute' : platform === 'ovh' ? 'OVH' : platform === 'mistral' ? 'Mistral' : 'Inferbase';
     throw new EmbeddingsError(`${provider} returned mismatched or malformed embeddings`, 502);
   }
   return {
@@ -716,6 +718,15 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
         throw new EmbeddingsError('LLMTR does not support an embedding dimension override', 400);
       }
       return openAiStyleEmbed(`${LLMTR_BASE_URL}/embeddings`, row.platform, key, row.model_id, inputs, {}, undefined, row.dimensions);
+    case 'nexroute':
+      // Only bge-base-en-v1.5 is free; the roster also lists paid embedding
+      // models, so pin the id and its fixed 768-wide vectors. NexRoute
+      // ignores a dimensions override, so never send one.
+      if (row.model_id !== NEXROUTE_FREE_EMBEDDING_MODEL || row.dimensions !== 768 ||
+          (dimensions !== undefined && dimensions !== 768)) {
+        throw new EmbeddingsError('NexRoute embeddings require bge-base-en-v1.5 at 768 dimensions', 400);
+      }
+      return openAiStyleEmbed(`${NEXROUTE_BASE_URL}/embeddings`, row.platform, key, row.model_id, inputs, {}, undefined, 768);
     case 'cloudflare': {
       // Key is stored as "account_id:token".
       const sep = key.indexOf(':');

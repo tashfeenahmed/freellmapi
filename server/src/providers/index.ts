@@ -27,6 +27,7 @@ import { AclideProvider } from './aclide.js';
 import { SpekaProvider } from './speka.js';
 import { KenariProvider } from './kenari.js';
 import { KiosAPIProvider } from './kiosapi.js';
+import { NexRouteProvider } from './nexroute.js';
 import { TyphoonProvider } from './typhoon.js';
 import { PlugskyProvider } from './plugsky.js';
 import { InferbaseProvider } from './inferbase.js';
@@ -122,6 +123,18 @@ register(new AclideProvider());
 register(new SpekaProvider());
 register(new KenariProvider());
 register(new KiosAPIProvider());
+// NexRoute (nexroute.run, #2759): e-mail signup, no card. Public config and
+// docs checked 2027-01-01: granite-4.0-h-micro chat and bge-base-en-v1.5
+// embeddings share 100,000 tokens and 200 requests per account per UTC day
+// (reset 00:00 UTC, 1 request/second/key, output capped at 2048 tokens);
+// past quota with no balance the docs state 429 free_quota_exceeded with
+// Retry-After. GET /v1/models is public and also lists paid models, so the
+// adapter pins the free ids, refuses any other chat id before fetching, and
+// does not validate keys against the public roster (no authenticated
+// read-only endpoint is documented; health probes must not spend the daily
+// quota). Live-key behaviour is not yet verified. Model rows live in the
+// hosted catalog, never seeded here.
+register(new NexRouteProvider());
 register(new TyphoonProvider());
 register(new PlugskyProvider());
 register(new InferbaseProvider());

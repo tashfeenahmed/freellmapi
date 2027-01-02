@@ -935,6 +935,10 @@ const DEFAULT_PROVIDER_DAILY_REQUEST_CAPS: Record<string, number> = {
   // NagaAI: every :free model, chat and speech, shares 100 requests/day per
   // account. 90 leaves the same kind of margin.
   nagaai: 90,
+  // NexRoute: 200 requests/day per account shared by free chat and
+  // embeddings (public config/docs, 2027-01-01). 180 leaves the same margin
+  // as Requesty/NagaAI for drift from the 00:00 UTC reset.
+  nexroute: 180,
 };
 
 const DEFAULT_PROVIDER_DAILY_TOKEN_CAPS: Record<string, number> = {
@@ -942,6 +946,9 @@ const DEFAULT_PROVIDER_DAILY_TOKEN_CAPS: Record<string, number> = {
   // models carry token_multiplier values, so the provider-visible drain can be
   // higher than the OpenAI usage.total_tokens returned by /chat/completions.
   navy: 150_000,
+  // NexRoute: 100,000 tokens/day per account shared by free chat and
+  // embeddings (public config/docs, 2027-01-01).
+  nexroute: 100_000,
 };
 
 // Per-minute caps that apply to the whole provider account rather than one model.

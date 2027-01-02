@@ -71,6 +71,9 @@ export type Platform =
   // Named free chat/image routes share one renewable daily account allowance.
   | 'kenari'
   | 'kiosapi'
+  // E-mail signup, no card; pinned free chat/embeddings share one daily
+  // account allowance (100K tokens / 200 requests, reset 00:00 UTC).
+  | 'nexroute'
   // Decision-only JEV adapter; promotional availability is catalog-managed.
   | 'beatapi'
   // Free-category chat and decisions share one weighted daily allowance.
