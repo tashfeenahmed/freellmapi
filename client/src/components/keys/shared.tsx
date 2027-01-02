@@ -60,7 +60,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'speka', label: 'Speka (paid credits)', url: 'https://speka.me/dashboard/keys', hidden: true },
   { value: 'kenari', label: 'Kenari (shared daily free chat and images)', url: 'https://kenari.id' },
   { value: 'kiosapi', label: 'KiosAPI (shared daily free chat)', url: 'https://kiosapi.id/dashboard/keys' },
-  { value: 'beatapi', label: 'BeatAPI (JEV decisions; temporary free offer)', url: 'https://beatapi.io' },
+  { value: 'beatapi', label: 'BeatAPI (JEV decisions; free JEV models retired Nov 2026)', url: 'https://beatapi.io' },
   // #1804: decision-only and keyless. Listed here so the Keys page can add the
   // anonymous sentinel the decision router needs to consider them configured.
   { value: 'halx', label: 'HAL-X (keyless decisions)', url: 'https://hal-x.ai', keyless: true },
@@ -72,7 +72,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'iteracompute', label: 'IteraCompute (free offer ended)', url: 'https://iteracompute.com/free/', hidden: true },
   { value: 'typhoon', label: 'Typhoon (free research API)', url: 'https://playground.opentyphoon.ai' },
   { value: 'plugsky', label: 'Plugsky (free chat aliases)', url: 'https://plugsky.com/dashboard' },
-  { value: 'inferbase', label: 'Inferbase (shared monthly and daily allowance)', url: 'https://inferbase.ai' },
+  { value: 'inferbase', label: 'Inferbase (10-day trial, then paid credits)', url: 'https://inferbase.ai', hidden: true },
   { value: 'simplellm', label: 'SimpleLLM (shared hourly and daily free quota)', url: 'https://app.simplellm.eu' },
   { value: 'llmtr', label: 'LLMTR (daily free-model quotas)', url: 'https://llmtr.com' },
   { value: 'gizmo', label: 'Gizmo (monthly free-model requests)', url: 'https://gizmoplatforms.com/developers' },

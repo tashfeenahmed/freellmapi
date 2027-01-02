@@ -35,7 +35,7 @@ async function mount(component: ReactNode) {
   </QueryClientProvider></MemoryRouter>))
 }
 
-it.each(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential', 'iteracompute', 'speka'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
+it.each(['aclide', 'waterfall', 'ainative', 'aion', 'sail', 'experiential', 'iteracompute', 'speka', 'inferbase'])('keeps %s metadata for saved keys but excludes it from all shared new-provider choices', platform => {
   expect(PLATFORMS.find(p => p.value === platform)).toMatchObject({ hidden: true, label: expect.any(String), url: expect.any(String) })
   expect(LISTED_PLATFORMS.some(p => p.value === platform)).toBe(false)
   expect(LISTED_PLATFORMS.some(p => p.value === 'clod')).toBe(true)
@@ -79,6 +79,9 @@ it('omits unlisted providers from the add-key provider picker', async () => {
   expect(options).not.toContain('experiential')
   expect(options).not.toContain('iteracompute')
   expect(options).not.toContain('speka')
+  expect(options).not.toContain('inferbase')
+  expect(options).toContain('beatapi')
+  expect(PLATFORMS.find(p => p.value === 'beatapi')?.label).toMatch(/free JEV models retired/i)
 })
 
 it('offers Varosity without promising a recurring daily credit', async () => {
@@ -101,4 +104,5 @@ it('omits unlisted providers from the add-model provider picker', async () => {
   expect(options).not.toContain('experiential')
   expect(options).not.toContain('iteracompute')
   expect(options).not.toContain('speka')
+  expect(options).not.toContain('inferbase')
 })

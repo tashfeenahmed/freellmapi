@@ -14,14 +14,18 @@ release-gate changes are included.
   and `score`. It does not expose chat or JEV image-box questions.
 - Validation uses authenticated `GET /v1/models`, never inference.
 - `jev-1.13-free` and `jev-1.14-free` returned valid decisions in live tests on
-  October 18, 2026. They are **temporary free offers**, not recurring monthly
-  credits. Before any top-up they share one successful request/minute/account.
-  The catalog carries these terms; a paid top-up is not required to use them.
+  October 18, 2026. BeatAPI retired both free IDs on November 5, 2026; its
+  current docs say requests naming them no longer succeed, without specifying
+  an HTTP status. Paid `jev-1.14` and `jev-1.13` remain available at $0.0441
+  per 1M input tokens, with no output charge, and require a sufficient balance.
+  HTTP 402 `insufficient_credits` means the balance is zero or below the call
+  cost; HTTP 404 `not_found` means an unknown model. Free text models are
+  separate IDs and remain listed (#2614).
 - Response model identity and typed answers are checked. HTTP rate limits and
   stated retry hints use the existing decision router's cooldown/failover.
 
-Sources: [decision API](https://docs.beatapi.io/decisions),
-[free-model terms](https://docs.beatapi.io/free-models),
+Sources: [decision API](https://beatapi.io/docs/decisions),
+[free-model terms](https://beatapi.io/docs/free-models),
 [pricing](https://beatapi.io/pricing).
 
 ## SerpSearch

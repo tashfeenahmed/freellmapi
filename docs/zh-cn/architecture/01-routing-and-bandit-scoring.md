@@ -265,7 +265,7 @@ keyScore       = 0.75·keyReliability + 0.25·keySpeed
 - **读取内容：** 系统提示词的开头（400 字符）和最新一条用户消息（1,600 字符）。从不读取整段对话。
 - **何时询问：** 每个用户回合一次。答案按其判断的文本缓存（30 分钟），因此智能体在一个回合内的工具调用循环只花一次决策。固定了模型的请求，或粘性会话已映射到某个模型的请求，从不询问。
 - **拿不准时按均衡（`balanced`）路由：** 情形包括：最高概率低于最低置信度（`routing_decision_min_probability`，默认 0.5）、决策耗时超过 1.5 秒、没有决策模型拥有可用密钥，或调用失败。
-- **由哪个模型决策：** `routing_decision_model`，默认 `auto`（第一个已启用且有密钥的决策模型）。`auto` 会跳过 BeatAPI 的免费 JEV 路由，因为它们每分钟 1 次请求跟不上聊天流量；显式固定其中一个仍然可用。
+- **由哪个模型决策：** `routing_decision_model`，默认 `auto`（第一个已启用且有密钥的决策模型）。`auto` 会跳过 BeatAPI 已退役的免费 JEV 模型；显式固定其中一个已退役 ID 也不会恢复可用性。
 - **可见性：** 每个路由的响应都带 `X-FreeLLM-Routing-Strategy: <preset>`（或 `balanced; fallback=<reason>`），决策记录在模型 → 决策下、客户端为 `freellmapi-router`，`GET /api/fallback/routing` 返回 `decision: { model, minProbability, ready, counts, fallbacks, recent }`。
 
 ### 密钥选择策略（#919、#930、#2022）
