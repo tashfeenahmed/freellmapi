@@ -15,6 +15,11 @@ import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './mo
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
 import { gatewayRoot, keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
 import { saveGatewayKey } from './mcp/state.js';
+import { runStatus, statusHelp } from './status.js';
+import { modelsHelp, runModels } from './dashboard-models.js';
+import { runSettings, settingsHelp } from './dashboard-settings.js';
+import { runTestSample, testSampleHelp } from './test-sample.js';
+import { analyticsHelp, runRequests, runUsage } from './analytics.js';
 import type { CatalogModel, ContextWindowChoice, GenerateContext, ToolDefinition } from './types.js';
 
 interface CliOptions extends KeyCommandOptions {
@@ -24,6 +29,18 @@ interface CliOptions extends KeyCommandOptions {
   profile: string;
   model?: string;
   contextWindow?: ContextWindowChoice;
+  json: boolean;
+  range?: string;
+  top?: string;
+  limit?: string;
+  requestStatus?: string;
+  kind?: string;
+  platform?: string;
+  enabledFilter?: boolean;
+  all?: boolean;
+  count?: string;
+  pace?: string;
+  seed?: string;
   /** First option this CLI does not own. The launch commands forward it to
    *  the agent with the other extra arguments; every other command rejects it. */
   unknownOption?: string;
@@ -37,6 +54,12 @@ function ownArgs(argv: string[]): string[] {
   const end = argv.indexOf('--');
   return end < 0 ? argv : argv.slice(0, end);
 }
+
+// Commands that authenticate with the dashboard session token.
+const DASHBOARD_COMMANDS = ['keys', 'models', 'settings', 'test-sample', 'status', 'usage', 'requests'];
+const REPORT_FLAGS = ['--range', '--top', '--limit', '--status'];
+const MODEL_FLAGS = ['--kind', '--enabled', '--disabled'];
+const SAMPLE_FLAGS = ['--all', '-n', '--pace', '--seed'];
 
 function rootUrl(url: string): string {
   return url.trim().replace(/\/+$/, '').replace(/\/v1$/i, '');
@@ -73,6 +96,7 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
     token: process.env.FREELLMAPI_DASHBOARD_TOKEN,
     profile: 'default',
     dryRun: false,
+    json: false,
     args: [],
   };
   let command: string | undefined;
@@ -100,6 +124,25 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       options.dryRun = true;
       continue;
     }
+    // The report flags belong to the dashboard reports; for the launch commands
+    // they stay unknown options and reach the agent (`codex exec --json`).
+    if (arg === '--json' && !LAUNCH_COMMANDS.has(command ?? '')) {
+      options.json = true;
+      continue;
+    }
+    if (arg === '--all' && !LAUNCH_COMMANDS.has(command ?? '')) {
+      options.all = true;
+      continue;
+    }
+    // Like the report flags, these stay with the launched agent.
+    if ((arg === '--enabled' || arg === '--disabled') && !LAUNCH_COMMANDS.has(command ?? '')) {
+      const wanted = arg === '--enabled';
+      if (options.enabledFilter !== undefined && options.enabledFilter !== wanted) {
+        throw new Error('--enabled and --disabled cannot be combined');
+      }
+      options.enabledFilter = wanted;
+      continue;
+    }
     // Only setup-codex has one; elsewhere it stays an unknown option, which the
     // launch commands forward to the agent.
     if (arg === '--undo' && command === 'setup-codex') {
@@ -114,6 +157,10 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       flag === '--url' || flag === '--api-key' || flag === '--profile'
       || flag === '--model' || flag === '--timeout' || flag === '--context-window'
       || flag === '--token' || flag === '--key' || flag === '--id'
+      || (!LAUNCH_COMMANDS.has(command ?? '')
+        && (flag === '--kind' || flag === '--platform'
+          || flag === '-n' || flag === '--pace' || flag === '--seed'
+          || flag === '--range' || flag === '--top' || flag === '--limit' || flag === '--status'))
     ) {
       if (inline === undefined) index += 1;
       if (!value || (inline === undefined && value.startsWith('-'))) {
@@ -126,6 +173,15 @@ export function parseArgs(argv: string[]): { command?: string; options: CliOptio
       else if (flag === '--context-window') options.contextWindow = parseContextWindow(value);
       else if (flag === '--token') options.token = value;
       else if (flag === '--key') options.key = value;
+      else if (flag === '--kind') options.kind = value;
+      else if (flag === '--platform') options.platform = value;
+      else if (flag === '-n') options.count = value;
+      else if (flag === '--pace') options.pace = value;
+      else if (flag === '--seed') options.seed = value;
+      else if (flag === '--range') options.range = value;
+      else if (flag === '--top') options.top = value;
+      else if (flag === '--limit') options.limit = value;
+      else if (flag === '--status') options.requestStatus = value;
       else if (flag === '--id') {
         if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
           throw new Error('--id must be a positive integer');
@@ -347,10 +403,16 @@ function help(): string {
     '  list              List supported coding agents',
     '  mcp               Run the setup MCP server: your agent installs, links and tests FreeLLMAPI',
     '  mcp-login         Save the unified API key for the MCP server (remote or older routers)',
-    '  keys              Add, list, remove, or test provider keys (keys --help)',
+    '  keys              Add, list, remove, test, enable, or disable provider keys (keys --help)',
+    '  models            List models of any kind, enable or disable them (models --help)',
+    '  settings          Read or change router settings (settings --help)',
+    '  test-sample       Live-test a random sample of enabled chat models (test-sample --help)',
+    '  status            Gateway reachability, version, keys per platform, enabled models per kind',
+    '  usage             Request totals and per-provider split (--range, --top, --json)',
+    '  requests          Recent request log (--range, --status, --limit, --json)',
     '',
     'Environment:',
-    '  FREELLMAPI_URL, FREELLMAPI_API_KEY, FREELLMAPI_DASHBOARD_TOKEN (keys only)',
+    '  FREELLMAPI_URL, FREELLMAPI_API_KEY, FREELLMAPI_DASHBOARD_TOKEN (keys, models, settings, test-sample, status, usage, requests)',
   ].join('\n');
 }
 
@@ -612,16 +674,29 @@ async function runDoctor(options: CliOptions): Promise<number> {
   return exitCodeFor(reports);
 }
 
+function commandHelp(command: string | undefined): string {
+  if (command === 'keys') return keysHelp();
+  if (command === 'models') return modelsHelp();
+  if (command === 'settings') return settingsHelp();
+  if (command === 'test-sample') return testSampleHelp();
+  if (command === 'status') return statusHelp();
+  if (command === 'usage' || command === 'requests') return analyticsHelp(command);
+  return help();
+}
+
 export async function main(argv = process.argv.slice(2)): Promise<number> {
   const { command, options } = parseArgs(argv);
   const own = ownArgs(argv);
   if (!command || command === 'help' || own.includes('--help') || own.includes('-h')) {
-    process.stdout.write(`${command === 'keys' ? keysHelp() : help()}\n`);
+    process.stdout.write(`${commandHelp(command)}\n`);
     return 0;
   }
+  // Only the launch commands accept options this CLI does not know: they pass
+  // them to the agent (#2180). Everywhere else a typo stays an error.
+  const launching = LAUNCH_COMMANDS.has(command);
   for (const arg of own) {
     const flag = arg.split('=', 1)[0];
-    if (command !== 'keys' && ['--token', '--key', '--id'].includes(flag)) {
+    if (command !== 'keys' && ['--key', '--id'].includes(flag)) {
       throw new Error(`${flag} is only supported by keys`);
     }
     // Only Claude Code's window is written from it; anywhere else it would be
@@ -629,17 +704,34 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (flag === '--context-window' && command !== 'setup-claude' && command !== 'launch') {
       throw new Error('--context-window is only supported by setup-claude and launch');
     }
-    if (command === 'keys' && ['--api-key', '--profile', '--model'].includes(flag)) {
-      throw new Error(`${flag} is not supported by keys; use keys --help for available options`);
+    if (!DASHBOARD_COMMANDS.includes(command) && flag === '--token') {
+      throw new Error('--token is only supported by keys, models, settings, test-sample, status, usage, and requests');
+    }
+    if (flag === '--json' && !launching && !['models', 'status', 'usage', 'requests'].includes(command)) {
+      throw new Error('--json is only supported by models, status, usage, and requests');
+    }
+    if (!['status', 'usage', 'requests'].includes(command) && !launching && REPORT_FLAGS.includes(flag)) {
+      throw new Error(`${flag} is only supported by status, usage, and requests`);
+    }
+    if (command !== 'models' && !launching && MODEL_FLAGS.includes(flag)) throw new Error(`${flag} is only supported by models`);
+    if (command !== 'models' && !launching && command !== 'test-sample' && flag === '--platform') {
+      throw new Error('--platform is only supported by models and test-sample');
+    }
+    if (command !== 'test-sample' && !launching && SAMPLE_FLAGS.includes(flag)) throw new Error(`${flag} is only supported by test-sample`);
+    if (DASHBOARD_COMMANDS.includes(command) && ['--api-key', '--profile', '--model'].includes(flag)) {
+      throw new Error(`${flag} is not supported by ${command}; use ${command} --help for available options`);
     }
   }
-  // Only the launch commands accept options this CLI does not know: they pass
-  // them to the agent (#2180). Everywhere else a typo stays an error.
-  const launching = LAUNCH_COMMANDS.has(command);
   if (!launching && options.unknownOption) {
     throw new Error(`Unknown option: ${options.unknownOption}`);
   }
   if (command === 'keys') return runKeys(options, () => promptForKey(true));
+  if (command === 'models') return runModels(options);
+  if (command === 'settings') return runSettings(options);
+  if (command === 'test-sample') return runTestSample(options);
+  if (command === 'status') return runStatus(options);
+  if (command === 'usage') return runUsage(options);
+  if (command === 'requests') return runRequests(options);
   // `doctor` and `keys` take positional arguments, and the launch commands
   // forward them. Every other one rejects them here, BEFORE dispatch —
   // checking after the setup-* branch would let `setup-claude typo` run with
