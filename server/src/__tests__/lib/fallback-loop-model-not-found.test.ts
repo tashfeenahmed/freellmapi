@@ -23,11 +23,12 @@ import {
   recordUpstreamSuccess,
   resetModelNotFoundStreaks,
   clearModelFailureWindows,
+  MODEL_FAILURE_COOLDOWN_MS,
   MODEL_NOT_FOUND_STREAK_LIMIT,
   MODEL_NOT_FOUND_BENCH_MS,
 } from '../../lib/fallback-loop.js';
 import { runCooldownProbePass, resetCooldownProbeState } from '../../services/cooldown-probe.js';
-import { setCooldownCeilingMs } from '../../services/ratelimit.js';
+import { isOnCooldown, setCooldownCeilingMs } from '../../services/ratelimit.js';
 import type { KeyProbeOutcome } from '../../services/health.js';
 import type { RouteResult } from '../../services/router.js';
 
@@ -117,6 +118,21 @@ describe('repeated model_not_found benches the route for a day (#2402)', () => {
     // The day bench must be REAL distance over the ~90s transient ladder:
     // without it the very next request routes to the dead model again.
     expect(isDayBench(row)).toBe(true);
+  });
+
+  it('retries an AI Horde model after the model failure cooldown when its workers go offline', () => {
+    const route = fakeRoute({ platform: 'aihorde' });
+    const offline = Object.assign(new Error('AI Horde API error 404: Unknown model or no worker online'), { status: 404 });
+    failOnLiveKey(route, offline, MODEL_NOT_FOUND_STREAK_LIMIT);
+
+    expect(isOnCooldown(route.platform, route.modelId, route.keyId)).toBe(true);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + MODEL_FAILURE_COOLDOWN_MS + 1);
+    try {
+      expect(isOnCooldown(route.platform, route.modelId, route.keyId)).toBe(false);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('does not bench before the streak reaches the limit', () => {

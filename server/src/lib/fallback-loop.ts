@@ -702,7 +702,10 @@ function isModelMissingEvidence(err: any): boolean {
  *  for a day once the streak is convincing (see above). */
 function noteModelNotFound(route: RouteResult, err: any, retiredNow: boolean): void {
   const nk = `${route.platform}:${route.modelId}:${route.keyId}`;
-  if (retiredNow || !isModelMissingEvidence(err)) {
+  // AI Horde returns 404 when no volunteer is serving a model (#2707).
+  // Keep the normal cooldown so the next request can find returning workers.
+  const hordeWorkerMiss = route.platform === 'aihorde' && err?.status === 404;
+  if (retiredNow || hordeWorkerMiss || !isModelMissingEvidence(err)) {
     modelNotFoundStreaks.delete(nk);
     return;
   }
