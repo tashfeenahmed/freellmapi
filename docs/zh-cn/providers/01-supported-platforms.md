@@ -2,13 +2,13 @@
 
 # 支持的平台
 
-[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **107 个成员**：
+[`shared/types.ts`（第 59 行）](../../../shared/types.ts) 中的 `Platform` 联合类型是平台身份的唯一事实来源；[`server/src/providers/index.ts`](../../../server/src/providers/index.ts) 中的运行时注册表必须与它保持一致。联合类型目前声明了 **108 个成员**：
 
-- **105 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
-- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **106 个条目**；
+- **106 个内置平台**，启动时注册为适配器（聊天、语音、媒体、搜索和决策提供方）；
+- 加上 **`custom`** 占位（一个按 API 密钥逐个构建的真实 OpenAI 兼容适配器，因为它的 base URL 由用户提供），注册表共 **107 个条目**；
 - 再加 **`sambanova`**——保留在类型联合中但不再注册：它在 V23（2026 年 6 月）被移除，当时它的免费额度被永久收回（一次性 $5 试用额度用完后，每次聊天调用都返回 402「需要绑定支付方式」）。
 
-105 个内置平台中，**70 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**35 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
+106 个内置平台中，**70 个使用专属适配器类**（其中很多是 `OpenAICompatProvider` 的子类），**36 个直接搭载 `OpenAICompatProvider`** 对着各自提供方专属的 base URL。九个平台以免密钥方式注册：`kilo`、`ovh`、`aihorde`（它用文档记载的匿名哨兵密钥自动配置）、仅做决策的 `halx`、`aisense`、`classifierdev` 和 `tanod`，以及搜索提供方 `keenable` 和 `parallel`。下表只列出部分平台；另有若干平台在本目录或 `docs/` 顶层有各自的页面。公开目录的招牌数字比联合类型少，因为若干已注册的网关把免费名册放在托管目录里维护，而不是随每个二进制一起发布。
 
 ## 目录
 
@@ -26,6 +26,7 @@
 | `powertokens` | PowerTokens | 带密钥 | OpenAI 兼容 | 免费模型 `glm-4.7-flash`（Models 详情：$0 / 1M 输入+输出，0 Credits）；2026-11-10 复测 chat 与流式均 200（约 3 秒）。上游高负载时返回 429（代码 `1305`），由常规冷却处理。限定了其他模型的密钥会返回 403 `token_model_forbidden`。模型行仅托管目录（RPM/RPD 未公布）：付费版即时获得，免费版 30 天后获得。 |
 | `puter` | Puter | 带密钥 | 原生 /drivers/call | 使用独立免费 Puter 账户的账户令牌；把它当作账户凭据，而不是仅限 AI 的密钥。原生驱动、固定模型 ID、拒答时不回退。每月额度在各路由之间共享。仅托管目录。 |
 | `cheapllm` | cheapllm.shop | 带密钥 | OpenAI 兼容 | 同一密钥下有免费和付费模型，目录只收录免费模型。免费模型无需信用卡；付费模型在没有预付额度时返回 HTTP 402。并发请求数按账户限制（[文档](https://cheapllm.shop/docs)，2026-12-25）。繁忙时排队；超时 180s。模型行仅托管目录。 |
+| `arka` | Arka API | 带密钥 | OpenAI 兼容 | BuildItOmi 自有的一个模型 `arka-1.3-max`。每个账户一次性获得 10,000,000 词元（输入加输出），无需信用卡，不会重置（[限制](https://arka.builditomi.com/limits)，2026-12-31）。没有每分钟限制。用完后按预付费计费。高推理强度耗时较长，超时 180s。模型行仅托管目录。 |
 | `llmkiwi` | LLM.kiwi | 带密钥 | OpenAI 兼容（`LlmKiwiProvider`） | 免费套餐无需信用卡，提供 `auto`（路由，不公开具体模型）和 `hrllm`（克罗地亚语方向）；其他模型仅限 Pro（返回 403）。每个账户每分钟 20 次请求，来自其 `x-ratelimit-*` 响应头（[价格](https://llm.kiwi/pricing)，2026-11-23 实测）。`/v1/models` 公开，因此密钥检查为空的聊天请求（有效密钥 400，无效密钥 401），每个密钥只发送一次。模型行仅托管目录。 |
 | `tokenreply` | TokenReply | 带密钥 | OpenAI 兼容 | 中转服务，同一模型列表混有免费、试用和付费模型；只有实测确认免费的模型 ID 才进入目录（[免费模型](https://www.tokenreply.com/guides/free-ai-api)，2026-11-23 实测）。部分免费模型需要绑定 Discord 账户（否则返回 403）。未公布限速，也没有限速响应头。推理模型超时 60s。模型行仅托管目录。 |
 | `radeon` | AMD Radeon Cloud TokenFactory | 带密钥 | OpenAI 兼容 | 共享 Model API 位于 `developer.amd.com.cn/radeon/api/v1`；公开模型免费、不消耗实例额度，名册为轮换的实验性模型。当前的每账户限额从响应头读取，不写死在代码里。并行工具调用已禁用，适配器允许文档记载的十分钟生成时长。 |

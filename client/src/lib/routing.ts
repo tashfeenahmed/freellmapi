@@ -527,6 +527,7 @@ export const platformColors: Record<string, string> = {
   powertokens: '#7c3aed',
   puter:       '#496bcb',
   cheapllm:    '#c8102e',
+  arka:        '#efc487',
   llmkiwi:     '#7cb518',
   tokenreply:  '#5b5bd6',
   modelscope:  '#624aff',
